@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passive and network training roadmap (NT) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Passive and network training roadmap (NT)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html" aria-current="page">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Passive and network training roadmap (NT)</span></p>
+<article class="content prose">
+<h1 id="passive-and-network-training-roadmap-nt">Passive and network training roadmap (NT)</h1>
+<p>Design and threat model: <a href="../architecture/network-training-design.html"><code>docs/architecture/network-training-design.md</code></a>.
+Owner request 2026-11-30: passive training and growth for <code>.nxm</code>, GGUF and safetensors models, and an opt-in public
+network mode that shares trained updates over public STUN / NAT traversal, visible in the desktop app.</p>
+<p>Rules for every row: off by default; growth caps (<code>growth_limits.rs</code>) enforced; data-only formats; tests archived in
+<code>HistoryTest/</code>; docs updated in the same PR; no public networking before NT-01 to NT-04 are merged.</p>
+<p>Status legend: <code>[x]</code> merged with the PR named, <code>[~]</code> in progress, <code>[ ]</code> not started.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Acceptance (must be shown by a test)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NT-00</td>
+<td>Design, threat model, this roadmap</td>
+<td>Docs merged and linked from the indexes</td>
+<td><code>[x]</code> #334</td>
+</tr>
+<tr>
+<td>NT-01</td>
+<td><code>.nxu</code> format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI <code>update sign / verify / inspect</code>, <code>POST /v1/nexus/updates/verify</code></td>
+<td>Round trip; every refusal in design section 5.3 has a test (bad sig, wrong base, extra tensor, NaN, norm too big, unknown field, non-canonical bytes, expired, oversize header)</td>
+<td><code>[x]</code> library + CLI (<code>nxu.rs</code>, <code>update</code>); <code>POST /v1/nexus/updates/verify</code> and <code>/inspect</code> (desktop thread, <code>desktop_routes.rs</code>); bases: single-file safetensors and native <code>.nexus</code> models (<code>lora_overlay::NexusBase</code>, which covers GGUF and other formats once loaded natively)</td>
+</tr>
+<tr>
+<td>NT-02</td>
+<td>Fuzz target for the <code>.nxu</code> parser and verifier</td>
+<td><code>cargo fuzz</code> target builds; corpus run archived; no panic</td>
+<td><code>[x]</code> <code>fuzz_nxu_file</code>, <code>fuzz_nxu_signed</code> (incl. aggregator); 300 s each, no crash</td>
+</tr>
+<tr>
+<td>NT-03</td>
+<td>Passive scheduler: per-model switch, idle / AC / daily budget gates, stop flag, growth-cap checks, keep-or-drop gate, signed generation output, <code>GET/POST /v1/nexus/training/passive</code>, CLI <code>passive</code></td>
+<td>Job refused over caps with state unchanged; preempted by a request; kept only when held-out improves; real run on a small native model</td>
+<td><code>[x]</code> NT-03a: policy, gate, <code>run_once</code>, keep rule, signed generations, CLI (<code>passive_train.rs</code>); NT-03b: server loop, preemption by a request, routes (<code>passive_scheduler.rs</code>); per-model auto-tuning (NT-15). Passive runs cover native MLP models; LLMs train with <code>train-lora</code> (NT-07), passive LLM runs come with NT-05</td>
+</tr>
+<tr>
+<td>NT-04</td>
+<td>Local robust aggregator over <code>.nxu</code> files: effective-delta math, clipping, trimmed mean / median / Multi-Krum, trust weighting, re-factor to rank r</td>
+<td>With 30 % crafted bad updates the result stays within bounds of the honest mean; unit tests per method</td>
+<td><code>[x]</code> <code>aggregate.rs</code>, <code>update aggregate</code> (measured on a test round; real-model rounds and canaries with NT-05)</td>
+</tr>
+<tr>
+<td>NT-05</td>
+<td><code>.nxm</code> adapter generations (linked), enable / disable / delete, provenance chain</td>
+<td>Generation added and removed without touching the base; hashes checked on load</td>
+<td><code>[x]</code> <code>adapter_generations.rs</code>: store per <code>.nexus</code> model under the models folder, full verify on add and on load, hash pin, base-hash check, enable / disable / delete / chain (signed parents), applied by <code>serve</code> at model load, <code>GET/POST /v1/nexus/adapters/generations</code>, CLI <code>generations</code> (<a href="../features/adapter-generations.html">feature</a>). <code>.nxm</code> v2 and directly loaded models not yet</td>
+</tr>
+<tr>
+<td>NT-06</td>
+<td>DP-SGD in the trainer (per-example clip + Gaussian noise) and an RDP accountant; <code>require_dp</code> for sharing</td>
+<td>Accountant matches a reference implementation on fixed inputs; non-DP adapter refused for sharing</td>
+<td><code>[x]</code> <code>dp.rs</code> (RDP accountant equal to Google dp-accounting 0.4.4, CSPRNG noise), DP-SGD in <code>train_native.rs</code>, passive <code>dp</code> setting with a composed privacy budget, signed ε, <code>VerifyPolicy.max_dp_epsilon</code> / <code>dp_required</code> (<a href="../features/differential-privacy.html">feature</a>). DP for <code>train-lora</code> LLM runs still to do</td>
+</tr>
+<tr>
+<td>NT-07</td>
+<td>Native LoRA training for transformer LLMs (GGUF / safetensors / <code>.nxm</code>), reusing the native runtime thread's kernels; GGUF LoRA export</td>
+<td>Loss falls on a real small model; adapter loads in the native runtime; held-out gate passes</td>
+<td><code>[x]</code> Done by the native runtime thread: <code>train-lora</code> (NRT-9), slice-swept training (NRT-10), BF16 <code>.nxu</code> export, DeepSeek MLA + MoE (#367), <code>--lr auto</code> (#375); adapters load with <code>run --adapter</code> and <code>POST /v1/nexus/adapters</code> (<a href="../features/native-training.html">feature</a>). Adapters ship as <code>.nxu</code>, not GGUF LoRA files (not needed by the native runtime)</td>
+</tr>
+<tr>
+<td>NT-08</td>
+<td>Network N1: identity key, signed adverts (<code>service: nexus-train</code>), signed STUN list, <code>p2preach</code> helper under the supervisor, <code>have / want / chunk / verdict</code>, rate limits, inbox quarantine, <code>GET /v1/nexus/network/*</code>, CLI <code>net</code></td>
+<td>Two-node lab exchange through a relay and through hole punching; every message bound tested; consent required</td>
+<td><code>[~]</code> NT-08a (training half): <code>network_training.rs</code> quarantine inbox, full verify, strikes for provable faults only, robust rounds stored as disabled generations, opt-in publishing, <code>GET/POST /v1/nexus/network/training</code>, CLI <code>network-training</code>; two-node lab over the real swarm transport (<a href="../features/network-training.html">feature</a>). Still to do: relay / hole-punch lab (swarm side), two <code>serve</code> processes on cloud + PC. Rewired 2026-12-01: runs over the NEXUS swarm transport (<code>SWM-14</code> in <a href="peer-swarm-plan.html">PEER-SWARM-PLAN.md</a>), not P2P-AI or <code>p2preach</code> (<code>SWM-D1</code>)</td>
+</tr>
+<tr>
+<td>NT-09</td>
+<td>Desktop: Training card and Network view (peers, topics, feed, traffic, public view, kill switch, consent screen)</td>
+<td>UI tests; claude-rust parity; consent saving audited</td>
+<td><code>[ ]</code></td>
+</tr>
+<tr>
+<td>NT-10</td>
+<td>Public mode beta: project directory entry, Sybil controls (new-key caps, reputation, optional proof-of-work, trusted-peers mode)</td>
+<td>Cloud + PC (A:) dual run; adversarial lab with Sybil and poisoning peers archived</td>
+<td><code>[ ]</code></td>
+</tr>
+<tr>
+<td>NT-11</td>
+<td>Native Rust reach (STUN, punch, relay client) replacing the helper</td>
+<td>Passes the shared P2P-AI protocol vectors; same lab results as NT-08</td>
+<td><code>[ ]</code> Absorbed 2026-12-01 by <code>SWM-1</code>, <code>SWM-6</code>, <code>SWM-12</code> (<a href="peer-swarm-plan.html">PEER-SWARM-PLAN.md</a>); NEXUS no longer uses P2P-AI vectors or helpers at run time</td>
+</tr>
+<tr>
+<td>NT-12</td>
+<td>Research: secure aggregation, verifiable training, DiLoCo-style larger deltas, vision / audio adapters</td>
+<td>Research notes with measured results; nothing shipped without its own row</td>
+<td><code>[ ]</code></td>
+</tr>
+<tr>
+<td>NT-13</td>
+<td>Lossless compressed <code>.nxu</code> transport (byte-shuffle + pure-Rust codec, exact-size wrapper, bomb caps) and delta-vs-previous-round encoding (design 17.3)</td>
+<td>Round trip exact; declared-size lie, oversize and trailing bytes refused before or during decode; measured ratio archived</td>
+<td><code>[x]</code> <code>nxu_wire.rs</code>, <code>update pack/unpack</code>, <code>fuzz_nxz</code>; 1.44x shuffle+deflate, a second pass gains nothing, round delta 592 B vs 278 KB on the test (<a href="../features/compressed-updates.html">feature</a>)</td>
+</tr>
+<tr>
+<td>NT-14</td>
+<td>600B-class adapters: DeepSeek MLA target names in the allow-list, expert-sliced updates, aggregation per expert (design 17.1)</td>
+<td>MLA and per-expert <code>.nxu</code> verify against a real <code>.nxm</code> / safetensors header; wire size of a real 600B adapter measured</td>
+<td><code>[~]</code> NT-14a (#344): MLA names, per-target aggregation of expert slices; NT-14b: factored aggregation (600B-size targets never expanded); real DeepSeek MLA adapter measured 2026-11-30 (runtime #367, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link">run</a>): DeepSeek-Coder-V2-Lite, rank 8, 189 allow-listed targets, 6.9 M params, signed BF16 <code>.nxu</code> 13.8 MB that verifies; 671B estimated from shapes at about 126 MB BF16 (488 targets); a real 671B training run is still to do</td>
+</tr>
+<tr>
+<td>NT-15</td>
+<td>Per-model automatic training settings: learning-rate sweep, refinement over time, norm-cap-safe rate bound (owner ask 2026-11-30)</td>
+<td>Tuner tested on synthetic and real passive runs; tampered profile clamped; LLM trainer uses it</td>
+<td><code>[x]</code> tuner + passive (MLP) integration, #374 (<a href="../features/auto-tuning.html">feature</a>); <code>train-lora --lr auto</code> #375 (runtime thread): 3 runs on Qwen 2.5 0.5B all improved, probe 4e-5 → 1.06e-4 → 2.83e-4, max weight change 1.05 % (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="related-threads-do-not-duplicate">Related threads (do not duplicate)</h2>
+<ul>
+<li><strong>Build full native NEXUS runtime</strong>: native inference for all model types. NT-07 depends on its kernels.</li>
+<li><strong>Add new sweep modes to sliced runtime</strong>: sliced execution; passive jobs must respect its memory arbiter.</li>
+<li>Growth limits (PR #332): the caps every row above must enforce.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NETWORK-TRAINING-ROADMAP.md"><code>docs/roadmap/NETWORK-TRAINING-ROADMAP.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/omnimodal-generative-cortex-plan.html"><span>Previous</span>Omnimodal Generative Efferent Cortex (OGEC)</a><a class="pager-next" href="../../reference/roadmap/rubiks-cube-runtime-plan.html"><span>Next</span>Rubik's Cube runtime</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

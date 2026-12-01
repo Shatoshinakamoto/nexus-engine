@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sweep modes and selective retrieval — roadmap and TODO · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Sweep modes and selective retrieval — roadmap and TODO">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html" aria-current="page">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Sweep modes and selective retrieval — roadmap and TODO</span></p>
+<article class="content prose">
+<h1 id="sweep-modes-and-selective-retrieval--roadmap-and-todo">Sweep modes and selective retrieval — roadmap and TODO</h1>
+<p><em>Started 2026-11-30 from the owner's request for new &quot;running methods on the sliced dynamic runtime&quot; (sweep till
+answered, sweep N cycles, incremental sweeps, more efficient sweep designs), a plan for better selective retrieval
+(Mamba and other existing methods), and configurable retrieval modes in the runtime, the <code>.nxm</code> model format and the
+desktop app. Feature page: <a href="../features/sweep-modes.html"><code>features/sweep-modes.md</code></a>. Research and citations:
+<a href="../research/selective-retrieval-plan.html"><code>research/selective-retrieval-plan.md</code></a>.</em></p>
+<p>Status words: <strong>Done</strong> (built and tested, run archived), <strong>Partial</strong>, <strong>Planned</strong>, <strong>Research</strong> (needs an experiment
+before it can be planned). A row is Done only with an archived <code>HistoryTest/</code> run.</p>
+<h2 id="a-sweep-modes-over-data-slices-native-runtime">A. Sweep modes over data slices (native runtime)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Status</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWP-01</td>
+<td><code>full</code> mode: visit every slice in cycles, majority of grounded answers</td>
+<td>Done</td>
+<td><code>sweep_exec.rs</code>; unit tests; cloud real run</td>
+</tr>
+<tr>
+<td>SWP-02</td>
+<td><code>cycles</code> mode: exactly N cycles</td>
+<td>Done</td>
+<td></td>
+</tr>
+<tr>
+<td>SWP-03</td>
+<td><code>until_answered</code> mode with the grounded stop rule (verbatim evidence ≥ 12 chars in a shown slice)</td>
+<td>Done</td>
+<td>rule in the feature page §2</td>
+</tr>
+<tr>
+<td>SWP-04</td>
+<td><code>incremental</code> mode: one cycle per call, state bound by SHA-256 to question and slices</td>
+<td>Done</td>
+<td>tamper tests</td>
+</tr>
+<tr>
+<td>SWP-05</td>
+<td>BM25-ranked, sequential and stratified slice order</td>
+<td>Done</td>
+<td></td>
+</tr>
+<tr>
+<td>SWP-06</td>
+<td>Doubling window schedule</td>
+<td>Done</td>
+<td>EXP-SWP-06 measures it</td>
+</tr>
+<tr>
+<td>SWP-07</td>
+<td>Confirm pass (self-consistency on the quoted slice)</td>
+<td>Done</td>
+<td></td>
+</tr>
+<tr>
+<td>SWP-08</td>
+<td>Carried notes between cycles (Chain-of-Agents style)</td>
+<td>Done</td>
+<td>2 KiB cap</td>
+</tr>
+<tr>
+<td>SWP-09</td>
+<td>Token-budget window fitting</td>
+<td>Done</td>
+<td></td>
+</tr>
+<tr>
+<td>SWP-10</td>
+<td>CLI <code>nexus-runtime sweep</code></td>
+<td>Done</td>
+<td><a href="../commands/sweep.html"><code>commands/sweep.md</code></a></td>
+</tr>
+<tr>
+<td>SWP-11</td>
+<td><code>POST /v1/nexus/sweep/run</code> with content gate</td>
+<td>Done</td>
+<td></td>
+</tr>
+<tr>
+<td>SWP-12</td>
+<td>Fix MA-36: the planning cycler fabricated &quot;Verified invariant&quot; findings</td>
+<td>Done</td>
+<td>now records none</td>
+</tr>
+<tr>
+<td>SWP-13</td>
+<td>Real-model benchmark: one-shot full audit vs full, cycles, until-answered (3 variants), incremental</td>
+<td>Done</td>
+<td>PC 26/28, no wrong stops (<code>HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a</code>); cloud 4/4 (<code>HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a</code>)</td>
+</tr>
+<tr>
+<td>SWP-14</td>
+<td>Stream sweep progress (SSE per cycle)</td>
+<td>Planned</td>
+<td></td>
+</tr>
+<tr>
+<td>SWP-15</td>
+<td>Sweep a <code>.nxdataset</code> / document index directly (slices from the dataset ledger and <code>documents.rs</code>)</td>
+<td>Planned</td>
+<td>today the caller passes text or slices</td>
+</tr>
+<tr>
+<td>SWP-16</td>
+<td>Sweep a codebase folder (slices per file / function, ids <code>path:line</code>) with path confinement</td>
+<td>Planned</td>
+<td>CWE-22 checks needed</td>
+</tr>
+<tr>
+<td>SWP-17</td>
+<td>Parallel cycles across loaded engines or P2P peers (map step), then a merge step</td>
+<td>Planned</td>
+<td>builds on the batching scheduler</td>
+</tr>
+<tr>
+<td>SWP-18</td>
+<td>Wire the governor's policies (<code>RandomStratifiedBucket</code>, <code>IncrementalRoundRobin</code>, ...) to real sweeps instead of slice numbers</td>
+<td>Planned</td>
+<td>the governor still plans only</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="b-configurable-retrieval-three-levels">B. Configurable retrieval (three levels)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Status</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWP-C1</td>
+<td>Runtime level: <code>retrieval-settings.json</code>, <code>GET/POST /v1/nexus/retrieval/settings</code> (management), CLI <code>retrieval-settings</code>, <code>allow_model_defaults</code> switch</td>
+<td>Done</td>
+<td><a href="../configuration/retrieval-settings.html"><code>configuration/retrieval-settings.md</code></a></td>
+</tr>
+<tr>
+<td>SWP-C2</td>
+<td>Model level: <code>retrieval</code> block in the <code>.nexus</code> manifest (and the <code>.nxm</code> embedded manifest); <code>retrieval-defaults</code> CLI with verified rewrite</td>
+<td>Done</td>
+<td><a href="../commands/retrieval-defaults.html"><code>commands/retrieval-defaults.md</code></a></td>
+</tr>
+<tr>
+<td>SWP-C3</td>
+<td>Model level for <code>.nxm</code> v2.1 composites: <code>defaults.composite.retrieval</code> read by the runtime</td>
+<td>Planned</td>
+<td>needs the composite chat path</td>
+</tr>
+<tr>
+<td>SWP-C4</td>
+<td>Request level and merge with per-field source report; <code>POST /v1/nexus/retrieval/resolve</code></td>
+<td>Done</td>
+<td></td>
+</tr>
+<tr>
+<td>SWP-C5</td>
+<td>Desktop: Runtime → Retrieval settings card (sensitive action) and &quot;Try a sweep&quot; card</td>
+<td>Done</td>
+<td><code>RuntimeRetrieval.tsx</code></td>
+</tr>
+<tr>
+<td>SWP-C6</td>
+<td>Desktop: per-model retrieval defaults editor in Model Workshop (calls <code>retrieval-defaults</code>)</td>
+<td>Planned</td>
+<td>needs a runtime route that writes a new model file under the models folder</td>
+</tr>
+<tr>
+<td>SWP-C7</td>
+<td>Chat: &quot;Answer from a document&quot; mode that runs a sweep instead of one-shot chat</td>
+<td>Planned</td>
+<td></td>
+</tr>
+<tr>
+<td>SWP-C8</td>
+<td><code>mode: auto</code> (Adaptive-RAG-style router choosing the mode per question)</td>
+<td>Research</td>
+<td>EXP needed</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="c-smarter-selective-retrieval-research-plan-items">C. Smarter selective retrieval (research plan items)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Status</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWP-R2</td>
+<td>HyDE query expansion before ranking</td>
+<td>Planned</td>
+<td>—</td>
+</tr>
+<tr>
+<td>SWP-R3</td>
+<td>Dense slice index (native embeddings) fused with BM25 by reciprocal rank</td>
+<td>Planned</td>
+<td>native embedding forward (native runtime thread)</td>
+</tr>
+<tr>
+<td>SWP-R4</td>
+<td>RAPTOR-style two-level sweep (cluster summaries, then descend)</td>
+<td>Planned</td>
+<td>summary cache by content hash</td>
+</tr>
+<tr>
+<td>SWP-R5</td>
+<td>Mamba/SSM state carry for incremental sweeps on hybrid models</td>
+<td>Research</td>
+<td>SSM state export/import in the engine; EXP-SWP-05</td>
+</tr>
+<tr>
+<td>SWP-R6</td>
+<td>Quest-style query-aware KV page selection</td>
+<td>Research</td>
+<td>paged KV per-page key bounds</td>
+</tr>
+<tr>
+<td>SWP-R7</td>
+<td>Sampled k-way self-consistency vote</td>
+<td>Planned</td>
+<td>non-greedy sampling per cycle</td>
+</tr>
+<tr>
+<td>SWP-R8</td>
+<td>Per-token log-probs in <code>GenerationResult</code>, then a confidence floor in the stop rule</td>
+<td>Planned</td>
+<td>engine change (coordinate with native runtime thread)</td>
+</tr>
+<tr>
+<td>SWP-R9</td>
+<td>Automatic mode selection</td>
+<td>Research</td>
+<td>SWP-C8</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="d-weight-slice-sweeps-need-the-native-runtime">D. Weight-slice sweeps (need the native runtime)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWP-W1</td>
+<td>CALM-style early exit with calibrated confidence</td>
+<td>Research</td>
+</tr>
+<tr>
+<td>SWP-W2</td>
+<td>LayerSkip early exit + self-speculative verification (for models trained with it)</td>
+<td>Research</td>
+</tr>
+<tr>
+<td>SWP-W3</td>
+<td>Mixture-of-Depths routing at inference (for MoD-trained models)</td>
+<td>Research</td>
+</tr>
+<tr>
+<td>SWP-W4</td>
+<td>MoE expert offloading with LRU cache, joined to <code>big_model.rs</code> sliced loading</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>SWP-W5</td>
+<td>Next-layer expert prefetch (pre-gating heuristic)</td>
+<td>Research</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="e-benchmarks-and-test-runs">E. Benchmarks and test runs</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWP-B1</td>
+<td><code>tests/real/runtime/sweep_bench.py</code> (seeded planted-fact corpus, 7 configurations)</td>
+<td>Done</td>
+</tr>
+<tr>
+<td>SWP-B2</td>
+<td>Cloud run, Phi-4-mini Q4</td>
+<td>Done (1 question × 4 configs, 4/4, <code>HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a</code>)</td>
+</tr>
+<tr>
+<td>SWP-B3</td>
+<td>PC run on A: with a larger local model (dual verification)</td>
+<td>Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, <code>HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a</code>)</td>
+</tr>
+<tr>
+<td>SWP-B4</td>
+<td>Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03)</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>SWP-B5</td>
+<td>Desktop end-to-end: Runtime → Retrieval &quot;Try a sweep&quot; against a real runtime (cloud Xvfb + PC)</td>
+<td>Planned (queued with the desktop-on-native-runtime work)</td>
+</tr>
+<tr>
+<td>SWP-B6</td>
+<td>Windows: pre-existing <code>voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths</code> fails on a path separator (<code>/s\\reference.wav</code>)</td>
+<td>Planned (found by the PC run; not sweep code)</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/SWEEP-MODES-ROADMAP.md"><code>docs/roadmap/SWEEP-MODES-ROADMAP.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/rubiks-cube-runtime-plan.html"><span>Previous</span>Rubik's Cube runtime</a><a class="pager-next" href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html"><span>Next</span>01. Current state and gaps</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#a-sweep-modes-over-data-slices-native-runtime">A. Sweep modes over data slices (native runtime)</a></li><li class="toc-l2"><a href="#b-configurable-retrieval-three-levels">B. Configurable retrieval (three levels)</a></li><li class="toc-l2"><a href="#c-smarter-selective-retrieval-research-plan-items">C. Smarter selective retrieval (research plan items)</a></li><li class="toc-l2"><a href="#d-weight-slice-sweeps-need-the-native-runtime">D. Weight-slice sweeps (need the native runtime)</a></li><li class="toc-l2"><a href="#e-benchmarks-and-test-runs">E. Benchmarks and test runs</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+---
+title: The Rubik's Cube runtime
+description: Treating a loaded model as a lattice of weight slices that sessions rotate through - what it enables (injection, checkpoints, cube folding), and what the measurements showed.
+group: New execution methods
+order: 10
+---
+# The Rubik's Cube runtime
+
+:::plain In plain English
+Normally a model processes one request from its first layer to its last before it touches the next. The Rubik's Cube
+runtime cuts the model into blocks of layers and lets many requests move through those blocks like pieces of a
+turning cube, each at its own position. The arithmetic is exactly the same, so answers do not change. What it buys is
+control: a request can be paused at a block boundary, given new input, saved, copied or rolled back.
+:::
+
+See it turn: [Visual Lab: the Rubik's Cube runtime](../lab/rubiks-cube.html).
+
+## The three axes
+
+| Axis | Meaning | Status |
+|---|---|---|
+| Depth | contiguous **layer slices** over one memory-mapped weight file; a tile of tokens carries its residual stream from slice to slice (`plan_layer_slices`, `cube_advance`) | implemented (RCR-1), bit-identical to the whole forward pass |
+| Time | session slots: many sessions at different slices at once (`CubeScheduler`) | implemented and benchmarked (RCR-2): no gain on a single CPU socket, so serving runs sessions through the batched serving mailbox of RCR-4 instead |
+| Width | sub-slices of heads or feed-forward blocks inside a layer | research (RCR-9) |
+
+Expert-major MoE batching (grouping tokens by expert so one weight read serves many) was measured in RAM only; on a
+model far larger than RAM, batched prefill was slower in the 671B run.
+
+## What it enables today
+
+- **Mid-prompt injection** (RCR-4): new tokens enter a running session at a step boundary through a mailbox.
+  [Learn more](mid-prompt-injection.html).
+- **Checkpoints, rollback and fork** (RCR-6): `checkpoint` records a session's position, `rollback` truncates its KV
+  pages back to it, `fork` starts a second session sharing the first one's pages copy-on-write. The session API is
+  done; undo over HTTP and in batched serving is still open.
+- **Cube folding** (RCR-8): the model drafts tokens from its own early layers and checks them with the full depth.
+  Lossless, but slower on CPU in the measurements, so it is off by default.
+
+:::math Expected tokens per verification in cube folding
+A draft token comes from the LM head applied to the residual after slice $k$ of $L$ layers (an early exit). With
+acceptance rate $\alpha$ per drafted token and $\gamma$ drafts per round, the expected tokens per full-depth
+verification pass are
+
+$$E = \frac{1 - \alpha^{\gamma+1}}{1 - \alpha},$$
+
+and a round costs about $\gamma \cdot k/L$ of a full step for the drafts plus one batched verification. It pays only
+when batched verification is much cheaper per token than separate steps, which on the measured CPUs it was not.
+:::
+
+Source and plan: [Rubik's Cube runtime feature](../reference/features/rubiks-cube-runtime.html) and its roadmap.

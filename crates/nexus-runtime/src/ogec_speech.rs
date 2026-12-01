@@ -46,15 +46,20 @@ use crate::server::RuntimeAppState;
 /// Model name recorded in outputs and the start line.
 pub const MODEL_NAME: &str = "parler-tts-tiny-v1";
 /// Producer recorded in the provenance mark.
-pub const BACKEND: &str = "candle-parler-tts";
+pub const BACKEND: &str = "candle-parler-tts-q8";
 /// Streaming plan for the HTTP route (DAC frames of about 11.6 ms): chunks of
-/// 43 frames (0.5 s), one second of left context, 3 frames of lookahead. The
-/// measured trade-off is in the plan, section 9.5.
+/// 20 frames (0.23 s), 10 frames of left context, 3 of lookahead. Measured
+/// (plan section 9.6): first audio about 1.2 s, +17-22 % total time, 31-34 dB
+/// from the whole clip; more left context only added work (the codec's
+/// receptive field is shorter than 20 frames).
 pub const STREAM_PLAN: StreamPlan = StreamPlan {
-    chunk_frames: 43,
-    context_frames: 86,
+    chunk_frames: 20,
+    context_frames: 10,
     lookahead_frames: 3,
 };
+/// Decoder precision served over HTTP: Q8_0 decoder layers, f32 output heads
+/// (about 2.3x faster than f32 with the same Whisper word error rate, 9.6).
+pub const PRECISION: crate::ogec_tts::Precision = crate::ogec_tts::Precision::Q8;
 
 /// One speech request after JSON parsing.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -187,6 +192,11 @@ async fn precheck(
 /// frames continue across sentences) and only the very last chunk is marked
 /// `last`, so a client sees one continuous clip. Edit texts were gated by the
 /// inject route; their count is bounded there (`MAX_EDITS_PER_STREAM`).
+///
+/// OGEC-5: `cancel`, when given, is installed on the engine for this run and
+/// checked before every decoder step; every run installs its own value (or
+/// `None`), so a flag left set by an earlier run never stops a later one.
+#[allow(clippy::too_many_arguments)]
 fn run_engine(
     state: &RuntimeAppState,
     dir: &std::path::Path,
@@ -195,6 +205,7 @@ fn run_engine(
     plan: StreamPlan,
     on_chunk: &mut dyn FnMut(&crate::audio_musicgen_candle::AudioChunk) -> bool,
     edits: Option<&crate::media_inject::MediaMailbox>,
+    cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<(Vec<i16>, String, StreamReport), String> {
     use crate::media_inject::EditKind;
     let mut slot = state
@@ -202,9 +213,11 @@ fn run_engine(
         .lock()
         .map_err(|_| "engine-lock-poisoned".to_string())?;
     if slot.is_none() {
-        *slot = Some(ParlerTts::load(dir)?);
+        *slot = Some(ParlerTts::load_with(dir, PRECISION)?);
     }
     let engine = slot.as_mut().ok_or("engine-missing")?;
+    // SECURITY: CWE-400 - this run's own cancel flag; replaces any earlier one.
+    engine.set_cancel_flag(cancel);
     let mut all: Vec<i16> = Vec::new();
     let mut text = req.input.clone();
     let mut description = req.description.clone().unwrap_or_default();
@@ -350,9 +363,16 @@ pub async fn synthesize_native(
     };
     let st = state.clone();
     let res = tokio::task::spawn_blocking(move || {
-        run_engine(&st, &dir, &req, seed, StreamPlan::whole_clip(), &mut |_| {
-            true
-        }, None)
+        run_engine(
+            &st,
+            &dir,
+            &req,
+            seed,
+            StreamPlan::whole_clip(),
+            &mut |_| true,
+            None,
+            None,
+        )
     })
     .await;
     let (samples, sha) = match res {
@@ -442,10 +462,15 @@ pub async fn speech_stream(
     };
     // CWE-400: a bounded channel; a slow client holds the engine at most 8 lines ahead.
     let (tx, rx) = tokio::sync::mpsc::channel(8);
-    let mut start = crate::ogec_output::audio_start_line(tts::SAMPLE_RATE, seed, MODEL_NAME, &checked_by);
+    let mut start =
+        crate::ogec_output::audio_start_line(tts::SAMPLE_RATE, seed, MODEL_NAME, &checked_by);
     if let Some((id, _, _)) = &edits {
         // SECURITY: the capability id goes only to this client, on its own stream (CWE-639).
-        start = crate::media_inject::start_line_with_inject(&start, id, crate::media_inject::SPEECH_EDITS);
+        start = crate::media_inject::start_line_with_inject(
+            &start,
+            id,
+            crate::media_inject::SPEECH_EDITS,
+        );
     }
     let _ = tx.send(Ok(start)).await;
     let mailbox = edits.as_ref().map(|(_, m, _)| m.clone());
@@ -456,16 +481,37 @@ pub async fn speech_stream(
         let mb = mailbox.clone();
         let txb = tx.clone();
         let st2 = st.clone();
+        // OGEC-5: when the client closes the stream (barge-in on the client,
+        // or it simply left), the receiver drops and `closed()` resolves;
+        // the flag then stops the engine before its next decoder step
+        // instead of at the next chunk (about 1.2 s later on CPU).
+        let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (watch_tx, watch_flag) = (tx.clone(), cancel.clone());
+        let watcher = tokio::spawn(async move {
+            watch_tx.closed().await;
+            watch_flag.store(true, std::sync::atomic::Ordering::Release);
+        });
         let res = tokio::task::spawn_blocking(move || {
             let mut seq = 0u64;
-            run_engine(&st2, &dir, &req, seed, STREAM_PLAN, &mut |c| {
-                let line = crate::ogec_output::audio_chunk_line(seq, c, tts::SAMPLE_RATE);
-                seq += 1;
-                // SECURITY: OGEC-SR-4 - a failed send means the client left: stop.
-                txb.blocking_send(Ok(line)).is_ok()
-            }, mb.as_ref())
+            run_engine(
+                &st2,
+                &dir,
+                &req,
+                seed,
+                STREAM_PLAN,
+                &mut |c| {
+                    let line = crate::ogec_output::audio_chunk_line(seq, c, tts::SAMPLE_RATE);
+                    seq += 1;
+                    // SECURITY: OGEC-SR-4 - a failed send means the client left: stop.
+                    txb.blocking_send(Ok(line)).is_ok()
+                },
+                mb.as_ref(),
+                Some(cancel),
+            )
         })
         .await;
+        // The run is over; the watcher holds a sender clone, so end it.
+        watcher.abort();
         let (samples, sha, rep) = match res {
             Ok(Ok(v)) if !v.2.cancelled => v,
             // Client left: the engine stopped at the next chunk; nothing is stored.

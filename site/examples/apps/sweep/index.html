@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+  NEXUS example app 5: "sweep" (find an answer in a document longer than the model can read at once).
+  Purpose: shows POST /v1/nexus/sweep/run from a web page. The runtime cuts the text into slices, shows the
+  model a few slices per cycle, accepts an answer only when its evidence quote is really in a slice, and
+  returns a report of every cycle. Incremental mode returns a state object the page sends back to continue.
+  Trust boundary: browser page -> NEXUS runtime on loopback.
+  Security: no inline script/style; text-only rendering (CWE-79); loopback-only address (CWE-918);
+  bounded text size (the runtime enforces its own caps too, CWE-400).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS example: sweep a long document</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Sweep a long document</h1>
+  <p class="lead">Small models only read a little at a time. A sweep walks the document in slices and only accepts an answer whose quoted evidence is really in the text, so you get a grounded answer or an honest "not found".</p>
+
+  <fieldset>
+    <legend>Engine</legend>
+    <div class="row">
+      <div><label for="base">Runtime address</label><input id="base" value="http://127.0.0.1:11436" autocomplete="off" spellcheck="false"></div>
+      <div><label for="model">Model</label><select id="model"></select></div>
+      <button id="connect" type="button" class="secondary">Load models</button>
+    </div>
+    <p id="connStatus" class="status" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>1. Document and question</legend>
+    <label for="doc">Document (up to 200,000 characters)</label>
+    <textarea id="doc" rows="10" maxlength="200000"></textarea>
+    <label for="question">Question</label>
+    <input id="question" maxlength="1000" value="What time does the Oslo office close on Fridays?">
+  </fieldset>
+
+  <fieldset>
+    <legend>2. How to sweep</legend>
+    <div class="row">
+      <div><label for="mode">Mode</label>
+        <select id="mode">
+          <option value="until_answered">until_answered: stop at the first grounded answer</option>
+          <option value="incremental">incremental: one cycle per call, you continue</option>
+          <option value="cycles">cycles: a fixed number of cycles, majority vote</option>
+          <option value="full">full: read every slice, majority vote</option>
+        </select></div>
+      <div><label for="order">Slice order</label>
+        <select id="order">
+          <option value="ranked">ranked (BM25 match to the question first)</option>
+          <option value="sequential">sequential</option>
+          <option value="stratified">stratified (spread over the document)</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div><label for="sliceChars">Slice size (characters, 200–16000)</label><input id="sliceChars" type="number" min="200" max="16000" value="400"></div>
+      <div><label for="perCycle">Slices per cycle (1–64)</label><input id="perCycle" type="number" min="1" max="64" value="2"></div>
+      <div><label for="maxCycles">Max cycles</label><input id="maxCycles" type="number" min="1" max="64" value="6"></div>
+    </div>
+    <div class="row">
+      <button id="run" type="button">Run sweep</button>
+      <button id="cont" type="button" class="secondary" disabled>Continue (incremental)</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>3. Result</legend>
+    <div id="answer" class="reply" aria-live="polite"></div>
+    <table>
+      <thead><tr><th>Cycle</th><th>Slices shown</th><th>Outcome</th><th>Answer</th><th>Tokens in / out</th><th>ms</th></tr></thead>
+      <tbody id="cycles"></tbody>
+    </table>
+    <label>Raw report</label>
+    <pre id="raw" class="out"></pre>
+  </fieldset>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

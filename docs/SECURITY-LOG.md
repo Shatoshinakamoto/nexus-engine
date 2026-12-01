@@ -14,6 +14,34 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation (NIST SI-10), fail-safe default (NNS-SR-1/2), bounded resources (SC-6).
 - **Verification:** unit tests `neuro_step_cache::tests` (grammar refuses `every=1`, `every=5`, `adaptive=2`, `nan`,
   over-long input); real run [`2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11`](../HistoryTest/runs/2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11/RUN.md).
+
+## 2026-12-01 — Barge-in: speech engine stops before its next step (OGEC-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-200
+- **Severity:** not scored; KEV no
+- **Affected:** `ogec_tts.rs` (`set_cancel_flag`, checks before each decoder step and codec decode), `ogec_speech.rs` (stream-closed watcher, `run_engine` cancel argument), new `ogec_barge.rs` (`PlaybackQueue`), `speech_vad.rs` (`StreamingVad`), `examples/ogec_barge_in.rs`
+- **What changed:** a client that closes a speech stream, or a barge-in, now frees the engine before its next decoder step (before: at the next chunk, up to about 1.5 s of extra work). The playback queue is capped and refuses audio after a barge-in. The live VAD keeps bounded state (one frame plus 3 s of energies) and stores no audio.
+- **Why it is secure now:** less wasted work per abandoned request, so a client opening and closing streams holds the single engine for less time (NIST SC-5, CWE-400). The flag is an `AtomicBool` with release / acquire ordering and each run installs its own value, so a stale cancel never stops another request (CWE-362).
+- **Verification:** unit tests `ogec_barge::tests`, `speech_vad::tests::streaming_detector_finds_speech_start_and_end_in_20ms_pieces`; barge-in runs [`191527Z`](../HistoryTest/runs/2026-12-01_191527Z_runtime-ogec_efb6a81/RUN.md), [`191646Z`](../HistoryTest/runs/2026-12-01_191646Z_runtime-ogec_efb6a81/RUN.md), [`192117Z`](../HistoryTest/runs/2026-12-01_192117Z_runtime-ogec_5d8f232/RUN.md); live HTTP [`192308Z`](../HistoryTest/runs/2026-12-01_192308Z_runtime-ogec_5d8f232/RUN.md) (19 of 19; next request 1.3 s instead of 2.7 s).
+
+## 2026-12-01 — Text stream clock and quantised speech decoder (OGEC-3 text, OGEC-6b)
+- **Type:** hardening (review of new fields)
+- **CVE / CWE / advisory:** none; CWE-532, CWE-20, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `ogec_output.rs` (`TextClock`), `server.rs` (four streamed text routes, `nexus_timestamps`), `ogec_tts.rs` (`FastDecoder`, `Precision`), `ogec_speech.rs`
+- **What changed:** the text clock is opt-in and carries only counts and times (no text, no prompt: CWE-532); it is stamped on chunks that already passed the stream content gate, so it reveals nothing the gate held back. The quantised decoder is built in memory from the same size-capped safetensors (no new file format read, CWE-502 unchanged); the faster engine keeps every limit (text, description, 30 s cap, one synthesis at a time).
+- **Why it is secure now:** no new input surface beyond one boolean per request (ignored on non-streamed requests); the speech route's gate, mark and registry are unchanged (OGEC-SR-1, OGEC-SR-4, OGEC-SR-5).
+- **Verification:** [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (no field without the flag; monotonic stamps), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 speech checks with the Q8 engine).
+## 2026-12-01 — Public website: real-stack examples, recorded transcripts, publication rules
+- **Type:** hardening (new public content and example code)
+- **CVE / CWE / advisory:** none found. CWE-79, CWE-918, CWE-400, CWE-200, CWE-532, CWE-22, CWE-150
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `site/examples/**`, `site/tools/capture.mjs`, `site/tools/lib/{gen,md}.mjs`, `site/content/**`
+- **What changed:** example apps validate the engine address against loopback before any request (CWE-918), render model output with `textContent` only (CWE-79), use timeouts and Stop buttons (CWE-400), and explain instead of failing when served from a non-local origin. The Python script strips terminal control characters from model output (CWE-150). The transcript recorder talks only to fixed loopback addresses, sends no `Authorization` header and records no management route (CWE-200), redacts local paths, and writes only allow-listed ids under `content/transcripts/` (CWE-22). Site docs state the management token behaviour as the code enforces it (optional `NEXUS_MANAGEMENT_TOKEN`; foreign origins always refused).
+- **Why it is secure now:** the public site still ships no inline code and no third-party script (CSP `script-src 'self'`), loads three.js from a pinned vendored copy, and cannot read a visitor's engine because the runtime's CORS allow-list answers only localhost origins (NIST SC-7). Publication stays allow-listed (`docs/files/site-publication-rules.md`).
+- **Dependencies:** osv-scanner 2.3.1 and npm audit over `site/tools/package-lock.json` (127 packages), 2026-12-01: 0 known vulnerabilities. Example apps and scripts have no dependencies.
+- **Verification:** [`2026-12-01_155144Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md), [`2026-12-01_155249Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md) (one false positive on a script name), [`2026-12-01_154851Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md) (check.mjs: 0 problems), [`2026-12-01_154742Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md), [`2026-12-01_154839Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md).
+
 ## 2026-12-01 — Desktop Sessions tab reads runtime counters defensively (RCR-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-915, CWE-79
@@ -278,6 +306,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** only `.nxu` updates verified against this exact base (signature, base digest, 5 % norm cap) can join a model's library, through management routes (token, same-origin); the library is capped at 16 adapters and 2 GiB. A chat request can only name an id already in the library (64-hex format checked; unknown ids refused with 400). The choice is scoped to the request by a guard restored on drop; adapter sessions skip the shared prefix cache.
 - **Why it is secure now:** NIST AC-3 (only management installs, requests select), SI-7 (verified updates only), SC-4 (no cross-request state), SC-5 (bounded memory).
 - **Verification:** `tests/cube_adapters.rs` `chat_requests_choose_a_library_adapter` (unknown and removed ids refused, no leak into a later request), `adapter_library` unit tests; run [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed).
+
 
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening

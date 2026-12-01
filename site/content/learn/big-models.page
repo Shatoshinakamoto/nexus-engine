@@ -1,0 +1,122 @@
+---
+title: Running models bigger than your RAM
+description: How NEXUS loads and runs models of hundreds of billions of parameters on a desktop - memory maps, slice plans, the RAM budget, dynamic re-slicing, sliced fusing - and what is measured versus still missing.
+group: Running big models
+order: 10
+---
+# Running models bigger than your RAM
+
+:::plain In plain English
+A very large AI model can be bigger than your computer's memory: DeepSeek-V3 at 4 bits is about 378 GB, and a good
+desktop has 64 to 128 GB of RAM. NEXUS handles this in two ways. To **run** such a model, it leaves the file on disk
+and lets the operating system bring in only the pieces each step needs, which works but is slow (seconds per word). To
+**check, convert or merge** such a model, it reads the file in slices, a few at a time, under a memory budget it keeps
+re-measuring, and fingerprints every slice so you know every byte was read correctly.
+:::
+
+## What has been measured
+
+| Model | Machine | What NEXUS did | Result | Evidence |
+|---|---|---|---|---|
+| DeepSeek-V3-0324 671B, fused Q4_0, 9 GGUF shards (377.8 GB) | Owner's PC, Ryzen 9 5900X, 96 GB RAM | **Generated text natively** in `nexus-runtime`, every tensor used in place from the memory-mapped shards | About 11 s per prompt token of prefill and 9 to 12 s per generated token; 2 GB private memory | `HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639`, [native DeepSeek](../reference/features/native-deepseek.html) |
+| 612B local composite, 671B DeepSeek `.nxm` | Owner's PC | Sliced loads and verification, a sliced fuse of two models | Loads and fuses within a fixed RAM budget | [W8 real-run record](../reference/qa/real-run/w8-600b.html) |
+| DeepSeek-Coder-V2-Lite 16B (2.4B active), q4_0 | 4 cloud vCPUs | Native generation | About 0.8 tokens/s | [native DeepSeek](../reference/features/native-deepseek.html) |
+
+:::honest What these numbers do and do not say
+Generating from the 671B model works, and it is slow: about ten seconds per token, because almost every token has to
+read expert weights from disk. It proves the engine can run the model natively; it is not a fast way to chat. A
+Q4_K_M copy would have to be transcoded into RAM (about 380 GB to Q4_0, about 710 GB to the default Q8_0) and does
+not fit; use Q4_0 or Q8_0 files, which run in place.
+:::
+
+## Two different jobs
+
+```mermaid alt="Run versus load-and-verify paths for big models"
+flowchart TB
+    F[(Model file larger than RAM)] --> A{What do you want?}
+    A -->|generate text| R[Runtime: memory-map the shards, use q4_0 / q8_0 tensors in place]
+    R --> P[OS page cache brings in the pages each step touches]
+    P --> T[Slow but correct: disk speed bounds tokens per second]
+    A -->|verify, convert, fuse| S[Slice loader: plan slices, RAM budget, workers]
+    S --> V[SHA-256 per slice, decode, finite check]
+    V --> O[Coverage report, fused shards, digests]
+```
+
+### Running: memory maps and in-place tensors
+
+The runtime maps each GGUF shard into its address space. A memory map does not read the file; the operating system
+loads a 4 KiB page the first time the program touches it and may drop it again when memory is short. Tensor types the
+native kernels run directly (q4_0, q8_0, f16) are used **in place**: the kernel reads the mapped bytes, so the
+private memory of the process stays small (2 GB for the 671B run). Types the kernels do not run (q4_k and other
+K-quants) must be **transcoded** to q8_0 in RAM when the model loads, which costs memory the size of the converted
+tensors. See [direct loading](direct-loading.html).
+
+:::math Why the 671B model reads from disk on almost every token
+DeepSeek-V3 has 671B parameters but activates about 37B per token: the shared layers plus 8 routed experts out of 256
+in each MoE layer. At 4.5 bits per weight (q4_0 stores 32 weights in 18 bytes), 37B active parameters are about
+
+$$37 \times 10^9 \times \frac{18}{32}\ \text{bytes} \approx 20.8\ \text{GB per token}.$$
+
+Which experts are chosen changes from token to token, so the page cache (at most the 96 GB of RAM, minus everything
+else) cannot hold all 378 GB. Each token reads the experts it did not already have. At an NVMe read rate of a few GB/s
+that is several seconds per token, matching the 9 to 12 s measured.
+:::
+
+### Loading, verifying and fusing: the slice loader
+
+`crates/nexus-ollama/src/big_model.rs` reads a model in **slices** in forward order: `head`, then for every layer a
+`core` slice (attention and shared weights) and expert groups `experts[a..b)` (the gate, up and down weights of the
+same experts), then `tail`. Oversized tensors are cut on row or expert boundaries.
+
+```mermaid alt="Slice loader byte gate"
+flowchart LR
+    Q[(queue in forward order)] --> G{in-flight + slice <= effective budget?}
+    G -->|yes| W[worker: positional read, SHA-256, decode, finite check]
+    G -->|no, nothing in flight| X[cut the slice in two, down to 1 MiB, re-queue]
+    G -->|no, others in flight| Wait[wait for bytes to be released]
+    W --> R[release bytes, record digest and RMS]
+    R --> G
+```
+
+:::math The byte gate
+With budget $B$, minimum free memory $F_{\min}$, measured free RAM $F$ and bytes in flight $I$, a slice of $s$ bytes
+is admitted when
+
+$$I + s \le \min\big(B,\; I + F - F_{\min}\big).$$
+
+$F$ is measured again before every admission, so when another program takes memory the effective budget drops at
+once. A slice that can never fit is split in half until it does or reaches 1 MiB.
+:::
+
+The loader reads with positional reads (`read_at` / `seek_read`) into owned buffers, not through the memory map, so
+the private-memory figure it reports is exactly what it holds.
+
+**Sliced fusing** merges two models of the same architecture (linear or SLERP) chunk by chunk and re-quantizes the
+result, so fusing two 400 GB models needs a few GB of RAM. SLERP between weight vectors $\mathbf a$ and $\mathbf b$ at
+weight $t$:
+
+$$\text{slerp}(\mathbf a, \mathbf b; t) = \frac{\sin((1-t)\theta)}{\sin\theta}\,\mathbf a + \frac{\sin(t\theta)}{\sin\theta}\,\mathbf b, \qquad \cos\theta = \frac{\mathbf a\cdot\mathbf b}{\lVert\mathbf a\rVert\lVert\mathbf b\rVert}.$$
+
+## See it
+
+- [Visual Lab: dynamic slicing under a RAM budget](../lab/dynamic-slicing.html): the byte gate, re-slicing and
+  verification, step by step.
+- [Visual Lab: sliced execution](../lab/sliced-execution.html): which slice is executing, what is transferred, and
+  how the RAM object changes with each slice.
+
+## How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| A hostile header makes the loader read out of range | Bounds-checked GGUF reader; checked arithmetic on every split and chunk | CWE-125, CWE-190 |
+| A file makes the loader allocate without limit | RAM budget gates every buffer; `try_reserve_exact` fails closed | CWE-400, CWE-770 |
+| A composite points outside its folder | Members resolve only through approved roots; symlink escapes refused | CWE-22 |
+| Silent corruption | SHA-256 of every slice and every written shard | FIPS 180-4, CWE-345 |
+
+## Limits
+
+- Generation from a model larger than RAM is bounded by disk speed: seconds per token, not tokens per second.
+- Batched prefill does not cover MLA attention yet; prefill runs token by token for DeepSeek models.
+- Fusing re-quantizes to Q8_0, Q4_0 or F16 only, and only makes sense for models that share a base.
+- Native `.nxm` v2 conversion holds the model several times in RAM and does not scale to these sizes; use a linked
+  `.nxm` v2.1 composite instead ([file formats](file-formats.html)).

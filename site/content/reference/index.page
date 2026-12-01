@@ -1,0 +1,34 @@
+---
+title: Reference
+description: The repository's own documentation, rendered in full: features, configuration, commands, file formats, architecture, specifications, plans and evidence.
+toc: false
+---
+# Reference
+
+The pages in this section are the documents that live in the repository next to the code, rendered as they are.
+Nothing is shortened. There are **{{docs.count}} documents** here. Where the [Learn](/learn/index.html) section explains
+an idea in plain words first, the reference states every flag, key, field and limit.
+
+```gen reference-groups
+```
+
+## Generated from the source code
+
+Three parts of the reference are not written by hand at all. They are read from the code each time this site is built,
+so they cannot fall behind it.
+
+:::cards
+[**HTTP API reference**<br>{{routes.total}} routes parsed from the Rust routers, with the request fields of each handler.](/api/index.html)
+
+[**Environment variable index**<br>{{env.count}} variable names found in the source, with the comment at their first use.](/reference/environment-index.html)
+
+[**Roadmap and status**<br>{{roadmap.feature_rows}} feature tasks and {{roadmap.unx_rows}} format tasks with a status backed by archived test runs.](/roadmap/index.html)
+:::
+
+## What is published and what is not
+
+The repository is private today and this site is public, so publishing is decided by an allow-list in the site builder
+(`site/tools/lib/docs.mjs`). Working notes with unresolved findings, the security log and raw test logs stay in the repository.
+
+```gen publication-report
+```

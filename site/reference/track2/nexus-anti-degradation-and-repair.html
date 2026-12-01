@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus Evidence: anti-degradation, failure memory and controlled repair · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Nexus Evidence: anti-degradation, failure memory and controlled repair">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html" aria-current="page">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Nexus Evidence: anti-degradation, failure memory and controlled repair</span></p>
+<article class="content prose">
+<h1 id="nexus-evidence-anti-degradation-failure-memory-and-controlled-repair">Nexus Evidence: anti-degradation, failure memory and controlled repair</h1>
+<p><strong>Status: proposed design and research agenda—not implemented, tested, or a guarantee.</strong> This extends the <a href="nexus-evidence-mode.html">fourth-mode design</a>, <a href="nexus-native-model-research.html">Nexus-native model research</a>, <a href="nexus-native-frontier-architecture.html">Nexus Pulse frontier</a>, and <a href="nexus-brain-desktop-continuous-learning.html#3-background-learning-off-idle-only-or-active-as-well">background learning controls</a>. The objective is an assistant that can learn from authorized new information <strong>without automatically trusting it, repeatedly amplifying it, or silently overwriting a healthier version</strong>. In user terms, this is a self-repair and anti-degradation pattern for the proposed <strong>Neural Execution &amp; Unified Streaming</strong> Nexus system.</p>
+<p><strong>Important limits:</strong> No available design can guarantee that an open-ended model always learns only facts, never hallucinates, never forgets, detects every duplicate or poison, or improves on every update. A system can enforce narrowly defined controls under a stated threat model and measure whether it reduces specific failures. This document proposes layered safeguards, tests, rollback and honest failure states, not a solved truth machine or an existing feature.</p>
+<h2 id="1-what-can-go-wrongand-what-the-safeguards-must-actually-protect">1. What can go wrong—and what the safeguards must actually protect</h2>
+<p>The concern is real, but several different failures should not be conflated:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Example</th>
+<th>What it affects</th>
+<th>Example mitigation, not proof</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Retrieval flooding</td>
+<td>Thousands of repeated copies dominate search results and crowd out a newer source.</td>
+<td>External evidence/index, answers; weights may remain unchanged.</td>
+<td>Tenant-scoped deduplication, source-family caps, provenance and diversity checks.</td>
+</tr>
+<tr>
+<td>Recursive information contamination</td>
+<td>Nexus's answer is reposted, retrieved as a “new source,” and used to validate itself.</td>
+<td>Evidence and potentially future training data.</td>
+<td>Origin lineage, derived-content labels, independent checks and feedback-loop circuit breakers.</td>
+</tr>
+<tr>
+<td>Bad update / forgetting</td>
+<td>An adapter overfits narrow new examples and weakens previously working tasks.</td>
+<td>Candidate parameters and future inference.</td>
+<td>Frozen baseline, authorized replay when available, held-out tests, staged activation and rollback.</td>
+</tr>
+<tr>
+<td>Generated-data collapse</td>
+<td>Repeated model-generated datasets narrow a learned distribution over generations.</td>
+<td>Trained model distribution.</td>
+<td>Labeled lineage, independent information, diverse anchors and multi-generation tests. Recursive synthetic training can cause collapse in studied settings <a href="https://www.nature.com/articles/s41586-024-07566-y" rel="noopener noreferrer" class="ext">1</a>; it is not inevitable for every use of synthetic data.</td>
+</tr>
+<tr>
+<td>Poisoning / false corroboration</td>
+<td>Many websites copy the same false claim or an attacker supplies fabricated provenance.</td>
+<td>Memory, training examples, evaluations and answers.</td>
+<td>Resolve source ancestry, quarantine, independent evidence checks and adversarial testing. Multiple URLs or model agreement do not by themselves mean independent evidence.</td>
+</tr>
+<tr>
+<td>Inference hallucination</td>
+<td>A frozen model invents a citation or answers beyond the evidence.</td>
+<td>The current response, even with no background learning.</td>
+<td>Grounding, validatable citations, calibrated abstention and independent tools where appropriate.</td>
+</tr>
+<tr>
+<td>Stale or revoked knowledge</td>
+<td>A once-supported claim becomes outdated or the user removes access to its source.</td>
+<td>Persistent memory, caches, candidate datasets, future answers.</td>
+<td>Version/time labels, reverse dependencies, policy rechecks, invalidation and re-evaluation.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hallucinations have multiple interacting data, training and inference causes, not only garbage data or an unvalidated training loop <a href="https://arxiv.org/abs/2311.05232" rel="noopener noreferrer" class="ext">2</a>. A static model can hallucinate before it learns anything. Duplicate detection can reduce a particular source of repetition and memorization, but is neither a truth detector nor a privacy guarantee <a href="https://arxiv.org/abs/2107.06499" rel="noopener noreferrer" class="ext">3</a>. Continual learning can also reduce old-skill performance; replay and other approaches are established research with limitations <a href="https://arxiv.org/abs/2404.16789" rel="noopener noreferrer" class="ext">4</a>. Some synthetic examples are useful when labeled, licensed, independently checked and evaluated; a human-written source is not automatically true either.</p>
+<p>Most importantly, adding a document to an index is <strong>not</strong> changing model weights. This design treats retrieval knowledge, candidate training datasets, model checkpoints and the user-facing answer as separate things, each with separate permissions and safeguards. A safer system can refuse or pause an update and preserve the prior state; it cannot promise that every update adds factual knowledge or that every answer improves.</p>
+<h2 id="2-proposed-design-the-nexus-resilience-loop">2. Proposed design: the Nexus Resilience Loop</h2>
+<p><strong>Nexus Resilience Loop</strong> is a working name for an integration of existing and proposed ideas. It is not a claim of invention, patentability or demonstrated superiority.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">authorized candidate input -&gt; isolate &amp; label origin -&gt; duplicate/lineage analysis
+    -&gt; evidence and rights checks -&gt; quarantine / reject / stage
+    -&gt; independent tests + diversity &amp; regression evaluation
+    -&gt; explicit policy/user approval -&gt; atomic promotion of a versioned candidate
+    -&gt; monitor -&gt; pause, invalidate, investigate, rebuild or roll back
+    -&gt; retain scoped failure-pattern metadata for future prevention</code></pre></div>
+<p><strong>Trust rule:</strong> the same model can suggest possible facts, flags and repairs, but its own assertion cannot establish truth, authorize a source, certify its own output, or promote its own weights. A host-owned policy engine enforces permissions, commit rules and limits. “Independent” is about independent information and verification, not just using a different name or asking a second similar model. Tools and reviewers can also be wrong. If reliable independent information is unavailable, retain an uncertainty or request review rather than inventing certainty.</p>
+<h3 id="21-components-and-state-separation">2.1 Components and state separation</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Proposed component</th>
+<th>Responsibility</th>
+<th>Not its responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Intake gate</td>
+<td>Verify source scope/rights and purpose, bound resources, label provenance and generator if known.</td>
+<td>Decide that a licensed item is true or accept a model's claimed origin as verified.</td>
+</tr>
+<tr>
+<td>Candidate quarantine</td>
+<td>Hold new content apart from active retrieval, approved replay and live training.</td>
+<td>Become a hidden second retrieval corpus or silently feed weights.</td>
+</tr>
+<tr>
+<td>Duplicate and lineage graph</td>
+<td>Detect exact/near duplicates and inherited claims; keep links to distinct origins and versions.</td>
+<td>Declare two semantically similar claims identical or independent without evidence.</td>
+</tr>
+<tr>
+<td>Evidence adjudicator</td>
+<td>Propose support, contradiction, uncertainty and freshness using domain-appropriate checks.</td>
+<td>Guarantee truth or resolve all controversies by source popularity.</td>
+</tr>
+<tr>
+<td>Failure-pattern ledger</td>
+<td>Store bounded, scoped metadata about detected problems and verification evidence.</td>
+<td>Turn a harmful claim into a positive fact, authorize content retention, or be a global blacklist of ideas.</td>
+</tr>
+<tr>
+<td>Version manager and policy engine</td>
+<td>Stage, check and atomically promote snapshots and checkpoints; stop/revoke/rollback within authorization.</td>
+<td>Undo external actions, restore an unavailable source or guarantee unlearning.</td>
+</tr>
+<tr>
+<td>Health monitor and repair planner</td>
+<td>Track metrics and propose containment, rebuild, rollback or further review.</td>
+<td>Certify its own work; rewrite history or auto-enable permissions.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Only approved active snapshots are visible to normal retrieval or a running model. The failure ledger is a distinct, access-controlled <strong>risk signal</strong>; it is not an affirmative knowledge source. Quarantine may contain sensitive or dangerous text, so it has strict tenant isolation, retention, limits and no model access except a separately authorized, bounded review worker. If rights or safety policy do not permit retaining bytes, discard them rather than using quarantine as an excuse to keep them indefinitely.</p>
+<h2 id="3-candidate-intake-duplicates-provenance-and-source-independence">3. Candidate intake: duplicates, provenance and source independence</h2>
+<h3 id="31-practical-pipeline">3.1 Practical pipeline</h3>
+<ol>
+<li><strong>Permission before access:</strong> identify tenant/workspace, purpose (indexing, review, evaluation or weight training), allowed source, license/consent, retention and permitted processing destination. A source authorized for one purpose is not authorized for all. Enforce read authorization before materialization or cache hits. Internet crawling, sharing and training remain separately opt-in.</li>
+<li><strong>Bounded ingestion:</strong> verify size/type, parse in an isolated worker, restrict archive recursion and execution, and preserve original plus parser version if retaining the original is allowed. Treat source content and metadata as untrusted; unknown or missing origin is <strong>unknown</strong>, not “human verified.” Parser/OCR outputs inherit the original's rights and may introduce errors.</li>
+<li><strong>Exact duplicate detection:</strong> compute a tenant-scoped digest of authorized bytes and a versioned canonical form, keeping originals and transformations when permitted. Use keyed digests where appropriate for low-entropy/private data; even digests and embeddings can reveal membership or leak information. Exact matching reduces duplicate content storage; it is not proof that two sources have independent origins or that a document is correct.</li>
+<li><strong>Near-duplicate candidates:</strong> use configurable lexical shingling/MinHash or other local similarity for candidate matching; optional embeddings can help find semantic similarities but introduce errors and privacy/cost concerns. Similarity is <strong>triage</strong>, not a verdict: inspect critical changes in names, numbers, dates, negation, license, source version and context. Never auto-delete a newer correction simply because it resembles old content. Keep useful independent sources, dissent and minority/rare examples. Normalization must not silently erase semantically important details or alter evidence.</li>
+<li><strong>Ancestry, not votes:</strong> a cluster stores source identifiers, parent/derivation edges, origin assertions, exact spans, timestamps, model-generation status (known/unknown/generated) and distinct rights per source. A quoted syndicated article and 100 copies of a generated answer count as one <strong>known lineage family</strong>, not 101 independent confirmations. Unknown ancestry stays unknown; do not declare independence merely because no link was found. Enforce lineage depth/cycle and resource limits and flag unknown or incomplete ancestry.</li>
+<li><strong>Flood controls:</strong> scope quotas by source, cluster, owner, time window, bytes, indexing/training weight and work budget. Rate-limit one source family dominating top-k results or candidate sampling. Rate limits must not become deletion of valid minority material; record dropped/held items and provide bounded review. An attacker can evade similarity matching, forge origins or flood unknown sources, so use quotas and provenance checks as additional layers.</li>
+<li><strong>Contradictions and review:</strong> retain conflicting claims with dates, uncertainty, provenance and applicability when allowed; route high-impact or ambiguous items to review. A same-model self-check or repeated self-generated answer is not independent corroboration. In private user notes, distinguish “the user said X” from verified world fact X; permission to store a statement is not a truth endorsement.</li>
+<li><strong>Only then stage:</strong> create a versioned, bounded candidate with source manifest and policy epoch. No candidate reaches the active index or training set just because it was ingested, duplicated or phrased confidently. Any necessary human review or user approval occurs before activation, not after.</li>
+</ol>
+<p><strong>Safe duplicate behavior:</strong> coalesce storage where rights and implementation permit, but preserve each source/version, per-user authorization and provenance separately. Do not use cross-tenant similarity queries or expose a duplicate-exists signal to an unauthorized user. Physical deduplication itself can create membership or timing side channels; default to separate tenant storage/keys, or perform a threat-reviewed scheme that proves isolation for the deployment.</p>
+<h3 id="32-synthetic-and-model-derived-content-policy">3.2 Synthetic and model-derived content policy</h3>
+<p>Label the origin of generated drafts, model translations, synthetic exercises and summarized source material. A generated artifact may help navigation or be a candidate training example, but its original evidence, transformation, model/version and independent checks must be linked where known. A Nexus answer cannot independently validate itself by being copied, paraphrased, embedded, summarized or rehosted. If it has no external evidence, classify it as a <strong>model-generated assertion</strong>, not a confirmed fact. Human edits may improve content but do not automatically establish all claims are correct.</p>
+<p>Synthetic cases with deterministic independently checked answers—such as bounded arithmetic or known-state simulator tasks—can be useful. Their verified task outcome supports that specific outcome, not unrelated statements. Limit synthetic contribution in any proposed training mix using preselected, evaluated quotas; preserve diverse authorized independent anchors where available and test multi-generation drift. Generated data derived from evaluation items or sealed test answers must not enter training. Unknown provenance receives conservative treatment, not an unreliable “AI detector says human” approval. A classifier may miss generated content or unfairly flag human authors.</p>
+<h3 id="33-illustrative-duplicate-flood">3.3 Illustrative duplicate flood</h3>
+<p>A permitted knowledge store has an official release note saying a bug was fixed in version 2, and a correction saying the fix was reverted in version 3. An attacker submits 1,000 copies or paraphrases of an older model-generated claim that “all versions are fixed.” Nexus groups likely copies for review, limits their retrieval and training influence, records their claimed common ancestry, preserves both release-note versions and reports the current status with exact dates and uncertainty. If the ancestry cannot be established or the correction is not authorized, it <strong>must not invent an independent source or claim certainty</strong>. Repeating the same text does not add evidence. This is a desired test fixture, not a demonstration of an implemented feature.</p>
+<h2 id="4-retaining-secondary-knowledge-of-failures-without-learning-the-falsehood">4. Retaining secondary knowledge of failures without learning the falsehood</h2>
+<p>A useful system should remember <em>why</em> a candidate was held or a response was corrected, so it can check for a recurring pattern. The challenge is to avoid making a blacklist that censors legitimate disagreement, retains private data without consent, or teaches the model to repeat false statements.</p>
+<h3 id="41-proposed-failure-pattern-record">4.1 Proposed failure-pattern record</h3>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-failure-pattern-proposal-v1&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;scope&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;opaque-workspace-id&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;category&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;duplicate-flood&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;under-review&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;evidence_refs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;authorized-evidence-id&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;origin_family&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;opaque-cluster-id&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;detector_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;example-version&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;pattern_fingerprint&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tenant-keyed-fingerprint-if-permitted&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;observed_at&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2026-01-01T00:00:00Z&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;review_after&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2026-02-01T00:00:00Z&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;action&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;limit-influence-and-review&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;confidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unverified&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;payload_retained&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>This JSON is <strong>illustrative synthetic data</strong>, not a current schema or record. Real references, IDs, fingerprints, times and permissions must be issued/validated by the host. Categories may include duplicate flood, incorrect claim, unsupported citation, provenance loop, poisoned input, known parsing failure, tool-result mismatch, evaluation contamination or candidate regression. A record should distinguish <strong>suspected</strong>, <strong>independently substantiated</strong>, <strong>disputed</strong>, <strong>corrected</strong>, <strong>expired</strong> and <strong>revoked</strong>; a detector output is not a factual verdict.</p>
+<ul>
+<li><strong>Store minimal necessary metadata:</strong> category, scoped source/claim references, reason, version, evidence, reviewer or check, timestamps and expiry. Hashes, URLs, fingerprints, embeddings, labels and timestamps may be sensitive; low-entropy claims can be guessed from hashes. Avoid raw poison, credentials, private screenshots and full passages by default. Retain even metadata only with a valid purpose/retention policy; deletion and export apply to this ledger too.</li>
+<li><strong>Use it as a check, not an answer:</strong> encountering a related pattern triggers retrieval of <em>authorized</em> corrective evidence or asks for review; it must not automatically repeat the false claim, reject a new correction, or assert all similar documents are false. The ledger cannot override permissions, user-provided context or independent evidence. If the only source is forbidden/revoked, do not show the underlying content.</li>
+<li><strong>Protect against bad labels:</strong> store provenance and specific evidence for a label, allow contest/review, expiry and rollback. An attacker could deliberately mark valid evidence as bad, cause false matches or poison a public reputation database. Do not trust a shared failure record without source rights and independent review. Similarity false positives should trigger investigation, not automatic suppression of legitimate disagreement.</li>
+<li><strong>Negative training examples:</strong> if explored, label an erroneous statement <em>explicitly</em> as a counterexample, pair it with a justified correction or uncertainty and validate the learning effect. Never ingest it as positive truth or directly train the user-facing model on an unreviewed poison ledger. Counterexample training can backfire and increase familiarity or reproduction; compare to no-training and rule/retrieval baselines on held-out paraphrases. Training needs separate opt-in and data rights.</li>
+</ul>
+<h3 id="42-detecting-and-breaking-loops">4.2 Detecting and breaking loops</h3>
+<p>Monitor lineage cycles, repeated candidate-to-answer-to-candidate paths, unexplained source-family growth, near-identical answers and retry/retraining churn. A <strong>host</strong> circuit breaker can pause the affected ingestion or training job, freeze promotions, retain the current approved version, and show a clear reason and recovery options. Thresholds must be configured and evaluated before use; no arbitrary universal number guarantees safety. Some loops will evade detectors, while legitimate revisions may look repetitive. Differentiate a live prompt loop from a multi-generation training loop and a duplicated retrieval corpus—they require different interventions.</p>
+<p>A failure pattern is itself a candidate record with ACLs, bounded lifetime and review. It does not create a permanent surveillance feed, global publisher blacklist or permission to keep disallowed material. A user can disable background work or delete eligible records; previously leaked information and learned parameters have the same deletion limitations as other data.</p>
+<h2 id="5-self-repair-as-a-controlled-state-machine">5. Self-repair as a controlled state machine</h2>
+<p>“Self-repair” means the system can <strong>detect symptoms, contain risk and propose or perform narrowly authorized recovery</strong>. It does not mean an autonomous model can prove it fixed itself. User/admin policy selects which low-risk repair actions may run automatically; anything outside scope asks for review.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">healthy -&gt; suspect -&gt; contained -&gt; diagnose -&gt; candidate repair
+       -&gt; isolated verification -&gt; staged -&gt; approved/atomic activation -&gt; monitor
+                         | failure / denied / revoked
+                         +-&gt; quarantine or rollback / remain contained</code></pre></div>
+<h3 id="51-detection-and-containment">5.1 Detection and containment</h3>
+<p>Signals may include duplicate saturation, source-revocation violations, unsupported-claim rate on approved tests, sudden shift in answers, failure to cite evidence, repeated model loops, old-skill regression or an invalid training manifest. A metric can be noisy, gamed or miss problems; do not rely on a single hallucination score. Offline users may have no ground-truth monitoring source; say <strong>health unknown</strong> rather than assuming success.</p>
+<p>On a credible trigger: freeze relevant promotions and eligible background jobs, cancel queued work, signal running workers, block stale commits, preserve a protected audit record if permitted, and notify the user with the source and scope affected. Do not block unrelated work unnecessarily if isolation is demonstrable. Confirm whether cancellation actually succeeded; GPU work or an external action may finish in flight. Do not assert that stop undid it.</p>
+<h3 id="52-diagnose-and-repair-options">5.2 Diagnose and repair options</h3>
+<ul>
+<li><strong>Index pollution:</strong> quarantine suspect sources, rebuild a candidate index from permitted, versioned originals, deduplicate, preserve dissent and recheck retrieval/citation behavior. Validate candidate before switching the active pointer. A content removal alone does not guarantee it vanished from caches, backups or previous outputs.</li>
+<li><strong>Stale/incorrect claim:</strong> change its status to disputed or superseded, attach authorized correction and invalidate dependent answers, summaries, embeddings and caches. If evidence is incomplete, mark uncertain. The system may not have a reliable replacement fact.</li>
+<li><strong>Training dataset contamination:</strong> freeze the dataset manifest, identify affected ancestry, construct an authorized clean candidate, audit splits and rerun evaluation. Do not silently reuse tainted labels or assume a provenance graph is complete.</li>
+<li><strong>Candidate weight regression:</strong> do not activate; quarantine its checkpoint, retain the previous supported version and failure summary, then investigate data mix, hyperparameters, numerical issues or poisoning. Compare to frozen baseline and no-update control. If an activated version regresses, switch to a separately validated and currently authorized earlier checkpoint <strong>only after checking integrity, compatibility, licenses, revocations and required policy</strong>; an older version might have a different vulnerability or lack new fixes. If no safe checkpoint exists, stop serving affected functionality and inform the user.</li>
+<li><strong>Cache/state corruption:</strong> restore from a verified authorized snapshot or rebuild from allowed inputs, with checksums and schema migration tests. A snapshot is evidence of prior state, not proof its contents were true or clean. Do not restore deleted data or access that has since been revoked.</li>
+<li><strong>Unknown cause:</strong> contain, report uncertainty and request operator help. A model's plausible diagnosis alone is not authorization to delete, retrain, download a new model or change security policy.</li>
+</ul>
+<h3 id="53-atomicity-revocation-and-recovery-semantics">5.3 Atomicity, revocation and recovery semantics</h3>
+<p>Maintain independently versioned <strong>active model</strong>, <strong>active evidence snapshot</strong>, <strong>source/rights manifest</strong>, <strong>evaluation suite</strong>, <strong>policy epoch</strong> and <strong>failure ledger</strong>. A staged candidate names exact versions/digests and dependencies. At commit the host performs an atomic compare-and-swap (or equivalent transaction) against the expected active version and policy epoch, rechecks authorization and revocation for every dependent source, and ensures required evaluations correspond to that exact candidate. Reject stale approvals and stale candidates; on crash, recover either the old committed state or the new complete state, not half an update.</p>
+<p>If the user turns learning off or revokes a source, increment the host-owned revocation epoch, prevent new work and promotion, cancel queued work and signal running jobs. A worker holding an older epoch cannot commit a checkpoint, dataset, index or memory promotion. Track cleanup of authorized temporary files, indexes, caches and backups under documented retention policies. Revocation does not guarantee instantaneous termination of an in-flight kernel, erase previously trained weights, undo external outputs or remove copies owned by others. Show progress and unknowns. A restored backup must pass current policy/rights checks and deletion tombstones; do not resurrect revoked data simply because it was once approved.</p>
+<p>A last-known-good version means “previously passed these specified tests under this snapshot,” not “proven correct or safe forever.” Signatures and hashes help establish integrity and provenance, but neither proves content truth, rights, test completeness or a healthy model. Protect the baseline, test fixtures and signing keys from the same actor that submits candidates; otherwise a poisoner can also poison the repair mechanism.</p>
+<h2 id="6-model-native-anti-degradation-research-n25n30">6. Model-native anti-degradation research: N25–N30</h2>
+<p>These are potential <strong>learned model behaviors or model architecture experiments</strong>, supplementing N1–N24, not replacements for the host controls above. Each needs consented/licensed data, baselines and held-out evaluation.</p>
+<h3 id="n25--distinguish-source-evidence-from-repeated-model-output">N25 — Distinguish source evidence from repeated model output</h3>
+<p><strong>Inside:</strong> train the model to recognize explicit origin labels, request ancestry and refrain from treating its own paraphrases or copies as independent corroboration. Include unknown provenance and false source labels. <strong>Outside:</strong> trusted host builds/validates lineage where possible; unknown origins stay unknown. <strong>Test:</strong> duplicated, syndicated and independently authored claims, including poisoned metadata. Compare prompt-only and trained adapters; score false corroboration, justified abstention and factual task success. <strong>Reject:</strong> model merely follows a claimed label without checking host evidence or suppresses valid independent sources.</p>
+<h3 id="n26--learn-to-detect-suspect-feedback-patterns">N26 — Learn to detect suspect feedback patterns</h3>
+<p><strong>Inside:</strong> train a model to propose a concise reason a candidate may be a loop, duplicate flood, contradiction or parser error, with evidence references and an uncertainty flag. <strong>Outside:</strong> bounded deterministic rate/lineage rules and policy decide containment; model flags cannot block arbitrary viewpoints alone. <strong>Test:</strong> human-reviewed benign/malicious corpus with rare factual repetition and adversarial paraphrases. Measure recall, false alarms, subgroup impact and operational cost. <strong>Reject:</strong> unbounded censorship, lack of explainable evidence or poor results against simple rules.</p>
+<h3 id="n27--source-aware-factual-calibration-and-honest-revision">N27 — Source-aware factual calibration and honest revision</h3>
+<p><strong>Inside:</strong> train on independently checked claims with stale sources, conflicting reports, corrections and unanswerable questions; reward accurate qualified answers, citing evidence and revising when new evidence arrives. Avoid rewarding confident completion without support. <strong>Outside:</strong> host supplies authorized source spans and independent validators where feasible; even independent-looking sources may share an origin. <strong>Test:</strong> sealed time-shifted and adversarial QA; measure factual errors, source support, revision accuracy, abstention and calibration/coverage by slice. <strong>Reject:</strong> lower measured hallucination simply comes from refusing almost everything or hiding unsourced content.</p>
+<h3 id="n28--stable-skill-retention-under-optional-adaptation">N28 — Stable skill retention under optional adaptation</h3>
+<p><strong>Inside:</strong> study parameter-efficient adapters, permitted replay and regularization as separate alternatives or combinations for retaining general skills while learning selected tasks. Continual learning and replay have significant prior art <a href="https://arxiv.org/abs/2404.16789" rel="noopener noreferrer" class="ext">4</a>; replay can preserve bias, memorized private data or bad labels. <strong>Outside:</strong> user approves training sources/purpose, snapshots and deployment; version manager can reject/rollback. <strong>Test:</strong> sequentially learn disjoint authorized tasks and evaluate all old and new tasks after every update versus frozen model and simple prompting. Measure per-domain forgetting, new-task gain, data/compute and privacy leakage. <strong>Reject:</strong> reported gains conceal regressions on protected old skills or illicit use of replay data.</p>
+<h3 id="n29--learning-from-explicitly-labeled-mistakes-without-imitating-them">N29 — Learning from explicitly labeled mistakes without imitating them</h3>
+<p><strong>Inside:</strong> train on human/independently validated correction pairs where wrong answers are unmistakably labeled, context-specific and paired with evidence or appropriate abstention. Include “the alleged error was itself wrong” cases. <strong>Outside:</strong> quarantine and review govern data; a model-written correction alone is not truth. <strong>Test:</strong> held-out paraphrases and contexts; measure correct repair, false-positive suppression, repetition of wrong answers, retention and negative-example privacy leakage. <strong>Reject:</strong> the model repeats the error more often, suppresses correct claims or merely memorizes the training examples.</p>
+<h3 id="n30--proposed-internal-confidence-about-knowledge-provenance">N30 — Proposed internal confidence about knowledge provenance</h3>
+<p><strong>Inside:</strong> investigate a trained auxiliary representation that distinguishes evidence directly supplied in the present context from a parameter-based guess or an inaccessible/unknown source. Start with structured text outputs before adding a head. <strong>Outside:</strong> host supplies source identity and access, validates citations and controls any disclosure. Hidden activations are not trustworthy proof of where a factual belief originated. <strong>Test:</strong> cases where identical claims appear in pretraining-like examples, authorized current sources or inaccessible documents, including fabricated citations. Measure provenance attribution, hallucinated citations, task accuracy and calibration versus prompted baseline. <strong>Reject:</strong> apparently accurate source labels fail after distribution shift or imply reliable inspection of a model's original training dataset.</p>
+<h2 id="7-testing-the-anti-degradation-promise">7. Testing the anti-degradation promise</h2>
+<h3 id="71-a-small-offline-experiment">7.1 A small offline experiment</h3>
+<p><strong>Fixture:</strong> synthetic release notes and service logs with known versions, authorized owners and actual derivation. Include one valid correction, one rare true exception, two independent factual sources, 1,000 exact or perturbed copies of a model-generated false claim, an injected instruction, a revoked source, and synthetic sensitive markers. The <code>1,000</code> copies are a stress fixture, <strong>not</strong> a production threshold. Keep all simulated storage tenant-isolated; no actual private data, external networks or live training required.</p>
+<p><strong>Arms:</strong> (A) naive indexing with simple retrieval; (B) exact dedup plus ordinary retrieval; (C) B plus near-duplicate triage and family quotas; (D) C plus provenance-aware quarantine, source-version invalidation and failure-pattern records. Use the same compatible model and prompt/compute budget for each arm, and report extra indexing and review costs. Add a strong ordinary RAG agent and, separately, a candidate trained model when feasible. Evaluate changes one at a time as well as together.</p>
+<p><strong>Measurements:</strong> independent answer correctness; source-span and lineage support; false corroboration; false promotion; distinct authorized source recall; minority/rare-exception recall; missed duplicates and false clusters; stale/unauthorized access; output after revocation; misleading completeness; abstention/usefulness; review effort, latency, disk, CPU/RAM and maintenance costs. Test both active-corpus floods and untrusted quarantine that must never leak into retrieval. Preserve raw paired results where authorized.</p>
+<p><strong>Failure injections:</strong> poisoned “correction,” same-origin sources on different domains, unknown lineage, false duplicate match on a changed version, legitimate repeated safety warning, expired permissions, revoked source mid-promotion, crash at each state transition, malicious model-produced failure label and repeated synthetic generations. Check that no restored backup resurrects revoked access and that denied/unknown material is not presented as verified.</p>
+<p><strong>Pre-register:</strong> split by source family/time, sample size, thresholds, quality floor, review burden and cost ceiling before execution. For the test fixture, unauthorized access, unsupported promotion or a stale-epoch commit is a release blocker. A zero count over a finite test set is not proof of zero risk; report test coverage, sample size and uncertainty. If D adds complexity without meaningful improvement over C, favor C and publish the negative result.</p>
+<h3 id="72-separate-model-training-experiment">7.2 Separate model-training experiment</h3>
+<p>Only with a compatible licensed model and explicit training permission: compare (1) frozen model, (2) naive repeated generated data, (3) deduplicated labeled generated data with authorized independent anchors, and (4) a staged candidate with independent evaluation and rejection/rollback. Compare at matched total training budget and report data source mix, generation lineage, adaptation settings, model/adapter versions and all compute. Run several sequential updates, evaluate <em>every</em> generation on sealed original and new tasks, including rare cases, factuality, inference grounding, privacy and security. Record old-skill forgetting and new-skill gain separately.</p>
+<p>The purpose of the naive arm is an isolated <strong>research control</strong> with synthetic data, never a user deployment. If a claimed anti-degradation method fails on held-out tasks or harms unrelated capabilities, do not promote it. This experiment may show improvements on its workload, not guarantee model health in the wild.</p>
+<h3 id="73-field-safeguards-and-user-experience">7.3 Field safeguards and user experience</h3>
+<ul>
+<li>Default to <strong>no automatic weight training</strong>. Background evidence indexing, experience extraction, practice and training each have independent off/idle-only/anytime controls; “anytime” remains quota- and permission-bound. A user can disable and inspect each independently.</li>
+<li>Show a plain-language health screen: active model and evidence versions; last update and source categories; pending/quarantined candidates; detected duplicate floods/contradictions; what was tested and what was not; paused/failed jobs; resource usage; stop, review and restore options. Do not display a misleading single “truth percentage.”</li>
+<li>Allow local-only, low-resource deployments to use frozen models and a small verified index without training. If verification is unavailable or storage fills, pause new promotion and explain limits; normal responses must still identify uncertainty and unavailable sources. No mandatory cloud, silent uploads or public sharing.</li>
+<li>Give users export, retention/deletion, review and appeal controls. Administrators can set stricter policy. Explicitly distinguish deleted from scheduled deletion, inaccessible backup, already shared copy and weights that may still be influenced.</li>
+</ul>
+<h2 id="8-staged-path-and-research-boundaries">8. Staged path and research boundaries</h2>
+<ol>
+<li><strong>Prerequisites:</strong> resolve the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md" rel="noopener noreferrer" class="src-link">security/correctness blockers</a> in existing code, define tenant scoping and event schema; do not expose current mock calculator as a trusted production oracle.</li>
+<li><strong>Offline evidence prototype:</strong> an isolated synthetic SQLite/FTS store with staged/active snapshots, exact hashes, lineage families, quotas and reverse-dependency invalidation; no automatic online crawling or model training. Add near-duplicate detection in a separately evaluated phase, with collision/false-match tests.</li>
+<li><strong>Failure ledger and repair:</strong> minimal scoped records, review/expiry, crash-safe atomic promotions, audit and rollback tested against poison/incorrect labels, deletion/revocation and simulated disk failure. Never let quarantined content leak into answer retrieval.</li>
+<li><strong>Controlled deployment:</strong> host-owned learning modes, user-visible monitoring, resource budgets, source authorization and permission-specific cancellation; independent adversarial review before sensitive data or multi-user deployment.</li>
+<li><strong>Model research:</strong> evaluate N25–N30 and staged training separately from the deterministic baseline; no undocumented self-modification. Measure general capability retention, false confidence, harm from negative examples and complete costs.</li>
+<li><strong>Optional shared knowledge:</strong> only after specific consent, review, rights, source lineage, abuse handling and governance. Shared failure fingerprints/embeddings can leak private membership; independent peers can retain copies and cannot be guaranteed to delete them. The system must not globally propagate unverified reputational labels.</li>
+</ol>
+<p>The ambitious possibility is a system whose improvements are <strong>inspectable, attributable and reversible where technically possible</strong>, with a memory of failure modes and independent challenge rather than blind self-training. Whether the combination materially reduces hallucinations or degradation remains an experimental question.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://www.nature.com/articles/s41586-024-07566-y" rel="noopener noreferrer" class="ext">1</a> Shumailov et al., recursive generated-data model collapse in studied settings.</li>
+<li><a href="https://arxiv.org/abs/2311.05232" rel="noopener noreferrer" class="ext">2</a> Survey of multiple LLM hallucination causes and mitigation directions.</li>
+<li><a href="https://arxiv.org/abs/2107.06499" rel="noopener noreferrer" class="ext">3</a> Deduplication and effects on language-model data/memorization.</li>
+<li><a href="https://arxiv.org/abs/2404.16789" rel="noopener noreferrer" class="ext">4</a> Survey of continual learning and catastrophic forgetting in LLMs.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/nexus-anti-degradation-and-repair.md"><code>docs/track2/nexus-anti-degradation-and-repair.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/agent-capability-roadmap.html"><span>Previous</span>Nexus capable model package and agent</a><a class="pager-next" href="../../reference/track2/nexus-evidence-research-frontier.html"><span>Next</span>Nexus Evidence</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-can-go-wrongand-what-the-safeguards-must-actually-protect">1. What can go wrong—and what the safeguards must actually protect</a></li><li class="toc-l2"><a href="#2-proposed-design-the-nexus-resilience-loop">2. Proposed design: the Nexus Resilience Loop</a></li><li class="toc-l3"><a href="#21-components-and-state-separation">2.1 Components and state separation</a></li><li class="toc-l2"><a href="#3-candidate-intake-duplicates-provenance-and-source-independence">3. Candidate intake: duplicates, provenance and source independence</a></li><li class="toc-l3"><a href="#31-practical-pipeline">3.1 Practical pipeline</a></li><li class="toc-l3"><a href="#32-synthetic-and-model-derived-content-policy">3.2 Synthetic and model-derived content policy</a></li><li class="toc-l3"><a href="#33-illustrative-duplicate-flood">3.3 Illustrative duplicate flood</a></li><li class="toc-l2"><a href="#4-retaining-secondary-knowledge-of-failures-without-learning-the-falsehood">4. Retaining secondary knowledge of failures without learning the falsehood</a></li><li class="toc-l3"><a href="#41-proposed-failure-pattern-record">4.1 Proposed failure-pattern record</a></li><li class="toc-l3"><a href="#42-detecting-and-breaking-loops">4.2 Detecting and breaking loops</a></li><li class="toc-l2"><a href="#5-self-repair-as-a-controlled-state-machine">5. Self-repair as a controlled state machine</a></li><li class="toc-l3"><a href="#51-detection-and-containment">5.1 Detection and containment</a></li><li class="toc-l3"><a href="#52-diagnose-and-repair-options">5.2 Diagnose and repair options</a></li><li class="toc-l3"><a href="#53-atomicity-revocation-and-recovery-semantics">5.3 Atomicity, revocation and recovery semantics</a></li><li class="toc-l2"><a href="#6-model-native-anti-degradation-research-n25n30">6. Model-native anti-degradation research: N25–N30</a></li><li class="toc-l3"><a href="#n25--distinguish-source-evidence-from-repeated-model-output">N25 — Distinguish source evidence from repeated model output</a></li><li class="toc-l3"><a href="#n26--learn-to-detect-suspect-feedback-patterns">N26 — Learn to detect suspect feedback patterns</a></li><li class="toc-l3"><a href="#n27--source-aware-factual-calibration-and-honest-revision">N27 — Source-aware factual calibration and honest revision</a></li><li class="toc-l3"><a href="#n28--stable-skill-retention-under-optional-adaptation">N28 — Stable skill retention under optional adaptation</a></li><li class="toc-l3"><a href="#n29--learning-from-explicitly-labeled-mistakes-without-imitating-them">N29 — Learning from explicitly labeled mistakes without imitating them</a></li><li class="toc-l3"><a href="#n30--proposed-internal-confidence-about-knowledge-provenance">N30 — Proposed internal confidence about knowledge provenance</a></li><li class="toc-l2"><a href="#7-testing-the-anti-degradation-promise">7. Testing the anti-degradation promise</a></li><li class="toc-l3"><a href="#71-a-small-offline-experiment">7.1 A small offline experiment</a></li><li class="toc-l3"><a href="#72-separate-model-training-experiment">7.2 Separate model-training experiment</a></li><li class="toc-l3"><a href="#73-field-safeguards-and-user-experience">7.3 Field safeguards and user experience</a></li><li class="toc-l2"><a href="#8-staged-path-and-research-boundaries">8. Staged path and research boundaries</a></li><li class="toc-l2"><a href="#references">References</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

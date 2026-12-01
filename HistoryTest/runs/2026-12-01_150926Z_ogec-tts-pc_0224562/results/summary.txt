@@ -1,0 +1,11 @@
+id: 2026-12-01_150926Z_ogec-tts-pc_0224562
+verdict: pass
+verdict_reason: All runs completed with exit 0; measurements recorded as taken (this is a comparison, not a pass/fail gate).
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 900.0
+commit: 02245627
+machine: pc

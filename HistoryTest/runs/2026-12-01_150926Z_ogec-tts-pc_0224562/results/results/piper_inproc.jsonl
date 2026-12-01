@@ -1,0 +1,9 @@
+{"engine": "piper-1.8.0-ljspeech-medium-inproc", "sentence": 1, "rep": 1, "load_ms": 677.0, "first_audio_ms": 141.9, "total_ms": 142.0, "audio_s": 3.239, "rtf": 0.0438}
+{"engine": "piper-1.8.0-ljspeech-medium-inproc", "sentence": 1, "rep": 2, "load_ms": 677.0, "first_audio_ms": 72.0, "total_ms": 72.1, "audio_s": 2.879, "rtf": 0.025}
+{"engine": "piper-1.8.0-ljspeech-medium-inproc", "sentence": 1, "rep": 3, "load_ms": 677.0, "first_audio_ms": 66.7, "total_ms": 66.8, "audio_s": 3.146, "rtf": 0.0212}
+{"engine": "piper-1.8.0-ljspeech-medium-inproc", "sentence": 2, "rep": 1, "load_ms": 677.0, "first_audio_ms": 83.0, "total_ms": 83.1, "audio_s": 3.053, "rtf": 0.0272}
+{"engine": "piper-1.8.0-ljspeech-medium-inproc", "sentence": 2, "rep": 2, "load_ms": 677.0, "first_audio_ms": 80.3, "total_ms": 80.4, "audio_s": 3.065, "rtf": 0.0262}
+{"engine": "piper-1.8.0-ljspeech-medium-inproc", "sentence": 2, "rep": 3, "load_ms": 677.0, "first_audio_ms": 79.1, "total_ms": 79.2, "audio_s": 3.019, "rtf": 0.0262}
+{"engine": "piper-1.8.0-ljspeech-medium-inproc", "sentence": 3, "rep": 1, "load_ms": 677.0, "first_audio_ms": 88.6, "total_ms": 88.8, "audio_s": 3.332, "rtf": 0.0266}
+{"engine": "piper-1.8.0-ljspeech-medium-inproc", "sentence": 3, "rep": 2, "load_ms": 677.0, "first_audio_ms": 89.5, "total_ms": 89.6, "audio_s": 3.216, "rtf": 0.0279}
+{"engine": "piper-1.8.0-ljspeech-medium-inproc", "sentence": 3, "rep": 3, "load_ms": 677.0, "first_audio_ms": 82.2, "total_ms": 82.3, "audio_s": 3.204, "rtf": 0.0257}

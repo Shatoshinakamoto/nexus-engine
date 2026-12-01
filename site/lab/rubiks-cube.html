@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's Cube runtime scheduler · NEXUS Engine</title>
+<meta name="description" content="Sessions rotate through stationary layer slices; compare Ring (predictable latency) with WorkStealing (throughput) on the same arrivals.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Rubik&#39;s Cube runtime scheduler">
+<meta property="og:description" content="Sessions rotate through stationary layer slices; compare Ring (predictable latency) with WorkStealing (throughput) on the same arrivals.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>Rubik's Cube runtime scheduler</span></p>
+<article class="content prose">
+<h1 id="rubiks-cube-runtime-scheduler">Rubik's Cube runtime scheduler</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/features/rubiks-cube-runtime.html">Full reference: Rubik's Cube runtime: layer-slice lattice</a><a class="pill" href="../reference/roadmap/rubiks-cube-runtime-plan.html">Full reference: Rubik's Cube runtime</a></p></div>
+
+<div class="lab-embed" data-lab-scene="rubiks-cube"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain words</p><div class="callout-body">
+<p>Picture the model as a cube that never moves. Its weights sit still; conversations move through it. The cube is
+cut along its depth into <strong>slices</strong> (groups of layers). On every <strong>tick</strong> each slice runs once, for every
+conversation that is standing at it. When three conversations stand at the same slice, the slice's weights are read
+<strong>once</strong> for all three. The scheduler decides who enters, who moves forward and who steps aside (for example while a
+tool call runs).</p>
+</div></aside>
+<h2 id="the-three-axes">The three axes</h2>
+<p>The owner's specification (in <code>docs/architecture/rubiks-cube-runtime/</code>) gives the cube three axes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis</th>
+<th>Meaning</th>
+<th>In the code today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Depth</strong></td>
+<td>contiguous layer ranges (&quot;slices&quot;)</td>
+<td><code>plan_layer_slices</code>, <code>cube_advance</code> (RCR-1, implemented)</td>
+</tr>
+<tr>
+<td><strong>Time</strong></td>
+<td>session slots, the &quot;virtual models&quot; running at once</td>
+<td><code>CubeScheduler</code> (RCR-2 part 1, implemented and benchmarked); serving runs sessions through the batched serving mailbox of RCR-4</td>
+</tr>
+<tr>
+<td><strong>Width</strong></td>
+<td>sub-slices of heads or feed-forward blocks inside a layer</td>
+<td>research (RCR-9); the depth-wise draft of RCR-8 is built</td>
+</tr>
+</tbody>
+</table></div>
+<p>In the scene, a lit cell is a (slice, slot) pair whose session runs on this tick; the three cells stacked in it
+are the width sub-slices, all lit because the full layer runs.</p>
+<h2 id="the-two-scheduling-modes">The two scheduling modes</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Mode A: <code>Ring</code></th>
+<th>Mode B: <code>WorkStealing</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Admission</td>
+<td>only at a cycle boundary, when <code>tick mod slices = 0</code></td>
+<td>on any tick with a free slot</td>
+</tr>
+<tr>
+<td>A slot freed mid-cycle</td>
+<td>stays empty until the next boundary</td>
+<td>goes to the next waiting session next tick</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>predictable latency, fixed cohorts</td>
+<td>throughput with uneven prompts and tool pauses</td>
+</tr>
+<tr>
+<td>Typical picture</td>
+<td>sessions move in lock-step: one big tile per tick</td>
+<td>a pipeline: different sessions at different slices</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run both modes with the default settings and compare the panel: with these arrivals Ring finishes in more ticks but
+shares more weight reads (sessions travel together), WorkStealing finishes sooner but more slices run with a single
+session.</p>
+<h2 id="one-tick-precisely">One tick, precisely</h2>
+<p><code>CubeScheduler::tick()</code> (in <code>crates/nexus-runtime/src/cube_sched.rs</code>):</p>
+<ol>
+<li>Refuse to run if a session that crossed the last slice was not reported yet (no session is dropped or run twice).</li>
+<li>Admit waiting sessions into slice 0, while <code>live &lt; max_sessions</code> (Ring: only on a boundary).</li>
+<li>Group live sessions by slice, in admission order; at most <code>max_per_slice</code> run in one tile, the rest wait.</li>
+<li>Move every running session one slice forward; sessions on the last slice become <em>awaiting report</em>.</li>
+</ol>
+<p>Then the caller runs each <code>SliceWork { slice, sessions, completes }</code> with <code>cube_advance</code> and calls
+<code>report(id, Continue | Yield | Finished)</code> for the sessions that completed. <code>Yield</code> frees the slot (a tool call);
+<code>resume(id)</code> queues the session again.</p>
+<p>The panel's counters come straight from <code>CubeStats</code>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>shared reads</mtext><mo>=</mo><munder><munder><mrow><munder><mo>∑</mo><mtext>ticks</mtext></munder><munder><mo>∑</mo><mtext>tiles</mtext></munder><mi mathvariant="normal">∣</mi><mtext>tile</mtext><mi mathvariant="normal">∣</mi></mrow><mo stretchy="true">⏟</mo></munder><mtext>session_steps</mtext></munder><mtext>  </mtext><mo>−</mo><mtext>  </mtext><munder><munder><mrow><mi mathvariant="normal">#</mi><mtext>tiles</mtext></mrow><mo stretchy="true">⏟</mo></munder><mtext>slice_runs</mtext></munder></mrow><annotation encoding="application/x-tex">\text{shared reads} = \underbrace{\sum_{\text{ticks}} \sum_{\text{tiles}} |\text{tile}|}_{\text{session\_steps}} \;-\; \underbrace{\#\text{tiles}}_{\text{slice\_runs}}</annotation></semantics></math></span></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Field</th><th>Rust type</th><th></th><th>Meaning (from the source comment)</th></tr></thead><tbody><tr><td><code>slices</code></td><td><code class="ty">usize</code></td><td><span class="chip chip-req">required</span></td><td>Layer slices of the plan (<code>1..=MAX_LAYER_SLICES</code>).</td></tr><tr><td><code>max_sessions</code></td><td><code class="ty">usize</code></td><td><span class="chip chip-req">required</span></td><td>Sessions allowed in the cube at once (the &quot;virtual models&quot;).</td></tr><tr><td><code>max_queued</code></td><td><code class="ty">usize</code></td><td><span class="chip chip-req">required</span></td><td>Sessions waiting to enter before new ones are refused.</td></tr><tr><td><code>max_per_slice</code></td><td><code class="ty">usize</code></td><td><span class="chip chip-req">required</span></td><td>Sessions run at one slice in one tick (one tile); extra ones wait at that slice.</td></tr><tr><td><code>mode</code></td><td><code class="ty">CubeMode</code></td><td><span class="chip chip-req">required</span></td><td>Mode A or B.</td></tr></tbody></table></div><p class="src-note">Read from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/cube_sched.rs#L50"><code>crates/nexus-runtime/src/cube_sched.rs</code></a>, <code>struct CubeConfig</code>.</p><details class="fold"><summary>Allowed values of <code>CubeMode</code> <span class="muted">Scheduling mode of the cube.</span></summary><div class="fold-body"><div class="table-wrap"><table class="fields"><thead><tr><th>Value</th><th>Meaning (from the source comment)</th></tr></thead><tbody><tr><td><code>ring</code></td><td>Mode A: admit only at cycle boundaries; predictable latency.</td></tr><tr><td><code>work_stealing</code></td><td>Mode B: reclaim a freed slot on the next tick; throughput.</td></tr></tbody></table></div><p class="src-note">Read from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/cube_sched.rs#L41"><code>crates/nexus-runtime/src/cube_sched.rs</code></a>, <code>enum CubeMode</code>.</p></div></details><div class="table-wrap"><table class="fields"><thead><tr><th>Value</th><th>Meaning (from the source comment)</th></tr></thead><tbody><tr><td><code>ring</code></td><td>Mode A: admit only at cycle boundaries; predictable latency.</td></tr><tr><td><code>work_stealing</code></td><td>Mode B: reclaim a freed slot on the next tick; throughput.</td></tr></tbody></table></div><p class="src-note">Read from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/cube_sched.rs#L41"><code>crates/nexus-runtime/src/cube_sched.rs</code></a>, <code>enum CubeMode</code>.</p><div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>CUBE_MAX_SESSIONS</code></td><td><code>4096</code></td><td>Largest accepted <code>max_sessions</code> / <code>max_queued</code> (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/cube_sched.rs#L36"><code>nexus-runtime/src/cube_sched.rs</code></a></td></tr></tbody></table></div>
+<aside class="callout honest"><p class="callout-title">Status and expectations</p><div class="callout-body">
+<ul>
+<li>The scheduler is a pure, deterministic state machine with unit tests. Its benchmark (RCR-2, section 3a of the plan)
+found <strong>no speed gain on a single CPU socket</strong>, so it was not wired into serving behind <code>NEXUS_CUBE_SLICES</code>; the
+serving side of the cube became the batched session mailbox of RCR-4 (mid-prompt injection), which is done.</li>
+<li>On one CPU, slicing does not create compute. The win is reading each weight once for many sessions, which the
+engine's continuous batching already does for plain Llama-style layers; the cube makes that work across
+architectures (RCR-3), adds mid-prompt injection (RCR-4), per-session adapters (RCR-5), checkpoints with
+rollback and fork (RCR-6), and is the base for models larger than RAM (RCR-7, planned), where one disk read of a
+slice would serve every waiting session.</li>
+<li>Cube folding (RCR-8), self-speculative decoding that drafts from an early exit after slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> and verifies with the
+full depth, is built and lossless on real models (<code>NEXUS_SPECULATIVE=early-exit</code>), but <strong>slower than plain
+decoding on CPU so far</strong>, so it is off by default.</li>
+<li>Claims in the specification such as &quot;2.0x to 2.8x&quot; self-speculative speed-ups come from the literature, not from
+this code. Each task closes only with a measured number archived in <code>HistoryTest/</code>.</li>
+</ul>
+</div></aside>
+<h2 id="cube-folding-drafting-from-the-cubes-own-depth-rcr-8">Cube folding: drafting from the cube's own depth (RCR-8)</h2>
+<p>A draft token comes from the LM head applied to the residual after slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> (an early exit); the full depth then
+checks the drafted tokens in one batched pass and keeps the longest prefix that matches its own greedy choice, so
+the output is identical to plain decoding. With acceptance rate <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> per drafted token and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> drafts per
+round, the expected tokens per verification pass are</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="double-struck">E</mi><mo stretchy="false">[</mo><mtext>tokens</mtext><mo stretchy="false">]</mo><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msup><mi>α</mi><mrow><mi>γ</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow></mfrac><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">\mathbb{E}[\text{tokens}] = \frac{1 - \alpha^{\gamma + 1}}{1 - \alpha},</annotation></semantics></math></span></div>
+<p>and the round costs about <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>⋅</mo><mstyle scriptlevel="0" displaystyle="false"><mfrac><mi>k</mi><mi>L</mi></mfrac></mstyle></mrow><annotation encoding="application/x-tex">\gamma \cdot \tfrac{k}{L}</annotation></semantics></math></span> of a full step for the drafts plus one batched verification.
+It only pays when that verification is much cheaper per token than separate steps, which on CPU it has not been yet.</p>
+<h2 id="checkpoints-rollback-and-fork-rcr-6">Checkpoints, rollback and fork (RCR-6)</h2>
+<p><code>GenSession::checkpoint</code> records a session's position; <code>rollback</code> truncates its KV pages (and SSM state snapshots)
+back to it, undoing an injection or a drafted branch; <code>fork</code> starts a second session that shares the first one's KV
+pages copy-on-write. The session API is done; undo over HTTP and in batched serving is still open.</p>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/sliced-execution.html"><span>Previous</span>Layer-sliced execution</a><a class="pager-next" href="../lab/mid-prompt-injection.html"><span>Next</span>Mid-prompt injection</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

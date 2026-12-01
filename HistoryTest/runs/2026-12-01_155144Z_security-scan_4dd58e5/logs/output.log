@@ -1,0 +1,5 @@
+Starting filesystem walk for root: /
+Scanned /home/user/nexus-engine/site/tools/package-lock.json file and found 127 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 2.240206ms elapsed, 2.240309ms wall time
+No issues found
+found 0 vulnerabilities

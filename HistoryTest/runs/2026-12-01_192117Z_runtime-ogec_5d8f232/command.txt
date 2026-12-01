@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+target/release/examples/ogec_barge_in /home/user/ogecmodels/parler-tts-tiny step 20 42

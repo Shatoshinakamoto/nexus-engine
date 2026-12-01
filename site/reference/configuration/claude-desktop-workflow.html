@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.github/workflows/claude-desktop.yml - installer builds of the redesigned NEXUS Desktop · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".github/workflows/claude-desktop.yml - installer builds of the redesigned NEXUS Desktop">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<details class="side-group" open><summary>Configuration <span class="count">13</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html" aria-current="page">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>.github/workflows/claude-desktop.yml - installer builds of the redesigned NEXUS Desktop</span></p>
+<article class="content prose">
+<h1 id="githubworkflowsclaude-desktopyml---installer-builds-of-the-redesigned-nexus-desktop"><code>.github/workflows/claude-desktop.yml</code> - installer builds of the redesigned NEXUS Desktop</h1>
+<p><strong>Location and format.</strong> GitHub Actions workflow (YAML) at <code>.github/workflows/claude-desktop.yml</code>, added in plan PR 5
+(section 10.1) on 2026-11-24. The older <code>release.yml</code> and <code>ci.yml</code> are unchanged. Changes take effect on the next run.</p>
+<p><strong>What it does.</strong> On a manual run or a pushed tag <code>desktop-v*</code>, two jobs build the installers of the Tauri app (the
+universal app; the Electron variant was removed on 2026-11-24) with
+<a href="../commands/claude-rust-package.html"><code>claude-rust-package</code></a>, with the service programs bundled:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Runner</th>
+<th>Builds</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>linux</code></td>
+<td><code>ubuntu-24.04</code></td>
+<td>Tauri deb + rpm</td>
+<td>the installed deb in a real window (<code>tauri-smoke.mjs</code>)</td>
+</tr>
+<tr>
+<td><code>windows</code></td>
+<td><code>windows-2025</code></td>
+<td>Tauri NSIS</td>
+<td>none beyond the package script's own checks</td>
+</tr>
+<tr>
+<td><code>windows-signpath</code> (only when <code>SIGNPATH_ENABLED</code> is <code>true</code>; added 2026-11-24)</td>
+<td><code>windows-2025</code></td>
+<td>Tauri MSI, then signed by SignPath</td>
+<td><a href="../commands/external-signing.html"><code>external-signing.mjs verify</code></a>: signatures, publisher, contents, versions</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each job keeps its output folders (installers, SBOMs, <code>package-manifest.json</code>, <code>SHA256SUMS</code>) as a workflow artifact
+for 14 days (the unsigned MSI sent to SignPath for 1 day). Nothing is published and no release is created.</p>
+<h2 id="settings-and-their-security-effect">Settings and their security effect</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+<th>Security effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>on</code></td>
+<td><code>workflow_dispatch</code>, <code>push.tags: desktop-v*</code></td>
+<td>No run on pull requests, so forked code never runs with this workflow's token.</td>
+</tr>
+<tr>
+<td><code>permissions</code></td>
+<td><code>contents: read</code>; the <code>windows-signpath</code> job adds <code>actions: read</code></td>
+<td>Least privilege for <code>GITHUB_TOKEN</code> (NIST AC-6). <code>actions: read</code> lets SignPath read the run and download the artifact with the job's token.</td>
+</tr>
+<tr>
+<td><code>concurrency</code></td>
+<td>per ref, cancel in progress</td>
+<td>One build per ref.</td>
+</tr>
+<tr>
+<td>action pins</td>
+<td>full commit SHAs: <code>actions/checkout</code> v7.0.1 <code>3d3c42e5…</code>, <code>actions/setup-node</code> v7.1.0 <code>949feb24…</code>, <code>actions/upload-artifact</code> v7.0.2 <code>cf430e03…</code> (read with <code>git ls-remote</code> on 2026-11-24); <code>signpath/github-action-submit-signing-request</code> v3.2 <code>a2c5b60d9c75f073142b653c354b632eedce097b</code> (read with <code>git ls-remote</code> on 2026-11-24, released 2026-11-20)</td>
+<td>A moved tag cannot change what runs (SLSA, CWE-829). The only third-party action is SignPath's, in the optional signing job; Rust comes from rustup and <code>rust-toolchain.toml</code>.</td>
+</tr>
+<tr>
+<td><code>persist-credentials</code></td>
+<td><code>false</code></td>
+<td>Later steps cannot push with the checkout token.</td>
+</tr>
+<tr>
+<td>installs</td>
+<td><code>npm ci --ignore-scripts</code> from lock files; <code>cargo --locked</code></td>
+<td>Only locked, hash-checked code is installed (CWE-494).</td>
+</tr>
+<tr>
+<td><code>NODE_VERSION</code></td>
+<td><code>22</code></td>
+<td>Node.js 22.13+ is needed by the gateway (<code>node:sqlite</code>).</td>
+</tr>
+<tr>
+<td><code>timeout-minutes</code></td>
+<td>90 (<code>windows-signpath</code>: 225: about 90 to build, up to 120 waiting for approval in SignPath, the rest to check)</td>
+<td>A hung build does not hold a runner.</td>
+</tr>
+<tr>
+<td><code>retention-days</code></td>
+<td>14</td>
+<td>Unsigned test installers do not linger.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Secrets: none in <code>linux</code> and <code>windows</code>; their <code>package-manifest.json</code> says <code>&quot;signed&quot;: false</code>, and those installers
+must not be offered as trusted releases.</p>
+<h3 id="windows-signpath-settings-off-until-the-owner-sets-signpath-up"><code>windows-signpath</code> settings (off until the owner sets SignPath up)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Type</th>
+<th>Default</th>
+<th>Required</th>
+<th>Security effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>if: vars.SIGNPATH_ENABLED == 'true'</code></td>
+<td>repository variable</td>
+<td>unset (job skipped)</td>
+<td>yes, to run</td>
+<td>The job is off unless the owner turns it on.</td>
+</tr>
+<tr>
+<td><code>environment: signpath</code></td>
+<td>GitHub environment</td>
+<td>must be created by the owner</td>
+<td>yes</td>
+<td>Give it required reviewers (the owner) and deployment branches/tags <code>main</code> and <code>desktop-v*</code>; its secret is released only after approval (NIST AC-6, IA-5). On GitHub Free, required reviewers work only in public repositories, which SignPath Foundation needs anyway.</td>
+</tr>
+<tr>
+<td><code>secrets.SIGNPATH_API_TOKEN</code></td>
+<td>environment secret</td>
+<td>none</td>
+<td>yes</td>
+<td>Token of a SignPath CI user with only the submitter role. Never put it in a repository variable or a script.</td>
+</tr>
+<tr>
+<td><code>vars.SIGNPATH_ORGANIZATION_ID</code>, <code>SIGNPATH_PROJECT_SLUG</code>, <code>SIGNPATH_ARTIFACT_CONFIGURATION_SLUG</code></td>
+<td>repository variables</td>
+<td>none</td>
+<td>yes</td>
+<td>Which SignPath organization, project and artifact configuration. Not secret.</td>
+</tr>
+<tr>
+<td><code>vars.SIGNPATH_RELEASE_POLICY_SLUG</code></td>
+<td>repository variable</td>
+<td>none</td>
+<td>yes</td>
+<td>Used on <code>desktop-v*</code> tags; in SignPath give it manual approval and allowed branches <code>main</code> and <code>desktop-v*</code>.</td>
+</tr>
+<tr>
+<td><code>vars.SIGNPATH_TEST_POLICY_SLUG</code></td>
+<td>repository variable</td>
+<td>none</td>
+<td>yes</td>
+<td>Used on manual runs; the result is marked <code>TEST-SIGNED-not-for-release</code>.</td>
+</tr>
+<tr>
+<td><code>vars.SIGNPATH_PUBLISHER</code></td>
+<td>repository variable</td>
+<td>none</td>
+<td>yes for tag runs</td>
+<td>Expected signer common name, for example <code>SignPath Foundation</code>; the check fails on any other.</td>
+</tr>
+<tr>
+<td><code>vars.SIGNPATH_CERT_THUMBPRINT</code></td>
+<td>repository variable, 40 hex</td>
+<td>none</td>
+<td>no</td>
+<td>Pins the certificate; update when SignPath renews it.</td>
+</tr>
+<tr>
+<td><code>wait-for-completion-timeout-in-seconds</code></td>
+<td>number</td>
+<td>7200</td>
+<td></td>
+<td>Time for the approver in SignPath.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PRODUCT_VERSION</code></td>
+<td>job environment</td>
+<td>from <code>external-signing.mjs version</code></td>
+<td></td>
+<td>Same version in every signed program (SignPath's metadata rule).</td>
+</tr>
+</tbody>
+</table></div>
+<p>TODO(security): macOS notarisation and update signing (minisign) in CI are added only once the owner supplies those
+certificates and keys, as secrets of a protected environment with required reviewers. Full setup:
+<a href="../features/signpath-signing.html"><code>features/signpath-signing.md</code></a>.</p>
+<h2 id="how-to-run">How to run</h2>
+<p>GitHub &gt; Actions &gt; &quot;claude-desktop installers&quot; &gt; Run workflow, or push a tag such as <code>desktop-v0.1.0</code>. Download the
+artifact and check it with <code>sha256sum -c SHA256SUMS</code> inside each output folder.</p>
+<h2 id="changing-it-safely">Changing it safely</h2>
+<p>Pin any new action to a full SHA with its tag in a comment, keep <code>permissions</code> read-only unless a step really needs
+more (and then only in that job), and never add <code>pull_request_target</code>. Changes should be reviewed by the owner.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/claude-desktop-workflow.md"><code>docs/configuration/claude-desktop-workflow.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/ci-workflow.html"><span>Previous</span>.github/workflows/ci.yml - continuous integration for the engin…</a><a class="pager-next" href="../../reference/configuration/claude-desktop-json.html"><span>Next</span>claude-desktop.json: NEXUS Desktop (redesign) settings</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#settings-and-their-security-effect">Settings and their security effect</a></li><li class="toc-l3"><a href="#windows-signpath-settings-off-until-the-owner-sets-signpath-up">windows-signpath settings (off until the owner sets SignPath up)</a></li><li class="toc-l2"><a href="#how-to-run">How to run</a></li><li class="toc-l2"><a href="#changing-it-safely">Changing it safely</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

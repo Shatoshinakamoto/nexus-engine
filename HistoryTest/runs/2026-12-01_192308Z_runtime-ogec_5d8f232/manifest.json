@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bd1e32ed0a3a8472f987feb3775f99f116a4123acecf093ac88d260b7c888c27",
+   "size": 1428
+  },
+  "command.txt": {
+   "sha256": "e709ccafabf1c505b66cf2f41d0a81be46dfc0391c39c555f02ed4c34d141f0c",
+   "size": 152
+  },
+  "environment.md": {
+   "sha256": "a1c876b88216fdbfdce12b006d66ece6e0e46026d4e34e1a79f5f5ebdb021dbd",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "9699594856329f9dea543bf3a9fc4337bfc0173da41a3cfbae3aeeb3ded0ad7e",
+   "size": 1803
+  },
+  "results/summary.txt": {
+   "sha256": "6f6b538b06a29104fa87eaeeec07831fbcfb23692e21d88b0c2ba599919e3cf7",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6fa3ca37d293e67146e873548f7d7a7f1f6b08893136a8910df968821f94621c",
+  "run_id": "2026-12-01_192117Z_runtime-ogec_5d8f232"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5d8f2322d4b98257b9033a82d48f84358923bc2e",
+  "count_unit": "",
+  "date_utc": "2026-12-01T19:23:08Z",
+  "dirty": false,
+  "duration_s": 51.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_192308Z_runtime-ogec_5d8f232",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-5: live speech stream over HTTP with the stream-closed watcher (engine freed before the next step)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

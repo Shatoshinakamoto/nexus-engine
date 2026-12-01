@@ -1,0 +1,41 @@
+---
+title: Tutorials
+description: Follow-along tutorials that use a real NEXUS engine on your computer. Every recorded answer on these pages came from a real run.
+---
+# Tutorials
+
+Step-by-step guides you can follow on your own computer. Each step has the exact command, what you should see, and
+a **Run against my engine** panel that sends the request to your runtime when you open this site from `localhost`.
+The grey "recorded from a real run" blocks show what the runtime returned when we ran the same step; they carry the
+date, the engine commit and the model.
+
+:::plain In plain English
+Start at the top. The first two tutorials get the engine running and talking. The next ones build small web pages
+that use it. The later ones show the features that make NEXUS different: changing a question while the model is
+still answering, and reading documents far longer than the model's memory.
+:::
+
+## First steps
+
+```gen pages section=tutorials group="First steps"
+```
+
+## Build with the API
+
+```gen pages section=tutorials group="Build with the API"
+```
+
+## Run and shape models
+
+```gen pages section=tutorials group="Run and shape models"
+```
+
+## Use these panels on your computer
+
+The panels can only reach your engine when this site is served from your own computer, because the engine answers
+browser pages from `localhost` only. From a clone of the repository:
+
+```sh
+node site/tools/serve.mjs --port 8080      # same security headers as the public site
+# open http://127.0.0.1:8080/tutorials/
+```

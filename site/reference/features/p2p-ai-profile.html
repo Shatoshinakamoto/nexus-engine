@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2P-AI profile of nexus-proxy and nexus-runtime · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="P2P-AI profile of nexus-proxy and nexus-runtime">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html" aria-current="page">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>P2P-AI profile of nexus-proxy and nexus-runtime</span></p>
+<article class="content prose">
+<h1 id="p2p-ai-profile-of-nexus-proxy-and-nexus-runtime">P2P-AI profile of nexus-proxy and nexus-runtime</h1>
+<p>Desktop plan section 8, backend idea 13. Built 2026-11-24. It implements section 4 (items C1 to C8) of the P2P-AI
+integration design (<code>P2P-AI/docs/features/nexus-engine-integration-design.md</code>, ADR-033 in P2P-AI). That repository
+is a read-only reference here; nothing was changed there.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A P2P-AI node can use a NEXUS service as its model backend. Remote people reach that backend through the node, so
+the service must keep their data apart, must not run tools by itself, and must check every call. The profile does
+this behind one switch, <code>--profile p2p-ai</code> (or <code>NEXUS_PROFILE=p2p-ai</code>), on both <code>nexus-proxy</code> and <code>nexus-runtime</code>.
+It is <strong>off by default</strong>; with it off, both services answer exactly as before (the one exception is the bind rule
+under section 3, which now applies to everyone).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/3e3025e46a291df2-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/3e3025e46a291df2-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/3e3025e46a291df2-light.svg" title="Open the diagram at full size"><img src="../../diagrams/3e3025e46a291df2-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>The shared crate <code>crates/nexus-p2p-profile</code> holds the gate (an axum middleware), the token-file reader, the bind
+rule and the handshake. Each service lists the routes it serves in the profile.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>What the profile does</th>
+<th>Proxy</th>
+<th>Runtime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1 Stateless calls</td>
+<td>Every <code>/api/chat</code>, <code>/api/generate</code>, <code>/api/embed</code> and <code>/v1/chat/completions</code> body gets a fresh 128-bit random <code>session_id</code> made by the server; the caller's own <code>session_id</code> is replaced. Memories, artifacts, graph, state, failures, config, events and metrics routes answer 404.</td>
+<td>yes</td>
+<td>not needed (no per-caller chat state); its state, tuner, safeguard and conversion routes answer 404</td>
+</tr>
+<tr>
+<td>C2 Request tools as ToolCards (<code>NX-P3</code>, <code>NX-P4</code>, <code>NX-P6</code>)</td>
+<td>Request <code>tools</code> are compiled strictly in memory into per-request ToolCards (<code>compile_and_select_request_tools</code>), mapped 1-to-1 between <code>&lt;copy&gt;.&lt;toolkit&gt;.&lt;tool&gt;</code> and <code>&lt;copy&gt;.&lt;toolkit&gt;:&lt;tool&gt;</code> (<code>universal</code>, <code>linux</code>, <code>windows</code>, <code>macos</code>, <code>gateway</code>, with unknown prefixes kept byte-identical), filtered by optional <code>p2p.stage</code> (<code>{id, copies}</code>), and injected into <code>[AVAILABLE_TOOL_ENGRAMS]</code> with the first 256 UTF-8 bytes of each description preserved verbatim while <code>p2p</code> is stripped before upstream forwarding.</td>
+<td>yes</td>
+<td>tool-call template helpers (<code>format_chat_with_tools</code>, <code>render_tool_call_json</code>)</td>
+</tr>
+<tr>
+<td>C3 Tool calls out, not run</td>
+<td><code>/nexus/tools/execute</code> and <code>/nexus/workflows/execute</code> answer 404; tool calls in a model answer go back to the caller as the model wrote them.</td>
+<td>yes</td>
+<td>yes (it has no tool routes)</td>
+</tr>
+<tr>
+<td>C4 Ollama routes</td>
+<td><code>/api/version</code>, <code>/api/tags</code>, <code>/api/show</code>, <code>/api/ps</code>, <code>/api/chat</code>, <code>/api/generate</code>, <code>/api/embed</code>, <code>/api/pull</code>, <code>/v1/models</code>, <code>/v1/chat/completions</code></td>
+<td>all; <code>/api/pull</code> passes through to Ollama (501 <code>pull_unavailable</code> in mock mode)</td>
+<td><code>/api/version</code>, <code>/api/tags</code>, <code>/api/chat</code>, <code>/api/generate</code>, <code>/v1/*</code>; <code>/api/pull</code> answers 501 <code>pull_unavailable</code></td>
+</tr>
+<tr>
+<td>C5 Bearer token</td>
+<td>Required on every route except <code>/health</code>, read from a file; a non-loopback <code>--host</code> is allowed only with the profile and its token.</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>C6 Handshake</td>
+<td><code>GET /nexus/p2p/profile</code> → <code>{&quot;profile&quot;:&quot;p2p-ai&quot;,&quot;profile_version&quot;:1,&quot;engine_version&quot;:&quot;0.1.0&quot;,&quot;service&quot;:&quot;nexus-proxy&quot;,&quot;features&quot;:[...]}</code>; 404 when the profile is off.</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>C7 Conformance test</td>
+<td><code>crates/nexus-proxy/tests/p2p_profile.rs</code>, <code>crates/nexus-proxy/tests/p2p_sandbox_stage_and_tools.rs</code>, <code>crates/nexus-runtime/tests/p2p_profile.rs</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>C8 Limits</td>
+<td>Body cap (413), <code>max_tokens</code> / <code>max_completion_tokens</code> / <code>options.num_predict</code> cap (400), concurrent-request cap (503).</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="gateway-adverts-node_corers-updated-2026-12-01">Gateway adverts (<code>node_core.rs</code>, updated 2026-12-01)</h3>
+<p><code>verify_p2p_advert</code> checks a P2P-AI gateway's signed discovery advert (<code>P2PAD-V1</code>) the same way the P2P-AI nodes do.
+P2P-AI ADR-037 (2026-12-01) added two optional signed fields, and the verifier now accepts them in exactly their
+documented shapes and refuses any other shape with <code>bad_shape</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Shape</th>
+<th>Meaning</th>
+<th>Exposed as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>offers</code></td>
+<td>exactly <code>{&quot;sandbox&quot;: &lt;bool&gt;}</code></td>
+<td>the operator says the gateway runs its own sandbox and toolkits (a hint, never a right)</td>
+<td><code>VerifiedP2pAdvert::offers_sandbox</code></td>
+</tr>
+<tr>
+<td><code>tls_pin_sha256</code></td>
+<td>exactly 64 lowercase hex</td>
+<td>SHA-256 of the gateway's DER leaf certificate</td>
+<td><code>VerifiedP2pAdvert::tls_pin_sha256</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Before this change every advert carrying either field was refused. <code>tests/advert_fields_vectors.rs</code> replays P2P-AI's
+shared vectors (<code>tests/vectors/p2p-ai-advert-fields.json</code>, copied unchanged and credited in <code>CREDITS.md</code>).</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Anyone on a compose network calls the backend</td>
+<td>Bearer token on every route but <code>/health</code>, compared in constant time over SHA-256 digests</td>
+<td>CWE-306, CWE-208, NIST IA-2</td>
+</tr>
+<tr>
+<td>Token visible in the process list or logs</td>
+<td>Read from a file only (a regular file, not a link, at most 4 KiB, at least 32 bytes without spaces); <code>Debug</code> output and errors leave it out</td>
+<td>CWE-214, CWE-59, CWE-532</td>
+</tr>
+<tr>
+<td>Exposing an unauthenticated proxy beyond the machine</td>
+<td><strong>Changed for everyone:</strong> a non-loopback <code>--host</code> is refused unless the profile with its token is on</td>
+<td>NIST SC-7, CWE-668</td>
+</tr>
+<tr>
+<td>One caller reads another's memories, artifacts, tools or graph</td>
+<td>Deny-by-default route list; caller-chosen session ids replaced by server-made random ones; request <code>tools</code> compiled in memory only and never written to SQLite</td>
+<td>CWE-639, CWE-330, NIST AC-3</td>
+</tr>
+<tr>
+<td>Rewritten tool name routes a call to the wrong OS copy</td>
+<td>Bijective <code>&lt;copy&gt;.&lt;toolkit&gt;.&lt;tool&gt;</code> ↔ <code>&lt;copy&gt;.&lt;toolkit&gt;:&lt;tool&gt;</code> mapping; unknown prefixes passed through byte-identical; <code>p2p.stage</code> validated strictly</td>
+<td>CWE-706, CWE-20</td>
+</tr>
+<tr>
+<td>The backend runs tools for a remote caller</td>
+<td>Tool and workflow execution routes do not exist in the profile</td>
+<td>NIST AC-6</td>
+</tr>
+<tr>
+<td>Resource exhaustion</td>
+<td>Body, token, request-tool (<code>&lt;= 256</code>) and concurrency caps</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Pulls without TLS checks</td>
+<td><code>insecure: true</code> refused; only a checked model name and <code>stream</code> are forwarded</td>
+<td>CWE-295</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># A token in a file readable only by the service account</span>
+<span class="hljs-built_in">umask</span> 077; <span class="hljs-built_in">head</span> -c 32 /dev/urandom | <span class="hljs-built_in">od</span> -An -tx1 | <span class="hljs-built_in">tr</span> -d <span class="hljs-string">&#x27; \n&#x27;</span> &gt; /etc/nexus/p2p-token
+
+nexus-proxy --profile p2p-ai --p2p-token-file /etc/nexus/p2p-token --host 0.0.0.0 \
+  --p2p-max-tokens 4096 --p2p-max-concurrent 8 --p2p-max-body-bytes 4194304
+
+nexus-runtime serve --profile p2p-ai --p2p-token-file /etc/nexus/p2p-token --host 0.0.0.0 --models-dir ./models
+
+<span class="hljs-comment"># The node checks the handshake</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-subst">$(cat /etc/nexus/p2p-token)</span>&quot;</span> http://backend:11435/nexus/p2p/profile</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Environment</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--profile</code></td>
+<td><code>NEXUS_PROFILE</code></td>
+<td>off</td>
+<td><code>p2p-ai</code></td>
+<td>turns the profile on</td>
+</tr>
+<tr>
+<td><code>--p2p-token-file</code></td>
+<td><code>NEXUS_P2P_TOKEN_FILE</code></td>
+<td>none (required with the profile)</td>
+<td>path to a regular file</td>
+<td>the bearer token</td>
+</tr>
+<tr>
+<td><code>--p2p-max-body-bytes</code></td>
+<td><code>NEXUS_P2P_MAX_BODY_BYTES</code></td>
+<td>4194304</td>
+<td>1024 to 67108864</td>
+<td>largest request body</td>
+</tr>
+<tr>
+<td><code>--p2p-max-tokens</code></td>
+<td><code>NEXUS_P2P_MAX_TOKENS</code></td>
+<td>4096</td>
+<td>1 to 131072</td>
+<td>largest <code>max_tokens</code> / <code>num_predict</code></td>
+</tr>
+<tr>
+<td><code>--p2p-max-concurrent</code></td>
+<td><code>NEXUS_P2P_MAX_CONCURRENT</code></td>
+<td>8</td>
+<td>1 to 256</td>
+<td>requests at once</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use TLS (a reverse proxy or the node's own transport) on any network you do not control; the profile adds
+authentication, not encryption.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new third-party crate. <code>nexus-p2p-profile</code> uses the workspace's pinned <code>axum</code> 0.7.9, <code>serde</code>, <code>serde_json</code>, <code>sha2</code> and
+<code>hex</code>; the advisory scan of the workspace lockfile is recorded with this change (see section 8).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Stage filtering scope (<code>NX-P4</code>)</strong>: when <code>p2p.stage</code> is supplied on <code>nexus-proxy</code>, request <code>tools</code> are filtered to the stage's <code>copies</code> and ranked into top-k in-memory ToolCard engrams; without <code>p2p.stage</code>, all request <code>tools</code> are forwarded unchanged so existing OpenAI/Ollama callers keep exact parity.</li>
+<li><strong>C1 storage</strong>: anything the proxy stores for a session (for example failure records or task-graph rows) stays
+under that request's fresh session id in the state file until pruned; no route can read it in the profile, and request <code>tools</code> never touch SQLite, but
+the file holds session metadata. Use a state file per node and
+prune it, or a temporary file.</li>
+<li>The conformance cases are written from the design's table; the P2P-AI-Gateways conformance suite itself is not
+in this workspace and has not been run against these servers.</li>
+<li>No TLS in the services themselves.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--profile p2p-ai needs --p2p-token-file</code></td>
+<td>give the token file</td>
+</tr>
+<tr>
+<td><code>the P2P-AI token must be at least 32 bytes without spaces</code></td>
+<td>make a longer token</td>
+</tr>
+<tr>
+<td><code>nexus-proxy binds only to loopback unless --profile p2p-ai is on with a token file</code></td>
+<td>bind 127.0.0.1, or turn the profile on</td>
+</tr>
+<tr>
+<td>HTTP 401</td>
+<td>missing or wrong <code>Authorization: Bearer</code></td>
+</tr>
+<tr>
+<td>HTTP 404 <code>not available in the p2p-ai profile</code></td>
+<td>the route is not one a node uses</td>
+</tr>
+<tr>
+<td>HTTP 413 / 400 / 503</td>
+<td>body, <code>max_tokens</code> or concurrency limit; raise the flag if the node needs more</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>2026-12-01 advert fields <code>offers</code> / <code>tls_pin_sha256</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_053313Z_p2p-profile_e697b99/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_053313Z_p2p-profile_e697b99</code></a></li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Proxy, runtime, profile and store tests (168 passed, 3 ignored), including both conformance tests</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_093008Z_proxy_822a5ce/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_093008Z_proxy_822a5ce</code></a></td>
+</tr>
+<tr>
+<td>MCP gateway suite with the approval tests (106 passed)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_093027Z_mcp-gateway_822a5ce/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_093027Z_mcp-gateway_822a5ce</code></a></td>
+</tr>
+<tr>
+<td>Scans: hidden characters, OSV, gitleaks, ignore list, archive (all pass)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_093044Z_security-scan_822a5ce/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_093044Z_security-scan_822a5ce</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_093046Z_security-scan_822a5ce/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_093046Z_security-scan_822a5ce</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_093056Z_security-scan_822a5ce/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_093056Z_security-scan_822a5ce</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_093119Z_history-test_822a5ce/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_093119Z_history-test_822a5ce</code></a></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/p2p-ai-profile.md"><code>docs/features/p2p-ai-profile.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/p2p-flows-and-tool-calling.html"><span>Previous</span>P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a><a class="pager-next" href="../../reference/features/passive-training.html"><span>Next</span>Passive (background) training</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#gateway-adverts-node_corers-updated-2026-12-01">Gateway adverts (node_core.rs, updated 2026-12-01)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

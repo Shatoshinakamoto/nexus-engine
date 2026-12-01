@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direct model loading (GGUF, safetensors, Ollama, LM Studio) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Direct model loading (GGUF, safetensors, Ollama, LM Studio)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html" aria-current="page">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Direct model loading (GGUF, safetensors, Ollama, LM Studio)</span></p>
+<article class="content prose">
+<h1 id="direct-model-loading-gguf-safetensors-ollama-lm-studio">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</h1>
+<p>Stage <code>NFL-1</code> of the <a href="../roadmap/native-format-loading-plan.html">native format loading plan</a>. Added 2026-11-30 at the
+owner's request.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p><code>nexus-runtime</code> runs models stored in other formats <strong>as they are</strong>: a <code>.gguf</code> file, an installed Ollama model, a
+model in the LM Studio folder, or a Hugging Face safetensors checkpoint. There is no conversion to <code>.nxm</code> first and
+no Ollama or llama.cpp process: the model runs in the native NEXUS engine, in-process, exactly like a converted file.</p>
+<p>Before this, every foreign model had to be converted (<code>nexus-ollama compile</code>), which costs time, a second copy on
+disk, and for big models more RAM than the machine has.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/9f032132f508e94a-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/9f032132f508e94a-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/9f032132f508e94a-light.svg" title="Open the diagram at full size"><img src="../../diagrams/9f032132f508e94a-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Same code as the converter.</strong> The compiler's per-tensor loop (<code>compiler::emit_gguf</code>, <code>emit_safetensors</code>) writes
+into a <code>TensorSink</code>. The compiler's sink is the <code>.nexus</code> staging file; the direct loader's sink keeps zero-copy
+references or RAM buffers. A direct model therefore has the same tensor names, shapes, layer graph, tokenizer,
+chat template and refusals as a converted file. With zero-copy off, it holds the same bytes (tested).</li>
+<li><strong>Zero-copy where possible.</strong> Tensors already in a type the engine runs (F32, F16, Q8_0, Q4_0) are read straight
+from the read-only map of the source file, including each expert of a stacked MoE tensor. A Q8_0 GGUF loads with
+nothing copied.</li>
+<li><strong>Transcode the rest once.</strong> K-quants (Q4_K_M and friends), IQ4, BF16, MXFP4, and split or fused tensors are
+decoded and re-encoded into RAM when the model loads (Q8_0 by default, or Q4_0 / F16 by setting). Stage <code>NFL-2</code>
+adds native kernels so the common ones stay zero-copy.</li>
+<li><strong>Region-backed <code>NexusFile</code>.</strong> <code>NexusFile::from_direct_parts</code> builds the file over a virtual payload made of the
+mapped source files and the RAM buffers. <code>tensor_bytes</code> keeps its signature, so the engine, sweeps, batching, the
+LoRA trainer and GPU offload work unchanged.</li>
+<li><strong>Split GGUF sets.</strong> A model stored as <code>&lt;name&gt;-00001-of-0000N.gguf</code> (as <code>llama-gguf-split</code> and Hugging Face
+write big models) opens as one model from any of its shards: <code>GgufFile::open_split</code> opens every shard, and each
+shard is mapped as its own region, so a Q4_0 or Q8_0 set loads with nothing copied however many files it spans. The
+converter (<code>nexus-ollama compile</code>) accepts a set the same way. The models folder lists a set once, under its name
+without the shard suffix, with the size of all shards.</li>
+<li><strong>Where models are found.</strong> The runtime lists <code>.gguf</code> files and safetensors folders directly inside its models
+folder, installed Ollama models (<code>OLLAMA_MODELS</code> or <code>~/.ollama/models</code>) and LM Studio models (<code>LMSTUDIO_MODELS</code> or
+<code>~/.lmstudio/models</code>). Ollama names become server names like <code>ollama--qwen2.5--0.5b</code>; LM Studio ids become
+<code>lmstudio--publisher__repo__file.gguf</code>.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hostile file makes the reader read out of bounds</td>
+<td>Bounds-checked GGUF / safetensors readers; every borrowed range is checked when recorded, again when the <code>NexusFile</code> is built, and on every read</td>
+<td>CWE-125, CWE-190</td>
+</tr>
+<tr>
+<td>HTTP model name used to open an arbitrary file</td>
+<td>Names are matched against the listing only and never joined into a path; models-folder entries must canonicalise inside the folder (links that point outside are neither listed nor loaded)</td>
+<td>CWE-22, CWE-59, CWE-73</td>
+</tr>
+<tr>
+<td>A model that needs more RAM than the machine has</td>
+<td>Optional cap on transcoded bytes, checked before each allocation; the load is refused with a message</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>File changes between parse and map</td>
+<td>The mapped length must equal the parsed length (every shard of a split set)</td>
+<td>CWE-367</td>
+</tr>
+<tr>
+<td>Split set incomplete or mixed with another set</td>
+<td>Every shard must exist, carry <code>split.no</code> = its position and the same <code>split.count</code>; no tensor name twice; tensor total equal to <code>split.tensors.count</code>; at most 4096 shards; a shard linked from outside the models folder hides the set</td>
+<td>CWE-754, CWE-345, CWE-59, CWE-400</td>
+</tr>
+<tr>
+<td>Pickle code execution</td>
+<td><code>.bin</code> / <code>.pt</code> are never loaded in-process (sandboxed converter only)</td>
+<td>CWE-502</td>
+</tr>
+<tr>
+<td>Unknown architecture runs as garbage</td>
+<td>The converter's refusals apply unchanged</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td>Anyone on the machine changes what files the server opens</td>
+<td><code>POST /v1/nexus/direct-load</code> is a management route (token + local origin), body <code>deny_unknown_fields</code>, security event recorded; the desktop asks for native confirmation</td>
+<td>CWE-306, CWE-20, CWE-915, NIST AC-3, AU-2</td>
+</tr>
+<tr>
+<td>Paths leak through listings or logs</td>
+<td>Listings carry names, labels and sizes; messages name files, not directories</td>
+<td>CWE-200, CWE-532</td>
+</tr>
+<tr>
+<td>Ollama blob swapped on disk</td>
+<td>Optional sha256 check of the blob against its content address before loading</td>
+<td>NIST SI-7</td>
+</tr>
+</tbody>
+</table></div>
+<p>A direct model has no compiled payload digest, so <code>NEXUS_VERIFY_WEIGHTS</code> does not apply to it (see Limitations).</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Command line:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># A GGUF file (any name; Ollama blobs have none)</span>
+nexus-runtime run ./qwen2.5-0.5b-instruct-q8_0.gguf --prompt <span class="hljs-string">&quot;The capital of France is&quot;</span>
+<span class="hljs-comment"># An installed Ollama model, with its own chat template and stop words</span>
+nexus-runtime run ollama:qwen2.5:0.5b --chat --prompt <span class="hljs-string">&quot;What is 12 times 12?&quot;</span>
+<span class="hljs-comment"># An LM Studio model</span>
+nexus-runtime run lmstudio:lmstudio-community/Qwen2.5-0.5B-Instruct-GGUF/Qwen2.5-0.5B-Instruct-Q8_0.gguf --chat --prompt <span class="hljs-string">&quot;Hi&quot;</span>
+<span class="hljs-comment"># A Hugging Face safetensors folder (config.json + *.safetensors + tokenizer.json)</span>
+nexus-runtime run ./SmolLM2-135M-Instruct --chat --prompt <span class="hljs-string">&quot;Name the largest planet&quot;</span></code></pre></div>
+<p>Server (Ollama- and OpenAI-compatible routes):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ./models
+curl -s localhost:11436/api/tags          <span class="hljs-comment"># direct models show &quot;format&quot;: &quot;ollama-direct&quot;, &quot;gguf-direct&quot;, ...</span>
+curl -s localhost:11436/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;ollama--qwen2.5--0.5b&quot;,&quot;stream&quot;:false,
+  &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;What is the capital of Japan?&quot;}]}&#x27;</span>
+curl -s localhost:11436/v1/nexus/direct-load                     <span class="hljs-comment"># the setting</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> localhost:11436/v1/nexus/direct-load/models
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  localhost:11436/v1/nexus/direct-load -d <span class="hljs-string">&#x27;{&quot;enabled&quot;:true,&quot;transcode&quot;:&quot;q4_0&quot;,&quot;max_transcoded_mb&quot;:8192}&#x27;</span></code></pre></div>
+<p>Desktop: the Chat footer has <strong>Model files: Converted | Direct</strong> beside the mode picker (Standard, Native, Mamba,
+Fourth). The model picker marks direct models with &quot;(direct)&quot;. <strong>Runtime › Model formats</strong> has the full setting and
+the list of models found. Chat through the proxy reaches them because the proxy routes every model the runtime lists
+to the runtime (<code>--runtime-url</code>).</p>
+<p>Settings: <a href="../configuration/direct-load-json.html">direct-load.json</a> and the <code>NEXUS_DIRECT_*</code> environment variables.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates. <code>memmap2</code> (already used by every reader in <code>nexus-ollama</code>), <code>serde</code>, <code>serde_json</code>. Live check: see
+the security log entry of 2026-11-30 (<code>cargo audit</code> run with the archived evidence).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>RAM for transcoded types.</strong> A Q4_K_M model is held in RAM at Q8_0 (about 1.06 bytes per weight): a 7B model
+needs about 7.5 GB. Use <code>transcode: q4_0</code> to halve it, set a cap, or convert to <code>.nxm</code> for big models until
+<code>NFL-2</code> (native K-quant kernels) and <code>NFL-3</code> (slice-wise transcode) land.</li>
+<li><strong>Load time</strong> for transcoded models: about 3.5 s for Qwen 2.5 0.5B Q4_K_M on the cloud test machine; zero-copy
+loads take a fraction of a second.</li>
+<li><strong>No payload digest.</strong> Converted files carry a SHA-256 of their weights; a direct model does not. Ollama blobs can
+be checked against their content address (<code>verify_ollama_digest</code>); other files are trusted as the operator's own.</li>
+<li><strong>Do not change a model file while it is loaded.</strong> As with any mapped model, the bytes are read on demand.</li>
+<li><strong>Same architecture coverage as the converter.</strong> Families the converter refuses (LFM2, Qwen3.5, Gemma 4 E-series,
+BERT, Gemma safetensors) are refused here too, with the same reason. IQ1-IQ3 GGUF types and FP8 / GPTQ / AWQ / MLX
+safetensors are refused until <code>NFL-2b</code> / <code>NFL-4</code>.</li>
+<li><strong>Adapters.</strong> A <code>.nxu</code> adapter is bound to its base model's digest; for direct models a stable id is <code>NFL-6</code>.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>this is a GGUF / safetensors model and direct loading is turned off</code></td>
+<td>Turn it on (desktop switch, <code>POST /v1/nexus/direct-load</code>, or <code>NEXUS_DIRECT_LOAD=1</code>), or convert the model.</td>
+</tr>
+<tr>
+<td><code>... is a vision projector (mmproj), not a language model</code></td>
+<td>Load the model file; its projector is picked up from the Ollama manifest or a single <code>mmproj*.gguf</code> next to it.</td>
+</tr>
+<tr>
+<td><code>loading this model directly needs more than N MiB of RAM ...</code></td>
+<td>The cap was reached: raise <code>max_transcoded_mb</code>, choose <code>q4_0</code>, or convert.</td>
+</tr>
+<tr>
+<td><code>architecture '...' is not supported ...</code></td>
+<td>Same refusal as the converter; see the native runtime plan for when it is added.</td>
+</tr>
+<tr>
+<td>A model in the models folder is not listed</td>
+<td>It is a link to a file outside the folder (refused on purpose), a name with characters other than letters, digits, <code>.</code>, <code>_</code>, <code>-</code>, or a <code>mmproj*</code> file.</td>
+</tr>
+<tr>
+<td><code>shard missing: ...</code> or <code>shard ... declares split.no=...</code></td>
+<td>A split set is incomplete or its files were renamed: all <code>-0000i-of-0000N</code> files must sit side by side with their original names.</td>
+</tr>
+<tr>
+<td><code>split set declares N tensors but its shards hold M</code></td>
+<td>A shard is from another download of the model; download the set again.</td>
+</tr>
+<tr>
+<td>A split model is not listed</td>
+<td>One of its shards is missing, not a regular file, or a link to a file outside the models folder.</td>
+</tr>
+<tr>
+<td><code>dequantization of IQ2_XXS is not implemented</code></td>
+<td>IQ1-IQ3 types: use another quantisation of the model (<code>NFL-2b</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Unit and integration tests: <code>crates/nexus-runtime/tests/direct_load.rs</code> (14 tests, 3 for split sets), <code>direct_load::tests</code>,
+<code>claude-ui/tests/direct-load.test.ts</code>, Rust shell parity fixtures.</li>
+<li>Real runs (native, in-process, no Ollama / llama.cpp): Qwen 2.5 0.5B Q4_K_M and Q8_0 from an Ollama store,
+SmolLM2 135M Instruct BF16 safetensors, a plain Q8_0 GGUF matching the converted <code>.nexus</code> greedy output, and the
+server listing and chat. The run folders are linked from the changelog and security log entries of 2026-11-30.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/direct-model-loading.md"><code>docs/features/direct-model-loading.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/differential-privacy.html"><span>Previous</span>Differential privacy for training</a><a class="pager-next" href="../../reference/features/gpu-safety.html"><span>Next</span>GPU safety</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

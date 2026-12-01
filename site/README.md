@@ -1,35 +1,112 @@
 # NEXUS Engine — documentation site
 
-A dependency-free static site summarizing the project and linking to repository
-documentation. The screenshot gallery contains copies of the repository-tracked
-`docs/screenshots/` captures. Those captures include demo/mock environments and
-experimental planning views, not independently verified inference results.
+A dependency-free, multi-page static site that is the project's full documentation:
+a research **whitepaper**, an **architecture** guide, a complete **developer API
+reference** with an interactive playground, a **wiki** with a full-stack capability
+matrix, **14 interactive tutorials** with progress tracking, a **runnable example
+web client**, a **screenshot gallery** and the live **project status**. It is built
+from the repository's documented state and kept honest about what is implemented
+code, a declared contract awaiting a backend, planning, or a measured outcome.
 
-The `#unx` section carries the Universal NXM plan's roadmap-correlation flow (how
-side roadmaps land on the page-09 register through the master index), the phase
-flow, the shipped inspect-and-tag pipeline, the local discovery surface (store
-readers and job records) and the native inference line (N3) as CSS diagrams, plus
-the page-09 register's just-shipped and up-next lists. Content is reviewed against
-a named repository snapshot (`cda3d4b`, 2026-11-26: fuzz program, declared
-metadata, template sandbox and probe-ledger rounds) in the status section.
+## Pages
+
+| Page | What it is |
+|---|---|
+| `index.html` | Landing hub: current state, the two tracks, quickstart and navigation to every section |
+| `whitepaper.html` | The research whitepaper: scope, capabilities, both tracks, the unified `.nxm` plan, fourth mode, desktop and the long-horizon research |
+| `architecture.html` | Tech stack, the Track 1 middleware stack, the Track 2 model stack, the runtime's extended surfaces (supervisor, direct-load, retrieval, training, sweeps, production), the desktop apps, deployment and the security model |
+| `api.html` | Full developer API reference: every proxy (37) and runtime (233) HTTP route — 270 total — the CLI, the MCP gateway, the desktop bridge, and an **interactive playground** to build and send requests |
+| `wiki.html` | Wiki: components, capability index, **full-stack capability matrix (F-01..F-38)**, formats & containers, roadmap phases, desktop concepts and an A–Z glossary |
+| `tutorials.html` | **14 interactive, follow-along tutorials** with saved progress checklists, shell/JS/curl tabs, simulated "try-it" response panels and plain-English callouts |
+| `examples.html` | **A runnable example web client**: full `index.html` + `app.js` source with tabs and copy, an embedded live preview, and patterns for connecting from any site |
+| `screenshots.html` | Screenshot gallery with filtering and a lightbox: the shipped NEXUS Desktop plus the deprecated Studio and Electron Command Center captures |
+| `status.html` | The live status ledger: what exists in source, what is verified, what still needs proof, and next priorities |
+
+## Interactive features
+
+The site is fully interactive with zero dependencies (all wiring lives in
+`main.js`):
+
+- **API playground** (`api.html`) — pick a method and route (20 representative
+  routes), edit the JSON body, and send; the playground replays the documented
+  response shape for that route.
+- **Try-it panels** (`tutorials.html`) — each interactive tutorial step has a Run
+  button that replays a realistic request/response without a live engine.
+- **Tutorial progress** (`tutorials.html`) — checkbox steps are tracked in
+  `localStorage`; a sticky progress bar shows completion, saved per browser.
+- **Plain-English callouts** (`tutorials.html`) — each newer tutorial opens with an
+  "In plain terms" box that explains the concept in simpler language before the
+  technical detail.
+- **Code-tab viewers** (`examples.html`, `tutorials.html`) — switch between source
+  files/tabs (HTML, JS, shell, curl) with keyboard support and copy buttons.
+- **Embedded example** (`examples.html`) — the real `example/index.html` +
+  `app.js` run in an iframe with a demo-mode fallback.
+- **Screenshot gallery** — filter buttons and a keyboard-accessible lightbox.
+
+## The example web client
+
+`example/` contains a complete, self-contained web client (`index.html` +
+`app.js`, no build step) that connects to a running NEXUS Engine over its loopback
+HTTP API and exercises the full surface: health checks, model listing, chat
+completion, proxy state, the tool registry, config, the supervisor, direct-load
+and retrieval settings, passive training, and production records. It auto-detects
+the engine and falls back to **demo mode** (replaying sample responses) when none
+is reachable, so it is always demonstrable. The full source is also embedded inline
+on `examples.html`.
+
+## Generators
+
+The API reference (`api.html`) is generated by `_gen_api.py`, which parses the
+route inventory live from `crates/nexus-proxy/src/server.rs` and
+`crates/nexus-runtime/src/server.rs` (the same regex `scripts/coverage-audit.py`
+uses), so the page stays in sync with the code. The prose pages are generated by
+`_gen_pages.py`, which also inlines the example source into `examples.html`.
+Re-run either after changing routes or content:
+
+```bash
+python3 _gen_api.py
+python3 _gen_pages.py
+```
+
+## Screenshots
+
+The gallery lives in `screenshots/` and holds three groups:
+
+- **NEXUS Desktop** (`nexus_desktop_*`) — the shipped Tauri 2 + React app (`claude-ui/` + `claude-rust/`).
+- **Studio Control Plane** (`studio_*`) — the deprecated `deprecated/nexus-desktop` surface (`:11438`).
+- **Electron Command Center** (`electron_*`) — the deprecated `deprecated/desktop-electron` surface.
+
+Copies are synchronized from the repository-tracked `docs/screenshots/` captures.
+Those captures include demo/mock environments and experimental planning views, not
+independently verified inference results. The deprecated captures are kept for
+historical reference and to document the capabilities they covered.
 
 ## Local preview
 
 ```bash
 python3 -m http.server 8080 --directory site
-# open http://127.0.0.1:8080
+# open http://127.0.0.1:8080  (and http://127.0.0.1:8080/example/index.html)
 ```
 
-There is no build step or framework. Edit `index.html`, `styles.css` and
-`main.js`. When changing screenshots, keep the site copies synchronized with the
-originals and retain the context in `docs/features/desktop-app.md`.
+There is no build step or framework. Edit `index.html`, `styles.css` and `main.js`
+(and the `*.html` pages). When changing screenshots, keep the site copies
+synchronized with the originals and retain the context in
+`docs/features/desktop-app.md` and `docs/features/claude-desktop.md`.
+
+## Security headers & CSP
+
+`vercel.json` applies strict security headers and a restrictive CSP to every path.
+The `example/` path gets a targeted override: `frame-ancestors 'self'` and
+`X-Frame-Options: SAMEORIGIN` so the embedded live preview can frame it, and
+`style-src 'self' 'unsafe-inline'` so the standalone client's inline styles render.
+All other paths keep `frame-ancestors 'none'` and `X-Frame-Options: DENY`.
 
 ## Deployment
 
-The existing public site is https://nexus-engine-docs-sigma.vercel.app,
-project `nexus-engine-docs` in team `DBlockbuster`. Deploy the `site/` directory,
-including its images and `vercel.json`, to that project. A CLI deployment applies
-the security headers and CSP:
+The public site is https://nexus-engine-docs-sigma.vercel.app, project
+`nexus-engine-docs` in team `db-lockbuster`. Deploy the `site/` directory,
+including its images, the `example/` client and `vercel.json`, to that project.
+A CLI deployment applies the security headers and CSP:
 
 ```bash
 vercel link --project nexus-engine-docs --scope db-lockbuster
@@ -38,12 +115,11 @@ vercel deploy site --prod
 
 The GitHub repository is private; repository links require authorized access.
 Vercel Git automatic deployments were disabled when this site was reviewed. Do
-not assume a branch push updates production. An earlier connector deployment
-uploaded only five text files and did not apply `vercel.json`: the connector's
-file upload path cannot independently upload binary assets, and its JSON data
-coercion prevented uploading the config as a text file. Redeploying that old
-artifact will not publish new edits. After deployment, verify the public alias,
-headers, image responses, links and mobile layout. Edge caching may briefly
+not assume a branch push updates production. A connector deployment that uploads
+files cannot independently upload binary assets and its JSON coercion prevents
+uploading `vercel.json` as text — deploy from git (or the CLI) so the screenshots,
+the example and the config are published. After deployment, verify the public
+alias, headers, image responses, links and mobile layout. Edge caching may briefly
 serve a previous document; use a cache-busting query when checking.
 
 ## Content principles
@@ -53,3 +129,61 @@ serve a previous document; use a cache-busting query when checking.
 - Do not imply demo screenshots establish model size, speed, or GPU execution.
 - Keep local assets same-origin to comply with the declared CSP; do not include
   private validation bundles, credentials, analytics or third-party scripts.
+- The repository's source code is not modified by this site; the site only
+  documents it.
+
+## Swarm & P2P-AI peering (added in the 2026-11-26 update)
+
+- `architecture.html` gained a **Swarm & peering** section covering the `nexus-swarm` STUN stack, node identity, signed adverts, the capability gate, and the `nexus-p2p-profile` backend.
+- `tutorials.html` grew to **17 interactive tutorials**, with three new follow-alongs: STUN discovery (T15), signed adverts (T16), and the P2P-AI backend (T17).
+- `wiki.html` gained swarm capability cards, new glossary terms, and the two new crates in Components.
+- `main.js` gained three new simulated try-it handlers (`stun`, `advert`, `p2pprofile`).
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## Full-stack expansion (2026-11-26, second pass)
+
+- **Index** gained a *What NEXUS Engine offers* section — 18 capability cards, each with a plain-English summary and detail, covering the entire stack.
+- **Whitepaper** gained *The complete capability map* — a six-layer deep-dive (surface, middleware, platform, model, peering, desktop) tying the whole project together.
+- **Example client** expanded to a comprehensive **real-stack** client: it now exercises jobs, sweeps, retrieval queries, tool execution, production export and **streaming chat** (SSE read), with a **request inspector** logging every real HTTP call. Demo mode remains a graceful fallback only.
+- **Tutorials** grew from 17 to **22**, adding streaming chat, async jobs, coverage-certified sweeps, tool execution &amp; gating, and a full API walkthrough — all interactive with follow-along steps and try-it panels.
+- **Styles** gained a `.plain` style for plain-English summary lines in capability cards.
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## Full-stack science & capability expansion (2026-11-26, third pass)
+
+- **Architecture** gained *The native model science & algorithms* — deep math and diagrams for the Neuro-Synaptic activation gate, native DeepSeek (MLA/MoE), native embeddings/vision/LoRA, big-model slicing, model growth (depth/widen/MoE), the omnimodal cortex, Cogentic, robust aggregation, compressed updates, and the middleware math (BM25, ternary, speculative decoding, STUN).
+- **Whitepaper** gained *Key formulas at a glance* — the core equations in a visual reference card.
+- **Index** gained a layered stack visual and updated stats (47 feature specs, 158 task IDs).
+- **Wiki** gained 12 new capability cards, a Configuration reference (per-feature knobs), and 22 new glossary terms.
+- **Tutorials** grew from 22 to **28**: Neuro-Synaptic gate, native vision/embeddings, big-model slicing & growth, sweep modes, Cogentic, robust aggregation.
+- **API generator** now reads routes from `origin/main`, so the route inventory always reflects the latest source (still 270 routes, 0 missing descriptions).
+- **Status** page updated to list the new native-science and peering capabilities.
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## Interactive 3D visualizations & swarm/sandbox expansion (2026-12-01, fourth pass)
+
+- **New `visuals.html` tab** — a dedicated, interactive Three.js (vendored locally, MIT, CSP-conformant) suite of **10 live 3D scenes**: the Rubik's Cube tensor lattice, the Neuro-Synaptic activation gate, big-model slicing, peer swarm topology, tool routing, OS sandbox copies, model formats, speculative decoding, network aggregation and the Cogentic proof ring. Each scene has orbit/zoom controls, play/pause and live readouts driven by the underlying math.
+- **SWM-5 captured** — swarm `swarm.json` settings, consent gate, process-wide kill switch, the three new runtime routes (`/v1/nexus/swarm/status`, `/settings`, `/kill`) and the `nexus-runtime swarm` CLI, now in the architecture, wiki config reference and API reference.
+- **Routes updated: 273** (37 proxy + 236 runtime, up from 270/233) — the API generator now groups the new swarm routes.
+- **Tutorials grew from 28 to 30** — added *Configure the peer swarm (SWM-5)* and *Use the OS sandbox copies*, with two new try-it panels (`swarmkill`, `sandbox`). Now 109 steps, 27 try-it panels.
+- **Whitepaper** capability map cross-links to the 3D visualizations; runtime count corrected to 236.
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## Swarm SWM-6/7/8, more 3D scenes & tutorials (2026-12-01, fifth pass)
+
+- **Fixed the 3D stage sizing** — the visualization canvas is now absolutely positioned (`inset:0`) and the stage is height-bounded, so scenes no longer blow up the page. Each scene now properly disposes its renderer and animation loop, and gets a fresh WebGL context on activation.
+- **Visuals grew 10 → 15 scenes** — added Swarm QUIC sessions & hole punching (SWM-6), Slice exchange (SWM-8), the Omnimodal generative cortex (OGEC), Model growth (depth/widen/MoE) and the Supervisor & backends.
+- **Captured SWM-6/7/8** from main: QUIC + TLS 1.3 node-key sessions and hole punching, LAN/rendezvous discovery, and verified resumable slice exchange — now in architecture, the wiki config reference and the status page.
+- **NNS-2/NNS-3 measured results** — predictive-coding gate measurements on Qwen3-Coder-30B-A3B and gpt-oss-20b recorded in the science section and status page.
+- **Tutorials grew 30 → 32** — added *Run swarm sessions & exchange slices (SWM-6/7/8)* and *Run the omnimodal generative cortex*, with two new try-it panels. Now 115 steps, 29 try-it panels.
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## SWM-9, NNS-13, richer visuals & more tutorials (2026-12-01, sixth pass)
+
+- **Synced with main `cb207cb4`** — captured the new **SWM-9 swarm manager** (now implemented, was pending), **NNS-13** Neuro-Synaptic gate control over HTTP + desktop Speed tab, and **NNS-3** long-text expert-mass evaluation.
+- **Visuals grew 15 → 16 scenes** — added a **Swarm manager (SWM-9)** scene. The **slicing scene was rewritten** to be a much more accurate depiction: an executor cursor sweeps the model marking the slice being executed, each slice is labelled with its byte range, the **resident RAM object changes with the executed slice**, and an inset shows the over-budget slice split into 1 MiB sub-chunks. Displayed 3D text labels were added to the slicing, QUIC and slice-exchange scenes.
+- **Rebuilt the slicing visual sizing** — the canvas stays absolutely positioned and height-bounded so scenes never blow up the page; every scene disposes its renderer and gets a fresh WebGL context on activation.
+- **Tutorials grew 32 → 34** — added *Control the Neuro-Synaptic gate at runtime (NNS-13)* and *Run the swarm manager (SWM-9)*. Now 121 steps, 31 try-it panels.
+- **API routes grew 273 → 276** (37 proxy + 239 runtime): the NNS-13 `neuro` routes and the SWM-9 `swarm/fetch` route.
+- **Example client** now also calls the real `GET /v1/nexus/neuro` and `GET /v1/nexus/swarm/status` routes (with demo fallback when no engine is reachable).
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.

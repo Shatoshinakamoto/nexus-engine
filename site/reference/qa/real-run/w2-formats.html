@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W2 results: formats, detection and conversion (real runs) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="W2 results: formats, detection and conversion (real runs)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">5</span></summary><ul><li><a href="../../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../../reference/qa/real-run/w2-formats.html" aria-current="page">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>W2 results: formats, detection and conversion (real runs)</span></p>
+<article class="content prose">
+<h1 id="w2-results-formats-detection-and-conversion-real-runs">W2 results: formats, detection and conversion (real runs)</h1>
+<p>Workstream W2 of <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run-test-plan.md" rel="noopener noreferrer" class="src-link">the real-run test plan</a> (section 5.2). Run on 2026-11-28 in the cloud
+container (Linux x86_64, Rust 1.97, release binaries) with real models from <code>scripts/real/fetch_models.py</code>.
+Standards touched: NIST SI-10, SI-7, SC-39; OWASP ASVS V5, V12; CWE-20, 125, 200, 400, 754.</p>
+<h2 id="evidence-historytest-runs">Evidence (HistoryTest runs)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_131214Z_w2-detect-ollama_2b59392/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_131214Z_w2-detect-ollama_2b59392</code></a></td>
+<td><code>nexus-detect</code> + <code>nexus-ollama</code> suites incl. 7 real files and real upstream TQ blocks</td>
+<td>pass</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_131348Z_w2-sandbox-hub_2b59392/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_131348Z_w2-sandbox-hub_2b59392</code></a></td>
+<td>sandbox escape attempts on real processes, live Hub lookup</td>
+<td>pass</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_131527Z_w2-roundtrip_2b59392/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_131527Z_w2-roundtrip_2b59392</code></a></td>
+<td>conversion round trips with load-and-run, tampering, hostile files</td>
+<td><strong>partial</strong>: 32 of 36 pass, 4 known failures</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_133245Z_w2-roundtrip_f74ecca/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_133245Z_w2-roundtrip_f74ecca</code></a></td>
+<td>same driver after the follow-up fixes</td>
+<td>35 of 36 pass, 1 known failure (RRB-W2-08, waits for W1)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_132800Z_w2-followup-workspace_44f63f3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_132800Z_w2-followup-workspace_44f63f3</code></a></td>
+<td><code>cargo test --workspace</code> after the follow-up (working tree, see its note)</td>
+<td>982 passed, 0 failed</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_123900Z_w2-fuzz_2b59392/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_123900Z_w2-fuzz_2b59392</code></a></td>
+<td>9 fuzz targets, 90 s each</td>
+<td>pass after fixes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Models: tiny-llama 260K and 15M (F32/Q8_0/Q4_0), SmolLM2-135M-Instruct (safetensors BF16 and GGUF F16/Q8_0/Q4_K_M),
+a real BitNet TQ2_0 GGUF (<code>nid811/ggml-model-TQ2_0.gguf@67c7ca0c</code>, sha256 <code>b9e95bba...8469</code>) and one real TQ1_0 tensor
+(<code>blk.0.attn_k.weight</code>, Llama-3-8B ternary GGUF <code>BoscoTheDog/...@61347d16</code>, cut out by HTTP range, sha256 <code>5810c3c9...5323</code>).
+The last two are cached by hand under <code>w2-bitnet-large-tq2_0/</code> and <code>w2-tq1_0-tensors/</code> in the model cache; they are not
+yet in <code>models.lock.json</code> (W1 owns that file).</p>
+<h2 id="what-was-covered-and-how-it-came-out">What was covered and how it came out</h2>
+<ul>
+<li><strong>Detection and tagging</strong> (<code>crates/nexus-detect/tests/real_models.rs</code>): 7 real files tagged end to end, folder scan of
+the whole model cache, truncated and renamed real files, unknown architecture stays unknown. Pass after RRB-W2-01.</li>
+<li><strong>Round trips</strong> (<code>tests/fixtures/w2/real_run_w2.py</code>): GGUF to <code>.nexus</code> at f16/q8_0/q4_0 (greedy-token agreement with
+the f16 build: q8_0 0.90 and 0.74, q4_0 0.38 and 0.32; floors 0.7 and 0.3), safetensors folder and GGUF F16 of the same
+model give identical q8_0 output (agreement 1.00), <code>.nexus</code> and embedded <code>.nxm</code> v2 give identical tokens, composite
+import then unpack is byte-identical. Every converted file was loaded and run by <code>nexus-runtime</code>.</li>
+<li><strong>TQ1_0 / TQ2_0 bridge</strong> (<code>crates/nexus-ollama/tests/real_tq_bridge.rs</code>): three real TQ2_0 tensors and one real
+TQ1_0 tensor decode to valid ternary blocks, bridge to NEXUS exactly, return to the identical upstream bytes, and match the
+dequantized matrix-vector product. Truncated buffers refused. Pass.</li>
+<li><strong>Hostile and tampered files</strong>: GGUF count bomb, safetensors header bomb, overlapping offsets, traversal name, pickle,
+renamed GGUF, truncation at 5 points, manifest and digest flips: all refused with typed errors, no panic.</li>
+<li><strong>Sandbox</strong> (<code>sandboxed_converter.rs</code>, 6 real-process tests): no socket, ptrace, execveat, clone3, unshare; 16 GiB
+allocation fails; garbage output refused; a good converter accepted. Found the hang RRB-W2-10 (fixed).</li>
+<li><strong>Fuzz</strong>: all 9 targets clean for 90 s each after fixes.</li>
+<li><strong>Live Hub lookup</strong>: real lookup of <code>HuggingFaceTB/SmolLM2-135M-Instruct</code> through the opt-in HTTPS transport, cache hit
+with a dead transport, consent, offline and allow-list refusals, missing repository, hostile URLs. Pass.</li>
+</ul>
+<h2 id="bug-ledger-w8-will-copy-these-into-bug-ledgermd">Bug ledger (W8 will copy these into <code>bug-ledger.md</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Severity</th>
+<th>Status</th>
+<th>Found by</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RRB-W2-01</td>
+<td>medium</td>
+<td>fixed</td>
+<td>real_models</td>
+<td>Tied-embedding decoders (SmolLM2, Qwen2.5-0.5B, Llama-3.2) have no <code>lm_head.weight</code>; the decoder fingerprint required it, so a real SmolLM2 safetensors came out with no task. Now found with stricter evidence and lower confidence. Tests in <code>fingerprint.rs</code> and <code>fingerprints.rs</code>.</td>
+</tr>
+<tr>
+<td>RRB-W2-02</td>
+<td>low</td>
+<td>open</td>
+<td>real_models</td>
+<td>GGUF without <code>general.file_type</code> (llama2.c converters) reports encoding <code>unknown</code>, although the tensor table shows F32. Honest, listed in <code>unknowns</code>; could be derived from tensor types. Needs <code>RecordInput</code> to carry tensors (touches <code>server.rs</code>, <code>remote_records.rs</code>).</td>
+</tr>
+<tr>
+<td>RRB-W2-03</td>
+<td>high</td>
+<td>fixed</td>
+<td>fuzz_folders</td>
+<td><code>parse_json_no_dup_top</code> panicked on a <code>&quot;&quot;</code> key (slice start after end) and treated every depth-1 string VALUE as a key, so <code>{&quot;a&quot;:&quot;x&quot;,&quot;b&quot;:&quot;x&quot;}</code> was refused as a duplicate. Regression tests added; crash input is a corpus seed.</td>
+</tr>
+<tr>
+<td>RRB-W2-04</td>
+<td>high</td>
+<td><strong>fixed 2026-11-28 (follow-up)</strong></td>
+<td>R4</td>
+<td><code>nexus-ollama compile-nxm</code> (UNX-CON-13) writes an eight-segment <code>.nxm</code> that <code>nexus-runtime</code> cannot load (&quot;Micro-Cell metadata without compiled text-generation weights&quot;): no tokenizer or executable manifest. <code>compile --format nxm-v2</code> does load and run. Row UNX-CON-13 is marked Met although the file does not run. Fix: <code>compile-nxm</code> now stores the runnable <code>.nexus</code> v1 in SEG 6 (named by SEG 1 <code>executable_segment</code>), inside the Merkle root; <code>universal.rs</code> finds it, so <code>engine.rs</code> needed no change. Costs about one more copy of the weights (the 64 MiB cap still applies). Test in <code>nxm_compile_integration.rs</code>.</td>
+</tr>
+<tr>
+<td>RRB-W2-05</td>
+<td>medium</td>
+<td>fixed</td>
+<td>R5</td>
+<td>A bare safetensors without <code>config.json</code> compiled with a guessed head count of 4 and failed at load (&quot;matvec shape mismatch&quot;). Now refused with a clear message.</td>
+</tr>
+<tr>
+<td>RRB-W2-05b</td>
+<td>medium</td>
+<td><strong>fixed (follow-up)</strong></td>
+<td>R5</td>
+<td><code>composite-unpack</code> returns the weights and tokenizer but not <code>config.json</code>, <code>generation_config.json</code>, <code>tokenizer_config.json</code>, <code>special_tokens_map.json</code>: the composite was not lossless for a folder. Fix: folder import keeps small top-level JSON files as <code>data</code> components, so unpack returns them (driver R5-meta passes).</td>
+</tr>
+<tr>
+<td>RRB-W2-06</td>
+<td>high</td>
+<td>fixed</td>
+<td>real TQ2_0</td>
+<td>A real BitNet b1.58 GGUF (<code>attn_sub_norm</code>, <code>ffn_sub_norm</code>) compiled and ran as plain llama and produced fluent garbage (&quot;. help. help.&quot;). Now refused with a named reason.</td>
+</tr>
+<tr>
+<td>RRB-W2-07</td>
+<td>low</td>
+<td>fixed</td>
+<td>R6, R7</td>
+<td>Digest and &quot;unrecognized format&quot; errors carried the absolute file path (CWE-200). Now the file name only.</td>
+</tr>
+<tr>
+<td>RRB-W2-08</td>
+<td>medium</td>
+<td><strong>half fixed</strong></td>
+<td>R6</td>
+<td><code>.nexus</code> v1 loads zero-copy and only the manifest digest is checked: a flipped weight byte loads and runs. Follow-up: the manifest now records <code>payload_sha256</code> (compile writes it; old files report <code>NotRecorded</code>) and <code>NexusFile::verify_payload_digest</code> fails closed on a mismatch (test in <code>compiler_integration.rs</code>). Still open: the runtime must call it (W1's <code>verify_weights</code>); the driver case R6-flip-weights stays a known failure until then.</td>
+</tr>
+<tr>
+<td>RRB-W2-09</td>
+<td>low</td>
+<td><strong>fixed (follow-up)</strong></td>
+<td>R6</td>
+<td>Bytes appended after the payload of a standalone <code>.nexus</code> are refused at open (an embedded <code>.nxm</code> range is page-padded and is not checked this way).</td>
+</tr>
+<tr>
+<td>RRB-W2-10</td>
+<td>high</td>
+<td>fixed</td>
+<td>sandbox tests</td>
+<td>An idle converter (or one flooding stderr) hung the runtime forever: <code>RLIMIT_CPU</code> does not bound idle time and the stderr pipe was no longer drained. Added a wall-clock limit (1800 s default) and a draining reader.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="not-covered-be-honest">Not covered (be honest)</h2>
+<ul>
+<li>Real Ollama store, ComfyUI/A1111/Optuna image stores, DDUF, ONNX and zip/tar on real files: only synthetic fixtures
+were run (no real samples are in the model cache yet).</li>
+<li>safetensors to GGUF to safetensors: there is no GGUF writer in the repository, so that round trip cannot run.</li>
+<li>GGUF to <code>.nxm</code> to GGUF and <code>.nxm</code> v2 to v2.1 upgrade: no command exists for the return direction or the upgrade; the
+composite path round-trips the original bytes instead.</li>
+<li>Quantization quality is measured as greedy-token agreement, not perplexity (the runtime CLI exposes no logits).</li>
+<li>A real pickle conversion in the sandbox: no converter ships; the tests use real stand-in converters.</li>
+<li>Windows and GPU: W7.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/w2-formats.md"><code>docs/qa/real-run/w2-formats.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/qa/real-run/w1-runtime.html"><span>Previous</span>W1 results: runtime with real models</a><a class="pager-next" href="../../../reference/qa/real-run/w3-merge.html"><span>Next</span>W3 real-run results: merge, fuse, quantize, train</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#evidence-historytest-runs">Evidence (HistoryTest runs)</a></li><li class="toc-l2"><a href="#what-was-covered-and-how-it-came-out">What was covered and how it came out</a></li><li class="toc-l2"><a href="#bug-ledger-w8-will-copy-these-into-bug-ledgermd">Bug ledger (W8 will copy these into bug-ledger.md)</a></li><li class="toc-l2"><a href="#not-covered-be-honest">Not covered (be honest)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d6096817c038ca732653384e5f1364bc24adf4222b578083b87467ad7ad2e4d5",
+   "size": 5434
+  },
+  "artifacts/artifacts/piper_inproc.py": {
+   "sha256": "4523e9d888252ead8484fbbe307cdae76a1f2ce80fcfdb1736a5d68fdc344c2c",
+   "size": 2017
+  },
+  "artifacts/artifacts/piper_time.ps1": {
+   "sha256": "46c0c7f5dc5f396f5ed9a8f7678627ec031f79a4ce9fad38eeb05d8fb49b5241",
+   "size": 2666
+  },
+  "command.txt": {
+   "sha256": "7e4e9864a00badc4fea6a62bf7b3fe62ce6c9eeadff33f9c183e1ec314740197",
+   "size": 257
+  },
+  "environment.md": {
+   "sha256": "f4e9e6315fa9114efaca1d216c8caf4bdaebb0b5595be9ca8de4afacfa52844b",
+   "size": 915
+  },
+  "logs/logs/cargo_build.log": {
+   "sha256": "6b2f4b3a9b8ad84cc9d4901256540ac062f50a1defb9fb7a4c5d401ac73344ec",
+   "size": 10728
+  },
+  "logs/logs/nexus_f32.stderr.log": {
+   "sha256": "96b10d5a39cd8e1891304f41470312cff91525e191883cd73b7bc7b1776c4d9b",
+   "size": 26
+  },
+  "logs/logs/nexus_q8.stderr.log": {
+   "sha256": "2c8ac2063af0df8a497e19d08d2445a313f9e20e1bee07d5562740df8cef2d29",
+   "size": 26
+  },
+  "logs/logs/piper_inproc.stderr.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/piper_wer.stderr.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/results/SUMMARY.md": {
+   "sha256": "1a198a4554177546a2eb29c7bc03aae09aa043e1517a4fe431a83272bd7484c6",
+   "size": 4422
+  },
+  "results/results/nexus_f32.jsonl": {
+   "sha256": "cbc04342dfdbd0906a2391a11def2f26c0620d6e2a46b47d51fa68ad0f805f27",
+   "size": 6250
+  },
+  "results/results/nexus_q8.jsonl": {
+   "sha256": "32fe0122655e11ce98a6dbf61155c2b3b43c45aa1b1dbbafee68304de5a7b74a",
+   "size": 6189
+  },
+  "results/results/piper_inproc.jsonl": {
+   "sha256": "5d8bc80504899f067dbc5efea4aeab92af47825985074bf6a83befeadf66d511",
+   "size": 1513
+  },
+  "results/results/piper_times.jsonl": {
+   "sha256": "797e87018d426dc2fa87476dd398f2dd9a36f6da0b60d3119910681eef7a7195",
+   "size": 1320
+  },
+  "results/results/piper_wer.jsonl": {
+   "sha256": "cfe016f9ea61c2bf1d4b8929781afb1f3052a89e51f5446c705fb525da2ca606",
+   "size": 503
+  },
+  "results/summary.txt": {
+   "sha256": "0685dccc9d3a57c34953b97a8e14e74d91ab77c38fab9d493d9a34bf6873bb53",
+   "size": 342
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95fd47ba9abb62b98e5b318af68a04a21f24317f01e69f61f81cb241a8be99db",
+  "run_id": "2026-12-01_150054Z_proxy_61776bc"
+ },
+ "run": {
+  "area": "ogec-tts-pc",
+  "branch_or_pr": "claude/project-thread-b2su6m",
+  "collected_utc": "2026-12-01T15:16:14Z",
+  "commit": "02245627",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:09:26Z",
+  "dirty": false,
+  "duration_s": 900.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_150926Z_ogec-tts-pc_0224562",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "OGEC-6 Piper comparison thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "test PC, A:\\nexus-tests\\ogec6",
+  "title": "OGEC-6 native Parler-tiny TTS f32/q8 vs Piper 1.8.0, CPU",
+  "verdict": "pass",
+  "verdict_reason": "All runs completed with exit 0; measurements recorded as taken (this is a comparison, not a pass/fail gate)."
+ },
+ "schema": 1
+}

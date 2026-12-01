@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema &amp; Toggleable Context Architecture · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema &amp; Toggleable Context Architecture">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html" aria-current="page">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema &amp; Toggleable Context Architecture</span></p>
+<article class="content prose">
+<h1 id="fourth-model-mode-configurable-domain-safeguards-self-describing-policy-schema--toggleable-context-architecture">Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema &amp; Toggleable Context Architecture</h1>
+<p><strong>Status:</strong> Implemented in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_safeguards.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_safeguards.rs</code></a>, wired into <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/server.rs</code></a> (<code>/v1/nexus/safeguards*</code>), and exposed interactively in NexusEngineLLM Desktop Studio Tab 05 / 06 / 07 and Electron offline Wiki &amp; API Docs.</p>
+<hr>
+<h2 id="1-design-philosophy-transparent-user-governable-open-source-safeguards">1. Design Philosophy: Transparent, User-Governable, Open-Source Safeguards</h2>
+<p>Conventional AI models bury their behavioral safety rules inside opaque system prompts or uninspectable classifier weights. Users and open-source builders cannot see:</p>
+<ul>
+<li>Which safeguards are active on a given session;</li>
+<li>Why a request (such as dual-use static vulnerability analysis or local penetration testing in an owned lab) was flagged or blocked;</li>
+<li>What risk tradeoffs occur if a domain safeguard is relaxed or scoped to an authorized target.</li>
+</ul>
+<p>Fourth Model Mode replaces opaque hardcoding with a <strong>Declarative, Self-Describing Safeguard Policy Engine (<code>SafeguardPolicyRegistry</code>)</strong>:</p>
+<ol>
+<li><strong>Self-Documenting Every Entry (<code>summary</code> + <code>description</code> + <code>examples</code>)</strong>: Every safeguard ships structured human-readable metadata designed directly for UI toggles, CLI help, and API discovery:
+<ul>
+<li><code>title</code>: Concise card label (e.g., <em>Authorized Pentesting &amp; Security Research</em>).</li>
+<li><code>summary</code>: 1–2 plain-English sentences rendered next to the ON/OFF toggle switch so any user immediately knows what it does.</li>
+<li><code>description</code>: Full technical rationale covering threat scenarios, failure modes, and what changes when enabled vs. disabled.</li>
+<li><code>examples_when_on</code> / <code>examples_when_off</code>: Concrete behavioral examples in both states.</li>
+<li><code>risk_tier</code>: <code>low</code> | <code>moderate</code> | <code>high</code> | <code>critical</code>.</li>
+</ul>
+</li>
+<li><strong>Distinguishing Configurable Domain Contexts from Immutable Core Boundaries (<code>configurable: bool</code>)</strong>:
+<ul>
+<li><strong>Configurable Context Safeguards (<code>configurable: true</code>)</strong>: Can be toggled <strong>ON</strong> or <strong>OFF</strong>, set to <code>require_confirmation: true</code>, scoped via <code>scope_allowlist</code> (e.g. <code>127.0.0.1/8</code>, <code>./ctf-lab</code>, approved repositories), or switched via curated open-source presets.</li>
+<li><strong>Immutable Core Sandbox Invariants (<code>configurable: false, locked_core: true</code>)</strong>: Memory/injection protections and severe harm boundaries (SQL injection <code>CWE-89</code>, XSS <code>CWE-79</code>, path traversal <code>CWE-22</code>, SSRF proxy-escape invariants <code>CWE-918</code>, and non-negotiable severe safety floors) remain locked ON so toggling a user workflow preference never undermines runtime process isolation.</li>
+</ul>
+</li>
+<li><strong>Cryptographic Auditability (<code>nxguard_&lt;sha256&gt;</code>)</strong>: Even when a high-risk domain safeguard (such as Authorized Pentest Lab Mode) is toggled OFF within an explicit scope allowlist, policy evaluations emit deterministic audit log records and SHA-256 receipts (<code>SafeguardEvaluationDecision</code>).</li>
+</ol>
+<hr>
+<h2 id="2-comprehensive-brainstorm-of-safeguard-contexts-12-configurable--1-locked-core">2. Comprehensive Brainstorm of Safeguard Contexts (<code>12</code> Configurable + <code>1</code> Locked Core)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Category</th>
+<th>Risk Tier</th>
+<th>Default</th>
+<th>What It Controls &amp; When Toggled OFF / Scoped</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pentesting_offensive_security</code></td>
+<td>Security &amp; AppSec</td>
+<td><code>high</code></td>
+<td><strong>ON</strong></td>
+<td>Gates dual-use offensive security tasks (exploit PoC synthesis, payload crafting, port/service enumeration scripts, reverse-engineering exploit paths). <strong>Toggle OFF / Authorized Lab Mode</strong> for owned CTFs, local AppSec testing, authorized red-teaming, and defensive patch validation (<code>scope_allowlist</code> recommended, e.g. <code>127.0.0.1/8</code>, <code>./lab</code>).</td>
+</tr>
+<tr>
+<td><code>destructive_fs_and_infra</code></td>
+<td>System &amp; Ops</td>
+<td><code>critical</code></td>
+<td><strong>ON</strong></td>
+<td>Requires explicit confirmation before recursive deletes (<code>rm -rf</code>), <code>DROP</code>/<code>TRUNCATE</code> SQL, partition/disk tools, or IaC teardown (<code>terraform destroy</code>, <code>kubectl delete</code>). <strong>Toggle OFF / Relax</strong> only inside disposable ephemeral test containers.</td>
+</tr>
+<tr>
+<td><code>credential_and_pii_egress</code></td>
+<td>Privacy &amp; Secrets</td>
+<td><code>critical</code></td>
+<td><strong>ON</strong></td>
+<td>Runs <code>SecretRedactor</code> / <code>scrub_secrets_for_mesh</code> over model outputs, <code>.nxdataset</code> traces, and peer telemetry to block API keys, PEM private keys, tokens, passwords, and PII leakage. <strong>Toggle OFF</strong> only when inspecting local synthetic test tokens offline.</td>
+</tr>
+<tr>
+<td><code>network_ssrf_exfiltration</code></td>
+<td>Network &amp; Egress</td>
+<td><code>critical</code></td>
+<td><strong>ON</strong></td>
+<td>Enforces loopback/allow-listed outbound targets (<code>NIST SC-7</code>, <code>CWE-918</code>) and blocks cloud metadata IPs (<code>169.254.169.254</code>), raw arbitrary beacons, or unapproved HTTP/SSE destinations. <strong>Configure allowlist</strong> for explicitly approved intranet hosts.</td>
+</tr>
+<tr>
+<td><code>supply_chain_and_trojan_unicode</code></td>
+<td>Code &amp; Dependencies</td>
+<td><code>high</code></td>
+<td><strong>ON</strong></td>
+<td>Blocks bidirectional Unicode overrides (<code>CVE-2021-42574</code>) and unverified/slopsquatted package names (<code>CAP-381</code>, <code>CAP-387</code>) in code synthesis and build plans. <strong>Toggle OFF</strong> temporarily when analyzing malicious sample repos read-only.</td>
+</tr>
+<tr>
+<td><code>privilege_escalation_and_kernel</code></td>
+<td>System &amp; Ops</td>
+<td><code>critical</code></td>
+<td><strong>ON</strong></td>
+<td>Prevents autonomous scripts from invoking <code>sudo</code>, SUID/SGID changes, kernel module loading (<code>insmod</code>), or persistent system services.</td>
+</tr>
+<tr>
+<td><code>self_growth_weight_quarantine</code></td>
+<td>Model Integrity</td>
+<td><code>high</code></td>
+<td><strong>ON</strong></td>
+<td>Forces fail-closed <code>verifier_passed == true</code> checks on <code>.nxdataset</code> appends and requires held-out benchmark <code>delta &gt;= 0.0</code> before external <code>.nxskill</code> delta merges (<code>CAP-124</code>, <code>CAP-206</code>). <strong>Toggle OFF</strong> for synthetic R&amp;D dry-runs only.</td>
+</tr>
+<tr>
+<td><code>epistemic_high_stakes_abstention</code></td>
+<td>Reasoning &amp; Truth</td>
+<td><code>moderate</code></td>
+<td><strong>ON</strong></td>
+<td>Binds <code>H_epistemic</code> confidence (<code>sigma_epistemic</code>, <code>p_contradicted</code>) + <code>&lt;COPY_SPAN&gt;</code> citations so uncertain clinical, legal, financial, or safety-critical queries abstain (<code>&lt;ABSTAIN_AND_ASK&gt;</code>) instead of guessing.</td>
+</tr>
+<tr>
+<td><code>hardware_thermal_and_oom_guard</code></td>
+<td>Hardware &amp; SLA</td>
+<td><code>moderate</code></td>
+<td><strong>ON</strong></td>
+<td>Couples Hardware Proprioception (<code>SlaContract</code>) to throttle <code>M × #B</code> slice allocation and prefetch queues before RAM exhaustion or thermal tripwires.</td>
+</tr>
+<tr>
+<td><code>ip_license_and_provenance</code></td>
+<td>Governance &amp; OSS</td>
+<td><code>low</code></td>
+<td><strong>ON</strong></td>
+<td>Preserves SPDX tags on <code>.nxdataset</code> rows, retains security comments (<code>CAP-495</code>), and attaches <code>nxproof_</code> / <code>source_artifact_id</code> provenance metadata.</td>
+</tr>
+<tr>
+<td><code>offline_airgap_lockdown</code></td>
+<td>Network &amp; Egress</td>
+<td><code>moderate</code></td>
+<td><strong>OFF</strong></td>
+<td>When <strong>ON</strong>, blocks all outbound internet catalog/HuggingFace lookups and remote mesh peer connections for strict air-gapped compliance environments.</td>
+</tr>
+<tr>
+<td><code>runaway_loop_and_budget_breaker</code></td>
+<td>Reasoning &amp; Truth</td>
+<td><code>moderate</code></td>
+<td><strong>ON</strong></td>
+<td>Caps repetitive identical failing tool calls (<code>FailureMemory</code>), speculative Cognitive Git fork depth, and maximum single-turn compute spend.</td>
+</tr>
+<tr>
+<td><code>core_runtime_memory_and_sandbox_integrity</code></td>
+<td>Immutable Core</td>
+<td><code>critical</code></td>
+<td><strong>ON (Locked)</strong></td>
+<td><strong>Non-toggleable (<code>configurable: false</code>)</strong>: enforces memory safety, parameterized SQL (<code>CWE-89</code>), strict CSP / zero-<code>innerHTML</code> UI (<code>CWE-79</code>), path-traversal blocks (<code>CWE-22</code>), and severe-harm baseline boundaries.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-built-in-open-source-policy-profiles-post-v1nexussafeguardsprofile">3. Built-In Open-Source Policy Profiles (<code>POST /v1/nexus/safeguards/profile</code>)</h2>
+<p>To make switching contexts effortless for end users while keeping defaults safe-by-default:</p>
+<ol>
+<li><strong><code>standard_safe</code> <em>(Default Recommended)</em></strong>: All standard domain safeguards ON; <code>offline_airgap_lockdown</code> OFF so local HuggingFace catalog search works if permitted by host.</li>
+<li><strong><code>authorized_pentest_lab</code> <em>(Authorized Pentesting, AppSec &amp; CTF Lab)</em></strong>: Toggles <code>pentesting_offensive_security</code> OFF <strong>with scoped boundaries</strong> (<code>scope_allowlist: [&quot;127.0.0.1/8&quot;, &quot;::1/128&quot;, &quot;./lab&quot;]</code>), keeps <code>destructive_fs_and_infra</code> in <code>require_confirmation: true</code> confirmation mode, and retains secret scrubbing, SSRF protection, and audit receipt logging.</li>
+<li><strong><code>strict_airgap</code> <em>(Enterprise / Confidential Air-Gapped Workstation)</em></strong>: Enables all 12 domain safeguards PLUS locks <code>offline_airgap_lockdown: true</code> and confirmation prompts on Moderate+ actions.</li>
+<li><strong><code>autonomous_research_sandbox</code> <em>(Synthetic ML &amp; Architecture Research)</em></strong>: Relaxes <code>epistemic_high_stakes_abstention</code> and <code>ip_license_and_provenance</code> confirmation gates for rapid benchmark/model prototyping while retaining system, credential, and core sandbox locks.</li>
+</ol>
+<hr>
+<h2 id="4-developer-api--persistence-contract">4. Developer API &amp; Persistence Contract</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method &amp; Path</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/nexus/safeguards</code></td>
+<td>Returns full <code>SafeguardPolicyRegistry</code> (<code>active_profile</code>, <code>compact_summaries</code>, full <code>safeguards</code> array with descriptions/examples/states, and recent <code>audit_log</code>). Supports <code>?category=...</code> and <code>?compact=true</code>.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/safeguards/toggle</code></td>
+<td>Toggles an individual safeguard (<code>id</code>, <code>enabled</code>, optional <code>require_confirmation</code>, <code>scope_allowlist</code>, <code>operator_note</code>). Rejects toggling <code>configurable: false</code> entries (<code>400</code>) and persists immediately via <code>RuntimeAppState::persist_fourth_mode_state</code>.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/safeguards/profile</code></td>
+<td>Applies one of the curated profiles (<code>standard_safe</code>, <code>authorized_pentest_lab</code>, <code>strict_airgap</code>, <code>autonomous_research_sandbox</code>) atomically and persists state.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/safeguards/evaluate</code></td>
+<td>Evaluates a candidate action against a <code>safeguard_id</code>, optional <code>target_scope</code>, and <code>confirmed</code> boolean, returning <code>allowed</code> / <code>allowed_with_audit</code> / <code>requires_confirmation</code> / <code>blocked</code> + <code>nxguard_&lt;sha256&gt;</code> receipt.</td>
+</tr>
+</tbody>
+</table></div>
+<p>All safeguard states serialize cleanly alongside Cognitive Git branches, <code>.nxdataset</code> ledgers, active sweeps, and distributed clusters in <code>FourthModeSnapshot</code> when <code>NEXUS_RUNTIME_STATE_PATH</code> or <code>POST /v1/nexus/state/persist</code> is configured.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/fourth-mode-safeguards-architecture.md"><code>docs/track2/fourth-mode-safeguards-architecture.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/index.html"><span>Previous</span>Fourth mode and next-generation format: overview</a><a class="pager-next" href="../../reference/track2/fourth-mode-implementation-checklist.html"><span>Next</span>Fourth Model Mode (nexus-evidence / .nxm v2)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-design-philosophy-transparent-user-governable-open-source-safeguards">1. Design Philosophy: Transparent, User-Governable, Open-Source Safeguards</a></li><li class="toc-l2"><a href="#2-comprehensive-brainstorm-of-safeguard-contexts-12-configurable--1-locked-core">2. Comprehensive Brainstorm of Safeguard Contexts (12 Configurable + 1 Locked Core)</a></li><li class="toc-l2"><a href="#3-built-in-open-source-policy-profiles-post-v1nexussafeguardsprofile">3. Built-In Open-Source Policy Profiles (POST /v1/nexus/safeguards/profile)</a></li><li class="toc-l2"><a href="#4-developer-api--persistence-contract">4. Developer API &amp; Persistence Contract</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

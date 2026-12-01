@@ -1,0 +1,15 @@
+{
+ "id": "runtime-models",
+ "target": "runtime",
+ "method": "GET",
+ "path": "/v1/models",
+ "route": "/v1/models",
+ "model": null,
+ "recorded_at": "2026-12-01T15:20:30Z",
+ "commit": "0b7c3a04",
+ "request_body": null,
+ "status": 200,
+ "ms": 5,
+ "stream": false,
+ "body_text": "{\n  \"data\": [\n    {\n      \"created\": 1796138430,\n      \"id\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n      \"nexus_direct\": {\n        \"label\": \"qwen2.5-0.5b-instruct-q4_k_m.gguf\",\n        \"source\": \"gguf\"\n      },\n      \"object\": \"model\",\n      \"owned_by\": \"nexus-runtime\"\n    },\n    {\n      \"created\": 1796138430,\n      \"id\": \"qwen2.5-0.5b-instruct-q8_0\",\n      \"nexus_direct\": {\n        \"label\": \"qwen2.5-0.5b-instruct-q8_0.gguf\",\n        \"source\": \"gguf\"\n      },\n      \"object\": \"model\",\n      \"owned_by\": \"nexus-runtime\"\n    }\n  ],\n  \"object\": \"list\",\n  \"offline\": true,\n  \"provider_declared_hidden_offline\": 0\n}"
+}

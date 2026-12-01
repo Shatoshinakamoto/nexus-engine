@@ -1,0 +1,20 @@
+---
+title: Environment variable index (from the source)
+description: Every environment variable name that appears in the code, found by scanning the source at build time, with the comment written at its first use.
+group: Generated
+---
+# Environment variable index
+
+This index is built by scanning the Rust crates, the TypeScript packages, the desktop apps and the scripts for
+environment variable names. It lists **{{env.count}} names**. A name that only tests use is marked. The text in the
+second column is the code comment directly above the first use, so it is as good as that comment.
+
+For the meaning, the default and the security impact of the variables that matter to an operator, read the hand-written
+page [Environment variables](doc:docs/configuration/environment-variables.md).
+
+:::secure
+Only names are collected. The builder never reads the value of an environment variable.
+:::
+
+```gen env-index
+```

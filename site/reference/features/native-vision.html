@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native vision: Gemma 3 sees pictures inside NEXUS (NRT-1) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Native vision: Gemma 3 sees pictures inside NEXUS (NRT-1)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html" aria-current="page">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native vision: Gemma 3 sees pictures inside NEXUS (NRT-1)</span></p>
+<article class="content prose">
+<h1 id="native-vision-gemma-3-sees-pictures-inside-nexus-nrt-1">Native vision: Gemma 3 sees pictures inside NEXUS (NRT-1)</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>A Gemma 3 model converted with its vision projector reads pictures <strong>natively in NEXUS</strong>: the SigLIP vision encoder
+and the Gemma 3 multimodal projector run in-process (Rust, CPU, candle), and the resulting soft tokens go straight
+into the native text engine. No Ollama, llama.cpp or Python is involved. Before this, <code>/v1/chat/completions</code> only
+counted image parts and answered from the text (&quot;received-not-grounded&quot;).</p>
+<p>This is stage <code>NRT-1</code> of <a href="../roadmap/native-runtime-plan.html">the native runtime plan</a>. Other vision families
+(Qwen-VL, Pixtral / Ministral 3, LLaVA) are stage <code>NRT-5</code>.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/cda4a9ab9ef4994e-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/cda4a9ab9ef4994e-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/cda4a9ab9ef4994e-light.svg" title="Open the diagram at full size"><img src="../../diagrams/cda4a9ab9ef4994e-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Conversion</strong> (<code>crates/nexus-ollama/src/compiler.rs</code>): <code>nexus-ollama compile gemma3:4b</code> picks up Ollama's
+<code>image.projector</code> layer automatically; for a plain GGUF pass <code>--mmproj mmproj-*.gguf</code>. The projector must be the
+llama.cpp <code>clip</code> GGUF of type <code>gemma3</code>; its tensors are checked one by one (<code>vision_spec_from_mmproj</code>) and stored
+in the <code>.nexus</code> file under their <code>v.*</code> / <code>mm.*</code> names, F16 (F32 when 1-D) whatever the text quantisation. The
+geometry lands in the manifest as <code>architecture.variant.vision</code>.</li>
+<li><strong>Encoder</strong> (<code>crates/nexus-runtime/src/vision_gemma3.rs</code>): built on the first picture a model is asked about
+(about 1.7 GB of f32 weights for Gemma 3), kept for the life of the engine. Patch embedding is a matmul over
+14x14 patches, then 27 pre-LayerNorm blocks (attention one head at a time, GELU-tanh MLP), post-LayerNorm, a 4x4
+average pool to 256 tokens, RMSNorm with the stored <code>1 + w</code> weight, and the projection into the text width.</li>
+<li><strong>Text side</strong> (<code>crates/nexus-runtime/src/engine.rs</code>): the Gemma 3 chat renderer
+(<code>RuntimeTokenizer::encode_chat_with_images</code>) writes <code>\n\n&lt;start_of_image&gt;</code>, 256 placeholder ids,
+<code>&lt;end_of_image&gt;\n\n</code> ahead of the message text. <code>GenSession</code> prefill feeds the 256 vectors through
+<code>forward_embeddings_block</code>, which appends every key of the block before any query attends, so image tokens see
+each other in both directions (the Hugging Face <code>token_type_ids</code> mask). Image features are not multiplied by the
+Gemma embedding scale (only token embeddings are).</li>
+<li><strong>APIs</strong> (<code>crates/nexus-runtime/src/server.rs</code>, <code>vision_input.rs</code>): OpenAI <code>image_url</code> parts with a
+<code>data:image/png;base64,</code> URL, and Ollama <code>/api/chat</code> messages with <code>images</code> (base64). The OpenAI response carries
+<code>nexus_vision: {&quot;status&quot;: &quot;grounded&quot;, ...}</code>. CLI: <code>nexus-runtime run MODEL --image pic.png --prompt &quot;...&quot;</code>.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decompression bomb or huge picture</td>
+<td>base64 output capped at 10 MiB per part; PNG sides &lt;= 4096, pixels &lt;= 16 M, inflated size checked before inflating</td>
+<td>CWE-409, CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td>Too much work per request</td>
+<td>at most 8 pictures per request; one encoder pass each; geometry bounds re-validated at load</td>
+<td>CWE-400, OWASP API4</td>
+</tr>
+<tr>
+<td>Server-side request forgery</td>
+<td>remote <code>http(s)</code> image URLs are never fetched; a vision request naming one is refused</td>
+<td>CWE-918, OWASP API7</td>
+</tr>
+<tr>
+<td>Forged image boundaries in text</td>
+<td><code>&lt;start_of_image&gt;</code> / <code>&lt;end_of_image&gt;</code> are control ids inserted by code; message text is never parsed for control tokens</td>
+<td>CWE-74</td>
+</tr>
+<tr>
+<td>Malformed model file</td>
+<td>every vision tensor shape is checked against the manifest geometry; unknown projector types are refused; non-finite encoder output is refused</td>
+<td>CWE-20, CWE-754, NIST SI-10</td>
+</tr>
+<tr>
+<td>Silent wrong answer</td>
+<td>a model without an encoder refuses pictures on <code>/api/chat</code> and reports <code>received-not-grounded</code> on the OpenAI route instead of pretending</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td>Cross-request leakage</td>
+<td>prompts with pictures bypass the prefix cache (placeholder ids are the same for every picture)</td>
+<td>CWE-200</td>
+</tr>
+<tr>
+<td>Information in errors</td>
+<td>refusals are fixed strings; no path or client data is echoed</td>
+<td>CWE-209, ASVS V7.4</td>
+</tr>
+</tbody>
+</table></div>
+<p>No <code>unsafe</code> code; weights are plain numbers read from the digest-verified <code>.nexus</code> file (CWE-502 not reachable).
+<code>TODO(security)</code>: pictures sent for understanding do not pass the image safety classifier (only produced pictures
+do); the text answer still passes the content gate.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Convert (Ollama store): the projector layer is found automatically.</span>
+nexus-ollama compile gemma3:4b --policy q8_0 -o ~/models/gemma3-4b.nexus
+<span class="hljs-comment">#    or from files: nexus-ollama compile gemma-3-4b-it.gguf --mmproj mmproj-gemma-3-4b-it-f16.gguf -o gemma3-4b.nexus</span>
+
+<span class="hljs-comment"># 2. One-off question about a picture.</span>
+nexus-runtime run ~/models/gemma3-4b.nexus --image photo.png --prompt <span class="hljs-string">&quot;Describe this picture.&quot;</span>
+
+<span class="hljs-comment"># 3. Server: OpenAI shape.</span>
+curl -s localhost:11434/v1/chat/completions -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;gemma3-4b&quot;, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [
+    {&quot;type&quot;: &quot;image_url&quot;, &quot;image_url&quot;: {&quot;url&quot;: &quot;data:image/png;base64,&#x27;</span><span class="hljs-string">&quot;<span class="hljs-subst">$(base64 -w0 photo.png)</span>&quot;</span><span class="hljs-string">&#x27;&quot;}},
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;What is in this picture?&quot;}]}]}&#x27;</span>
+
+<span class="hljs-comment"># 4. Server: Ollama shape.</span>
+curl -s localhost:11434/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;gemma3-4b&quot;, &quot;stream&quot;: false,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is this?&quot;, &quot;images&quot;: [&quot;&#x27;</span><span class="hljs-string">&quot;<span class="hljs-subst">$(base64 -w0 photo.png)</span>&quot;</span><span class="hljs-string">&#x27;&quot;]}]}&#x27;</span></code></pre></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>candle-core, candle-nn</td>
+<td>0.11.1 (already pinned in the workspace)</td>
+<td>CPU matmul (gemm), LayerNorm, softmax</td>
+<td>no new crate added; see the security log entry of 2026-11-30</td>
+</tr>
+</tbody>
+</table></div>
+<p>No new crates. JPEG is not decoded yet (a pinned decoder needs a CVE check first).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Gemma 3 only (<code>clip.projector_type = gemma3</code>); PNG only (JPEG is refused by name).</li>
+<li>No pan-and-scan: every picture is squashed to 896x896, as the default Gemma 3 processor does; small text in
+large pictures can be lost.</li>
+<li>CPU speed (4 vCPU cloud): about 40 s to encode one picture and prefill its 256 tokens with Gemma 3 4B q8_0, then
+about 0.5 to 0.7 tokens per second. Stage <code>NRT-4</code> works on speed.</li>
+<li>Sliding-window layers: inside an image block the window is measured from the end of the block, so for a picture
+placed after more than 1024 tokens a query can miss up to 255 old keys that Hugging Face would keep. Pictures early
+in a conversation are exact.</li>
+<li>Requests with pictures run outside the continuous-batching scheduler and the prefix cache.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>this model has no vision encoder; it cannot read images</code></td>
+<td>The <code>.nexus</code> was converted without the projector. Re-convert from the Ollama tag (projector found automatically) or pass <code>--mmproj</code>.</td>
+</tr>
+<tr>
+<td><code>note: the model's vision projector is not converted (...)</code> at convert</td>
+<td>The projector is not a gemma3 <code>clip</code> file or its layout differs; the text model is still converted.</td>
+</tr>
+<tr>
+<td><code>JPEG pictures are not supported yet</code></td>
+<td>Convert the picture to PNG.</td>
+</tr>
+<tr>
+<td><code>remote image URLs are not fetched</code></td>
+<td>Send the picture inline as a data URL.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Suite run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_073504Z_runtime-vision_2538e96/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_073504Z_runtime-vision_2538e96</code></a>: <code>cargo test --release -p nexus-runtime -p nexus-ollama</code>, 886 passed, 0 failed, 6 skipped (real Gemma 3 exactness test included).</li>
+<li>Unit and integration: <code>crates/nexus-runtime/tests/vision_native.rs</code> (block path equals token-by-token on a
+synthetic model and on real Gemma 3, bidirectional effect, refusals), <code>vision_gemma3.rs</code> resize tests,
+<code>vision_input.rs</code> hostile-input tests.</li>
+<li>Real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_071932Z_runtime-vision_d81e3f5</code></a>: <code>tests/real/runtime/test_vision_real.py</code> through
+<code>nexus-runtime serve</code>, 6 passed, 0 failed (Gemma 3 4B q8_0 from Ollama <code>gemma3:4b</code>, 4 vCPU). Answers, greedy:
+kittens photo &quot;Two tabby kittens are sprawled out on a bright pink sofa, playfully interacting with television
+remote controls...&quot;; bee photo &quot;A bumblebee.&quot;; red disc &quot;Circle, red color.&quot;; two pictures &quot;Picture 1: Red,
+Picture 2: Blue&quot;; with no picture the model asks for one. Times: 116 s for one picture end to end, 337 s for two.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-vision.md"><code>docs/features/native-vision.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/native-training.html"><span>Previous</span>Native training: LoRA adapters trained inside NEXUS</a><a class="pager-next" href="../../reference/features/network-training.html"><span>Next</span>Network training</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

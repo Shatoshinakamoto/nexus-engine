@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deployment and Security Guide · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Deployment and Security Guide">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<details class="side-group" open><summary>User guide <span class="count">4</span></summary><ul><li><a href="../../reference/user-guide/index.html">User guide: overview</a></li><li><a href="../../reference/user-guide/deployment-and-security.html" aria-current="page">Deployment and Security Guide</a></li><li><a href="../../reference/user-guide/getting-started.html">Getting Started with NEXUS Engine</a></li><li><a href="../../reference/user-guide/using-with-clients.html">Using NEXUS Engine with Popular Clients</a></li></ul></details>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/user-guide/index.html">User guide</a><span class="sep">/</span><span>Deployment and Security Guide</span></p>
+<article class="content prose">
+<h1 id="deployment-and-security-guide">Deployment and Security Guide</h1>
+<p>This guide explains the safe defaults and operational boundaries for running NEXUS Engine.
+It is written for people deploying the application, not for contributors modifying its source.</p>
+<h2 id="1-understand-the-network-boundary">1. Understand the network boundary</h2>
+<p>The native launcher binds to <code>127.0.0.1:11435</code> by default. Docker Compose publishes the same loopback-only host binding:</p>
+<div class="code" data-lang="yaml" data-title="yaml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-attr">ports:</span>
+  <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;127.0.0.1:11435:11435&quot;</span></code></pre></div>
+<p>The container process listens on <code>0.0.0.0</code> <strong>inside the container network namespace</strong> so Docker can forward the loopback-published host port to it. This does not mean the Compose configuration publishes the service on every host interface.</p>
+<p><strong>Important:</strong> NEXUS v0.1.0 is intended for local development and trusted local use. The proxy routes shown in the API reference do not provide user authentication or tenant isolation. Do not expose port 11435 directly to the public internet or an untrusted LAN. If remote access is required, put an authenticated, TLS-terminating reverse proxy or VPN gateway in front of it, restrict ingress with a firewall, and test the complete deployment boundary yourself.</p>
+<p>Do not change the Compose port mapping to <code>11435:11435</code> on an internet-facing machine.</p>
+<h2 id="2-start-the-local-mock-deployment">2. Start the local mock deployment</h2>
+<p>The default Compose configuration starts the deterministic mock upstream. It does not require Ollama, a model download, or a GPU.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./scripts/gen-container-token.sh
+docker compose up --build</code></pre></div>
+<p>In another terminal:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl --fail http://127.0.0.1:11435/health
+curl --fail -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-subst">$(cat secrets/nexus_p2p_token)</span>&quot;</span> http://127.0.0.1:11435/api/tags</code></pre></div>
+<p>Stop the stack with <code>Ctrl+C</code>, or run <code>docker compose down</code>. The named <code>nexus-data</code> volume remains so state survives container recreation.</p>
+<h2 id="3-start-with-a-real-ollama-model">3. Start with a real Ollama model</h2>
+<p>The optional Compose profile adds an Ollama service. Explicitly disable mock mode so NEXUS forwards requests to Ollama:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d
+docker compose <span class="hljs-built_in">exec</span> ollama ollama pull llama3.2
+curl --fail http://127.0.0.1:11435/api/tags</code></pre></div>
+<p>The model download can be several gigabytes. Check available disk space first.</p>
+<p>On PowerShell:</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$env:NEXUS_MOCK_OLLAMA</span> = <span class="hljs-string">&quot;0&quot;</span>
+docker compose <span class="hljs-literal">--profile</span> ollama up <span class="hljs-literal">--build</span> <span class="hljs-literal">-d</span>
+docker compose exec ollama ollama pull llama3.<span class="hljs-number">2</span></code></pre></div>
+<p>To return to mock mode, stop the stack and unset the variable (or set it to <code>1</code>).</p>
+<h2 id="4-understand-what-is-stored">4. Understand what is stored</h2>
+<p>NEXUS uses a local SQLite state database. In Compose it is stored in the named <code>nexus-data</code> volume at <code>/data/nexus_state.db</code>. The database can contain archived tool output, task state, tool metadata, and episodic memory. Treat it as potentially sensitive application data.</p>
+<ul>
+<li>Keep the data volume on storage with appropriate OS-level access controls.</li>
+<li>Back up the volume using a SQLite-consistent backup procedure while the application is stopped, or use SQLite's online backup facilities. Do not copy only the main database file while WAL mode is active.</li>
+<li>Protect backups with the same access controls as the original database.</li>
+<li>Do not put real credentials, API keys, or personal data into test prompts or mock fixtures.</li>
+<li>Review your retention and deletion requirements before using NEXUS with sensitive workloads.</li>
+</ul>
+<p>Remove the named data volume only when you intentionally want to delete persisted NEXUS state:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">docker compose down
+docker volume <span class="hljs-built_in">rm</span> nexus-engine_nexus-data</code></pre></div>
+<p>The exact volume name may be prefixed by your Compose project name. Confirm it with <code>docker volume ls</code> before deleting anything. This command is destructive.</p>
+<h2 id="5-filesystem-tool-sandbox">5. Filesystem tool sandbox</h2>
+<p>Local read/list adapters run only when mock tools are explicitly enabled, and host reads additionally require <code>NEXUS_FS_ROOT</code>. They reject parent components and canonicalized paths outside the configured root, but a path check followed by a separate file open is not a race-safe OS sandbox if an adversary can modify the tree concurrently. Use a trusted, dedicated workspace and an independently enforced OS/container isolation boundary; do not expose this mock adapter as a production filesystem service. The E2E harness explicitly uses the repository root for its tests.</p>
+<p>For a container deployment, mount only the workspace that NEXUS should be able to inspect, preferably read-only:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./scripts/gen-container-token.sh
+docker run --<span class="hljs-built_in">rm</span> \
+  -p 127.0.0.1:11435:11435 \
+  -v <span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro&quot;</span> \
+  -v <span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/workspace:/workspace:ro&quot;</span> \
+  -e NEXUS_FS_ROOT=/workspace \
+  -e NEXUS_MOCK_TOOLS=1 \
+  -e NEXUS_MOCK_OLLAMA=1 \
+  nexus-engine:<span class="hljs-built_in">local</span></code></pre></div>
+<p>The built-in <code>filesystem:write_file</code> and <code>filesystem:delete_file</code> handlers currently return deterministic simulated results; they do not mutate the host filesystem. Real write/delete operations require a separately authorized MCP server. Do not mistake a simulated success response for a disk mutation.</p>
+<h2 id="6-environment-configuration">6. Environment configuration</h2>
+<p>The primary settings are documented in <a href="../configuration/environment-variables.html">Environment Variables</a>. The common Compose overrides are:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+<th>Safe starting point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_MOCK_OLLAMA</code></td>
+<td>Use deterministic mock responses instead of upstream Ollama</td>
+<td><code>1</code> for first run</td>
+</tr>
+<tr>
+<td><code>NEXUS_OLLAMA_URL</code></td>
+<td>Upstream Ollama base URL</td>
+<td>Compose service <code>http://ollama:11434</code> when using the profile</td>
+</tr>
+<tr>
+<td><code>NEXUS_TOKEN_BUDGET</code></td>
+<td>Prompt packing budget</td>
+<td>Default <code>2048</code></td>
+</tr>
+<tr>
+<td><code>NEXUS_AIRLOCK_THRESHOLD</code></td>
+<td>Tool output threshold before archival</td>
+<td>Default <code>250</code></td>
+</tr>
+<tr>
+<td><code>NEXUS_TOP_K_TOOLS</code></td>
+<td>Maximum routed ToolCards</td>
+<td>Default <code>5</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Never commit a populated <code>.env</code> file or credentials. Keep secrets in your operating-system secret store or deployment platform's secret manager.</p>
+<h2 id="7-health-checks-and-troubleshooting">7. Health checks and troubleshooting</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl --fail http://127.0.0.1:11435/health
+docker compose ps
+docker compose logs --<span class="hljs-built_in">tail</span>=100 nexus-proxy
+docker compose logs --<span class="hljs-built_in">tail</span>=100 ollama</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Port already in use</td>
+<td>Stop the other service using host port 11435 or deliberately select a different host port mapping.</td>
+</tr>
+<tr>
+<td>Mock chat works but real chat fails</td>
+<td>Confirm <code>NEXUS_MOCK_OLLAMA=0</code>, Ollama is healthy, and the model is downloaded.</td>
+</tr>
+<tr>
+<td>Model list is empty</td>
+<td>Check <code>docker compose logs ollama</code> and run <code>ollama list</code> inside the Ollama container.</td>
+</tr>
+<tr>
+<td>State appears lost</td>
+<td>Confirm the <code>nexus-data</code> volume is still mounted and has not been removed.</td>
+</tr>
+<tr>
+<td>Client cannot connect</td>
+<td>Use <code>127.0.0.1:11435</code> from the host; container-to-container clients need the Compose service name and network.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For API compatibility and client examples, see <a href="using-with-clients.html">Using NEXUS with Clients</a>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/user-guide/deployment-and-security.md"><code>docs/user-guide/deployment-and-security.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/user-guide/index.html"><span>Previous</span>User guide: overview</a><a class="pager-next" href="../../reference/user-guide/getting-started.html"><span>Next</span>Getting Started with NEXUS Engine</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-understand-the-network-boundary">1. Understand the network boundary</a></li><li class="toc-l2"><a href="#2-start-the-local-mock-deployment">2. Start the local mock deployment</a></li><li class="toc-l2"><a href="#3-start-with-a-real-ollama-model">3. Start with a real Ollama model</a></li><li class="toc-l2"><a href="#4-understand-what-is-stored">4. Understand what is stored</a></li><li class="toc-l2"><a href="#5-filesystem-tool-sandbox">5. Filesystem tool sandbox</a></li><li class="toc-l2"><a href="#6-environment-configuration">6. Environment configuration</a></li><li class="toc-l2"><a href="#7-health-checks-and-troubleshooting">7. Health checks and troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

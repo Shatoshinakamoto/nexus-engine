@@ -1,0 +1,21 @@
+---
+title: Roadmap and status
+description: What is built, what is tested, what is partial and what is only planned, counted from the plans themselves and checked against the archived test runs.
+group: Status
+order: 1
+---
+# Roadmap and status
+
+stub
+
+```gen plan-summary
+```
+
+```gen status-legend
+```
+
+```gen census
+```
+
+```gen build-stamp
+```

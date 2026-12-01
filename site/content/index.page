@@ -1,0 +1,88 @@
+---
+title: NEXUS Engine
+description: Run AI models on your own computer - including models bigger than your RAM - with a native runtime, an OpenAI and Ollama-compatible API, and features you will not find elsewhere.
+layout: wide
+---
+<div class="hero">
+
+# Run AI models on your own computer, natively
+
+<p class="lead">NEXUS is a local AI engine. It runs text, vision, audio and image models in its own runtime, speaks the OpenAI and Ollama APIs your tools already use, and adds what they cannot do: change a question while the model is still answering, read documents longer than the model, and run models far larger than your memory.</p>
+
+<div class="hero-actions">
+
+[Start here](tutorials/run-the-runtime.html)
+[Copy a working web page](examples/index.html)
+[See how it works in 3D](lab/index.html)
+[API reference](api/index.html)
+
+</div>
+</div>
+
+<div class="stats">
+
+<span class="stat"><b>{{routes.total}}</b> HTTP routes, read from the source</span>
+<span class="stat"><b>{{lab.scenes}}</b> interactive 3D scenes</span>
+<span class="stat"><b>{{tutorials.count}}</b> tutorials with real recorded runs</span>
+<span class="stat"><b>{{examples.count}}</b> example apps and scripts</span>
+<span class="stat"><b>{{tests.runs}}</b> archived test runs</span>
+<span class="stat"><b>{{docs.count}}</b> documents published</span>
+
+</div>
+
+:::plain What this is, in plain English
+NEXUS lets your own computer run AI models, privately. Nothing you type leaves the machine unless you switch on a
+network feature and agree to it. You can chat with it, build web pages and apps on top of it, and use models you
+already downloaded for Ollama or LM Studio without converting them.
+:::
+
+## Choose your path
+
+<div class="cards">
+
+<a class="card" href="tutorials/run-the-runtime.html"><span class="card-kicker">New here</span><span class="card-title">Start the runtime and ask a question</span><span class="card-text">Build or install, point it at a model, and get an answer in your browser. Every step shows what a real run returned.</span></a>
+<a class="card" href="examples/index.html"><span class="card-kicker">Web developer</span><span class="card-title">Copy a working web page</span><span class="card-text">Plain index.html and JavaScript files for streaming chat, mid-answer injection, semantic search, document sweeps. No framework, no mock.</span></a>
+<a class="card" href="api/index.html"><span class="card-kicker">Integrator</span><span class="card-title">HTTP API</span><span class="card-text">Every route of the runtime and the proxy, its request fields and limits, generated from the Rust source at build time.</span></a>
+<a class="card" href="learn/index.html"><span class="card-kicker">Curious</span><span class="card-title">Learn how it works</span><span class="card-text">Each part explained in plain English and in full technical detail, with the math and the measured numbers.</span></a>
+<a class="card" href="lab/index.html"><span class="card-kicker">Visual</span><span class="card-title">Visual Lab</span><span class="card-text">Step through slicing, swarms, the Rubik's Cube runtime, file formats, tool sandboxes and more in interactive 3D.</span></a>
+<a class="card" href="roadmap/index.html"><span class="card-kicker">Status</span><span class="card-title">Roadmap</span><span class="card-text">What is verified, tested, partial and planned, counted from the project's own plans and test archive.</span></a>
+
+</div>
+
+## What makes NEXUS different
+
+| Feature | What it does for you | Proof on this site |
+|---|---|---|
+| [Mid-prompt injection](learn/mid-prompt-injection.html) | Correct a question while the model is answering, without starting over | A recorded run where "Stop counting. Say DONE." entered at token 22 and the model said DONE |
+| [Grounded sweeps](learn/sweep-modes.html) | Answers from long documents only when the quoted evidence is really in the text | Recorded sweep reports, including an honest "not found" from a model too small to answer |
+| [Direct loading](learn/direct-loading.html) | Run GGUF, safetensors, Ollama and LM Studio models without converting | The runtime listing two GGUF files as models, recorded |
+| [Big models](learn/big-models.html) | Run and verify models larger than RAM | DeepSeek-V3 671B generating natively on a 96 GB desktop (slowly, and the page says how slowly) |
+| [Peer swarm](learn/peer-swarm.html) | Download verified model slices from several peers at once | Off by default; the recorded status shows it |
+| [Tool sandbox](lab/tool-pipeline.html) | Models use tools under policy, with your approval for risky calls | The pipeline, stage by stage, with what is and is not contained per OS |
+
+## Talk to it from anything
+
+```sh
+# OpenAI shape
+curl -s http://127.0.0.1:11436/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"qwen2.5-0.5b-instruct-q4_k_m","messages":[{"role":"user","content":"Hello"}]}'
+
+# Ollama shape
+curl -s http://127.0.0.1:11436/api/chat -d '{"model":"qwen2.5-0.5b-instruct-q4_k_m","stream":false,"messages":[{"role":"user","content":"Hello"}]}'
+```
+
+```js
+// From a web page served on localhost
+const r = await fetch('http://127.0.0.1:11436/v1/chat/completions', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ model: 'qwen2.5-0.5b-instruct-q4_k_m', messages: [{ role: 'user', content: 'Hello' }] }),
+});
+const answer = (await r.json()).choices[0].message.content;
+```
+
+:::honest About the numbers on this site
+Every count above is computed from the repository when the site is built (commit `{{build.commit}}`, {{build.date}}).
+Every "recorded from a real run" block came from a real engine and says which model, when and at which commit.
+Demo screenshots in the gallery do not establish model size, speed or GPU execution.
+:::

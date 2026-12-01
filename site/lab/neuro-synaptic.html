@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neuro-Synaptic activation gate · NEXUS Engine</title>
+<meta name="description" content="Inside one feed-forward block - how the gate keeps only the strongest activations, how much of down_proj it then skips, and what that cost in perplexity on real models.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Neuro-Synaptic activation gate">
+<meta property="og:description" content="Inside one feed-forward block - how the gate keeps only the strongest activations, how much of down_proj it then skips, and what that cost in perplexity on real models.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>Neuro-Synaptic activation gate</span></p>
+<article class="content prose">
+<h1 id="neuro-synaptic-activation-gate">Neuro-Synaptic activation gate</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/features/neuro-synaptic-gate.html">Full reference: Neuro-Synaptic activation gate</a><a class="pill" href="../reference/roadmap/neuro-synaptic-plan.html">Full reference: Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a><a class="pill" href="../reference/features/neuro-synaptic-nxn.html">Full reference: Neuro-Synaptic .nxn profiles</a><a class="pill" href="../api/runtime.html#family-v1-nexus-neuro">API routes: Neuro-Synaptic gates</a></p></div>
+
+<div class="lab-embed" data-lab-scene="neuro-synaptic"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain words</p><div class="callout-body">
+<p>Inside every layer of a language model there is a big &quot;feed-forward&quot; step. For any one word, most of the numbers in
+the middle of that step are close to zero, so they barely change the result. The gate skips them, like a brain where
+only the strongly excited neurons fire. Skipping saves work, but it is not free: the answer changes a little. NEXUS
+measures how much on real models, keeps the gate <strong>off by default</strong>, and lets you choose the trade-off.</p>
+</div></aside>
+<h2 id="the-math-of-one-block">The math of one block</h2>
+<p>For a SwiGLU feed-forward block with input <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>,</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>h</mi><mo>=</mo><mi mathvariant="normal">silu</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>W</mi><mi>g</mi></msub><mi>x</mi><mo stretchy="false">)</mo><mo>⊙</mo><mo stretchy="false">(</mo><msub><mi>W</mi><mi>u</mi></msub><mi>x</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>y</mi><mo>=</mo><msub><mi>W</mi><mi>d</mi></msub><mtext> </mtext><mi>h</mi><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">h = \operatorname{silu}(W_g x) \odot (W_u x), \qquad y = W_d\, h .</annotation></semantics></math></span></div>
+<p>The gate replaces <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi></mrow><annotation encoding="application/x-tex">h</annotation></semantics></math></span> by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>h</mi><mo>~</mo></mover><mo>=</mo><mi>m</mi><mo>⊙</mo><mi>h</mi></mrow><annotation encoding="application/x-tex">\tilde h = m \odot h</annotation></semantics></math></span> with a 0/1 mask <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span>, so <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">W_d</annotation></semantics></math></span> only needs the columns where <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">m_i = 1</annotation></semantics></math></span>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>y</mi><mo>~</mo></mover><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>:</mo><mtext> </mtext><msub><mi>m</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn></mrow></munder><msub><mi>h</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>W</mi><mi>d</mi></msub><mo stretchy="false">[</mo><mo>:</mo><mo separator="true">,</mo><mi>i</mi><mo stretchy="false">]</mo><mo separator="true">,</mo><mspace width="2em"/><mtext>work</mtext><mo>=</mo><mfrac><mrow><mi mathvariant="normal">#</mi><mo stretchy="false">{</mo><mi>i</mi><mo>:</mo><msub><mi>m</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn><mo stretchy="false">}</mo></mrow><mi>n</mi></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\tilde y = \sum_{i:\, m_i = 1} h_i\, W_d[:, i], \qquad
+\text{work} = \frac{\#\{i : m_i = 1\}}{n}.</annotation></semantics></math></span></div>
+<p>The masks:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Mask</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>block top-K (<code>keep</code>)</td>
+<td>the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌈</mo><mtext>keep</mtext><mo>⋅</mo><mi>B</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\lceil \text{keep} \cdot B \rceil</annotation></semantics></math></span> 32-wide blocks with the largest energy <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>b</mi></mrow></msub><msubsup><mi>h</mi><mi>i</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sum_{i \in b} h_i^2</annotation></semantics></math></span></td>
+<td>reads whole quantised blocks; measured: too costly in quality</td>
+</tr>
+<tr>
+<td>block threshold (<code>tau</code>)</td>
+<td>blocks with energy <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mi>τ</mi><mo>⋅</mo></mrow><annotation encoding="application/x-tex">\ge \tau \cdot</annotation></semantics></math></span> mean block energy, at least the strongest</td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>∈</mo><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>4</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">\tau \in [0, 4]</annotation></semantics></math></span></td>
+</tr>
+<tr>
+<td>sparse down (<code>sdown</code>)</td>
+<td>the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌈</mo><mi>s</mi><mo>⋅</mo><mi>n</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\lceil s \cdot n \rceil</annotation></semantics></math></span> largest <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">∣</mo><msub><mi>h</mi><mi>i</mi></msub><mo stretchy="false">∣</mo></mrow><annotation encoding="application/x-tex">\lvert h_i \rvert</annotation></semantics></math></span></td>
+<td>input-major Q8_0 copy; work follows the kept count</td>
+</tr>
+<tr>
+<td>sparse FFN (<code>sffn</code>)</td>
+<td>as <code>sdown</code>, plus the same fraction of the normalised input to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">W_g</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>u</mi></msub></mrow><annotation encoding="application/x-tex">W_u</annotation></semantics></math></span></td>
+<td>larger speed-up, larger quality cost</td>
+</tr>
+<tr>
+<td>calibrated profile</td>
+<td>per-layer keep fractions from a signed <code>.nxn</code> profile</td>
+<td>a profile only suggests; it never turns the gate on</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="why-blocks-lost-and-elements-won">Why blocks lost and elements won</h2>
+<p>Quantised weights are stored in 32-wide blocks, so only whole skipped blocks save memory reads. But the largest
+activations are spread across blocks: keeping 75 % of the blocks threw away enough mass to push Qwen2.5 0.5B's
+perplexity from 19.65 to 31.64. Keeping the largest half of the <strong>elements</strong> costs far less (20.09), and the
+input-major copy turns the zeros into skipped reads after all, at the price of a second copy of the gated weights
+in RAM.</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MIN_KEEP</code></td><td><code>0.05</code></td><td>Smallest allowed keep fraction: below this the model output is mostly noise, so it is refused.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/neuro_gate.rs#L34"><code>nexus-runtime/src/neuro_gate.rs</code></a></td></tr><tr><td><code>MAX_TAU</code></td><td><code>4.0</code></td><td>Largest allowed relative threshold (a block must carry <code>tau</code> times the mean block energy to stay).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/neuro_gate.rs#L36"><code>nexus-runtime/src/neuro_gate.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields routes-table"><thead><tr><th>Method</th><th>Path on the runtime (port 11436)</th><th>Access</th><th>What it does</th></tr></thead><tbody><tr><td><span class="verb verb-get">GET</span></td><td><a href="../api/runtime.html#get-v1-nexus-neuro"><code>/v1/nexus/neuro</code></a></td><td><span class="chip">open on loopback</span></td><td><code>GET /v1/nexus/neuro</code>: the gate setting, expert mass and installed <code>.nxn</code> profile summary of every loaded model.</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/runtime.html#post-v1-nexus-neuro-set"><code>/v1/nexus/neuro/set</code></a></td><td><span class="chip chip-warn">management</span></td><td><code>POST /v1/nexus/neuro/set</code> (management token): changes one loaded model's gate and / or expert mass (NNS-13).</td></tr></tbody></table></div>
+<aside class="callout honest"><p class="callout-title">Status</p><div class="callout-body">
+<p><code>NNS-0</code> (profiler) is done; <code>NNS-1</code> (block gating) is a documented negative result; <code>NNS-1b</code> (element-level,
+input-major) is partial: projections 1.6x to 1.9x faster at 50 %, whole tokens 8 to 15 % faster on Phi-4-mini, at
++7 to +15 % perplexity. The activations and weights in the scene are example numbers; the perplexities in the panel
+come from the archived runs linked from the feature page.</p>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/sweep-modes.html"><span>Previous</span>Sweep and cycle modes</a><a class="pager-next" href="../lab/capability-router.html"><span>Next</span>Capability router</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

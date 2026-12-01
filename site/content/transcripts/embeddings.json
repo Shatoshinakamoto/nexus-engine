@@ -1,0 +1,16 @@
+{
+ "id": "embeddings",
+ "target": "runtime",
+ "method": "POST",
+ "path": "/v1/embeddings",
+ "route": "/v1/embeddings",
+ "model": "qwen2.5-0.5b-instruct-q4_k_m",
+ "recorded_at": "2026-12-01T15:20:37Z",
+ "commit": "0b7c3a04",
+ "request_body": "{\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"input\": [\n    \"The invoice is overdue.\",\n    \"Water the tomato plants.\"\n  ]\n}",
+ "status": 200,
+ "ms": 5,
+ "stream": false,
+ "body_text": "{\n  \"data\": [\n    {\n      \"embedding\": [\n        0.0013469667173922062,\n        0.006038825027644634,\n        -0.076882004737854,\n        -0.03313745558261871,\n        -0.008539055474102497,\n        -0.036527398973703384,\n        \"… 890 more numbers\"\n      ],\n      \"index\": 0,\n      \"object\": \"embedding\"\n    },\n    {\n      \"embedding\": [\n        0.029590662568807602,\n        0.024900171905755997,\n        -0.040446579456329346,\n        0.007924054749310017,\n        0.05072644352912903,\n        -0.02442222088575363,\n        \"… 890 more numbers\"\n      ],\n      \"index\": 1,\n      \"object\": \"embedding\"\n    }\n  ],\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"nexus_embedding_space\": {\n    \"dimension\": 896,\n    \"l2_normalized\": true,\n    \"model_sha256\": \"unpinned-source\",\n    \"pooling\": \"mean\",\n    \"prompt_variant\": \"passage\",\n    \"space_id\": \"embspace-5a8c1ed00b9709d5641387a4\"\n  },\n  \"object\": \"list\",\n  \"usage\": {\n    \"prompt_tokens\": 10,\n    \"total_tokens\": 10\n  }\n}",
+ "note": "Shortened for display: a vector of 896 numbers is shown as its first 6."
+}

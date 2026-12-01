@@ -1,0 +1,15 @@
+{
+ "id": "retrieval-settings",
+ "target": "runtime",
+ "method": "GET",
+ "path": "/v1/nexus/retrieval/settings",
+ "route": "/v1/nexus/retrieval/settings",
+ "model": null,
+ "recorded_at": "2026-12-01T15:21:11Z",
+ "commit": "0b7c3a04",
+ "request_body": null,
+ "status": 200,
+ "ms": 1,
+ "stream": false,
+ "body_text": "{\n  \"ok\": true,\n  \"persisted\": true,\n  \"settings\": {\n    \"allow_model_defaults\": true,\n    \"profile\": {}\n  }\n}"
+}

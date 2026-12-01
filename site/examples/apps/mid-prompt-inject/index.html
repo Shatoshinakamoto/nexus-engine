@@ -1,0 +1,69 @@
+<!doctype html>
+<!--
+  NEXUS example app 3: "mid-prompt-inject" (add to a question while the model is still answering).
+  Purpose: shows the NEXUS-specific mid-answer injection API from a plain web page:
+    1) POST /api/chat with "stream": true and "nexus_inject": true (NDJSON stream),
+    2) read nexus_session from the first line,
+    3) POST /v1/nexus/sessions/{id}/inject while the answer is still streaming.
+  Trust boundary: browser page -> NEXUS runtime on loopback.
+  Security: no inline script/style; text-only rendering (CWE-79); loopback-only address (CWE-918);
+  the session id is a 32-hex capability that only this page received (checked before use, CWE-20).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS example: mid-answer injection</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Change the question mid-answer</h1>
+  <p class="lead">Start a long answer, then type a correction while it is still writing. The runtime adds your message at the next token boundary; the model keeps its place instead of starting over.</p>
+
+  <fieldset>
+    <legend>Engine</legend>
+    <div class="row">
+      <div><label for="base">Runtime address</label><input id="base" value="http://127.0.0.1:11436" autocomplete="off" spellcheck="false"></div>
+      <div><label for="model">Model</label><select id="model"></select></div>
+      <button id="connect" type="button" class="secondary">Load models</button>
+    </div>
+    <p id="connStatus" class="status" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>1. Start a long answer</legend>
+    <label for="prompt">Prompt</label>
+    <textarea id="prompt" maxlength="4000">Count slowly from 1 to 60, one number per line.</textarea>
+    <div class="row">
+      <div><label for="maxTokens">Max new tokens</label><input id="maxTokens" type="number" min="1" max="1024" value="300"></div>
+      <button id="start" type="button">Start</button>
+      <button id="stop" type="button" class="secondary" disabled>Stop</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <div id="reply" class="reply" aria-live="polite"></div>
+    <p class="muted">Text arrives in pieces of about 160 bytes, because the runtime checks streamed output with its content gate before releasing it. A short answer can therefore appear all at once at the end, even though the injection went in while the model was still writing.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Inject while it is running</legend>
+    <label for="inject">Message to add</label>
+    <input id="inject" maxlength="2000" value="Stop counting. Say DONE.">
+    <div class="row">
+      <div><label for="as">Insert as</label>
+        <select id="as"><option value="user_turn">a new user turn (closes the reply, opens a new one)</option><option value="text">raw text appended to the reply</option></select></div>
+      <button id="send" type="button" disabled>Inject</button>
+    </div>
+    <p id="injStatus" class="status" role="status"></p>
+    <ul id="sent" class="muted"></ul>
+  </fieldset>
+
+  <fieldset>
+    <legend>NDJSON lines from the runtime</legend>
+    <p class="muted">First line: <code>nexus_session</code> and <code>nexus_inject_url</code>. Last line (<code>"done": true</code>): <code>nexus_injections_applied</code>, the token positions where each injection entered.</p>
+    <pre id="wire" class="out"></pre>
+  </fieldset>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

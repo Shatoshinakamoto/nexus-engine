@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Differential privacy for training (DP-SGD and the privacy accountant) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Differential privacy for training (DP-SGD and the privacy accountant)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html" aria-current="page">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Differential privacy for training (DP-SGD and the privacy accountant)</span></p>
+<article class="content prose">
+<h1 id="differential-privacy-for-training-dp-sgd-and-the-privacy-accountant">Differential privacy for training (DP-SGD and the privacy accountant)</h1>
+<p>Roadmap row <strong>NT-06</strong> of <a href="../roadmap/network-training-roadmap.html"><code>NETWORK-TRAINING-ROADMAP.md</code></a>; design section 7 of
+<a href="../architecture/network-training-design.html"><code>network-training-design.md</code></a>. Code: <code>crates/nexus-runtime/src/dp.rs</code>
+(accountant, CSPRNG noise, clipping), <code>train_native.rs</code> (<code>fit_dp</code>), <code>passive_train.rs</code> (per-model <code>dp</code> setting and
+privacy budget), <code>nxu.rs</code> (<code>dp_required</code> check). Command: <a href="../commands/passive.html#enable-id"><code>commands/passive.md</code></a>.
+Config: <a href="../configuration/passive-training.html"><code>configuration/passive-training.md</code></a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A trained adapter can remember things about the rows it was trained on. Before adapters are shared with other
+machines (NT-08), training must be able to give a measurable guarantee about that. Differential privacy does this: it
+bounds how much any one training row can change the result, and reports the bound as a number, epsilon (ε). Smaller ε
+means more privacy. δ is the small chance the bound does not hold.</p>
+<p><strong>Built now:</strong></p>
+<ul>
+<li>DP-SGD in the native trainer: each row's gradient is clipped to a fixed size, Gaussian noise is added, and batches
+are drawn at random (Poisson sampling), as in Abadi et al. 2016.</li>
+<li>An RDP accountant that turns the settings into ε. It gives the same numbers as Google's <code>dp-accounting</code> 0.4.4 on
+every fixed input tested.</li>
+<li>A per-model <code>dp</code> setting for passive training, with a privacy budget (<code>max_epsilon</code>) that adds up ε across runs and
+stops training on that data once the budget is spent.</li>
+<li>Kept generations carry the ε and clip norm in their signed manifest.</li>
+<li>The <code>.nxu</code> verifier can require DP: <code>VerifyPolicy.max_dp_epsilon</code> refuses updates without a DP claim at or below the
+limit (<code>dp_required</code>).</li>
+</ul>
+<p><strong>Not yet:</strong> DP for LLM training with <code>train-lora</code> (NT-07 runs without DP today), and a network setting that requires
+DP for every shared update (NT-08 will set <code>max_dp_epsilon</code> from <code>network.require_dp</code>).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/198745636ccd5732-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/198745636ccd5732-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/198745636ccd5732-light.svg" title="Open the diagram at full size"><img src="../../diagrams/198745636ccd5732-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ol>
+<li><strong>Sampling.</strong> Each step picks every training row independently with probability <code>q = batch / rows</code>. This is what
+the accountant assumes; a fixed shuffle would not match the maths.</li>
+<li><strong>Clipping.</strong> The gradient of each row is scaled down to norm at most <code>clip_norm</code> (C). No row can push the update
+further than that.</li>
+<li><strong>Noise.</strong> Noise with standard deviation <code>noise_multiplier × C</code> is added to every coordinate of the summed gradient.
+The noise comes from the OS CSPRNG (<code>ring::rand::SystemRandom</code>) through Box-Muller, so it cannot be predicted or
+replayed.</li>
+<li><strong>Step.</strong> The noisy sum is divided by the expected batch size (<code>q × rows</code>) and applied with momentum 0.9.</li>
+<li><strong>Accounting.</strong> The accountant computes the Rényi DP of one sampled Gaussian step for orders 2 to 256 (Mironov,
+Talwar and Zhang 2019), multiplies by the number of steps, and converts to (ε, δ) with the bound of Balle et al. 2020.
+It keeps the order that gives the smallest ε.</li>
+<li><strong>Composition across runs.</strong> Passive training keeps a list of every DP run on that model (<code>q</code>, <code>sigma</code>, <code>steps</code>) in
+its state. The reported ε is for all runs together: RDP values are added before converting, which is tighter than
+adding the ε values.</li>
+<li><strong>Budget.</strong> A run whose total ε would pass <code>max_epsilon</code> is not kept (decision <code>dp_budget_spent</code>). Once the spent ε
+reaches the budget, the next run is refused before any training.</li>
+<li><strong>Signing.</strong> A kept generation records <code>dp_epsilon_milli = ceil(ε × 1000)</code> (rounded up, so the claim is never lower
+than the true value) and <code>clip_norm_milli</code>.</li>
+</ol>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A shared adapter reveals rows of the user's data (membership inference, extraction)</td>
+<td>Per-row clipping and calibrated Gaussian noise bound each row's influence; ε is reported and budgeted</td>
+<td>NTD-01, NIST SP 800-53 PT-2 / SI-12 (minimise personal data), CWE-359</td>
+</tr>
+<tr>
+<td>Predictable noise lets an attacker subtract it</td>
+<td>Noise and sampling use the OS CSPRNG, never a seeded PRNG</td>
+<td>CWE-330, CWE-338, NIST SC-13</td>
+</tr>
+<tr>
+<td>Wrong settings make ε look smaller than it is</td>
+<td>Every input is range-checked (<code>noise_multiplier</code> 0.3 to 20, <code>clip_norm</code> up to 100, <code>delta</code> up to 0.001, <code>max_epsilon</code> 0.1 to 100); any accountant error stops the run instead of reporting a small ε; ε is rounded up when signed</td>
+<td>Fail closed (CWE-636), ASVS V5.1</td>
+</tr>
+<tr>
+<td>Repeated runs on the same data add up to a weak guarantee</td>
+<td>Composition across all runs and a hard budget; the run history is capped (4096 runs) and a longer one is refused</td>
+<td>NIST SP 800-226 (DP guidelines)</td>
+</tr>
+<tr>
+<td>A tampered state file resets the budget</td>
+<td>The state is local and written by this runtime only; <code>TODO(security)</code>: sign the run history with the node key</td>
+<td>accepted risk, see section 6</td>
+</tr>
+<tr>
+<td>A peer shares a non-DP adapter where DP is required</td>
+<td><code>VerifyPolicy.max_dp_epsilon</code> refuses updates with no DP claim, a claim above the limit, or a zero clip norm (<code>dp_required</code>)</td>
+<td>Deny by default, NIST AC-3</td>
+</tr>
+</tbody>
+</table></div>
+<p>The accountant was checked against a reference implementation, not just against itself: see section 8.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Turn on DP for a passive model with <code>--dp-noise</code>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Noise multiplier 1.0, clip 1.0, delta 1e-5, total budget epsilon 8 for this model&#x27;s data.</span>
+nexus-runtime passive <span class="hljs-built_in">enable</span> support-classifier \
+  --base /home/&lt;user&gt;/models/classifier.safetensors \
+  --dataset /home/&lt;user&gt;/data/approved-tickets.jsonl \
+  --batch 16 --epochs 4 --lr 0.02 \
+  --dp-noise 1.0 --dp-clip 1.0 --dp-delta 1e-5 --dp-max-epsilon 8
+
+nexus-runtime passive run-once support-classifier   <span class="hljs-comment"># report shows dp_epsilon (total so far)</span>
+nexus-runtime update inspect &lt;state&gt;/support-classifier/&lt;generation&gt;.nxu   <span class="hljs-comment"># stats.dp_epsilon_milli</span></code></pre></div>
+<p>Or in <code>passive-training.json</code>:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;support-classifier&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mlp_lora&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;base&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/home/&lt;user&gt;/models/classifier.safetensors&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;dataset&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/home/&lt;user&gt;/data/approved-tickets.jsonl&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;batch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;epochs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;lr&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.02</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;dp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;noise_multiplier&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;clip_norm&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;delta&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1e-5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;max_epsilon&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8.0</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<p>Choosing settings:</p>
+<ul>
+<li><code>delta</code> should be below <code>1 / rows</code> (the design uses <code>1 / rows²</code>).</li>
+<li>More noise, a smaller batch, or fewer epochs give a smaller ε per run. Measured on the 2000-row test set: batch 64,
+5 epochs, noise 1.0 gives ε ≈ 3.56 and accuracy still rises from 52 % to 97 %.</li>
+<li><code>max_epsilon</code> 8 matches the design's default per-model budget. Values above 10 give weak protection.</li>
+</ul>
+<p>Library use: <code>dp::epsilon(q, sigma, steps, delta)</code>, <code>dp::epsilon_composed(&amp;runs, delta)</code>, and
+<code>VerifyPolicy { max_dp_epsilon: Some(8.0), .. }</code> for <code>nxu::verify</code>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ring</code></td>
+<td>0.17.14 (already pinned)</td>
+<td><code>SystemRandom</code> CSPRNG for noise and sampling</td>
+<td>No new dependency. Live OSV.dev query 2026-12-01 for <code>ring</code> 0.17.14 on crates.io: no known vulnerabilities</td>
+</tr>
+<tr>
+<td><code>dp-accounting</code> (Python)</td>
+<td>0.4.4</td>
+<td>Reference only, to produce the expected ε values in tests. Not shipped or used at run time</td>
+<td>Test tool only</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>ε is a bound for the rows in the dataset file as a whole. If one person contributes many rows, their protection is
+weaker by that factor; group rows per person before training if that matters.</li>
+<li>The privacy budget lives in the model's local state. Deleting the state folder resets it. Treat the dataset as spent
+when the budget runs out, rather than resetting state.</li>
+<li>The <code>dp_epsilon_milli</code> in a received update is the sender's signed claim. The verifier can check it is present and
+low enough, but cannot prove the sender really trained with DP. Robust aggregation (NT-04) and reputation (NT-10)
+limit the damage from a lying peer.</li>
+<li><code>update sign --dp-epsilon</code> lets a user write any claim for an adapter trained elsewhere. Use it only for adapters you
+trained with DP.</li>
+<li>DP training learns more slowly and less exactly than normal training. The held-out keep rule still applies, so some
+DP runs are not kept (they still spend budget).</li>
+<li>Floating-point noise from Box-Muller has no known exploitable flaw at these sizes, but it is not the discrete
+Gaussian of the strongest published implementations. <code>TODO(security)</code>: consider a discrete Gaussian sampler.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>the DP noise multiplier must be within 0.3..=20</code></td>
+<td>Noise too small to mean anything, or absurdly large</td>
+<td>Use 0.8 to 2 for most cases</td>
+</tr>
+<tr>
+<td><code>the DP delta must be above 0 and at most 0.001</code></td>
+<td>δ too large</td>
+<td>Use about <code>1 / rows</code> or smaller</td>
+</tr>
+<tr>
+<td><code>the privacy budget (max_epsilon) for this model's data is spent</code></td>
+<td>All runs together reached the budget</td>
+<td>Add new approved data under a new model id, or stop training on this data</td>
+</tr>
+<tr>
+<td>decision <code>dp_budget_spent</code></td>
+<td>This run would pass the budget, so it was not kept</td>
+<td>Same as above</td>
+</tr>
+<tr>
+<td><code>dp_required</code> (verify)</td>
+<td>Update has no DP claim, a claim above <code>max_dp_epsilon</code>, or clip norm 0</td>
+<td>Train with <code>--dp-noise</code>, or lower the ε per run</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101309Z_dp-accountant_04453c8</code></a>:
+Google <code>dp-accounting</code> 0.4.4 reference values for five fixed inputs (the script is in the run's notes). The Rust
+accountant test pins these values to within 1e-9.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101327Z_dp_04453c8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101327Z_dp_04453c8</code></a>: failed, 33 of 34.
+The passive DP test assumed the first run would be the one kept; the noise made the second run the kept one. The
+product code was right; the test was fixed (see the run's notes).</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101919Z_dp_ab7940a</code></a>: 34 passed (<code>dp</code>,
+<code>passive_train</code>, <code>nxu</code>, <code>train_native</code>), including composition, noise statistics, DP-SGD still learning, the signed
+ε claim, the budget refusal and <code>dp_required</code>.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101920Z_runtime_ab7940a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101920Z_runtime_ab7940a</code></a>: full
+<code>nexus-runtime</code> lib and bin tests, 818 passed, 3 ignored.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/differential-privacy.md"><code>docs/features/differential-privacy.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nexus-cli.html"><span>Previous</span>Developer CLI</a><a class="pager-next" href="../../reference/features/direct-model-loading.html"><span>Next</span>Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>registry/unx-.json &amp; registry/schemas/.schema.json — UNX Taxonomy, Format, Licence, and Schema Registries (UNX-DOC-03, UNX-DOC-09, UNX-TAX-03) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="registry/unx-.json &amp; registry/schemas/.schema.json — UNX Taxonomy, Format, Licence, and Schema Registries (UNX-DOC-03, UNX-DOC-09, UNX-TAX-03)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">23</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html" aria-current="page">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>registry/unx-.json &amp; registry/schemas/.schema.json — UNX Taxonomy, Format, Licence, and Schema Registries (UNX-DOC-03, UNX-DOC-09, UNX-TAX-03)</span></p>
+<article class="content prose">
+<h1 id="registryunx-json--registryschemasschemajson--unx-taxonomy-format-licence-and-schema-registries-unx-doc-03-unx-doc-09-unx-tax-03"><code>registry/unx-*.json</code> &amp; <code>registry/schemas/*.schema.json</code> — UNX Taxonomy, Format, Licence, and Schema Registries (<code>UNX-DOC-03</code>, <code>UNX-DOC-09</code>, <code>UNX-TAX-03</code>)</h1>
+<p><strong>What these files are, where they live, and what reads them.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+<th>Read by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>registry/unx-formats.json</code></td>
+<td>Declarative recognition rules, safety classes (<code>S0</code>/<code>S1</code>/<code>S2</code>), support tiers (<code>T1</code>–<code>T4</code>), and default actions (<code>native-or-link</code>, <code>link-passthrough</code>, <code>inspect-only</code>, <code>convert-in-sandbox</code>, <code>refuse-with-guidance</code>) for 33 model/archive/dataset formats (<code>UNX-DOC-09</code>).</td>
+<td><code>tests/test_unx_p0_specifications.py</code>, <code>crates/nexus-detect</code> (compiled in with <code>include_str!</code>; the sniffer of <code>UNX-DET-02</code> since 2026-11-25, so an edit takes effect at the next build), and planned <code>UNX-FMT-16</code>.</td>
+</tr>
+<tr>
+<td><code>registry/unx-features-and-roles.json</code></td>
+<td>26 intrinsic features, 5 environmental features, and 62 component roles across all 6 role groups (<code>text</code>, <code>vision-input</code>, <code>image-video</code>, <code>speech-audio</code>, <code>glue</code>, <code>production</code>), each role specifying <code>inputs[]</code>, <code>outputs[]</code>, <code>must_match[]</code>, and <code>pipeline_bindable</code> (<code>UNX-TAX-03</code>).</td>
+<td><code>tests/test_unx_p0_specifications.py</code>, <code>crates/nexus-detect</code> (compiled in; the Tag Record writer of <code>UNX-DET-07</code> allow-lists features and roles from it since 2026-11-25), and planned <code>UNX-P1</code>/<code>UNX-P2</code> compatibility &amp; binding checker (<code>UNX-DET-06</code>, <code>UNX-CMP-03</code>).</td>
+</tr>
+<tr>
+<td><code>registry/unx-perf-budgets.json</code></td>
+<td>Wall-clock budgets for the detection pipeline's scan and inspect operations (<code>UNX-QA-07</code>), one entry per operation with <code>measured_at</code> null until the harness <code>crates/nexus-detect/tests/perf_budgets.rs</code> measures it on a toolchain machine.</td>
+<td><code>tests/test_unx_perf_budgets.py</code>, <code>crates/nexus-detect/tests/perf_budgets.rs</code></td>
+</tr>
+<tr>
+<td><code>registry/unx-production-export.json</code></td>
+<td>Export mapping for the production entries of page 03 sections 7 and 8 (<code>UNX-TAX-12</code>): each relation, tag, annotation, provenance and production role mapped to one of the Hub's four <code>base_model_relation</code> values (<code>adapter</code>, <code>merge</code>, <code>quantized</code>, <code>finetune</code>) or to none; <code>pruned</code>, <code>local-production</code> and the five roles stay NEXUS-side on export.</td>
+<td><code>tests/test_unx_production_export.py</code></td>
+</tr>
+<tr>
+<td><code>registry/unx-image-ecosystems.json</code></td>
+<td>Image-ecosystem mapping tables (<code>UNX-TAX-09</code>): Civitai model type to role (23 types verified from <code>model-type.constants.ts</code>, 2026-11-26), Civitai base-model name to <code>base:</code> group (only name-evident families; the rest fall back to <code>base:unknown</code>), ComfyUI folder to role at guessed trust (27 folders verified from <code>folder_paths.py</code>), and the ModelSpec/kohya key to Tag Record field mapping with the privacy rule (path and caption keys withheld). Validated against the role and base-group registries by <code>nexus_detect::image_ecosystem</code> and <code>tests/test_unx_image_ecosystems.py</code>.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>registry/unx-task-roles.json</code></td>
+<td>Per-capability role requirements from page 03 section 9.2 (<code>UNX-TAX-11</code>): required, required-one-of and alternative role-set groups, optional roles, cross-capability requirements and the must-match checks, so <code>incomplete</code> names the missing part. Validated against the role registry by <code>nexus_detect::task_roles</code> and <code>tests/test_unx_task_roles.py</code>.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>registry/unx-license-flags.json</code></td>
+<td>SPDX / Hub licence identifier mapping to restriction flags (<code>permissive</code>, <code>commercial-allowed</code>, <code>non-commercial</code>, <code>share-alike</code>, <code>attribution</code>, <code>use-restrictions</code>, <code>rail</code>, <code>copyleft</code>, <code>unknown</code>), plus seed <code>arch:*</code> (<code>29</code>) and <code>base:*</code> (<code>14</code>) identifiers (<code>UNX-DOC-03</code>).</td>
+<td><code>tests/test_unx_p0_specifications.py</code>, <code>crates/nexus-detect</code> (compiled in; the Tag Record writer maps licences and allow-lists <code>arch:*</code> and <code>base:*</code> since 2026-11-25), and the <code>UNX-P1</code> licence aggregator (<code>UNX-SEC-09</code>, <code>nexus_detect::license_aggregate</code> since 2026-11-26: SPDX expressions mapped part by part with the most-restrictive flag union; <code>UNX-CMP-06</code>'s composite display still waits on the composite store).</td>
+</tr>
+<tr>
+<td><code>registry/unx-capabilities.json</code></td>
+<td>Capability rules for the compatibility checker (<code>UNX-DET-06</code>): for each capability, the role slots it needs (each slot is satisfied by any of its roles), the checks that must hold between parts (<code>equal</code>, <code>at_most</code>, <code>sum_equal</code>, <code>equal_or_extra</code>, <code>prop_equals</code>, <code>same_base</code>, <code>share_language</code>, <code>lineage</code>) with a plain-language reason, and the features it adds. Version <code>1.0.0</code>, 35 rules (11 from <code>UNX-DET-06</code>, 24 added by <code>UNX-DET-05</code> on 2026-11-25).</td>
+<td></td>
+</tr>
+<tr>
+<td><code>registry/unx-rules-v1.json</code></td>
+<td>The reviewed built-in rule pack of stage 4 (<code>UNX-DET-05</code>): 41 rules as data. Each rule has an id, a family, a plain-language explanation, conditions (<code>format</code>, <code>key_exists</code>, <code>key_matches</code>, <code>shape_at</code>, <code>rank</code>, <code>dtype</code>, <code>count</code>, <code>metadata_equals</code>), the tags it emits, and a confidence. Version <code>1.0.0</code>.</td>
+<td><code>crates/nexus-detect</code> (compiled in; <code>RulePack::builtin()</code> and <code>tagger::tag</code> since 2026-11-25). Validated at load: unknown fields, empty or over-long rules, duplicate ids and bad patterns are refused. A unit test checks every emitted value against the pinned vocabularies.</td>
+</tr>
+<tr>
+<td><code>registry/schemas/unx-tag-record.schema.json</code></td>
+<td>JSON Schema (Draft 2020-12) for intrinsic Tag Records (<code>UNX-DOC-02</code>).</td>
+<td><code>tests/test_unx_p0_specifications.py</code>, and <code>crates/nexus-detect/tests/tag_records.rs</code> (field lists; sample records validated with an external validator) for <code>UNX-DET-07</code> since 2026-11-25.</td>
+</tr>
+<tr>
+<td><code>registry/schemas/unx-formats.schema.json</code></td>
+<td>JSON Schema validating <code>registry/unx-formats.json</code> (<code>UNX-DOC-09</code>).</td>
+<td><code>tests/test_unx_p0_specifications.py</code>.</td>
+</tr>
+<tr>
+<td><code>registry/schemas/unx-container-directory.schema.json</code></td>
+<td>JSON Schema for <code>.nxm</code> v2.1 Extension Directories (<code>identity</code> vs <code>location</code> split, <code>UNX-CON-01</code>, <code>UNX-CON-16</code>).</td>
+<td><code>tests/test_unx_p0_specifications.py</code> and <code>UNX-CON-02</code>/<code>03</code>.</td>
+</tr>
+<tr>
+<td><code>registry/schemas/unx-production-record.schema.json</code></td>
+<td>JSON Schema for <code>identity.productions[]</code> records (<code>UNX-DOC-11</code>, <code>UNX-CON-17</code>).</td>
+<td><code>tests/test_unx_p0_specifications.py</code> and <code>UNX-CMP-12</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="1-entry-by-entry-governance-rules-added-2026-11-24">1. Entry-by-Entry Governance Rules (Added 2026-11-24)</h2>
+<ol>
+<li><strong><code>registry/unx-formats.json</code> (<code>33</code> entries, requested by <code>UNX-DOC-09</code>, 2026-11-24):</strong>
+<ul>
+<li><strong>Native &amp; Passthrough <code>S0</code> (<code>13</code> entries):</strong> <code>nexus-v1</code>, <code>nxm-v2</code>, <code>safetensors-nx</code>, <code>gguf</code>, <code>safetensors</code>, <code>ggml-legacy</code>, <code>numpy-npy</code>, <code>flax-msgpack</code>, <code>transformers-repo</code>, <code>diffusers-folder</code>, <code>dduf-archive</code>, <code>sentence-transformers</code>, <code>peft-adapter-safe</code>, <code>mistral-native</code>, <code>ctranslate2-folder</code> (<code>15</code> total <code>S0</code>).</li>
+<li><strong>Bounded Graph / Binary <code>S1</code> (<code>7</code> entries):</strong> <code>onnx</code>, <code>ort</code>, <code>tflite</code>, <code>executorch-pte</code>, <code>openvino-ir</code>, <code>fasttext-bin</code>, <code>ncnn-param</code>. May reach <code>T2</code> only inside an isolated backend (<code>UNX-SR-07</code>).</li>
+<li><strong>Code-Carrying / Opaque <code>S2</code> (<code>11</code> entries):</strong> <code>numpy-npy-object</code>, <code>transformers-custom-code</code>, <code>pytorch-zip-pickle</code>, <code>pytorch-legacy-tar</code>, <code>pickle-raw-or-joblib</code>, <code>keras-hdf5-or-v3</code>, <code>tf-savedmodel</code>, <code>nemo-archive</code>, <code>sb3-zip</code>, <code>tensorrt-engine</code>, <code>llamafile-ape</code>. <strong>Invariant:</strong> every <code>S2</code> entry must have <code>planned_tier == &quot;T4&quot;</code>, <code>default_action</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∈</mo></mrow><annotation encoding="application/x-tex">\in</annotation></semantics></math></span> <code>{&quot;convert-in-sandbox&quot;, &quot;refuse-with-guidance&quot;}</code>, and a non-empty plain-English <code>guidance</code> message (<code>UNX-D5</code>, <code>UNX-SR-01</code>).</li>
+</ul>
+</li>
+<li><strong><code>registry/unx-features-and-roles.json</code> (<code>62</code> roles, <code>31</code> features, requested by <code>UNX-TAX-03</code>, 2026-11-24):</strong>
+<ul>
+<li>Every role declares typed logical <code>inputs[]</code>, <code>outputs[]</code>, and <code>must_match[]</code> compatibility invariants enforced by <code>UNX-DET-06</code>.</li>
+<li>All <code>5</code> <code>production</code> roles (<code>training-set</code>, <code>calibration-set</code>, <code>importance-matrix</code>, <code>production-recipe</code>, <code>optimizer-state</code>) and legacy <code>hypernetwork</code> set <code>&quot;pipeline_bindable&quot;: false</code> so they can never be wired into an inference graph.</li>
+</ul>
+</li>
+<li><strong><code>registry/unx-license-flags.json</code> (<code>17</code> licences, <code>29</code> <code>arch:*</code>, <code>14</code> <code>base:*</code>, requested by <code>UNX-DOC-03</code>, 2026-11-24):</strong>
+<ul>
+<li>Unknown or free-text licences map to <code>&quot;id&quot;: &quot;unknown&quot;</code> with <code>&quot;flags&quot;: [&quot;unknown&quot;]</code>, which blocks composite export until an operator records a licence decision (<code>UNX-SR-22</code>).</li>
+<li>Both <code>arch:unknown</code> and <code>base:unknown</code> are mandatory entries so unrecognised models never fall back silently to <code>arch:llama</code> (<code>UNX-INV-10</code>).</li>
+</ul>
+</li>
+<li><strong><code>registry/unx-capabilities.json</code> (<code>11</code> rules, requested by <code>UNX-DET-06</code>, added 2026-11-25 from the table on page 03 section 9.2 and the checks on page 04 section 7):</strong>
+<ul>
+<li><code>text-generation</code>: <code>llm</code> + <code>tokenizer</code>; tokenizer size at most the embedding rows (<code>at_most</code>, because many models pad the embedding table, for example 32,000 tokens in 32,064 rows; a bigger tokenizer would index past the table).</li>
+<li><code>image-text-to-text</code>: <code>llm</code>, <code>tokenizer</code>, <code>chat-template</code>, <code>vision-encoder</code>, <code>mm-projector</code>, <code>image-processor</code>; image placeholder in the template; encoder output width = projector input width; projector output width = language-model width; <strong>and</strong> shared lineage between projector and language model, because width alone does not prove a pairing (page 03 section 9.2, <code>UNX-GAP-08</code>). Adds <code>vision</code>.</li>
+<li><code>feature-extraction</code> (adds <code>embedding</code>) and <code>text-ranking</code> (adds <code>rerank</code>): model + <code>tokenizer</code>, vocabulary check.</li>
+<li><code>text-to-image.unet</code>: <code>text-encoder</code>, <code>tokenizer</code>, <code>denoiser-unet</code>, <code>vae</code>; tokenizer vocabulary; <strong>sum</strong> of text-encoder widths = UNet cross-attention width (SD 1.5: 768; SDXL: 768 + 1280 = 2048); latent channels equal, or 5 more for inpainting UNets (4 latent + 4 masked-image + 1 mask = 9); one known base group across the denoiser, autoencoder, encoders and any LoRA, ControlNet, T2I or IP adapter, or textual inversion present.</li>
+<li><code>image-to-image.super-resolution</code> (<code>upscaler</code>) and <code>automatic-speech-recognition</code> (<code>asr</code>): one role, no checks.</li>
+<li><code>text-to-speech.end-to-end</code> and <code>text-to-speech.acoustic-vocoder</code>: a text front end (<code>tokenizer</code> or <code>phonemizer</code>) and either <code>tts-end-to-end</code>, or <code>tts-acoustic</code> with <code>vocoder</code> or <code>audio-codec</code>; phonemizer symbol count, sample rate and mel bins must agree where those parts are present.</li>
+<li><code>nx:voice-chat.end-to-end</code> and <code>nx:voice-chat.acoustic-vocoder</code>: <code>asr</code>, <code>llm</code>, <code>tokenizer</code> and a speech synthesiser; sample rate; the speech recogniser, language model and synthesiser share at least one language.</li>
+<li><strong>Added 2026-11-25 by <code>UNX-DET-05</code> (24 rules, version 1.0.0), so that every task page 03 section 4.1 gives a phase has a rule:</strong>
+<ul>
+<li><code>sentence-similarity</code> and <code>text-retrieval</code>. Retrieval also needs the embedder and the reranker to share a language.</li>
+<li><code>text-classification</code>, filled by a <code>classifier</code> or a <code>guard</code>.</li>
+<li><code>visual-question-answering</code>, an alias of <code>image-text-to-text</code>.</li>
+<li><code>audio-text-to-text</code>: audio placeholder, widths and lineage, adds <code>audio-in</code>.</li>
+<li><code>video-text-to-text</code>: video placeholder, adds <code>video-in</code>.</li>
+<li><code>image-to-text</code> and <code>zero-shot-image-classification</code>, which require lineage between the encoder and decoder, or between the two encoders.</li>
+<li><code>image-feature-extraction</code>.</li>
+<li><code>text-to-image.dit</code>: latent channels, text width, base group.</li>
+<li><code>image-to-image.unet</code>: the UNet text-to-image kit.</li>
+<li><code>image-text-to-image.ip-adapter</code>: the adapter must share the base group.</li>
+<li><code>depth-estimation</code>, <code>keypoint-detection</code> (adds <code>control:depth</code> and <code>control:pose</code>), <code>mask-generation</code> and <code>nx:ocr</code>.</li>
+<li><code>text-to-video.motion-module</code>: same base group, including the motion module.</li>
+<li><code>text-to-video.dit</code>: the denoiser must be proven to be a video model.</li>
+<li><code>image-to-video</code> and <code>image-text-to-video</code>: the denoiser must be proven to be built for image conditioning.</li>
+<li><code>voice-activity-detection</code>, <code>nx:speaker-diarization</code> (adds <code>multi-speaker</code>), <code>text-to-audio</code> (sample rate) and <code>audio-to-audio</code>.</li>
+<li>Requested by <code>UNX-DET-05</code>, from page 03 section 9.2.</li>
+</ul>
+</li>
+<li>Not covered, on purpose: <code>document-question-answering</code> (any vision-language kit would match, a confident wrong answer), <code>video-to-video</code> (no pinned layout) and <code>any-to-any</code> (never from a kit, page 03).</li>
+</ul>
+</li>
+<li><strong><code>registry/unx-rules-v1.json</code> (41 rules, requested by <code>UNX-DET-05</code>, added 2026-11-25):</strong>
+<ul>
+<li>14 <code>declared.gguf.*</code> rules map <code>general.architecture</code> to an <code>arch:*</code> id. These test metadata only, so the value is stored as <code>declared</code>. The <code>t5encoder</code> value maps to <code>arch:t5</code>.</li>
+<li>27 structural rules for families without a fingerprint:
+<ul>
+<li>mixture-of-experts decoders</li>
+<li>T5 text encoders</li>
+<li>FLUX, SD 3 and Wan diffusion transformers</li>
+<li>LLaVA files, top-level vision encoders and GGUF <code>mmproj</code> files</li>
+<li>segment-anything and depth estimators</li>
+<li>ESRGAN upscalers</li>
+<li>IP-Adapters, kohya LoRA base groups, motion modules, textual inversion</li>
+<li>single-file MMDiT bundles</li>
+</ul>
+</li>
+<li>Each rule, and the fixture that confirms it, is listed in <a href="../features/nexus-detect.html"><code>docs/features/nexus-detect.md</code></a> section 2, &quot;Rule pack v1&quot;.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="2-how-to-safely-add-change-or-remove-entries">2. How to Safely Add, Change, or Remove Entries</h2>
+<ul>
+<li><strong>Adding a format, role, feature, architecture, or licence:</strong> Append a new JSON object with <code>[L]</code> or <code>[R]</code> evidence cited in the PR description, run <code>python3 -m unittest tests/test_unx_p0_specifications.py</code>, and follow semantic minor versioning in <code>docs/specs/unx-tag-record.md</code> §3 (<code>UNX-TAX-07</code>).</li>
+<li><strong>Relaxing a safety class or licence restriction:</strong> Requires explicit <strong>owner approval</strong> and a dated entry at the top of <code>docs/SECURITY-LOG.md</code> (<code>08-security-and-supply-chain.md</code> §5).</li>
+<li><strong>Adding or changing a rule in <code>registry/unx-rules-v1.json</code>:</strong> add a header fixture that confirms it (<code>scripts/unx-fetch-headers.py</code>, pinned revision) and its expectation in <code>crates/nexus-detect/tests/rule_pack_v1.rs</code>, keep the accuracy test passing, and bump the pack version. Never give a metadata-only rule structural layers to emit; it would launder a declared claim into a derived one (<code>UNX-SR-09</code>).</li>
+<li><strong>Adding or loosening a capability rule (<code>registry/unx-capabilities.json</code>):</strong> add a unit test in <code>crates/nexus-detect/src/compat.rs</code> with a kit that passes and one that fails, cite the source of each width or channel rule in the PR, and never drop a <code>lineage</code>, <code>same_base</code> or vocabulary check without owner review, because those checks are what stop a wrong part from being called complete.</li>
+<li><strong>Removing an identifier:</strong> Forbidden without the two-minor-release <code>&quot;deprecated_since&quot;</code> / <code>&quot;replaced_by&quot;</code> cycle (<code>UNX-TAX-07</code>).</li>
+</ul>
+<hr>
+<h2 id="3-security-risks-of-misconfiguration">3. Security Risks of Misconfiguration</h2>
+<ul>
+<li><strong>Classifying an <code>S2</code> format as <code>S0</code>/<code>S1</code> (<code>CWE-502</code>, <code>UNX-SR-01</code>).</strong> Would allow code-carrying checkpoints into in-process readers or non-sandboxed backends. <code>tests/test_unx_p0_specifications.py</code> enforces <code>S2 =&gt; T4</code> and non-link actions automatically.</li>
+<li><strong>Marking a <code>production</code> role <code>pipeline_bindable: true</code> (<code>CWE-20</code>).</strong> Could expose raw datasets or optimizer checkpoints to runtime serving pipelines.</li>
+<li><strong>Loosening <code>registry/unx-capabilities.json</code> (<code>CWE-345</code>, <code>CWE-1188</code>).</strong> Removing a <code>lineage</code> or <code>same_base</code> check, or changing <code>at_most</code> to nothing, lets a projector, adapter or tokenizer from another model be reported as <code>complete</code>, which a user would trust and run.</li>
+<li><strong>A too-broad pattern in <code>registry/unx-rules-v1.json</code> (<code>CWE-345</code>, <code>CWE-436</code>).</strong> A rule that matches another family's tensors would tag a file with the wrong task. The accuracy test catches this for the fixtures. Families that fire together are flagged as polyglot and capped at <code>guessed</code>.</li>
+<li><strong>Omitting <code>&quot;non-commercial&quot;</code> or <code>&quot;share-alike&quot;</code> flags in <code>unx-license-flags.json</code>.</strong> Would cause composite licence aggregation (<code>UNX-CMP-06</code>) to under-report downstream legal restrictions.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/unx-taxonomy-and-format-registries.md"><code>docs/files/unx-taxonomy-and-format-registries.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/unx-registries-and-corpora.html"><span>Previous</span>registry/unx-.json</a><a class="pager-next" href="../../reference/files/gitleaks-ignore.html"><span>Next</span>Secret-scan ignore list (.gitleaksignore)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-entry-by-entry-governance-rules-added-2026-11-24">1. Entry-by-Entry Governance Rules (Added 2026-11-24)</a></li><li class="toc-l2"><a href="#2-how-to-safely-add-change-or-remove-entries">2. How to Safely Add, Change, or Remove Entries</a></li><li class="toc-l2"><a href="#3-security-risks-of-misconfiguration">3. Security Risks of Misconfiguration</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

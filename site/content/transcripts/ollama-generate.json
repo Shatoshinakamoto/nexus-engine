@@ -1,0 +1,15 @@
+{
+ "id": "ollama-generate",
+ "target": "runtime",
+ "method": "POST",
+ "path": "/api/generate",
+ "route": "/api/generate",
+ "model": "qwen2.5-0.5b-instruct-q4_k_m",
+ "recorded_at": "2026-12-01T15:20:36Z",
+ "commit": "0b7c3a04",
+ "request_body": "{\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"stream\": false,\n  \"prompt\": \"The capital of France is\",\n  \"options\": {\n    \"num_predict\": 8,\n    \"temperature\": 0\n  }\n}",
+ "status": 200,
+ "ms": 792,
+ "stream": false,
+ "body_text": "{\n  \"done\": true,\n  \"done_reason\": \"length\",\n  \"eval_count\": 8,\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"nexus_telemetry\": {\n    \"active_param_ratio\": 1,\n    \"experts_evaluated\": 0,\n    \"experts_skipped\": 0,\n    \"kv_cache_bytes\": 294912,\n    \"ssm_state_bytes\": 0,\n    \"tokens_per_sec\": 10.162966857637707,\n    \"total_ms\": 787.17171,\n    \"ttft_ms\": 193.290146\n  },\n  \"prompt_eval_count\": 5,\n  \"response\": \" Paris. It is the largest city in\",\n  \"total_duration\": 787171710\n}"
+}

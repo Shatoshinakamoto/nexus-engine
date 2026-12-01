@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>"Node: record real transcripts (capture.mjs)" · NEXUS Engine</title>
+<meta name="description" content="&quot;The tool that recorded every &#39;recorded from a real run&#39; block on this site: sends a fixed plan of requests to a loopback engine and saves what came back.&quot;">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="&quot;Node: record real transcripts (capture.mjs)&quot;">
+<meta property="og:description" content="&quot;The tool that recorded every &#39;recorded from a real run&#39; block on this site: sends a fixed plan of requests to a loopback engine and saves what came back.&quot;">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="examples" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html" aria-current="true">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">5</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">3</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html" aria-current="page">"Node: record real transcripts (capture.mjs)"</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Scripts</span><span class="sep">/</span><span>"Node: record real transcripts (capture.mjs)"</span></p>
+<article class="content prose">
+<h1 id="node-record-real-transcripts-capturemjs">Node: record real transcripts (<code>capture.mjs</code>)</h1>
+<p>Every grey block on this site marked <strong>recorded from a real run</strong> was written by this script. It sends a fixed list
+of requests to a NEXUS runtime on <code>127.0.0.1:11436</code> (and the proxy on <code>:11435</code> when one runs), and saves each request
+and response as <code>site/content/transcripts/&lt;id&gt;.json</code> with the date, the engine commit, the model, the status and the
+time taken. The site build reads those files; nothing is typed in by hand.</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf &amp;
+node site/tools/capture.mjs --model qwen2.5-0.5b-instruct-q4_k_m        <span class="hljs-comment"># record the whole plan</span>
+node site/tools/capture.mjs --only inject-chat,chat-stream               <span class="hljs-comment"># record two entries again</span>
+node site/tools/capture.mjs --dry-run                                    <span class="hljs-comment"># list the plan, send nothing</span>
+node site/tools/build.mjs                                                <span class="hljs-comment"># rebuild the site with them</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--only id1,id2</code></td>
+<td>all</td>
+<td>Record only these plan entries</td>
+</tr>
+<tr>
+<td><code>--model NAME</code></td>
+<td>first model of <code>GET /v1/models</code></td>
+<td>Chat model</td>
+</tr>
+<tr>
+<td><code>--embed-model NAME</code></td>
+<td>same as <code>--model</code></td>
+<td>Model for <code>/v1/embeddings</code></td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>off</td>
+<td>Print the plan and exit</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: <code>0</code> every entry answered 2xx; <code>1</code> at least one did not (the others are still written); <code>2</code> no engine or
+bad argument. Full reference: <a href="../reference/commands/site-tools.html"><code>docs/commands/site-tools.md</code></a>.</p>
+<aside class="callout secure"><p class="callout-title">What it will not record</p><div class="callout-body">
+<p>No management-token route is in the plan and no <code>Authorization</code> header is ever sent, so no secret can end up in a
+transcript. Absolute local paths are replaced by <code>&lt;models&gt;/file</code> or <code>&lt;local path&gt;</code>. A body shortened for display (an
+embedding vector, a very long stream) carries a <code>note</code> saying exactly what was cut, and the page shows that note.</p>
+</div></aside>
+<div class="code code-file" data-lang="javascript" data-title="tools/capture.mjs"><div class="code-title">tools/capture.mjs</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">#!/usr/bin/env node</span>
+<span class="hljs-comment">/**
+ * File: site/tools/capture.mjs
+ * Purpose: Record REAL request/response transcripts from a running NEXUS runtime
+ *          (and proxy, when one is running) into site/content/transcripts/&lt;id&gt;.json.
+ *          Tutorials, API pages and `live` panels show these recordings, labelled
+ *          &quot;recorded from a real run&quot; with the date, the engine commit, the model,
+ *          the HTTP status and the time taken. Nothing on the site is invented:
+ *          a transcript exists only if this tool received it from an engine.
+ *
+ * Usage:   node capture.mjs [--only id1,id2] [--model &lt;name&gt;] [--embed-model &lt;name&gt;] [--dry-run]
+ *            --only         record just these plan entries (comma-separated ids)
+ *            --model        chat model name the runtime serves (default: first model of GET /v1/models)
+ *            --embed-model  model for /v1/embeddings (default: same as --model)
+ *            --dry-run      print the plan and exit without sending anything
+ * Exit codes: 0 all requested entries recorded; 1 at least one failed (the others are still written);
+ *             2 bad argument or no engine reachable.
+ *
+ * Inputs / trust boundaries
+ *   - Talks only to http://127.0.0.1:11436 (runtime) and http://127.0.0.1:11435 (proxy) — fixed loopback
+ *     addresses, never a host from the command line (NIST SC-7, CWE-918).
+ *   - Response bodies are untrusted text. They are stored as data (JSON strings) and the site escapes them
+ *     when rendering (tools/lib/gen.mjs transcriptBlock, tools/lib/md.mjs renderLive).
+ *
+ * Security controls
+ *   - CWE-200 / CWE-532: no management-token routes are in the plan and no Authorization header is ever sent,
+ *     so no secret can be recorded; absolute file paths in bodies are replaced by &quot;&lt;models&gt;/...&quot; before saving.
+ *   - CWE-400: every request has a timeout; stored bodies are capped (long streams keep their start and end).
+ *   - CWE-22: output file names come from the fixed plan ids (allow-listed pattern), written only under
+ *     content/transcripts/.
+ *   - Honesty: a body that was shortened for display says so in the transcript `note`, with what was cut.
+ *
+ * Dependencies: Node 20+ standard library only (global fetch, node:fs, node:child_process).
+ */</span>
+
+<span class="hljs-keyword">import</span> { execFileSync } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:child_process&#x27;</span>;
+<span class="hljs-keyword">import</span> { mkdirSync, writeFileSync } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:fs&#x27;</span>;
+<span class="hljs-keyword">import</span> { dirname, join, resolve } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:path&#x27;</span>;
+<span class="hljs-keyword">import</span> { fileURLToPath } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:url&#x27;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">SITE</span> = <span class="hljs-title function_">resolve</span>(<span class="hljs-title function_">dirname</span>(<span class="hljs-title function_">fileURLToPath</span>(<span class="hljs-keyword">import</span>.<span class="hljs-property">meta</span>.<span class="hljs-property">url</span>)), <span class="hljs-string">&#x27;..&#x27;</span>);
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">OUT</span> = <span class="hljs-title function_">join</span>(<span class="hljs-variable constant_">SITE</span>, <span class="hljs-string">&#x27;content&#x27;</span>, <span class="hljs-string">&#x27;transcripts&#x27;</span>);
+<span class="hljs-comment">// SECURITY: fixed loopback bases only (CWE-918).</span>
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">BASES</span> = { <span class="hljs-attr">runtime</span>: <span class="hljs-string">&#x27;http://127.0.0.1:11436&#x27;</span>, <span class="hljs-attr">proxy</span>: <span class="hljs-string">&#x27;http://127.0.0.1:11435&#x27;</span> };
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_BODY_CHARS</span> = <span class="hljs-number">7000</span>; <span class="hljs-comment">// what a page can show comfortably</span>
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">ID_RE</span> = <span class="hljs-regexp">/^[a-z0-9][a-z0-9-]{0,63}$/</span>;
+
+<span class="hljs-keyword">const</span> argv = process.<span class="hljs-property">argv</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">2</span>);
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">arg</span> = (<span class="hljs-params">name, dflt</span>) =&gt; { <span class="hljs-keyword">const</span> i = argv.<span class="hljs-title function_">indexOf</span>(name); <span class="hljs-keyword">return</span> i === -<span class="hljs-number">1</span> ? dflt : argv[i + <span class="hljs-number">1</span>]; };
+<span class="hljs-keyword">const</span> only = <span class="hljs-title function_">arg</span>(<span class="hljs-string">&#x27;--only&#x27;</span>, <span class="hljs-string">&#x27;&#x27;</span>) ? <span class="hljs-keyword">new</span> <span class="hljs-title class_">Set</span>(<span class="hljs-title function_">arg</span>(<span class="hljs-string">&#x27;--only&#x27;</span>, <span class="hljs-string">&#x27;&#x27;</span>).<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27;,&#x27;</span>)) : <span class="hljs-literal">null</span>;
+<span class="hljs-keyword">const</span> dryRun = argv.<span class="hljs-title function_">includes</span>(<span class="hljs-string">&#x27;--dry-run&#x27;</span>);
+
+<span class="hljs-comment">/** The sample document used by the sweep transcript and the sweep example app (kept identical). */</span>
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">HANDBOOK</span> = [
+  <span class="hljs-string">&#x27;Welcome to the handbook. This guide explains how our offices work, who to contact, and what to expect in your first weeks.&#x27;</span>,
+  <span class="hljs-string">&#x27;Equipment. Every new colleague receives a laptop, a headset and a security key on the first day. Lost equipment must be reported to the service desk within one working day.&#x27;</span>,
+  <span class="hljs-string">&#x27;Travel. Book trips through the travel portal at least ten days ahead. Economy class is the default for flights under six hours. Keep receipts for every expense above twenty euros.&#x27;</span>,
+  <span class="hljs-string">&#x27;Meetings. Meetings start five minutes after the hour and end five minutes before it, so people have time to move between rooms. Share an agenda in the invitation.&#x27;</span>,
+  <span class="hljs-string">&#x27;The Lisbon office. Lisbon is open from 08:00 to 19:00 Monday to Friday. The roof terrace is closed during storms. Parking is limited to twelve spaces, booked through reception.&#x27;</span>,
+  <span class="hljs-string">&#x27;The Oslo office. Oslo opens at 07:30 on weekdays. From Monday to Thursday it closes at 18:00, and on Fridays it closes at 16:30 so the cleaning team can work before the weekend.&#x27;</span>,
+  <span class="hljs-string">&#x27;The Toronto office. Toronto is open from 08:30 to 18:30. In winter, use the side entrance on King Street; the main door is kept closed to save heat.&#x27;</span>,
+  <span class="hljs-string">&#x27;Holidays. Each office follows the public holidays of its country. Ask your manager before booking more than two consecutive weeks of leave in the busy season.&#x27;</span>,
+  <span class="hljs-string">&#x27;Security. Lock your screen when you leave your desk. Never share your security key. Report suspicious emails with the button in the mail client instead of forwarding them.&#x27;</span>,
+  <span class="hljs-string">&#x27;Learning. Everyone has a yearly learning budget. Courses, books and conference tickets count. Share what you learned in the monthly show-and-tell.&#x27;</span>,
+].<span class="hljs-title function_">join</span>(<span class="hljs-string">&#x27;\n\n&#x27;</span>);
+
+<span class="hljs-comment">/**
+ * The capture plan. `body` may be a function of {model, embedModel}. `route` is the route pattern the API
+ * reference uses (so the transcript is shown under that route); it defaults to `path`.
+ * `inject` (stream only): `afterMs` milliseconds after the session id arrives, POST `content` to the session&#x27;s inject route and record
+ * that exchange as `&lt;id&gt;-inject`.
+ */</span>
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">PLAN</span> = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;runtime-models&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/v1/models&#x27;</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;runtime-tags&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/api/tags&#x27;</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;runtime-version&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/api/version&#x27;</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;runtime-health&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/health&#x27;</span> },
+  {
+    <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;chat-basic&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/v1/chat/completions&#x27;</span>,
+    <span class="hljs-attr">body</span>: <span class="hljs-function">(<span class="hljs-params">{ model }</span>) =&gt;</span> ({ model, <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: <span class="hljs-string">&#x27;In one sentence, what is a context window?&#x27;</span> }], <span class="hljs-attr">max_tokens</span>: <span class="hljs-number">64</span>, <span class="hljs-attr">temperature</span>: <span class="hljs-number">0</span> }),
+  },
+  {
+    <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;chat-stream&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/v1/chat/completions&#x27;</span>, <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">body</span>: <span class="hljs-function">(<span class="hljs-params">{ model }</span>) =&gt;</span> ({ model, <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: <span class="hljs-string">&#x27;Name three primary colours, comma separated.&#x27;</span> }], <span class="hljs-attr">max_tokens</span>: <span class="hljs-number">24</span>, <span class="hljs-attr">temperature</span>: <span class="hljs-number">0</span> }),
+  },
+  {
+    <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;ollama-chat&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/api/chat&#x27;</span>,
+    <span class="hljs-attr">body</span>: <span class="hljs-function">(<span class="hljs-params">{ model }</span>) =&gt;</span> ({ model, <span class="hljs-attr">stream</span>: <span class="hljs-literal">false</span>, <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: <span class="hljs-string">&#x27;Reply with one word: what colour is the sky on a clear day?&#x27;</span> }], <span class="hljs-attr">options</span>: { <span class="hljs-attr">num_predict</span>: <span class="hljs-number">8</span>, <span class="hljs-attr">temperature</span>: <span class="hljs-number">0</span> } }),
+  },
+  {
+    <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;ollama-generate&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/api/generate&#x27;</span>,
+    <span class="hljs-attr">body</span>: <span class="hljs-function">(<span class="hljs-params">{ model }</span>) =&gt;</span> ({ model, <span class="hljs-attr">stream</span>: <span class="hljs-literal">false</span>, <span class="hljs-attr">prompt</span>: <span class="hljs-string">&#x27;The capital of France is&#x27;</span>, <span class="hljs-attr">options</span>: { <span class="hljs-attr">num_predict</span>: <span class="hljs-number">8</span>, <span class="hljs-attr">temperature</span>: <span class="hljs-number">0</span> } }),
+  },
+  {
+    <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;embeddings&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/v1/embeddings&#x27;</span>, <span class="hljs-attr">shortenVectors</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">body</span>: <span class="hljs-function">(<span class="hljs-params">{ embedModel }</span>) =&gt;</span> ({ <span class="hljs-attr">model</span>: embedModel, <span class="hljs-attr">input</span>: [<span class="hljs-string">&#x27;The invoice is overdue.&#x27;</span>, <span class="hljs-string">&#x27;Water the tomato plants.&#x27;</span>] }),
+  },
+  {
+    <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;inject-chat&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/api/chat&#x27;</span>, <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">inject</span>: { <span class="hljs-attr">afterMs</span>: <span class="hljs-number">3000</span>, <span class="hljs-attr">content</span>: <span class="hljs-string">&#x27;Stop counting. Say DONE.&#x27;</span> },
+    <span class="hljs-attr">body</span>: <span class="hljs-function">(<span class="hljs-params">{ model }</span>) =&gt;</span> ({ model, <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">nexus_inject</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: <span class="hljs-string">&#x27;Count slowly from 1 to 60, one number per line.&#x27;</span> }], <span class="hljs-attr">options</span>: { <span class="hljs-attr">num_predict</span>: <span class="hljs-number">160</span>, <span class="hljs-attr">temperature</span>: <span class="hljs-number">0</span> } }),
+  },
+  {
+    <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;sweep-until-answered&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/v1/nexus/sweep/run&#x27;</span>, <span class="hljs-attr">timeoutMs</span>: <span class="hljs-number">900000</span>,
+    <span class="hljs-attr">body</span>: <span class="hljs-function">(<span class="hljs-params">{ model }</span>) =&gt;</span> ({ model, <span class="hljs-attr">question</span>: <span class="hljs-string">&#x27;What time does the Oslo office close on Fridays?&#x27;</span>, <span class="hljs-attr">text</span>: <span class="hljs-variable constant_">HANDBOOK</span>, <span class="hljs-attr">slice_chars</span>: <span class="hljs-number">400</span>, <span class="hljs-attr">options</span>: { <span class="hljs-attr">mode</span>: <span class="hljs-string">&#x27;until_answered&#x27;</span>, <span class="hljs-attr">order</span>: <span class="hljs-string">&#x27;ranked&#x27;</span>, <span class="hljs-attr">slices_per_cycle</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">max_cycles</span>: <span class="hljs-number">6</span> } }),
+  },
+  { <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;direct-load-settings&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/v1/nexus/direct-load&#x27;</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;retrieval-settings&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/v1/nexus/retrieval/settings&#x27;</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-string">&#x27;swarm-status&#x27;</span>, <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/v1/nexus/swarm/status&#x27;</span> },
+];
+
+<span class="hljs-comment">/** Short commit of the working tree, so readers can match a recording to the code. */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">commit</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">try</span> { <span class="hljs-keyword">return</span> <span class="hljs-title function_">execFileSync</span>(<span class="hljs-string">&#x27;git&#x27;</span>, [<span class="hljs-string">&#x27;rev-parse&#x27;</span>, <span class="hljs-string">&#x27;--short=8&#x27;</span>, <span class="hljs-string">&#x27;HEAD&#x27;</span>], { <span class="hljs-attr">cwd</span>: <span class="hljs-variable constant_">SITE</span>, <span class="hljs-attr">encoding</span>: <span class="hljs-string">&#x27;utf8&#x27;</span> }).<span class="hljs-title function_">trim</span>(); } <span class="hljs-keyword">catch</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;unknown&#x27;</span>; }
+}
+
+<span class="hljs-comment">/**
+ * Removes local details from recorded text before it is saved (CWE-200).
+ * Absolute paths under a home or temp folder become &quot;&lt;models&gt;/&lt;file&gt;&quot;.
+ */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">redact</span>(<span class="hljs-params">text</span>) {
+  <span class="hljs-keyword">return</span> text
+    .<span class="hljs-title function_">replace</span>(<span class="hljs-regexp">/(?:\/home|\/root|\/Users|\/tmp|[A-Za-z]:\\\\Users)[^&quot;\s,]*?([^/\\&quot;\s,]+\.(?:gguf|nexus|nxm|safetensors|json))/g</span>, <span class="hljs-string">&#x27;&lt;models&gt;/$1&#x27;</span>)
+    .<span class="hljs-title function_">replace</span>(<span class="hljs-regexp">/(?:\/home|\/root|\/Users)\/[^&quot;\s,]+/g</span>, <span class="hljs-string">&#x27;&lt;local path&gt;&#x27;</span>);
+}
+
+<span class="hljs-comment">/** Pretty JSON when the body is JSON; replaces long float arrays when asked. Returns {text, notes[]}. */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">shape</span>(<span class="hljs-params">raw, { shortenVectors }</span>) {
+  <span class="hljs-keyword">const</span> notes = [];
+  <span class="hljs-keyword">let</span> text = raw;
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> v = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(raw);
+    <span class="hljs-keyword">if</span> (shortenVectors) {
+      <span class="hljs-keyword">const</span> <span class="hljs-title function_">walk</span> = (<span class="hljs-params">x</span>) =&gt; {
+        <span class="hljs-keyword">if</span> (<span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(x) &amp;&amp; x.<span class="hljs-property">length</span> &gt; <span class="hljs-number">8</span> &amp;&amp; x.<span class="hljs-title function_">every</span>(<span class="hljs-function">(<span class="hljs-params">n</span>) =&gt;</span> <span class="hljs-keyword">typeof</span> n === <span class="hljs-string">&#x27;number&#x27;</span>)) {
+          notes.<span class="hljs-title function_">push</span>(<span class="hljs-string">`a vector of <span class="hljs-subst">${x.length}</span> numbers is shown as its first 6`</span>);
+          <span class="hljs-keyword">return</span> [...x.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">6</span>), <span class="hljs-string">`… <span class="hljs-subst">${x.length - <span class="hljs-number">6</span>}</span> more numbers`</span>];
+        }
+        <span class="hljs-keyword">if</span> (<span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(x)) <span class="hljs-keyword">return</span> x.<span class="hljs-title function_">map</span>(walk);
+        <span class="hljs-keyword">if</span> (x &amp;&amp; <span class="hljs-keyword">typeof</span> x === <span class="hljs-string">&#x27;object&#x27;</span>) <span class="hljs-keyword">return</span> <span class="hljs-title class_">Object</span>.<span class="hljs-title function_">fromEntries</span>(<span class="hljs-title class_">Object</span>.<span class="hljs-title function_">entries</span>(x).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">[k, y]</span>) =&gt;</span> [k, <span class="hljs-title function_">walk</span>(y)]));
+        <span class="hljs-keyword">return</span> x;
+      };
+      text = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(<span class="hljs-title function_">walk</span>(v), <span class="hljs-literal">null</span>, <span class="hljs-number">2</span>);
+    } <span class="hljs-keyword">else</span> {
+      text = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(v, <span class="hljs-literal">null</span>, <span class="hljs-number">2</span>);
+    }
+  } <span class="hljs-keyword">catch</span> { <span class="hljs-comment">/* not JSON: keep as received */</span> }
+  <span class="hljs-keyword">if</span> (text.<span class="hljs-property">length</span> &gt; <span class="hljs-variable constant_">MAX_BODY_CHARS</span>) {
+    <span class="hljs-keyword">const</span> head = text.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">floor</span>(<span class="hljs-variable constant_">MAX_BODY_CHARS</span> * <span class="hljs-number">0.7</span>));
+    <span class="hljs-keyword">const</span> tail = text.<span class="hljs-title function_">slice</span>(-<span class="hljs-title class_">Math</span>.<span class="hljs-title function_">floor</span>(<span class="hljs-variable constant_">MAX_BODY_CHARS</span> * <span class="hljs-number">0.25</span>));
+    notes.<span class="hljs-title function_">push</span>(<span class="hljs-string">`<span class="hljs-subst">${text.length - head.length - tail.length}</span> characters in the middle are left out`</span>);
+    text = <span class="hljs-string">`<span class="hljs-subst">${head}</span>\n… (<span class="hljs-subst">${text.length - head.length - tail.length}</span> characters left out) …\n<span class="hljs-subst">${tail}</span>`</span>;
+  }
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">text</span>: <span class="hljs-title function_">redact</span>(text), <span class="hljs-attr">notes</span>: [...<span class="hljs-keyword">new</span> <span class="hljs-title class_">Set</span>(notes)] };
+}
+
+<span class="hljs-comment">/** Writes one transcript file. */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">save</span>(<span class="hljs-params">t</span>) {
+  <span class="hljs-comment">// SECURITY: ids come from the fixed plan and must match the allow-listed pattern (CWE-22).</span>
+  <span class="hljs-keyword">if</span> (!<span class="hljs-variable constant_">ID_RE</span>.<span class="hljs-title function_">test</span>(t.<span class="hljs-property">id</span>)) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`bad transcript id <span class="hljs-subst">${t.id}</span>`</span>);
+  <span class="hljs-title function_">writeFileSync</span>(<span class="hljs-title function_">join</span>(<span class="hljs-variable constant_">OUT</span>, <span class="hljs-string">`<span class="hljs-subst">${t.id}</span>.json`</span>), <span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-built_in">JSON</span>.stringify(t, <span class="hljs-literal">null</span>, <span class="hljs-number">1</span>)}</span>\n`</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`recorded <span class="hljs-subst">${t.id}</span>: <span class="hljs-subst">${t.method}</span> <span class="hljs-subst">${t.path}</span> -&gt; <span class="hljs-subst">${t.status}</span> in <span class="hljs-subst">${t.ms}</span> ms`</span>);
+}
+
+<span class="hljs-comment">/**
+ * Sends one plan entry and records it (and its injection, if any).
+ * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">Promise&lt;boolean&gt;</span>} true when recorded with a 2xx status
+ */</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">record</span>(<span class="hljs-params">entry, ctx</span>) {
+  <span class="hljs-keyword">const</span> target = entry.<span class="hljs-property">target</span> || <span class="hljs-string">&#x27;runtime&#x27;</span>;
+  <span class="hljs-keyword">const</span> base = <span class="hljs-variable constant_">BASES</span>[target];
+  <span class="hljs-keyword">const</span> bodyObj = <span class="hljs-keyword">typeof</span> entry.<span class="hljs-property">body</span> === <span class="hljs-string">&#x27;function&#x27;</span> ? entry.<span class="hljs-title function_">body</span>(ctx) : entry.<span class="hljs-property">body</span>;
+  <span class="hljs-keyword">const</span> requestBody = bodyObj ? <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(bodyObj, <span class="hljs-literal">null</span>, <span class="hljs-number">2</span>) : <span class="hljs-literal">null</span>;
+  <span class="hljs-keyword">const</span> started = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>();
+  <span class="hljs-keyword">const</span> ctl = <span class="hljs-keyword">new</span> <span class="hljs-title class_">AbortController</span>();
+  <span class="hljs-keyword">const</span> timer = <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> ctl.<span class="hljs-title function_">abort</span>(), entry.<span class="hljs-property">timeoutMs</span> || <span class="hljs-number">300000</span>); <span class="hljs-comment">// SECURITY: bounded (CWE-400)</span>
+  <span class="hljs-keyword">const</span> recordedAt = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Date</span>().<span class="hljs-title function_">toISOString</span>().<span class="hljs-title function_">replace</span>(<span class="hljs-regexp">/\.\d+Z$/</span>, <span class="hljs-string">&#x27;Z&#x27;</span>);
+  <span class="hljs-keyword">const</span> common = { target, <span class="hljs-attr">method</span>: entry.<span class="hljs-property">method</span>, <span class="hljs-attr">path</span>: entry.<span class="hljs-property">path</span>, <span class="hljs-attr">route</span>: entry.<span class="hljs-property">route</span> || entry.<span class="hljs-property">path</span>, <span class="hljs-attr">model</span>: bodyObj?.<span class="hljs-property">model</span> || <span class="hljs-literal">null</span>, <span class="hljs-attr">recorded_at</span>: recordedAt, <span class="hljs-attr">commit</span>: ctx.<span class="hljs-property">commit</span> };
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(base + entry.<span class="hljs-property">path</span>, {
+      <span class="hljs-attr">method</span>: entry.<span class="hljs-property">method</span>,
+      <span class="hljs-attr">headers</span>: requestBody ? { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> } : {},
+      <span class="hljs-attr">body</span>: requestBody ? <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(bodyObj) : <span class="hljs-literal">undefined</span>,
+      <span class="hljs-attr">signal</span>: ctl.<span class="hljs-property">signal</span>,
+    });
+    <span class="hljs-keyword">let</span> raw = <span class="hljs-string">&#x27;&#x27;</span>;
+    <span class="hljs-keyword">let</span> injectRec = <span class="hljs-literal">null</span>;
+    <span class="hljs-keyword">if</span> (entry.<span class="hljs-property">stream</span> &amp;&amp; res.<span class="hljs-property">body</span>) {
+      <span class="hljs-keyword">const</span> reader = res.<span class="hljs-property">body</span>.<span class="hljs-title function_">getReader</span>();
+      <span class="hljs-keyword">const</span> dec = <span class="hljs-keyword">new</span> <span class="hljs-title class_">TextDecoder</span>();
+      <span class="hljs-keyword">let</span> session = <span class="hljs-literal">null</span>;
+      <span class="hljs-keyword">let</span> injected = <span class="hljs-literal">false</span>;
+      <span class="hljs-keyword">let</span> injectDone = <span class="hljs-literal">null</span>;
+      <span class="hljs-keyword">for</span> (;;) {
+        <span class="hljs-keyword">const</span> { value, done } = <span class="hljs-keyword">await</span> reader.<span class="hljs-title function_">read</span>();
+        <span class="hljs-keyword">if</span> (done) <span class="hljs-keyword">break</span>;
+        <span class="hljs-keyword">const</span> piece = dec.<span class="hljs-title function_">decode</span>(value, { <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span> });
+        raw += piece;
+        <span class="hljs-keyword">if</span> (entry.<span class="hljs-property">inject</span> &amp;&amp; !session) {
+          <span class="hljs-keyword">const</span> m = raw.<span class="hljs-title function_">match</span>(<span class="hljs-regexp">/&quot;nexus_session&quot;:&quot;([0-9a-f]{32})&quot;/</span>);
+          <span class="hljs-keyword">if</span> (m) session = m[<span class="hljs-number">1</span>];
+        }
+        <span class="hljs-keyword">if</span> (entry.<span class="hljs-property">inject</span> &amp;&amp; session &amp;&amp; !injected) {
+          <span class="hljs-comment">// Inject on a timer, not on a line count: the runtime releases streamed text in checked windows</span>
+          <span class="hljs-comment">// (media_stream_gate.rs), so a short answer can arrive as one line at the very end.</span>
+          injected = <span class="hljs-literal">true</span>;
+          <span class="hljs-keyword">const</span> sid = session;
+          injectDone = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(r, entry.<span class="hljs-property">inject</span>.<span class="hljs-property">afterMs</span>)).<span class="hljs-title function_">then</span>(<span class="hljs-title function_">async</span> () =&gt; {
+            <span class="hljs-keyword">const</span> t0 = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>();
+            <span class="hljs-keyword">const</span> ib = { <span class="hljs-attr">content</span>: entry.<span class="hljs-property">inject</span>.<span class="hljs-property">content</span> };
+            <span class="hljs-keyword">const</span> ir = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/sessions/<span class="hljs-subst">${sid}</span>/inject`</span>, {
+              <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> }, <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(ib), <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">15000</span>),
+            });
+            <span class="hljs-keyword">const</span> itext = <span class="hljs-keyword">await</span> ir.<span class="hljs-title function_">text</span>();
+            <span class="hljs-comment">// The session id is a one-time capability of a stream that has ended; it no longer works.</span>
+            injectRec = {
+              <span class="hljs-attr">id</span>: <span class="hljs-string">`<span class="hljs-subst">${entry.id}</span>-inject`</span>, ...common, <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/v1/nexus/sessions/&lt;id&gt;/inject&#x27;</span>, <span class="hljs-attr">route</span>: <span class="hljs-string">&#x27;/v1/nexus/sessions/:id/inject&#x27;</span>,
+              <span class="hljs-attr">request_body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(ib, <span class="hljs-literal">null</span>, <span class="hljs-number">2</span>), <span class="hljs-attr">status</span>: ir.<span class="hljs-property">status</span>, <span class="hljs-attr">ms</span>: <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - t0, <span class="hljs-attr">stream</span>: <span class="hljs-literal">false</span>,
+              <span class="hljs-attr">body_text</span>: <span class="hljs-title function_">shape</span>(itext, {}).<span class="hljs-property">text</span>, <span class="hljs-attr">note</span>: <span class="hljs-string">`Sent <span class="hljs-subst">${entry.inject.afterMs}</span> ms after the stream opened (<span class="hljs-subst">${<span class="hljs-built_in">Date</span>.now() - started - (<span class="hljs-built_in">Date</span>.now() - t0)}</span> ms after the request).`</span>,
+            };
+          });
+        }
+      }
+      <span class="hljs-keyword">if</span> (injectDone) <span class="hljs-keyword">await</span> injectDone;
+    } <span class="hljs-keyword">else</span> {
+      raw = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
+    }
+    <span class="hljs-keyword">const</span> { text, notes } = <span class="hljs-title function_">shape</span>(raw, entry);
+    <span class="hljs-title function_">save</span>({ <span class="hljs-attr">id</span>: entry.<span class="hljs-property">id</span>, ...common, <span class="hljs-attr">request_body</span>: requestBody, <span class="hljs-attr">status</span>: res.<span class="hljs-property">status</span>, <span class="hljs-attr">ms</span>: <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - started, <span class="hljs-attr">stream</span>: <span class="hljs-title class_">Boolean</span>(entry.<span class="hljs-property">stream</span>), <span class="hljs-attr">body_text</span>: text, ...(notes.<span class="hljs-property">length</span> ? { <span class="hljs-attr">note</span>: <span class="hljs-string">`Shortened for display: <span class="hljs-subst">${notes.join(<span class="hljs-string">&#x27;; &#x27;</span>)}</span>.`</span> } : {}) });
+    <span class="hljs-keyword">if</span> (injectRec) <span class="hljs-title function_">save</span>(injectRec);
+    <span class="hljs-keyword">return</span> res.<span class="hljs-property">ok</span>;
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">`failed <span class="hljs-subst">${entry.id}</span>: <span class="hljs-subst">${e.name === <span class="hljs-string">&#x27;AbortError&#x27;</span> ? <span class="hljs-string">&#x27;timed out&#x27;</span> : e.message}</span>`</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+  } <span class="hljs-keyword">finally</span> {
+    <span class="hljs-built_in">clearTimeout</span>(timer);
+  }
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">main</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> plan = <span class="hljs-variable constant_">PLAN</span>.<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">p</span>) =&gt;</span> !only || only.<span class="hljs-title function_">has</span>(p.<span class="hljs-property">id</span>));
+  <span class="hljs-keyword">if</span> (dryRun) { <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> p <span class="hljs-keyword">of</span> plan) <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${p.id}</span>\t<span class="hljs-subst">${p.method}</span> <span class="hljs-subst">${p.target || <span class="hljs-string">&#x27;runtime&#x27;</span>}</span> <span class="hljs-subst">${p.path}</span>`</span>); <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>; }
+  <span class="hljs-keyword">let</span> models;
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> r = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASES.runtime}</span>/v1/models`</span>, { <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">10000</span>) });
+    models = ((<span class="hljs-keyword">await</span> r.<span class="hljs-title function_">json</span>()).<span class="hljs-property">data</span> || []).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">m</span>) =&gt;</span> m.<span class="hljs-property">id</span>);
+  } <span class="hljs-keyword">catch</span> {
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">`capture.mjs: no runtime answers at <span class="hljs-subst">${BASES.runtime}</span>. Start one: nexus-runtime serve --models-dir &lt;folder&gt;`</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-number">2</span>;
+  }
+  <span class="hljs-keyword">const</span> model = <span class="hljs-title function_">arg</span>(<span class="hljs-string">&#x27;--model&#x27;</span>, models[<span class="hljs-number">0</span>]);
+  <span class="hljs-keyword">if</span> (!model) { <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">&#x27;capture.mjs: the runtime lists no models&#x27;</span>); <span class="hljs-keyword">return</span> <span class="hljs-number">2</span>; }
+  <span class="hljs-keyword">const</span> ctx = { model, <span class="hljs-attr">embedModel</span>: <span class="hljs-title function_">arg</span>(<span class="hljs-string">&#x27;--embed-model&#x27;</span>, model), <span class="hljs-attr">commit</span>: <span class="hljs-title function_">commit</span>() };
+  <span class="hljs-title function_">mkdirSync</span>(<span class="hljs-variable constant_">OUT</span>, { <span class="hljs-attr">recursive</span>: <span class="hljs-literal">true</span> });
+  <span class="hljs-keyword">let</span> failed = <span class="hljs-number">0</span>;
+  <span class="hljs-comment">// One at a time: the runtime is a single machine and timings should not overlap.</span>
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> p <span class="hljs-keyword">of</span> plan) <span class="hljs-keyword">if</span> (!(<span class="hljs-keyword">await</span> <span class="hljs-title function_">record</span>(p, ctx))) failed += <span class="hljs-number">1</span>;
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${plan.length - failed}</span>/<span class="hljs-subst">${plan.length}</span> recorded with a 2xx status`</span>);
+  <span class="hljs-keyword">return</span> failed ? <span class="hljs-number">1</span> : <span class="hljs-number">0</span>;
+}
+
+process.<span class="hljs-property">exitCode</span> = <span class="hljs-keyword">await</span> <span class="hljs-title function_">main</span>();</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/tools/capture.mjs"><code>site/tools/capture.mjs</code></a>, read at build time.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/inject-shell.html"><span>Previous</span>"Shell: inject into a running answer with curl"</a><span></span></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+---
+title: Dynamic slicing under a RAM budget
+description: Watch a model far larger than memory being loaded slice by slice, with the byte gate, verification, and re-slicing when another program takes RAM.
+group: Running big models
+order: 10
+scene: dynamic-slicing
+ref: docs/features/big-model-slicing.md, docs/qa/real-run/w8-600b.md
+---
+# Dynamic slicing under a RAM budget
+
+```lab dynamic-slicing
+```
+
+:::plain In plain words
+A 671-billion-parameter model is about 404 GB on disk, and a good desktop has 64 to 128 GB of RAM. NEXUS never tries
+to hold the whole file. It cuts the file into **slices** in the order the model uses them, and lets a few workers
+read one slice each, but only while the total bytes they hold stay under a **budget**. When another program
+suddenly needs memory, the budget shrinks on the spot; when a slice no longer fits at all, NEXUS cuts it in half
+and carries on. Every slice is fingerprinted (SHA-256) and decoded, so the run proves every byte was read and is
+sane.
+:::
+
+## What you are looking at
+
+| On screen | What it is in the code |
+|---|---|
+| The column on the left | The model file in **forward order**: `head`, then for each layer a `core` slice (attention and shared weights) and the MoE expert groups (`experts[a..b)`: gate, up and down weights of the same experts), then `tail`. This is the plan `plan_slices` builds. |
+| The tall box in the middle | Free physical RAM when the run starts (16 GiB in this scene). |
+| The blue plane | The **budget**: the most bytes the loader may hold at once (`--budget`, or half of free RAM with the automatic budget). |
+| The amber plane | The **effective budget** after re-reading free RAM. It only appears when it is below the budget. |
+| The amber band | The floor that must stay free (`--min-free-mib`). |
+| The red block | Memory taken by other programs (choose *Memory pressure*). |
+| Purple spheres | Worker threads (`--workers`). Each one holds at most one slice. |
+| Blocks inside RAM | Slices **in flight**: their bytes are in an owned buffer. Each block's height is its real share of RAM. |
+| The green box | Verification: SHA-256 of the buffer, decode of the quantized blocks, finite-value check, RMS. |
+
+Press **Next** to walk one event at a time, or **Play**. Change the scenario, the number of layers, workers or the
+budget: the simulation is re-run with the same rules as `run_slices`.
+
+## The rules, exactly as the loader applies them
+
+Before every admission a worker samples memory and applies:
+
+$$
+\text{headroom} = \text{avail\_phys} - \text{min\_free}, \qquad
+\text{effective} = \min(\text{budget},\ \text{in\_flight} + \text{headroom})
+$$
+
+and admits the slice only if
+
+$$
+\text{in\_flight} + \text{bytes(slice)} \le \text{effective}.
+$$
+
+Otherwise:
+
+1. If other slices are in flight, it waits for one of them to be released.
+2. If nothing is in flight, waiting cannot help, so it **splits the slice in two** and puts both halves at the
+   front of the queue (a `re-slice` event).
+3. If the slice is already at the smallest useful size (1 MiB), it waits up to `--pressure-wait-s` for memory to
+   come back, then fails closed with a clear error.
+
+The planned slice size is chosen so that the workers and one extra slice fit the budget:
+
+$$
+\text{max\_slice} = \operatorname{clamp}\!\left(\frac{\text{budget}}{\text{workers} + 1},\ 1\,\text{MiB},\ \text{budget}\right)
+$$
+
+Every change between the full and the RAM-limited budget is recorded as `budget-shrink` or `budget-restore`, so a
+report shows when and why the loader throttled. That event was added after the W8 real run found that throttling
+left no trace (finding F9).
+
+```gen consts names=MIN_SLICE_BYTES,MAX_WORKERS,MAX_SHARDS file=crates/nexus-ollama/src/big_model.rs
+```
+
+## What it proved on real hardware
+
+The scene is a scaled-down replay. The real run on a 96 GB Windows PC (W8) loaded **DeepSeek-V3-0324 (671B,
+404 GB, Q4_K_M)** with 8 workers and an automatic budget of 30.7 GB: 206 slices, two full sweeps, full coverage
+both times, 206 of 206 slices byte-identical across sweeps, no non-finite values, peak in flight 19.8 GB. Under a
+48 GiB memory hog held for three minutes, free RAM bottomed at 8.28 GB while the gate held admissions back and the
+run completed.
+
+:::honest What this does not do
+Sliced loading proves that the weights can be planned, loaded, verified and decoded inside a fixed RAM budget. It
+does not run the model. Generating text from a model larger than RAM needs a sliced **executor** for its
+architecture, which NEXUS does not have for DeepSeek's attention and router yet. See
+[layer-sliced execution](sliced-execution.html) for how the engine runs a model slice by slice when it does fit.
+:::
+
+## Where to read more
+
+- [Running models larger than RAM](../learn/big-models.html): the whole story, with fusing and `.nxm` composites.
+- The command reference for `slice-plan`, `slice-run` and `slice-fuse` in the repository documentation.
+- Source: [`big_model.rs`](repo:crates/nexus-ollama/src/big_model.rs), function `run_slices`.

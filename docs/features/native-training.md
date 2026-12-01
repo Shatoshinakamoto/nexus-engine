@@ -27,7 +27,7 @@ flowchart LR
   F --> C
   F --> G[build_update: signed .nxu]
   G --> H[verifier: signature, base digest,<br/>targets, shapes, norm cap]
-  H --> I[engine overlay:<br/>y = Wx + alpha/r * B(Ax)]
+  H --> I["engine overlay:<br/>y = Wx + alpha/r * B(Ax)"]
 ```
 
 - **Trainer** (`crates/nexus-runtime/src/lora_train.rs`): reads the base weights from the verified `.nexus` file
@@ -62,11 +62,11 @@ sequenceDiagram
     T->>T: run layer i on every example's checkpoint i, keep output as checkpoint i+1 (detached)
     T->>T: drop layer i
   end
-  F->>T: load LM head; loss and gradient at the top, per example; drop head
+  F->>T: load LM head, loss and gradient at the top, per example, drop head
   loop backward sweep, layer L-1..0
     F->>T: load layer i again
     T->>T: recompute layer i from checkpoint i (a fresh leaf), back-propagate sum(out * grad_out)
-    T->>T: add layer i's adapter gradients; gradient for layer i-1; drop layer i and checkpoint i+1
+    T->>T: add layer i's adapter gradients, gradient for layer i-1, drop layer i and checkpoint i+1
   end
   T->>T: one AdamW step on the summed gradients
 ```

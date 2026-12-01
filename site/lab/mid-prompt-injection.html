@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mid-prompt injection · NEXUS Engine</title>
+<meta name="description" content="Add a new instruction to a reply while it is being generated; see the mailbox, the step boundary and the delta prefill at the next positions.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Mid-prompt injection">
+<meta property="og:description" content="Add a new instruction to a reply while it is being generated; see the mailbox, the step boundary and the delta prefill at the next positions.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>Mid-prompt injection</span></p>
+<article class="content prose">
+<h1 id="mid-prompt-injection">Mid-prompt injection</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/features/mid-prompt-injection.html">Full reference: Mid-prompt injection on every runtime</a><a class="pill" href="../reference/roadmap/mid-prompt-injection-plan.html">Full reference: Mid-prompt injection on every runtime</a><a class="pill" href="../api/runtime.html#family-v1-nexus-sessions">API routes: Mid-prompt injection</a></p></div>
+
+<div class="lab-embed" data-lab-scene="mid-prompt-injection"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain words</p><div class="callout-body">
+<p>Normally, once a model starts answering you can only wait or cancel. With mid-prompt injection you can add a
+message while it is still writing (&quot;stop counting, just say DONE&quot;) and the model reads it <strong>between two words</strong>,
+without starting over. NEXUS does not redo the work it already did: it only feeds the new words in at the next free
+positions, exactly as if they had been in the conversation all along.</p>
+</div></aside>
+<h2 id="the-flow">The flow</h2>
+<ol>
+<li>The client starts a streamed chat with <code>&quot;stream&quot;: true</code> and <code>&quot;nexus_inject&quot;: true</code>.</li>
+<li>The first chunk it receives carries <code>nexus_session</code> (a 128-bit random id) and <code>nexus_inject_url</code>. Only this
+client sees it, and it is the permission to inject into this one stream.</li>
+<li>While the stream runs, the client calls <code>POST /v1/nexus/sessions/{id}/inject</code> with
+<code>{&quot;content&quot;: &quot;...&quot;, &quot;as&quot;: &quot;user_turn&quot;}</code> (or <code>&quot;as&quot;: &quot;text&quot;</code> to continue inside the assistant's turn).</li>
+<li>The server checks the id format, runs the same content gate as for prompts, encodes the text with the model's
+own chat markers and puts the tokens in the session's <strong>Injector mailbox</strong>. It answers
+<code>202 {&quot;queued_tokens&quot;: n}</code>.</li>
+<li>The decode step that is running finishes. At the next step boundary <code>begin_step</code> finds the queued tokens and
+runs them as a <strong>delta prefill</strong> at positions <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>…</mo><mi>c</mi><mo>+</mo><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">c \ldots c+k-1</annotation></semantics></math></span>.</li>
+<li>The next token is sampled from the logits after the last injected token. The final chunk lists
+<code>nexus_injections_applied</code>: the emitted-token counts at which injections entered.</li>
+</ol>
+<h2 id="why-the-result-is-exact">Why the result is exact</h2>
+<p>With rotary position embeddings, a token's query and key at position <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> are rotated by angles
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>i</mi></msub><mtext> </mtext><mi>m</mi></mrow><annotation encoding="application/x-tex">\theta_i\, m</annotation></semantics></math></span> with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>i</mi></msub><mo>=</mo><msup><mn>10000</mn><mrow><mo>−</mo><mn>2</mn><mi>i</mi><mi mathvariant="normal">/</mi><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\theta_i = 10000^{-2i/d}</annotation></semantics></math></span>. Attention between positions <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> depends only on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>−</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">m - n</annotation></semantics></math></span>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo stretchy="false">⟨</mo><msub><mi>R</mi><mi>m</mi></msub><mi>q</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>R</mi><mi>n</mi></msub><mi>k</mi><mo stretchy="false">⟩</mo><mo>=</mo><mo stretchy="false">⟨</mo><mi>q</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>R</mi><mrow><mi>n</mi><mo>−</mo><mi>m</mi></mrow></msub><mi>k</mi><mo stretchy="false">⟩</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\langle R_m q,\ R_n k \rangle = \langle q,\ R_{n-m} k \rangle .</annotation></semantics></math></span></div>
+<p>So appending <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> tokens at positions <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>c</mi><mo>+</mo><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">c, \ldots, c+k-1</annotation></semantics></math></span> and running them through every layer (each layer adds their
+keys and values to its cache) leaves the cache in exactly the state it would have if those tokens had been part of
+the prompt at the same positions. The repository tests check that the logits after an injection equal those of a
+session whose prompt already held the tokens, on dense, Mamba and hybrid models.</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_INJECT_SESSIONS</code></td><td><code>256</code></td><td>Most streams that can be open for injection at the same time (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/inject_routes.rs#L38"><code>nexus-runtime/src/inject_routes.rs</code></a></td></tr><tr><td><code>MAX_INJECT_BYTES</code></td><td><code>32 * 1024</code></td><td>Largest injected content in bytes (<code>CWE-400</code>); the token cap of <code>MAX_INJECT_TOKENS</code> applies as well.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/inject_routes.rs#L40"><code>nexus-runtime/src/inject_routes.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_INJECT_TOKENS</code></td><td><code>4096</code></td><td>Most tokens one session may have waiting in its injection mailbox (<code>CWE-400</code>, RCR-4).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/engine.rs#L4840"><code>nexus-runtime/src/engine.rs</code></a></td></tr></tbody></table></div>
+<h2 id="security-in-short">Security, in short</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Someone else injects into your stream</td>
+<td>The id is 128 bits from the OS random generator, sent only to the stream's own client, checked against a strict format, and removed when the stream ends (CWE-330, CWE-639, CWE-613). Unknown and ended ids get the same 404.</td>
+</tr>
+<tr>
+<td>Injected text smuggles control tokens</td>
+<td>Text is encoded as text; `&lt;</td>
+</tr>
+<tr>
+<td>Flooding</td>
+<td>At most 256 open injectable streams, 32 KiB per injection, 4,096 queued tokens per session (CWE-400).</td>
+</tr>
+<tr>
+<td>Harmful content</td>
+<td>The same content gate as prompts runs on every injection.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Try it for real in the tutorial <a href="../tutorials/mid-prompt-injection.html">Inject a message into a running reply</a>.</p>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/rubiks-cube.html"><span>Previous</span>Rubik's Cube runtime scheduler</a><a class="pager-next" href="../lab/sweep-modes.html"><span>Next</span>Sweep and cycle modes</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

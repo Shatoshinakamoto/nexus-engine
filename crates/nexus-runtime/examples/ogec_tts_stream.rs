@@ -7,6 +7,7 @@
 //          stream against the whole clip, and intelligibility: Whisper tiny
 //          (native, `speech_asr_candle.rs`) transcribes each clip and the word
 //          error rate against the input text is computed with `speech::score_pair`. Also a cancel run.
+// Env:     OGEC_TTS_PRECISION=f32|q8 (decoder linear layers; default f32).
 // Synopsis: ogec_tts_stream <parler-dir> <whisper-dir> <out-dir> <seed> <plan,...> -- <sentence>...
 //          plan = chunk:context:lookahead in DAC frames (about 11.6 ms each).
 // Inputs:  model folders installed by the person; sentences on the command line.
@@ -21,7 +22,7 @@
 use std::path::Path;
 
 use nexus_runtime::audio_musicgen_candle::{encode_wav_mono16, StreamPlan};
-use nexus_runtime::ogec_tts::{ParlerTts, DEFAULT_DESCRIPTION, SAMPLE_RATE};
+use nexus_runtime::ogec_tts::{ParlerTts, Precision, DEFAULT_DESCRIPTION, SAMPLE_RATE};
 use nexus_runtime::speech_asr_candle::WhisperAsr;
 
 fn die(msg: &str) -> ! {
@@ -108,8 +109,14 @@ fn main() {
     if plans.len() > 8 || sentences.len() > 8 {
         die("too many plans or sentences");
     }
+    // OGEC_TTS_PRECISION=q8 quantises the decoder's linear layers (OGEC-6b); default f32.
+    let precision = match std::env::var("OGEC_TTS_PRECISION").as_deref() {
+        Ok("q8") => Precision::Q8,
+        Ok("f32") | Err(_) => Precision::F32,
+        Ok(_) => die("OGEC_TTS_PRECISION must be f32 or q8"),
+    };
     let t_load = std::time::Instant::now();
-    let mut tts = ParlerTts::load(Path::new(&a[1])).unwrap_or_else(|e| die(&e));
+    let mut tts = ParlerTts::load_with(Path::new(&a[1]), precision).unwrap_or_else(|e| die(&e));
     let load_ms = t_load.elapsed().as_secs_f64() * 1000.0;
     let mut asr = WhisperAsr::load(Path::new(&a[2])).unwrap_or_else(|e| die(&e));
     eprintln!("loaded parler in {load_ms:.0} ms");
@@ -182,7 +189,7 @@ fn main() {
                     "samples": got.len(), "offsets_contiguous": offsets_ok, "last_flags": lasts,
                     "snr_vs_whole_db": snr.map(|s| (s * 100.0).round() / 100.0),
                     "transcript": hyp, "wer": w.map(|x| (x * 1000.0).round() / 1000.0),
-                    "chunk_ready_ms": chunk_ms, "load_ms": load_ms.round(),
+                    "chunk_ready_ms": chunk_ms, "precision": format!("{precision:?}"), "load_ms": load_ms.round(),
                 })
             );
         }

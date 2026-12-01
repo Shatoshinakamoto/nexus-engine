@@ -1,0 +1,80 @@
+---
+title: Stream answers into a web page
+description: Read Server-Sent Events from /v1/chat/completions with fetch and a ReadableStream, keep a conversation, stop mid-answer, and understand why text arrives in checked windows.
+group: Build with the API
+order: 20
+---
+# Stream answers into a web page
+
+A streamed answer starts showing before the model has finished. You will add streaming to a chat page and keep the
+conversation going across turns. The finished page is the [streaming chat example](../examples/chat-stream.html).
+
+:::plain In plain English
+Instead of waiting for the whole answer, the page reads it piece by piece as the runtime sends it. Each piece comes
+as a short line that starts with `data:`. The last line says `[DONE]`.
+:::
+
+::::step Ask for a stream
+Add `"stream": true` to the request:
+
+```live POST runtime /v1/chat/completions id=chat-stream stream
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "stream": true,
+  "messages": [{ "role": "user", "content": "Name three primary colours, comma separated." }],
+  "max_tokens": 24,
+  "temperature": 0
+}
+```
+
+The response has content type `text/event-stream`. Each event is one `data: {json}` line followed by a blank line.
+The text is in `choices[0].delta.content`; the event with `finish_reason` closes the answer.
+::::
+
+::::step Read the stream in JavaScript
+`fetch()` returns as soon as the headers arrive. `res.body.getReader()` then gives the bytes as they come. Decode
+them, split on the blank line that ends each event, and parse each `data:` line:
+
+```gen source path=site/examples/apps/chat-stream/app.js from=127 to=168 lang=javascript
+```
+
+Why not `EventSource`? It only sends `GET` requests, and a chat request is a `POST` with a JSON body.
+::::
+
+::::step Keep the conversation
+The runtime does not remember earlier turns; the client sends them every time. The page keeps a `history` array of
+`{role, content}` and sends the last 20 messages, plus an optional system message first. Our test asked "Now say the
+first tip again in five words" as a second turn and the model answered `"Use clear, concise, error messages."`,
+which it could only know from the resent history.
+::::
+
+::::step Stop an answer
+An `AbortController` is passed to `fetch`. **Stop** calls `abort()`, which closes the connection; the runtime sees
+the closed channel and stops generating. Whatever arrived so far is kept in the history.
+::::
+
+## Why text arrives in pieces of about 160 bytes
+
+```mermaid alt="Streamed output passes the content gate in windows"
+flowchart LR
+    M[Model writes tokens] --> B[Buffer]
+    B --> C{160 new bytes since the last check?}
+    C -->|no| B
+    C -->|yes| G[Content gate checks the last 4000 characters]
+    G -->|allow| R[Release text older than 96 bytes behind the checked point]
+    G -->|deny| X[Stop; finish_reason content_filter; held-back text never sent]
+    R --> B
+    M -->|end| F[Final check of the whole text, then release the rest]
+```
+
+Nothing is sent before it has been checked, so a stream cannot be used to slip past the output check that
+non-streamed answers get (finding W5-F6, `crates/nexus-runtime/src/media_stream_gate.rs`). The cost: a short answer
+can arrive as one event at the end, and a long one arrives in pieces of roughly 160 bytes rather than token by token.
+
+:::math The release rule
+Let $n$ be the number of bytes generated so far and $c$ the end of the last checked window. A check runs when
+$n - c \ge 160$; after it $c \leftarrow n$ and the runtime releases everything up to $c - 96$. So at any moment at
+most $160 + 96 = 256$ bytes are waiting, and each check reads at most 4000 characters.
+:::
+
+Next: [Change the question mid-answer](mid-prompt-injection.html).

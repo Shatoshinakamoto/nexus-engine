@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNX Model Production, Canonical Dataset &amp; Modification Record Specification (UNX-DOC-11, UNX-CON-17, UNX-SEC-01) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="UNX Model Production, Canonical Dataset &amp; Modification Record Specification (UNX-DOC-11, UNX-CON-17, UNX-SEC-01)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<details class="side-group" open><summary>Specifications <span class="count">9</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/nexus-format.html">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">NEXUS Engine</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html" aria-current="page">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/specs/index.html">Specifications</a><span class="sep">/</span><span>UNX Model Production, Canonical Dataset &amp; Modification Record Specification (UNX-DOC-11, UNX-CON-17, UNX-SEC-01)</span></p>
+<article class="content prose">
+<h1 id="unx-model-production-canonical-dataset--modification-record-specification-unx-doc-11-unx-con-17-unx-sec-01">UNX Model Production, Canonical Dataset &amp; Modification Record Specification (<code>UNX-DOC-11</code>, <code>UNX-CON-17</code>, <code>UNX-SEC-01</code>)</h1>
+<p><strong>Status:</strong> Merged <code>UNX-P0</code> specification (2026-11-24; implemented in <code>UNX-P9</code> after <code>UNX-P3</code> gate).</p>
+<p><strong>Owner decisions applied:</strong> <code>UNX-D11</code>–<code>UNX-D18</code>.</p>
+<p><strong>Schema:</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/schemas/unx-production-record.schema.json" rel="noopener noreferrer" class="src-link"><code>../../registry/schemas/unx-production-record.schema.json</code></a>.</p>
+<hr>
+<h2 id="1-scope--governance-rules-unx-d11unx-d18">1. Scope &amp; Governance Rules (<code>UNX-D11</code>–<code>UNX-D18</code>)</h2>
+<ol>
+<li><strong>Isolated wrapped tools, never bundled copyleft (<code>UNX-D11</code>, <code>UNX-D13</code>).</strong> NEXUS orchestrates user-installed tools (<code>TRL</code> + <code>PEFT</code> reference for text; <code>kohya sd-scripts</code> / <code>Diffusers</code> / <code>musubi-tuner</code> / <code>AI Toolkit</code> for image &amp; video; <code>Piper</code> for speech; <code>mergekit</code> for merges; pinned <code>llama.cpp</code> + <code>nexus-ollama compile</code> for calibrated quantisation/conversion) as headless isolated production backends (<code>UNX-SR-24</code>). Copyleft tools (<code>AGPL</code>/<code>GPL</code>/<code>LGPL</code>) are never bundled, linked, or started with web UIs.</li>
+<li><strong>Modality order &amp; exclusions (<code>UNX-D12</code>, <code>UNX-D14</code>).</strong> Text first, then image &amp; video, then speech. Voice-conversion training (<code>RVC</code>, <code>Applio</code>) is <strong>out of scope</strong> for <code>UNX-P9</code>.</li>
+<li><strong>Zero pickle resume (<code>UNX-D18</code>, <code>UNX-SR-20</code>).</strong> Production jobs accept <code>S0</code> inputs only and resume strictly from <code>.safetensors</code> state written and digested by this NEXUS installation. Any pickle checkpoint (<code>.pt</code>, <code>.pth</code>, <code>.ckpt</code>, <code>optimizer.pt</code>, foreign or own) is refused; published base <code>.ckpt</code> weights must first pass through the offline tensor-extractor sandbox (<code>08-security-and-supply-chain.md</code> §6).</li>
+<li><strong>Task-level evaluation gate (<code>UNX-D15</code>, <code>UNX-QA-10</code>, <code>UNX-QA-12</code>).</strong> Every output is evaluated on the same task-level suite as its base model before entering <code>available</code> status:
+<ul>
+<li><strong>Text:</strong> held-out perplexity (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mtext>PPL</mtext></mrow><annotation encoding="application/x-tex">\Delta \text{PPL}</annotation></semantics></math></span>) and KL divergence of token logit distributions on a fixed evaluation set (weight cosine is recorded as a diagnostic only).</li>
+<li><strong>Image / Video:</strong> fixed prompt + seed set with FID/CLIP-score / LPIPS delta and safety-checker pass.</li>
+<li><strong>Speech:</strong> Word Error Rate (<code>WER</code>) via <code>asr</code> round-trip and Real-Time Factor (<code>RTF</code>) on a licensed reference set.</li>
+</ul>
+</li>
+<li><strong>Modification record on every export (<code>UNX-D16</code>, <code>UNX-SEC-21</code>).</strong> Exporting any produced component emits a sidecar <code>&lt;name&gt;.modification-record.json</code> summarising base digests, dataset digests &amp; licences, recipe digest, evaluation delta, and the verbatim informational quote of the European Commission's indicative one-third training-compute guidance (<code>08-security-and-supply-chain.md</code> §8) with source and date, computing <strong>no</strong> ratio and claiming <strong>no</strong> legal compliance.</li>
+</ol>
+<hr>
+<h2 id="2-canonical-nxdataset-format--ledger-export-unx-fmt-17-unx-fmt-19-unx-d17">2. Canonical <code>.nxdataset</code> Format &amp; Ledger Export (<code>UNX-FMT-17</code>, <code>UNX-FMT-19</code>, <code>UNX-D17</code>)</h2>
+<p>All imported training/calibration layouts (<code>messages</code> JSONL, preference <code>{prompt, chosen, rejected}</code> JSONL, Alpaca/ShareGPT JSON, Parquet, CSV, image/video + <code>.txt</code> captions, Diffusers <code>metadata.jsonl</code>, Piper <code>metadata.csv</code> + WAVs) normalise into an append-only, content-addressed <strong><code>.nxdataset</code> v1</strong> directory in the private local store:</p>
+<ul>
+<li><code>manifest.json</code>: <code>{nxdataset_version: 1, modality, row_count, spdx_license, license_flags[], origin_trust, contains_personal_data: bool, consent_record_id?, sha256}</code></li>
+<li><code>rows.jsonl</code>: UTF-8 JSON Lines (<code>&lt;= 1 MiB</code> per row; total decompression ratio capped at <code>20x</code>, <code>UNX-SR-21</code>), where every referenced media <code>rel_path</code> is a plain relative path inside <code>media/</code> verified by SHA-256 (<code>UNX-SR-04</code>). Dataset loading scripts (<code>.py</code>), pickle/object <code>.npy</code> files, symlinks, and <code>..</code> segments are rejected fail-closed (<code>GHSA-379c-qx7v-6h59</code> / <code>UNX-SR-21</code>).</li>
+<li><strong>Opt-in ledger export (<code>UNX-D17</code>, <code>UNX-FMT-19</code>):</strong> Only user-selected <code>NxDatasetLedger</code> rows with a known SPDX licence, accepted <code>origin_trust</code>, and zero secret-scanner matches (<code>SecretRedactor</code> / <code>UNX-SR-16</code>) can be exported into a <code>.nxdataset</code>. Deleting a source ledger row later marks every <code>.nxdataset</code> containing it <code>withdrawn</code> (blocking new jobs) and flags every component trained on it for user quarantine.</li>
+</ul>
+<hr>
+<h2 id="3-container-productions-section--limits-unx-con-17">3. Container <code>productions</code> Section &amp; Limits (<code>UNX-CON-17</code>)</h2>
+<p>Inside an <code>.nxm</code> v2.1 Extension Directory (<code>identity.productions[]</code>), each produced component has one <strong>Production Record</strong> validated by <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/schemas/unx-production-record.schema.json" rel="noopener noreferrer" class="src-link"><code>registry/schemas/unx-production-record.schema.json</code></a>:</p>
+<ol>
+<li><strong>Sanitised recipes &amp; evaluation reports as blobs by digest (<code>UNX-SR-11</code>, <code>UNX-SR-25</code>).</strong>
+<ul>
+<li>Raw tool configs (<code>mergekit_config.yml</code>, <code>Axolotl</code> YAML, <code>kohya</code> TOML) stay in the private local store only.</li>
+<li>NEXUS generates a sanitised JSON recipe where every local path is replaced by <code>sha256:&lt;content_digest&gt;</code> (never a hash of the path string itself, <code>UNX-D16</code>) and stores both the sanitised recipe and full evaluation report as content-addressed blobs (<code>recipe_blob_sha256</code>, <code>evaluation_report_blob_sha256</code>).</li>
+</ul>
+</li>
+<li><strong>External datasets referenced by digest &amp; licence only.</strong> Datasets never enter a shared <code>.nxm</code> container (<code>UNX-SR-25</code>); <code>datasets[]</code> records <code>{sha256, role, spdx_license, private_data}</code> only.</li>
+<li><strong>Hard limits:</strong> <code>&lt;= 512</code> records per composite; <code>&lt;= 32</code> parent components and <code>&lt;= 32</code> dataset references per record; <code>recipe</code> blob <code>&lt;= 1 MiB</code>; <code>evaluation_report</code> blob <code>&lt;= 4 MiB</code>.</li>
+<li><strong>Survival across compaction &amp; relink:</strong> Because <code>productions[]</code> resides in <code>directory.identity</code> (<code>UNX-CON-16</code>) and links to <code>ledger_generation</code> + <code>output_component_sha256</code>, relinking external files and compacting unreferenced extents keep every production record intact while keeping <code>recipe_blob_sha256</code> and <code>evaluation_report_blob_sha256</code> pinned as referenced blobs.</li>
+<li><strong>Licence union &amp; conflict gate (<code>UNX-SR-22</code>, <code>UNX-CMP-12</code>).</strong> <code>inherited_license_flags</code> is the strict set-union of all <code>parents[]</code> and <code>datasets[]</code> restriction flags (<code>non-commercial</code>, <code>share-alike</code>, <code>rail</code>, <code>use-restrictions</code>, <code>attribution</code>, <code>unknown</code>). Any <code>&quot;unknown&quot;</code> or conflicting licence blocks <code>.nxm</code> export until an explicit operator decision is logged.</li>
+</ol>
+<hr>
+<h2 id="4-validated-example-production-records-unx-doc-11">4. Validated Example Production Records (<code>UNX-DOC-11</code>)</h2>
+<p>All four canonical modalities/kinds below are machine-validated against <code>unx-production-record.schema.json</code> in <code>tests/test_unx_p0_specifications.py</code>:</p>
+<ol>
+<li><strong>Text LoRA Adapter (<code>job_kind = &quot;adapter&quot;</code>, <code>modality = &quot;text&quot;</code>):</strong> <code>trl-peft</code> <code>0.15.2</code> (<code>Apache-2.0</code>, <code>user-installed-isolated</code>) on <code>TinyLlama</code> (<code>Apache-2.0</code>) + OASST2 slice (<code>Apache-2.0</code>), measured via <code>heldout_perplexity</code> (<code>base_score: 8.42</code>, <code>output_score: 7.91</code>).</li>
+<li><strong>Deterministic Model Merge (<code>job_kind = &quot;merge&quot;</code>, <code>modality = &quot;text&quot;</code>):</strong> <code>mergekit</code> <code>0.0.5.1</code> (<code>LGPL-3.0-only</code>, <code>user-installed-isolated</code>, offline mode) merging two <code>Apache-2.0</code> parents with path-scrubbed <code>recipe_blob_sha256</code>.</li>
+<li><strong>Calibrated Native Quantisation (<code>job_kind = &quot;quantize&quot;</code>, <code>modality = &quot;text&quot;</code>):</strong> <code>nexus-ollama</code> <code>0.1.0</code> (<code>MIT OR Apache-2.0</code>, <code>bundled-permissive-native</code>) with <code>calibration-set</code> + <code>importance-matrix</code>, reporting task-level <code>kl_divergence_nats</code> (<code>0.041</code>) alongside <code>weight_cosine_diagnostic</code> (<code>0.972</code>).</li>
+<li><strong>Consented Speech Voice Fine-Tune (<code>job_kind = &quot;fine-tune&quot;</code>, <code>modality = &quot;speech&quot;</code>):</strong> <code>piper-train</code> <code>1.2.0</code> (<code>GPL-3.0-or-later</code>, <code>user-installed-isolated</code>) from sandbox-converted <code>.safetensors</code> base weights + consented speaker dataset (<code>consent_record_ids: [&quot;consent-spk-20261124a&quot;]</code>), measured via round-trip <code>wer_pct</code> (<code>base_score: 6.8</code>, <code>output_score: 5.4</code>).</li>
+</ol>
+<hr>
+<h2 id="5-threat-model-review-unx-sec-01">5. Threat-Model Review (<code>UNX-SEC-01</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>STRIDE Threat</th>
+<th>Attack Vector</th>
+<th>Mitigating Control in Spec</th>
+<th>Standard / Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Elevation of Privilege (Config / Checkpoint RCE)</strong></td>
+<td>Imported <code>Axolotl</code> YAML or <code>LLaMA-Factory</code> config injects <code>trust_remote_code: true</code>, custom plugin paths, or <code>resume_from_checkpoint: evil.pt</code> (<code>CVE-2025-53002</code>)</td>
+<td>NEXUS generates tool configs from an allow-listed schema; refuses <code>trust_remote_code</code>, plugin keys, and any pickle checkpoint (<code>UNX-D18</code>)</td>
+<td><code>UNX-SR-20</code>, <code>CWE-502</code>, <code>CWE-94</code></td>
+</tr>
+<tr>
+<td><strong>Tampering (Dataset Traversal / Bomb)</strong></td>
+<td>Malicious dataset <code>metadata.jsonl</code> sets <code>&quot;file_name&quot;: &quot;../../.bashrc&quot;</code> (<code>GHSA-379c-qx7v-6h59</code>) or zip-bomb shard</td>
+<td><code>.nxdataset</code> intake enforces <code>UNX-SR-04</code> path confinement, <code>20x</code> decompression ratio cap, symlink refusal, and <code>datasets &gt;= 5.0.1</code></td>
+<td><code>UNX-SR-21</code>, <code>CWE-22</code>, <code>CWE-409</code></td>
+</tr>
+<tr>
+<td><strong>Information Disclosure (Privacy / Path Leak)</strong></td>
+<td>Exported LoRA or <code>.nxm</code> leaks <code>/Users/alice/voice_samples</code> or memorized private ledger turns</td>
+<td>Raw configs stay private; <code>ss_dataset_dirs</code> / <code>imatrix.file</code> stripped (<code>UNX-SR-25</code>); ledger rows require secret scan + opt-in row selection (<code>UNX-D17</code>); <code>private_data: true</code> adds <code>sensitive:trained-on-private-data</code> export confirmation</td>
+<td><code>UNX-SR-11</code>, <code>UNX-SR-16</code>, <code>UNX-SR-25</code>, <code>CWE-200</code>, <code>CWE-359</code></td>
+</tr>
+<tr>
+<td><strong>Repudiation / Impersonation</strong></td>
+<td>Unconsented voice fine-tune or unlabelled non-commercial derivative distributed as permissive</td>
+<td>Voice/likeness jobs require local <code>consent_record_ids</code> (<code>UNX-SEC-18</code>); <code>inherited_license_flags</code> unions all parent + dataset restrictions (<code>UNX-SR-22</code>); every export writes a modification record (<code>UNX-D16</code>)</td>
+<td><code>UNX-SR-22</code>, <code>UNX-SR-23</code>, <code>NIST SP 800-53 AU-10</code></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/unx-model-production.md"><code>docs/specs/unx-model-production.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/specs/unx-backend-protocol-and-isolation.html"><span>Previous</span>UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a><a class="pager-next" href="../../reference/specs/unx-tag-record.html"><span>Next</span>UNX Tag Record &amp; Taxonomy Versioning Specification</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-scope--governance-rules-unx-d11unx-d18">1. Scope &amp; Governance Rules (UNX-D11–UNX-D18)</a></li><li class="toc-l2"><a href="#2-canonical-nxdataset-format--ledger-export-unx-fmt-17-unx-fmt-19-unx-d17">2. Canonical .nxdataset Format &amp; Ledger Export (UNX-FMT-17, UNX-FMT-19, UNX-D17)</a></li><li class="toc-l2"><a href="#3-container-productions-section--limits-unx-con-17">3. Container productions Section &amp; Limits (UNX-CON-17)</a></li><li class="toc-l2"><a href="#4-validated-example-production-records-unx-doc-11">4. Validated Example Production Records (UNX-DOC-11)</a></li><li class="toc-l2"><a href="#5-threat-model-review-unx-sec-01">5. Threat-Model Review (UNX-SEC-01)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

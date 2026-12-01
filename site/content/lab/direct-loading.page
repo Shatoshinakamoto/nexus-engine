@@ -1,0 +1,81 @@
+---
+title: Direct loading of foreign model files
+description: Watch a GGUF, Ollama, LM Studio or safetensors model load natively without conversion - zero-copy where the engine has a kernel, transcoded once into RAM where it does not, refused where it cannot be decoded.
+group: Formats and loading
+order: 20
+scene: direct-loading
+ref: docs/features/direct-model-loading.md, docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md, docs/configuration/direct-load-json.md
+api: /v1/nexus/direct-load
+---
+# Direct loading of foreign model files
+
+```lab direct-loading
+```
+
+:::plain In plain words
+You may already have models from Ollama, LM Studio or Hugging Face. NEXUS can run them **as they are**, inside its
+own engine, without making a converted copy. Where a file already stores numbers in a form NEXUS can compute with,
+it reads them straight from the file on disk (nothing is copied). Where it does not, NEXUS translates those parts
+once into memory when the model loads. If a part uses a packing NEXUS cannot decode yet, it says so and stops,
+rather than running a broken model.
+:::
+
+## What happens to each tensor type
+
+| Type in the file | What the loader does | Memory |
+|---|---|---|
+| F32, F16, Q8_0, Q4_0 | **zero-copy**: a view into the read-only map of the source file | none beyond the page cache |
+| Q4_K, Q5_K, Q6_K, Q2_K, Q3_K, Q8_K, Q4_1, Q5_0, Q5_1, IQ4_NL, IQ4_XS, TQ1_0, TQ2_0, MXFP4, BF16 | **transcoded once** at load to Q8_0 (default), Q4_0 or F16 | weights × bytes per weight of the target |
+| IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S | **refused** until `NFL-2b` | - |
+| FP8, GPTQ, AWQ, MLX 4/8-bit, bitsandbytes (safetensors) | **refused** until `NFL-4` | - |
+| Pickle `.bin` / `.pt` | never loaded in-process; only the sandboxed converter may read them | - |
+
+Bytes per weight come from each type's block layout: Q8_0 stores 32 weights in 34 bytes, Q4_0 in 18 bytes, Q4_K
+stores 256 weights in 144 bytes and Q6_K in 210. So the RAM for a transcoded tensor of $n$ weights is
+
+$$
+\text{RAM} = n \cdot \beta_{\text{target}}, \qquad \beta_{\text{Q8\_0}} = \tfrac{34}{32} \approx 1.06,\quad \beta_{\text{Q4\_0}} = \tfrac{18}{32} \approx 0.56,\quad \beta_{\text{F16}} = 2
+$$
+
+which is why a 7B Q4_K_M model held at Q8_0 needs about 7.5 GB, and about half that with `transcode: q4_0`.
+
+## Where models are found
+
+| Source | Spec on the command line | Server name |
+|---|---|---|
+| `.gguf` file or safetensors folder in the models folder | a path | file name |
+| Ollama (`OLLAMA_MODELS` or `~/.ollama/models`) | `ollama:qwen2.5:0.5b` | `ollama--qwen2.5--0.5b` |
+| LM Studio (`LMSTUDIO_MODELS` or `~/.lmstudio/models`) | `lmstudio:publisher/repo/file.gguf` | `lmstudio--publisher__repo__file.gguf` |
+| Split GGUF set (`-00001-of-0000N.gguf`) | any shard | the name without the shard suffix |
+
+Server names are matched against the listing only; they are never joined into a path, and entries that link outside
+the models folder are neither listed nor loaded. Ollama cloud-only entries are listed as unavailable because they
+have no local weights.
+
+## Try it against a running engine
+
+```bash
+nexus-runtime serve --models-dir ./models
+curl -s localhost:11436/v1/nexus/direct-load
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
+  localhost:11436/v1/nexus/direct-load -d '{"enabled":true,"transcode":"q4_0","max_transcoded_mb":8192}'
+curl -s localhost:11436/api/tags     # direct models carry "format": "gguf-direct", "ollama-direct", ...
+```
+
+`POST /v1/nexus/direct-load` is a management route: it refuses any foreign origin, needs the management token when one is set, rejects
+unknown fields and records a security event, because it changes which files the server may open.
+
+```gen routes prefix=/v1/nexus/direct-load
+```
+
+:::honest Status
+`NFL-1` (this loader) is implemented with tests and real runs. Native K-quant and BF16 kernels (`NFL-2`), so those
+types stay zero-copy, are still to do; until then they are transcoded. A direct model has no compiled payload
+digest, so `NEXUS_VERIFY_WEIGHTS` does not apply; Ollama blobs can be checked against their content address. The
+tensor mixes in the scene are examples for a 0.5B-class model.
+:::
+
+## Related scenes
+
+```gen lab-list group=Formats and loading
+```

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream answers into a web page · NEXUS Engine</title>
+<meta name="description" content="Read Server-Sent Events from /v1/chat/completions with fetch and a ReadableStream, keep a conversation, stop mid-answer, and understand why text arrives in checked windows.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Stream answers into a web page">
+<meta property="og:description" content="Read Server-Sent Events from /v1/chat/completions with fetch and a ReadableStream, keep a conversation, stop mid-answer, and understand why text arrives in checked windows.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">4</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html" aria-current="page">Stream answers into a web page</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">1</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Build with the API</span><span class="sep">/</span><span>Stream answers into a web page</span></p>
+<article class="content prose">
+<h1 id="stream-answers-into-a-web-page">Stream answers into a web page</h1>
+<p>A streamed answer starts showing before the model has finished. You will add streaming to a chat page and keep the
+conversation going across turns. The finished page is the <a href="../examples/chat-stream.html">streaming chat example</a>.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Instead of waiting for the whole answer, the page reads it piece by piece as the runtime sends it. Each piece comes
+as a short line that starts with <code>data:</code>. The last line says <code>[DONE]</code>.</p>
+</div></aside>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Ask for a stream<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Add <code>&quot;stream&quot;: true</code> to the request:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/chat/completions&quot;,&quot;id&quot;:&quot;chat-stream&quot;,&quot;stream&quot;:true,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;stream\&quot;: true,\n  \&quot;messages\&quot;: [{ \&quot;role\&quot;: \&quot;user\&quot;, \&quot;content\&quot;: \&quot;Name three primary colours, comma separated.\&quot; }],\n  \&quot;max_tokens\&quot;: 24,\n  \&quot;temperature\&quot;: 0\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/chat/completions" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip">stream</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="8">{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "stream": true,
+  "messages": [{ "role": "user", "content": "Name three primary colours, comma separated." }],
+  "max_tokens": 24,
+  "temperature": 0
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:33Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 1330 ms</p><pre><code class="hljs">data: {"choices":[{"delta":{"content":"Red, Yellow, Blue","role":"assistant"},"finish_reason":null,"index":0}],"created":1796138433,"id":"chatcmpl-nexus-1796138433","model":"qwen2.5-0.5b-instruct-q4_k_m","object":"chat.completion.chunk"}
+
+data: {"choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1796138433,"id":"chatcmpl-nexus-1796138433","model":"qwen2.5-0.5b-instruct-q4_k_m","object":"chat.completion.chunk"}
+
+data: [DONE]
+
+</code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>The response has content type <code>text/event-stream</code>. Each event is one <code>data: {json}</code> line followed by a blank line.
+The text is in <code>choices[0].delta.content</code>; the event with <code>finish_reason</code> closes the answer.</p>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Read the stream in JavaScript<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p><code>fetch()</code> returns as soon as the headers arrive. <code>res.body.getReader()</code> then gives the bytes as they come. Decode
+them, split on the blank line that ends each event, and parse each <code>data:</code> line:</p>
+<div class="code code-file" data-lang="javascript" data-title="examples/apps/chat-stream/app.js"><div class="code-title">examples/apps/chat-stream/app.js <span class="muted">lines 127 to 168</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/chat/completions`</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+      <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body),
+      <span class="hljs-attr">signal</span>: controller.<span class="hljs-property">signal</span>,
+    });
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span> || !res.<span class="hljs-property">body</span>) {
+      <span class="hljs-keyword">const</span> err = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
+      <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${err.slice(<span class="hljs-number">0</span>, <span class="hljs-number">300</span>)}</span>`</span>);
+    }
+    <span class="hljs-keyword">const</span> reader = res.<span class="hljs-property">body</span>.<span class="hljs-title function_">getReader</span>();
+    <span class="hljs-keyword">const</span> decoder = <span class="hljs-keyword">new</span> <span class="hljs-title class_">TextDecoder</span>();
+    <span class="hljs-keyword">let</span> buffer = <span class="hljs-string">&#x27;&#x27;</span>;
+    <span class="hljs-keyword">for</span> (;;) {
+      <span class="hljs-keyword">const</span> { value, done } = <span class="hljs-keyword">await</span> reader.<span class="hljs-title function_">read</span>();
+      <span class="hljs-keyword">if</span> (done) <span class="hljs-keyword">break</span>;
+      buffer += decoder.<span class="hljs-title function_">decode</span>(value, { <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span> });
+      <span class="hljs-comment">// SSE events are separated by a blank line; keep the last partial event in the buffer.</span>
+      <span class="hljs-keyword">let</span> cut;
+      <span class="hljs-keyword">while</span> ((cut = buffer.<span class="hljs-title function_">indexOf</span>(<span class="hljs-string">&#x27;\n\n&#x27;</span>)) &gt;= <span class="hljs-number">0</span>) {
+        <span class="hljs-keyword">const</span> event = buffer.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, cut);
+        buffer = buffer.<span class="hljs-title function_">slice</span>(cut + <span class="hljs-number">2</span>);
+        <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> line <span class="hljs-keyword">of</span> event.<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27;\n&#x27;</span>)) {
+          <span class="hljs-keyword">if</span> (!line.<span class="hljs-title function_">startsWith</span>(<span class="hljs-string">&#x27;data:&#x27;</span>)) <span class="hljs-keyword">continue</span>;
+          <span class="hljs-keyword">const</span> data = line.<span class="hljs-title function_">slice</span>(<span class="hljs-number">5</span>).<span class="hljs-title function_">trim</span>();
+          <span class="hljs-keyword">if</span> (wire.<span class="hljs-property">textContent</span>.<span class="hljs-property">length</span> &lt; <span class="hljs-variable constant_">MAX_WIRE_CHARS</span>) wire.<span class="hljs-property">textContent</span> += <span class="hljs-string">`data: <span class="hljs-subst">${data}</span>\n`</span>;
+          <span class="hljs-keyword">if</span> (data === <span class="hljs-string">&#x27;[DONE]&#x27;</span>) <span class="hljs-keyword">continue</span>;
+          <span class="hljs-keyword">let</span> chunk;
+          <span class="hljs-keyword">try</span> { chunk = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(data); } <span class="hljs-keyword">catch</span> { <span class="hljs-keyword">continue</span>; } <span class="hljs-comment">// ignore a malformed event instead of failing the turn</span>
+          events += <span class="hljs-number">1</span>;
+          <span class="hljs-keyword">const</span> choice = chunk.<span class="hljs-property">choices</span>?.[<span class="hljs-number">0</span>] || {};
+          <span class="hljs-keyword">const</span> piece = choice.<span class="hljs-property">delta</span>?.<span class="hljs-property">content</span>;
+          <span class="hljs-keyword">if</span> (<span class="hljs-keyword">typeof</span> piece === <span class="hljs-string">&#x27;string&#x27;</span> &amp;&amp; piece) {
+            <span class="hljs-keyword">if</span> (firstMs === <span class="hljs-literal">null</span>) firstMs = performance.<span class="hljs-title function_">now</span>() - t0;
+            answer += piece;
+            out.<span class="hljs-property">textContent</span> = answer; <span class="hljs-comment">// SECURITY: text only (CWE-79)</span>
+          }
+          <span class="hljs-keyword">if</span> (choice.<span class="hljs-property">finish_reason</span>) finish = choice.<span class="hljs-property">finish_reason</span>;
+        }
+      }
+    }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/chat-stream/app.js#L127-L168"><code>site/examples/apps/chat-stream/app.js</code></a>, read at build time.</p>
+<p>Why not <code>EventSource</code>? It only sends <code>GET</code> requests, and a chat request is a <code>POST</code> with a JSON body.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Keep the conversation<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>The runtime does not remember earlier turns; the client sends them every time. The page keeps a <code>history</code> array of
+<code>{role, content}</code> and sends the last 20 messages, plus an optional system message first. Our test asked &quot;Now say the
+first tip again in five words&quot; as a second turn and the model answered <code>&quot;Use clear, concise, error messages.&quot;</code>,
+which it could only know from the resent history.</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Stop an answer<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>An <code>AbortController</code> is passed to <code>fetch</code>. <strong>Stop</strong> calls <code>abort()</code>, which closes the connection; the runtime sees
+the closed channel and stops generating. Whatever arrived so far is kept in the history.</p>
+</div></section>
+<h2 id="why-text-arrives-in-pieces-of-about-160-bytes">Why text arrives in pieces of about 160 bytes</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/bbf4dd3b0b77bfb2-dark.svg" title="Open the diagram at full size"><img src="../diagrams/bbf4dd3b0b77bfb2-dark.svg" alt="Streamed output passes the content gate in windows" loading="lazy"></a><a class="only-light" href="../diagrams/bbf4dd3b0b77bfb2-light.svg" title="Open the diagram at full size"><img src="../diagrams/bbf4dd3b0b77bfb2-light.svg" alt="Streamed output passes the content gate in windows" loading="lazy"></a></figure>
+<p>Nothing is sent before it has been checked, so a stream cannot be used to slip past the output check that
+non-streamed answers get (finding W5-F6, <code>crates/nexus-runtime/src/media_stream_gate.rs</code>). The cost: a short answer
+can arrive as one event at the end, and a long one arrives in pieces of roughly 160 bytes rather than token by token.</p>
+<aside class="callout formula"><p class="callout-title">The release rule</p><div class="callout-body">
+<p>Let <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> be the number of bytes generated so far and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> the end of the last checked window. A check runs when
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mi>c</mi><mo>≥</mo><mn>160</mn></mrow><annotation encoding="application/x-tex">n - c \ge 160</annotation></semantics></math></span>; after it <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>←</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">c \leftarrow n</annotation></semantics></math></span> and the runtime releases everything up to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>−</mo><mn>96</mn></mrow><annotation encoding="application/x-tex">c - 96</annotation></semantics></math></span>. So at any moment at
+most <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>160</mn><mo>+</mo><mn>96</mn><mo>=</mo><mn>256</mn></mrow><annotation encoding="application/x-tex">160 + 96 = 256</annotation></semantics></math></span> bytes are waiting, and each check reads at most 4000 characters.</p>
+</div></aside>
+<p>Next: <a href="mid-prompt-injection.html">Change the question mid-answer</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/web-page-hello.html"><span>Previous</span>Your first web page that calls NEXUS</a><a class="pager-next" href="../tutorials/mid-prompt-injection.html"><span>Next</span>Change the question mid-answer</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Ask for a stream</a></li><li class="toc-l3"><a href="#step-2">2. Read the stream in JavaScript</a></li><li class="toc-l3"><a href="#step-3">3. Keep the conversation</a></li><li class="toc-l3"><a href="#step-4">4. Stop an answer</a></li><li class="toc-l2"><a href="#why-text-arrives-in-pieces-of-about-160-bytes">Why text arrives in pieces of about 160 bytes</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

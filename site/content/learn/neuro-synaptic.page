@@ -1,0 +1,47 @@
+---
+title: The Neuro-Synaptic gate
+description: Skipping the weights whose inputs are near zero - block versus element gating, the input-major layout, measured speed and quality, and signed .nxn profiles.
+group: New execution methods
+order: 40
+---
+# The Neuro-Synaptic gate
+
+:::plain In plain English
+In each layer of a model, most of the signals passing through are tiny at any given moment. The Neuro-Synaptic gate
+skips the multiplications for the tiniest ones, the way a brain's neurons stay quiet unless something strong comes
+in. Skipping work makes the model faster but slightly less accurate, so the gate is off by default and every setting
+comes with measured quality numbers.
+:::
+
+See it work on a layer: [Visual Lab: the Neuro-Synaptic gate](../lab/neuro-synaptic.html).
+
+## The idea in one formula
+
+The down projection of a feed-forward layer computes $\mathbf y = W\mathbf h$, a sum of columns of $W$ weighted by
+the activations $h_i$. Dropping the activations with the smallest $\lvert h_i\rvert$ drops their columns:
+
+$$\mathbf y \approx \sum_{i \in K} h_i\,W_{:,i}, \qquad K = \text{the } \lceil s\,n \rceil \text{ largest } \lvert h_i\rvert.$$
+
+The error is the dropped mass $\big\lVert \sum_{i\notin K} h_i W_{:,i}\big\rVert$, which is small when activations are
+concentrated in a few large values.
+
+## What was measured
+
+| Setting | Qwen2.5 0.5B perplexity | Phi-4-mini perplexity |
+|---|---|---|
+| off | 19.65 | 13.79 |
+| block keep 0.75 | 31.64 | |
+| element `sdown` 0.5 | 20.09 | 14.75 |
+| element `sffn` 0.6 | | 15.89 |
+| calibrated `.nxn` profile | | 14.83 |
+
+Element gating with the input-major layout made the gated projections 1.6x to 1.9x faster at 50% and whole tokens 8 to
+15% faster on Phi-4-mini, at +7 to +15% perplexity. Block gating is a documented negative result: quantised weights
+come in 32-wide blocks, and the large activations are spread across blocks, so skipping whole blocks threw away too
+much.
+
+## .nxn profiles
+
+A `.nxn` file holds per-layer keep fractions measured on a model, signed with Ed25519, with no weights. Loading one
+**suggests** levels; it never turns the gate on. Changing a model's gate is a management route, because it changes
+every user's answers.

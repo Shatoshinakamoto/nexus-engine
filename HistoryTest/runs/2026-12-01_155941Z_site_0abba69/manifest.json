@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c18dcd609921e81dce8c62cc412b7bbb4c871572175117ee5a9c918cd088677",
+   "size": 1574
+  },
+  "command.txt": {
+   "sha256": "a00810ea001222a1011572b70a4bf4daf0756470924070b26727b9ad5cc22640",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "830a5bdc76d54af9358d099fcb135e26a4a3c8ee9da09edba1fd398f7d9d52ef",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "fb397a2446530bce415045e10fba2358edd5c90e0c05f896318434227f65686f",
+   "size": 2393
+  },
+  "results/summary.txt": {
+   "sha256": "d9741e62bd38dd929de56ba9b9eb78bdd7c3df53043415ba69f59e2d53b340bf",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "894404e3c58168a407fe423a31c19e284a90b064e2b747030ea9c35fa05de33e",
+  "run_id": "2026-12-01_155827Z_site_0abba69"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0abba695740f5907955c4436afd0b0ae88fdbd82",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:59:41Z",
+  "dirty": true,
+  "duration_s": 35.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_155941Z_site_0abba69",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Example apps and live panel against a real runtime, after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

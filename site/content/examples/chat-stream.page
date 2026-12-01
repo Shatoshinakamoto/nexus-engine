@@ -1,0 +1,76 @@
+---
+title: "Streaming chat window"
+description: "A chat page that reads Server-Sent Events from /v1/chat/completions with fetch() and a ReadableStream, keeps the conversation, and can stop mid-answer."
+group: Web pages that call the engine
+order: 20
+---
+# Streaming chat window
+
+A complete chat window: words are shown as the runtime releases them, the conversation is kept and resent each turn
+(the OpenAI chat format), and **Stop** aborts the request, which also stops generation on the server.
+
+[Open the page](../examples/apps/chat-stream/) · tutorial: [Stream answers into a web page](../tutorials/streaming-chat.html)
+
+## What happened when we ran it
+
+Two turns against `qwen2.5-0.5b-instruct-q4_k_m`, driven in Chromium:
+
+| Turn | Status line the page showed |
+|---|---|
+| "Give me three tips for writing clear error messages." | Finished (stop) · first words after 4431 ms · 4 events in 7.8 s |
+| "Now say the first tip again in five words." | Finished (stop) · first words after 4301 ms · 2 events in 4.3 s |
+
+The model's second answer was `"Use clear, concise, error messages."`, which shows the page really resent the
+conversation: the model could only know "the first tip" from the earlier turns.
+
+:::note Why only 2 to 4 events?
+The runtime does not send every token the moment it is made. Streamed text first passes its content gate
+(`crates/nexus-runtime/src/media_stream_gate.rs`): every 160 bytes of new text the most recent 4000 characters are
+checked, and only text more than 96 bytes behind the checked point is released. The rest is checked again and
+released at the end. So a short answer often arrives as one or two events, and a long answer arrives in pieces of
+about 160 bytes. This is a security choice (W5-F6: a stream cannot be used to get around the output check), not a
+bug in the page.
+:::
+
+Recorded from the runtime (one SSE event per `data:` line):
+
+```gen transcript id=chat-stream
+```
+
+## The page
+
+```gen source path=site/examples/apps/chat-stream/index.html lang=html
+```
+
+## The JavaScript
+
+```gen source path=site/examples/apps/chat-stream/app.js lang=javascript
+```
+
+## How the stream is read
+
+```mermaid alt="Reading Server-Sent Events with fetch"
+flowchart LR
+    A[fetch POST stream:true] --> B[res.body.getReader]
+    B --> C{read chunk}
+    C -->|bytes| D[TextDecoder stream:true]
+    D --> E[append to buffer]
+    E --> F{buffer has a blank line?}
+    F -->|yes| G[cut one event]
+    G --> H{line starts with data:}
+    H -->|"[DONE]"| C
+    H -->|JSON| I["choices[0].delta.content -> text node"]
+    I --> F
+    F -->|no| C
+    C -->|done| J[push the answer to history]
+```
+
+Three details that matter:
+
+1. **Why not `EventSource`?** It can only send `GET`. A chat request is a `POST` with a JSON body, so the page reads
+   the response body stream itself.
+2. **Events can be split across network chunks.** A chunk can end in the middle of an event, or of a multi-byte
+   character. `TextDecoder` with `{stream: true}` keeps partial characters; the buffer keeps partial events until
+   the blank line that ends them arrives.
+3. **Stopping.** `AbortController.abort()` closes the connection. The runtime notices the closed channel and stops
+   generating, so no work is wasted.
