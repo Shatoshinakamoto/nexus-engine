@@ -1,0 +1,28 @@
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.72s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 745 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 17.11s
+test incomplete_or_mixed_split_sets_are_refused ... ok
+test links_leading_outside_the_models_folder_are_not_listed ... ok
+test non_model_files_are_not_direct_sources ... ok
+test engine_load_takes_a_gguf_path_directly ... ok
+test ollama_store_model_loads_directly_with_its_template ... ok
+test gguf_direct_transcoded_equals_compiled_file_exactly ... ok
+test ram_cap_refuses_before_allocating ... ok
+test gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled ... ok
+test server_lists_and_loads_a_gguf_by_name_and_refuses_paths ... ok
+test split_sets_are_listed_once_and_a_linked_shard_hides_the_set ... ok
+test truncated_gguf_is_refused ... ok
+test packed_moe_experts_are_borrowed_per_expert ... ok
+test split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file ... ok
+test safetensors_folder_loads_directly_and_matches_compiled ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s

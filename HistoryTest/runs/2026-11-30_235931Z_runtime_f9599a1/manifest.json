@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2eefb137e72415503f24ec9629f9693ae32bc70a2fc3c79da160204baea1a508",
+   "size": 1421
+  },
+  "command.txt": {
+   "sha256": "d2536e15464ab4a96127549aab37fcbb39caa7fa23b764be2d570782bd4947a5",
+   "size": 323
+  },
+  "environment.md": {
+   "sha256": "bde7302432395710d8655c37bd5ecafc5a2d6aeeff8175443a1b1a6d83e7750b",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "1d24c1770249b1e7dfdb2165b0f3143a65bf26a20d156a3cea3193d69088d19e",
+   "size": 287
+  },
+  "results/summary.txt": {
+   "sha256": "3b836e0a1b68c2e4d7b2cbf4b5d242e553731407a7d74fbe8d8df133309ec324",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df6d5bbf14ec968c61ff461cb98f5d29759cf394510cd62d5608573414655418",
+  "run_id": "2026-11-30_235727Z_runtime_80b9b6c"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f9599a1af39e41cac52f13d9821149dfc3f90e2b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T23:59:31Z",
+  "dirty": false,
+  "duration_s": 72.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_235931Z_runtime_f9599a1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 832,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Split GGUF sets after rebase on main (ed5151c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

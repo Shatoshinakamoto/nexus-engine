@@ -20,6 +20,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST SI-10, SC-5, AC-3, SC-23 (session id bound to one stream); OWASP LLM01 control/data separation.
 - **Accepted risk:** the id is a bearer capability: whoever can read the stream can inject into it.
 - **Verification:** `tests/cube_inject_http.rs` (`injection_misuse_is_refused`, stream test), `inject_routes` unit test; run [`2026-11-30_234000Z_runtime-cube_898c007`](../HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) (905 passed, 0 failed).
+## 2026-11-30 — Split GGUF sets in the direct loader and converter
+- **Type:** hardening (new multi-file input)
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-125, CWE-345, CWE-367, CWE-400, CWE-754
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/{gguf,big_model,compiler,direct}.rs`, `crates/nexus-runtime/src/direct_load.rs`
+- **What changed:** a model can span several GGUF files. The set is opened whole through the existing `ShardSet` checks: every shard must exist and carry `split.no` equal to its position and the same `split.count`, at most 4096 shards, no tensor name in two shards, and the tensor total must equal `split.tensors.count`. Each tensor records its shard, and reads pick that shard's map with the usual bounds check; an unknown shard index is refused. The direct loader maps each shard with the length it was parsed at. The models-folder listing holds every shard to the containment rule: a missing shard, a non-file, or a shard linked from outside the folder hides the whole set.
+- **Why it is secure now:** CWE-754/345 (an incomplete or mixed set is refused instead of running with tensors missing or from another file), CWE-125 (per-shard bounds checks), CWE-367 (per-shard length re-check), CWE-22/59 (shards opened by name stay inside the models folder), CWE-400 (shard cap).
+- **Verification:** `direct_load.rs` tests `split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file`, `incomplete_or_mixed_split_sets_are_refused` (missing, out of order, other set, duplicate tensors, wrong total), `split_sets_are_listed_once_and_a_linked_shard_hides_the_set`. Runs: [`2026-11-30_235509Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235509Z_runtime_80b9b6c/RUN.md) (all passed), [`2026-11-30_235727Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235727Z_runtime_80b9b6c/RUN.md) (60 passed).
 
 ## 2026-11-30 — Injection into batched serving (Rubik's Cube RCR-4 part 2)
 - **Type:** hardening (new path for context to enter a request in the shared batching scheduler)

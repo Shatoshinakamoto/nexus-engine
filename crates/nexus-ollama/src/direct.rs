@@ -172,7 +172,8 @@ fn load_gguf(
     source: NexusSourceInfo,
     opts: &DirectLoadOptions,
 ) -> Result<NexusFile> {
-    let gguf = GgufFile::open(path)?;
+    // A split set (`*-00001-of-0000N.gguf`) is opened whole and each shard is mapped as its own source.
+    let gguf = GgufFile::open_split(path)?;
     if gguf.architecture() == Some("clip") {
         return fmt_err(format!(
             "'{}' is a vision projector (mmproj), not a language model; load the model file instead",
@@ -198,7 +199,11 @@ fn load_gguf(
         },
         None => None,
     };
-    let mut maps = vec![map_file(path, Some(gguf.file_size))?];
+    // SECURITY: every shard's mapped length must equal the length it was parsed with (CWE-367).
+    let mut maps = Vec::new();
+    for (p, len) in gguf.shard_files() {
+        maps.push(map_file(p, Some(len))?);
+    }
     if let (Some(p), Some(mm)) = (mmproj, projector.as_ref()) {
         maps.push(map_file(p, Some(mm.file_size))?);
     }

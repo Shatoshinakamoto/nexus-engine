@@ -159,7 +159,10 @@ runs.
 |---|---|---|---|---|
 | 2026-12-01 00:07:18 | runtime | `36c20f5` | pass | [NNS-1b tests after merging main (RCR-5 per-session adapters)](runs/2026-12-01_000718Z_runtime_36c20f5/RUN.md) |
 | 2026-12-01 00:00:13 | runtime | `38be4c7` | pass | [NNS-1b tests after merging main (NRT-3b, RCR-4)](runs/2026-12-01_000013Z_runtime_38be4c7/RUN.md) |
+| 2026-11-30 23:59:31 | runtime | `f9599a1` | pass | [Split GGUF sets after rebase on main (ed5151c)](runs/2026-11-30_235931Z_runtime_f9599a1/RUN.md) |
+| 2026-11-30 23:57:27 | runtime | `80b9b6c` | pass | [runtime_integration after split GGUF support](runs/2026-11-30_235727Z_runtime_80b9b6c/RUN.md) |
 | 2026-11-30 23:56:36 | runtime-cube | `d816b3c` | pass | [RCR-5: per-session adapters](runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) |
+| 2026-11-30 23:55:09 | runtime | `80b9b6c` | pass | [Split GGUF sets in the direct loader and converter](runs/2026-11-30_235509Z_runtime_80b9b6c/RUN.md) |
 | 2026-11-30 23:52:10 | runtime | `77074ef` | pass | [NNS-1b unit and synthetic tests](runs/2026-11-30_235210Z_runtime_77074ef/RUN.md) |
 | 2026-11-30 23:46:03 | runtime-cube | `ad9a327` | pass | [RCR-4 part 3 after rebase on main (NRT-3b merged)](runs/2026-11-30_234603Z_runtime-cube_ad9a327/RUN.md) |
 | 2026-11-30 23:43:58 | runtime | `4693c38` | pass | [NNS-1b real model: input-major sparse FFN on Phi-4-mini 3.8B (Q4_K_M GGUF compiled to Q8_0)](runs/2026-11-30_234358Z_runtime_4693c38/RUN.md) |

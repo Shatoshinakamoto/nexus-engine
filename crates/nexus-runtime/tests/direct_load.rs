@@ -247,3 +247,193 @@ fn links_leading_outside_the_models_folder_are_not_listed() {
     assert!(nexus_runtime::direct_load::list_direct_models(&models).iter().all(|m| m.name != "linked"));
     assert!(nexus_runtime::direct_load::resolve_direct_name(&models, "linked").is_none());
 }
+
+// ----------------------------------------------------------------------------------------------------------------
+// Split GGUF sets (`<stem>-00001-of-0000N.gguf`, as `llama-gguf-split` writes them), requested by the native runtime
+// work for the 671B DeepSeek run. Built here by re-writing a synthetic GGUF into shards.
+// ----------------------------------------------------------------------------------------------------------------
+
+fn put_str(out: &mut Vec<u8>, s: &str) {
+    out.extend_from_slice(&(s.len() as u64).to_le_bytes());
+    out.extend_from_slice(s.as_bytes());
+}
+
+/// One `split.*` key: `split.no` / `split.count` as UINT16 and `split.tensors.count` as INT32, as llama.cpp writes.
+fn put_split_kv(out: &mut Vec<u8>, key: &str, v: u64) {
+    put_str(out, key);
+    if key == "split.tensors.count" {
+        out.extend_from_slice(&5u32.to_le_bytes());
+        out.extend_from_slice(&(v as i32).to_le_bytes());
+    } else {
+        out.extend_from_slice(&2u32.to_le_bytes());
+        out.extend_from_slice(&(v as u16).to_le_bytes());
+    }
+}
+
+/// Writes `src` as a split set of `parts` shards in `dir` named `<stem>-0000i-of-0000N.gguf`. The first shard keeps
+/// the whole metadata; the others carry only the `split.*` keys. `tensor_count_override` writes a wrong
+/// `split.tensors.count` (hostile set).
+fn write_split(src: &Path, dir: &Path, stem: &str, parts: usize, tensor_count_override: Option<u64>) -> Vec<PathBuf> {
+    let g = nexus_ollama::GgufFile::open(src).unwrap();
+    let n = g.tensors.len();
+    let per = n.div_ceil(parts);
+    let align = g.alignment;
+    let mut paths = Vec::new();
+    for (i, chunk) in g.tensors.chunks(per).enumerate() {
+        assert!(i < parts);
+        let mut out = Vec::new();
+        out.extend_from_slice(b"GGUF");
+        out.extend_from_slice(&3u32.to_le_bytes());
+        out.extend_from_slice(&(chunk.len() as u64).to_le_bytes());
+        let (base_kv, base_count) = if i == 0 { (g.header_kv_bytes().unwrap().to_vec(), g.kv_count) } else { (Vec::new(), 0) };
+        out.extend_from_slice(&(base_count + 3).to_le_bytes());
+        out.extend_from_slice(&base_kv);
+        put_split_kv(&mut out, "split.no", i as u64);
+        put_split_kv(&mut out, "split.count", parts as u64);
+        put_split_kv(&mut out, "split.tensors.count", tensor_count_override.unwrap_or(n as u64));
+        let mut rel = 0u64;
+        let mut offs = Vec::new();
+        for t in chunk {
+            put_str(&mut out, &t.name);
+            out.extend_from_slice(&(t.ggml_dims.len() as u32).to_le_bytes());
+            for d in &t.ggml_dims {
+                out.extend_from_slice(&(*d as u64).to_le_bytes());
+            }
+            out.extend_from_slice(&t.ggml_type_id.to_le_bytes());
+            out.extend_from_slice(&rel.to_le_bytes());
+            offs.push(rel);
+            rel = (rel + t.byte_len as u64).div_ceil(align as u64) * align as u64;
+        }
+        while out.len() % align != 0 {
+            out.push(0);
+        }
+        let data_start = out.len();
+        for (t, off) in chunk.iter().zip(offs) {
+            out.resize(data_start + off as usize, 0);
+            out.extend_from_slice(g.tensor_bytes(t).unwrap());
+        }
+        let p = dir.join(format!("{stem}-{:05}-of-{parts:05}.gguf", i + 1));
+        fs::write(&p, out).unwrap();
+        paths.push(p);
+    }
+    assert_eq!(paths.len(), parts);
+    paths
+}
+
+#[test]
+fn split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file() {
+    let s = Scratch::new("split");
+    let src = s.path().join("model.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let shards = write_split(&src, s.path(), "model-split", 3, None);
+
+    // The set opens as one GGUF whose tensors are tagged with their shard.
+    let set = nexus_ollama::GgufFile::open_split(&shards[0]).unwrap();
+    let single = nexus_ollama::GgufFile::open(&src).unwrap();
+    assert_eq!(set.tensors.len(), single.tensors.len());
+    assert_eq!(set.shard_files().len(), 3);
+    assert!(set.tensors.iter().any(|t| t.shard == 2));
+    for t in &single.tensors {
+        let u = set.tensor_info(&t.name).unwrap();
+        assert_eq!(set.tensor_bytes(u).unwrap(), single.tensor_bytes(t).unwrap(), "{}", t.name);
+    }
+
+    // Direct load: every shard is its own mapped region, nothing is copied, logits equal the single file's.
+    let file = open_direct(&shards[0], &DirectLoadOptions::default()).unwrap();
+    assert_eq!(file.owned_bytes(), 0);
+    let whole = open_direct(&src, &DirectLoadOptions::default()).unwrap();
+    for e in &whole.manifest().tensors {
+        let d = file.tensor_entry(&e.name).expect("same tensor set");
+        assert_eq!(file.tensor_bytes(d).unwrap(), whole.tensor_bytes(e).unwrap(), "{}", e.name);
+    }
+    let a = logits(&NexusEngine::from_direct_file(file, None).unwrap(), &TOKENS);
+    let b = logits(&NexusEngine::from_direct_file(whole, None).unwrap(), &TOKENS);
+    assert_eq!(a, b);
+
+    // The converter takes the set too and writes the same file as from the single GGUF.
+    let (o1, o2) = (s.path().join("a.nexus"), s.path().join("b.nexus"));
+    compile_gguf(&shards[0], &o1, &q8()).unwrap();
+    compile_gguf(&src, &o2, &q8()).unwrap();
+    let (f1, f2) = (NexusFile::open(&o1).unwrap(), NexusFile::open(&o2).unwrap());
+    for e in &f2.manifest().tensors {
+        assert_eq!(f1.tensor_bytes(f1.tensor_entry(&e.name).unwrap()).unwrap(), f2.tensor_bytes(e).unwrap());
+    }
+}
+
+#[test]
+fn incomplete_or_mixed_split_sets_are_refused() {
+    let s = Scratch::new("splitbad");
+    let src = s.path().join("model.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let opts = DirectLoadOptions::default();
+
+    // Missing shard.
+    let shards = write_split(&src, s.path(), "missing", 3, None);
+    fs::remove_file(&shards[1]).unwrap();
+    assert!(open_direct(&shards[0], &opts).is_err());
+
+    // Shards out of order: shard 2's file holds split.no = 2.
+    let shards = write_split(&src, s.path(), "order", 3, None);
+    fs::rename(&shards[1], s.path().join("tmp.gguf")).unwrap();
+    fs::rename(&shards[2], &shards[1]).unwrap();
+    fs::rename(s.path().join("tmp.gguf"), &shards[2]).unwrap();
+    let err = open_direct(&shards[0], &opts).err().expect("refused").to_string();
+    assert!(err.contains("split.no"), "{err}");
+
+    // A shard from another set with a different count.
+    let a = write_split(&src, s.path(), "mixa", 3, None);
+    let b = write_split(&src, s.path(), "mixb", 2, None);
+    fs::copy(&b[1], &a[2]).unwrap();
+    assert!(open_direct(&a[0], &opts).is_err());
+
+    // Duplicate tensor names: shard 3 replaced by a copy of shard 2 whose split.no is patched to 2, so only the
+    // duplicate-name check can catch it.
+    let d = write_split(&src, s.path(), "dup", 3, None);
+    let mut bytes = fs::read(&d[1]).unwrap();
+    let key = b"split.no";
+    // The value follows the key and its 4-byte type tag.
+    let pos = bytes.windows(key.len()).position(|w| w == key).unwrap() + key.len() + 4;
+    bytes[pos..pos + 2].copy_from_slice(&2u16.to_le_bytes());
+    fs::write(&d[2], &bytes).unwrap();
+    let err = open_direct(&d[0], &opts).err().expect("refused").to_string();
+    assert!(err.contains("two shards"), "{err}");
+
+    // A wrong split.tensors.count (a shard swapped for one from another set with the same layout).
+    let w = write_split(&src, s.path(), "count", 2, Some(3));
+    let err = open_direct(&w[0], &opts).err().expect("refused").to_string();
+    assert!(err.contains("declares 3 tensors"), "{err}");
+}
+
+#[test]
+fn split_sets_are_listed_once_and_a_linked_shard_hides_the_set() {
+    let s = Scratch::new("splitlist");
+    let models = s.path().join("models");
+    fs::create_dir_all(&models).unwrap();
+    let src = s.path().join("model.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let shards = write_split(&src, &models, "big", 3, None);
+    let total: u64 = shards.iter().map(|p| fs::metadata(p).unwrap().len()).sum();
+    // Only folder entries: Ollama / LM Studio models of this machine may be listed too.
+    let folder = |dir: &Path| -> Vec<nexus_runtime::direct_load::DirectModel> {
+        nexus_runtime::direct_load::list_direct_models(dir)
+            .into_iter()
+            .filter(|m| m.source == nexus_runtime::direct_load::DirectSource::Gguf)
+            .collect()
+    };
+    let listed = folder(&models);
+    let names: Vec<_> = listed.iter().map(|m| m.name.as_str()).collect();
+    assert_eq!(names, vec!["big"], "{names:?}");
+    assert_eq!(listed[0].size_bytes, total);
+    let m = nexus_runtime::direct_load::resolve_direct_name(&models, "big").unwrap();
+    let file = nexus_runtime::direct_load::open_direct_model(&models, &m).unwrap();
+    assert_eq!(file.owned_bytes(), 0);
+
+    #[cfg(unix)]
+    {
+        // SECURITY: a shard linked from outside the folder hides the whole set (CWE-59).
+        let outside = s.path().join("outside.gguf");
+        fs::rename(&shards[2], &outside).unwrap();
+        std::os::unix::fs::symlink(&outside, &shards[2]).unwrap();
+        assert!(folder(&models).is_empty());
+    }
+}
