@@ -214,7 +214,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | todo |
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | todo |
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | todo |
-| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net; region-only recompute for inpainting. | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | todo |
+| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | todo |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | todo |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | todo |
@@ -323,6 +323,12 @@ training the model to tolerate sparsity (`NNS-1d`) or accepting the trade-off. G
 - Rubik's Cube plan (`RCR-*`): owns the slice lattice, session contexts, scheduler, mid-prompt mailbox, per-session
   adapters, cube folding and NUMA pinning. NNSR builds on those and does not duplicate them. Agreed 2026-11-30: NNS-1
   stays inside `run_dense_mlp_block` and the kernels, so it does not conflict with `RCR-1` moving the layer loop.
+- Omnimodal generative cortex plan (`OGEC-*`, `OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`), agreed 2026-12-01: OGEC owns the
+  output side (few-step samplers, per-patch freezing in the sampler loop, tiled and tiny VAE decode, streaming audio
+  output, video keyframe plus delta generation, output rings, cross-modal clock). NNSR keeps `NNS-7` (inside the U-Net
+  forward only), `NNS-11` (input-side delta reuse) and the `.nxn` parser. Generator weights stay ordinary `.nxm`
+  components or diffusers folders (spec `.nxn` v1.1 sections 7 and 8 are not adopted, per `NNS-D1`); `.nxn` may carry
+  a small numbers-only efferent profile record (thresholds such as `tau_vis`), validated like `GateProfile`.
 - Native runtime plan (`NRT-*`): architecture coverage; NNSR tasks that need a family wait for its `NRT` stage.
 - Formats plan: direct loading of other formats; `.nxn` profiles key on canonical tensor names so they work for every
   loader.
