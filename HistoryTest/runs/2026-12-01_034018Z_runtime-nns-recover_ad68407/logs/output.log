@@ -1,0 +1,46 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.90s
+     Running tests/lora_deepseek.rs (target/release/deps/lora_deepseek-155a081ed665ac97)
+
+running 6 tests
+skipped: NEXUS_REAL_DEEPSEEK_MODEL not set
+test real_deepseek_trainer_matches_engine ... ok
+v3=false Resident: max |diff| 0.0000026226044, logit range 5.1232376
+test deepseek_models_are_trainable_and_layouts_are_recognised ... ok
+v3=false Swept: max |diff| 0.0000026226044, logit range 5.1232376
+v3=true Resident: max |diff| 0.00000333786, logit range 4.618245
+v3=true Swept: max |diff| 0.00000333786, logit range 4.618245
+test trainer_forward_equals_engine_forward ... ok
+test swept_training_equals_resident_training ... ok
+v3=false: loss 6.139182090759277 -> 0.007743270602077246
+v3=true: loss 6.303207874298096 -> 0.008989378809928894
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test gradients_match_finite_differences ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.07s
+
+     Running tests/lora_native.rs (target/release/deps/lora_native-fe0e315ba366e4df)
+
+running 6 tests
+skipped: NEXUS_REAL_TRAIN_MODEL not set
+test real_model_trainer_matches_engine ... ok
+test trainer_forward_equals_engine_forward ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/nns_recover.rs (target/release/deps/nns_recover-96e8353edfb277cc)
+
+running 3 tests
+SKIPPED: NEXUS_NNS_MODEL is not set
+test real_model_sparsity_aware_recovery ... ok
+trainer vs engine (sparse) rel gap 0.0795; sparsity effect 0.3716
+test trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model ... ok
+distill loss 4.5823 -> 0.8960
+test distillation_step_validates_teacher_rows_and_learns ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+

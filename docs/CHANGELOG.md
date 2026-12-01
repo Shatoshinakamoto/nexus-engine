@@ -21,6 +21,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md): first audio 3.3-3.7 s vs 31-48 s whole clip; real-time factor 11-12 on 4 vCPU; Whisper tiny WER mean 0.19.
 - [`2026-12-01_041128Z_runtime-ogec_90cd6b9`](../HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md): 19 of 19 live HTTP checks.
 
+## 2026-12-01 - Sparsity-aware recovery training for the Neuro-Synaptic gate (NNS-1d)
+
+### Added
+- `LoraTrainer::set_ffn_sparsity`: the native LoRA trainer runs the FFN with the same top-k mask as the `sffn` gate, so an adapter can learn to work with sparse activations.
+- `LoraTrainer::step_distill`: one training step on a teacher's top-k next-token probabilities (validated rows, finite-loss check).
+- `crates/nexus-runtime/tests/nns_recover.rs`: synthetic checks (trainer matches the engine gate; distillation refuses malformed rows and learns) and a real-model recovery measurement (`NEXUS_NNS_MODEL`, `NEXUS_NNS_KEEP`, `NEXUS_NNS_STEPS`, `NEXUS_NNS_LR`, `NEXUS_NNS_LOSS`).
+
+### Evidence
+- Partial result on Qwen2.5 0.5B at `sffn=0.5`: distillation took held-out perplexity from 29.50 / 39.48 to 25.29 / 37.47 (dense 19.65 / 28.90); cross-entropy on the same 3,260 tokens overfit. Plan section 7.6. Runs [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md), [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md), [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md); tests [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md), [`2026-12-01_033751Z_runtime-nns-recover_80ca98d`](../HistoryTest/runs/2026-12-01_033751Z_runtime-nns-recover_80ca98d/RUN.md).
+
 ## 2026-12-01 - Streamed music over HTTP with clip-clock timestamps (OGEC-3)
 
 ### Added

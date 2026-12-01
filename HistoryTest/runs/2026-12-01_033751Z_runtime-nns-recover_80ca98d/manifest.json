@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b7889ac813ed033e6e28921fa28109fc1a492c74d4acbe31062fdf967e57e46c",
+   "size": 1708
+  },
+  "command.txt": {
+   "sha256": "f764041bbc9f0911bb8599d0a980195f50e65026a9039b0f2d17401c097f55e1",
+   "size": 223
+  },
+  "environment.md": {
+   "sha256": "fb8a957fdc1be0319a63ccf0adbce6eb5401f911117d3a5d6d75ae6918258859",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "22bdb5f912700c09e553f9e5dc60e4727eb6c37b53ace07f6e2dbe0fcc6c9b9e",
+   "size": 749
+  },
+  "results/summary.txt": {
+   "sha256": "368983228d6c7b812ce39f166abaeefbd812d7c7e1f13fd12403853d5b8a94ed",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a4ccb6dcd2d847e94fc933ea6791bcf8afda36dd3b0f9c64e97dffd325874fc3",
+  "run_id": "2026-12-01_023342Z_runtime-mpi-real-gate_505e0da"
+ },
+ "run": {
+  "area": "runtime-nns-recover",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "80ca98d4005dea9bb90a4b4677c2c494d243a617",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T03:37:51Z",
+  "dirty": false,
+  "duration_s": 122.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_033751Z_runtime-nns-recover_80ca98d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-1d",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-1d unit tests: trainer sparsity matches the engine gate; lora_train unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

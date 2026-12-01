@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --test nns_recover trainer_ffn -- --nocapture 2>&1 && cargo test --release -p nexus-runtime --lib lora_train 2>&1

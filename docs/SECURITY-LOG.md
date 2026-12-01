@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** as for the music stream, raw PCM chunks are unmarked while streaming; the `start` line says `ai_generated` and the stored WAV carries the signed provenance mark. The voice description is free text: it can ask for a kind of voice (gender, pace, pitch, recording quality) but the engine takes no reference audio, so it cannot clone a given person's voice (UNX-SEC-18 consent rules for cloning are unchanged). Generation routes are not management routes (UNX-API-06), the same posture as the other generation routes.
 - **Why it is secure now:** the native path has the same gate, limits, mark and registry as the existing generation routes (NIST SI-10, SC-5, AU-10 for the signed output); no new dependency (candle 0.11.1 already pinned).
 - **Verification:** `ogec_tts::tests`, `ogec_speech::tests` (limits named, plan valid, missing folder refused); live run [`2026-12-01_041128Z_runtime-ogec_90cd6b9`](../HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md) (19 of 19: gate refusals on text and description before audio, named 400s, signed output, disconnect stores nothing); measurement [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md).
+## 2026-12-01 — Validated distillation training step (NNS-1d)
+- **Type:** hardening (new input path designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-754, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`set_ffn_sparsity`, `step_distill`, `apply_top_mask`)
+- **What changed:** the new distillation step accepts teacher rows only when their count matches the sequence, all have one width of 1 to 1024, every id is inside the vocabulary and every probability is finite and non-negative; it works only in the resident trainer and counts against the existing training-step limit. A non-finite loss is refused before the optimiser runs, so no NaN reaches the adapter. The sparsity keep fraction is range-checked (0.05 to 1). Nothing is on by default: sparsity applies only when a caller sets it.
+- **Why it is secure now:** input validation (NIST SI-10), fail-safe defaults and bounded work (SC-5); an adapter is still a separate, removable overlay (removal restores the base exactly, tested).
+- **Verification:** malformed-row refusals and adapter-removal checks in [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) and [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md).
+
 
 ## 2026-12-01 — Streamed music route (OGEC-3)
 - **Type:** hardening; accepted risk

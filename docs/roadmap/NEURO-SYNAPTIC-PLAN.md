@@ -208,7 +208,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-1` | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`. | `engine.rs` `run_dense_mlp_block`, `nexus-ternary-kernels/src/block_sparse.rs`, `neuro_gate.rs` | none | Exact when every block is kept; perplexity and time table on Qwen2.5 0.5B, archived. | **done, negative result** 2026-11-30: block gating costs too much quality (section 7.1); kept as an opt-in tool |
 | `NNS-1b` | Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes `sdown=<f>` (down projection) and `sffn=<f>` (gate, up and down). | `neuro_gate.rs` (`InputMajorQ8`, `sparsify_top`), `block_sparse.rs` (`axpy_q8_0_block_major`), `engine.rs` (`linear_input_major`) | `NNS-0` | Perplexity within 1 % of gate off at 50 % sparsity with a measured ms/token gain, archived. | **partial** 2026-11-30: projections 1.6x to 1.9x faster at 50 %, whole token 8 to 15 % faster on Phi-4-mini, but perplexity +7 to +15 % (section 7.2); the 1 % target needs `NNS-1c` |
 | `NNS-1c` | Per-layer calibrated keep fractions: a calibration pass picks, per layer, the smallest keep whose dropped part changes the projection output by at most `eps` (90th percentile over tokens); a validated JSON profile (`GateProfile`) and `profile` gate mode apply them. Attention projections not yet. | `neuro_gate.rs` (`GateProfile`, `needed_keep`), `engine.rs` (`calibrate_gate`, `set_gate_profile`, `needed_keep_output`) | `NNS-1b` | 1 % perplexity target met with a speed gain, archived. | **done, negative result** 2026-12-01: no better than one level for all layers at equal sparsity on Qwen2.5 0.5B or Phi-4-mini (section 7.3) |
-| `NNS-1d` | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`. | `lora_train.rs` with the gate active, `neuro_gate.rs` | `NNS-1b`, `NRT-9` | Perplexity within 2 % of the base at 50 % with the measured speed gain, archived. | todo (research; after `NNS-4`) |
+| `NNS-1d` | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`. | `lora_train.rs` with the gate active, `neuro_gate.rs` | `NNS-1b`, `NRT-9` | Perplexity within 2 % of the base at 50 % with the measured speed gain, archived. | partial (2026-12-01): trainer support done; recovers 19 to 43 % of the gap on Qwen2.5 0.5B, target not met (section 7.6) |
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | todo |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | todo |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
@@ -342,6 +342,30 @@ windows changes the text, so it is opt-in too. Feature page:
 default evaluation passage is short, so these perplexities are noisy (0.8 below off); a longer `--eval-text` is
 better for a real suggestion. Signing uses the `.nxu` update key (Ed25519) rather than the P-256 scheme proposed in
 section 5, so one key covers both runtime-written formats. Format: [`nxn-format.md`](../files/nxn-format.md).
+
+### 7.6 `NNS-1d` sparsity-aware recovery (2026-12-01, Qwen2.5 0.5B Instruct Q8_0, 4 vCPU cloud)
+
+The native LoRA trainer can now run the FFN with the same top-k mask as the `sffn` gate
+(`LoraTrainer::set_ffn_sparsity`; trainer and engine agree to 8 % of the sparsity effect on the synthetic model) and
+can distil a teacher's top-k next-token distribution (`LoraTrainer::step_distill`). The test
+`tests/nns_recover.rs` has the dense model write 32 continuations of 96 tokens (3,260 tokens), trains a rank-8 adapter
+with `sffn=0.5` on, and measures perplexity on two held-out passages.
+
+| Run | Loss, steps, lr | Passage 1 | Passage 2 | Share of the gap recovered |
+|---|---|---|---|---|
+| dense (no gate) | | 19.65 | 28.90 | |
+| `sffn=0.5`, no adapter | | 29.50 | 39.48 | 0 % |
+| [1](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md) | cross-entropy on sampled tokens, 300, 2e-4 | 125.6 | 203.4 | worse (memorised, loss 0.11) |
+| [2](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md) | top-64 distillation, 64, 1e-4 | 26.74 | 38.42 | 28 % / 10 % |
+| [3](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md) | top-64 distillation, 192, 2e-4 | 25.29 | 37.47 | 43 % / 19 % |
+
+Top-1 agreement with the dense model rose from 69.6 % to 77.8 % (run 3). Removing the adapter restores the dense
+numbers exactly. Conclusion: distillation works in the right direction and scales with training, but 3,260
+self-written tokens is far below what published sparsity recovery uses, and the target (within 2 % of dense) is not
+met. Generating the teacher text one token at a time costs about 75 ms per token on this machine, so the next step
+(`NNS-1e`, not started) is a larger run: a few hundred thousand tokens of teacher text from batched prefill over a
+licensed text corpus, on the owner's PC per the long-runs rule. Until then `sffn` stays an opt-in quality-for-speed
+trade-off, and the suggested `.nxn` levels (0.7 to 0.75, about +1.5 % perplexity) remain the practical setting.
 
 ## 8. Coordination
 

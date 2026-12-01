@@ -1,4 +1,4 @@
-# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`, `NNS-1b`, `NNS-1c`)
+# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`, `NNS-1b`, `NNS-1c`, `NNS-1d`)
 
 ## 1. Overview
 
@@ -96,6 +96,12 @@ Environment variables (read once when a model loads):
 | `NEXUS_NNS_GATE` | `off`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>` | `off` | Gate mode; invalid values leave it off. |
 | `NEXUS_NNS_PROFILE` | `1` | unset | Records the block energy histogram on every dense FFN call. |
 
+Training a recovery adapter (`NNS-1d`, research API): `LoraTrainer::set_ffn_sparsity(Some((keep, keep)))` makes the
+trainer run the same top-k FFN mask as `sffn=<keep>`, and `LoraTrainer::step_distill(ids, teacher)` trains on a
+teacher's top-k next-token probabilities. Teacher rows are validated (same count as the ids, one width of 1 to 1024,
+ids inside the vocabulary, finite non-negative probabilities) and a non-finite loss is refused before any weight
+changes. `crates/nexus-runtime/tests/nns_recover.rs` shows the whole flow (`NEXUS_NNS_MODEL=<dense .nexus>`).
+
 ## 5. Dependencies
 
 No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama` from this workspace, `bytemuck` and
@@ -106,7 +112,10 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 - Block-structured gating loses quality fast on SwiGLU models (25 % skipped: perplexity +60 % on Qwen2.5 0.5B).
 - The `ekeep` mode measures quality only; it runs the dense kernel, so it is not faster.
 - `sdown` / `sffn` cost 7 to 15 % perplexity on Phi-4-mini, and per-layer calibration (`profile`) does not reduce
-  that at equal sparsity; recovering quality needs training (`NNS-1d`).
+  that at equal sparsity. Training with the gate on (`NNS-1d`) recovers part of it: a rank-8 adapter distilled from
+  the dense model on 3,260 tokens took Qwen2.5 0.5B at `sffn=0.5` from 29.50 to 25.29 perplexity (dense 19.65). The
+  adapter also slightly worsens the dense model (20.42), so it is meant only for use with the gate on. A larger
+  training run is needed before a recovery adapter is worth shipping (plan section 7.6).
 - `profile` mode has no environment loader yet: profiles are installed through the API (the signed `.nxn` file is
   `NNS-6`). They also hold an extra copy of each gated projection in RAM (about 1.06 bytes per weight)
   and re-quantise it along the other axis (with nothing dropped, Qwen2.5 0.5B moves from 19.65 to 19.69).
@@ -136,4 +145,8 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 - `NNS-1c` calibrated profiles: Qwen2.5 0.5B [`2026-12-01_002651Z_runtime_81f05db`](../../HistoryTest/runs/2026-12-01_002651Z_runtime_81f05db/RUN.md),
   Phi-4-mini [`2026-12-01_002930Z_runtime_81f05db`](../../HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md)
   (eps 0.05: 14.83 at mean keep 0.82 / 0.72, against 14.80 for `sffn=0.75`). Plan section 7.3.
+- `NNS-1d` trainer sparsity and distillation tests: [`2026-12-01_033751Z_runtime-nns-recover_80ca98d`](../../HistoryTest/runs/2026-12-01_033751Z_runtime-nns-recover_80ca98d/RUN.md),
+  [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) (with the LoRA trainer suites, 15 passed). Real recovery runs on Qwen2.5 0.5B:
+  cross-entropy (overfit) [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d`](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md), distillation 64 steps [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2`](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md), 192 steps
+  [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md). Plan section 7.6.
 - `NNS-1c` unit and synthetic tests on the merge head, 23 passed: [`2026-12-01_004410Z_runtime_e4a68cf`](../../HistoryTest/runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md).

@@ -159,9 +159,16 @@ runs.
 |---|---|---|---|---|
 | 2026-12-01 04:14:21 | runtime | `3ef6fe3` | pass | [nexus-runtime full suite with OGEC-6 (native TTS), live Parler engine test enabled](runs/2026-12-01_041421Z_runtime_3ef6fe3/RUN.md) |
 | 2026-12-01 04:11:28 | runtime-ogec | `90cd6b9` | pass | [OGEC-6 native speech over HTTP: stream contract, gate on text and description, /v1/audio/speech in process, disconnect](runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md) |
+| 2026-12-01 04:02:18 | runtime-nns-recover | `02e902f` | pass | [NNS-1d and NNS-6 synthetic tests on the second merge head](runs/2026-12-01_040218Z_runtime-nns-recover_02e902f/RUN.md) |
 | 2026-12-01 03:59:54 | runtime-ogec | `b7a33ae` | pass | [OGEC-6 native streaming TTS (Parler-TTS tiny): first audio, RTF, SNR vs whole clip, Whisper-tiny WER, cancel](runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md) |
+| 2026-12-01 03:43:53 | runtime-nns-recover | `02c9b39` | pass | [NNS-1d and NNS-6 synthetic tests on the merge head](runs/2026-12-01_034353Z_runtime-nns-recover_02c9b39/RUN.md) |
 | 2026-12-01 03:40:50 | runtime | `b37e691` | pass | [nexus-runtime full test suite on the OGEC-3 branch](runs/2026-12-01_034050Z_runtime_b37e691/RUN.md) |
+| 2026-12-01 03:40:49 | runtime-nns-recover-real | `80ca98d` | partial | [NNS-1d run 3: top-64 distillation, 192 steps, lr 2e-4](runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md) |
+| 2026-12-01 03:40:49 | runtime-nns-recover-real | `80ca98d` | partial | [NNS-1d run 2: top-64 distillation from the dense model, 64 steps, lr 1e-4](runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md) |
+| 2026-12-01 03:40:49 | runtime-nns-recover-real | `80ca98d` | fail | [NNS-1d run 1: cross-entropy on self-written text, 300 steps, lr 2e-4 (overfits)](runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md) |
+| 2026-12-01 03:40:18 | runtime-nns-recover | `ad68407` | pass | [NNS-1d synthetic tests plus the existing LoRA trainer suites](runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) |
 | 2026-12-01 03:38:38 | runtime-ogec | `af30849` | pass | [OGEC-3 streamed text-to-music over HTTP: chunk contract, gate, provenance, disconnect, real MusicGen](runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md) |
+| 2026-12-01 03:37:51 | runtime-nns-recover | `80ca98d` | pass | [NNS-1d unit tests: trainer sparsity matches the engine gate; lora_train unit tests](runs/2026-12-01_033751Z_runtime-nns-recover_80ca98d/RUN.md) |
 | 2026-12-01 03:26:48 | runtime | `e247d4f` | pass | [nexus-runtime full test suite on the OGEC-4 branch](runs/2026-12-01_032648Z_runtime_e247d4f/RUN.md) |
 | 2026-12-01 03:12:51 | runtime-ogec | `c843874` | pass | [OGEC-4 MusicGen streaming: first-audio latency and stream fidelity, real musicgen-small, CPU](runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md) |
 | 2026-12-01 03:12:42 | runtime-ogec | `c843874` | pass | [MusicGen generate() output unchanged by the streaming refactor (byte-identical WAV)](runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md) |
