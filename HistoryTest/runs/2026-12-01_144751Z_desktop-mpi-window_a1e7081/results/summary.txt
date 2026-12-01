@@ -1,0 +1,11 @@
+id: 2026-12-01_144751Z_desktop-mpi-window_a1e7081
+verdict: fail
+verdict_reason: not recorded
+passed: 2
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a1e7081e1aa7561ad0c9d9c0a69a09738a8c4317
+machine: pc
