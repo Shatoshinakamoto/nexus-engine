@@ -26,6 +26,7 @@
       <a href="wiki.html">Wiki</a>
       <a href="tutorials.html">Tutorials</a>
       <a href="examples.html">Examples</a>
+      <a href="visuals.html">Visuals</a>
       <a href="screenshots.html">Screenshots</a>
       <a href="status.html">Status</a>
       <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
@@ -198,6 +199,27 @@
               <p>Peer authentication and encryption (QUIC + TLS 1.3) arrive in later tasks (<code>SWM-6</code>);
               STUN itself is unauthenticated by design, and NEXUS only trusts a STUN answer as "this is what the
               server saw".</p></div>
+            <div class="card"><h3>Settings, consent &amp; the kill switch (SWM-5)</h3>
+              <p>The swarm's configuration lives in <code>swarm.json</code>, read at every command and request
+              so changes apply without a restart. It holds <strong>master switch</strong>,
+              <strong>consent_version</strong>, <strong>lan_listen</strong>, <strong>seed</strong>,
+              <strong>share_nxn</strong>, <strong>share_nxu</strong>, <strong>inference</strong> and
+              <strong>training</strong> (each with an <code>enabled</code> switch and a <code>peers</code> scope of
+              <code>trusted</code> or <code>all</code>), <strong>stun_servers</strong>, <strong>rendezvous</strong>,
+              <strong>trusted_peers</strong>, <code>port</code>, <code>max_disk_mb</code> and
+              <code>max_upload_kbps</code>. Every switch is <strong>off until the user accepts the current consent
+              text</strong>, and a file that is malformed, over 64 KiB, or has an unknown key fails closed — the
+              swarm is treated as off. Writes are atomic (temp file, then rename), and no key holds a secret.</p>
+              <p>The <strong>kill switch</strong> — <code>nexus-runtime swarm kill</code> or
+              <code>POST /v1/nexus/swarm/kill</code> — stops swarm activity in the running process at once and
+              saves <code>enabled: false</code>; if the file cannot be written the in-process stop still holds
+              (fail safe). Turning the swarm on again with consent releases it. Consent and switch changes are
+              recorded as security events.</p>
+              <p class="plain"><strong>In plain terms:</strong> the swarm has a master switch that is off until you
+              explicitly accept a consent notice, and a big red button that instantly stops all swarm activity in
+              this process and locks it off — even if the settings file can't be saved. The dangerous option
+              (letting <em>any</em> peer compute for you, rather than only ones you've trust-added) stays off by
+              default and is never turned on by an update.</p></div>
             <div class="card"><h3>The P2P-AI profile (<code>nexus-p2p-profile</code>)</h3>
               <p>A separate, opt-in switch (<code>--profile p2p-ai</code>) turns a NEXUS service into a
               <strong>model backend for a P2P-AI node</strong>. Remote callers reach the service through the node,

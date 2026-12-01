@@ -26,6 +26,7 @@ NAV = """<header class="nav" id="top">
       <a href="wiki.html">Wiki</a>
       <a href="tutorials.html">Tutorials</a>
       <a href="examples.html">Examples</a>
+      <a href="visuals.html">Visuals</a>
       <a href="screenshots.html">Screenshots</a>
       <a href="status.html">Status</a>
       <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
@@ -126,12 +127,13 @@ index_body = """
         <div class="grid three">
           <a class="doc-card" href="whitepaper.html"><span>01 / WHITEPAPER</span><strong>Research whitepaper</strong><small>The full scope, capabilities and research done across both tracks and the unified roadmap →</small></a>
           <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, the runtime surfaces, swarm &amp; peering, the desktop apps and the security model →</small></a>
-          <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 270 HTTP routes, the CLI, the MCP gateway, an interactive playground and the desktop bridge →</small></a>
-          <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, a 38-feature capability matrix, formats and terms, big and small →</small></a>
+          <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 273 HTTP routes, the CLI, the MCP gateway, an interactive playground and the desktop bridge →</small></a>
+          <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, a 47-feature capability matrix, formats and terms, big and small →</small></a>
           <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>22 interactive, follow-along guides across the whole stack — middleware, streaming chat, tools, jobs, sweeps, production and swarm peering →</small></a>
           <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>A runnable web client that connects to the engine and uses its API →</small></a>
-          <a class="doc-card" href="screenshots.html"><span>07 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
-          <a class="doc-card" href="status.html"><span>08 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
+          <a class="doc-card" href="visuals.html"><span>07 / VISUALS</span><strong>3D visualizations</strong><small>Interactive Three.js renders of the runtime — the Rubik's Cube lattice, activation gate, slicing, swarm, routing, sandbox, formats and proofs →</small></a>
+          <a class="doc-card" href="screenshots.html"><span>08 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
+          <a class="doc-card" href="status.html"><span>09 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
         </div>
       </div>
     </section>
@@ -199,7 +201,7 @@ index_body = """
           it is implemented in source, a contract awaiting a backend, or a research direction.</p></div>
           <div class="flow stack-visual" role="img" aria-label="The NEXUS stack from top to bottom: surface layer, middleware layer, platform layer, model layer, peering layer, desktop layer">
             <div class="flow-row stack-col">
-              <div class="node done"><strong>Surface layer</strong><span>HTTP · CLI · desktop bridge · 270 routes</span></div>
+              <div class="node done"><strong>Surface layer</strong><span>HTTP · CLI · desktop bridge · 273 routes</span></div>
               <div class="node done"><strong>Middleware layer</strong><span>tool routing · airlock · packing · provenance · cache</span></div>
               <div class="node proxy"><strong>Platform layer</strong><span>supervisor · jobs · SQLite state · retrieval · training · sweeps</span></div>
               <div class="node proxy"><strong>Model layer</strong><span>inspect · convert · quantise · native runtime · slicing · growth</span></div>
@@ -293,9 +295,9 @@ index_body = """
             <ul class="checks"><li>Bearer-token auth</li><li>Fresh session ids</li><li>Deny-by-default + caps</li></ul></div>
           <div class="card"><h3>Developer CLI &amp; API</h3><div class="plain">In plain terms: scriptable control of the whole engine.</div>
             <p>13 <code>nexus-cli</code> commands inspect state, register tools, route queries and run benchmarks,
-            alongside the 270-route HTTP API and its interactive playground — the scriptable surface for everything
+            alongside the 273-route HTTP API and its interactive playground — the scriptable surface for everything
             above.</p>
-            <ul class="checks"><li>13 CLI commands</li><li>270 HTTP routes</li><li>Interactive playground</li></ul></div>
+            <ul class="checks"><li>13 CLI commands</li><li>273 HTTP routes</li><li>Interactive playground</li></ul></div>
         </div>
         <p class="section-note">Every capability above is documented in depth across the architecture, wiki, API reference and tutorials. Items marked as research directions are not yet measured — see the <a class="link" href="status.html">status ledger</a> for the honest, evidence-tagged breakdown.</p>
       </div>
@@ -365,7 +367,7 @@ python research/weight-compiler/compile_weights.py \\
           <a class="doc-card" href="whitepaper.html"><span>01 / WHITEPAPER</span><strong>Research whitepaper</strong><small>Scope, capabilities and the research done →</small></a>
           <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, security →</small></a>
           <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>Every route, CLI and bridge →</small></a>
-          <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary and capability index →</small></a>
+          <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, capability matrix, config reference and terms →</small></a>
           <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>Step-by-step guides →</small></a>
           <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>Runnable web client + source →</small></a>
           <a class="doc-card" href="status.html"><span>07 / STATUS</span><strong>Project status</strong><small>Evidence and next priorities →</small></a>
@@ -386,7 +388,7 @@ python research/weight-compiler/compile_weights.py \\
 # =====================================================================
 whitepaper_body = hero("Whitepaper", "Research whitepaper: scope, capabilities & the work done",
     "A complete account of what NEXUS Engine is, what it can do today, and the research it pursues — across agent middleware, model tooling, the unified .nxm roadmap and the long-horizon NXLLM goals. Every claim is labelled as implemented code, a declared contract, planning, or a measured outcome.",
-    [("47 feature specs", ""), ("270 routes", "subtle"), ("158 task IDs", "subtle"), ("2 tracks + unified plan", "subtle")]) + """
+    [("47 feature specs", ""), ("273 routes", "subtle"), ("158 task IDs", "subtle"), ("2 tracks + unified plan", "subtle")]) + """
     <section class="section">
       <div class="wrap docs-layout">
         <aside class="docs-toc" aria-label="Whitepaper contents"><h4>Contents</h4><ul>
@@ -483,7 +485,8 @@ whitepaper_body = hero("Whitepaper", "Research whitepaper: scope, capabilities &
           every capability the engine offers today, grouped into the layers a developer actually interacts with,
           from the HTTP surface a web app calls down to the native model path underneath. It is deliberately
           exhaustive — the point is full-stack coverage, not a summary. Each entry states plainly what it is, what
-          it does, and where it lives.</p>
+          it does, and where it lives. For an interactive 3D view of the runtime underneath these layers, see the
+          <a class="link" href="visuals.html">3D visualizations</a>.</p>
           <div class="callout tip"><div><h3>How to read this map</h3>
             <p>The layers run top to bottom: a web app or agent talks HTTP to the <strong>surface layer</strong>; the
             <strong>middleware layer</strong> shapes and governs each request; the <strong>platform layer</strong> runs
@@ -492,8 +495,8 @@ whitepaper_body = hero("Whitepaper", "Research whitepaper: scope, capabilities &
             one capability touches several layers, and read down a column to see one layer's full surface.</p></div></div>
 
           <h3>1 · The surface layer — what a client actually calls</h3>
-          <p>This is the HTTP surface documented in the <a class="link" href="api.html">API reference</a>: 270 routes
-          (37 on the proxy, 233 on the runtime) plus the CLI and the desktop bridge. Everything a web app, script or
+          <p>This is the HTTP surface documented in the <a class="link" href="api.html">API reference</a>: 273 routes
+          (37 on the proxy, 236 on the runtime) plus the CLI and the desktop bridge. Everything a web app, script or
           desktop tool touches lives here.</p>
           <ul>
             <li><strong>Ollama/OpenAI-shaped endpoints</strong> — <code>/api/chat</code>, <code>/api/generate</code>,
@@ -843,6 +846,27 @@ arch_body = hero("Architecture", "Architecture & tech stack",
               <p>Peer authentication and encryption (QUIC + TLS 1.3) arrive in later tasks (<code>SWM-6</code>);
               STUN itself is unauthenticated by design, and NEXUS only trusts a STUN answer as "this is what the
               server saw".</p></div>
+            <div class="card"><h3>Settings, consent &amp; the kill switch (SWM-5)</h3>
+              <p>The swarm's configuration lives in <code>swarm.json</code>, read at every command and request
+              so changes apply without a restart. It holds <strong>master switch</strong>,
+              <strong>consent_version</strong>, <strong>lan_listen</strong>, <strong>seed</strong>,
+              <strong>share_nxn</strong>, <strong>share_nxu</strong>, <strong>inference</strong> and
+              <strong>training</strong> (each with an <code>enabled</code> switch and a <code>peers</code> scope of
+              <code>trusted</code> or <code>all</code>), <strong>stun_servers</strong>, <strong>rendezvous</strong>,
+              <strong>trusted_peers</strong>, <code>port</code>, <code>max_disk_mb</code> and
+              <code>max_upload_kbps</code>. Every switch is <strong>off until the user accepts the current consent
+              text</strong>, and a file that is malformed, over 64 KiB, or has an unknown key fails closed — the
+              swarm is treated as off. Writes are atomic (temp file, then rename), and no key holds a secret.</p>
+              <p>The <strong>kill switch</strong> — <code>nexus-runtime swarm kill</code> or
+              <code>POST /v1/nexus/swarm/kill</code> — stops swarm activity in the running process at once and
+              saves <code>enabled: false</code>; if the file cannot be written the in-process stop still holds
+              (fail safe). Turning the swarm on again with consent releases it. Consent and switch changes are
+              recorded as security events.</p>
+              <p class="plain"><strong>In plain terms:</strong> the swarm has a master switch that is off until you
+              explicitly accept a consent notice, and a big red button that instantly stops all swarm activity in
+              this process and locks it off — even if the settings file can't be saved. The dangerous option
+              (letting <em>any</em> peer compute for you, rather than only ones you've trust-added) stays off by
+              default and is never turned on by an update.</p></div>
             <div class="card"><h3>The P2P-AI profile (<code>nexus-p2p-profile</code>)</h3>
               <p>A separate, opt-in switch (<code>--profile p2p-ai</code>) turns a NEXUS service into a
               <strong>model backend for a P2P-AI node</strong>. Remote callers reach the service through the node,
@@ -1321,6 +1345,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <tr><td>Quantisation</td><td>target (f16 / q8_0 / q4_0 / ternary-hybrid / ternary-all), fidelity gate.</td><td>compiler flags, <code>quantize</code></td><td>per target</td></tr>
             <tr><td>Swarm peering</td><td>capability switches (share.slices, run.engine.*, train.*, …), peer scope (Trusted / All), STUN server list.</td><td>capability switches, config</td><td>all off (opt-in)</td></tr>
             <tr><td>P2P-AI profile</td><td>enable <code>--profile p2p-ai</code>, token file, body/token/concurrent caps, allowed routes.</td><td>env vars, CLI flags</td><td>off</td></tr>
+            <tr><td>Peer swarm (SWM-5)</td><td>enabled, consent_version, lan_listen, seed, share_nxn, share_nxu, inference/training (enabled + peers), stun_servers, rendezvous, trusted_peers, port, max_disk_mb, max_upload_kbps — every switch off until consent accepted; process-wide kill switch.</td><td><code>swarm.json</code>, <code>nexus-runtime swarm</code> CLI, <code>/v1/nexus/swarm/*</code></td><td>all off (fail-closed)</td></tr>
             <tr><td>Robust aggregation</td><td>min-updates threshold, median-norm clip, trust reference, per-key newest-wins.</td><td><code>update aggregate</code>, policy</td><td>median clip, equal weights</td></tr>
             <tr><td>Compressed updates</td><td>pack/unpack, round-delta vs full, previous-round selection.</td><td><code>update pack</code> / <code>update unpack</code></td><td>round-delta</td></tr>
             <tr><td>Cogentic</td><td>round budget (1–64), prover slots (1–16), directions (1–16), caps on ledger/records/notes.</td><td><code>POST /v1/nexus/cogentic</code></td><td>bounded, fail-closed</td></tr>
@@ -1423,7 +1448,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
 # =====================================================================
 tut_body = hero("Tutorials", "Tutorials",
     "Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.",
-    [("28 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
+    [("30 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
     <section class="section">
       <div class="wrap" data-tutorial="nexus-tutorials">
         <div class="tut-progress">
@@ -1462,6 +1487,8 @@ tut_body = hero("Tutorials", "Tutorials",
           <a class="doc-card" href="#t-sweepmodes"><span>26 / SCIENCE</span><strong>Sweep modes &amp; retrieval</strong><small>Configure sweep strategies →</small></a>
           <a class="doc-card" href="#t-cogentic"><span>27 / SCIENCE</span><strong>Cogentic proofs</strong><small>Orchestrate proof discovery →</small></a>
           <a class="doc-card" href="#t-aggregate"><span>28 / SCIENCE</span><strong>Robust aggregation</strong><small>Merge shared updates safely →</small></a>
+          <a class="doc-card" href="#t-swarmset"><span>29 / SWARM</span><strong>Configure the swarm</strong><small>Settings, consent &amp; kill switch →</small></a>
+          <a class="doc-card" href="#t-sandbox"><span>30 / SANDBOX</span><strong>OS sandbox copies</strong><small>Flow stages &amp; safe tool calls →</small></a>
         </div>
 
         <div class="prose">
@@ -2170,7 +2197,7 @@ const { id } = await r.json();   // "job_42"</code></pre>
         <p class="section-note">Tool execution is implemented and gated in CI. Real tool behavior depends on the registered toolkit; the middleware's gating and redaction are the enforced contract.</p>
 
         <h2 id="t-api-walk">Tutorial 22 — The full API walkthrough</h2>
-        <p>The <a class="link" href="api.html">API reference</a> documents 270 routes across the proxy and runtime.
+        <p>The <a class="link" href="api.html">API reference</a> documents 273 routes across the proxy and runtime.
         This tutorial shows how to drive any route from a web app using the same pattern, and how to use the
         interactive playground to explore the surface before you code.</p>
         <div class="callout tip"><div><h3>In plain terms</h3>
@@ -2192,7 +2219,7 @@ const { id } = await r.json();   // "job_42"</code></pre>
 }</code></pre>
           </div></div>
           <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
-            <h3>Call across families</h3><p>Same helper, different paths: models, state, tools, jobs, sweeps, training, production — 270 routes, one pattern.</p>
+            <h3>Call across families</h3><p>Same helper, different paths: models, state, tools, jobs, sweeps, training, production — 273 routes, one pattern.</p>
             <pre><code>call(proxy, '/nexus/state/summary');
 call(runtime, '/v1/models');
 call(runtime, '/v1/nexus/jobs');
@@ -2212,7 +2239,7 @@ call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
             <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Full API pattern understood</span></label></div>
           </div></div>
         </div>
-        <p class="section-note">270 routes (37 proxy + 233 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
+        <p class="section-note">273 routes (37 proxy + 236 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
 
         <h2 id="t-nns">Tutorial 23 — Use the Neuro-Synaptic activation gate</h2>
         <p>The gate makes a feed-forward block do less work by dropping the weakest activations before the down
@@ -2400,8 +2427,98 @@ call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
         </div>
         <p class="section-note">The aggregator and <code>.nxz</code> codec are implemented in source with fuzzing. The network that carries the updates is the next network-training task.</p>
 
+        <h2 id="t-swarmset">Tutorial 29 — Configure the peer swarm (SWM-5)</h2>
+        <p>The peer swarm's behaviour is governed by <code>swarm.json</code> and the <code>nexus-runtime swarm</code>
+        command. This tutorial walks the settings, the consent gate and the kill switch — the SWM-5 surface that
+        decides what a node shares and how it can be shut off instantly.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of the swarm like a shared workshop you can join. Before anything is shared, you read and accept
+          a consent notice. Then you decide exactly what to share — with whom, and how much (disk and bandwidth).
+          There is a master switch that's off until you opt in, separate toggles for sharing models, running
+          inference and running training, and a big red kill button that instantly shuts the whole thing down in
+          this process and locks it off. Nothing is sent until you've accepted consent and flipped the right
+          switches.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Check status &amp; consent</h3><p>Read the effective state, the file location, the node id and the
+            current consent text and version. <code>swarm status</code> reports <code>on</code>, <code>off</code> or
+            <code>killed</code>; <code>swarm consent</code> prints the text you must accept before enabling.</p>
+            <pre class="code"><code>nexus-runtime swarm status
+nexus-runtime swarm consent</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Enable with consent &amp; set switches</h3><p>Turn the swarm on by accepting the current consent
+            version, then set the switches you want. <code>--accept</code> records acceptance; without it the command
+            fails and nothing turns on. Switches cover <code>lan_listen</code>, <code>seed</code>,
+            <code>share_nxn</code>, <code>share_nxu</code>, <code>inference</code>, <code>training</code> and the peer
+            scopes.</p>
+            <pre class="code"><code>nexus-runtime swarm enable --accept
+nexus-runtime swarm set inference on
+nexus-runtime swarm set inference_peers trusted</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Consent &amp; switches configured</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Trust peers &amp; fire the kill switch</h3><p>Add node ids from other users with
+            <code>swarm trust add</code> (64-char lowercase hex, at most 256). The kill switch stops all swarm
+            activity in this process at once and saves <code>enabled: false</code> — if the file can't be written,
+            the in-process stop still holds (fail safe).</p>
+            <pre class="code"><code>nexus-runtime swarm trust add &lt;node-id&gt;
+nexus-runtime swarm kill
+curl -X POST localhost:11436/v1/nexus/swarm/kill</code></pre>
+            <div class="tryit" data-tryit="swarmkill">
+              <div class="tryit-head"><span class="ti-label">swarm kill switch · process-wide stop · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Kill switch understood</span></label></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="section-note">SWM-5 is implemented in source (<code>crates/nexus-swarm/src/settings.rs</code>,
+        <code>crates/nexus-runtime/src/swarm_api.rs</code>) with the settings file, consent, kill switch, routes and
+        CLI. Peer networking itself (QUIC + TLS) arrives in SWM-6/SWM-7 — turning the swarm on today records the
+        choice but sends no outbound traffic.</p>
+
+        <h2 id="t-sandbox">Tutorial 30 — Use the OS sandbox copies</h2>
+        <p>The universal-sandbox plan gives every setup a set of per-OS project copies — <code>universal</code>,
+        <code>linux</code>, <code>windows</code>, <code>macos</code> — driven by a flow file. This tutorial shows how
+        a model proposes tool calls across the copies while the gateway keeps them safe.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine one project that must work on four different operating systems. Instead of one codebase that
+          might break on one OS, you keep four copies — a universal one and one per OS — and move work between them
+          in stages: edit the universal copy, test on Linux and Windows, then fix the copy that failed. The NEXUS
+          model suggests which file to read or which build to run, but it never runs them itself — the gateway
+          checks and executes, so a model can't act with your permissions by mistake.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the flow file</h3><p>A <code>P2P-AI.md</code> flow file sets the stages and, per stage, which
+            copy-prefixed tools are available — <code>universal.*</code>, <code>linux.*</code>,
+            <code>windows.*</code>, <code>macos.*</code> — plus the required test targets.</p>
+            <pre class="code"><code># stage "edit":    tools universal.*, p2p.stage
+# stage "test":    tools linux.*, windows.*
+# stage "debug":   tools windows.*   (the failing copy)</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Compile ToolCards per stage</h3><p>NEXUS compiles ToolCards for only the current stage's tools and
+            returns tool calls — it never runs them. OS-prefixed names pass through byte-identical, so
+            <code>windows.filesystem.write_file</code> is never stripped or renamed.</p>
+            <div class="tryit" data-tryit="sandbox">
+              <div class="tryit-head"><span class="ti-label">flow stage tool routing · returned, never run · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Stage routing understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Keep build &amp; test logs honest</h3><p>The Data Airlock keeps compiler and test error lines verbatim
+            (file, line, code) while summarising the rest, and marks the output untrusted — so a summary can never
+            hide an error the gateway needs to act on.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sandbox flow &amp; airlock complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The sandbox flow is a plan with tasks NX-P1…NX-P11; the P2P-AI profile, OS-prefixed
+        names, stage hints and the airlock behaviour are implemented in source. The full multi-copy flow engine
+        lives in P2P-AI's gateway, not in this repository.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, and the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation). For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation), swarm settings and consent, and the OS sandbox copies. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>
@@ -2714,7 +2831,336 @@ status_body = hero("Status", "Project status",
       </div>
     </section>
 """
+visuals_body = """<section class="section">
+  <div class="wrap">
+    <div class="hero-sm">
+      <span class="eyebrow">VISUAL RUNTIME</span>
+      <h1>3D visualizations of the runtime</h1>
+      <p>Every capability this engine implements runs on real mathematics. This page turns that math into
+      interactive 3D renders you can rotate, zoom and watch run — the Rubik's Cube tensor lattice, the
+      Neuro-Synaptic activation gate, big-model slicing, the peer swarm, tool routing, the OS sandbox
+      copies, the model formats, speculative decoding, network aggregation and the Cogentic proof ring.
+      Each scene is a live WebGL render driven by Three.js, with the underlying formula shown beside it.
+      These are visual representations of the runtime's behaviour, not the engine itself — they are built
+      to make the science legible, and every one corresponds to code and specification in the tree.</p>
+    </div>
+    <div class="callout tip"><div><h3>How to read these</h3>
+      <p>Click a scene tab to load it. Drag to orbit, scroll to zoom, and use the controls under each
+      canvas. Colours are consistent across scenes: <span style="color:var(--teal)">teal</span> marks
+      active/running work, <span style="color:var(--violet)">violet</span> marks a resident resource or
+      stationary weight, <span style="color:var(--amber)">amber</span> marks a gate, threshold or decision
+      point, and <span style="color:var(--dim)">muted</span> marks idle or queued work. The readout under
+      each scene updates live from the simulation.</p></div></div>
+
+    <div class="viz-tabs" id="vizTabs">
+      <button class="viz-tab active" data-viz="rubik">1 · Rubik's Cube lattice</button>
+      <button class="viz-tab" data-viz="gate">2 · Neuro-Synaptic gate</button>
+      <button class="viz-tab" data-viz="slicing">3 · Big-model slicing</button>
+      <button class="viz-tab" data-viz="swarm">4 · Swarm topology</button>
+      <button class="viz-tab" data-viz="router">5 · Tool routing</button>
+      <button class="viz-tab" data-viz="sandbox">6 · OS sandbox copies</button>
+      <button class="viz-tab" data-viz="formats">7 · Model formats</button>
+      <button class="viz-tab" data-viz="spec">8 · Speculative decoding</button>
+      <button class="viz-tab" data-viz="agg">9 · Network aggregation</button>
+      <button class="viz-tab" data-viz="cogentic">10 · Cogentic proofs</button>
+    </div>
+
+    <!-- 1 RUBIK -->
+    <div class="viz-panel active" id="viz-rubik">
+      <div class="viz-stage" data-viz-canvas="rubik">
+        <div class="viz-hud"><span class="hud-tag">RUBIK'S CUBE · DYNAMIC TENSOR LATTICE</span><span class="hud-stat" id="hs-rubik">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="rubik" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="rubik" data-viz-act="speed">Speed</button>
+          <button class="viz-btn" data-viz-toggle="rubik" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>Rubik's Cube Execution Model</strong> turns a monolithic one-shot forward pass into a
+      <strong>3-dimensional stationary tensor lattice</strong>. Instead of locking the whole weight matrix
+      <code>W ∈ ℝ^(d_model × d_ffn)</code> for a single prompt, the resident weights are partitioned along three
+      axes and virtual sessions sweep through the sub-cubes:</p>
+      <ul>
+        <li><strong>Depth axis (Z)</strong> — the transformer stack split into contiguous layer blocks
+          <code>L_0 … L_(k-1)</code>.</li>
+        <li><strong>Width axis (X)</strong> — attention heads and FFN projections split into orthogonal
+          sub-slices <code>S_0 … S_(m-1)</code> via zero-copy stride views (no weight duplication in RAM).</li>
+        <li><strong>Temporal axis (Y)</strong> — concurrent virtual sessions <code>V_0 … V_(n-1)</code>
+          interleaved across time, each claiming a free <code>(Z, X)</code> sub-cube as prior slices finish.</li>
+      </ul>
+      <p>The resident weight pool is <strong>1× RAM/VRAM</strong>, yet virtualises into <strong>4, 8, 12 or K
+      concurrent virtual models</strong>. When a session finishes a slice, the scheduler reclaims its slot for a
+      new session — the cycle ring in the render. The runtime exposes <strong>safe mutation windows</strong>
+      between slice transitions, so mid-prompt steering and context appends touch one isolated session's KV ring
+      without tearing down siblings.</p>
+      <pre class="code"><code>Σ_i = ⟨ ℓ_cursor, [h_start : h_end], K_i, τ_phase ⟩
+scores_slice = einsum(q_slice, K_cache[v, z, x], 'b t d, b s d -> b t s') / √d_slice
+τ_phase ∈ { PREFILL, DECODE, MUTATE, YIELD }</code></pre>
+      <div class="viz-readout" id="ro-rubik">Live readout: —</div>
+    </div>
+
+    <!-- 2 GATE -->
+    <div class="viz-panel" id="viz-gate">
+      <div class="viz-stage" data-viz-canvas="gate">
+        <div class="viz-hud"><span class="hud-tag">NEURO-SYNAPTIC ACTIVATION GATE</span><span class="hud-stat" id="hs-gate">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="gate" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="gate" data-viz-act="tau">Threshold τ</button>
+          <button class="viz-btn" data-viz-toggle="gate" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>Neuro-Synaptic activation gate</strong> (NNS-*) makes the dense feed-forward block do less
+      work. After a block computes its SwiGLU/GeGLU intermediate activation <em>h</em>, the gate drops the weakest
+      parts before the down projection, so the next matmul touches fewer values. Two mechanisms drive it:</p>
+      <ul>
+        <li><strong>Threshold firing</strong> — an element <em>h_i</em> is kept only if <code>keep_i = |h_i| &gt; τ</code>;
+          everything below the energy threshold τ is zeroed.</li>
+        <li><strong>Lateral inhibition</strong> — within a group, a strong activation suppresses its weaker
+          neighbours, sharpening the surviving signal so the dropped mass carries the least information.</li>
+      </ul>
+      <p>The block-structured form selects whole 32-wide blocks (kept or zeroed); the element-level form (NNS-1b)
+      zeros the smallest individual elements. An energy-histogram profiler measures how sparse a real model's
+      activations actually are, so the threshold is chosen from measurement. Block-sparse kernels (Q8_0, Q4_0,
+      F16, F32) read only the active blocks, so the savings are real in the matmul.</p>
+      <pre class="code"><code>keep_i = |h_i| &gt; τ        (threshold firing)
+h' = h · mask,   mask_i = keep_i
+measured on Phi-4-mini: ~2× faster gated projections,
+8–15% faster tokens, at 7–15% perplexity cost → opt-in</code></pre>
+      <p>The calibration and suggested gate level are recorded in a signed <code>.nxn</code> sidecar — it
+      <em>suggests</em> but never forces the gate on.</p>
+      <div class="viz-readout" id="ro-gate">Live readout: —</div>
+    </div>
+
+    <!-- 3 SLICING -->
+    <div class="viz-panel" id="viz-slicing">
+      <div class="viz-stage" data-viz-canvas="slicing">
+        <div class="viz-hud"><span class="hud-tag">BIG-MODEL SLICING · RAM-BUDGETED SHARDS</span><span class="hud-stat" id="hs-slicing">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="slicing" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="slicing" data-viz-act="budget">RAM budget</button>
+          <button class="viz-btn" data-viz-toggle="slicing" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>big-model slicing</strong> engine loads models far larger than available RAM by cutting the
+      shard set into <strong>forward-ordered slice plans</strong> that fit a budget. Each slice is a byte range
+      with a SHA-256 digest; the loader walks the plan, mapping slices with <code>memmap2</code> as it goes. If a
+      slice still won't fit, the <strong>dynamic slicer</strong> splits it to a 1 MiB floor. The render shows the
+      shard set being consumed slice-by-slice under a budget, with the slice plan drawn in forward order.</p>
+      <pre class="code"><code>swarm_id = SHA-256("NEXUS-SWARM-V1\nswarm\n" + model_identity + manifest_digest)
+plan = [head · core · experts · tail]   (forward-ordered)
+coverage: every slice verified byte-identical against its SHA-256</code></pre>
+      <p>Sliced fusing then merges multiple DeepSeek-MLA models whose GGUF layouts differ, and MXFP4 (gpt-oss
+      type-39) weights decode through the shared quantisation path.</p>
+      <div class="viz-readout" id="ro-slicing">Live readout: —</div>
+    </div>
+
+    <!-- 4 SWARM -->
+    <div class="viz-panel" id="viz-swarm">
+      <div class="viz-stage" data-viz-canvas="swarm">
+        <div class="viz-hud"><span class="hud-tag">PEER SWARM · STUN + SIGNED ADVERTS</span><span class="hud-stat" id="hs-swarm">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="swarm" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="swarm" data-viz-act="caps">Capability</button>
+          <button class="viz-btn" data-viz-toggle="swarm" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>peer swarm</strong> lets NEXUS nodes find each other and share model slices — on NEXUS's
+      <em>own</em> STUN stack, deliberately separate from P2P-AI. <strong>STUN</strong> learns a node's public
+      address through NAT (the XOR-MAPPED-ADDRESS attribute), classifying the mapping as hole-punchable or
+      relay-needed. Each node publishes <strong>signed adverts</strong> (Ed25519, ≤ 600 s, replay-protected by a
+      per-key counter, domain-separated as <code>NEXUS-SWARM-V1</code>) listing its addresses and the
+      capabilities it offers.</p>
+      <p>The closed capability set — <code>share.slices</code>, <code>share.nxn</code>, <code>share.nxu</code>,
+      <code>run.engine.*</code>, <code>run.direct</code>, <code>run.cube.stage</code>, <code>run.nnsr.stage</code>,
+      <code>run.ogec.*</code>, <code>train.lora.slice</code>, <code>train.aggregate</code> — is gated by
+      <strong>opt-in switches</strong>, a peer scope (<code>Trusted</code> or <code>All</code>), and the OGEC gate.
+      <strong>SWM-5</strong> adds the settings file, consent, and a process-wide <strong>kill switch</strong>:
+      <code>swarm.json</code> is read at every command, every switch is off until consent is accepted, and
+      <code>swarm kill</code> stops activity at once and saves <code>enabled: false</code>.</p>
+      <pre class="code"><code>mapped_addr = attribute_value XOR transaction_id
+advert = sign(Ed25519, "NEXUS-SWARM-V1\nadvert\n" + node + ...)
+capability gate: every request re-checked on arrival (stale advert grants nothing)</code></pre>
+      <div class="viz-readout" id="ro-swarm">Live readout: —</div>
+    </div>
+
+    <!-- 5 ROUTER -->
+    <div class="viz-panel" id="viz-router">
+      <div class="viz-stage" data-viz-canvas="router">
+        <div class="viz-hud"><span class="hud-tag">TOOL ROUTING · HYBRID CAPABLE ROUTER</span><span class="hud-stat" id="hs-router">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="router" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="router" data-viz-act="topk">Top-k</button>
+          <button class="viz-btn" data-viz-toggle="router" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>capability router</strong> plans and dispatches a request across registered tools. Each tool
+      is compiled into a compact, capability-tagged <strong>ToolCard</strong>. The router scores every card with a
+      <strong>hybrid</strong> function — FTS5 <strong>BM25</strong> keyword relevance plus <strong>cosine
+      similarity</strong> of the query's capability vector against the card's tags — and injects the top 1–5 into
+      the prompt, often cutting tokens by ~90%. The <strong>Data Airlock</strong> then archives any tool output
+      over 250 tokens and returns a compact structural concept map.</p>
+      <pre class="code"><code>score = BM25(q, D) + cos(q̂, c)
+cos(a, b) = a·b / (|a| · |b|)
+top-k ToolCards injected → Airlock archives outputs &gt; 250 tokens</code></pre>
+      <p>For P2P-AI, ToolCards are compiled <strong>per flow stage</strong> and OS-prefixed names
+      (<code>linux.filesystem.read_file</code>, <code>windows.build.run</code>) are returned byte-identical —
+      never stripped, renamed or merged.</p>
+      <div class="viz-readout" id="ro-router">Live readout: —</div>
+    </div>
+
+    <!-- 6 SANDBOX -->
+    <div class="viz-panel" id="viz-sandbox">
+      <div class="viz-stage" data-viz-canvas="sandbox">
+        <div class="viz-hud"><span class="hud-tag">OS SANDBOX COPIES · PER-OS FLOW STAGES</span><span class="hud-stat" id="hs-sandbox">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="sandbox" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="sandbox" data-viz-act="stage">Stage</button>
+          <button class="viz-btn" data-viz-toggle="sandbox" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>universal sandbox</strong> plan (NX-P1…NX-P11) gives every volunteer setup a
+      <strong>OS-neutral toolkit</strong> plus <strong>one project copy per kind</strong> — <code>universal</code>,
+      <code>linux</code>, <code>windows</code>, <code>macos</code> — synced through signed draft versions on the
+      P2P-AI gateway. Tools are named by copy and passed through unchanged: <code>universal.filesystem.read_file</code>,
+      <code>linux.build.run</code>, <code>windows.filesystem.write_file</code>.</p>
+      <p>A <code>P2P-AI.md</code> <strong>flow file</strong> sets the stages — e.g. "edit in universal, then test
+      on Linux and Windows, then fix in the failing OS copy". The gateway always runs the tool loop; the NEXUS
+      model proposes tool calls, which are <strong>returned, never run</strong> — the gateway checks, routes and
+      executes them under its own approval rules. This keeps NEXUS a stateless backend and prevents the
+      confused-deputy problem.</p>
+      <pre class="code"><code>stage "edit":    tools = universal.*, p2p.stage
+stage "test":    tools = linux.*, windows.*
+stage "debug":   tools = windows.*   (the failing copy)
+NEXUS returns tool_calls; the gateway runs them (confused-deputy safe)</code></pre>
+      <div class="viz-readout" id="ro-sandbox">Live readout: —</div>
+    </div>
+
+    <!-- 7 FORMATS -->
+    <div class="viz-panel" id="viz-formats">
+      <div class="viz-stage" data-viz-canvas="formats">
+        <div class="viz-hud"><span class="hud-tag">MODEL FORMATS · CONTAINERS &amp; UPDATES</span><span class="hud-stat" id="hs-formats">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="formats" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="formats" data-viz-act="cycle">Cycle</button>
+          <button class="viz-btn" data-viz-toggle="formats" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>NEXUS ships a family of container and update formats. Each is a signed, integrity-checked artefact with
+      a distinct job in the pipeline. The render cycles through them, each drawn as a distinct 3D structure:</p>
+      <div class="grid two">
+        <div class="card"><h3><code>.nexus</code> — v1 binary container</h3>
+          <p>64-byte-aligned, <code>memmap2</code>-mapped. Holds per-row/group-128 1.58-bit ternary weights,
+          preserved F16/Q8/Q4 sensitive layers, MoE routing and Mamba/SSM graphs, with an embedded tokenizer and
+          hardware profiles.</p></div>
+        <div class="card"><h3><code>.nxm</code> — unified multi-modal container</h3>
+          <p>v2 / v2.1 composite: text, image, voice and video components, tags itself as it grows, and carries
+          signed integrity, a ledger and a production record.</p></div>
+        <div class="card"><h3><code>.nxu</code> — signed model update</h3>
+          <p>A verified low-rank adapter delta (the LoRA correction) that can be applied to a base model or
+          shared across the network.</p></div>
+        <div class="card"><h3><code>.nxz</code> — compressed transport</h3>
+          <p>Bit-exact compressed form of <code>.nxu</code> with round-delta sending, so only the difference from
+          the previous round travels the wire.</p></div>
+        <div class="card"><h3><code>.nxn</code> — neuro-synaptic sidecar</h3>
+          <p>A signed profile recording calibrated per-layer keep fractions and a suggested gate level, plus the
+          perplexities it was measured at. Suggests; never forces.</p></div>
+        <div class="card"><h3>SafeTensors-NX &amp; GGUF</h3>
+          <p>SafeTensors-derived primitive layout for the fourth-mode cell format; GGUF TQ1_0/TQ2_0 ternary
+          block types bridged losslessly into <code>Ternary2BitGrouped</code>.</p></div>
+      </div>
+      <div class="viz-readout" id="ro-formats">Live readout: —</div>
+    </div>
+
+    <!-- 8 SPEC -->
+    <div class="viz-panel" id="viz-spec">
+      <div class="viz-stage" data-viz-canvas="spec">
+        <div class="viz-hud"><span class="hud-tag">SPECULATIVE DECODING · DRAFT &amp; VERIFY</span><span class="hud-stat" id="hs-spec">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="spec" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="spec" data-viz-act="ratio">Accept ratio</button>
+          <button class="viz-btn" data-viz-toggle="spec" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>Speculative decoding</strong> uses a fast draft model to propose several tokens, then a slower
+      target model verifies them in one pass. A draft token is <strong>accepted</strong> with probability that
+      provably preserves the exact target distribution; rejected tokens are resampled from the residual, so no
+      quality is lost while the accepted prefix is skipped. The render shows the draft chain, the verify pass,
+      and the accept/reject decisions flowing through.</p>
+      <pre class="code"><code>accept   = min(1, p_target / p_draft)
+residual = (p_target − p_draft)₊
+Expected speedup ∝ (1 − α) · d + 1, where α = reject rate, d = draft length</code></pre>
+      <p>Because acceptance is a ratio of probabilities, the output distribution is <em>identical</em> to the
+      target model's — speculative decoding trades compute, never quality.</p>
+      <div class="viz-readout" id="ro-spec">Live readout: —</div>
+    </div>
+
+    <!-- 9 AGG -->
+    <div class="viz-panel" id="viz-agg">
+      <div class="viz-stage" data-viz-canvas="agg">
+        <div class="viz-hud"><span class="hud-tag">NETWORK AGGREGATION · ROBUST MERGE</span><span class="hud-stat" id="hs-agg">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="agg" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="agg" data-viz-act="clip">Clip</button>
+          <button class="viz-btn" data-viz-toggle="agg" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>Distributed training shares <code>.nxu</code> updates across a swarm, where some peers may be slow or
+      wrong. <strong>Robust aggregation</strong> (NT-04) merges them so a minority cannot pull the result far:
+      each update is verified (signature, base, shapes, norm), converted to its dense low-rank delta, then
+      clipped to the <strong>median norm</strong> of the group per target and weighted by a <strong>cosine trust</strong>
+      against a reference direction.</p>
+      <pre class="code"><code>dense delta = (α / r) · B·A
+clip(x)  = x · min(1, median_norm / |x|)
+trust   = max(0, cos(own_dir, reference_dir))
+merged  = Σ trust_i · clip(update_i)   (newest wins per key)</code></pre>
+      <p>The <code>.nxz</code> transport then compresses the round's update bit-exactly, sending only the delta
+      from the previous round.</p>
+      <div class="viz-readout" id="ro-agg">Live readout: —</div>
+    </div>
+
+    <!-- 10 COGENTIC -->
+    <div class="viz-panel" id="viz-cogentic">
+      <div class="viz-stage" data-viz-canvas="cogentic">
+        <div class="viz-hud"><span class="hud-tag">COGENTIC · PROOF-DISCOVERY RING</span><span class="hud-stat" id="hs-cogentic">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="cogentic" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="cogentic" data-viz-act="rounds">Rounds</button>
+          <button class="viz-btn" data-viz-toggle="cogentic" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>Cogentic</strong> kernel (CG-01) is a deterministic <strong>proof-discovery
+      orchestrator</strong>. It runs prover/verifier rounds where a draft is accepted only when
+      <strong>two independent adversarial verdicts both pass</strong> — a dual-verify design that makes a bad
+      proof expensive to slip through. Every accepted proof is recorded in a verified ledger and emitted as a
+      <code>cgl_</code> receipt, so a claim is auditable after the fact.</p>
+      <pre class="code"><code>accept(draft) = verdict_A(draft) ∧ verdict_B(draft)
+ledger += receipt(draft, both_verdicts, round)
+caps: rounds ∈ [1,64], prover slots ∈ [1,16], fail-closed</code></pre>
+      <p>The render shows the ring of prover/verifier rounds, with drafts passing only through the dual-verify
+      gate before landing in the ledger.</p>
+      <div class="viz-readout" id="ro-cogentic">Live readout: —</div>
+    </div>
+
+    <h2 id="viz-science">The science behind each scene</h2>
+    <p>These renders are visualisations of documented behaviour, not the engine running. Every formula shown
+    corresponds to a specification or source module in the tree — the Rubik's Cube lattice to
+    <code>docs/architecture/rubiks-cube-runtime/</code>, the gate to <code>crates/nexus-runtime/src/neuro_gate.rs</code>,
+    slicing to <code>crates/nexus-ollama/src/big_model.rs</code>, the swarm to <code>crates/nexus-swarm/</code> and
+    <code>crates/nexus-p2p-profile/</code>, routing to the proxy and <code>nexus-store</code> ToolCards, the
+    sandbox to the P2P-AI integration plan, and aggregation to the network-training design. Where a technique is
+    measured, the number is labelled; where it is a research direction, that is stated too. The deeper written
+    treatment is in the <a class="link" href="architecture.html#science">architecture science section</a> and the
+    <a class="link" href="whitepaper.html#formulas">key formulas card</a>.</p>
+    <p class="section-note">The 3D engine (Three.js, MIT-licensed) is vendored locally under
+    <code>vendor/three/</code> so the site stays fully self-contained and CSP-conformant — no external CDN
+    request is made.</p>
+  </div>
+</section>
+<script type="module" src="visuals.js"></script>
+"""
+(OUT / "visuals.html").write_text(page("3D visualizations", "Interactive Three.js renders of the NEXUS Engine runtime: the Rubik's Cube tensor lattice, Neuro-Synaptic gate, big-model slicing, peer swarm, tool routing, OS sandbox copies, model formats, speculative decoding, network aggregation and Cogentic proofs — with the underlying math beside each.",
+    "Visuals", visuals_body, prev=("examples.html", "Examples"), nxt=("screenshots.html", "Screenshots")))
+
 (OUT / "status.html").write_text(page("Project status", "The live state of the integrated tree: what exists in source, what is verified, and what still needs measured proof.",
     "Status", status_body, prev=("screenshots.html", "Screenshots"), nxt=None))
 
-print("wrote index, whitepaper, architecture, wiki, tutorials, screenshots, status")
+print("wrote index, whitepaper, architecture, wiki, tutorials, screenshots, visuals, status")

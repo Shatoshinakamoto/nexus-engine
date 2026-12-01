@@ -159,3 +159,12 @@ serve a previous document; use a cache-busting query when checking.
 - **API generator** now reads routes from `origin/main`, so the route inventory always reflects the latest source (still 270 routes, 0 missing descriptions).
 - **Status** page updated to list the new native-science and peering capabilities.
 - Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## Interactive 3D visualizations & swarm/sandbox expansion (2026-12-01, fourth pass)
+
+- **New `visuals.html` tab** — a dedicated, interactive Three.js (vendored locally, MIT, CSP-conformant) suite of **10 live 3D scenes**: the Rubik's Cube tensor lattice, the Neuro-Synaptic activation gate, big-model slicing, peer swarm topology, tool routing, OS sandbox copies, model formats, speculative decoding, network aggregation and the Cogentic proof ring. Each scene has orbit/zoom controls, play/pause and live readouts driven by the underlying math.
+- **SWM-5 captured** — swarm `swarm.json` settings, consent gate, process-wide kill switch, the three new runtime routes (`/v1/nexus/swarm/status`, `/settings`, `/kill`) and the `nexus-runtime swarm` CLI, now in the architecture, wiki config reference and API reference.
+- **Routes updated: 273** (37 proxy + 236 runtime, up from 270/233) — the API generator now groups the new swarm routes.
+- **Tutorials grew from 28 to 30** — added *Configure the peer swarm (SWM-5)* and *Use the OS sandbox copies*, with two new try-it panels (`swarmkill`, `sandbox`). Now 109 steps, 27 try-it panels.
+- **Whitepaper** capability map cross-links to the 3D visualizations; runtime count corrected to 236.
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.

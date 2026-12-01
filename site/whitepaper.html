@@ -26,6 +26,7 @@
       <a href="wiki.html">Wiki</a>
       <a href="tutorials.html">Tutorials</a>
       <a href="examples.html">Examples</a>
+      <a href="visuals.html">Visuals</a>
       <a href="screenshots.html">Screenshots</a>
       <a href="status.html">Status</a>
       <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
@@ -38,7 +39,7 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Whitepaper</span></nav>
         <h1>Research whitepaper: scope, capabilities & the work done</h1>
         <p class="lede">A complete account of what NEXUS Engine is, what it can do today, and the research it pursues — across agent middleware, model tooling, the unified .nxm roadmap and the long-horizon NXLLM goals. Every claim is labelled as implemented code, a declared contract, planning, or a measured outcome.</p>
-        <div class="tagline-row"><span class="tag ">47 feature specs</span><span class="tag subtle">270 routes</span><span class="tag subtle">158 task IDs</span><span class="tag subtle">2 tracks + unified plan</span></div>
+        <div class="tagline-row"><span class="tag ">47 feature specs</span><span class="tag subtle">273 routes</span><span class="tag subtle">158 task IDs</span><span class="tag subtle">2 tracks + unified plan</span></div>
       </div>
     </section>
     <section class="section">
@@ -137,7 +138,8 @@
           every capability the engine offers today, grouped into the layers a developer actually interacts with,
           from the HTTP surface a web app calls down to the native model path underneath. It is deliberately
           exhaustive — the point is full-stack coverage, not a summary. Each entry states plainly what it is, what
-          it does, and where it lives.</p>
+          it does, and where it lives. For an interactive 3D view of the runtime underneath these layers, see the
+          <a class="link" href="visuals.html">3D visualizations</a>.</p>
           <div class="callout tip"><div><h3>How to read this map</h3>
             <p>The layers run top to bottom: a web app or agent talks HTTP to the <strong>surface layer</strong>; the
             <strong>middleware layer</strong> shapes and governs each request; the <strong>platform layer</strong> runs
@@ -146,8 +148,8 @@
             one capability touches several layers, and read down a column to see one layer's full surface.</p></div></div>
 
           <h3>1 · The surface layer — what a client actually calls</h3>
-          <p>This is the HTTP surface documented in the <a class="link" href="api.html">API reference</a>: 270 routes
-          (37 on the proxy, 233 on the runtime) plus the CLI and the desktop bridge. Everything a web app, script or
+          <p>This is the HTTP surface documented in the <a class="link" href="api.html">API reference</a>: 273 routes
+          (37 on the proxy, 236 on the runtime) plus the CLI and the desktop bridge. Everything a web app, script or
           desktop tool touches lives here.</p>
           <ul>
             <li><strong>Ollama/OpenAI-shaped endpoints</strong> — <code>/api/chat</code>, <code>/api/generate</code>,

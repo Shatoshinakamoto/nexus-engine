@@ -298,6 +298,12 @@ DESC = {
     "GET /v1/nexus/governor/config": "Read the governor's configuration.",
     "POST /v1/nexus/governor/evaluate": "Evaluate a governor decision.",
     "POST /v1/nexus/graphs/import": "Import a graph definition.",
+
+    # ---- runtime: peer swarm settings, consent & kill switch (SWM-5) ----
+    "GET /v1/nexus/swarm/status": "Read the peer swarm's effective state, node id and settings.",
+    "GET /v1/nexus/swarm/settings": "Read the effective swarm.json settings and switches.",
+    "POST /v1/nexus/swarm/settings": "Update swarm switches (management token required).",
+    "POST /v1/nexus/swarm/kill": "Fire the process-wide swarm kill switch; stops activity and saves enabled:false.",
     "POST /v1/nexus/graphs/run": "Run a graph execution.",
     "POST /v1/nexus/ports/evaluate": "Evaluate a port/backbone experiment.",
 
@@ -361,6 +367,7 @@ g_prod = [r for r in rt if in_groups(r, ("/v1/nexus/production","/v1/nexus/metad
 g_datasets = [r for r in rt if in_groups(r, ("/v1/nexus/datasets","/v1/nexus/grow","/v1/nexus/growth"))]
 g_composites = [r for r in rt if r[1].startswith("/v1/nexus/composites")]
 g_dist = [r for r in rt if in_groups(r, ("/v1/nexus/distributed","/v1/nexus/quorums","/v1/nexus/governor","/v1/nexus/graphs","/v1/nexus/ports"))]
+g_swarm = [r for r in rt if in_groups(r, ("/v1/nexus/swarm",))]
 g_cap = [r for r in rt if in_groups(r, ("/v1/nexus/capabilities","/v1/nexus/safeguards","/v1/nexus/isolation","/v1/nexus/offline","/v1/nexus/records","/v1/nexus/hub","/v1/nexus/handoff","/v1/nexus/helpers","/v1/nexus/p2p"))]
 g_misc = [r for r in rt if in_groups(r, ("/v1/nexus/api","/v1/nexus/taxonomy","/v1/nexus/tools","/v1/nexus/conversions","/v1/nexus/runtime","/v1/nexus/dispatch","/v1/nexus/auto-configure","/v1/nexus/speculative","/v1/nexus/format"))]
 
@@ -378,6 +385,7 @@ runtime_groups = [
     ("Datasets, growth & unlearn", g_datasets),
     ("Composites", g_composites),
     ("Distributed swarm, quorums, governor & graphs", g_dist),
+    ("Peer swarm settings, consent & kill switch", g_swarm),
     ("Capabilities, safeguards, isolation, hub & records", g_cap),
     ("API surface, taxonomy, tools, dispatch & lineage", g_misc),
 ]

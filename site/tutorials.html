@@ -26,6 +26,7 @@
       <a href="wiki.html">Wiki</a>
       <a href="tutorials.html">Tutorials</a>
       <a href="examples.html">Examples</a>
+      <a href="visuals.html">Visuals</a>
       <a href="screenshots.html">Screenshots</a>
       <a href="status.html">Status</a>
       <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
@@ -38,7 +39,7 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Tutorials</span></nav>
         <h1>Tutorials</h1>
         <p class="lede">Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.</p>
-        <div class="tagline-row"><span class="tag ">28 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
+        <div class="tagline-row"><span class="tag ">30 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
       </div>
     </section>
     <section class="section">
@@ -79,6 +80,8 @@
           <a class="doc-card" href="#t-sweepmodes"><span>26 / SCIENCE</span><strong>Sweep modes &amp; retrieval</strong><small>Configure sweep strategies →</small></a>
           <a class="doc-card" href="#t-cogentic"><span>27 / SCIENCE</span><strong>Cogentic proofs</strong><small>Orchestrate proof discovery →</small></a>
           <a class="doc-card" href="#t-aggregate"><span>28 / SCIENCE</span><strong>Robust aggregation</strong><small>Merge shared updates safely →</small></a>
+          <a class="doc-card" href="#t-swarmset"><span>29 / SWARM</span><strong>Configure the swarm</strong><small>Settings, consent &amp; kill switch →</small></a>
+          <a class="doc-card" href="#t-sandbox"><span>30 / SANDBOX</span><strong>OS sandbox copies</strong><small>Flow stages &amp; safe tool calls →</small></a>
         </div>
 
         <div class="prose">
@@ -786,7 +789,7 @@ const { id } = await r.json();   // "job_42"</code></pre>
         <p class="section-note">Tool execution is implemented and gated in CI. Real tool behavior depends on the registered toolkit; the middleware's gating and redaction are the enforced contract.</p>
 
         <h2 id="t-api-walk">Tutorial 22 — The full API walkthrough</h2>
-        <p>The <a class="link" href="api.html">API reference</a> documents 270 routes across the proxy and runtime.
+        <p>The <a class="link" href="api.html">API reference</a> documents 273 routes across the proxy and runtime.
         This tutorial shows how to drive any route from a web app using the same pattern, and how to use the
         interactive playground to explore the surface before you code.</p>
         <div class="callout tip"><div><h3>In plain terms</h3>
@@ -808,7 +811,7 @@ const { id } = await r.json();   // "job_42"</code></pre>
 }</code></pre>
           </div></div>
           <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
-            <h3>Call across families</h3><p>Same helper, different paths: models, state, tools, jobs, sweeps, training, production — 270 routes, one pattern.</p>
+            <h3>Call across families</h3><p>Same helper, different paths: models, state, tools, jobs, sweeps, training, production — 273 routes, one pattern.</p>
             <pre><code>call(proxy, '/nexus/state/summary');
 call(runtime, '/v1/models');
 call(runtime, '/v1/nexus/jobs');
@@ -828,7 +831,7 @@ call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
             <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Full API pattern understood</span></label></div>
           </div></div>
         </div>
-        <p class="section-note">270 routes (37 proxy + 233 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
+        <p class="section-note">273 routes (37 proxy + 236 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
 
         <h2 id="t-nns">Tutorial 23 — Use the Neuro-Synaptic activation gate</h2>
         <p>The gate makes a feed-forward block do less work by dropping the weakest activations before the down
@@ -1014,8 +1017,98 @@ call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
         </div>
         <p class="section-note">The aggregator and <code>.nxz</code> codec are implemented in source with fuzzing. The network that carries the updates is the next network-training task.</p>
 
+        <h2 id="t-swarmset">Tutorial 29 — Configure the peer swarm (SWM-5)</h2>
+        <p>The peer swarm's behaviour is governed by <code>swarm.json</code> and the <code>nexus-runtime swarm</code>
+        command. This tutorial walks the settings, the consent gate and the kill switch — the SWM-5 surface that
+        decides what a node shares and how it can be shut off instantly.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of the swarm like a shared workshop you can join. Before anything is shared, you read and accept
+          a consent notice. Then you decide exactly what to share — with whom, and how much (disk and bandwidth).
+          There is a master switch that's off until you opt in, separate toggles for sharing models, running
+          inference and running training, and a big red kill button that instantly shuts the whole thing down in
+          this process and locks it off. Nothing is sent until you've accepted consent and flipped the right
+          switches.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Check status &amp; consent</h3><p>Read the effective state, the file location, the node id and the
+            current consent text and version. <code>swarm status</code> reports <code>on</code>, <code>off</code> or
+            <code>killed</code>; <code>swarm consent</code> prints the text you must accept before enabling.</p>
+            <pre class="code"><code>nexus-runtime swarm status
+nexus-runtime swarm consent</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Enable with consent &amp; set switches</h3><p>Turn the swarm on by accepting the current consent
+            version, then set the switches you want. <code>--accept</code> records acceptance; without it the command
+            fails and nothing turns on. Switches cover <code>lan_listen</code>, <code>seed</code>,
+            <code>share_nxn</code>, <code>share_nxu</code>, <code>inference</code>, <code>training</code> and the peer
+            scopes.</p>
+            <pre class="code"><code>nexus-runtime swarm enable --accept
+nexus-runtime swarm set inference on
+nexus-runtime swarm set inference_peers trusted</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Consent &amp; switches configured</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Trust peers &amp; fire the kill switch</h3><p>Add node ids from other users with
+            <code>swarm trust add</code> (64-char lowercase hex, at most 256). The kill switch stops all swarm
+            activity in this process at once and saves <code>enabled: false</code> — if the file can't be written,
+            the in-process stop still holds (fail safe).</p>
+            <pre class="code"><code>nexus-runtime swarm trust add &lt;node-id&gt;
+nexus-runtime swarm kill
+curl -X POST localhost:11436/v1/nexus/swarm/kill</code></pre>
+            <div class="tryit" data-tryit="swarmkill">
+              <div class="tryit-head"><span class="ti-label">swarm kill switch · process-wide stop · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Kill switch understood</span></label></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="section-note">SWM-5 is implemented in source (<code>crates/nexus-swarm/src/settings.rs</code>,
+        <code>crates/nexus-runtime/src/swarm_api.rs</code>) with the settings file, consent, kill switch, routes and
+        CLI. Peer networking itself (QUIC + TLS) arrives in SWM-6/SWM-7 — turning the swarm on today records the
+        choice but sends no outbound traffic.</p>
+
+        <h2 id="t-sandbox">Tutorial 30 — Use the OS sandbox copies</h2>
+        <p>The universal-sandbox plan gives every setup a set of per-OS project copies — <code>universal</code>,
+        <code>linux</code>, <code>windows</code>, <code>macos</code> — driven by a flow file. This tutorial shows how
+        a model proposes tool calls across the copies while the gateway keeps them safe.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine one project that must work on four different operating systems. Instead of one codebase that
+          might break on one OS, you keep four copies — a universal one and one per OS — and move work between them
+          in stages: edit the universal copy, test on Linux and Windows, then fix the copy that failed. The NEXUS
+          model suggests which file to read or which build to run, but it never runs them itself — the gateway
+          checks and executes, so a model can't act with your permissions by mistake.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the flow file</h3><p>A <code>P2P-AI.md</code> flow file sets the stages and, per stage, which
+            copy-prefixed tools are available — <code>universal.*</code>, <code>linux.*</code>,
+            <code>windows.*</code>, <code>macos.*</code> — plus the required test targets.</p>
+            <pre class="code"><code># stage "edit":    tools universal.*, p2p.stage
+# stage "test":    tools linux.*, windows.*
+# stage "debug":   tools windows.*   (the failing copy)</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Compile ToolCards per stage</h3><p>NEXUS compiles ToolCards for only the current stage's tools and
+            returns tool calls — it never runs them. OS-prefixed names pass through byte-identical, so
+            <code>windows.filesystem.write_file</code> is never stripped or renamed.</p>
+            <div class="tryit" data-tryit="sandbox">
+              <div class="tryit-head"><span class="ti-label">flow stage tool routing · returned, never run · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Stage routing understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Keep build &amp; test logs honest</h3><p>The Data Airlock keeps compiler and test error lines verbatim
+            (file, line, code) while summarising the rest, and marks the output untrusted — so a summary can never
+            hide an error the gateway needs to act on.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sandbox flow &amp; airlock complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The sandbox flow is a plan with tasks NX-P1…NX-P11; the P2P-AI profile, OS-prefixed
+        names, stage hints and the airlock behaviour are implemented in source. The full multi-copy flow engine
+        lives in P2P-AI's gateway, not in this repository.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, and the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation). For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation), swarm settings and consent, and the OS sandbox copies. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>

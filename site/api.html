@@ -43,7 +43,7 @@
         research endpoints.</p>
         <div class="tagline-row">
           <span class="tag">37 proxy routes</span>
-          <span class="tag subtle">233 runtime routes</span>
+          <span class="tag subtle">236 runtime routes</span>
           <span class="tag subtle">13 CLI commands</span>
           <span class="tag subtle">MCP gateway + desktop bridge</span>
         </div>
@@ -439,6 +439,12 @@
 <tr><td class="path"><span class="method post">POST</span> /v1/nexus/graphs/run</td><td class="desc">Run a graph execution.</td></tr>
 <tr><td class="path"><span class="method post">POST</span> /v1/nexus/ports/evaluate</td><td class="desc">Evaluate a port/backbone experiment.</td></tr>
 <tr><td class="path"><span class="method post">POST</span> /v1/nexus/quorums/evaluate</td><td class="desc">Evaluate a quorum's vote/attestation.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Peer swarm settings, consent & kill switch</h3><span class="count">3</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/swarm/settings</td><td class="desc">Read the effective swarm.json settings and switches.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/swarm/status</td><td class="desc">Read the peer swarm's effective state, node id and settings.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/swarm/kill</td><td class="desc">Fire the process-wide swarm kill switch; stops activity and saves enabled:false.</td></tr>
 </tbody></table>
 <div class="group-title"><h3>Capabilities, safeguards, isolation, hub & records</h3><span class="count">14</span></div>
 <table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>

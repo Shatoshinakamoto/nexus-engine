@@ -292,6 +292,29 @@
           '<span class="k">output</span>: <span class="s">one update per signing key, newest wins</span>',
       };
     },
+    swarmkill: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">command</span>: <span class="s">nexus-runtime swarm kill</span><br>' +
+          '<span class="k">or route</span>: <span class="s">POST /v1/nexus/swarm/kill</span><br>' +
+          '<span class="k">action</span>: <span class="s">stop swarm activity in this process at once</span><br>' +
+          '<span class="k">saved</span>: <span class="s">enabled: false</span><br>' +
+          '<span class="k">fail-safe</span>: <span class="s">if the file cannot be written, the in-process stop still holds</span><br>' +
+          '<span class="k">event</span>: <span class="s">kill-switch security event recorded</span>',
+      };
+    },
+    sandbox: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">stage</span>: <span class="s">test (linux + windows)</span><br>' +
+          '<span class="k">tools</span>: <span class="s">linux.*, windows.* (OS-prefixed, byte-identical)</span><br>' +
+          '<span class="k">model</span>: <span class="s">proposes tool_calls — returned, never run</span><br>' +
+          '<span class="k">gateway</span>: <span class="s">checks, routes and executes under approval rules</span><br>' +
+          '<span class="k">airlock</span>: <span class="s">keeps compiler/test error lines verbatim, marked untrusted</span>',
+      };
+    },
   };
 
   window.__nexusPlayground = (method, route, body) => {

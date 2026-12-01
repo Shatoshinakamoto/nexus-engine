@@ -29,7 +29,7 @@
       ]
     },
     {
-      "source": "/(styles.css|main.js|favicon.svg)",
+      "source": "/(styles.css|main.js|visuals.js|favicon.svg|vendor/three/three.module.js|vendor/three/three.core.js)",
       "headers": [
         {
           "key": "Cache-Control",
