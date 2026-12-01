@@ -485,6 +485,25 @@ impl Store {
         Ok(Some((g, bytes)))
     }
 
+    /// The bytes of any stored generation by its full id, hash-pinned like [`Self::active_bytes`] (used to decode
+    /// `.nxz` round deltas against an update this node holds). The caller still verifies what it builds from them.
+    ///
+    /// # Errors
+    /// Unknown id, a link, an unreadable file, or a hash mismatch.
+    pub fn generation_bytes(&self, model: &str, update_id: &str) -> Result<Vec<u8>, String> {
+        let idx = self.load(model)?.ok_or("this model has no generations")?;
+        let g = idx.get(update_id).ok_or("unknown generation")?;
+        let p = self.model_dir(model)?.join(&g.file);
+        Self::no_link(&p)?;
+        let bytes = nxu::read_update_file(&p, nxu::DEFAULT_MAX_UPDATE_BYTES)
+            .map_err(|r| r.code().to_string())?;
+        // SECURITY: same hash pin as on load (CWE-353).
+        if nxu::sha256_hex(&bytes) != g.update_id {
+            return Err("hash_mismatch".into());
+        }
+        Ok(bytes)
+    }
+
     /// The verify policy for re-checking a stored generation: the time is the
     /// moment it was added, so a generation keeps loading after its network
     /// validity window ends (its bytes are pinned by hash), while the

@@ -11,6 +11,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - `crates/nexus-runtime/tests/mpi_inject_http.rs`: `inject_route_refuses_pictures_it_cannot_use` failed once under heavy load with `session_not_found` (its 64-token stream ended before the refusals were checked; reported from the OGEC thread's full run `2026-12-01_144533Z_runtime_6b29dc6`). It now opens a 4096-token stream and drops it at the end ([run](../HistoryTest/runs/2026-12-01_150537Z_runtime-mpi-http_cf02f87/RUN.md), 4 passed).
 
+## 2026-12-01 - Network training over the peer swarm (NT-08, training half)
+
+### Added
+- `crates/nexus-runtime/src/network_training.rs`: per-model quarantine inbox for updates received on the swarm topic of a base model (`.nxz` decode with bomb caps, full `.nxu` verify against the local base with `require_dp` and the 5 % norm cap, one per signer, four per sending node, replay list); strikes the sending node only for provable faults; robust rounds signed by this node, linked to the previous round and stored as disabled adapter generations; opt-in publishing of merged rounds and the local enabled generation; serve loop; `GET/POST /v1/nexus/network/training`; CLI `nexus-runtime network-training status|enable|disable`; `network-training.json`.
+- `swarm_node::with_manager` (short calls on the running swarm manager).
+- `tests/network_training_lab.rs`: two real swarm managers exchange, verify, merge and share updates ([run](../HistoryTest/runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md)).
+
+### Changed
+- `update aggregate` and the aggregate job: the combined update carries a DP claim (the largest input ε and clip norm) when every input has one; `aggregate_job::combine_updates_linked` sets the signed parent.
 ## 2026-12-01 - Long desktop replies no longer cut at 30 s (MPI-12)
 
 ### Fixed
