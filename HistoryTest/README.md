@@ -158,9 +158,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 07:35:23 | swarm | `d009259` | pass | [SWM-4 fuzz_swarm_manifest: manifest decode + have-maps, 300 s libFuzzer](runs/2026-12-01_073523Z_swarm_d009259/RUN.md) |
+| 2026-12-01 07:33:23 | p2p-profile | `84571fa` | pass | [nexus-p2p-profile at merge head of ADR-039 M0](runs/2026-12-01_073323Z_p2p-profile_84571fa/RUN.md) |
 | 2026-12-01 07:26:35 | swarm | `d009259` | pass | [SWM-4 slice manifests and swarm ids: nexus-swarm tests + runtime GGUF manifest test](runs/2026-12-01_072635Z_swarm_d009259/RUN.md) |
 | 2026-12-01 07:12:42 | swarm | `b25a362` | pass | [SWM-3 fuzz_swarm_advert: envelopes, adverts, advert book, 300 s libFuzzer](runs/2026-12-01_071242Z_swarm_b25a362/RUN.md) |
+| 2026-12-01 07:10:41 | p2p-profile | `80fd632` | pass | [nexus-p2p-profile after merging main into ADR-039 M0 branch](runs/2026-12-01_071041Z_p2p-profile_80fd632/RUN.md) |
 | 2026-12-01 07:04:06 | swarm | `b25a362` | pass | [SWM-3/SWM-15 identity, signed envelopes, adverts, capabilities: nexus-swarm tests + clippy](runs/2026-12-01_070406Z_swarm_b25a362/RUN.md) |
+| 2026-12-01 07:01:28 | p2p-profile | `2ec4927` | pass | [nexus-p2p-profile tests after P2P-AI ADR-039 M0 advert fields](runs/2026-12-01_070128Z_p2p-profile_2ec4927/RUN.md) |
 | 2026-12-01 06:52:10 | swarm | `3cf2674` | pass | [SWM-1 fuzz_stun: STUN codec + responder, 300 s libFuzzer](runs/2026-12-01_065210Z_swarm_3cf2674/RUN.md) |
 | 2026-12-01 06:51:34 | runtime-nns | `3f9161d` | pass | [NNS-3 tests: expert mass parsing, trimming, synthetic MoE](runs/2026-12-01_065134Z_runtime-nns_3f9161d/RUN.md) |
 | 2026-12-01 06:51:34 | runtime-nns-moe-real | `3f9161d` | partial | [NNS-3: expert mass on Granite 4.0 H Tiny (Q8_0), with the NNS-2 gate rows repeated](runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md) |

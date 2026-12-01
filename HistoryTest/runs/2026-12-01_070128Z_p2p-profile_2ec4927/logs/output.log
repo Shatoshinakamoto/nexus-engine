@@ -1,0 +1,46 @@
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.68s
+     Running unittests src/lib.rs (target/debug/deps/nexus_p2p_profile-41ddab5e8fbf7d4c)
+
+running 10 tests
+test flow_core::tests::dialect_translator_flags_unsupported_options_honestly ... ok
+test tests::bind_rule ... ok
+test tests::bodies_get_a_fresh_session_and_limits ... ok
+test flow_core::tests::dag_toposort_join_projection_and_p2pg_wire_roundtrip ... ok
+test tests::take_below_stops_at_the_cap_even_when_raced ... ok
+test tools::tests::nx_p4_stage_filters_four_copy_tools_to_active_stage ... ok
+test tools::tests::nx_p6_preserves_first_256_bytes_and_os_prefix ... ok
+test tests::tokens_compare_exactly ... ok
+test tools::tests::nx_p3_os_prefixed_names_roundtrip_byte_identical ... ok
+test tests::token_files_are_checked ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/advert_fields_vectors.rs (target/debug/deps/advert_fields_vectors-16e765c3e82c215c)
+
+running 7 tests
+test refuses_malformed_offers ... ok
+test refuses_malformed_sandbox_os_and_roles ... ok
+test refuses_malformed_tls_pin ... ok
+test tampering_with_the_new_fields_breaks_the_signature ... ok
+test accepts_signed_tls_pin ... ok
+test accepts_signed_offers_sandbox ... ok
+test accepts_sandbox_os_and_roles ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/node_core_vectors.rs (target/debug/deps/node_core_vectors-50454df0905df3d8)
+
+running 3 tests
+test encodes_and_decodes_p2pg_execution_plan_and_refuses_diffusion_slicing ... ok
+test validates_p2pjoin_options_argv_and_ollama_guard ... ok
+test verifies_upstream_p2p_ai_ed25519_adverts_and_probe ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+   Doc-tests nexus_p2p_profile
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

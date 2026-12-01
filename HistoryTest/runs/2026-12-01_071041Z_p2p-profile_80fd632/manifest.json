@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e6111e825736ff521fe528492380773ac49ffa8b558fa41f554f8c54c2cf2875",
+   "size": 1431
+  },
+  "command.txt": {
+   "sha256": "049d4099b02821130dd6a639d7597d184880ae260c3c1b546f96841f8d66cc1e",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "3d93b888bd86b005c699bb3b5d4160c375dac7189669bc861fe88d682b803f88",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b28cb3fe3d6b459b71c3d99d76a99e167b38e91308358caaf0245404873cc472",
+   "size": 1983
+  },
+  "results/summary.txt": {
+   "sha256": "199d59351dd79f23c69633a95792265311e49d0cda8cf9abe3b84893ea79f7c2",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f755ba4537db3a62ce775b0f47e357b47ccc596ca8b19efd832f717f8be8ea33",
+  "run_id": "2026-12-01_070128Z_p2p-profile_2ec4927"
+ },
+ "run": {
+  "area": "p2p-profile",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "80fd6320d4939b256f977153dd903d55bf43112c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T07:10:41Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_071041Z_p2p-profile_80fd632",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-p2p-profile after merging main into ADR-039 M0 branch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -849,7 +849,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_065134Z_runtime-nns-moe-real_3f9161d,2026-12-01T06:51:34Z,runtime-nns-moe-real,3f9161d,,cloud container,partial,,,,"NNS-3: expert mass on Granite 4.0 H Tiny (Q8_0), with the NNS-2 gate rows repeated"
 2026-12-01_065134Z_runtime-nns_3f9161d,2026-12-01T06:51:34Z,runtime-nns,3f9161d,,cloud container,pass,13,0,0,"NNS-3 tests: expert mass parsing, trimming, synthetic MoE"
 2026-12-01_065210Z_swarm_3cf2674,2026-12-01T06:52:10Z,swarm,3cf2674,,cloud container,pass,,,,"SWM-1 fuzz_stun: STUN codec + responder, 300 s libFuzzer"
+2026-12-01_070128Z_p2p-profile_2ec4927,2026-12-01T07:01:28Z,p2p-profile,2ec4927,,cloud container,pass,20,0,0,nexus-p2p-profile tests after P2P-AI ADR-039 M0 advert fields
 2026-12-01_070406Z_swarm_b25a362,2026-12-01T07:04:06Z,swarm,b25a362,,cloud container,pass,33,0,0,"SWM-3/SWM-15 identity, signed envelopes, adverts, capabilities: nexus-swarm tests + clippy"
+2026-12-01_071041Z_p2p-profile_80fd632,2026-12-01T07:10:41Z,p2p-profile,80fd632,,cloud container,pass,20,0,0,nexus-p2p-profile after merging main into ADR-039 M0 branch
 2026-12-01_071242Z_swarm_b25a362,2026-12-01T07:12:42Z,swarm,b25a362,,cloud container,pass,,,,"SWM-3 fuzz_swarm_advert: envelopes, adverts, advert book, 300 s libFuzzer"
 2026-12-01_072635Z_swarm_d009259,2026-12-01T07:26:35Z,swarm,d009259,,cloud container,pass,39,0,0,SWM-4 slice manifests and swarm ids: nexus-swarm tests + runtime GGUF manifest test
+2026-12-01_073323Z_p2p-profile_84571fa,2026-12-01T07:33:23Z,p2p-profile,84571fa,,cloud container,pass,20,0,0,nexus-p2p-profile at merge head of ADR-039 M0
 2026-12-01_073523Z_swarm_d009259,2026-12-01T07:35:23Z,swarm,d009259,,cloud container,pass,,,,"SWM-4 fuzz_swarm_manifest: manifest decode + have-maps, 300 s libFuzzer"
