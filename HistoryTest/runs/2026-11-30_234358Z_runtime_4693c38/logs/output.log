@@ -1,0 +1,25 @@
+    Finished `release` profile [optimized] target(s) in 0.21s
+     Running tests/nns_gate.rs (target/release/deps/nns_gate-663a2df8821e6937)
+
+running 2 tests
+test real_model_gate_quality_and_speed ...        off: ppl   13.792  agree 1.000   333.51 ms/tok  skipped 0.000
+ ekeep=0.5: ppl   14.555  agree 0.889   333.07 ms/tok  skipped 0.500
+ sdown=0.5: ppl   14.749  agree 0.889   306.52 ms/tok  skipped 0.500
+ sdown=0.4: ppl   15.733  agree 0.794   308.44 ms/tok  skipped 0.600
+ sffn=0.75: ppl   14.798  agree 0.910   301.56 ms/tok  skipped 0.250
+  sffn=0.6: ppl   15.891  agree 0.774   282.79 ms/tok  skipped 0.400
+NNS_RESULT {"model":"phi4mini-q8.nexus","rows":[{"input_major_bytes":0,"ms_per_token":333.5070188241206,"next_token_agreement":1.0,"perplexity":13.79174633773144,"profile_bins":[4783,3248,10672,52894,115075,360374,745162,354491,114581],"setting":"off","skipped_fraction":0.0,"speedup_vs_off":1.0,"tokens":199},{"input_major_bytes":0,"ms_per_token":333.0717730502513,"next_token_agreement":0.8894472361809045,"perplexity":14.555463690123034,"profile_bins":null,"setting":"ekeep=0.5","skipped_fraction":0.49999994677166604,"speedup_vs_off":1.0013067627132837,"tokens":199},{"input_major_bytes":855638016,"ms_per_token":306.52181836683417,"next_token_agreement":0.8894472361809045,"perplexity":14.748656622944749,"profile_bins":null,"setting":"sdown=0.5","skipped_fraction":0.5,"speedup_vs_off":1.0880368014292265,"tokens":199},{"input_major_bytes":855638016,"ms_per_token":308.43938404020105,"next_token_agreement":0.7939698492462312,"perplexity":15.73253972070088,"profile_bins":null,"setting":"sdown=0.4","skipped_fraction":0.5999755859375,"speedup_vs_off":1.0812724836094614,"tokens":199},{"input_major_bytes":2566914048,"ms_per_token":301.5597455829146,"next_token_agreement":0.9095477386934674,"perplexity":14.798322964848523,"profile_bins":null,"setting":"sffn=0.75","skipped_fraction":0.25,"speedup_vs_off":1.105940112064533,"tokens":199},{"input_major_bytes":2566914048,"ms_per_token":282.786876758794,"next_token_agreement":0.7738693467336684,"perplexity":15.890733753541008,"profile_bins":null,"setting":"sffn=0.6","skipped_fraction":0.3998579158339389,"speedup_vs_off":1.1793581889183242,"tokens":199}]}
+ok
+test real_model_projection_microbench ... down_proj [3072x8192] keep 1.00: dense   1218.6 us  sparse   1101.3 us  ratio 1.11
+down_proj [3072x8192] keep 0.50: dense   1218.6 us  sparse    638.0 us  ratio 1.91
+down_proj [3072x8192] keep 0.35: dense   1218.6 us  sparse    601.7 us  ratio 2.03
+down_proj [3072x8192] keep 0.25: dense   1218.6 us  sparse    509.9 us  ratio 2.39
+gate_proj [8192x3072] keep 1.00: dense   1429.3 us  sparse   1106.5 us  ratio 1.29
+gate_proj [8192x3072] keep 0.50: dense   1429.3 us  sparse    737.7 us  ratio 1.94
+gate_proj [8192x3072] keep 0.35: dense   1429.3 us  sparse    608.6 us  ratio 2.35
+gate_proj [8192x3072] keep 0.25: dense   1429.3 us  sparse    702.6 us  ratio 2.03
+NNS_MICRO [{"dense_us":1218.6005533333332,"in":8192,"keep":1.0,"out":3072,"role":"down_proj","sparse_us":1101.3344233333332,"threads":4},{"dense_us":1218.6005533333332,"in":8192,"keep":0.5,"out":3072,"role":"down_proj","sparse_us":638.0279933333334,"threads":4},{"dense_us":1218.6005533333332,"in":8192,"keep":0.3499999940395355,"out":3072,"role":"down_proj","sparse_us":601.7011433333333,"threads":4},{"dense_us":1218.6005533333332,"in":8192,"keep":0.25,"out":3072,"role":"down_proj","sparse_us":509.9009533333334,"threads":4},{"dense_us":1429.34239,"in":3072,"keep":1.0,"out":8192,"role":"gate_proj","sparse_us":1106.45157,"threads":4},{"dense_us":1429.34239,"in":3072,"keep":0.5,"out":8192,"role":"gate_proj","sparse_us":737.6981033333334,"threads":4},{"dense_us":1429.34239,"in":3072,"keep":0.3499999940395355,"out":8192,"role":"gate_proj","sparse_us":608.6217366666667,"threads":4},{"dense_us":1429.34239,"in":3072,"keep":0.25,"out":8192,"role":"gate_proj","sparse_us":702.6209533333333,"threads":4}]
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 433.55s
+

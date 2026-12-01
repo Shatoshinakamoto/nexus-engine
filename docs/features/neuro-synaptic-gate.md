@@ -1,4 +1,4 @@
-# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`)
+# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`, `NNS-1b`)
 
 ## 1. Overview
 
@@ -7,9 +7,10 @@ After a dense feed-forward block computes its SwiGLU / GeGLU intermediate, the g
 so the down projection does less work ("threshold firing" and "lateral inhibition" in the design document). It also
 has a profiler that measures how sparse a real model's activations are.
 
-It is **off by default** and is a measurement tool today: the first real run showed that the block-structured form
-costs too much quality, and that the element-level form keeps quality but needs a different weight layout to save
-time (task `NNS-1b`). Numbers are in section 8.
+It is **off by default**. The block-structured form costs too much quality. The element-level form with input-major
+weight copies (`NNS-1b`, modes `sdown` and `sffn`) makes the gated projections close to 2x faster and whole tokens 8 to
+15 % faster on Phi-4-mini, at a perplexity cost of 7 to 15 %, so it is an opt-in trade-off until per-layer calibration
+(`NNS-1c`) lands. Numbers are in section 8.
 
 ## 2. How it works
 
@@ -40,6 +41,14 @@ Modes:
 | Block top-K | `keep=<0.05..1>` | the `ceil(keep x blocks)` 32-wide blocks with the most energy | block-masked |
 | Block threshold | `tau=<0..4>` | blocks with energy at least `tau` x mean block energy (always the strongest one) | block-masked |
 | Element (measurement) | `ekeep=<0.05..1>` | the largest-magnitude `ceil(ekeep x n)` elements | dense (no speed-up) |
+| Sparse down (`NNS-1b`) | `sdown=<0.05..1>` | largest `ceil(sdown x n)` elements of the FFN intermediate | input-major sparse `down_proj` |
+| Sparse FFN (`NNS-1b`) | `sffn=<0.05..1>` | as `sdown`, and the same fraction of the normalised FFN input | input-major sparse `gate_proj`, `up_proj`, `down_proj` |
+
+Input-major copies (`NNS-1b`): on first use, each gated projection is decoded, transposed and re-quantised to Q8_0 in a
+block-major layout (for each 32-output block, the 32 weights of every input, contiguous), held in RAM and reused. The
+kernel `axpy_q8_0_block_major` walks one output block at a time, skips the 34-byte blocks of zero inputs and keeps the
+32 sums in registers. Projections whose output size is not a multiple of 32, or that are offloaded to the GPU, fall back
+to the dense kernel on the same sparse input. `NexusEngine::input_major_bytes()` reports the RAM used.
 
 Scope: the token-by-token path (`forward_token`, used by decode). The batched prefill path (`forward_batch`) and MoE
 experts are not gated yet (`NNS-2`).
@@ -49,6 +58,7 @@ experts are not gated yet (`NNS-2`).
 | Threat | Control | Reference |
 |---|---|---|
 | Silent quality change | Off by default; turning it off restores the dense logits bit for bit (tested); changing the gate clears the prompt prefix cache. | `NNS-D3`, `NNS-SR-1` |
+| RAM exhaustion by input-major copies | Built only when `sdown` / `sffn` is on; each copy is capped at 2^31 elements with checked size arithmetic. | CWE-400, CWE-190 |
 | Bad settings | Allow-list grammar, range checks, 32-byte input cap; `parse_mode` returns a named error; an invalid `NEXUS_NNS_GATE` leaves the gate off with one warning. | CWE-20, CWE-400, `NNS-SR-2`, NIST SI-10 |
 | Out-of-bounds reads in kernels | Shape, byte length and the active-block list (strictly increasing, in range) are checked before any loop; AVX2 runs only after runtime detection. | CWE-125, CWE-787, CWE-190 |
 | Data races | Each thread writes a disjoint output range; thread count bounded by `matvec_threads()`. | CWE-362, CWE-400 |
@@ -75,7 +85,7 @@ Environment variables (read once when a model loads):
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
-| `NEXUS_NNS_GATE` | `off`, `keep=<f>`, `tau=<f>`, `ekeep=<f>` | `off` | Gate mode; invalid values leave it off. |
+| `NEXUS_NNS_GATE` | `off`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>` | `off` | Gate mode; invalid values leave it off. |
 | `NEXUS_NNS_PROFILE` | `1` | unset | Records the block energy histogram on every dense FFN call. |
 
 ## 5. Dependencies
@@ -86,8 +96,10 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 ## 6. Limitations and known risks
 
 - Block-structured gating loses quality fast on SwiGLU models (25 % skipped: perplexity +60 % on Qwen2.5 0.5B).
-- The element mode measures quality only; it runs the dense kernel, so it is not faster. `NNS-1b` adds the layout that
-  makes it faster.
+- The `ekeep` mode measures quality only; it runs the dense kernel, so it is not faster.
+- `sdown` / `sffn` use one keep fraction for every layer, which costs 7 to 15 % perplexity on Phi-4-mini; per-layer
+  calibration is `NNS-1c`. They also hold an extra copy of each gated projection in RAM (about 1.06 bytes per weight)
+  and re-quantise it along the other axis (with nothing dropped, Qwen2.5 0.5B moves from 19.65 to 19.69).
 - Only dense FFNs on the token-by-token path; MoE experts, attention projections and batched prefill are not gated.
 - Measured on one small model so far; larger models may tolerate more sparsity and must be measured before a level is
   suggested (the `.nxn` profile, `NNS-6`, will record safe levels per model).
@@ -96,7 +108,7 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `NEXUS_NNS_GATE ignored, gate stays off` on stderr | The value is not `off`, `keep=`, `tau=` or `ekeep=` in range. | Use a value from the table in section 4. |
+| `NEXUS_NNS_GATE ignored, gate stays off` on stderr | The value is not `off`, `keep=`, `tau=`, `ekeep=`, `sdown=` or `sffn=` in range. | Use a value from the table in section 4. |
 | No blocks skipped | The FFN width is not a multiple of 32, every block passed the threshold, or the model is MoE-only. | Check `neuro_gate::stats()`; use `keep=`. |
 | Answers got worse | That is the measured cost of gating. | Turn it off, or use `tau=0.1` (3 % skipped, perplexity +0.6 %). |
 
@@ -106,3 +118,8 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 - Real model, Qwen2.5 0.5B Instruct Q8_0, native: [`2026-11-30_224743Z_runtime_9ca3e3d`](../../HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md).
   Perplexity 19.65 with the gate off; block keep 0.75: 31.64; block tau 0.1: 19.76 (3 % skipped); element keep 0.5:
   19.69 (50 % zeroed); no measurable speed change. Full table in the plan, section 7.1.
+- `NNS-1b`, Qwen2.5 0.5B: [`2026-11-30_233849Z_runtime_4693c38`](../../HistoryTest/runs/2026-11-30_233849Z_runtime_4693c38/RUN.md)
+  (`sdown=0.5` perplexity 20.09; projections 1.6x to 1.7x faster).
+- `NNS-1b`, Phi-4-mini 3.8B: [`2026-11-30_234358Z_runtime_4693c38`](../../HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md)
+  (perplexity 13.79 off; `sdown=0.5` 14.75 and 8 % faster; `sffn=0.6` 15.89 and 15 % faster; projections 1.9x faster).
+  Full table in the plan, section 7.2.

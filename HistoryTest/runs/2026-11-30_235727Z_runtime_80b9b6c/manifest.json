@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "208c176105bae57bbf17e31035fe509a4d093ebfe0dc76254f4d39325ce692e5",
+   "size": 1468
+  },
+  "command.txt": {
+   "sha256": "0632c7b4cf0603e059feecd553cfa03b4d1d562ad5e2a93b63fb53a2da7f0672",
+   "size": 193
+  },
+  "environment.md": {
+   "sha256": "7e3b3bc1c6ab04002c7720df702aa5e8213194bd0fbc24fc0daf8511053caaf0",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "72903421e71ae1f2b8f1acddec71c326f2d84a09bf09b28dfc85d84e0055bdda",
+   "size": 95
+  },
+  "results/summary.txt": {
+   "sha256": "e4425a8047f03c4ca22cd3a594915212b136263f0fff82f4e1deb1f93050459b",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dc4b6f9eb5572daeca23a625bee00a8c7e0ad92268d1637cd9b973e1811c8341",
+  "run_id": "2026-11-30_235509Z_runtime_80b9b6c"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "80b9b6cef62ca1ab1b04023ac49dc8e5ca9bfa14",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T23:57:27Z",
+  "dirty": false,
+  "duration_s": 14.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_235727Z_runtime_80b9b6c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 60,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime_integration after split GGUF support",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

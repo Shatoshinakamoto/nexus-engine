@@ -206,7 +206,8 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 |---|---|---|---|---|---|
 | `NNS-0` | Activation-energy profiler: histogram of FFN block energies, plus an element-level measurement mode, to see how sparse real models are before choosing a design. | `neuro_gate.rs`, `tests/nns_gate.rs` | none | Measured on a real model, archived. | **done** 2026-11-30 (section 7.1) |
 | `NNS-1` | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`. | `engine.rs` `run_dense_mlp_block`, `nexus-ternary-kernels/src/block_sparse.rs`, `neuro_gate.rs` | none | Exact when every block is kept; perplexity and time table on Qwen2.5 0.5B, archived. | **done, negative result** 2026-11-30: block gating costs too much quality (section 7.1); kept as an opt-in tool |
-| `NNS-1b` | Element-level gate with real speed: a transposed (input-major) Q8_0 copy of `down_proj`, built at load when the gate is on, and an axpy kernel that reads only the rows of non-zero inputs. Re-quantising along the other axis adds a small error, measured against the plain model. | `neuro_gate.rs`, `block_sparse.rs`, `engine.rs` | `NNS-0` | Perplexity within 1 % of gate off at 50 % sparsity and measured ms/token gain on Qwen2.5 0.5B and a 7B model, archived. | **next** |
+| `NNS-1b` | Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes `sdown=<f>` (down projection) and `sffn=<f>` (gate, up and down). | `neuro_gate.rs` (`InputMajorQ8`, `sparsify_top`), `block_sparse.rs` (`axpy_q8_0_block_major`), `engine.rs` (`linear_input_major`) | `NNS-0` | Perplexity within 1 % of gate off at 50 % sparsity with a measured ms/token gain, archived. | **partial** 2026-11-30: projections 1.6x to 1.9x faster at 50 %, whole token 8 to 15 % faster on Phi-4-mini, but perplexity +7 to +15 % (section 7.2); the 1 % target needs `NNS-1c` |
+| `NNS-1c` | Per-layer calibrated keep fractions (one per projection, chosen on a calibration text so each layer's output error stays under a bound) stored in the `.nxn` profile; extend the same input sparsity to the attention projections. | `neuro_gate.rs`, `nxn.rs` | `NNS-1b`, `NNS-6` | 1 % perplexity target met with a whole-token speed gain on Phi-4-mini, archived. | todo |
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | todo |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | todo |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | todo |
@@ -247,6 +248,38 @@ What this shows:
 - **No speed-up yet:** time differences are within run-to-run noise (about 5 %). The down projection is about a fifth
   of this model's per-token weight reads (the 151 936-row output layer is larger), and row-major quantised weights cannot
   skip single input columns. `NNS-1b` adds the input-major layout that turns element sparsity into skipped reads.
+
+### 7.2 NNS-1b measurement (2026-11-30, native, 4 vCPU cloud)
+
+Runs: Qwen2.5 0.5B [`2026-11-30_233849Z_runtime_4693c38`](../../HistoryTest/runs/2026-11-30_233849Z_runtime_4693c38/RUN.md),
+Phi-4-mini 3.8B (Q4_K_M GGUF compiled to Q8_0) [`2026-11-30_234358Z_runtime_4693c38`](../../HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md).
+
+Projection alone (layer 0, 4 threads, dense row-major kernel versus input-major sparse kernel at 50 % kept):
+
+| Model | `down_proj` | `gate_proj` |
+|---|---|---|
+| Qwen2.5 0.5B (896 x 4864) | 410 us to 243 us (1.69x) | 418 us to 256 us (1.63x) |
+| Phi-4-mini (3072 x 8192) | 1219 us to 638 us (1.91x) | 1429 us to 738 us (1.94x) |
+
+Whole model, Phi-4-mini, teacher-forced over the fixed passage:
+
+| Setting | Perplexity | Agree | ms / token |
+|---|---|---|---|
+| off | 13.79 | 1.000 | 333.5 |
+| `ekeep=0.5` (quality only) | 14.56 | 0.889 | 333.1 |
+| `sdown=0.5` | 14.75 | 0.889 | 306.5 (8 % faster) |
+| `sdown=0.4` | 15.73 | 0.794 | 308.4 |
+| `sffn=0.75` | 14.80 | 0.910 | 301.6 (10 % faster) |
+| `sffn=0.6` | 15.89 | 0.774 | 282.8 (15 % faster) |
+
+On Qwen2.5 0.5B `sdown=0.5` gives perplexity 20.09 against 19.65; whole-token times there were within run-to-run
+noise (the 151 936-row output layer and attention dominate a model that small).
+
+What this shows: the kernel does what it should (close to 2x on the projections it touches), and the speed carries
+through to whole tokens on a 3.8B model. But one keep fraction for every layer costs 7 to 15 % perplexity on
+Phi-4-mini, more than on Qwen 0.5B, so it is not yet a setting to turn on by default. Published work gets its quality
+from per-layer thresholds calibrated on data; that is `NNS-1c`. The copies cost RAM: about 1.06 bytes per FFN weight
+for each projection gated (on Phi-4-mini, `sffn` adds about 2.6 GB).
 
 ### Security rules for all NNSR work
 

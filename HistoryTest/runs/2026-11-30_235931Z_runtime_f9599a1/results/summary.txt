@@ -1,0 +1,11 @@
+id: 2026-11-30_235931Z_runtime_f9599a1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 832
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 72.7
+commit: f9599a1af39e41cac52f13d9821149dfc3f90e2b
+machine: cloud

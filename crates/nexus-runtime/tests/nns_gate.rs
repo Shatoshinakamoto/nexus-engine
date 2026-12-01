@@ -15,8 +15,8 @@ use nexus_runtime::neuro_gate::{self, ActivationGate, GateMode};
 use nexus_runtime::NexusEngine;
 use std::path::PathBuf;
 
-fn synthetic_q8() -> NexusEngine {
-    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nns_{}", std::process::id()));
+fn synthetic_q8(label: &str) -> NexusEngine {
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nns_{label}_{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     let (src, out) = (d.join("s.gguf"), d.join("m.nexus"));
     build_synthetic_transformer_gguf(&src).unwrap();
@@ -45,7 +45,7 @@ const SEQ: [u32; 8] = [1, 17, 42, 5, 99, 3, 64, 8];
 
 #[test]
 fn gate_is_off_by_default_and_turning_it_off_restores_dense_logits_exactly() {
-    let engine = synthetic_q8();
+    let engine = synthetic_q8("off");
     assert_eq!(
         engine.activation_gate().mode,
         GateMode::Off,
@@ -81,6 +81,23 @@ fn gate_is_off_by_default_and_turning_it_off_restores_dense_logits_exactly() {
     );
 }
 
+#[test]
+fn input_major_modes_stay_close_to_dense_when_nothing_is_dropped() {
+    let engine = synthetic_q8("im");
+    let dense = logits(&engine, &SEQ);
+    for setting in ["sdown=1", "sffn=1"] {
+        engine.set_activation_gate(ActivationGate { mode: ActivationGate::parse_mode(setting).unwrap(), profile: false });
+        let got = logits(&engine, &SEQ);
+        // Only the Q8_0 re-quantisation along the other axis differs (or nothing, when the synthetic sizes are not
+        // multiples of 32 and the dense fallback runs).
+        let max = dense.iter().flatten().zip(got.iter().flatten()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+        let scale = dense.iter().flatten().map(|v| v.abs()).fold(0.0f32, f32::max);
+        assert!(max <= 0.05 * (1.0 + scale), "{setting}: logits moved by {max} (scale {scale})");
+    }
+    engine.set_activation_gate(ActivationGate::default());
+    assert_eq!(logits(&engine, &SEQ), dense);
+}
+
 /// Fixed English passage for teacher-forced perplexity (written for this test; no third-party text).
 const PASSAGE: &str = "The library opened at nine every morning, and the first visitors were usually students who \
 needed a quiet place to work before their classes began. On the ground floor there were long wooden tables, a row \
@@ -103,21 +120,15 @@ fn real_model_gate_quality_and_speed() {
     let engine = NexusEngine::load(&path, None).expect("load model");
     let ids = engine.prompt_token_ids(PASSAGE).expect("tokenize");
     assert!(ids.len() > 64, "passage too short: {}", ids.len());
-    let settings: Vec<(&str, GateMode)> = vec![
-        ("off", GateMode::Off),
-        ("keep=0.9", GateMode::Keep(0.9)),
-        ("keep=0.75", GateMode::Keep(0.75)),
-        ("keep=0.6", GateMode::Keep(0.6)),
-        ("keep=0.5", GateMode::Keep(0.5)),
-        ("keep=0.35", GateMode::Keep(0.35)),
-        ("keep=0.25", GateMode::Keep(0.25)),
-        ("tau=0.1", GateMode::Threshold(0.1)),
-        ("tau=0.3", GateMode::Threshold(0.3)),
-        ("ekeep=0.75", GateMode::KeepElements(0.75)),
-        ("ekeep=0.6", GateMode::KeepElements(0.6)),
-        ("ekeep=0.5", GateMode::KeepElements(0.5)),
-        ("ekeep=0.35", GateMode::KeepElements(0.35)),
-    ];
+    // NEXUS_NNS_SETTINGS (comma-separated gate settings, `off` first) narrows a run; the default covers every mode.
+    let default = "off,keep=0.9,keep=0.75,keep=0.5,tau=0.1,tau=0.3,ekeep=0.75,ekeep=0.5,ekeep=0.35,\
+                   sdown=1,sdown=0.6,sdown=0.5,sdown=0.4,sffn=0.75,sffn=0.6,sffn=0.5";
+    let list = std::env::var("NEXUS_NNS_SETTINGS").unwrap_or_else(|_| default.to_string());
+    let settings: Vec<(String, GateMode)> = list
+        .split(',')
+        .map(|t| (t.trim().to_string(), ActivationGate::parse_mode(t).expect("valid setting")))
+        .collect();
+    assert_eq!(settings[0].1, GateMode::Off, "the first setting must be off (the reference)");
     let mut base_argmax: Vec<usize> = Vec::new();
     let mut base_ms = 0.0f64;
     let mut rows = Vec::new();
@@ -125,12 +136,11 @@ fn real_model_gate_quality_and_speed() {
         neuro_gate::reset_stats();
         engine.set_activation_gate(ActivationGate {
             mode,
-            profile: label == "off",
+            profile: label.as_str() == "off",
         });
-        // Warm-up pass so page cache and thread start-up do not bias the first setting.
-        if label == "off" {
-            let _ = logits(&engine, &ids[..16]);
-        }
+        // Warm-up pass per setting: page cache, thread start-up and the NNS-1b input-major copies (built on first
+        // use) must not be timed.
+        let _ = logits(&engine, &ids[..16]);
         let t0 = std::time::Instant::now();
         let all = logits(&engine, &ids);
         let ms_per_tok = t0.elapsed().as_secs_f64() * 1000.0 / ids.len() as f64;
@@ -151,7 +161,7 @@ fn real_model_gate_quality_and_speed() {
             }
         }
         let ppl = (nll / (ids.len() - 1) as f64).exp();
-        if label == "off" {
+        if label.as_str() == "off" {
             base_argmax = argmax.clone();
             base_ms = ms_per_tok;
         }
@@ -171,8 +181,8 @@ fn real_model_gate_quality_and_speed() {
         };
         rows.push(serde_json::json!({
             "setting": label, "tokens": ids.len(), "perplexity": ppl, "next_token_agreement": agree,
-            "ms_per_token": ms_per_tok, "speedup_vs_off": base_ms / ms_per_tok, "skipped_fraction": skipped,
-            "profile_bins": if label == "off" { serde_json::json!(s.profile_bins) } else { serde_json::Value::Null },
+            "ms_per_token": ms_per_tok, "speedup_vs_off": base_ms / ms_per_tok, "input_major_bytes": engine.input_major_bytes(), "skipped_fraction": skipped,
+            "profile_bins": if label.as_str() == "off" { serde_json::json!(s.profile_bins) } else { serde_json::Value::Null },
         }));
         eprintln!("{label:>10}: ppl {ppl:8.3}  agree {agree:.3}  {ms_per_tok:7.2} ms/tok  skipped {skipped:.3}");
     }
@@ -181,4 +191,49 @@ fn real_model_gate_quality_and_speed() {
         "NNS_RESULT {}",
         serde_json::json!({ "model": std::path::Path::new(&path).file_name().map(|f| f.to_string_lossy().to_string()), "rows": rows })
     );
+}
+
+/// Projection-level timing on a real model (NNS-1b evidence): dense row-major matvec versus the input-major sparse
+/// kernel at several keep fractions, on layer 0's `down_proj` and `gate_proj`. Skips unless NEXUS_NNS_MODEL is set.
+#[test]
+fn real_model_projection_microbench() {
+    let Ok(path) = std::env::var("NEXUS_NNS_MODEL") else {
+        return;
+    };
+    let engine = NexusEngine::load(&path, None).expect("load model");
+    let nf = engine.file();
+    let threads = nexus_runtime::matvec_threads();
+    let mut rows = Vec::new();
+    for role in ["down_proj", "gate_proj"] {
+        let name = nf
+            .manifest()
+            .layers
+            .iter()
+            .find_map(|l| l.tensors.get(role).cloned())
+            .expect("projection present");
+        let e = nf.tensor_entry(&name).unwrap();
+        let (out_dim, in_dim) = (e.shape[0], e.shape[1]);
+        let im = neuro_gate::InputMajorQ8::build(nf, &name).unwrap();
+        let x: Vec<f32> = (0..in_dim).map(|i| ((i as f32) * 0.37).sin()).collect();
+        let mut out = vec![0.0f32; out_dim];
+        let reps = 300;
+        let time = |f: &mut dyn FnMut()| {
+            f();
+            let t = std::time::Instant::now();
+            for _ in 0..reps {
+                f();
+            }
+            t.elapsed().as_secs_f64() * 1e6 / reps as f64
+        };
+        let dense_us = time(&mut || nexus_runtime::engine::matvec_tensor(nf, &name, &x, &mut out).unwrap());
+        for keep in [1.0f32, 0.5, 0.35, 0.25] {
+            let mut xs = x.clone();
+            let mut idx = Vec::new();
+            neuro_gate::sparsify_top(&mut xs, keep, Some(&mut idx));
+            let us = time(&mut || im.matvec_sparse(&xs, &idx, &mut out, threads).unwrap());
+            eprintln!("{role:>9} [{out_dim}x{in_dim}] keep {keep:.2}: dense {dense_us:8.1} us  sparse {us:8.1} us  ratio {:.2}", dense_us / us);
+            rows.push(serde_json::json!({"role": role, "out": out_dim, "in": in_dim, "keep": keep, "dense_us": dense_us, "sparse_us": us, "threads": threads}));
+        }
+    }
+    println!("NNS_MICRO {}", serde_json::json!(rows));
 }

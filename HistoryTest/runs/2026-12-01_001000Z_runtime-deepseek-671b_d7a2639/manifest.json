@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9bbe78a1b7916b7a11fdcfb5ca22de29fba57f74bd2e2e4ac8c28390c25bb2e4",
+   "size": 2545
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f62ac5bd2ae5c180acd698a879ec63bccbd9aed6637db3385a6746d81f0941bb",
+   "size": 142
+  },
+  "logs/pc-report.log": {
+   "sha256": "b5e7d511026ee1c2519ee2fb291d4a64235afac66643f0293553ef90b5840787",
+   "size": 3060
+  },
+  "results/summary.txt": {
+   "sha256": "17bf19a8a989c97f431ceb9550413ee7f0d079c2ae7d2443483e96b97e792122",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6e48bed94cd15d0167ce7d83d68a7f1772c9dff4c6e5a7835f890e5f8ad03fca",
+  "run_id": "2026-12-01_000736Z_runtime_0cef3cf"
+ },
+ "run": {
+  "area": "runtime-deepseek-671b",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T00:14:22Z",
+  "commit": "d7a2639712097b377c0a936ce5841a0d00127f59",
+  "count_unit": "",
+  "date_utc": "2026-12-01T00:10:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_001000Z_runtime-deepseek-671b_d7a2639",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (671B native run)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "671B DeepSeek-V3 generates natively in nexus-runtime from the fused Q4_0 split GGUF (zero-copy)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

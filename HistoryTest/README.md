@@ -159,9 +159,20 @@ runs.
 |---|---|---|---|---|
 | 2026-12-01 00:23:29 | runtime | `953dbaa` | pass | [Full nexus-runtime lib + bins suite (auto-tune)](runs/2026-12-01_002329Z_runtime_953dbaa/RUN.md) |
 | 2026-12-01 00:20:31 | auto-tune | `953dbaa` | pass | [Per-model auto-tuning: tuner and passive integration](runs/2026-12-01_002031Z_auto-tune_953dbaa/RUN.md) |
+| 2026-12-01 00:10:00 | runtime-deepseek-671b | `d7a2639` | pass | [671B DeepSeek-V3 generates natively in nexus-runtime from the fused Q4_0 split GGUF (zero-copy)](runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md) |
+| 2026-12-01 00:07:36 | runtime | `0cef3cf` | pass | [NNS-1b tests after merging main (NFL direct loading follow-up)](runs/2026-12-01_000736Z_runtime_0cef3cf/RUN.md) |
+| 2026-12-01 00:07:18 | runtime | `36c20f5` | pass | [NNS-1b tests after merging main (RCR-5 per-session adapters)](runs/2026-12-01_000718Z_runtime_36c20f5/RUN.md) |
+| 2026-12-01 00:00:13 | runtime | `38be4c7` | pass | [NNS-1b tests after merging main (NRT-3b, RCR-4)](runs/2026-12-01_000013Z_runtime_38be4c7/RUN.md) |
+| 2026-11-30 23:59:31 | runtime | `f9599a1` | pass | [Split GGUF sets after rebase on main (ed5151c)](runs/2026-11-30_235931Z_runtime_f9599a1/RUN.md) |
+| 2026-11-30 23:57:27 | runtime | `80b9b6c` | pass | [runtime_integration after split GGUF support](runs/2026-11-30_235727Z_runtime_80b9b6c/RUN.md) |
+| 2026-11-30 23:56:36 | runtime-cube | `d816b3c` | pass | [RCR-5: per-session adapters](runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) |
+| 2026-11-30 23:55:09 | runtime | `80b9b6c` | pass | [Split GGUF sets in the direct loader and converter](runs/2026-11-30_235509Z_runtime_80b9b6c/RUN.md) |
+| 2026-11-30 23:52:10 | runtime | `77074ef` | pass | [NNS-1b unit and synthetic tests](runs/2026-11-30_235210Z_runtime_77074ef/RUN.md) |
 | 2026-11-30 23:46:03 | runtime-cube | `ad9a327` | pass | [RCR-4 part 3 after rebase on main (NRT-3b merged)](runs/2026-11-30_234603Z_runtime-cube_ad9a327/RUN.md) |
+| 2026-11-30 23:43:58 | runtime | `4693c38` | pass | [NNS-1b real model: input-major sparse FFN on Phi-4-mini 3.8B (Q4_K_M GGUF compiled to Q8_0)](runs/2026-11-30_234358Z_runtime_4693c38/RUN.md) |
 | 2026-11-30 23:41:07 | runtime-deepseek-train | `2a1424b` | pass | [Trainer tests after merging main (PR #366) into the NRT-3b branch](runs/2026-11-30_234107Z_runtime-deepseek-train_2a1424b/RUN.md) |
 | 2026-11-30 23:40:00 | runtime-cube | `898c007` | pass | [RCR-4 part 3: HTTP inject route](runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) |
+| 2026-11-30 23:38:49 | runtime | `4693c38` | pass | [NNS-1b real model: input-major sparse FFN on Qwen2.5 0.5B Instruct Q8_0](runs/2026-11-30_233849Z_runtime_4693c38/RUN.md) |
 | 2026-11-30 23:26:47 | runtime-deepseek-train | `d490480` | pass | [Full workspace test suite after DeepSeek training (NRT-3b), rebased on main](runs/2026-11-30_232647Z_runtime-deepseek-train_d490480/RUN.md) |
 | 2026-11-30 23:26:40 | runtime-cube | `ddd72b2` | pass | [RCR-4 part 2 after rebase on main (NNS-1 merged)](runs/2026-11-30_232640Z_runtime-cube_ddd72b2/RUN.md) |
 | 2026-11-30 23:25:02 | runtime | `b8910fd` | pass | [NNS-1 tests after merging main (NFL-1, RCR-4) before merge of PR 362](runs/2026-11-30_232502Z_runtime_b8910fd/RUN.md) |

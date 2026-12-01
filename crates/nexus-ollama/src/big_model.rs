@@ -198,7 +198,7 @@ pub struct ShardSet {
 }
 
 /// Parses `<stem>-00001-of-00009.gguf` into (`stem`, index, total).
-fn parse_split_name(name: &str) -> Option<(String, usize, usize)> {
+pub fn parse_split_name(name: &str) -> Option<(String, usize, usize)> {
     let base = name.strip_suffix(".gguf")?;
     // "-NNNNN-of-NNNNN" is exactly 15 characters.
     if base.len() < 16 || !base.is_char_boundary(base.len() - 15) {
@@ -241,6 +241,11 @@ impl ShardSet {
             None => vec![path.to_path_buf()],
         };
         Self::open_paths(paths)
+    }
+
+    /// Splits the set into its shard paths and opened files, in shard order.
+    pub fn into_parts(self) -> (Vec<PathBuf>, Vec<GgufFile>) {
+        (self.paths, self.shards)
     }
 
     /// Opens an explicit, ordered list of shard paths.
@@ -2060,6 +2065,7 @@ mod tests {
             rel_offset: 0,
             abs_offset: 0,
             byte_len: 0,
+            shard: 0,
         };
         let want = GgmlType::Q4_0;
         assert_eq!(

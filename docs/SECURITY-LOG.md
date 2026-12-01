@@ -10,6 +10,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the per-model `tune.json` is parsed with unknown fields refused; the search space is always rebuilt from the built-in prior, so a stored file cannot ask for a rate or rank outside it; out-of-space trials are dropped; history is capped at 64; the file path comes from the allow-listed model id. A broken profile fails the run closed until `passive tune --reset`.
 - **Why it is secure now:** the tuner only chooses settings inside a fixed safe range (NIST SI-10); the norm cap, keep rule, growth limits and budget still decide every run (NTD-07).
 - **Verification:** [`2026-12-01_002031Z_auto-tune_953dbaa`](../HistoryTest/runs/2026-12-01_002031Z_auto-tune_953dbaa/RUN.md) (tampered-profile test), [`2026-12-01_002329Z_runtime_953dbaa`](../HistoryTest/runs/2026-12-01_002329Z_runtime_953dbaa/RUN.md) full suite passed.
+## 2026-12-01 — Per-session adapters (Rubik's Cube RCR-5 part 1)
+- **Type:** hardening (adapters scoped to one session instead of the whole engine)
+- **CVE / CWE / advisory:** none; CWE-129, CWE-668, CWE-787
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`InferenceState::adapter`, `linear`, `linear_batch`, `mla_kv_b`, prefix cache), `serving.rs`
+- **What changed:** a session's adapter lives on its own state as a read-only `Arc` and is applied only to that session's items, also inside shared batched passes; the batched kernel checks one adapter slot per item; the MLA merge checks lengths; sessions with an adapter skip the shared prompt prefix cache so KV never crosses between adapters. Overlays still come only from `from_nxu` (signature and base binding) or `from_tensors` (shape checks, size cap).
+- **Why it is secure now:** NIST SC-4 (no information in shared resources across sessions), SI-10 input validation.
+- **Verification:** `tests/cube_adapters.rs` (3 tests); run [`2026-11-30_235636Z_runtime-cube_d816b3c`](../HistoryTest/runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) (914 passed, 0 failed).
 
 ## 2026-11-30 — HTTP inject route (Rubik's Cube RCR-4 part 3)
 - **Type:** hardening (new HTTP route that changes a running generation)
@@ -20,6 +28,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST SI-10, SC-5, AC-3, SC-23 (session id bound to one stream); OWASP LLM01 control/data separation.
 - **Accepted risk:** the id is a bearer capability: whoever can read the stream can inject into it.
 - **Verification:** `tests/cube_inject_http.rs` (`injection_misuse_is_refused`, stream test), `inject_routes` unit test; run [`2026-11-30_234000Z_runtime-cube_898c007`](../HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) (905 passed, 0 failed).
+## 2026-11-30 — Split GGUF sets in the direct loader and converter
+- **Type:** hardening (new multi-file input)
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-125, CWE-345, CWE-367, CWE-400, CWE-754
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/{gguf,big_model,compiler,direct}.rs`, `crates/nexus-runtime/src/direct_load.rs`
+- **What changed:** a model can span several GGUF files. The set is opened whole through the existing `ShardSet` checks: every shard must exist and carry `split.no` equal to its position and the same `split.count`, at most 4096 shards, no tensor name in two shards, and the tensor total must equal `split.tensors.count`. Each tensor records its shard, and reads pick that shard's map with the usual bounds check; an unknown shard index is refused. The direct loader maps each shard with the length it was parsed at. The models-folder listing holds every shard to the containment rule: a missing shard, a non-file, or a shard linked from outside the folder hides the whole set.
+- **Why it is secure now:** CWE-754/345 (an incomplete or mixed set is refused instead of running with tensors missing or from another file), CWE-125 (per-shard bounds checks), CWE-367 (per-shard length re-check), CWE-22/59 (shards opened by name stay inside the models folder), CWE-400 (shard cap).
+- **Verification:** `direct_load.rs` tests `split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file`, `incomplete_or_mixed_split_sets_are_refused` (missing, out of order, other set, duplicate tensors, wrong total), `split_sets_are_listed_once_and_a_linked_shard_hides_the_set`. Runs: [`2026-11-30_235509Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235509Z_runtime_80b9b6c/RUN.md) (all passed), [`2026-11-30_235727Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235727Z_runtime_80b9b6c/RUN.md) (60 passed).
 
 ## 2026-11-30 — Injection into batched serving (Rubik's Cube RCR-4 part 2)
 - **Type:** hardening (new path for context to enter a request in the shared batching scheduler)
@@ -74,6 +90,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** callers can run a model one layer range at a time. Every slice coordinate, tile size, slice count, token id, position and state index is validated before any weight read; a slice out of order, repeated or forged is refused so a session's KV cache cannot receive a layer's append twice or never; residual lengths are checked. Slices are layer indexes into the already-verified mapping, not raw pointers (the spec's `tensor_ptr` was not adopted); no `unsafe` was added.
 - **Why it is secure now:** input validation and fail-closed errors (NIST SI-10, ASVS V5.1), bounded resources (NIST SC-5), memory safety by construction (exclusive `&mut` state borrows), weight integrity check at load unchanged (NIST SI-7).
 - **Verification:** `crates/nexus-runtime/tests/cube_slices.rs` `slice_misuse_fails_closed` and three equivalence tests; run [`2026-11-30_223428Z_runtime-cube_088ac04`](../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (80 passed, 0 failed).
+
+## 2026-11-30 — Input-major sparse FFN kernel and weight copies (NNS-1b)
+- **Type:** hardening (new opt-in compute path with `unsafe` SIMD, deny by default)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-190, CWE-362, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/block_sparse.rs` (`axpy_q8_0_block_major`, AVX2 body), `crates/nexus-runtime/src/neuro_gate.rs` (`InputMajorQ8`, `sparsify_top`, modes `sdown` / `sffn`), `engine.rs` (`linear_input_major`)
+- **What changed:** the kernel checks sizes (checked arithmetic), the output block range, `x` length and that every index is below `in_dim` before any loop, and enters AVX2 only after runtime detection. Each thread writes a disjoint output range. Input-major copies are built only when `sdown` / `sffn` is set, from the loaded and verified tensor, with a 2^31-element cap per copy; projections that cannot be copied fall back to the dense kernel.
+- **Why it is secure now:** CWE-125/190/20 (bounds and indices validated before unsafe code), CWE-362 (disjoint writes), CWE-400 (opt-in, capped copies, bounded threads); NIST SI-10.
+- **Verification:** `block_major_axpy_matches_the_reference_sum` (incl. index past `in_dim`, bad range, short data refused), `sparse_modes_parse_and_report_their_keep_fractions`, `input_major_modes_stay_close_to_dense_when_nothing_is_dropped`. Runs: [`2026-11-30_235210Z_runtime_77074ef`](../HistoryTest/runs/2026-11-30_235210Z_runtime_77074ef/RUN.md) (20 passed), and the real-model runs in the changelog entry of the same date.
 
 ## 2026-11-30 — Neuro-Synaptic activation gate and block-masked kernels (NNS-1)
 - **Type:** hardening (new opt-in compute path, deny by default)

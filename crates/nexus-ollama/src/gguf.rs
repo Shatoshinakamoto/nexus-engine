@@ -160,6 +160,9 @@ pub struct GgufTensorInfo {
     pub byte_len: usize,
     /// Total element count.
     pub num_elements: usize,
+    /// Index of the split-set shard holding the tensor (`0` for a single file); `abs_offset` is relative to that
+    /// shard. Set by [`GgufFile::open_split`].
+    pub shard: usize,
 }
 
 impl GgufTensorInfo {
@@ -193,6 +196,8 @@ pub struct GgufFile {
     pub kv_section_end: u64,
     tensor_index: HashMap<String, usize>,
     mmap: Mmap,
+    /// Shards 2..N of a split set (path, size, map), in `split.no` order; empty for a single file.
+    extra_shards: Vec<(PathBuf, u64, Mmap)>,
 }
 
 impl GgufFile {
@@ -321,6 +326,7 @@ impl GgufFile {
                 abs_offset,
                 byte_len,
                 num_elements,
+                shard: 0,
             });
         }
 
@@ -336,7 +342,57 @@ impl GgufFile {
             kv_section_end,
             tensor_index,
             mmap,
+            extra_shards: Vec::new(),
         })
+    }
+
+    /// Opens a GGUF model that may be a split set (`<stem>-00001-of-0000N.gguf`, as written by `llama-gguf-split`).
+    /// A plain file opens as with [`GgufFile::open`]. For a set, every shard is opened and validated on its own, the
+    /// set must be complete and in order (`split.no`, `split.count`), no tensor name may appear twice, and the total
+    /// must match `split.tensors.count` when the first shard records it. The result has shard 1's metadata and every
+    /// shard's tensors, each tagged with its [`GgufTensorInfo::shard`], so readers and the converter work unchanged.
+    ///
+    /// # Errors
+    /// A missing shard, a shard from another set, a count or order mismatch, duplicate tensors, more than
+    /// [`crate::big_model::MAX_SHARDS`] shards, or any error of [`GgufFile::open`].
+    ///
+    /// Security: fail closed on an incomplete or mixed set, so a model never runs with tensors silently missing or
+    /// taken from another file (CWE-754, CWE-345); per-shard bounds checks still apply (CWE-125).
+    pub fn open_split(path: impl AsRef<Path>) -> Result<Self> {
+        let (paths, shards) = crate::big_model::ShardSet::open(path.as_ref())?.into_parts();
+        let mut it = paths.into_iter().zip(shards);
+        let (_, mut base) = it.next().ok_or_else(|| Error::Format("empty split set".into()))?;
+        let declared = base.get_meta("split.tensors.count").and_then(|v| v.as_u64());
+        for (shard_no, (p, s)) in it.enumerate() {
+            let shard_no = shard_no + 1;
+            let GgufFile { file_size, tensors, mmap, .. } = s;
+            for mut t in tensors {
+                t.shard = shard_no;
+                // SECURITY: ShardSet already refuses duplicates; re-checked here because the index decides which
+                // bytes a name reads (CWE-345).
+                if base.tensor_index.insert(t.name.clone(), base.tensors.len()).is_some() {
+                    return fmt_err(format!("tensor '{}' appears in two shards", t.name));
+                }
+                base.tensors.push(t);
+            }
+            base.extra_shards.push((p, file_size, mmap));
+        }
+        if let Some(n) = declared {
+            if !base.extra_shards.is_empty() && n != base.tensors.len() as u64 {
+                return fmt_err(format!(
+                    "split set declares {n} tensors but its shards hold {}; a shard is missing or from another set",
+                    base.tensors.len()
+                ));
+            }
+        }
+        Ok(base)
+    }
+
+    /// Every file of the model with its size: the file itself, then shards 2..N of a split set.
+    pub fn shard_files(&self) -> Vec<(&Path, u64)> {
+        std::iter::once((self.path.as_path(), self.file_size))
+            .chain(self.extra_shards.iter().map(|(p, n, _)| (p.as_path(), *n)))
+            .collect()
     }
 
     /// Looks up a GGUF metadata value by key.
@@ -362,16 +418,24 @@ impl GgufFile {
         let end = start
             .checked_add(info.byte_len)
             .ok_or_else(|| Error::Format("tensor slice end overflow".into()))?;
-        if end > self.mmap.len() {
+        // SECURITY: the shard index comes from `open_split`; an unknown shard is refused, never defaulted (CWE-125).
+        let map: &[u8] = match info.shard {
+            0 => &self.mmap,
+            n => match self.extra_shards.get(n - 1) {
+                Some((_, _, m)) => m,
+                None => return fmt_err(format!("tensor '{}' names shard {n}, which is not open", info.name)),
+            },
+        };
+        if end > map.len() {
             return fmt_err(format!(
                 "tensor '{}' slice [{}..{}] out of bounds (len {})",
                 info.name,
                 start,
                 end,
-                self.mmap.len()
+                map.len()
             ));
         }
-        Ok(&self.mmap[start..end])
+        Ok(&map[start..end])
     }
 
     /// Returns the raw, already-validated KV metadata bytes (`24..kv_section_end`),
