@@ -103,4 +103,5 @@ No new dependency: `wgpu` 0.20 (already used; `default-features = false`, `wgsl`
 
 - [`2026-12-01_105316Z_gpu-safety_9fd5094`](../../HistoryTest/runs/2026-12-01_105316Z_gpu-safety_9fd5094/RUN.md): kernels 44 + 2, runtime GPU unit tests, desktop task routes (listing runs no kernel, 428 without confirmation), runtime integration 60 passed; the shell part failed to compile (action table sizes).
 - [`2026-12-01_105825Z_gpu-safety_586aa5d`](../../HistoryTest/runs/2026-12-01_105825Z_gpu-safety_586aa5d/RUN.md): shell core re-run after the fix, 172 + 13 passed.
-- The cloud and Windows click-through results are linked from the CHANGELOG entry.
+- [`2026-12-01_145226Z_desktop-e2e_aaa1e45`](../../HistoryTest/runs/2026-12-01_145226Z_desktop-e2e_aaa1e45/RUN.md): cloud real-window click-through on the GPU-safe code, 14 of 14 (GPU check: listing ran no kernel, the test ran only after the confirmation).
+- The Windows PC click-through result is linked from the CHANGELOG entry.

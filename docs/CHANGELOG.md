@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-01_105316Z_gpu-safety_9fd5094`](../HistoryTest/runs/2026-12-01_105316Z_gpu-safety_9fd5094/RUN.md) (kernels, runtime GPU and task routes pass; shell failed to compile) and [`2026-12-01_105825Z_gpu-safety_586aa5d`](../HistoryTest/runs/2026-12-01_105825Z_gpu-safety_586aa5d/RUN.md) (shell 172 + 13 pass).
+- [`2026-12-01_145226Z_desktop-e2e_aaa1e45`](../HistoryTest/runs/2026-12-01_145226Z_desktop-e2e_aaa1e45/RUN.md): real-window click-through on the GPU-safe code, 14 of 14 (List GPUs runs nothing; Test GPUs only after the native confirmation).
 
 ## 2026-12-01 - Desktop parity part 2: command-line-only tools in NEXUS Desktop
 
