@@ -126,7 +126,9 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
   speed-up and holds about 5 GiB of sparse copies (plan section 7.8).
 - Adaptive expert count (`NNS-3`, `NEXUS_NNS_EXPERTS=mass=<0.5..1>`, separate from `NEXUS_NNS_GATE`): skips the
   weakest routed experts of each token. On Granite 4.0 H Tiny `mass=0.8` skips a quarter of the experts for +5.8 %
-  perplexity; `mass=0.7` skips 39 % for +11.7 % and about 10 % speed (plan section 7.9). Off by default.
+  perplexity; `mass=0.7` skips 39 % for +11.7 % and about 10 % speed. On Qwen3-Coder-30B-A3B (owner's PC)
+  `mass=0.8` was 40 % faster with no measurable quality loss on a 199-token passage (plan section 7.9). Off by
+  default.
 - The sparse copies of all projections are capped at 6 GiB per engine (CWE-400); projections past the cap run the
   dense kernel on the sparsified input (same output, no speed-up). `NexusEngine::input_major_bytes()` reports the use.
 - Measured on one small model so far; larger models may tolerate more sparsity and must be measured before a level is
@@ -160,5 +162,6 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
   [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md). Plan section 7.6.
 - `NNS-1e` corpus distillation, stopped at 112.5k tokens: [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). `NNS-2` on Granite 4.0 H Tiny:
   [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md); synthetic MoE, auto-load and recovery tests, 21 passed: [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md).
+- `NNS-3` / `NNS-2` on the owner's PC: Qwen3-Coder-30B-A3B [`2026-12-01_065300Z_runtime-nns-moe-pc_be95632`](../../HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md), gpt-oss-20b [`2026-12-01_074500Z_runtime-nns-moe-pc_be95632`](../../HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md).
 - `NNS-3` expert mass on Granite 4.0 H Tiny: [`2026-12-01_065134Z_runtime-nns-moe-real_3f9161d`](../../HistoryTest/runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md); tests: [`2026-12-01_065134Z_runtime-nns_3f9161d`](../../HistoryTest/runs/2026-12-01_065134Z_runtime-nns_3f9161d/RUN.md).
 - `NNS-1c` unit and synthetic tests on the merge head, 23 passed: [`2026-12-01_004410Z_runtime_e4a68cf`](../../HistoryTest/runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md).

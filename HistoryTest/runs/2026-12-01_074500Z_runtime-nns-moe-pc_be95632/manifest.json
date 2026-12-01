@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b22aeb8885239a277b07b2b4ded0c08242e2a03ef82ea967ac7ccfd322fdac30",
+   "size": 1749
+  },
+  "command.txt": {
+   "sha256": "6e99d1ba11363cb01bcce2eeab4a20987a6f170271fbb1bbc8637e17001e3b4b",
+   "size": 77
+  },
+  "environment.md": {
+   "sha256": "d5e672639fd94699f84d32790edadded675010c337e9afe4e7e3d9afa6d67ce8",
+   "size": 139
+  },
+  "logs/pc_gptoss.log": {
+   "sha256": "18e527abbf7cdf0cb3b448759ee32564a060d047567b75af9f54b7959d9718e5",
+   "size": 1313
+  },
+  "results/pc_gptoss.json": {
+   "sha256": "d7180fa69d0f8d36701e20bc7cb6facd704b27952ce79fa00a6433f0534f4f93",
+   "size": 1042
+  },
+  "results/summary.txt": {
+   "sha256": "0c77a960dd2165dd4d3159330e852c473f3cf7f2f1fe27c74c6a49d56f358b13",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2af6aca2962098d22249e9d415d9288bca10f3995ba06fd9958e7577138e1362",
+  "run_id": "2026-12-01_065300Z_runtime-nns-moe-pc_be95632"
+ },
+ "run": {
+  "area": "runtime-nns-moe-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T08:10:42Z",
+  "commit": "be956323f9536c12fb0ec7bc52fc64e0cb0e1803",
+  "count_unit": "",
+  "date_utc": "2026-12-01T07:45:00Z",
+  "dirty": false,
+  "duration_s": 1164.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_074500Z_runtime-nns-moe-pc_be95632",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-2 / NNS-3 on gpt-oss-20b (owner's PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
