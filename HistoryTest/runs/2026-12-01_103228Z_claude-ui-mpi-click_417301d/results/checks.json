@@ -1,0 +1,62 @@
+[
+ {
+  "name": "Home opens on the real app core",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "Chat opens",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "“Add to answer” shows while the reply streams",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "The badge says the message is added live",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "Some of the reply showed before the message was added",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "The added message shows as its own turn",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "The reply finishes",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "The app core reports the injection was applied",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "Exactly one stream served the whole reply (native, no restart)",
+  "ok": true,
+  "detail": "stream_0cbf171df99b71f1"
+ },
+ {
+  "name": "Text was generated after the injection",
+  "ok": true,
+  "detail": "\"9 Ninety\\n10 Hundred\\n11 Hundred\\n12 Hundred\\n13 Hundred\\n14 Hundred\\n15 Hundred\\n16 Hundred\\n17 Hundred\\n18 Hundred\\n19 Ninety\\n20\""
+ },
+ {
+  "name": "The model followed the added message",
+  "ok": true,
+  "detail": "looked for BANANA after the injection"
+ },
+ {
+  "name": "No console or page errors",
+  "ok": true,
+  "detail": ""
+ }
+]

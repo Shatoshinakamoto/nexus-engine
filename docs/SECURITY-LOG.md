@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Desktop click-through harness and capped injection announcements (MPI-12)
+- **Type:** hardening + accepted risk (test-only harness)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-639, CWE-306
+- **Severity:** not applicable
+- **Affected:** `claude-rust/core/src/chat.rs`, `claude-rust/core/examples/headless_bridge.rs`, `claude-ui/tests/mpi-desktop-click.mjs`
+- **What changed:** the shell turns the proxy's `nexus_injections_applied` list into `injected` window events, at most 64 per stream; the positions and the proxy's session id are not forwarded. The new example `headless_bridge` runs the app core with every call marked as coming from the app window (`sender_ok = true`) so a browser test can play the window; it binds 127.0.0.1 only, bounds requests (1 MiB body, 64 KiB headers) and events (4096), uses an in-memory key store and answers every dialog with Cancel.
+- **Why it is secure now:** bounded event fan-out from untrusted upstream data (CWE-400); the capability id stays in the shell (CWE-639). Accepted risk: the harness has no caller authentication (CWE-306), so it is an example, never shipped, loopback only and documented as INSECURE — DEV ONLY for throwaway data folders.
+- **Verification:** `cargo test -p claude-rust-core --lib` (172 passed) [`2026-12-01_103101Z_claude-rust_417301d`](../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md); click-through 12/12 [`2026-12-01_103228Z_claude-ui-mpi-click_417301d`](../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md).
+
 ## 2026-12-01 — Differential privacy for training and DP-required update checks (NT-06)
 - **Type:** hardening (privacy control)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-359, CWE-330, CWE-338, CWE-636, CWE-20
