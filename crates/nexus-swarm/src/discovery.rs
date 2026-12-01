@@ -460,8 +460,18 @@ pub fn parse_lookup(p: &[u8]) -> Option<Vec<(Vec<u8>, Option<SocketAddr>)>> {
 /// Serve one session with the services this node offers: slice exchange (request types 1..=3) and the directory
 /// (types 16, 17). Anything else is refused.
 pub async fn serve_node_session(session: Session, slices: Option<Arc<SliceServer>>, directory: Option<Arc<Directory>>) {
+    serve_node_session_with_topics(session, slices, directory, None).await;
+}
+
+/// As [`serve_node_session`], also answering blob topic requests (types 32 and 33, `SWM-14`) from `topics`.
+pub async fn serve_node_session_with_topics(
+    session: Session,
+    slices: Option<Arc<SliceServer>>,
+    directory: Option<Arc<Directory>>,
+    topics: Option<Arc<crate::topic::TopicServer>>,
+) {
     while let Some((req, reply)) = session.next_request().await {
-        let (slices, directory) = (slices.clone(), directory.clone());
+        let (slices, directory, topics) = (slices.clone(), directory.clone(), topics.clone());
         let peer = session.peer_key();
         let observed = session.remote_address();
         tokio::spawn(async move {
@@ -469,6 +479,10 @@ pub async fn serve_node_session(session: Session, slices: Option<Arc<SliceServer
             let ans = match (ty, &slices, &directory) {
                 (1..=3, Some(s), _) => s.handle(&peer, &req).await,
                 (TYPE_REGISTER | TYPE_LOOKUP, _, Some(d)) => d.handle(&peer, observed, &req),
+                (crate::topic::TYPE_HAVE | crate::topic::TYPE_GET, _, _) => match &topics {
+                    Some(t) => t.handle(&peer, &req),
+                    None => vec![Status::BadRequest as u8],
+                },
                 _ => vec![Status::BadRequest as u8],
             };
             let _ = reply.send(&ans).await;
