@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "67f701bd26a076fae56540bfebfd213c0587c4239da4a778aed1455b8fc721ec",
+   "size": 1899
+  },
+  "command.txt": {
+   "sha256": "3a4d8bea3f87a7b7032f161bfbf5bdd85d97e5063d9a4b2b425cc1de512d0afd",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "a707d22304dc013a68f9ca2741ee2b2083b2307183aa936b083b871bbda9d8ba",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3ce4a8ca3ebf74692b71d572e753332ccc27d0f34d71368656c650351aa08938",
+   "size": 1845
+  },
+  "results/summary.txt": {
+   "sha256": "8d023800b30686d75afec246125a80e83de32ae0253dbb13406ecf624b5b36cd",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6e48bed94cd15d0167ce7d83d68a7f1772c9dff4c6e5a7835f890e5f8ad03fca",
+  "run_id": "2026-12-01_000736Z_runtime_0cef3cf"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "81f05db12255dc44e917faf4e78c2c9747330bc6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T00:26:51Z",
+  "dirty": false,
+  "duration_s": 158.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_002651Z_runtime_81f05db",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-1c Neuro-Synaptic gate",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-1c real model: per-layer calibrated gate on Qwen2.5 0.5B",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

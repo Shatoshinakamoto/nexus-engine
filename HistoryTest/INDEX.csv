@@ -786,3 +786,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_000013Z_runtime_38be4c7,2026-12-01T00:00:13Z,runtime,38be4c7,,cloud container,pass,20,0,0,"NNS-1b tests after merging main (NRT-3b, RCR-4)"
 2026-12-01_000718Z_runtime_36c20f5,2026-12-01T00:07:18Z,runtime,36c20f5,,cloud container,pass,20,0,0,NNS-1b tests after merging main (RCR-5 per-session adapters)
 2026-12-01_000736Z_runtime_0cef3cf,2026-12-01T00:07:36Z,runtime,0cef3cf,,cloud container,pass,20,0,0,NNS-1b tests after merging main (NFL direct loading follow-up)
+2026-12-01_002651Z_runtime_81f05db,2026-12-01T00:26:51Z,runtime,81f05db,,cloud container,pass,1,0,0,NNS-1c real model: per-layer calibrated gate on Qwen2.5 0.5B
+2026-12-01_002930Z_runtime_81f05db,2026-12-01T00:29:30Z,runtime,81f05db,,cloud container,pass,1,0,0,NNS-1c real model: per-layer calibrated gate on Phi-4-mini 3.8B

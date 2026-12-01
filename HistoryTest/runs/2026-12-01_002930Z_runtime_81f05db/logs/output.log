@@ -1,0 +1,13 @@
+    Finished `release` profile [optimized] target(s) in 0.20s
+     Running tests/nns_gate.rs (target/release/deps/nns_gate-663a2df8821e6937)
+
+running 1 test
+test real_model_calibrated_profile has been running for over 60 seconds
+       off: ppl   13.792   384.89 ms/tok
+  eps=0.05 : ppl   14.828  agree 0.879   374.48 ms/tok  speedup 1.028  mean keep in 0.819 down 0.722  calib 234.0s
+  eps=0.1  : ppl   16.815  agree 0.774   411.10 ms/tok  speedup 0.936  mean keep in 0.700 down 0.569  calib 242.4s
+NNS_CAL [{"ms_per_token":384.8937760904523,"perplexity":13.79174633773144,"setting":"off"},{"calibration_seconds":233.989638066,"calibration_tokens":168,"input_major_bytes":2566914048,"mean_down_keep":0.7218751907348633,"mean_in_keep":0.8187499642372131,"ms_per_token":374.48366547236185,"next_token_agreement":0.8793969849246231,"perplexity":14.828156807699004,"setting":"profile eps=0.05","speedup_vs_off":1.027798570613112},{"calibration_seconds":242.414699933,"calibration_tokens":168,"input_major_bytes":2566914048,"mean_down_keep":0.5687500834465027,"mean_in_keep":0.699999988079071,"ms_per_token":411.09570555276383,"next_token_agreement":0.7738693467336684,"perplexity":16.815241615608038,"setting":"profile eps=0.1","speedup_vs_off":0.9362631885753219}]
+test real_model_calibrated_profile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 757.47s
+

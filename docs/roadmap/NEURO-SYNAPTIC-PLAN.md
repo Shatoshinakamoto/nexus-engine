@@ -207,7 +207,8 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-0` | Activation-energy profiler: histogram of FFN block energies, plus an element-level measurement mode, to see how sparse real models are before choosing a design. | `neuro_gate.rs`, `tests/nns_gate.rs` | none | Measured on a real model, archived. | **done** 2026-11-30 (section 7.1) |
 | `NNS-1` | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`. | `engine.rs` `run_dense_mlp_block`, `nexus-ternary-kernels/src/block_sparse.rs`, `neuro_gate.rs` | none | Exact when every block is kept; perplexity and time table on Qwen2.5 0.5B, archived. | **done, negative result** 2026-11-30: block gating costs too much quality (section 7.1); kept as an opt-in tool |
 | `NNS-1b` | Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes `sdown=<f>` (down projection) and `sffn=<f>` (gate, up and down). | `neuro_gate.rs` (`InputMajorQ8`, `sparsify_top`), `block_sparse.rs` (`axpy_q8_0_block_major`), `engine.rs` (`linear_input_major`) | `NNS-0` | Perplexity within 1 % of gate off at 50 % sparsity with a measured ms/token gain, archived. | **partial** 2026-11-30: projections 1.6x to 1.9x faster at 50 %, whole token 8 to 15 % faster on Phi-4-mini, but perplexity +7 to +15 % (section 7.2); the 1 % target needs `NNS-1c` |
-| `NNS-1c` | Per-layer calibrated keep fractions (one per projection, chosen on a calibration text so each layer's output error stays under a bound) stored in the `.nxn` profile; extend the same input sparsity to the attention projections. | `neuro_gate.rs`, `nxn.rs` | `NNS-1b`, `NNS-6` | 1 % perplexity target met with a whole-token speed gain on Phi-4-mini, archived. | todo |
+| `NNS-1c` | Per-layer calibrated keep fractions: a calibration pass picks, per layer, the smallest keep whose dropped part changes the projection output by at most `eps` (90th percentile over tokens); a validated JSON profile (`GateProfile`) and `profile` gate mode apply them. Attention projections not yet. | `neuro_gate.rs` (`GateProfile`, `needed_keep`), `engine.rs` (`calibrate_gate`, `set_gate_profile`, `needed_keep_output`) | `NNS-1b` | 1 % perplexity target met with a speed gain, archived. | **done, negative result** 2026-12-01: no better than one level for all layers at equal sparsity on Qwen2.5 0.5B or Phi-4-mini (section 7.3) |
+| `NNS-1d` | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`. | `lora_train.rs` with the gate active, `neuro_gate.rs` | `NNS-1b`, `NRT-9` | Perplexity within 2 % of the base at 50 % with the measured speed gain, archived. | todo (research; after `NNS-4`) |
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | todo |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | todo |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | todo |
@@ -280,6 +281,27 @@ through to whole tokens on a 3.8B model. But one keep fraction for every layer c
 Phi-4-mini, more than on Qwen 0.5B, so it is not yet a setting to turn on by default. Published work gets its quality
 from per-layer thresholds calibrated on data; that is `NNS-1c`. The copies cost RAM: about 1.06 bytes per FFN weight
 for each projection gated (on Phi-4-mini, `sffn` adds about 2.6 GB).
+
+### 7.3 NNS-1c measurement (2026-12-01, native, 4 vCPU cloud)
+
+Runs: Qwen2.5 0.5B [`2026-12-01_002651Z_runtime_81f05db`](../../HistoryTest/runs/2026-12-01_002651Z_runtime_81f05db/RUN.md),
+Phi-4-mini [`2026-12-01_002930Z_runtime_81f05db`](../../HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md).
+Calibrated on a separate 170-token text, measured on the same passage as before.
+
+| Model | Setting | Mean keep (input / intermediate) | Perplexity | Compare: one level for all layers |
+|---|---|---|---|---|
+| Qwen2.5 0.5B | off | 1 / 1 | 19.65 | |
+| Qwen2.5 0.5B | profile eps 0.1 | 0.65 / 0.62 | 23.02 | `sffn=0.6`: 22.75 |
+| Qwen2.5 0.5B | profile eps 0.2 | 0.43 / 0.45 | 39.75 | `sffn=0.5`: 29.50 |
+| Phi-4-mini | off | 1 / 1 | 13.79 | |
+| Phi-4-mini | profile eps 0.05 | 0.82 / 0.72 | 14.83 | `sffn=0.75`: 14.80 |
+| Phi-4-mini | profile eps 0.1 | 0.70 / 0.57 | 16.82 | `sffn=0.6`: 15.89 |
+
+An earlier criterion (keep a share of each vector's energy) did no better on Qwen2.5 0.5B (eps 0.02: perplexity
+21.96 at 0.66 / 0.53). Conclusion: on these models the quality loss of training-free activation sparsity is not
+caused by giving every layer the same level, so per-layer calibration does not recover it. The remaining options are
+training the model to tolerate sparsity (`NNS-1d`) or accepting the trade-off. Given that, the next task is `NNS-4`
+(exact reuse caches), which has no quality cost.
 
 ### Security rules for all NNSR work
 

@@ -1,4 +1,4 @@
-# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`, `NNS-1b`)
+# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`, `NNS-1b`, `NNS-1c`)
 
 ## 1. Overview
 
@@ -42,6 +42,7 @@ Modes:
 | Block threshold | `tau=<0..4>` | blocks with energy at least `tau` x mean block energy (always the strongest one) | block-masked |
 | Element (measurement) | `ekeep=<0.05..1>` | the largest-magnitude `ceil(ekeep x n)` elements | dense (no speed-up) |
 | Sparse down (`NNS-1b`) | `sdown=<0.05..1>` | largest `ceil(sdown x n)` elements of the FFN intermediate | input-major sparse `down_proj` |
+| Calibrated profile (`NNS-1c`) | `profile` | per-layer keep fractions from an installed `GateProfile` | input-major sparse, per layer |
 | Sparse FFN (`NNS-1b`) | `sffn=<0.05..1>` | as `sdown`, and the same fraction of the normalised FFN input | input-major sparse `gate_proj`, `up_proj`, `down_proj` |
 
 Input-major copies (`NNS-1b`): on first use, each gated projection is decoded, transposed and re-quantised to Q8_0 in a
@@ -49,6 +50,12 @@ block-major layout (for each 32-output block, the 32 weights of every input, con
 kernel `axpy_q8_0_block_major` walks one output block at a time, skips the 34-byte blocks of zero inputs and keeps the
 32 sums in registers. Projections whose output size is not a multiple of 32, or that are offloaded to the GPU, fall back
 to the dense kernel on the same sparse input. `NexusEngine::input_major_bytes()` reports the RAM used.
+
+Calibrated profiles (`NNS-1c`): `NexusEngine::calibrate_gate(ids, eps, percentile)` runs the tokens densely and, for
+every dense FFN layer, finds the smallest keep (grid 0.1 to 0.9) whose dropped activations change the `gate_proj` /
+`down_proj` output by at most `eps` of its norm; the `percentile` of those per token becomes the layer's level.
+`set_gate_profile` installs it and the `profile` mode uses it. `GateProfile::from_json` reads a saved profile with a
+strict schema. Measured result: no better than one level for all layers (plan section 7.3).
 
 Scope: the token-by-token path (`forward_token`, used by decode). The batched prefill path (`forward_batch`) and MoE
 experts are not gated yet (`NNS-2`).
@@ -58,6 +65,7 @@ experts are not gated yet (`NNS-2`).
 | Threat | Control | Reference |
 |---|---|---|
 | Silent quality change | Off by default; turning it off restores the dense logits bit for bit (tested); changing the gate clears the prompt prefix cache. | `NNS-D3`, `NNS-SR-1` |
+| Hostile profile file | `GateProfile::from_json`: 1 MiB cap, `deny_unknown_fields`, version 1 only, at most 4096 layers, keeps in `0.05..=1`, no repeated layer; a profile only holds numbers, never names or paths. | CWE-20, CWE-400, CWE-915 |
 | RAM exhaustion by input-major copies | Built only when `sdown` / `sffn` is on; each copy is capped at 2^31 elements with checked size arithmetic. | CWE-400, CWE-190 |
 | Bad settings | Allow-list grammar, range checks, 32-byte input cap; `parse_mode` returns a named error; an invalid `NEXUS_NNS_GATE` leaves the gate off with one warning. | CWE-20, CWE-400, `NNS-SR-2`, NIST SI-10 |
 | Out-of-bounds reads in kernels | Shape, byte length and the active-block list (strictly increasing, in range) are checked before any loop; AVX2 runs only after runtime detection. | CWE-125, CWE-787, CWE-190 |
@@ -97,8 +105,10 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 
 - Block-structured gating loses quality fast on SwiGLU models (25 % skipped: perplexity +60 % on Qwen2.5 0.5B).
 - The `ekeep` mode measures quality only; it runs the dense kernel, so it is not faster.
-- `sdown` / `sffn` use one keep fraction for every layer, which costs 7 to 15 % perplexity on Phi-4-mini; per-layer
-  calibration is `NNS-1c`. They also hold an extra copy of each gated projection in RAM (about 1.06 bytes per weight)
+- `sdown` / `sffn` cost 7 to 15 % perplexity on Phi-4-mini, and per-layer calibration (`profile`) does not reduce
+  that at equal sparsity; recovering quality needs training (`NNS-1d`).
+- `profile` mode has no environment loader yet: profiles are installed through the API (the signed `.nxn` file is
+  `NNS-6`). They also hold an extra copy of each gated projection in RAM (about 1.06 bytes per weight)
   and re-quantise it along the other axis (with nothing dropped, Qwen2.5 0.5B moves from 19.65 to 19.69).
 - Only dense FFNs on the token-by-token path; MoE experts, attention projections and batched prefill are not gated.
 - Measured on one small model so far; larger models may tolerate more sparsity and must be measured before a level is
@@ -123,3 +133,6 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 - `NNS-1b`, Phi-4-mini 3.8B: [`2026-11-30_234358Z_runtime_4693c38`](../../HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md)
   (perplexity 13.79 off; `sdown=0.5` 14.75 and 8 % faster; `sffn=0.6` 15.89 and 15 % faster; projections 1.9x faster).
   Full table in the plan, section 7.2.
+- `NNS-1c` calibrated profiles: Qwen2.5 0.5B [`2026-12-01_002651Z_runtime_81f05db`](../../HistoryTest/runs/2026-12-01_002651Z_runtime_81f05db/RUN.md),
+  Phi-4-mini [`2026-12-01_002930Z_runtime_81f05db`](../../HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md)
+  (eps 0.05: 14.83 at mean keep 0.82 / 0.72, against 14.80 for `sffn=0.75`). Plan section 7.3.

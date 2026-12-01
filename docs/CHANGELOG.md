@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Calibrated per-layer gate profiles (NNS-1c)
+
+### Added
+- `NexusEngine::calibrate_gate`, `set_gate_profile`, gate mode `profile`, and `neuro_gate::GateProfile` (validated JSON: version, ranges, unknown keys refused) with per-layer keep fractions chosen by an output-error bound.
+- Tests `calibrated_profile_runs_and_off_restores_dense`, `real_model_calibrated_profile`, `needed_keep_and_profile_validation`.
+
+### Evidence
+- Negative result, archived: per-layer calibration is no better than one level for all layers at equal sparsity on Qwen2.5 0.5B ([run](../HistoryTest/runs/2026-12-01_002651Z_runtime_81f05db/RUN.md)) and Phi-4-mini ([run](../HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md)). Plan: `NNS-1d` (sparsity-aware fine-tune) added; next task `NNS-4` (exact reuse caches).
+
 ## 2026-11-30 - Input-major sparse FFN (NNS-1b)
 
 ### Added
