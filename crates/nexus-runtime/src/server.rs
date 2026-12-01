@@ -1524,6 +1524,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/audio/contract", get(handle_audio_contract_get))
         .route("/v1/nexus/video/generate", post(handle_video_generate_post))
         .route("/v1/nexus/audio/generate", post(handle_audio_generate_post))
+        // OGEC-3: the same request, answered as NDJSON chunks while generating.
+        .route(
+            "/v1/nexus/audio/generate/stream",
+            post(handle_audio_generate_stream_post),
+        )
         // Realtime voice transport (`UNX-RUN-11`; the channel refuses
         // honestly until a speech backend serves it, `UNX-D6`).
         .route(
@@ -6619,6 +6624,56 @@ async fn handle_audio_generate_post(
                     status,
                     Json(serde_json::json!({ "ok": false, "refused": reason })),
                 ),
+            });
+        }
+    }
+    Err(ApiError(RuntimeError::InvalidInput(
+        crate::video_audio_backend::render_refusal().to_string(),
+    )))
+}
+
+/// `POST /v1/nexus/audio/generate/stream` (`OGEC-3`): the same request as
+/// `/v1/nexus/audio/generate`, answered as NDJSON (`application/x-ndjson`):
+/// a `start` line, `chunk` lines with clip-clock timestamps and base64
+/// 16-bit PCM while MusicGen is still generating, then `done` (the stored,
+/// marked WAV record) or `error`. Refusals (limits, consent, prompt gate)
+/// come back before any audio, as the plain JSON refusal of the whole-clip
+/// route. Closing the connection stops generation; nothing is stored then.
+async fn handle_audio_generate_stream_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MediaGenerationRequest>,
+) -> std::result::Result<Response, ApiError> {
+    let real = req.task.as_deref() == Some("text-to-audio")
+        && crate::audio_produce::backend_installed(&state);
+    let areq = crate::audio_produce::AudioRequest {
+        prompt: req.prompt.clone().unwrap_or_default(),
+        seconds: req.duration_secs.unwrap_or(10.0),
+        seed: req.seed,
+        temperature: req.temperature.unwrap_or(1.0) as f32,
+        top_k: req.top_k.unwrap_or(250) as usize,
+        consent_id: req.consent_id.clone(),
+    };
+    media_generation_refusal_response(req)?;
+    if real {
+        if let Some(started) = crate::audio_produce::produce_audio_stream(&state, areq).await {
+            return Ok(match started {
+                Ok(rx) => {
+                    let body = stream::unfold(rx, |mut rx| async move {
+                        rx.recv().await.map(|line| (line, rx))
+                    });
+                    Response::builder()
+                        .status(StatusCode::OK)
+                        .header(header::CONTENT_TYPE, "application/x-ndjson")
+                        .body(Body::from_stream(body))
+                        .map_err(|e| {
+                            RuntimeError::InvalidInput(format!("stream response error: {e}"))
+                        })?
+                }
+                Err((status, reason)) => (
+                    status,
+                    Json(serde_json::json!({ "ok": false, "refused": reason })),
+                )
+                    .into_response(),
             });
         }
     }
