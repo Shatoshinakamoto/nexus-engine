@@ -104,6 +104,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`.nxu` model updates: signed, data-only LoRA deltas (2026-11-30)](../features/nxu-updates.md)
 - [update command: sign, verify, inspect `.nxu` (2026-11-30)](../commands/update.md)
 - [Passive (background) training (2026-11-30)](../features/passive-training.md)
+- [Per-model automatic training settings (2026-12-01)](../features/auto-tuning.md)
 - [Robust local aggregation of `.nxu` updates (2026-11-30)](../features/robust-aggregation.md)
 - [Compressed `.nxu` transport and round deltas (2026-11-30)](../features/compressed-updates.md)
 - [passive command (2026-11-30)](../commands/passive.md)

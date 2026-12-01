@@ -1,0 +1,68 @@
+    Finished `release` profile [optimized] target(s) in 0.23s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-9e0689cbd27f0f18)
+
+running 7 tests
+test auto_tune::tests::interrupted_runs_do_not_count_and_retry_the_same_setting ... ok
+test auto_tune::tests::finds_the_best_rate_and_keeps_it_while_exploring_neighbours ... ok
+test auto_tune::tests::a_diverging_rate_stops_the_probe_and_sets_a_ceiling ... ok
+test auto_tune::tests::the_norm_cap_bounds_the_rate_like_the_deepseek_measurement ... ok
+test auto_tune::tests::priors_scale_with_model_size_and_choices_are_deterministic ... ok
+test auto_tune::tests::a_tampered_profile_cannot_widen_the_space_or_grow_unbounded ... ok
+trial phase=probe lr=0.0001 rank=4 steps=40 heldout 1.277 -> 1.036 max_rel_norm=0.092 outcome=Improved kept=true
+trial phase=refine lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.016 max_rel_norm=0.070 outcome=Improved kept=true
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.046 max_rel_norm=0.120 outcome=Improved kept=false
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.006 max_rel_norm=0.145 outcome=Improved kept=false
+trial phase=explore lr=0.00013 rank=4 steps=40 heldout 1.277 -> 1.156 max_rel_norm=0.073 outcome=Improved kept=false
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 0.963 max_rel_norm=0.085 outcome=Improved kept=true
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 0.901 max_rel_norm=0.115 outcome=Improved kept=true
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.071 max_rel_norm=0.061 outcome=Improved kept=false
+trial phase=explore lr=0.00013 rank=4 steps=40 heldout 1.277 -> 1.151 max_rel_norm=0.070 outcome=Improved kept=false
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.097 max_rel_norm=0.070 outcome=Improved kept=false
+test passive_train::tests::auto_tune_sweeps_rates_records_every_run_and_keeps_improving ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 749 filtered out; finished in 0.04s
+
+    Finished `release` profile [optimized] target(s) in 0.20s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-9e0689cbd27f0f18)
+
+running 10 tests
+test passive_scheduler::tests::idle_and_in_flight_are_tracked ... ok
+test passive_scheduler::tests::the_recent_ring_is_bounded ... ok
+test passive_scheduler::tests::tick_does_nothing_without_a_policy_and_fails_closed_on_bad_files ... ok
+test passive_train::tests::default_policy_trains_nothing_and_bad_files_fail_closed ... ok
+test passive_train::tests::gate_denies_by_default_and_fails_closed_on_unknown_power ... ok
+test passive_train::tests::keep_rule_needs_real_heldout_gain_over_base_and_best ... ok
+test passive_train::tests::a_stop_hook_preempts_the_run_keeps_nothing_and_still_charges_the_budget ... ok
+test passive_train::tests::caps_budget_and_limits_refuse_before_training ... ok
+test passive_train::tests::run_once_trains_keeps_a_verified_signed_generation_and_never_touches_the_base ... ok
+trial phase=probe lr=0.0001 rank=4 steps=40 heldout 1.277 -> 1.036 max_rel_norm=0.092 outcome=Improved kept=true
+trial phase=refine lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.016 max_rel_norm=0.070 outcome=Improved kept=true
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.046 max_rel_norm=0.120 outcome=Improved kept=false
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.006 max_rel_norm=0.145 outcome=Improved kept=false
+trial phase=explore lr=0.00013 rank=4 steps=40 heldout 1.277 -> 1.156 max_rel_norm=0.073 outcome=Improved kept=false
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 0.963 max_rel_norm=0.085 outcome=Improved kept=true
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 0.901 max_rel_norm=0.115 outcome=Improved kept=true
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.071 max_rel_norm=0.061 outcome=Improved kept=false
+trial phase=explore lr=0.00013 rank=4 steps=40 heldout 1.277 -> 1.151 max_rel_norm=0.070 outcome=Improved kept=false
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.097 max_rel_norm=0.070 outcome=Improved kept=false
+test passive_train::tests::auto_tune_sweeps_rates_records_every_run_and_keeps_improving ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 746 filtered out; finished in 0.03s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1m 56s
+     Running tests/passive_cli.rs (target/release/deps/passive_cli-44108e8968d6ebbb)
+
+running 1 test
+test passive_enable_run_once_verify_and_disable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/passive_server.rs (target/release/deps/passive_server-42ba2932d5227cd8)
+
+running 1 test
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.17s
+

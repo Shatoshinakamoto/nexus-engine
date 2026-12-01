@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Per-model automatic training settings
+
+### Added
+- `auto_tune.rs`: each model keeps a tuning profile; a learning-rate sweep (low to high, stops at the first diverging or over-cap rate), half-step refinement, then the best setting with a neighbour tried every 4 runs; a norm-growth estimate keeps the rate under the norm cap for the planned steps ([feature](features/auto-tuning.md)).
+- Passive training: `auto_tune` per model (`passive enable --auto-tune`), `passive tune ID [--reset]`, and a `tune` field in run reports.
+- Evidence: [`2026-12-01_002031Z_auto-tune_953dbaa`](../HistoryTest/runs/2026-12-01_002031Z_auto-tune_953dbaa/RUN.md), [`2026-12-01_002329Z_runtime_953dbaa`](../HistoryTest/runs/2026-12-01_002329Z_runtime_953dbaa/RUN.md) (753 passed).
+
 ## 2026-11-30 - Real DeepSeek adapter sizes in the network-training docs (NT-14)
 
 ### Changed

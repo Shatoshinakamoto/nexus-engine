@@ -85,6 +85,9 @@ Code: `crates/nexus-runtime/src/passive_scheduler.rs`, wired in `server.rs`.
 
 ## 4. How to use it
 
+To let the runtime choose and refine the learning rate, rank and alpha for each model, add `--auto-tune` to
+`passive enable` (see [`auto-tuning.md`](auto-tuning.md)).
+
 ```bash
 nexus-runtime passive enable classifier --base /models/classifier.safetensors --dataset /data/approved.jsonl \
   --alpha 4 --epochs 4 --lr 0.005

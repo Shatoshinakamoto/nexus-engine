@@ -776,3 +776,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_234000Z_runtime-cube_898c007,2026-11-30T23:40:00Z,runtime-cube,898c007,claude/project-thread-60hfpv,cloud container,pass,905,0,6,RCR-4 part 3: HTTP inject route
 2026-11-30_234107Z_runtime-deepseek-train_2a1424b,2026-11-30T23:41:07Z,runtime-deepseek-train,2a1424b,,cloud container,pass,12,0,0,Trainer tests after merging main (PR #366) into the NRT-3b branch
 2026-11-30_234603Z_runtime-cube_ad9a327,2026-11-30T23:46:03Z,runtime-cube,ad9a327,claude/project-thread-60hfpv,cloud container,pass,814,0,6,RCR-4 part 3 after rebase on main (NRT-3b merged)
+2026-12-01_002031Z_auto-tune_953dbaa,2026-12-01T00:20:31Z,auto-tune,953dbaa,claude/project-thread-ys5ujq,cloud container,pass,19,0,0,Per-model auto-tuning: tuner and passive integration
+2026-12-01_002329Z_runtime_953dbaa,2026-12-01T00:23:29Z,runtime,953dbaa,claude/project-thread-ys5ujq,cloud container,pass,754,0,3,Full nexus-runtime lib + bins suite (auto-tune)

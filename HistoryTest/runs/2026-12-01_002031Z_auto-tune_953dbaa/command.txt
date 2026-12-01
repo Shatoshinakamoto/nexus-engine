@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib auto_tune -- --nocapture && cargo test --release -p nexus-runtime --lib passive -- --nocapture && cargo test --release -p nexus-runtime --test passive_server --test passive_cli
