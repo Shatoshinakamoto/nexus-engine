@@ -1,0 +1,76 @@
+---
+title: Capability router
+description: Requests name a task and media kinds; the router picks the component, plans loads and evicts under lru, largest-first or priority-then-lru within a byte budget.
+group: Routing, tools and the sandbox
+order: 10
+scene: capability-router
+ref: docs/features/unified-container-loader.md
+api: /v1/nexus/router
+---
+# Capability router
+
+```lab capability-router
+```
+
+:::plain In plain words
+NEXUS can hold several models at once: one for chat, one that sees pictures, one that listens, one that draws. The
+**router** is the receptionist. Each request says what job it is ("speech recognition") and what it brings
+(audio). The router finds the models that can do that job with those inputs, prefers one that is already in memory,
+and if it must load a new one, decides which loaded model gives way, following a rule you choose. If nothing can do
+the job, it says so and says why.
+:::
+
+## How a route is decided
+
+1. **Validate.** The task label must match `[a-z0-9._:-]{1,128}` and every media kind must be one of `text`, `image`,
+   `audio`, `video`. Refusals name the offending value, which is safe to echo because it passed the charset check.
+2. **Candidates.** Components whose `task` equals the request's task and whose `media_takes` include every requested
+   medium, sorted by `priority` (highest first), then by id, so the result is deterministic.
+3. **Prefer loaded.** The first candidate that is already loaded wins, even over a higher-priority one that is not.
+4. **Plan a load.** Otherwise the top candidate is planned. Loaded components are evicted, one at a time, until both
+   hold:
+
+$$
+\sum_{c\ \text{loaded}} \text{bytes}(c) + \text{bytes}(\text{new}) \le \text{budget}
+\qquad\text{and}\qquad
+\#\text{loaded} < \text{max\_loaded}
+$$
+
+5. **Victim order** by policy, never a pinned component:
+   - `lru`: smallest last-use stamp (an operation counter, not wall-clock time, so plans are reproducible);
+   - `largest-first`: biggest memory estimate first, frees the most per eviction;
+   - `priority-then-lru`: lowest priority first, least recently used among equals.
+6. **Refuse, never clamp.** No budget configured, a component bigger than the budget, or no evictable victim all
+   return an error with the policy and the numbers.
+
+```gen struct name=ComponentDescriptor
+```
+
+```gen enum name=EvictionPolicy
+```
+
+```gen consts names=ROUTER_MAX_COMPONENTS,MEDIA_KINDS file=crates/nexus-runtime/src/capability_router.rs
+```
+
+## The "any-to-any" rule
+
+A router over separate models is a **cascade**, not one model that understands everything. The capability surface
+it reports lists the individual capabilities and is marked `orchestrated`; the Hub label `any-to-any` appears only
+for a single component that was trained jointly as one (`strict_capability_surface`, UNX-CMP-09). This keeps the
+site, the desktop and model cards from overstating what a set of models can do.
+
+## The HTTP routes
+
+```gen routes prefix=/v1/nexus/router
+```
+
+:::honest Scope
+The router is bookkeeping. It decides and records; it loads nothing. Admission against the real memory ceiling is
+the memory arbiter's job (per device, `cpu` and each `gpu:<n>`), the process lifecycle belongs to the supervisor,
+and the engine performs the load. The model names in the scene are examples with typical sizes.
+:::
+
+## Related scenes
+
+```gen lab-list group=Routing, tools and the sandbox
+```

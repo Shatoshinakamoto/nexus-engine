@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capability router · NEXUS Engine</title>
+<meta name="description" content="Requests name a task and media kinds; the router picks the component, plans loads and evicts under lru, largest-first or priority-then-lru within a byte budget.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Capability router">
+<meta property="og:description" content="Requests name a task and media kinds; the router picks the component, plans loads and evicts under lru, largest-first or priority-then-lru within a byte budget.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Routing, tools and the sandbox</span><span class="sep">/</span><span>Capability router</span></p>
+<article class="content prose">
+<h1 id="capability-router">Capability router</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/features/unified-container-loader.html">Full reference: Unified container loader (.nexus v1 and .nxm v2)</a><a class="pill" href="../api/runtime.html#family-v1-nexus-router">API routes: Capability router</a></p></div>
+
+<div class="lab-embed" data-lab-scene="capability-router"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain words</p><div class="callout-body">
+<p>NEXUS can hold several models at once: one for chat, one that sees pictures, one that listens, one that draws. The
+<strong>router</strong> is the receptionist. Each request says what job it is (&quot;speech recognition&quot;) and what it brings
+(audio). The router finds the models that can do that job with those inputs, prefers one that is already in memory,
+and if it must load a new one, decides which loaded model gives way, following a rule you choose. If nothing can do
+the job, it says so and says why.</p>
+</div></aside>
+<h2 id="how-a-route-is-decided">How a route is decided</h2>
+<ol>
+<li><strong>Validate.</strong> The task label must match <code>[a-z0-9._:-]{1,128}</code> and every media kind must be one of <code>text</code>, <code>image</code>,
+<code>audio</code>, <code>video</code>. Refusals name the offending value, which is safe to echo because it passed the charset check.</li>
+<li><strong>Candidates.</strong> Components whose <code>task</code> equals the request's task and whose <code>media_takes</code> include every requested
+medium, sorted by <code>priority</code> (highest first), then by id, so the result is deterministic.</li>
+<li><strong>Prefer loaded.</strong> The first candidate that is already loaded wins, even over a higher-priority one that is not.</li>
+<li><strong>Plan a load.</strong> Otherwise the top candidate is planned. Loaded components are evicted, one at a time, until both
+hold:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mo>∑</mo><mrow><mi>c</mi><mtext> loaded</mtext></mrow></munder><mtext>bytes</mtext><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mo>+</mo><mtext>bytes</mtext><mo stretchy="false">(</mo><mtext>new</mtext><mo stretchy="false">)</mo><mo>≤</mo><mtext>budget</mtext><mspace width="2em"/><mtext>and</mtext><mspace width="2em"/><mi mathvariant="normal">#</mi><mtext>loaded</mtext><mo>&lt;</mo><mtext>max_loaded</mtext></mrow><annotation encoding="application/x-tex">\sum_{c\ \text{loaded}} \text{bytes}(c) + \text{bytes}(\text{new}) \le \text{budget}
+\qquad\text{and}\qquad
+\#\text{loaded} &lt; \text{max\_loaded}</annotation></semantics></math></span></div>
+<ol start="5">
+<li><strong>Victim order</strong> by policy, never a pinned component:
+<ul>
+<li><code>lru</code>: smallest last-use stamp (an operation counter, not wall-clock time, so plans are reproducible);</li>
+<li><code>largest-first</code>: biggest memory estimate first, frees the most per eviction;</li>
+<li><code>priority-then-lru</code>: lowest priority first, least recently used among equals.</li>
+</ul>
+</li>
+<li><strong>Refuse, never clamp.</strong> No budget configured, a component bigger than the budget, or no evictable victim all
+return an error with the policy and the numbers.</li>
+</ol>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Field</th><th>Rust type</th><th></th><th>Meaning (from the source comment)</th></tr></thead><tbody><tr><td><code>id</code></td><td><code class="ty">String</code></td><td><span class="chip chip-req">required</span></td><td>Display-safe identifier (charset <code>[a-z0-9._:-]</code>, 1..=128 chars).</td></tr><tr><td><code>task</code></td><td><code class="ty">String</code></td><td><span class="chip chip-req">required</span></td><td>Task label the component serves (same charset rules).</td></tr><tr><td><code>media_takes</code></td><td><code class="ty">Vec&lt;String&gt;</code></td><td><span class="chip chip-req">required</span></td><td>Media kinds the component takes; a subset of [<code>MEDIA_KINDS</code>].</td></tr><tr><td><code>memory_estimate_bytes</code></td><td><code class="ty">u64</code></td><td><span class="chip chip-req">required</span></td><td>Memory estimate in bytes (1..=2^62); the budget math uses this.</td></tr><tr><td><code>priority</code></td><td><code class="ty">i32</code></td><td><span class="chip chip-req">required</span></td><td>Higher wins when several components serve the same task.</td></tr><tr><td><code>pinned</code></td><td><code class="ty">bool</code></td><td><span class="chip">optional</span></td><td>Pinned components are never evicted and always routable.</td></tr></tbody></table></div><p class="src-note">Read from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/capability_router.rs#L74"><code>crates/nexus-runtime/src/capability_router.rs</code></a>, <code>struct ComponentDescriptor</code>.</p><div class="table-wrap"><table class="fields"><thead><tr><th>Value</th><th>Meaning (from the source comment)</th></tr></thead><tbody><tr><td><code>lru</code></td><td></td></tr><tr><td><code>largest-first</code></td><td></td></tr><tr><td><code>priority-then-lru</code></td><td></td></tr></tbody></table></div><p class="src-note">Read from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/capability_router.rs#L41"><code>crates/nexus-runtime/src/capability_router.rs</code></a>, <code>enum EvictionPolicy</code>.</p><div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>ROUTER_MAX_COMPONENTS</code></td><td><code>64</code></td><td>Registry bound (<code>CWE-400</code>): at most this many components.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/capability_router.rs#L33"><code>nexus-runtime/src/capability_router.rs</code></a></td></tr><tr><td><code>MEDIA_KINDS</code></td><td><code>&amp;["text", "image", "audio", "video"]</code></td><td>The media kinds a request or a component may name (<code>UNX-RUN-04</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/capability_router.rs#L30"><code>nexus-runtime/src/capability_router.rs</code></a></td></tr></tbody></table></div>
+<h2 id="the-any-to-any-rule">The &quot;any-to-any&quot; rule</h2>
+<p>A router over separate models is a <strong>cascade</strong>, not one model that understands everything. The capability surface
+it reports lists the individual capabilities and is marked <code>orchestrated</code>; the Hub label <code>any-to-any</code> appears only
+for a single component that was trained jointly as one (<code>strict_capability_surface</code>, UNX-CMP-09). This keeps the
+site, the desktop and model cards from overstating what a set of models can do.</p>
+<h2 id="the-http-routes">The HTTP routes</h2>
+<div class="table-wrap"><table class="fields routes-table"><thead><tr><th>Method</th><th>Path on the runtime (port 11436)</th><th>Access</th><th>What it does</th></tr></thead><tbody><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/runtime.html#post-v1-nexus-router-components"><code>/v1/nexus/router/components</code></a></td><td><span class="chip chip-warn">management</span></td><td>Register router components.</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/runtime.html#post-v1-nexus-router-policy"><code>/v1/nexus/router/policy</code></a></td><td><span class="chip chip-warn">management</span></td><td>Set the router policy.</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/runtime.html#post-v1-nexus-router-plan"><code>/v1/nexus/router/plan</code></a></td><td><span class="chip chip-warn">management</span></td><td>Plan a routing decision across components.</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/runtime.html#post-v1-nexus-router-surface"><code>/v1/nexus/router/surface</code></a></td><td><span class="chip chip-warn">management</span></td><td><code>POST /v1/nexus/router/surface</code> (<code>UNX-CMP-09</code>): the strict</td></tr><tr><td><span class="verb verb-get">GET</span></td><td><a href="../api/runtime.html#get-v1-nexus-router-state"><code>/v1/nexus/router/state</code></a></td><td><span class="chip">open on loopback</span></td><td>Read the capability router's state.</td></tr></tbody></table></div>
+<aside class="callout honest"><p class="callout-title">Scope</p><div class="callout-body">
+<p>The router is bookkeeping. It decides and records; it loads nothing. Admission against the real memory ceiling is
+the memory arbiter's job (per device, <code>cpu</code> and each <code>gpu:&lt;n&gt;</code>), the process lifecycle belongs to the supervisor,
+and the engine performs the load. The model names in the scene are examples with typical sizes.</p>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/sweep-modes.html"><span>Previous</span>Sweep and cycle modes</a><span></span></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

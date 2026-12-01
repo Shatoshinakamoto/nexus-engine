@@ -1,0 +1,84 @@
+---
+title: Sweep and cycle modes
+description: A model reads a large document a window at a time. Compare full, cycles, until_answered and incremental sweeps, three visit orders and the grounded stop rule.
+group: New execution methods
+order: 30
+scene: sweep-modes
+ref: docs/features/sweep-modes.md, docs/research/selective-retrieval-plan.md
+api: /v1/nexus/sweep
+---
+# Sweep and cycle modes
+
+```lab sweep-modes
+```
+
+:::plain In plain words
+A small model cannot read a whole book at once. A **sweep** cuts the text into slices and shows the model a few at
+a time, cycle after cycle, like a person skimming chapter by chapter. You choose how it reads: everything (an
+audit), a fixed number of rounds, until it finds the answer, or one round per request so an app can pause and
+resume. The important part: the model can only stop the search by **quoting** the text it read, and NEXUS checks
+the quote itself, so a made-up answer cannot end the search.
+:::
+
+## Modes
+
+| Mode | Stops early? | Use it for |
+|---|---|---|
+| `full` | never | an audit: every slice is read, every grounded answer is recorded |
+| `cycles` | never | a fixed budget of N cycles |
+| `until_answered` | at the first grounded answer (at most `max_cycles`) | question answering over long text |
+| `incremental` | like `until_answered`, but one cycle per HTTP call | apps that show progress, pause or resume; the client keeps the `SweepState` |
+
+## Visit order and window schedule
+
+- **sequential**: slice 0, 1, 2, ...
+- **ranked**: highest BM25 score against the question first, ties by position. BM25 with $k_1 = 1.2$, $b = 0.75$:
+
+$$
+\operatorname{score}(D, Q) = \sum_{q \in Q} \operatorname{IDF}(q)\,
+\frac{f(q, D)\,(k_1 + 1)}{f(q, D) + k_1\left(1 - b + b\,\frac{|D|}{\text{avgdl}}\right)}
+$$
+
+- **stratified**: each cycle takes one slice from each of `slices_per_cycle` bands, so even the first cycle spans the
+  whole document (for 9 slices and 3 per cycle: 0, 3, 6, then 1, 4, 7, then 2, 5, 8).
+- **fixed** windows show `slices_per_cycle` slices every cycle; **doubling** windows show $\min(2^c,
+  \text{slices\_per\_cycle})$ slices in cycle $c$: cheap first looks, wider later.
+
+The scene includes a decoy slice that scores higher than the answer under BM25, as real documents do.
+
+## The stop rule
+
+A reply stops a sweep only when all of these hold, and the checks are done by the code, not the model:
+
+1. It parses as `ANSWER:` followed by `EVIDENCE:`.
+2. The evidence, after case and whitespace normalisation, is at least 12 characters long.
+3. It appears **verbatim** in one of the slices shown in that cycle.
+4. With `confirm`, a second pass that sees only that slice gives the same normalised answer.
+
+This makes a stopped answer **grounded**, not proven correct: a real quote can still be misread. The report says
+which checks passed. An invented quote is kept only as `unverified_candidate`.
+
+## The request
+
+```gen struct name=SweepRunRequest
+```
+
+```gen enum name=SweepMode
+```
+
+```gen enum name=SliceOrder
+```
+
+```gen consts names=MAX_SLICES,MAX_SLICE_BYTES,MAX_TOTAL_BYTES,MAX_CYCLES,MAX_SLICES_PER_CYCLE,MIN_EVIDENCE_CHARS file=crates/nexus-runtime/src/sweep_exec.rs
+```
+
+:::secure Why a saved state cannot be swapped
+In `incremental` mode the client holds the `SweepState` between calls, so it is untrusted input when it comes
+back. It is bound to the SHA-256 of the question and of the slice set, and validated field by field; a state from a
+different question or document is refused (CWE-345, NIST SI-7).
+:::
+
+## Related scenes
+
+```gen lab-list group=New execution methods
+```

@@ -457,7 +457,7 @@ tr:target td { background: var(--accent-soft); }
 .lab-meter p { margin: 4px 0 0; font: 600 .76rem var(--mono); color: var(--text-2); display: flex; justify-content: space-between; }
 .m-used { fill: var(--accent); } .m-warn { fill: var(--amber); } .m-over { fill: var(--red); } .m-ok { fill: var(--green); } .m-mark { fill: var(--red); } .m-mark2 { fill: var(--text); }
 .m-violet { fill: var(--violet); } .m-cyan { fill: var(--cyan); } .m-dim { fill: var(--border-strong); } .m-orange { fill: var(--orange); }
-.lab-note { margin: 0 14px 10px; font-size: .8rem; color: var(--text-2); line-height: 1.5; }
+.lab-panel .lab-note { margin: 4px 14px 12px; font-size: .8rem; color: var(--text-2); line-height: 1.5; }
 .lab-log { list-style: none; margin: 0; padding: 0 14px 12px; max-height: 190px; overflow-y: auto; font: .76rem/1.45 var(--mono); color: var(--text-2); }
 .lab-log li { padding: 2px 0; border-bottom: 1px dashed var(--border); }
 .lab-log li.is-hot { color: var(--text); } .lab-log li.is-good { color: var(--green); } .lab-log li.is-bad { color: var(--red); } .lab-log li.is-warn { color: var(--amber); }

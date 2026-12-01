@@ -1,0 +1,71 @@
+---
+title: Mid-prompt injection
+description: Add a new instruction to a reply while it is being generated; see the mailbox, the step boundary and the delta prefill at the next positions.
+group: New execution methods
+order: 20
+scene: mid-prompt-injection
+ref: docs/features/mid-prompt-injection.md, docs/roadmap/MID-PROMPT-INJECTION-PLAN.md
+api: /v1/nexus/sessions
+---
+# Mid-prompt injection
+
+```lab mid-prompt-injection
+```
+
+:::plain In plain words
+Normally, once a model starts answering you can only wait or cancel. With mid-prompt injection you can add a
+message while it is still writing ("stop counting, just say DONE") and the model reads it **between two words**,
+without starting over. NEXUS does not redo the work it already did: it only feeds the new words in at the next free
+positions, exactly as if they had been in the conversation all along.
+:::
+
+## The flow
+
+1. The client starts a streamed chat with `"stream": true` and `"nexus_inject": true`.
+2. The first chunk it receives carries `nexus_session` (a 128-bit random id) and `nexus_inject_url`. Only this
+   client sees it, and it is the permission to inject into this one stream.
+3. While the stream runs, the client calls `POST /v1/nexus/sessions/{id}/inject` with
+   `{"content": "...", "as": "user_turn"}` (or `"as": "text"` to continue inside the assistant's turn).
+4. The server checks the id format, runs the same content gate as for prompts, encodes the text with the model's
+   own chat markers and puts the tokens in the session's **Injector mailbox**. It answers
+   `202 {"queued_tokens": n}`.
+5. The decode step that is running finishes. At the next step boundary `begin_step` finds the queued tokens and
+   runs them as a **delta prefill** at positions $c \ldots c+k-1$.
+6. The next token is sampled from the logits after the last injected token. The final chunk lists
+   `nexus_injections_applied`: the emitted-token counts at which injections entered.
+
+## Why the result is exact
+
+With rotary position embeddings, a token's query and key at position $m$ are rotated by angles
+$\theta_i\, m$ with $\theta_i = 10000^{-2i/d}$. Attention between positions $m$ and $n$ depends only on $m - n$:
+
+$$
+\langle R_m q,\ R_n k \rangle = \langle q,\ R_{n-m} k \rangle .
+$$
+
+So appending $k$ tokens at positions $c, \ldots, c+k-1$ and running them through every layer (each layer adds their
+keys and values to its cache) leaves the cache in exactly the state it would have if those tokens had been part of
+the prompt at the same positions. The repository tests check that the logits after an injection equal those of a
+session whose prompt already held the tokens, on dense, Mamba and hybrid models.
+
+```gen consts names=MAX_INJECT_SESSIONS,MAX_INJECT_BYTES file=crates/nexus-runtime/src/inject_routes.rs
+```
+
+```gen consts names=MAX_INJECT_TOKENS
+```
+
+## Security, in short
+
+| Threat | Control |
+|---|---|
+| Someone else injects into your stream | The id is 128 bits from the OS random generator, sent only to the stream's own client, checked against a strict format, and removed when the stream ends (CWE-330, CWE-639, CWE-613). Unknown and ended ids get the same 404. |
+| Injected text smuggles control tokens | Text is encoded as text; `<|im_start|>` typed by a client stays literal characters. Only `as: "user_turn"` adds the model's own markers, built by the server (CWE-74, OWASP LLM01). |
+| Flooding | At most 256 open injectable streams, 32 KiB per injection, 4,096 queued tokens per session (CWE-400). |
+| Harmful content | The same content gate as prompts runs on every injection. |
+
+Try it for real in the tutorial [Inject a message into a running reply](../tutorials/mid-prompt-injection.html).
+
+## Related scenes
+
+```gen lab-list group=New execution methods
+```
