@@ -158,10 +158,24 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 14:52:26 | desktop-e2e | `aaa1e45` | pass | [Real-window desktop click-through with GPU safety (List GPUs runs nothing, Test GPUs confirmed)](runs/2026-12-01_145226Z_desktop-e2e_aaa1e45/RUN.md) |
+| 2026-12-01 11:20:40 | desktop-mpi-window | `4488bba` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)](runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md) |
+| 2026-12-01 11:11:33 | runtime-mpi-regress | `062489a` | pass | [Injection regression tests after the picture mailbox change](runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md) |
+| 2026-12-01 11:11:13 | runtime-lib | `062489a` | pass | [nexus-runtime library tests after DeepSeek-V2 chat format and picture mailbox](runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md) |
+| 2026-12-01 11:07:49 | runtime-mpi-image-http | `062489a` | pass | [Pictures injected into running streams over HTTP (MPI-3), synthetic + real Gemma 3 4B](runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md) |
+| 2026-12-01 11:05:25 | proxy-mpi-image | `062489a` | pass | [Proxy inject route carries pictures (MPI-3 over HTTP)](runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md) |
+| 2026-12-01 11:05:15 | runtime-mpi-real-deepseek | `062489a` | pass | [Mid-prompt injection on real DeepSeek-V2-Lite-Chat (MPI-2), with the DeepSeek-V2 chat format](runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md) |
 | 2026-12-01 10:58:25 | gpu-safety | `586aa5d` | pass | [GPU safety: shell core re-run after fixing the action table sizes](runs/2026-12-01_105825Z_gpu-safety_586aa5d/RUN.md) |
+| 2026-12-01 10:55:04 | runtime-cube | `95c6738` | pass | [RCR-6: session checkpoints, rollback and fork, full runtime suite](runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) |
+| 2026-12-01 10:54:10 | runtime-mpi-real-mamba | `4488bba` | pass | [Mid-prompt injection on a real pure Mamba model (MPI-2)](runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md) |
+| 2026-12-01 10:53:58 | runtime-mpi-real-deepseek | `4488bba` | fail | [Mid-prompt injection on real DeepSeek-V2-Lite-Chat (MPI-2)](runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md) |
 | 2026-12-01 10:53:16 | gpu-safety | `9fd5094` | fail | [GPU safety: kernels crate, runtime GPU and desktop task routes, shell core, after the display-stall fix](runs/2026-12-01_105316Z_gpu-safety_9fd5094/RUN.md) |
+| 2026-12-01 10:51:56 | generations | `ae1388a` | pass | [NT-05 generations and adapter tests after merging main (RCR-5 part 3 adapter changes)](runs/2026-12-01_105156Z_generations_ae1388a/RUN.md) |
+| 2026-12-01 10:50:00 | runtime-cube | `95c6738` | pass | [RCR-6 real models: rollback over an injection is exact](runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md) |
+| 2026-12-01 10:47:01 | runtime | `e620ac2` | pass | [Full nexus-runtime lib/bin tests and adapter, desktop-route, cube adapter integration tests with NT-05](runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md) |
+| 2026-12-01 10:44:27 | generations | `e620ac2` | pass | [NT-05 adapter generations: store, auto-apply at load, routes, CLI](runs/2026-12-01_104427Z_generations_e620ac2/RUN.md) |
 | 2026-12-01 10:41:24 | claude-ui | `d18a227` | pass | [After merging main again: claude-ui tests and build, shell core tests, runtime build](runs/2026-12-01_104124Z_claude-ui_d18a227/RUN.md) |
 | 2026-12-01 10:40:26 | desktop-e2e | `18b4a02` | pass | [Real-window desktop click-through after merging main (PR #417)](runs/2026-12-01_104026Z_desktop-e2e_18b4a02/RUN.md) |
+| 2026-12-01 10:40:02 | runtime-cube | `480e787` | pass | [RCR-5 part 3: nexus_adapter on Ollama routes, MLA merge cache, full runtime suite](runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) |
 | 2026-12-01 10:36:22 | runtime-nns | `c8c910d` | pass | [NNS-5 tests on main with NT-06 (merge time)](runs/2026-12-01_103622Z_runtime-nns_c8c910d/RUN.md) |
 | 2026-12-01 10:35:23 | runtime | `18b4a02` | pass | [After merging main: runtime desktop task tests, swarm routes, nexus-ollama big_model](runs/2026-12-01_103523Z_runtime_18b4a02/RUN.md) |
 | 2026-12-01 10:32:28 | claude-ui-mpi-click | `417301d` | pass | [Desktop click-through of mid-prompt injection (MPI-12), cloud](runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md) |

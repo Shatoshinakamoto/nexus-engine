@@ -415,6 +415,183 @@ pub(super) async fn handle_adapter_library_get(State(state): State<Arc<RuntimeAp
     Json(serde_json::json!({ "models": models }))
 }
 
+/// `POST /v1/nexus/adapters/generations` body (NT-05).
+///
+/// `action` is one of `add` (with `job_id` or `path`, optional `enable`), `enable` / `delete` / `chain` (with
+/// `update_id`, the full id or a unique prefix of at least 8 hex) and `disable`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct GenerationsRequest {
+    /// A `.nexus` model name in the models folder.
+    pub model: String,
+    pub action: String,
+    #[serde(default)]
+    pub job_id: Option<String>,
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub update_id: Option<String>,
+    /// With `add`: make the new generation the enabled one.
+    #[serde(default)]
+    pub enable: bool,
+}
+
+/// `POST /v1/nexus/adapters/generations`: add, enable, disable, delete or trace a model's stored adapter
+/// generations (NT-05). Management route.
+///
+/// Generations persist across restarts; the enabled one is applied every time the model loads. The base file is
+/// never written.
+///
+/// Security: the same input checks as `POST /v1/nexus/adapters` (model name containment, job id shape, regular
+/// `.nxu`, size cap; CWE-22, CWE-59, CWE-400), full verification against the exact base before storing and again
+/// before applying (CWE-345), the growth storage cap and free-space floor (CWE-400), unknown body keys refused
+/// (CWE-20).
+pub(super) async fn handle_generations_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<GenerationsRequest>,
+) -> Response {
+    use crate::adapter_generations::{Source, Store};
+    let refuse = |msg: String| {
+        (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": format!("the generation request was refused: {msg}") })))
+            .into_response()
+    };
+    if Path::new(req.model.trim()).is_absolute() {
+        return refuse("name a model in the models folder".into());
+    }
+    let model_path = match resolve_nexus_model(&state.models_dir, &req.model) {
+        Ok(p) => p,
+        Err(e) => return refuse(e),
+    };
+    let name = match crate::server::validate_model_name(&req.model) {
+        Ok(n) => n,
+        Err(e) => return refuse(e.to_string()),
+    };
+    let store = Store::for_models_dir(&state.models_dir);
+    let id = req.update_id.clone();
+    let need_id = || id.clone().ok_or_else(|| "give update_id".to_string());
+    match req.action.as_str() {
+        "add" => {
+            let update = match (req.job_id.as_deref(), req.path.as_deref()) {
+                (Some(j), None) => job_update_file(&state.models_dir, j.trim()).map(|p| (p, Source::Job)),
+                (None, Some(p)) => crate::native_io::validate_input_file(p, "nxu", crate::nxu::DEFAULT_MAX_UPDATE_BYTES)
+                    .map(|p| (p, Source::File)),
+                _ => Err("give a job_id or a path".into()),
+            };
+            let (update, source) = match update {
+                Ok(u) => u,
+                Err(e) => return refuse(e),
+            };
+            let limits = match crate::growth_limits::resolve(None, &Default::default()) {
+                Ok((l, _)) => l,
+                Err(e) => return refuse(e),
+            };
+            let engine = match state.get_or_load_engine(&name).await {
+                Ok(e) => e,
+                Err(_) => return refuse("the model could not be loaded".into()),
+            };
+            let (eng, n2, mp, enable) = (Arc::clone(&engine), name.clone(), model_path.clone(), req.enable);
+            let added = tokio::task::spawn_blocking(move || -> std::result::Result<_, String> {
+                use crate::lora_overlay::{file_sha256, NexusBase};
+                let now = crate::nxu::unix_now();
+                let bytes = crate::nxu::read_update_file(&update, crate::nxu::DEFAULT_MAX_UPDATE_BYTES)
+                    .map_err(|r| r.code().to_string())?;
+                let sha = file_sha256(&mp).map_err(|_| "the model could not be read".to_string())?;
+                let base = NexusBase::new(eng.file(), sha);
+                store.add(&n2, &base, &bytes, source, enable, &limits, now)
+            })
+            .await
+            .unwrap_or_else(|_| Err("the update could not be read".into()));
+            match added {
+                Ok(g) => {
+                    if req.enable {
+                        state.apply_enabled_generation(&name, model_path, &engine).await;
+                    }
+                    Json(serde_json::json!({ "ok": true, "model": name, "generation": g, "status": generation_status(&state, &name) }))
+                        .into_response()
+                }
+                Err(e) => refuse(e),
+            }
+        }
+        "enable" => {
+            let raw = match need_id() {
+                Ok(i) => i,
+                Err(e) => return refuse(e),
+            };
+            if let Err(e) = store.set_active(&name, Some(&raw)) {
+                return refuse(e);
+            }
+            // Loading applies it; an engine already loaded gets it now.
+            let engine = match state.get_or_load_engine(&name).await {
+                Ok(e) => e,
+                Err(_) => return refuse("the model could not be loaded".into()),
+            };
+            state.apply_enabled_generation(&name, model_path, &engine).await;
+            Json(serde_json::json!({ "ok": true, "model": name, "status": generation_status(&state, &name) })).into_response()
+        }
+        "disable" => {
+            let was = store.load(&name).ok().flatten().and_then(|i| i.active);
+            if let Err(e) = store.set_active(&name, None) {
+                return refuse(e);
+            }
+            if let Some(e) = state.engines.read().await.get(&name) {
+                // Only take off the adapter this generation put on (not one installed with POST /v1/nexus/adapters).
+                if was.is_some() && e.adapter_id() == was {
+                    e.set_adapter(None);
+                }
+            }
+            if let Ok(mut m) = state.generation_load.lock() {
+                m.remove(&name);
+            }
+            Json(serde_json::json!({ "ok": true, "model": name })).into_response()
+        }
+        "delete" => match need_id().and_then(|i| store.delete(&name, &i)) {
+            Ok(full) => Json(serde_json::json!({ "ok": true, "model": name, "deleted": full })).into_response(),
+            Err(e) => refuse(e),
+        },
+        "chain" => match need_id().and_then(|i| store.chain(&name, &i)) {
+            Ok(c) => Json(serde_json::json!({ "ok": true, "model": name, "chain": c })).into_response(),
+            Err(e) => refuse(e),
+        },
+        _ => refuse("action must be add, enable, disable, delete or chain".into()),
+    }
+}
+
+fn generation_status(state: &RuntimeAppState, model: &str) -> Option<String> {
+    state.generation_load.lock().ok().and_then(|m| m.get(model).cloned())
+}
+
+/// `GET /v1/nexus/adapters/generations`: every model's stored generations, which one is enabled, whether each
+/// stored parent is present, what happened at the last load, and the adapter the loaded engine uses now (NT-05).
+/// Management route.
+pub(super) async fn handle_generations_get(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+    let store = crate::adapter_generations::Store::for_models_dir(&state.models_dir);
+    let indexes = tokio::task::spawn_blocking(move || store.models()).await.unwrap_or_default();
+    let engines = state.engines.read().await;
+    let models: Vec<serde_json::Value> = indexes
+        .into_iter()
+        .map(|idx| {
+            let gens: Vec<_> = idx
+                .generations
+                .iter()
+                .map(|g| {
+                    let parent_present = g.parent.as_ref().map(|p| idx.get(p).is_some());
+                    serde_json::json!({ "generation": g, "parent_present": parent_present,
+                        "enabled": idx.active.as_deref() == Some(g.update_id.as_str()) })
+                })
+                .collect();
+            serde_json::json!({
+                "model": idx.model,
+                "base_sha256": idx.base_sha256,
+                "enabled": idx.active,
+                "generations": gens,
+                "last_load": generation_status(&state, &idx.model),
+                "in_use": engines.get(&idx.model).and_then(|e| e.adapter_id()),
+            })
+        })
+        .collect();
+    Json(serde_json::json!({ "models": models }))
+}
+
 /// `POST /v1/nexus/updates/inspect` body.
 #[derive(Debug, Deserialize)]
 pub(super) struct UpdateInspectRequest {

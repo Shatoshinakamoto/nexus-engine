@@ -1,0 +1,11 @@
+id: 2026-12-01_112040Z_desktop-mpi-window_4488bba
+verdict: fail
+verdict_reason: not recorded
+passed: 2
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4488bba6753511f35709cf651cd23eb4b3483ede
+machine: pc

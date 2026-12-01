@@ -535,6 +535,10 @@ pub struct NexusEngine {
     /// Dequantised `kv_b_proj` matrices of multi-head latent attention layers (NRT-3), with any adapter correction
     /// merged in, kept while their total stays under [`MLA_KV_B_CACHE_BYTES`]; larger models re-read them per token.
     mla_kv_b: std::sync::Mutex<(usize, HashMap<String, std::sync::Arc<Vec<f32>>>)>,
+    /// RCR-5 part 3: merged `kv_b_proj` matrices for per-session adapters, keyed by `(update digest, tensor)`, under
+    /// their own [`MLA_KV_B_CACHE_BYTES`] budget. Only adapters with a verified `.nxu` digest are cached (the digest
+    /// fixes the content); entries of an adapter leave with it ([`Self::forget_session_adapter`]).
+    mla_kv_b_session: std::sync::Mutex<(usize, HashMap<(String, String), std::sync::Arc<Vec<f32>>>)>,
     /// Neuro-Synaptic activation gate for dense FFN down projections (`NNS-1`); off unless `NEXUS_NNS_GATE` or
     /// [`NexusEngine::set_activation_gate`] turns it on.
     nns_gate: std::sync::RwLock<crate::neuro_gate::ActivationGate>,
@@ -928,6 +932,7 @@ impl NexusEngine {
             vision: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
+            mla_kv_b_session: std::sync::Mutex::new((0, HashMap::new())),
             nns_gate: std::sync::RwLock::new(crate::neuro_gate::ActivationGate::from_env()),
             nns_input_major: std::sync::Mutex::new(HashMap::new()),
             nns_input_major_bytes: std::sync::atomic::AtomicUsize::new(0),
@@ -1754,6 +1759,56 @@ impl NexusEngine {
             .vision
             .as_ref()
             .map(|v| v.tokens_per_image)
+    }
+
+    /// MPI-3: the ids and picture span of an injected user turn that carries `image` and `content` (see
+    /// [`GenSession::inject_image`]); used by sessions and by the HTTP inject route, which encodes the picture
+    /// before it queues the turn for a running stream.
+    ///
+    /// # Errors
+    /// Text too large, no vision encoder, no image markers in the chat format, or the picture cannot be encoded.
+    ///
+    /// # Security
+    /// Text is encoded as text; markers come only from the template's own rendering (CWE-74, OWASP LLM01).
+    pub fn image_turn_injection(
+        &self,
+        content: &str,
+        image: &crate::image_codec::Rgb,
+    ) -> Result<(Vec<u32>, Vec<ImageSpan>)> {
+        if content.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::InvalidInput("injected text too large".into()));
+        }
+        let n_tokens = self.image_tokens().ok_or_else(|| {
+            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
+        })?;
+        let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
+        let render = |a: &str| {
+            self.tokenizer.encode_chat_with_images(
+                &[msg("user", "x"), msg("assistant", a), msg("user", content)],
+                &[0, 0, 1],
+                n_tokens,
+            )
+        };
+        let no_markers =
+            || RuntimeError::InvalidInput("this model's chat format has no image markers for injection".into());
+        let (a, sa) = render("1").ok_or_else(no_markers)?;
+        let (b, sb) = render("2").ok_or_else(no_markers)?;
+        let suffix = a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count();
+        let prefix = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+        let (Some(&start_a), Some(&start_b)) = (sa.last(), sb.last()) else {
+            return Err(no_markers());
+        };
+        // The two renderings must differ in exactly one place and the picture must sit inside the shared tail.
+        if suffix == 0 || prefix + suffix >= a.len().min(b.len()) || start_a < a.len() - suffix {
+            return Err(no_markers());
+        }
+        let tail = a[a.len() - suffix..].to_vec();
+        let offset = start_a - (a.len() - suffix);
+        if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
+            return Err(no_markers());
+        }
+        let embeds = self.encode_image(image)?;
+        Ok((tail, vec![ImageSpan { start: offset, embeds }]))
     }
 
     /// Encodes one picture with the model's native vision encoder into soft-token embeddings of the text width
@@ -2854,9 +2909,16 @@ impl NexusEngine {
         name: &str,
         session: Option<&std::sync::Arc<crate::lora_overlay::LoraOverlay>>,
     ) -> Result<std::sync::Arc<Vec<f32>>> {
-        // RCR-5: a session adapter that touches this matrix gets its own merged copy (not cached: the cache holds
-        // the engine-wide merge). A session adapter that does not touch it falls back to the base matrix.
+        // RCR-5: a session adapter that touches this matrix gets its own merged copy, cached per adapter digest
+        // (part 3) so a session does not re-read and re-merge it every token. A session adapter that does not touch
+        // it gets the base matrix.
         if let Some(ov) = session {
+            let key = ov.update_id.clone().map(|id| (id, name.to_string()));
+            if let Some(k) = &key {
+                if let Some(w) = self.mla_kv_b_session.lock().ok().and_then(|c| c.1.get(k).cloned()) {
+                    return Ok(w);
+                }
+            }
             let mut w = self.file.read_tensor_f32(name)?;
             if let Some(d) = ov.delta_matrix(name)? {
                 // SECURITY: length checked before the add (CWE-787).
@@ -2865,7 +2927,16 @@ impl NexusEngine {
                 }
                 w.iter_mut().zip(&d).for_each(|(a, b)| *a += b);
             }
-            return Ok(std::sync::Arc::new(w));
+            let w = std::sync::Arc::new(w);
+            if let (Some(k), Ok(mut c)) = (key, self.mla_kv_b_session.lock()) {
+                // SECURITY: bounded cache (CWE-400); over budget the merge is simply not kept.
+                let bytes = w.len() * std::mem::size_of::<f32>();
+                if c.0 + bytes <= MLA_KV_B_CACHE_BYTES && !c.1.contains_key(&k) {
+                    c.0 += bytes;
+                    c.1.insert(k, w.clone());
+                }
+            }
+            return Ok(w);
         }
         if let Some(w) = self.mla_kv_b.lock().ok().and_then(|c| c.1.get(name).cloned()) {
             return Ok(w);
@@ -2894,6 +2965,26 @@ impl NexusEngine {
             }
         }
         Ok(w)
+    }
+
+    /// Drops the cached MLA merges of the session adapter with update digest `id` (RCR-5 part 3), returning their
+    /// bytes to the cache budget. Called when the adapter leaves the library.
+    pub(crate) fn forget_session_adapter(&self, id: &str) {
+        if let Ok(mut c) = self.mla_kv_b_session.lock() {
+            let gone: usize = c
+                .1
+                .iter()
+                .filter(|((d, _), _)| d == id)
+                .map(|(_, w)| w.len() * std::mem::size_of::<f32>())
+                .sum();
+            c.1.retain(|(d, _), _| d != id);
+            c.0 = c.0.saturating_sub(gone);
+        }
+    }
+
+    /// Bytes held by the per-adapter MLA merge cache (RCR-5 part 3; diagnostics and tests).
+    pub fn session_adapter_cache_bytes(&self) -> usize {
+        self.mla_kv_b_session.lock().map(|c| c.0).unwrap_or(0)
     }
 
     /// Multi-head latent attention for ONE token (NRT-3; DeepSeek-V2 paper section 2.1, llama.cpp
@@ -4075,6 +4166,7 @@ pub struct StepPlan {
 ///
 /// Holds the per-request state (KV pages, sampler, output buffer) so a scheduler can interleave many sessions
 /// token by token (continuous batching) while each one produces exactly what a serial run would.
+#[derive(Clone)]
 pub struct GenSession<'e> {
     engine: &'e NexusEngine,
     params: GenParams,
@@ -4107,10 +4199,60 @@ pub struct GenSession<'e> {
     injected: usize,
 }
 
+/// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
+/// from there (KV caches and SSM states, sampler and its random state, history, output and stop buffers, pending
+/// injections). Made by [`GenSession::checkpoint`] and consumed by [`GenSession::rollback`].
+///
+/// KV pages are shared with the live session (reference counted, copy-on-write), so a checkpoint costs one page
+/// reference per layer and page plus a copy of the small per-session buffers and SSM states, not a copy of the
+/// cache; the live session copies only the page it writes next.
+pub struct SessionCheckpoint<'e> {
+    saved: Box<GenSession<'e>>,
+}
+
+impl SessionCheckpoint<'_> {
+    /// Tokens generated at the checkpoint.
+    pub fn generated(&self) -> usize {
+        self.saved.generated()
+    }
+}
+
 /// Most tokens one session may have waiting in its injection mailbox (`CWE-400`, RCR-4).
 pub const MAX_INJECT_TOKENS: usize = 4096;
 
 impl<'e> GenSession<'e> {
+    /// Saves this session's exact point (RCR-6), so an injection or a drafted branch can be undone with
+    /// [`Self::rollback`]. Cheap: KV pages are shared copy-on-write (see [`SessionCheckpoint`]).
+    pub fn checkpoint(&self) -> SessionCheckpoint<'e> {
+        SessionCheckpoint {
+            saved: Box::new(self.clone()),
+        }
+    }
+
+    /// Returns the session to `checkpoint`: the next tokens are exactly what this session would have produced from
+    /// that point (same KV, SSM state, sampler random state, stop and UTF-8 buffers), for attention, SSM and
+    /// hybrid models alike. Text already passed to a callback after the checkpoint cannot be recalled; the caller
+    /// tells its client to drop it (for example from the checkpoint's [`SessionCheckpoint::generated`] count).
+    ///
+    /// # Errors
+    /// `InvalidInput` when the checkpoint was made by a session of another engine (fails closed, `CWE-664`).
+    pub fn rollback(&mut self, checkpoint: SessionCheckpoint<'e>) -> Result<()> {
+        // SECURITY: a checkpoint carries KV rows of its own model; never graft it onto another engine (CWE-664).
+        if !std::ptr::eq(self.engine, checkpoint.saved.engine) {
+            return Err(RuntimeError::InvalidInput(
+                "checkpoint belongs to a session of another model".into(),
+            ));
+        }
+        *self = *checkpoint.saved;
+        Ok(())
+    }
+
+    /// A second, independent session continuing from this exact point (RCR-6 drafted branch): both share the KV
+    /// pages written so far (copy-on-write) and diverge from here, e.g. one with an injection and one without.
+    pub fn fork(&self) -> GenSession<'e> {
+        self.clone()
+    }
+
     /// True once generation ended (stop, length, cancel).
     pub fn is_done(&self) -> bool {
         self.done
@@ -4439,40 +4581,8 @@ impl<'e> GenSession<'e> {
     /// The model has no vision encoder or no image-capable chat format, the derivation is not unambiguous, or the
     /// reasons of [`Self::inject_tokens_with_images`].
     pub fn inject_image(&mut self, content: &str, image: &crate::image_codec::Rgb) -> Result<()> {
-        if content.len() > MAX_PROMPT_BYTES {
-            return Err(RuntimeError::InvalidInput("injected text too large".into()));
-        }
-        let n_tokens = self.engine.image_tokens().ok_or_else(|| {
-            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
-        })?;
-        let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
-        let render = |a: &str| {
-            self.engine.tokenizer.encode_chat_with_images(
-                &[msg("user", "x"), msg("assistant", a), msg("user", content)],
-                &[0, 0, 1],
-                n_tokens,
-            )
-        };
-        let no_markers =
-            || RuntimeError::InvalidInput("this model's chat format has no image markers for injection".into());
-        let (a, sa) = render("1").ok_or_else(no_markers)?;
-        let (b, sb) = render("2").ok_or_else(no_markers)?;
-        let suffix = a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count();
-        let prefix = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
-        let (Some(&start_a), Some(&start_b)) = (sa.last(), sb.last()) else {
-            return Err(no_markers());
-        };
-        // The two renderings must differ in exactly one place and the picture must sit inside the shared tail.
-        if suffix == 0 || prefix + suffix >= a.len().min(b.len()) || start_a < a.len() - suffix {
-            return Err(no_markers());
-        }
-        let tail = a[a.len() - suffix..].to_vec();
-        let offset = start_a - (a.len() - suffix);
-        if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
-            return Err(no_markers());
-        }
-        let embeds = self.engine.encode_image(image)?;
-        self.inject_tokens_with_images(&tail, vec![ImageSpan { start: offset, embeds }])
+        let (ids, spans) = self.engine.image_turn_injection(content, image)?;
+        self.inject_tokens_with_images(&ids, spans)
     }
 
     /// Tokens waiting in the injection mailbox.

@@ -78,7 +78,7 @@ impl InjectMode {
 struct Entry {
     mode: InjectMode,
     /// `restart`: the stream task's queue of injected user turns.
-    queue: mpsc::Sender<String>,
+    queue: mpsc::Sender<Turn>,
     /// `native`: the runtime base URL and the runtime's session id, filled from the runtime's first line.
     native: Arc<Mutex<Option<(String, String)>>>,
 }
@@ -140,7 +140,7 @@ pub fn open_stream(
     let Some(id) = new_id() else {
         return refuse(StatusCode::SERVICE_UNAVAILABLE, "random_unavailable", "random source unavailable");
     };
-    let (qtx, qrx) = mpsc::channel::<String>(4);
+    let (qtx, qrx) = mpsc::channel::<Turn>(4);
     let native = Arc::new(Mutex::new(None));
     {
         let mut map = sessions();
@@ -280,7 +280,7 @@ async fn run_restart(
     state: &AppState,
     upstream: Upstream,
     mut forward: Map<String, Value>,
-    mut queue: mpsc::Receiver<String>,
+    mut queue: mpsc::Receiver<Turn>,
     tx: &mpsc::Sender<Result<String, std::io::Error>>,
     model: &Value,
 ) {
@@ -303,7 +303,7 @@ async fn run_restart(
             tokio::select! {
                 biased;
                 inj = queue.recv(), if restarts < MAX_RESTARTS => {
-                    let Some(content) = inj else { continue };
+                    let Some(Turn { content, images }) = inj else { continue };
                     // Drop the upstream response: the connection closes and Ollama stops generating.
                     drop(lines);
                     restarts += 1;
@@ -313,7 +313,12 @@ async fn run_restart(
                         if !partial.is_empty() {
                             a.push(json!({ "role": "assistant", "content": partial }));
                         }
-                        a.push(json!({ "role": "user", "content": content }));
+                        // MPI-3: a picture rides on the re-prompted user turn in Ollama's own `images` field.
+                        if images.is_empty() {
+                            a.push(json!({ "role": "user", "content": content }));
+                        } else {
+                            a.push(json!({ "role": "user", "content": content, "images": images }));
+                        }
                     }
                     let marker = json!({
                         "model": model,
@@ -364,7 +369,22 @@ pub struct InjectBody {
     content: String,
     #[serde(default)]
     r#as: Option<String>,
+    /// MPI-3: at most one base64 picture for the added user turn (vision models only; checked upstream).
+    #[serde(default)]
+    images: Vec<String>,
 }
+
+/// One injected user turn queued for a restart-mode stream.
+pub(crate) struct Turn {
+    content: String,
+    images: Vec<String>,
+}
+
+/// Most pictures one injection may carry; same as the runtime (`CWE-400`).
+pub const MAX_INJECT_IMAGES: usize = 1;
+/// Largest request body of the inject routes, and of one base64 picture in it: the runtime's text-route cap, so a
+/// picture the runtime would refuse is refused here first (`CWE-400`).
+pub const INJECT_MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 
 /// `POST /api/nexus/sessions/{id}/inject` (alias `/v1/nexus/sessions/{id}/inject`): add content to a running
 /// injectable stream (MPI-11).
@@ -387,6 +407,14 @@ pub async fn inject_handler(
     if as_mode != "user_turn" && as_mode != "text" {
         return refuse(StatusCode::BAD_REQUEST, "invalid_as", "as must be \"user_turn\" or \"text\"");
     }
+    // SECURITY: bounded picture count and size before anything is forwarded (CWE-400). The picture itself is
+    // decoded and checked by the upstream that reads it.
+    if body.images.len() > MAX_INJECT_IMAGES || body.images.iter().any(|b| b.is_empty() || b.len() > INJECT_MAX_BODY_BYTES) {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_images", "at most 1 base64 image per injection");
+    }
+    if !body.images.is_empty() && as_mode != "user_turn" {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_images", "images need \"as\": \"user_turn\"");
+    }
     let (mode, queue, native) = {
         let map = sessions();
         let Some(e) = map.get(&id) else { return not_found() };
@@ -402,7 +430,7 @@ pub async fn inject_handler(
                     "this upstream cannot take raw text mid-answer; use \"as\": \"user_turn\"",
                 );
             }
-            match queue.try_send(body.content) {
+            match queue.try_send(Turn { content: body.content, images: body.images }) {
                 Ok(()) => (StatusCode::ACCEPTED, Json(json!({ "mode": "restart", "queued": true }))).into_response(),
                 Err(mpsc::error::TrySendError::Full(_)) => {
                     refuse(StatusCode::TOO_MANY_REQUESTS, "too_many_injections", "too many injections waiting")
@@ -423,7 +451,11 @@ pub async fn inject_handler(
             let resp = state
                 .http_client
                 .post(&url)
-                .json(&json!({ "content": body.content, "as": as_mode }))
+                .json(&if body.images.is_empty() {
+                    json!({ "content": body.content, "as": as_mode })
+                } else {
+                    json!({ "content": body.content, "as": as_mode, "images": body.images })
+                })
                 .send()
                 .await;
             match resp {

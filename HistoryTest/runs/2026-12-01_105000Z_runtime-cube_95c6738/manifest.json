@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a8b025e09262bf112d8831e8529d345b96a2c36d5380501b3815dcba907fa6b",
+   "size": 1954
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "844c703088bfc66c32a14b32b14de2533d54e1d3c01e2e6eb34cd7eff34990e6",
+   "size": 131
+  },
+  "logs/rollback_real.log": {
+   "sha256": "169675e168700e0396d5f74c0dfe9fc7e221a491e50b2cbb49eaf9db81009b01",
+   "size": 374
+  },
+  "results/summary.txt": {
+   "sha256": "801b2323239ab729d2e54a9d070db45ae1804b56b0cc7be6133b5938c2e04315",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d2d9bac57e8a56e110f17666e8a3b9af14428ed2abd1b62d03dc21358834ea0b",
+  "run_id": "2026-12-01_104002Z_runtime-cube_480e787"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "2026-12-01T10:55:01Z",
+  "commit": "95c6738a50838802ef64692605e091094598e536",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:50:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_105000Z_runtime-cube_95c6738",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-6 real models: rollback over an injection is exact",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

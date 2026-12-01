@@ -44,6 +44,7 @@ pub mod cube;
 pub mod aggregate;
 /// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
 pub mod aggregate_job;
+pub mod adapter_generations;
 pub mod auto_tune;
 pub mod dp;
 pub mod connector_training;
@@ -188,7 +189,7 @@ pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats
 pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
-    ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SpecOptions,
+    ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
     SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
     MAX_PROMPT_BYTES,
 };

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "93f7a69dc4ad020a763aad3f19254be6d8ac7ac3df71e9704ba2409bf55ca31b",
+   "size": 2180
+  },
+  "command.txt": {
+   "sha256": "8285bb64b0dd3821d93de2e9875e83e1cc691f354bc1dbf19c5e4597b6c39e92",
+   "size": 243
+  },
+  "environment.md": {
+   "sha256": "62023be9195a11f62f596d9b52ab603b695f343347cc8231b54b00e48b086b9f",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "12eee5b81dc9988d9492ea17e6eb23dda096a1e0b868e9f03e89040cabe7a54f",
+   "size": 1605
+  },
+  "results/summary.txt": {
+   "sha256": "9f38760b3fc59a99d1ab9626553b5a21d1557070860cbd1aa9bc707b8d1c77d3",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f270de5b269bed19845ee8e0cea3df4ceffedf67d9cd48ff551ea0be137db8a6",
+  "run_id": "2026-12-01_110525Z_proxy-mpi-image_062489a"
+ },
+ "run": {
+  "area": "runtime-mpi-image-http",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "062489a2fba1be040812ec2b3aaa006e570682ce",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T11:07:49Z",
+  "dirty": false,
+  "duration_s": 199.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_110749Z_runtime-mpi-image-http_062489a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "Mid-prompt injection thread, MPI-3",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Pictures injected into running streams over HTTP (MPI-3), synthetic + real Gemma 3 4B",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

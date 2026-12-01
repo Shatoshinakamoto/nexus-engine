@@ -125,6 +125,26 @@ curl http://127.0.0.1:11434/v1/nexus/sessions/<id>/inject -H 'Content-Type: appl
 - Works with batching on or off (`NexusEngine::generate_chat_injectable`); both paths give the same output for the
   same injection points.
 
+### Rollback checkpoints and branches (RCR-6)
+
+A running `GenSession` can save its exact point and return to it, or split into two independent branches:
+
+```rust
+let cp = session.checkpoint();          // cheap: KV pages shared copy-on-write, SSM state copied
+session.inject_tokens(&ids)?;           // try something
+session.step(&mut cb)?;
+session.rollback(cp)?;                  // continue exactly as if the injection never happened
+let mut branch = session.fork();        // a second session from this point; the original is unaffected
+```
+
+- After `rollback` the session produces exactly the tokens it would have produced from the checkpoint (KV caches,
+  SSM states, sampler random state, stop and UTF-8 buffers, pending injections are all restored), for attention,
+  MoE, Mamba and hybrid models.
+- A checkpoint from another model's session is refused.
+- Text already streamed to a client after the checkpoint cannot be recalled; the caller tells its client to drop
+  it (`SessionCheckpoint::generated` gives the count at the checkpoint).
+- Evidence: real models [`2026-12-01_105000Z_runtime-cube_95c6738`](../../HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md); full suite [`2026-12-01_105504Z_runtime-cube_95c6738`](../../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
+
 ### Per-session adapters (RCR-5)
 
 Each session can run with its own LoRA adapter over the one loaded base model. Sessions with different adapters,
@@ -139,7 +159,8 @@ state.set_adapter(Some(other));                                            // ra
 
 - A session adapter replaces the engine-wide adapter (`set_adapter`) for that session only.
 - `linear`, the batched kernel (`linear_batch`), the gated down projection and the LM head add each item's own
-  correction; DeepSeek MLA merges the session adapter into `kv_b_proj` for that session (not cached).
+  correction; DeepSeek MLA merges the session adapter into `kv_b_proj` once per adapter digest and caches the
+  merge (RCR-5 part 3, own 1 GiB budget; adapters without a `.nxu` digest are merged per token, uncached).
 - Sessions with an adapter neither read from nor write to the prompt prefix cache.
 - The batching scheduler re-attaches the adapter when a preempted request is recomputed.
 
@@ -157,6 +178,8 @@ curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "n
 - `GET /v1/nexus/adapters/library` lists each loaded model's adapters with their sizes; `POST
   /v1/nexus/adapters/library/remove` `{model, update_id}` removes one (running requests finish with it). These three
   are management routes (token, same-origin).
+- The Ollama-shaped `/api/chat` and `/api/generate` take the same `nexus_adapter` field, streamed or not
+  (RCR-5 part 3): `{"model": "qwen2.5-0.5b", "nexus_adapter": "<64 hex>", "messages": [...]}`. Run: [`2026-12-01_104002Z_runtime-cube_480e787`](../../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
 - An unknown `nexus_adapter` is refused with 400, never ignored. Other requests on the model are unaffected; the
   engine-wide adapter (`POST /v1/nexus/adapters`) still works as before.
 - Inside the runtime the choice travels as a scoped request adapter (`adapter_library::RequestAdapterGuard`) that
@@ -219,6 +242,7 @@ default 4). `NEXUS_MATVEC_THREADS` sets row-sharding threads per matvec.
 | Out-of-range slice or forged `LayerSlice` reads past the layer table | Range checked against the model before use; fixed error message | CWE-125, CWE-20, NIST SI-10 |
 | Batched MoE indexes outside the expert table or mixes items' outputs | Router choices checked against the router's rows; per-expert tensors looked up by role (fail closed on a missing one); one residual and adapter slot per item checked; per-item sums kept in routing order | CWE-129, CWE-125, CWE-20 |
 | A safety-relevant setting (activation gate) silently ignored on batched prefill | Gate on: each item runs the token FFN block, tested equal to the token path | CWE-693 |
+| A checkpoint grafted onto another model's session, or a branch writing into the original's KV | `rollback` refuses a checkpoint whose session belongs to another engine; KV pages are copy-on-write, so a fork or checkpoint never sees the other's later tokens | CWE-664, CWE-200 |
 | A slice applied twice or skipped corrupts a session's KV cache | `cube_advance` accepts only the slice that starts where the tile stopped; `cube_finish` refuses an unfinished tile | CWE-664 |
 | Bad ids, positions or state indices | Same validation as `forward_batch` in `cube_begin`, before any weight read | CWE-20, CWE-125 |
 | Oversized requests | Tile capped at `MAX_BATCH_ITEMS`, plan at `MAX_LAYER_SLICES` (1024) and at the layer count | CWE-400, NIST SC-5 |
@@ -267,10 +291,11 @@ unchanged by this feature.
 ## 6. Limitations and known risks
 
 - No speed gain by itself (see the plan's honest notes); the scheduler and slice-swept serving bring the gains.
-- A DeepSeek MLA session with its own adapter re-reads and merges `kv_b_proj` on every token (no cache yet), so
-  it is slower than the engine-wide adapter on those models (RCR-5 part 2 adds a per-adapter cache).
-- `nexus_adapter` is on `/v1/chat/completions`; the Ollama-shaped `/api/chat` does not take it yet.
+- The MLA merge cache holds at most 1 GiB; past it, a DeepSeek MLA session with its own adapter re-merges
+  `kv_b_proj` per token (slower, same result). Merges of an adapter leave the cache when it leaves the library.
 - The library lives in memory and is emptied when the model unloads or the runtime restarts.
+- Rollback is a Rust session API; there is no HTTP undo route yet, and requests inside the batching scheduler
+  cannot be rolled back (RCR-6 follow-up). Each checkpoint holds its pages alive until it is dropped.
 - The session id is a bearer capability: anyone who reads the stream can inject. The server's normal access rules
   (loopback by default, the P2P profile's allow-list, which does not include this route) still apply.
 - Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
