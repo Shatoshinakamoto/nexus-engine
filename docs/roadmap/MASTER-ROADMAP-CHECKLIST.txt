@@ -6,12 +6,14 @@ SCOPE AND COUNTING
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
-Also included: all UNX section-3 task rows, PAR/BR/DR requirement rows, and
-selected explicitly registered non-checkbox action/milestone sections. See
-PLAN_SECTIONS in the generator for exact section boundaries. Source lines are
+Also included: all UNX section-3 task rows, the task rows of the registered
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, SWM, NT, SWP; see FEATURE_PLANS
+in the generator), PAR/BR/DR requirement rows, and selected explicitly
+registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
+generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 17758. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 17922. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -25,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 376.
+      field: only 3 item(s) are marked independently verified, not 431.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -247,16 +249,16 @@ docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed co
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=5 | needs review=8 | independently verified=0 | not independently verified=13
+docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
+docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=0 | needs review=11 | independently verified=0 | not independently verified=11
+docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=6 | needs review=10 | independently verified=0 | not independently verified=16
+docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=7 | needs review=11 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 | source-claimed complete=28 | needs review=60 | independently verified=0 | not independently verified=88
-docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/PEER-SWARM-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkbox-only | total=12 | source-claimed complete=8 | needs review=4 | independently verified=0 | not independently verified=12
-docs/roadmap/SWEEP-MODES-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=4 | needs review=12 | independently verified=0 | not independently verified=16
+docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=10 | needs review=10 | independently verified=0 | not independently verified=20
+docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=27 | source-claimed complete=9 | needs review=18 | independently verified=0 | not independently verified=27
+docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=20 | needs review=25 | independently verified=0 | not independently verified=45
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
 docs/roadmap/universal-nxm/01-current-state-and-gaps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/02-model-format-landscape.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -693,6 +695,336 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:333 | source-claims-done | independently-verified=no | phase=P0; dependencies=none; label=Met on 2026-11-28:
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
+
+===== Feature-plan task rows | total=164 | source-claimed complete=55 | needs review=109 | independently verified=0 | not independently verified=164 =====
+[x] MPI-0 | This plan, the matrix, and coordination with the Rubik's Cube, Neuro-Synaptic, cortex, native runtime and formats threads.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:99 | source-claims-done | independently-verified=no | status=done (#379)
+[x] MPI-1 | Turn markers for Gemma 2/3, Phi 3/4, Mistral (`[INST]`), Granite, GLM-4, DeepSeek, gpt-oss Harmony.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:100 | source-claims-done | independently-verified=no | status=done: derived from each structured renderer; real Granite 4 H, Gemma 3, Qwen 2.5 follow the injection
+[ ] MPI-2 | Per-family injection tests: MoE, DeepSeek MLA, LFM2, adapters, direct-loaded GGUF vs `.nxm`. Real runs on DeepSeek-V2-Lite and a Mamba/hybrid model.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:101 | source-partial | independently-verified=no | status=fixtures done (10 loads, `tests/mpi_inject_families.rs`); real Qwen, Granite 4 hybrid, Gemma 3 continuations equal the longer prompt token for token; adapters c
+[ ] MPI-3 | Vision: allow text injection into picture chats; `GenSession::inject_image`.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:102 | source-partial | independently-verified=no | status=part done: text injection into picture chats; `inject_image` open
+[x] MPI-4 | Tools: allow injection on tool-enabled streams that are not buffered; named refusal otherwise.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:103 | source-claims-done | independently-verified=no | status=done: every tool stream is buffered, so injection is allowed on all streamed tool requests (session id first, turn at the end); refused without streaming
+[x] MPI-5 | `nexus_inject` on the runtime's `/api/chat` and `/api/generate`.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:104 | source-claims-done | independently-verified=no | status=done
+[x] MPI-6 | Neuro-Synaptic: injection with an `.nxn` gate profile equals a longer prompt with the same profile.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:105 | source-claims-done | independently-verified=no | status=done: fixtures, and real Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M with `sffn=0.6` (about 40% of FFN work zeroed; injected run equals the longer prompt; a
+[ ] MPI-7 | `media_inject.rs` mailbox + `POST /v1/nexus/jobs/{id}/inject` for media jobs; SD-Turbo step-loop drain (after the cortex thread's step hook merges).
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:106 | source-unchecked | independently-verified=no | status=planned
+[ ] MPI-8 | MusicGen conditioning switch at frame-group boundaries (after cortex OGEC-4).
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:107 | source-unchecked | independently-verified=no | status=planned
+[ ] MPI-9 | TTS append / replace between sentences.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:108 | source-unchecked | independently-verified=no | status=planned
+[ ] MPI-10 | Cortex integration: cortex samplers and barge-in use the mailbox (built by the cortex thread).
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:109 | source-unchecked | independently-verified=no | status=planned
+[ ] MPI-11 | Proxy: native passthrough for runtime models, `restart` adaptation for Ollama.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:110 | source-partial | independently-verified=no | status=done: native passthrough + labelled restart, fake-upstream tests; real proxy run open
+[ ] MPI-12 | Desktop: shell `chat.inject`, UI box under a streaming answer, mode badge.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:111 | source-partial | independently-verified=no | status=part done: shell `chat.inject` + UI **Add to answer**; click-through on cloud and PC open
+[x] NFL-1 | Direct loader
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:142 | source-claims-done | independently-verified=no | status=**done in this PR**
+[x] NFL-1b | Desktop
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:143 | source-claims-done | independently-verified=no | status=**in this PR** (see section 7)
+[ ] NFL-2 | Native K-quant and BF16 kernels
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144 | source-unchecked | independently-verified=no | status=todo
+[ ] NFL-2b | IQ types
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:145 | source-unchecked | independently-verified=no | status=todo
+[ ] NFL-3 | Big models directly
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:146 | source-unchecked | independently-verified=no | status=todo
+[ ] NFL-4 | Pre-quantised HF formats
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:147 | source-unchecked | independently-verified=no | status=todo
+[ ] NFL-5 | More places models live
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:148 | source-partial | independently-verified=no | status=partly done
+[ ] NFL-6 | Identity and integrity of direct models
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:149 | source-unchecked | independently-verified=no | status=todo
+[ ] NFL-7 | Non-LLM folders
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:150 | source-unchecked | independently-verified=no | status=todo
+[ ] NFL-8 | Research
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:151 | source-unchecked | independently-verified=no | status=todo
+[ ] NRT-1 | Vision: Gemma 3
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:52 | source-partial | independently-verified=no | status=part done 2026-11-30: Gemma 3 with PNG input is native (archived run); JPEG input and pan-and-scan open
+[ ] NRT-2 | Real embeddings
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:53 | source-partial | independently-verified=no | status=part done 2026-11-30: EmbeddingGemma and Qwen3-Embedding native (archived run); BERT family (`NRT-2b`) open
+[ ] NRT-3 | Missing text architectures
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:54 | source-partial | independently-verified=no | status=part done: DeepSeek-V2/V3 MLA and MoE native (2026-11-30), 671B answers on the owner's PC (2026-12-01); LFM2, Gemma 4 E-series / 26B MoE and Qwen3.5 open
+[ ] NRT-4 | Speed and scale
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:55 | source-unchecked | independently-verified=no | status=planned
+[ ] NRT-5 | Vision: more families
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:56 | source-unchecked | independently-verified=no | status=planned
+[ ] NRT-6 | Tool templates
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:57 | source-unchecked | independently-verified=no | status=planned
+[ ] NRT-7 | Diffusion breadth
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:58 | source-unchecked | independently-verified=no | status=planned
+[ ] NRT-8 | Audio-in LLMs
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:59 | source-unchecked | independently-verified=no | status=planned
+[ ] NRT-9 | Native training: backward pass
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:60 | source-partial | independently-verified=no | status=part done: dense models (2026-11-30) and DeepSeek-V2/V3 (`NRT-3b`) train natively (archived runs); other MoE families and Gemma layers open
+[ ] NRT-10 | Slice-swept training
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:61 | source-partial | independently-verified=no | status=part done 2026-11-30: one machine (Qwen 2.5 7B under a 2.8 GB heap, archived run); the two-node pipeline run is open
+[ ] NRT-11 | Adapter export and compression hand-off
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:62 | source-partial | independently-verified=no | status=part done: `train-lora` and the passive trainer write signed `.nxu` updates through `nxu::build_update`; the bit-exact load-back and size hand-off run is not ar
+[x] NT-00 | Design, threat model, this roadmap
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:14 | source-claims-done | independently-verified=no | status=`[x]` #334
+[ ] NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify`
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:15 | source-partial | independently-verified=no | status=`[~]` library + CLI (`nxu.rs`, `update`); route, GGUF / `.nxm` bases pending
+[x] NT-02 | Fuzz target for the `.nxu` parser and verifier
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:16 | source-claims-done | independently-verified=no | status=`[x]` `fuzz_nxu_file`, `fuzz_nxu_signed` (incl. aggregator); 300 s each, no crash
+[x] NT-03 | Passive scheduler: per-model switch, idle / AC / daily budget gates, stop flag, growth-cap checks, keep-or-drop gate, signed generation output, `GET/POST /v1/nexus/training/passive`, CLI `passive`
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:17 | source-claims-done | independently-verified=no | status=`[x]` NT-03a: policy, gate, `run_once`, keep rule, signed generations, CLI (`passive_train.rs`); NT-03b: server loop, preemption by a request, routes (`passive_
+[x] NT-04 | Local robust aggregator over `.nxu` files: effective-delta math, clipping, trimmed mean / median / Multi-Krum, trust weighting, re-factor to rank r
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:18 | source-claims-done | independently-verified=no | status=`[x]` `aggregate.rs`, `update aggregate` (measured on a test round; real-model rounds and canaries with NT-05)
+[ ] NT-05 | `.nxm` adapter generations (linked), enable / disable / delete, provenance chain
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:19 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] NT-06 | DP-SGD in the trainer (per-example clip + Gaussian noise) and an RDP accountant; `require_dp` for sharing
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:20 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] NT-07 | Native LoRA training for transformer LLMs (GGUF / safetensors / `.nxm`), reusing the native runtime thread's kernels; GGUF LoRA export
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:21 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] NT-08 | Network N1: identity key, signed adverts (`service: nexus-train`), signed STUN list, `p2preach` helper under the supervisor, `have / want / chunk / verdict`, rate limits, inbox quarantine, `GET /v1/nexus/network/*`, CLI `net`
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:22 | source-unchecked | independently-verified=no | status=`[ ]` Rewired 2026-12-01: runs over the NEXUS swarm transport (`SWM-14` in [PEER-SWARM-PLAN.md](PEER-SWARM-PLAN.md)), not P2P-AI or `p2preach` (`SWM-D1`)
+[ ] NT-09 | Desktop: Training card and Network view (peers, topics, feed, traffic, public view, kill switch, consent screen)
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:23 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] NT-10 | Public mode beta: project directory entry, Sybil controls (new-key caps, reputation, optional proof-of-work, trusted-peers mode)
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:24 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] NT-11 | Native Rust reach (STUN, punch, relay client) replacing the helper
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:25 | source-unchecked | independently-verified=no | status=`[ ]` Absorbed 2026-12-01 by `SWM-1`, `SWM-6`, `SWM-12` ([PEER-SWARM-PLAN.md](PEER-SWARM-PLAN.md)); NEXUS no longer uses P2P-AI vectors or helpers at run time
+[ ] NT-12 | Research: secure aggregation, verifiable training, DiLoCo-style larger deltas, vision / audio adapters
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:26 | source-unchecked | independently-verified=no | status=`[ ]`
+[x] NT-13 | Lossless compressed `.nxu` transport (byte-shuffle + pure-Rust codec, exact-size wrapper, bomb caps) and delta-vs-previous-round encoding (design 17.3)
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:27 | source-claims-done | independently-verified=no | status=`[x]` `nxu_wire.rs`, `update pack/unpack`, `fuzz_nxz`; 1.44x shuffle+deflate, a second pass gains nothing, round delta 592 B vs 278 KB on the test ([feature](..
+[ ] NT-14 | 600B-class adapters: DeepSeek MLA target names in the allow-list, expert-sliced updates, aggregation per expert (design 17.1)
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:28 | source-partial | independently-verified=no | status=`[~]` NT-14a (#344): MLA names, per-target aggregation of expert slices; NT-14b: factored aggregation (600B-size targets never expanded); real DeepSeek MLA adap
+[x] NT-15 | Per-model automatic training settings: learning-rate sweep, refinement over time, norm-cap-safe rate bound (owner ask 2026-11-30)
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:29 | source-claims-done | independently-verified=no | status=`[x]` tuner + passive (MLP) integration, #374 ([feature](../features/auto-tuning.md)); `train-lora --lr auto` #375 (runtime thread): 3 runs on Qwen 2.5 0.5B all
+[x] NNS-0 | Activation-energy profiler: histogram of FFN block energies, plus an element-level measurement mode, to see how sparse real models are before choosing a design.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:207 | source-claims-done | independently-verified=no | status=**done** 2026-11-30 (section 7.1)
+[x] NNS-1 | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:208 | source-claims-done | independently-verified=no | status=**done, negative result** 2026-11-30: block gating costs too much quality (section 7.1); kept as an opt-in tool
+[ ] NNS-1b | Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes `sdown=<f>` (down projection) and `sffn=<f>` (gate, up and down).
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:209 | source-partial | independently-verified=no | status=**partial** 2026-11-30: projections 1.6x to 1.9x faster at 50 %, whole token 8 to 15 % faster on Phi-4-mini, but perplexity +7 to +15 % (section 7.2); the 1 % t
+[x] NNS-1c | Per-layer calibrated keep fractions: a calibration pass picks, per layer, the smallest keep whose dropped part changes the projection output by at most `eps` (90th percentile over tokens); a validated JSON profile (`GateProfile`) and `profile` gate mode apply them. Attention projections not yet.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:210 | source-claims-done | independently-verified=no | status=**done, negative result** 2026-12-01: no better than one level for all layers at equal sparsity on Qwen2.5 0.5B or Phi-4-mini (section 7.3)
+[ ] NNS-1d | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:211 | source-partial | independently-verified=no | status=partial (2026-12-01): trainer support done; recovers 19 to 43 % of the gap on Qwen2.5 0.5B, target not met (section 7.6)
+[x] NNS-1e | Recovery at scale: distil the dense model over a real corpus (one pass, batched teacher) and track held-out perplexity against training tokens.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:212 | source-claims-done | independently-verified=no | status=done (2026-12-01, negative: recovery plateaus at a third to a half of the gap, section 7.7)
+[x] NNS-2 | Same gate inside MoE experts and the shared expert.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:213 | source-claims-done | independently-verified=no | status=done (2026-12-01, measured on Granite 4.0 H Tiny instead, section 7.8)
+[x] NNS-3 | Adaptive top-k experts (drop weak experts below a router-weight threshold).
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:214 | source-claims-done | independently-verified=no | status=done (2026-12-01, section 7.9: modest trade-off, off by default)
+[x] NNS-4 | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:215 | source-claims-done | independently-verified=no | status=done (2026-12-01, section 7.4)
+[ ] NNS-5 | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:216 | source-unchecked | independently-verified=no | status=todo
+[ ] NNS-6 | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:217 | source-partial | independently-verified=no | status=done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target still open)
+[ ] NNS-7 | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing).
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:218 | source-unchecked | independently-verified=no | status=blocked on `NRT-7` (checked 2026-12-01: the only native diffusion model, SD-Turbo, runs 1 to 8 steps, so there is too little to cache between steps)
+[ ] NNS-8 | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:219 | source-unchecked | independently-verified=no | status=todo
+[ ] NNS-9 | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:220 | source-unchecked | independently-verified=no | status=todo
+[ ] NNS-10 | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:221 | source-unchecked | independently-verified=no | status=todo
+[ ] NNS-11 | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:222 | source-unchecked | independently-verified=no | status=todo
+[ ] NNS-12 | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`).
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:223 | source-unchecked | independently-verified=no | status=todo
+[ ] NNS-13 | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:224 | source-partial | independently-verified=no | status=runtime routes and Speed tab done (section 7.10); click-through on a real desktop open
+[x] OGEC-0 | This plan; coordination with `RCR`, `NNS`, `NRT` threads.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:167 | source-claims-done | independently-verified=no | status=**done** 2026-12-01
+[x] OGEC-1 | Tiled decoding with feathered overlap (any latent decoder) and the TAESD tiny decoder on candle; measurement harness.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:168 | source-claims-done | independently-verified=no | status=**done** 2026-12-01 (section 9.1)
+[ ] OGEC-1b | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:169 | source-unchecked | independently-verified=no | status=todo
+[x] OGEC-2 | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:170 | source-claims-done | independently-verified=no | status=**done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8`
+[ ] OGEC-3 | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:171 | source-partial | independently-verified=no | status=**partial** 2026-12-01: audio done (`ogec_output.rs`, `POST /v1/nexus/audio/generate/stream`, section 9.4); text-token timestamps from `applied_at()` still todo
+[ ] OGEC-4 | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:172 | source-partial | independently-verified=no | status=**done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3`
+[ ] OGEC-5 | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:173 | source-unchecked | independently-verified=no | status=todo
+[x] OGEC-6 | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:174 | source-claims-done | independently-verified=no | status=done (2026-12-01)
+[ ] OGEC-7 | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:175 | source-unchecked | independently-verified=no | status=todo
+[ ] OGEC-8 | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:176 | source-unchecked | independently-verified=no | status=todo (blocked on `NRT-7`)
+[ ] OGEC-9 | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:177 | source-unchecked | independently-verified=no | status=todo
+[ ] OGEC-10 | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA).
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:178 | source-unchecked | independently-verified=no | status=research
+[ ] OGEC-11 | Research: full-duplex speech model (Moshi / Mimi class) natively.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:179 | source-unchecked | independently-verified=no | status=research
+[ ] OGEC-12 | Research: joint audio-video generation / lip sync (`OGEC-C8`).
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:180 | source-unchecked | independently-verified=no | status=research
+[ ] OGEC-13 | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:181 | source-unchecked | independently-verified=no | status=todo
+[ ] OGEC-14 | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:182 | source-unchecked | independently-verified=no | status=todo
+[x] SWM-0 | This plan, index links, changelog.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:162 | source-claims-done | independently-verified=no | status=`[x]` this PR
+[x] SWM-1 | `nexus-swarm` crate: STUN codec (RFC 8489 Binding, XOR-MAPPED-ADDRESS, FINGERPRINT), client (CSPRNG transaction id, retransmit schedule, source check), responder (no amplification, rate limit, reserved-range drop). Fuzz target.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:163 | source-claims-done | independently-verified=no | status=`[x]` codec, client, responder ([feature page](../features/peer-swarm.md)); 20 tests cloud + PC; real STUN 3 of 3 on the owner's PC (endpoint-independent NAT);
+[ ] SWM-2 | `nexus-stuns` server binary + UBI micro Containerfile (rootless, read-only rootfs, only UDP 3478), command and configuration pages, signed NEXUS STUN list format and verifier, `docs/files/nexus-stun-servers.md`.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:164 | source-unchecked | independently-verified=no | status=`[ ]`
+[x] SWM-3 | Node identity (Ed25519, `<config>/nexus/swarm/identity.pk8`, 0600), signed envelope (`NEXUS-SWARM-V1`), canonical JSON, adverts with expiry + counter; P2P-AI cross-rejection tests.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:165 | source-claims-done | independently-verified=no | status=`[x]` `identity.rs`, `envelope.rs`, `advert.rs`; cross-rejection of P2P-AI-style and `.nxu` signatures tested; fuzz target `fuzz_swarm_advert`
+[x] SWM-4 | Swarm ids and slice manifests: from a `big_model` slice plan (GGUF) or a `.nxm` chunk tree; `have` bitmaps.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:166 | source-claims-done | independently-verified=no | status=`[x]` GGUF: `manifest.rs` + `swarm_manifest.rs` (slices tile every byte; meta slices for gaps; `HaveMap`, `rarest_first`); `.nxm` and safetensors builders with
+[x] SWM-5 | Settings + consent (`swarm.json`: enabled, seed, lan, rendezvous list, STUN list, caps, trusted peers), kill switch, routes `GET/POST /v1/nexus/swarm/{settings,status,peers}` (bearer token, POST toggles listed keys only), CLI `swarm`.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:167 | source-claims-done | independently-verified=no | status=`[x]` settings, consent, kill switch, status/settings/kill routes, CLI (2026-12-01); the `peers` route moves to `SWM-7` with discovery.
+[x] SWM-6 | Transport: QUIC + TLS 1.3 on the STUN socket, identity-pinned certificates, UDP hole punching with candidate pairing.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:168 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: raw Ed25519 keys (RFC 7250) instead of self-signed certificates; NATs simulated in userspace (no namespaces in the cloud container); real two-
+[x] SWM-7 | Discovery: LAN multicast (listen by default, announce after consent), NEXUS rendezvous service (`nexus-stuns --rendezvous` or a route on `serve`), peer exchange.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:169 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: IPv4 multicast `239.255.78.83:37478` TTL 1, rendezvous and peer exchange as a `Directory` over swarm sessions (the `nexus-stuns --rendezvous`
+[x] SWM-8 | Slice exchange: `have / want / chunk / cancel`, per-chunk verify, quarantine, resumable `.part`, bans and reputation, rate limits, caps.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:170 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: per-slice verify (one peer per slice) plus whole-file verify; the partial folder is the quarantine; bans per run (lasting reputation in `SWM-9
+[x] SWM-9 | Swarm manager: auto-join eligible models after consent, rarest-first seeding within caps, leave on model delete, dynamic membership.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:171 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: `nexus_swarm::manager` + `serve` integration (`swarm_node.rs`, `POST /v1/nexus/swarm/fetch`); 3-node LAN lab, rendezvous lab (keys pinned as `
+[ ] SWM-10 | Desktop Swarm view (claude-ui / claude-rust): consent screen, peers, swarms, bytes, public address, kill switch.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:172 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] SWM-11 | Distributed sliced inference across peers (network half of `RCR-10`): pipeline stages on peers holding slices. Switch `swarm.inference.enabled`; peer scope `trusted` (default) or `all` (trust every authenticated peer, `SWM-D7`). Activations travel compressed and encrypted (`SWM-D11`).
+    source=docs/roadmap/PEER-SWARM-PLAN.md:173 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] SWM-12 | NEXUS relay (ciphertext-only forwarding, quotas) for peers that cannot punch.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:174 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] SWM-13 | Dual verification: cloud lab and owner's PC on A: with a real model swarm.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:175 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] SWM-14 | Network training over the swarm (`NT-08` rewired): `.nxz` updates on a topic per base model.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:176 | source-partial | independently-verified=no | status=`[~]` 2026-12-01: transport half done (`nexus_swarm::topic`, `publish_blob` / `subscribe_blobs` / `report_bad_blob`, 256 MiB blobs, `share_nxu` gate) [`2026-12-
+[x] SWM-15 | Capability adverts: closed capability set per model in the signed advert; request-time re-check of local switches and runtime rules.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:177 | source-claims-done | independently-verified=no | status=`[x]` `capability.rs` (closed set, switches, `Trusted` / `All` scope, OGEC gate rule); adverts filtered by switches; requests re-checked
+[ ] SWM-16 | Dynamic sliced Rubik's Cube across peers (`RCR-10` network half): ring of stage peers, tiles of many sessions, slice re-placement when peers join, leave or slow down.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:178 | source-unchecked | independently-verified=no | status=`[ ]` research
+[ ] SWM-17 | `.nxn` profile sharing and NNSR gated stages: signed profiles fetched per base digest; only the peers holding the slices the gate picks are asked.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:179 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] SWM-18 | OGEC across peers: generator stages for large media models, media gate and locked child-safety rule on the requesting node.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:180 | source-unchecked | independently-verified=no | status=`[ ]` research
+[ ] SWM-19 | Swarmed dynamically sliced training: per-slice LoRA on the peers holding each slice, activations and gradients between stage peers, per-slice `.nxu`, robust aggregation per target.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:181 | source-unchecked | independently-verified=no | status=`[ ]` research
+[x] RCR-1 | **Depth axis.** Layer-range forward for every native layer kind; `LayerSlice` plan balanced by weight bytes; `CubeTile` carrying residuals between slices; `cube_begin` / `cube_advance` / `cube_finish`.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:83 | source-claims-done | independently-verified=no | status=**done** (PR #360)
+[ ] RCR-2 | **Cube scheduler.** Mode A deterministic ring and mode B work-stealing over `CubeTile`s inside the serving scheduler; sessions at the same slice share one batched pass; per-slice duty cycle telemetry; `NEXUS_CUBE_SLICES`, `NEXUS_CUBE_MODE`.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:84 | source-partial | independently-verified=no | status=part 1 done (#361); benchmark done (section 3a): no single-socket speed gain, so serving wiring is folded into RCR-4 (mutation windows)
+[ ] RCR-3 | **Batched path breadth.** Layer-range form of `forward_embeddings_block` (image blocks), batched MoE (expert-major: sessions routed to one expert share its read), batched Gemma / Phi variants (shared with `NRT-4`).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:85 | source-unchecked | independently-verified=no | status=planned
+[ ] RCR-4 | **Safe Mutation Windows.** `GenSession::inject(tokens or chat turn)` applied at the next step boundary as a delta prefill at positions `cursor..cursor+k` (RoPE continues, no recompute); mailbox per session; route `POST /v1/nexus/sessions/{id}/inject`; streamed clients see an `injected` event.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:86 | source-partial | independently-verified=no | status=done: session API (#365), batched serving mailbox (#366), HTTP route `POST /v1/nexus/sessions/{id}/inject` (part 3); other chat templates open
+[ ] RCR-5 | **Per-session adapters.** Move the adapter from `NexusEngine` to the session (`Arc<LoraOverlay>` on `InferenceState`); batched pass applies each item's own adapter; adapter cache by `.nxu` digest.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:87 | source-partial | independently-verified=no | status=part 1 done (session adapter on `InferenceState`, mixed batches, scheduler); adapter cache by digest, RAM report and HTTP selection next
+[ ] RCR-6 | **Rollback checkpoints.** Undo an injection or a drafted branch: KV truncate (exists) plus SSM state snapshots at slice boundaries.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:88 | source-unchecked | independently-verified=no | status=planned
+[ ] RCR-7 | **Slice-swept serving for models larger than RAM.** Tiles of all waiting sessions cross each slice while it is resident; slices paged in and out with the `big_model` sliced loads and `madvise` hints; RAM budget from the memory arbiter.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:89 | source-unchecked | independently-verified=no | status=planned
+[ ] RCR-8 | **Cube folding (self-speculative).** Draft with an early exit after slice k (LM head on the partial residual) and verify with the full depth in one batched pass; reuse `verify_greedy_speculative_step`.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:90 | source-unchecked | independently-verified=no | status=planned
+[ ] RCR-9 | **Width sub-models (mode B / C).** Head and FFN-channel subsets as drafts or background readers; dynamic promotion to full width.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:91 | source-unchecked | independently-verified=no | status=research
+[ ] RCR-10 | **Slice placement.** Stage-parallel workers pinned per NUMA node; CPU + GPU slice split once GPU covers whole layers; peers holding slices (with the network-training pipeline).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:92 | source-unchecked | independently-verified=no | status=research
+[ ] RCR-11 | **Diffusion.** Requests at the same denoising step share one UNet / DiT pass; prompt or guidance changes at step boundaries (the diffusion form of a mutation window); per-request LoRA; block-wise UNet forward for FLUX-size models under a RAM cap.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:93 | source-unchecked | independently-verified=no | status=planned
+[ ] RCR-12 | **Whisper and MusicGen decoders.** Ring of decoder sessions over one loaded model; streaming audio windows appended at step boundaries (Whisper); text-condition change mid-piece (MusicGen).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:94 | source-unchecked | independently-verified=no | status=planned
+[ ] RCR-13 | **Desktop surface.** Execution-mode settings (slice count, ring mode, session cap), live session lanes and slice duty cycle, an "inject" box on a running chat. The format and runtime selector next to the middleware proxy option is built by the formats thread; this adds the cube settings to it.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:95 | source-unchecked | independently-verified=no | status=planned
+[ ] RCR-14 | **Benchmarks and telemetry.** tokens/s, tokens/s per GB, latency, KV fragmentation, injection latency for 1/4/8/12 sessions and slice counts 1/2/4/8; auto-tune the slice count.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:96 | source-unchecked | independently-verified=no | status=planned
+[ ] RCR-15 | **Hand-offs.** `.nxn` columns name `LayerSlice` ranges (Neuro-Synaptic thread); direct GGUF / safetensors engines expose the same layer-range entry points (formats thread).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:97 | source-unchecked | independently-verified=no | status=next
+[x] SWP-01 | `full` mode: visit every slice in cycles, majority of grounded answers
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:16 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-02 | `cycles` mode: exactly N cycles
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:17 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-03 | `until_answered` mode with the grounded stop rule (verbatim evidence ≥ 12 chars in a shown slice)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:18 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-04 | `incremental` mode: one cycle per call, state bound by SHA-256 to question and slices
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:19 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-05 | BM25-ranked, sequential and stratified slice order
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:20 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-06 | Doubling window schedule
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:21 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-07 | Confirm pass (self-consistency on the quoted slice)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:22 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-08 | Carried notes between cycles (Chain-of-Agents style)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:23 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-09 | Token-budget window fitting
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:24 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-10 | CLI `nexus-runtime sweep`
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:25 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-11 | `POST /v1/nexus/sweep/run` with content gate
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:26 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-12 | Fix MA-36: the planning cycler fabricated "Verified invariant" findings
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:27 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-13 | Real-model benchmark: one-shot full audit vs full, cycles, until-answered (3 variants), incremental
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:28 | source-claims-done | independently-verified=no | status=Done
+[ ] SWP-14 | Stream sweep progress (SSE per cycle)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:29 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-15 | Sweep a `.nxdataset` / document index directly (slices from the dataset ledger and `documents.rs`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:30 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-16 | Sweep a codebase folder (slices per file / function, ids `path:line`) with path confinement
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:31 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-17 | Parallel cycles across loaded engines or P2P peers (map step), then a merge step
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:32 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-18 | Wire the governor's policies (`RandomStratifiedBucket`, `IncrementalRoundRobin`, ...) to real sweeps instead of slice numbers
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:33 | source-unchecked | independently-verified=no | status=Planned
+[x] SWP-C1 | Runtime level: `retrieval-settings.json`, `GET/POST /v1/nexus/retrieval/settings` (management), CLI `retrieval-settings`, `allow_model_defaults` switch
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:39 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-C2 | Model level: `retrieval` block in the `.nexus` manifest (and the `.nxm` embedded manifest); `retrieval-defaults` CLI with verified rewrite
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:40 | source-claims-done | independently-verified=no | status=Done
+[ ] SWP-C3 | Model level for `.nxm` v2.1 composites: `defaults.composite.retrieval` read by the runtime
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:41 | source-unchecked | independently-verified=no | status=Planned
+[x] SWP-C4 | Request level and merge with per-field source report; `POST /v1/nexus/retrieval/resolve`
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:42 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-C5 | Desktop: Runtime → Retrieval settings card (sensitive action) and "Try a sweep" card
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:43 | source-claims-done | independently-verified=no | status=Done
+[ ] SWP-C6 | Desktop: per-model retrieval defaults editor in Model Workshop (calls `retrieval-defaults`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:44 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-C7 | Chat: "Answer from a document" mode that runs a sweep instead of one-shot chat
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:45 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-C8 | `mode: auto` (Adaptive-RAG-style router choosing the mode per question)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:46 | source-unchecked | independently-verified=no | status=Research
+[ ] SWP-R2 | HyDE query expansion before ranking
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:52 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-R3 | Dense slice index (native embeddings) fused with BM25 by reciprocal rank
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:53 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-R4 | RAPTOR-style two-level sweep (cluster summaries, then descend)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:54 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-R5 | Mamba/SSM state carry for incremental sweeps on hybrid models
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:55 | source-unchecked | independently-verified=no | status=Research
+[ ] SWP-R6 | Quest-style query-aware KV page selection
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:56 | source-unchecked | independently-verified=no | status=Research
+[ ] SWP-R7 | Sampled k-way self-consistency vote
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:57 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-R8 | Per-token log-probs in `GenerationResult`, then a confidence floor in the stop rule
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:58 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-R9 | Automatic mode selection
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:59 | source-unchecked | independently-verified=no | status=Research
+[ ] SWP-W1 | CALM-style early exit with calibrated confidence
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:65 | source-unchecked | independently-verified=no | status=Research
+[ ] SWP-W2 | LayerSkip early exit + self-speculative verification (for models trained with it)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:66 | source-unchecked | independently-verified=no | status=Research
+[ ] SWP-W3 | Mixture-of-Depths routing at inference (for MoD-trained models)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:67 | source-unchecked | independently-verified=no | status=Research
+[ ] SWP-W4 | MoE expert offloading with LRU cache, joined to `big_model.rs` sliced loading
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:68 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-W5 | Next-layer expert prefetch (pre-gating heuristic)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:69 | source-unchecked | independently-verified=no | status=Research
+[x] SWP-B1 | `tests/real/runtime/sweep_bench.py` (seeded planted-fact corpus, 7 configurations)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:75 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-B2 | Cloud run, Phi-4-mini Q4
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:76 | source-claims-done | independently-verified=no | status=Done (1 question × 4 configs, 4/4, `HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`)
+[x] SWP-B3 | PC run on A: with a larger local model (dual verification)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:77 | source-claims-done | independently-verified=no | status=Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`)
+[ ] SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:78 | source-unchecked | independently-verified=no | status=Planned
+[ ] SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:79 | source-unchecked | independently-verified=no | status=Planned (queued with the desktop-on-native-runtime work)
+[ ] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:80 | source-unchecked | independently-verified=no | status=Planned (found by the PC run; not sweep code)
 
 ===== Unmarked plan actions and milestones | total=209 | source-claimed complete=0 | needs review=209 | independently verified=0 | not independently verified=209 =====
 [ ] docs/architecture/claude-desktop-redesign-plan.md:942 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`

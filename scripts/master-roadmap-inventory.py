@@ -74,6 +74,59 @@ PLAN_SECTIONS = {
  'docs/roadmap/universal-nxm/10-handoff-and-next-steps.md': ('## 5. What to do next', None, 'lists'),
 }
 
+# Feature plans added after the universal .nxm backlog keep their tasks in
+# Markdown tables whose first cell starts with the task id and whose LAST cell
+# is the status (owner request 2026-12-01: these plans were missing from the
+# counts and totals). Each entry: plan path -> (regex of a task id, group name).
+# Goal rows (`RCR-G1`), decision rows (`SWM-D1`), security rules (`SWM-SR-1`)
+# and mechanism rows (`NNS-M1`) are deliberately not tasks and do not match.
+# SECURITY: the regexes are anchored and have no nested quantifiers (CWE-1333).
+FEATURE_PLAN_KIND = 'Feature-plan task rows'
+FEATURE_PLANS = {
+ 'docs/roadmap/NATIVE-RUNTIME-PLAN.md': r'NRT-\d+[a-z]?',
+ 'docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md': r'NFL-\d+[a-z]?',
+ 'docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md': r'RCR-\d+[a-z]?',
+ 'docs/roadmap/NEURO-SYNAPTIC-PLAN.md': r'NNS-\d+[a-z]?',
+ 'docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md': r'OGEC-\d+[a-z]?',
+ 'docs/roadmap/MID-PROMPT-INJECTION-PLAN.md': r'MPI-\d+[a-z]?',
+ 'docs/roadmap/PEER-SWARM-PLAN.md': r'SWM-\d+[a-z]?',
+ 'docs/roadmap/NETWORK-TRAINING-ROADMAP.md': r'NT-\d+[a-z]?',
+ 'docs/roadmap/SWEEP-MODES-ROADMAP.md': r'SWP-(?:[CRWB])?\d+',
+}
+FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
+               for path, ident in FEATURE_PLANS.items()}
+
+
+def feature_state(status: str) -> str:
+    """Map a feature plan's own status cell to an inventory state.
+
+    The cell is the plan author's documentary claim, never verification.
+    An explicit mark decides on its own: `[x]` done, `[~]` partial, `[ ]` not
+    done. A status word is read conservatively: "done" that also names
+    something open, pending, awaited or still to do counts as partial (the rule
+    `unx_state` applies to the universal backlog), and so does a cell that only
+    mentions "done" for one part ("fixtures done; real run open").
+    Returns one of the five known states; an empty cell is `source-unmarked`.
+    """
+    text = re.sub(r'[*`]', '', status).strip()
+    if not text or text in {'-', '\u2014'}:
+        return 'source-unmarked'
+    mark = re.match(r'^\[([ xX~])\]', text)
+    if mark:
+        return {'x': 'source-claims-done', '~': 'source-partial', ' ': 'source-unchecked'}[mark.group(1).lower()]
+    if re.match(r'^(?:part\b|partly\b|partial\b)', text, re.I):
+        return 'source-partial'
+    if re.match(r'^(?:done\b|in this PR\b)', text, re.I):
+        if re.search(r'\b(?:open|pending|await\w*|provisional|not yet|still (?:to|todo|open))\b', text, re.I):
+            return 'source-partial'
+        return 'source-claims-done'
+    if re.match(r'^(?:todo\b|planned\b|research\b|next\b|blocked\b|not started\b)', text, re.I):
+        return 'source-unchecked'
+    if re.search(r'\bdone\b', text, re.I):
+        return 'source-partial'
+    return 'source-unmarked'
+
+
 @dataclass(frozen=True)
 class Item:
     kind: str
@@ -164,6 +217,7 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
         text = (root / p).read_text(encoding='utf-8', errors='replace')
         heading = ''
         in_section = False
+        status_col = None
         cfg = PLAN_SECTIONS.get(p.as_posix())
         for number, line in visible_lines(text):
             if line.startswith('#'):
@@ -186,6 +240,31 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
                 if m:
                     ident, title = m.groups()
                     items.append(Item('UNX parity/backend/desktop requirements', p.as_posix(), number, ident, title, 'source-unmarked'))
+            frow = FEATURE_ROW.get(p.as_posix())
+            if frow is not None:
+                if not line.startswith('|'):
+                    status_col = None          # a table ended; forget its header
+                elif status_col is None and not frow.match(line):
+                    # A header row names the status column, wherever it sits.
+                    head = [c.strip().lower() for c in line.strip().strip('|').split('|')]
+                    if 'status' in head:
+                        status_col = head.index('status')
+                m = frow.match(line)
+                if m:
+                    ident, lead, rest = m.groups()
+                    cells = [c.strip() for c in rest.split('|')]
+                    # Title: text after the id in the first cell (NRT / NFL
+                    # style), else the second cell. Status: the cell under the
+                    # table's "Status" header; a table without one is unmarked.
+                    title = lead.strip() or (cells[0] if cells else '')
+                    status = ''
+                    if status_col is not None and 1 <= status_col <= len(cells):
+                        status = cells[status_col - 1]
+                    state = feature_state(status)
+                    items.append(Item(FEATURE_PLAN_KIND, p.as_posix(), number, ident,
+                                      title, state, False,
+                                      'status=' + (re.sub(r'\s+', ' ', status)[:160] or 'none')))
+                    continue
             m = CHECK.match(line)
             if m:
                 mark, title = m.groups()
@@ -227,6 +306,10 @@ def validate(items: list[Item], root: Path) -> None:
     parity = [x.key for x in items if x.kind == 'UNX parity/backend/desktop requirements']
     if len(parity) != len(set(parity)) or not parity:
         raise ValueError('Parity requirements missing or contain duplicate IDs')
+    feature = [(x.source, x.key) for x in items if x.kind == FEATURE_PLAN_KIND]
+    if len(feature) != len(set(feature)):
+        dup = sorted({k for k in feature if feature.count(k) > 1})
+        raise ValueError(f'Feature-plan task id listed twice in one plan: {dup}')
     caps = [x for x in items if x.kind == 'Fourth Mode CAP catalog']
     if len(caps) != len({x.key for x in caps}) or not caps:
         raise ValueError('CAP entries missing or duplicated')
@@ -273,9 +356,11 @@ SCOPE AND COUNTING
 {MASTER.as_posix()}; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
-Also included: all UNX section-3 task rows, PAR/BR/DR requirement rows, and
-selected explicitly registered non-checkbox action/milestone sections. See
-PLAN_SECTIONS in the generator for exact section boundaries. Source lines are
+Also included: all UNX section-3 task rows, the task rows of the registered
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, SWM, NT, SWP; see FEATURE_PLANS
+in the generator), PAR/BR/DR requirement rows, and selected explicitly
+registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
+generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
 TOTAL INVENTORY ENTRIES = {len(items)}. This is a source-entry count, NOT a
@@ -317,11 +402,13 @@ explicit extraction rules, then regenerate. Moving lines changes line IDs.
             mode = 'checkboxes + parity rows'
         elif path.as_posix() in PLAN_SECTIONS:
             mode = 'checkboxes + registered plan section'
+        elif path.as_posix() in FEATURE_PLANS:
+            mode = 'checkboxes + feature-plan task rows'
         elif path == CAP:
             mode = 'CAP checkbox catalog'
         total, completed, needs_review, independently_verified = entry_counts(per_source.get(path.as_posix(), []))
         out.append(f'{path.as_posix()} | {mode} | total={total} | source-claimed complete={completed} | needs review={needs_review} | independently verified={independently_verified} | not independently verified={total - independently_verified}\n')
-    order = ['UNX task backlog', 'Unmarked plan actions and milestones',
+    order = ['UNX task backlog', FEATURE_PLAN_KIND, 'Unmarked plan actions and milestones',
              'UNX parity/backend/desktop requirements', 'Other linked document checkboxes',
              'Release checkboxes', 'Historical/deprecated checkboxes',
              'Contributor template checkboxes', 'Fourth Mode CAP catalog']
@@ -352,12 +439,16 @@ Reachable Markdown documents: {len(paths)}
 
 SOURCE_ENTRIES_TOTAL = {len(items)}
 SOURCE_CHECKED_CHECKBOXES = {counts['source-checked']}
-SOURCE_CLAIMS_DONE_UNX_ROWS = {counts['source-claims-done']}
-SOURCE_PARTIAL_UNX_ROWS = {counts['source-partial']}
+SOURCE_CLAIMS_DONE_ROWS = {counts['source-claims-done']}
+SOURCE_PARTIAL_ROWS = {counts['source-partial']}
 SOURCE_UNCHECKED_CHECKBOXES = {counts['source-unchecked']}
 SOURCE_UNMARKED_ENTRIES = {counts['source-unmarked']}
 SOURCE_CHECKED_OR_CLAIMED_DONE = {counts['source-checked'] + counts['source-claims-done']}
 SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = {counts['source-partial'] + counts['source-unchecked'] + counts['source-unmarked']}
+FEATURE_PLAN_TASK_ROWS = {len(groups.get(FEATURE_PLAN_KIND, []))}
+FEATURE_PLAN_ROWS_CLAIMED_DONE = {sum(x.state == 'source-claims-done' for x in groups.get(FEATURE_PLAN_KIND, []))}
+FEATURE_PLAN_ROWS_PARTIAL = {sum(x.state == 'source-partial' for x in groups.get(FEATURE_PLAN_KIND, []))}
+FEATURE_PLAN_ROWS_NOT_STARTED = {sum(x.state in ('source-unchecked', 'source-unmarked') for x in groups.get(FEATURE_PLAN_KIND, []))}
 INDEPENDENTLY_VERIFIED = {verified}
 NOT_INDEPENDENTLY_VERIFIED = {len(items)-verified}
 
@@ -372,6 +463,7 @@ BY CATEGORY (states sum to the category total)
 ''' + '\n'.join(by_group) + '\n\nBY SOURCE DOCUMENT (source entries, not deduplicated)\n' + '\n'.join(source_rows) + '''
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, SWM, NT, SWP),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.
@@ -386,11 +478,17 @@ def main() -> int:
     ap.add_argument('--check', action='store_true', help='fail if output does not match current inputs')
     args = ap.parse_args()
     paths = reachable(ROOT)
-    missing = [p for p in [UNX, PARITY, CAP, *(Path(x) for x in PLAN_SECTIONS)] if p not in paths]
+    missing = [p for p in [UNX, PARITY, CAP, *(Path(x) for x in PLAN_SECTIONS),
+                           *(Path(x) for x in FEATURE_PLANS)] if p not in paths]
     if missing:
         raise ValueError(f'Expected plan(s) not reachable from master: {missing}')
     items = extract(ROOT, paths)
     validate(items, ROOT)
+    # Fail closed if a registered feature plan yields no task rows: a changed
+    # table layout must not silently drop a whole plan from the totals.
+    for plan in FEATURE_PLANS:
+        if not any(x.kind == FEATURE_PLAN_KIND and x.source == plan for x in items):
+            raise ValueError(f'Feature plan has no task rows (table format changed?): {plan}')
     checklist, totals = render(items, paths)
     for path, content in [(CHECKLIST, checklist), (TOTALS, totals)]:
         target = ROOT / path

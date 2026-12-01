@@ -34,6 +34,31 @@ did not compile. After the fixes the suite passes (954 passed, 0 failed). `UNX-D
 verified (`UNX-RUN-02` was marked and then set to Partial the same day, because no server code calls the supervisor). The bugs, the evidence and the rows left open are in the
 [initial source review](MASTER-ROADMAP-INITIAL-REVIEW.txt), section "EXECUTED REVIEW".
 
+## Feature-plan streams (2026-12-01)
+
+Nine plans were added after the universal `.nxm` backlog, each with its own task ids. Until 2026-12-01 the census
+below this index did not read their task tables, so none of their work appeared in the counts or totals. The
+generator now reads them (`FEATURE_PLANS` in `scripts/master-roadmap-inventory.py`): **164 task rows, of which the
+plans themselves mark 55 done, 23 partial and 86 not started; 0 are independently verified.** A plan's status cell is
+its author's claim. The status words of [real-run verification](../qa/real-run/README.md) apply: a row is
+"verified" only after its whole done-when text ran and the run was reviewed.
+
+| Plan (ids) | Rows | Done | Partial | Not started | What exists in the code today |
+| --- | --- | --- | --- | --- | --- |
+| [Native runtime](NATIVE-RUNTIME-PLAN.md) (`NRT-1`..`NRT-11`) | 11 | 0 | 6 | 5 | Native vision (Gemma 3), embeddings, DeepSeek MLA and MoE up to the 671B run, LoRA training and slice-swept training in `crates/nexus-runtime` |
+| [Native format loading](NATIVE-FORMAT-LOADING-PLAN.md) (`NFL-1`..`NFL-8`) | 10 | 2 | 1 | 7 | Direct loading of GGUF, safetensors, Ollama and LM Studio models (`direct.rs`, `direct_load.rs`), split GGUF sets, the desktop Converted or Direct switch |
+| [Rubik's Cube runtime](RUBIKS-CUBE-RUNTIME-PLAN.md) (`RCR-1`..`RCR-15`) | 15 | 1 | 3 | 11 | Layer-slice lattice (`cube.rs`), cube scheduler state machine (`cube_sched.rs`), mutation windows, per-session adapters, cancel |
+| [Neuro-Synaptic runtime and `.nxn`](NEURO-SYNAPTIC-PLAN.md) (`NNS-0`..`NNS-13`) | 18 | 7 | 4 | 7 | Activation gate and profiler (`neuro_gate.rs`), block-sparse kernels, exact reuse caches, signed `.nxn` profiles (`nxn.rs`), MoE expert gating, runtime routes |
+| [Omnimodal generative cortex](OMNIMODAL-GENERATIVE-CORTEX-PLAN.md) (`OGEC-0`..`OGEC-14`) | 16 | 4 | 2 | 10 | Tiled and tiny decoding, patch-convergence profiler, streamed MusicGen audio, native streaming speech (`ogec_*.rs`) |
+| [Mid-prompt injection](MID-PROMPT-INJECTION-PLAN.md) (`MPI-0`..`MPI-12`) | 13 | 5 | 4 | 4 | Turn markers per template, `nexus_inject` on every chat route, proxy passthrough and restart, the desktop "Add to answer" box (`mid_prompt.rs`, `inject_routes.rs`) |
+| [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
+| [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
+| [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
+
+The numbers in this table are a dated copy; [the totals file](MASTER-ROADMAP-TOTALS.txt) is regenerated from the
+plans and is the live source. Goal rows (`RCR-G*`), decisions (`SWM-D*`), security rules (`SWM-SR-*`) and mechanism
+rows (`NNS-M*`) are not tasks and are not counted.
+
 The ledger sentences in [docs/ROADMAP_STATUS.md](../ROADMAP_STATUS.md) and
 [docs/CHANGELOG.md](../CHANGELOG.md) carry the same status with dates; this table is the map-level view.
 
@@ -52,6 +77,8 @@ Start here: the project ledger, the handoff notes, the security policy and the g
 - [NEXUS Engine — Public Release Checklist (v0.1.0)](../../RELEASE_CHECKLIST.md)
 - [NEXUS Engine — E2E Test Infrastructure (`TEST_INFRA.md`)](../../TEST_INFRA.md)
 - [NEXUS Engine — E2E Test Suite Readiness Report (`TEST_READY.md`)](../../TEST_READY.md)
+- [Credits and acknowledgments](../../CREDITS.md)
+- [`third_party/`: licence texts of upstream projects](../../third_party/README.md)
 - [Brainstormed feature & research notes (historical input)](../../Brainstormed.md)
 - [Raw chat log (historical input, kept verbatim)](../../chatlogs.md)
 - [Pull request template](../../.github/PULL_REQUEST_TEMPLATE.md)
@@ -124,6 +151,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Feature Specification: `.nxm` v2.1 Composite Containers, Isolated Helper Backends & Model Production (`UNX-P2`..`UNX-P9`)](../features/unx-composite-and-production.md)
 - [Tag routes of the runtime (UNX-API-01)](../features/unx-tag-routes.md)
 - [Cogentic proof-discovery harness (`CG-01`)](../features/nexus-cogentic.md)
+- [NEXUS Desktop: model intake (drag and drop, Browse files, Browse folder) and real chat pictures (2026-11-30)](../features/desktop-model-intake.md)
+- [NEXUS Desktop on the native NEXUS runtime: chat, training, adapters, growth and `.nxu` tools (2026-11-30)](../features/desktop-native-runtime.md)
 
 ## Command reference
 
@@ -155,6 +184,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Serving runtime: paged KV cache, stepwise sessions, speculative decoding](../features/serving-runtime.md)
 - [Real-run test and validation plan for engine and desktop (2026-11-28, planned)](../qa/real-run-test-plan.md)
 - [fetch-models command (real-run test model downloader)](../commands/fetch-models.md)
+- [`scripts/real/fetch_wikitext_eval.py`: evaluation text for Neuro-Synaptic tests](../commands/fetch-wikitext-eval.md)
 - [Command Reference: build all binaries and the desktop installers (`build-all`)](../commands/build-all.md)
 - [Command reference: local HTTP inference measurements](../commands/benchmark-http.md)
 - [Command reference: native CPU measurements](../commands/benchmark-native.md)
@@ -203,6 +233,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [NEXUS Desktop (redesign): the data folder](../files/claude-desktop-data-folder.md)
 - [macOS entitlements of NEXUS Desktop: `claude-rust/src-tauri/gateway.entitlements.plist`](../files/claude-desktop-entitlements.md)
 - [claude-rust window capability (`capabilities/main.json`)](../files/claude-rust-capabilities.md)
+- [Credits, notices and citations (`CREDITS.md`, `NOTICE`, `third_party/`, `CITATION.cff`)](../files/credits-and-citations.md)
 - [Line-ending rules (`.gitattributes`)](../files/gitattributes.md)
 - [Secret-scan ignore list (`.gitleaksignore`)](../files/gitleaks-ignore.md)
 - [`.nxu` update file format (v1)](../files/nxu-format.md)
