@@ -39,7 +39,18 @@ Built in `SWM-4`: slice manifests and swarm ids.
 - `nexus_runtime::swarm_manifest::gguf_manifest`: builds the manifest of a GGUF model (single or split) from
   `big_model::plan_slices`; the model identity defaults to the file's SHA-256 (equal to its Ollama blob digest).
 
-Nothing is wired into `serve`, the CLI or the desktop yet; there is no outbound traffic from a default install.
+Built in `SWM-5`: settings, consent, kill switch, routes and CLI.
+
+- `nexus_swarm::settings`: `swarm.json` ([`configuration/swarm-json.md`](../configuration/swarm-json.md)); every
+  switch is off until the user accepts the current consent text; inference and training sharing each have a peer
+  scope (`trusted` by default, `all` on request); a process-wide kill switch overrides every switch.
+- `nexus_runtime::swarm_api`: `GET /v1/nexus/swarm/status`, `GET/POST /v1/nexus/swarm/settings`,
+  `POST /v1/nexus/swarm/kill` (POSTs need the management token), and the shared code for the CLI.
+- `nexus-runtime swarm` ([`commands/swarm.md`](../commands/swarm.md)): `status`, `consent`, `enable --accept`,
+  `disable`, `kill`, `set`, `trust`, `stun`, `identity`.
+
+Peer networking is not started yet (`SWM-6` / `SWM-7`): turning the swarm on today only records the choice. A default
+install sends nothing.
 
 ## 2. How it works
 
@@ -106,6 +117,11 @@ responder may be used for reflection attacks.
 | Content addressing: slice SHA-256 from the user's own files, checked before a slice leaves quarantine; swarm id bound to model identity and manifest | `manifest`, `swarm_manifest` | CWE-345, CWE-494; `SWM-SR-6`, `SWM-D4` |
 | Manifest decode: caps checked against remaining bytes before allocation, ranges in bounds, ranges tile every file (no gap, no overlap), exact length, one encoding | `manifest::decode` | CWE-20, CWE-400, CWE-789, CWE-190 |
 | Deny by default; re-check on each request; `Trusted` / `All` scope; OGEC needs the local gate | `capability` | NIST AC-3; `SWM-D7`, `SWM-SR-7` |
+| Everything off until the current consent version is accepted; strict settings file (size cap, regular file, unknown keys refused, validated lists); broken file = off | `settings` | CISA Secure by Design; NIST CM-7, AC-8; CWE-20, CWE-1188 |
+| Kill switch: in-process stop first, then saved off (stop holds even if the write fails) | `settings::kill`, `swarm_api::kill_now` | NIST SC-24 (fail secure), `SWM-SR-7` |
+| Changes need the management token; only listed switches change over HTTP (no trusted peers, STUN list or limits); unknown keys refused | `server.rs` guard, `swarm_api::SettingsChange` | NIST AC-3, CWE-306, CWE-915 |
+| Every consent, switch, trust and kill change is a security event (no free text) | `swarm_api::record_events` | NIST AU-2, AU-3; `SWM-SR-10` |
+| HTTP views carry no file paths or key material | `swarm_api` | CWE-200 |
 
 STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peer authentication and
 encryption (QUIC + TLS 1.3, compressed then encrypted frames) come in `SWM-6` / `SWM-D11`.
@@ -151,6 +167,15 @@ let back = nexus_swarm::manifest::decode(&wire)?;
 assert!(back.verify_slice(3, &bytes_from_peer));
 ```
 
+Turn the swarm on and off (see [`commands/swarm.md`](../commands/swarm.md)):
+
+```bash
+nexus-runtime swarm consent            # read the text
+nexus-runtime swarm enable --accept    # on; sharing compute stays off
+nexus-runtime swarm set inference on   # optional; trusted peers only by default
+nexus-runtime swarm kill               # stop everything now
+```
+
 Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(ResponderConfig { public_only: false,
 ..Default::default() }), shutdown)`.
 
@@ -162,6 +187,7 @@ Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(R
 | `ring` | `=0.17.14` | OS CSPRNG | Already pinned; no new version added (2026-12-01) |
 | `thiserror` | workspace `1.0` | Error types | Already in the workspace |
 | `serde_json`, `hex` | workspace `1.0`, `0.4` | Envelope parsing, hex ids | Already in the workspace; no new version (2026-12-01) |
+| `serde` | workspace `1.0` | `swarm.json` with `deny_unknown_fields` (`SWM-5`) | Already in the workspace; no new version (2026-12-01) |
 
 No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 
@@ -177,7 +203,11 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
   enum already has them). Building a manifest hashes the whole model once (minutes for very large models).
 - On Windows the identity key relies on the per-user profile folder's ACL (no extra ACL is set yet).
 - The replay counter is remembered only while an advert is unexpired; a node must persist its own counter
-  (`SWM-5`) so a restart does not reuse numbers.
+  (with advert sending in `SWM-7`) so a restart does not reuse numbers.
+- Turning the swarm on records the choice only; nothing networks until `SWM-6` / `SWM-7`. The plan's
+  `GET /v1/nexus/swarm/peers` route comes with discovery (`SWM-7`); `status` reports `peers: 0` until then.
+- The kill switch is per process: a second running server reads the saved `enabled: false` on its next request
+  but has no in-memory signal (one server per machine is the normal setup).
 - With scope `All`, any authenticated stranger can see prompts they help compute and can return wrong results;
   spot checks against a local run are planned in `SWM-11`.
 
@@ -191,6 +221,9 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 | `advert-replayed` | The same or an older counter from that key | Increase the counter on every new advert |
 | `advert-bad-time` / `advert-expired` | Clock skew over 60 s or validity over 600 s | Fix the clock; keep validity ≤ 600 s |
 | `swarm-key-malformed` | Key file damaged | Restore it from backup; deleting it creates a new identity (peers must re-trust it) |
+| `turning the swarm on needs "accept_consent"` (422) or `consent not given` | Consent missing or for an older text | Read `swarm consent`, then `swarm enable --accept` or POST `{"enabled": true, "accept_consent": 1}` |
+| `swarm settings: ...` error, swarm reported `off` | `swarm.json` invalid (unknown key, bad host:port, bad node id) | Fix the named rule; see [`configuration/swarm-json.md`](../configuration/swarm-json.md) |
+| 401 on POST routes | Missing or wrong management token | Send `Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN` |
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence

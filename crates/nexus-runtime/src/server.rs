@@ -819,6 +819,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
     "/v1/nexus/training/passive",
+    // SECURITY: swarm settings and the kill switch change what this machine exposes to the internet (CWE-306,
+    // peer swarm plan SWM-5).
+    "/v1/nexus/swarm/",
     // SECURITY: the machine-wide retrieval settings are a policy change (CWE-306).
     "/v1/nexus/retrieval/settings",
     // SECURITY: turning direct loading on or off decides which local files the server opens (CWE-306).
@@ -1794,6 +1797,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(handle_v1_nexus_training_passive_get).post(handle_v1_nexus_training_passive_post),
         )
         .route("/v1/nexus/training/runs", get(handle_v1_nexus_training_runs))
+        // Peer swarm settings (SWM-5): GETs read, POSTs (management) change switches or kill.
+        .route("/v1/nexus/swarm/status", get(crate::swarm_api::handle_status))
+        .route(
+            "/v1/nexus/swarm/settings",
+            get(crate::swarm_api::handle_settings_get).post(crate::swarm_api::handle_settings_post),
+        )
+        .route("/v1/nexus/swarm/kill", post(crate::swarm_api::handle_kill))
         // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
         .route(
             "/v1/nexus/growth/limits",
@@ -9595,6 +9605,8 @@ mod tests {
             "/nexus/models/label",
             "/v1/nexus/format/verify",
             "/v1/nexus/safeguards/toggle",
+            "/v1/nexus/swarm/settings",
+            "/v1/nexus/swarm/kill",
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }

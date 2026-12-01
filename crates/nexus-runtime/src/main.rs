@@ -431,6 +431,16 @@ enum Commands {
         action: PassiveAction,
     },
 
+    /// NEXUS peer swarm: settings, one-time consent, kill switch, trusted peers, STUN list and node identity
+    /// (peer swarm plan SWM-5). Off by default. See docs/commands/swarm.md.
+    Swarm {
+        /// Settings file (default: NEXUS_SWARM_SETTINGS or the per-user swarm.json).
+        #[arg(long, global = true)]
+        settings: Option<PathBuf>,
+        #[command(subcommand)]
+        action: SwarmAction,
+    },
+
     /// Plan row shards of one v1 tensor (advisory only; does not run inference).
     ShardPlan {
         /// Path to a compiled `.nexus` v1 model.
@@ -623,6 +633,166 @@ fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveA
             let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
             let rep = pt::run_once(&pol, &limits, &state_root, &signing, &id, nexus_runtime::nxu::unix_now())?;
             serde_json::json!({"report": rep, "growth_limits": limits.summary()})
+        }
+    };
+    println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
+    Ok(())
+}
+
+/// `nexus-runtime swarm ...` actions (see docs/commands/swarm.md).
+#[derive(Debug, Subcommand)]
+enum SwarmAction {
+    /// Show the effective state, the settings and the node id.
+    Status,
+    /// Print the consent text and its version.
+    Consent,
+    /// Turn the swarm on. Without --accept it only prints the consent text.
+    Enable {
+        /// Accept the consent text shown by `swarm consent`.
+        #[arg(long)]
+        accept: bool,
+    },
+    /// Turn the swarm off (saved).
+    Disable,
+    /// Kill switch: off now and saved off.
+    Kill,
+    /// Change one switch: lan_listen, seed, share_nxn, share_nxu, inference, training (on/off),
+    /// inference_peers, training_peers (trusted/all).
+    Set { key: String, value: String },
+    /// Add or remove a trusted peer (64-character node id).
+    Trust {
+        /// add or remove
+        op: String,
+        node_id: String,
+    },
+    /// Replace the STUN server list (host:port, comma separated). `default` restores the NEXUS list.
+    Stun { servers: String },
+    /// Create the node key if missing and print the node id.
+    Identity,
+}
+
+fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), String> {
+    use nexus_runtime::swarm_api as sa;
+    use nexus_swarm::settings::{self as ss, Scope, CONSENT_TEXT, CONSENT_VERSION};
+    let path = settings
+        .or_else(sa::default_settings_path)
+        .ok_or("no swarm settings location: pass --settings or set NEXUS_SWARM_SETTINGS")?;
+    let on_off = |v: &str| match v {
+        "on" | "true" => Ok(true),
+        "off" | "false" => Ok(false),
+        _ => Err("value must be on or off".to_string()),
+    };
+    let out = match action {
+        SwarmAction::Status => {
+            let s = ss::load(&path)?;
+            serde_json::json!({"file": path.display().to_string(), "status": sa::status_view(Some(&path)), "settings": sa::settings_view(&s)})
+        }
+        SwarmAction::Consent => {
+            serde_json::json!({"version": CONSENT_VERSION, "text": CONSENT_TEXT})
+        }
+        SwarmAction::Enable { accept } => {
+            if !accept {
+                println!("{CONSENT_TEXT}\n\nRe-run with --accept to agree (consent version {CONSENT_VERSION}).");
+                return Err("consent not given".into());
+            }
+            let mut s = ss::load(&path)?;
+            let ev = sa::apply_change(
+                &mut s,
+                &sa::SettingsChange {
+                    enabled: Some(true),
+                    accept_consent: Some(CONSENT_VERSION),
+                    ..Default::default()
+                },
+            )?;
+            ss::save(&path, &s)?;
+            sa::record_events(&ev);
+            serde_json::json!({"saved": true, "enabled": true, "consent_version": CONSENT_VERSION})
+        }
+        SwarmAction::Disable => {
+            let mut s = ss::load(&path)?;
+            let ev = sa::apply_change(
+                &mut s,
+                &sa::SettingsChange {
+                    enabled: Some(false),
+                    ..Default::default()
+                },
+            )?;
+            ss::save(&path, &s)?;
+            sa::record_events(&ev);
+            serde_json::json!({"saved": true, "enabled": false})
+        }
+        SwarmAction::Kill => {
+            sa::kill_now(Some(&path))?;
+            serde_json::json!({"saved": true, "enabled": false, "state": "killed"})
+        }
+        SwarmAction::Set { key, value } => {
+            let mut s = ss::load(&path)?;
+            let mut c = sa::SettingsChange::default();
+            let scope = |v: &str| match v {
+                "trusted" => Ok(Scope::Trusted),
+                "all" => Ok(Scope::All),
+                _ => Err("value must be trusted or all".to_string()),
+            };
+            match key.as_str() {
+                "lan_listen" => c.lan_listen = Some(on_off(&value)?),
+                "seed" => c.seed = Some(on_off(&value)?),
+                "share_nxn" => c.share_nxn = Some(on_off(&value)?),
+                "share_nxu" => c.share_nxu = Some(on_off(&value)?),
+                "inference" => c.inference_enabled = Some(on_off(&value)?),
+                "training" => c.training_enabled = Some(on_off(&value)?),
+                "inference_peers" => c.inference_peers = Some(scope(&value)?),
+                "training_peers" => c.training_peers = Some(scope(&value)?),
+                _ => return Err("unknown key (see `nexus-runtime swarm set --help`)".into()),
+            }
+            if value == "all" {
+                eprintln!("WARNING: with 'all', any authenticated NEXUS peer can see the prompts or data it computes on.");
+            }
+            let ev = sa::apply_change(&mut s, &c)?;
+            ss::save(&path, &s)?;
+            sa::record_events(&ev);
+            serde_json::json!({"saved": true, "settings": sa::settings_view(&s)})
+        }
+        SwarmAction::Trust { op, node_id } => {
+            let mut s = ss::load(&path)?;
+            match op.as_str() {
+                "add" => {
+                    if !s.trusted_peers.contains(&node_id) {
+                        s.trusted_peers.push(node_id.clone());
+                    }
+                }
+                "remove" => s.trusted_peers.retain(|p| p != &node_id),
+                _ => return Err("op must be add or remove".into()),
+            }
+            ss::save(&path, &s)?;
+            sa::record_events(&[if op == "add" {
+                "trusted-peer-added"
+            } else {
+                "trusted-peer-removed"
+            }]);
+            serde_json::json!({"saved": true, "trusted_peers": s.trusted_peers})
+        }
+        SwarmAction::Stun { servers } => {
+            let mut s = ss::load(&path)?;
+            s.stun_servers = if servers == "default" {
+                nexus_swarm::servers::DEFAULT_STUN_SERVERS
+                    .iter()
+                    .map(|x| x.to_string())
+                    .collect()
+            } else {
+                servers
+                    .split(',')
+                    .map(|x| x.trim().to_string())
+                    .filter(|x| !x.is_empty())
+                    .collect()
+            };
+            ss::save(&path, &s)?;
+            sa::record_events(&["stun-list-changed"]);
+            serde_json::json!({"saved": true, "stun_servers": s.stun_servers})
+        }
+        SwarmAction::Identity => {
+            let id =
+                nexus_swarm::identity::NodeIdentity::load_or_create(&sa::identity_path(&path))?;
+            serde_json::json!({"node_id": id.node_id()})
         }
     };
     println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
@@ -1973,6 +2143,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         }
         Commands::Passive { policy, state, action } => {
             run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format)
+        }
+        Commands::Swarm { settings, action } => {
+            run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Update { action } => run_update(action).map_err(nexus_runtime::RuntimeError::Format),
         Commands::Nxn { action } => match run_nxn(action) {

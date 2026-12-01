@@ -19,6 +19,9 @@
 //! `SWM-4` adds [`manifest`]: slice manifests that cover every byte of a model's files, swarm ids, `have` bitmaps
 //! and rarest-first ordering.
 //!
+//! `SWM-5` adds [`settings`]: the `swarm.json` switches (all off until the user accepts the consent text), the
+//! peer scope for shared inference and training, and the process-wide kill switch.
+//!
 //! Separation from P2P-AI (decision `SWM-D1`, `SWM-D2`): this crate contains no P2P-AI code and reads no P2P-AI
 //! file, key, list or directory. Every request it sends carries `SOFTWARE: nexus-swarm/1`.
 //!
@@ -42,6 +45,7 @@ pub mod identity;
 pub mod manifest;
 pub mod responder;
 pub mod servers;
+pub mod settings;
 pub mod stun;
 
 /// The protocol name NEXUS puts in the STUN SOFTWARE attribute and in every later swarm message domain.

@@ -168,6 +168,7 @@ pub mod train_native;
 pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
+pub mod swarm_api;
 pub mod swarm_manifest;
 pub mod vision;
 pub mod vision_gemma3;
