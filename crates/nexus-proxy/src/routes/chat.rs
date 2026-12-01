@@ -2167,6 +2167,37 @@ mod tests {
         rt.abort();
     }
 
+    /// MPI-12 PC run 2026-12-01: the proxy client's whole-request timeout (default 30 s) cut every injectable reply
+    /// that ran longer, with "upstream stream failed". A reply that outlives that timeout must now stream to the end.
+    #[tokio::test]
+    async fn inject_stream_outlives_the_whole_request_upstream_timeout() {
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    // 50 pieces, 40 ms apart: about 2 s, twice the client's 1 s timeout below.
+                    let mut lines: Vec<String> = (1..=50).map(|i| piece(&format!("{i} "))).collect();
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        st.http_client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(1)).build().unwrap();
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        assert!(!seen.iter().any(|v| v.get("error").is_some()), "the stream failed: {:?}", seen.last());
+        assert_eq!(seen.last().unwrap()["done"], true);
+        let text: String = seen.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
+        assert!(text.ends_with("50 "), "{text}");
+        rt.abort();
+    }
+
     #[tokio::test]
     async fn inject_flag_needs_a_live_stream() {
         for (mock, stream) in [(true, true), (false, false)] {
