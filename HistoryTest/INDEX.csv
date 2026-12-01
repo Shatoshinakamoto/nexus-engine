@@ -842,3 +842,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d,2026-12-01T06:24:24Z,runtime-nns-moe-real,57c1a4d,,cloud container,partial,,,,NNS-2: sffn / sdown gate inside MoE experts on Granite 4.0 H Tiny (Q8_0)
 2026-12-01_062424Z_runtime-nns_57c1a4d,2026-12-01T06:24:24Z,runtime-nns,57c1a4d,,cloud container,pass,21,0,0,"Synthetic tests: MoE gating, .nxn auto-loading, nxn unit tests, recovery tests"
 2026-12-01_062721Z_runtime-nns_a083c46,2026-12-01T06:27:21Z,runtime-nns,a083c46,,cloud container,pass,811,0,3,Merge-head tests: NNS suites plus MPI families with the gate on MoE
+2026-12-01_063201Z_runtime-nns_3d8a5d9,2026-12-01T06:32:01Z,runtime-nns,3d8a5d9,,cloud container,pass,10,0,0,NNS synthetic suites on the second merge head of PR #393
