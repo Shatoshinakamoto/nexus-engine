@@ -363,7 +363,22 @@ export function createMockBridge(): Bridge {
       case "tags":
         return ok({ models: [...OLLAMA_TAGS.models, ...pulledModels] });
       case "ps":
-        return ok({ models: [{ name: "llama3.2:latest", size: 3_100_000_000, size_vram: 2_400_000_000, expires_at: new Date(NOW + 240_000).toISOString() }], nexus_execution_mode: "mock" });
+        return ok({
+          models: [
+            { name: "llama3.2:latest", size: 3_100_000_000, size_vram: 2_400_000_000, expires_at: new Date(NOW + 240_000).toISOString() },
+            // Demo of a native-runtime model with serving counters (shape of nexus-runtime /api/ps, RCR-13).
+            {
+              name: "qwen2.5-0.5b-q8",
+              size: 529_000_000,
+              nexus_serving: {
+                batching: { admitted: 14, finished: 11, preempted: 0, refused: 0, peak_running: 6, running: 3, max_running: 8, injected: 2, injections_replayed: 0, kv_pages_used: 18, kv_pages_peak: 40, kv_pages_total: 4096, kv_tokens_held: 262, kv_fragmentation_permille: 90, kv_fragmentation_avg_permille: 143 },
+                kv_page_tokens: 16,
+                matvec_threads: 4,
+              },
+            },
+          ],
+          nexus_execution_mode: "mock",
+        });
       case "show":
         return ok({ modelfile: "FROM llama3.2", parameters: "temperature 0.7", details: { family: "llama" } });
       case "openaiModels":
