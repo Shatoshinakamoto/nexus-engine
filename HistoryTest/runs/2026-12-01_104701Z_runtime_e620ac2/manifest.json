@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd5117ed0e69c594eb1303a8e4e36a6830b0bd171fb63cfea9496017281ce63c",
+   "size": 1691
+  },
+  "command.txt": {
+   "sha256": "7ee3c856c2a5e37e4f1345f756779317984c81aa9e01a1ae68251a98614a62c9",
+   "size": 216
+  },
+  "environment.md": {
+   "sha256": "d6d71820c4f0786f41724e2ccfca2d72c6c46011019bf1f3ba938d5545b1d47b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "2acd882574c9bf3d023a60cfd333819b9ec13b67db285ecd00626e0584ee3445",
+   "size": 71937
+  },
+  "results/summary.txt": {
+   "sha256": "291bb984108ea9755806bd26ca995840abc0c9593e628590feaefb5b092b7494",
+   "size": 218
+  }
+ },
+ "previous": {
+  "manifest_sha256": "28139b54c5c72a974a8cb3246040e57cffe48b929145edd13ce4fb721583934e",
+  "run_id": "2026-12-01_104427Z_generations_e620ac2"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "e620ac26",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:47:01Z",
+  "dirty": false,
+  "duration_s": 40.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_104701Z_runtime_e620ac2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 891,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full nexus-runtime lib/bin tests and adapter, desktop-route, cube adapter integration tests with NT-05",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

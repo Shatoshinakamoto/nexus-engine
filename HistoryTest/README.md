@@ -162,8 +162,13 @@ runs.
 | 2026-12-01 11:07:49 | runtime-mpi-image-http | `062489a` | pass | [Pictures injected into running streams over HTTP (MPI-3), synthetic + real Gemma 3 4B](runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md) |
 | 2026-12-01 11:05:25 | proxy-mpi-image | `062489a` | pass | [Proxy inject route carries pictures (MPI-3 over HTTP)](runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md) |
 | 2026-12-01 11:05:15 | runtime-mpi-real-deepseek | `062489a` | pass | [Mid-prompt injection on real DeepSeek-V2-Lite-Chat (MPI-2), with the DeepSeek-V2 chat format](runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md) |
+| 2026-12-01 10:55:04 | runtime-cube | `95c6738` | pass | [RCR-6: session checkpoints, rollback and fork, full runtime suite](runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) |
 | 2026-12-01 10:54:10 | runtime-mpi-real-mamba | `4488bba` | pass | [Mid-prompt injection on a real pure Mamba model (MPI-2)](runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md) |
 | 2026-12-01 10:53:58 | runtime-mpi-real-deepseek | `4488bba` | fail | [Mid-prompt injection on real DeepSeek-V2-Lite-Chat (MPI-2)](runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md) |
+| 2026-12-01 10:51:56 | generations | `ae1388a` | pass | [NT-05 generations and adapter tests after merging main (RCR-5 part 3 adapter changes)](runs/2026-12-01_105156Z_generations_ae1388a/RUN.md) |
+| 2026-12-01 10:50:00 | runtime-cube | `95c6738` | pass | [RCR-6 real models: rollback over an injection is exact](runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md) |
+| 2026-12-01 10:47:01 | runtime | `e620ac2` | pass | [Full nexus-runtime lib/bin tests and adapter, desktop-route, cube adapter integration tests with NT-05](runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md) |
+| 2026-12-01 10:44:27 | generations | `e620ac2` | pass | [NT-05 adapter generations: store, auto-apply at load, routes, CLI](runs/2026-12-01_104427Z_generations_e620ac2/RUN.md) |
 | 2026-12-01 10:40:02 | runtime-cube | `480e787` | pass | [RCR-5 part 3: nexus_adapter on Ollama routes, MLA merge cache, full runtime suite](runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) |
 | 2026-12-01 10:36:22 | runtime-nns | `c8c910d` | pass | [NNS-5 tests on main with NT-06 (merge time)](runs/2026-12-01_103622Z_runtime-nns_c8c910d/RUN.md) |
 | 2026-12-01 10:32:28 | claude-ui-mpi-click | `417301d` | pass | [Desktop click-through of mid-prompt injection (MPI-12), cloud](runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md) |

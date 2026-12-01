@@ -213,6 +213,9 @@ pub struct RuntimeAppState {
     pub dialect_adapters: RwLock<std::collections::BTreeSet<String>>,
     /// Streamed chats open for mid-generation injection (RCR-4 part 3); bounded, in memory only.
     pub inject_sessions: crate::inject_routes::InjectRegistry,
+    /// NT-05: what happened to each model's enabled adapter generation the last time it loaded (`applied`, a
+    /// refusal code, or nothing). Bounded by the number of models; fixed-format strings only.
+    pub generation_load: std::sync::Mutex<HashMap<String, String>>,
     /// MPI-8 / MPI-9: music and speech streams open for edits (`POST /v1/nexus/media/{id}/inject`).
     pub media_inject: crate::media_inject::MediaInjectRegistry,
     /// Published speech measurement reports (`UNX-QA-04`); bounded, in
@@ -428,6 +431,7 @@ impl RuntimeAppState {
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             inject_sessions: crate::inject_routes::InjectRegistry::default(),
+            generation_load: std::sync::Mutex::new(HashMap::new()),
             media_inject: crate::media_inject::MediaInjectRegistry::default(),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
@@ -574,8 +578,13 @@ impl RuntimeAppState {
         }
 
         let budget = self.ram_budget_mb;
+        // NT-05: the `.nexus` file a model loaded from, for applying its enabled adapter generation.
+        let mut generation_base: Option<PathBuf> = None;
         let engine = match resolve_model_path(&self.models_dir, model_name) {
             Ok(path) => {
+                if path.extension().and_then(|e| e.to_str()).map(|e| e.eq_ignore_ascii_case("nexus")) == Some(true) {
+                    generation_base = Some(path.clone());
+                }
                 // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
                 // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
                 let _ = container_kind(&path)?;
@@ -615,8 +624,70 @@ impl RuntimeAppState {
         if batching.enabled {
             arc.enable_batching(batching)?;
         }
-        guard.insert(clean, Arc::clone(&arc));
+        guard.insert(clean.clone(), Arc::clone(&arc));
+        drop(guard);
+        if let Some(p) = generation_base {
+            self.apply_enabled_generation(&clean, p, &arc).await;
+        }
         Ok(arc)
+    }
+
+    /// NT-05: applies `model`'s enabled adapter generation to a freshly loaded engine and records the outcome.
+    ///
+    /// Nothing is hashed unless the model has an enabled generation. The stored copy must match its pinned hash,
+    /// the base file must be the one the generations were made for, and the full `.nxu` verifier runs again
+    /// before any value is used.
+    ///
+    /// Security: fail closed (CWE-345, CWE-353, CWE-494): on any refusal the model serves its plain base, the
+    /// refusal code is shown by `GET /v1/nexus/adapters/generations` and logged with the validated model name only
+    /// (no paths, CWE-532).
+    pub(crate) async fn apply_enabled_generation(&self, model: &str, base_path: PathBuf, engine: &Arc<NexusEngine>) {
+        let store = crate::adapter_generations::Store::for_models_dir(&self.models_dir);
+        let name = model.to_string();
+        let eng = Arc::clone(engine);
+        let outcome = tokio::task::spawn_blocking(move || -> std::result::Result<Option<String>, String> {
+            use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+            match store.load(&name)? {
+                Some(i) if i.active.is_some() => {}
+                _ => return Ok(None),
+            }
+            let sha = file_sha256(&base_path).map_err(|_| "base_unreadable".to_string())?;
+            let Some((g, bytes)) = store.active_bytes(&name, &sha)? else {
+                return Ok(None);
+            };
+            let base = NexusBase::new(eng.file(), sha);
+            // SECURITY: full verification again before the adapter can change any answer (CWE-345).
+            let overlay = LoraOverlay::from_nxu(&bytes, &base, &crate::adapter_generations::Store::load_policy(&g))
+                .map_err(|e| e.to_string())?;
+            eng.set_adapter(Some(overlay));
+            Ok(Some(g.update_id))
+        })
+        .await
+        .unwrap_or_else(|_| Err("the generation check stopped unexpectedly".into()));
+        let status = match outcome {
+            Ok(None) => return self.set_generation_status(model, None),
+            Ok(Some(id)) => format!("applied {id}"),
+            Err(e) => {
+                // SECURITY: fail closed: the model serves its plain base, never an older adapter left in place.
+                engine.set_adapter(None);
+                eprintln!("[nexus-runtime] model {model}: enabled adapter generation not applied ({e})");
+                format!("refused: {e}")
+            }
+        };
+        self.set_generation_status(model, Some(status));
+    }
+
+    fn set_generation_status(&self, model: &str, status: Option<String>) {
+        if let Ok(mut m) = self.generation_load.lock() {
+            match status {
+                Some(s) => {
+                    m.insert(model.to_string(), s);
+                }
+                None => {
+                    m.remove(model);
+                }
+            }
+        }
     }
 
     /// Discovers all `.nexus` v1 and `.nxm` v2 files directly inside `self.models_dir` (non-recursive).
@@ -799,6 +870,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters",
     // RCR-5 part 2: the adapter library listing reveals which updates are installed.
     "/v1/nexus/adapters/library",
+    // NT-05: the generations listing shows which updates each model keeps and which one is enabled.
+    "/v1/nexus/adapters/generations",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
     "/v1/nexus/direct-load/models",
 ];
@@ -1607,6 +1680,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/adapters/library/remove",
             post(desktop_routes::handle_adapter_library_remove),
+        )
+        // NT-05: persistent adapter generations (applied when the model loads).
+        .route(
+            "/v1/nexus/adapters/generations",
+            get(desktop_routes::handle_generations_get).post(desktop_routes::handle_generations_post),
         )
         .route("/v1/nexus/updates/inspect", post(desktop_routes::handle_updates_inspect_post))
         .route("/v1/nexus/grow/scan", post(desktop_routes::handle_grow_scan_post))

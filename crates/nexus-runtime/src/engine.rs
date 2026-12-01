@@ -4166,6 +4166,7 @@ pub struct StepPlan {
 ///
 /// Holds the per-request state (KV pages, sampler, output buffer) so a scheduler can interleave many sessions
 /// token by token (continuous batching) while each one produces exactly what a serial run would.
+#[derive(Clone)]
 pub struct GenSession<'e> {
     engine: &'e NexusEngine,
     params: GenParams,
@@ -4198,10 +4199,60 @@ pub struct GenSession<'e> {
     injected: usize,
 }
 
+/// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
+/// from there (KV caches and SSM states, sampler and its random state, history, output and stop buffers, pending
+/// injections). Made by [`GenSession::checkpoint`] and consumed by [`GenSession::rollback`].
+///
+/// KV pages are shared with the live session (reference counted, copy-on-write), so a checkpoint costs one page
+/// reference per layer and page plus a copy of the small per-session buffers and SSM states, not a copy of the
+/// cache; the live session copies only the page it writes next.
+pub struct SessionCheckpoint<'e> {
+    saved: Box<GenSession<'e>>,
+}
+
+impl SessionCheckpoint<'_> {
+    /// Tokens generated at the checkpoint.
+    pub fn generated(&self) -> usize {
+        self.saved.generated()
+    }
+}
+
 /// Most tokens one session may have waiting in its injection mailbox (`CWE-400`, RCR-4).
 pub const MAX_INJECT_TOKENS: usize = 4096;
 
 impl<'e> GenSession<'e> {
+    /// Saves this session's exact point (RCR-6), so an injection or a drafted branch can be undone with
+    /// [`Self::rollback`]. Cheap: KV pages are shared copy-on-write (see [`SessionCheckpoint`]).
+    pub fn checkpoint(&self) -> SessionCheckpoint<'e> {
+        SessionCheckpoint {
+            saved: Box::new(self.clone()),
+        }
+    }
+
+    /// Returns the session to `checkpoint`: the next tokens are exactly what this session would have produced from
+    /// that point (same KV, SSM state, sampler random state, stop and UTF-8 buffers), for attention, SSM and
+    /// hybrid models alike. Text already passed to a callback after the checkpoint cannot be recalled; the caller
+    /// tells its client to drop it (for example from the checkpoint's [`SessionCheckpoint::generated`] count).
+    ///
+    /// # Errors
+    /// `InvalidInput` when the checkpoint was made by a session of another engine (fails closed, `CWE-664`).
+    pub fn rollback(&mut self, checkpoint: SessionCheckpoint<'e>) -> Result<()> {
+        // SECURITY: a checkpoint carries KV rows of its own model; never graft it onto another engine (CWE-664).
+        if !std::ptr::eq(self.engine, checkpoint.saved.engine) {
+            return Err(RuntimeError::InvalidInput(
+                "checkpoint belongs to a session of another model".into(),
+            ));
+        }
+        *self = *checkpoint.saved;
+        Ok(())
+    }
+
+    /// A second, independent session continuing from this exact point (RCR-6 drafted branch): both share the KV
+    /// pages written so far (copy-on-write) and diverge from here, e.g. one with an injection and one without.
+    pub fn fork(&self) -> GenSession<'e> {
+        self.clone()
+    }
+
     /// True once generation ended (stop, length, cancel).
     pub fn is_done(&self) -> bool {
         self.done

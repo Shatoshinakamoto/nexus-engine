@@ -11,6 +11,25 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation and bounded resources at a new trust boundary (CWE-20, CWE-400, CWE-409, ASVS V5.1, V12.1); no forged turn markers (CWE-74, OWASP LLM01); a session with a picture is never offered to the prefix cache (CWE-200).
 - **Verification:** [`2026-12-01_110749Z_runtime-mpi-image-http_062489a`](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [`2026-12-01_110525Z_proxy-mpi-image_062489a`](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md), [`2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a`](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md), [`2026-12-01_111133Z_runtime-mpi-regress_062489a`](../HistoryTest/runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md), [`2026-12-01_111113Z_runtime-lib_062489a`](../HistoryTest/runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md).
 
+## 2026-12-01 — Adapter generations: verified, hash-pinned, applied at load (NT-05)
+- **Type:** hardening (new persistent input path with fail-closed checks)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-353, CWE-494, CWE-22, CWE-59, CWE-20, CWE-400, CWE-306, CWE-532, CWE-636
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/adapter_generations.rs` (new), `server.rs`, `server/desktop_routes.rs`, `main.rs`
+- **What changed:** verified `.nxu` updates can be stored per `.nexus` model and one enabled; `serve` applies it at load. Updates are fully verified against the exact model file before they are stored and again before they are applied; the stored copy must hash to its update id and the model file to the hash recorded with the first generation. Any refusal removes the adapter so the plain model answers, and records a fixed reason code. Store folders are a hash of the validated model name, file names are derived from the id and re-checked, links are refused, the index refuses unknown keys and broken invariants. Count, growth storage cap and free-space floor bound disk use. The routes need the management token.
+- **Why it is secure now:** integrity and authenticity before use (CWE-345, CWE-347, CWE-353, CWE-494, NIST SI-7); path containment (CWE-22, CWE-59); input validation (CWE-20, ASVS V5.1); resource limits (CWE-400, NIST SC-5); authenticated management (CWE-306, NIST AC-3); fail closed (CWE-636); no paths or secrets in logs (CWE-532, NIST AU-9).
+- **Accepted risk:** whoever can write the models folder can replace the model and the store together; the checks stop accidental and partial changes, not a local administrator.
+- **Verification:** `cargo test --release -p nexus-runtime --lib adapter_generations` (3 passed) and `--test adapter_generations_http` (2 passed) in [`2026-12-01_104427Z_generations_e620ac2`](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md); full lib, bins and adapter / desktop-route integration tests, 891 passed, in [`2026-12-01_104701Z_runtime_e620ac2`](../HistoryTest/runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md).
+
+## 2026-12-01 — Session checkpoints cannot cross models or leak between branches (RCR-6)
+- **Type:** hardening (new session API)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-664, CWE-200
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession::checkpoint`, `rollback`, `fork`, `SessionCheckpoint`)
+- **What changed:** a session can be saved and restored or forked. `rollback` refuses a checkpoint made by a session of another engine; checkpoints and forks share KV pages copy-on-write, so later tokens of one branch never appear in another.
+- **Why it is secure now:** cross-model grafting fails closed (CWE-664); copy-on-write pages keep branches' contents apart (CWE-200), the same mechanism the prefix cache already relies on.
+- **Verification:** `tests/cube_rollback.rs` (rollback, fork isolation, cross-model refusal); [`2026-12-01_105504Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
+
 ## 2026-12-01 — Predicted-neuron FFN modes with bounded predictor memory (NNS-5)
 - **Type:** hardening (new code designed fail-closed)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-190, CWE-125, CWE-362, CWE-20

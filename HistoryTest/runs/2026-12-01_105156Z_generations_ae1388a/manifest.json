@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e5faaf44db5d71dcba16bda8d9774eb25b90c54ef4e257fe266e0a70733b1758",
+   "size": 1628
+  },
+  "command.txt": {
+   "sha256": "4627e7627b9c9317429dc9ef4a76c9a2f396bd2ef855ccabf2db31c1c9de3b08",
+   "size": 251
+  },
+  "environment.md": {
+   "sha256": "2a0a5ff01010fcfd4458a61c29712290f19b2efed4d776c68629475c62644eaa",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "86cb76fe583ca5f1765339ab771ae5a5c3b0efc1524960b7c6814405961aaa05",
+   "size": 2009
+  },
+  "results/summary.txt": {
+   "sha256": "a30e585e00da5817ea7c19e74376b9cc3e0a8c7adca397f4d7124bd0eca642a2",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6db05668ffc64fe5976c7687653e24520b57f35767d95e4824af388ca97951aa",
+  "run_id": "2026-12-01_104701Z_runtime_e620ac2"
+ },
+ "run": {
+  "area": "generations",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "ae1388a5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:51:56Z",
+  "dirty": false,
+  "duration_s": 158.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_105156Z_generations_ae1388a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-05 generations and adapter tests after merging main (RCR-5 part 3 adapter changes)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
