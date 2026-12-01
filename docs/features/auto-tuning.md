@@ -12,8 +12,9 @@ change cap at lr 1e-3 after 16 steps, while a small model needs a much larger ra
 on, each model keeps its own **profile**. Every training run is a trial: the tuner picks the setting, the run reports
 how it went, and the next run uses what was learned. No setting needs to be typed in.
 
-**Built now:** the tuner and its use in passive training (native MLP models). **Next:** the native LLM trainer
-(`train-lora`) uses the same tuner (runtime thread), and the desktop shows the profile.
+**Built now:** the tuner, its use in passive training (native MLP models) and in the native LLM trainer
+(`train-lora --lr auto`, see [`native-training.md`](native-training.md); profile per base SHA-256 under
+`<config>/nexus/lora-tune/`). **Next:** the desktop shows the profile.
 
 ## 2. How it works
 
