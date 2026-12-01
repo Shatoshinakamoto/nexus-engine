@@ -6,10 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Swarm peer sessions: QUIC + TLS 1.3, compressed frames, hole punching (SWM-6)
+
+### Added
+- `nexus_swarm::transport`: QUIC + TLS 1.3 sessions on the STUN socket, both ends authenticated by their Ed25519
+  node keys as raw public keys (RFC 7250); trusted-only listener mode; request / response API; `punch_connect`
+  races dials over a peer's candidate addresses for hole punching.
+- `nexus_swarm::frame`: per-message DEFLATE (only when smaller) with a size-capped inflate, inside the encrypted
+  session (`SWM-D11`).
+- Fuzz target `fuzz_swarm_frame` (8 seeds from `examples/frame_seeds.rs`).
+- Workspace pins `quinn =0.11.12` and `rustls =0.23.46` (both already in Cargo.lock).
+
+### Fixed
+- The swarm kill switch could keep a stale state when it changed while nothing was subscribed (`watch::send` drops
+  the value without receivers); it now uses `send_replace`.
+
+### Evidence
+- [`2026-12-01_080742Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_080742Z_swarm_2fefbfe/RUN.md): 52 of 52 tests, including hole punching through simulated NATs.
+- [`2026-12-01_081800Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_081800Z_swarm_2fefbfe/RUN.md): `fuzz_swarm_frame`, 2.8 million inputs, clean.
+
 ## 2026-12-01 - Expert mass measured on larger MoE models (NNS-3, owner's PC)
 
 ### Evidence
 - Qwen3-Coder-30B-A3B: `NEXUS_NNS_EXPERTS=mass=0.8` 40 % faster (747 against 1247 ms/token) at 12.95 against 13.33 perplexity; `mass=0.7` 53 % faster for +8.6 % [`2026-12-01_065300Z_runtime-nns-moe-pc_be95632`](../HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md). gpt-oss-20b: small effect [`2026-12-01_074500Z_runtime-nns-moe-pc_be95632`](../HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md). Plan section 7.9.
+
 ## 2026-12-01 - Swarm settings, consent, kill switch, routes and CLI (SWM-5)
 
 ### Added

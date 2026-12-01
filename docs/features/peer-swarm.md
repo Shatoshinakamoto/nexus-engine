@@ -49,8 +49,18 @@ Built in `SWM-5`: settings, consent, kill switch, routes and CLI.
 - `nexus-runtime swarm` ([`commands/swarm.md`](../commands/swarm.md)): `status`, `consent`, `enable --accept`,
   `disable`, `kill`, `set`, `trust`, `stun`, `identity`.
 
-Peer networking is not started yet (`SWM-6` / `SWM-7`): turning the swarm on today only records the choice. A default
-install sends nothing.
+Built in `SWM-6`: peer sessions.
+
+- `nexus_swarm::transport`: QUIC with TLS 1.3 (quinn + rustls, ring provider) on the socket the STUN client used.
+  Both ends authenticate with their swarm node keys as raw public keys (RFC 7250; no certificates, no authority): the
+  dialer pins the key from the peer's signed advert, the listener learns the caller's node id from the handshake and
+  can be limited to trusted peers. Request / response messages on bidirectional streams. `punch_connect` races dials
+  to every candidate address of a peer; when both peers do it at once, each side's packets open its own NAT.
+- `nexus_swarm::frame`: every message is compressed on its own (DEFLATE, only when smaller), then encrypted by the
+  session (`SWM-D11`); inflating is capped at the declared size.
+
+Nothing calls the transport from `serve` yet: the swarm manager that starts it after consent comes with `SWM-9`.
+Turning the swarm on today only records the choice. A default install sends nothing.
 
 ## 2. How it works
 
@@ -82,6 +92,25 @@ flowchart LR
 A node advertises only what its switches allow, and every request is checked again on arrival, so a stale advert
 grants nothing. `All` scope lets any authenticated peer use the node for inference or training (owner decision
 2026-12-01, `SWM-D7`); they can see the prompts or data they compute on.
+
+### Sessions (`SWM-6`)
+
+```mermaid
+sequenceDiagram
+  participant A as Node A (behind NAT)
+  participant NA as NAT A
+  participant NB as NAT B
+  participant B as Node B (behind NAT)
+  Note over A,B: both learned candidates from adverts (STUN address, LAN address)
+  A->>NA: QUIC Initial to B's candidates (opens NAT A for B)
+  NA->>NB: dropped by NAT B (B has not sent yet)
+  B->>NB: QUIC Initial to A's candidates (opens NAT B for A)
+  NB->>NA: passes NAT A (A sent first)
+  A-->>B: A retransmits; now passes NAT B
+  Note over A,B: TLS 1.3, raw Ed25519 keys both ways, ALPN nexus-swarm/1
+  A->>B: request = frame(DEFLATE if smaller) inside AEAD
+  B-->>A: answer frame
+```
 
 ### Slices and swarm ids
 
@@ -123,8 +152,17 @@ responder may be used for reflection attacks.
 | Every consent, switch, trust and kill change is a security event (no free text) | `swarm_api::record_events` | NIST AU-2, AU-3; `SWM-SR-10` |
 | HTTP views carry no file paths or key material | `swarm_api` | CWE-200 |
 
-STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peer authentication and
-encryption (QUIC + TLS 1.3, compressed then encrypted frames) come in `SWM-6` / `SWM-D11`.
+| TLS 1.3 only (ring provider, AEAD suites), no 0-RTT data, ALPN `nexus-swarm/1` | `transport` | NIST SC-8, SC-13, SP 800-52r2; CWE-319, CWE-294 |
+| Mutual authentication with Ed25519 raw public keys: exact SPKI parse, one key, no chain; dialer pins the advert's key, listener requires a key (optionally trusted only) | `transport::PeerVerifier` | NIST IA-3, SC-23; CWE-295, CWE-287; `SWM-SR-4`, `SWM-SR-9` |
+| TLS signs through `NodeIdentity`; the private key is never copied into rustls | `transport::IdentityKey` | CWE-321; SP 800-57 |
+| No endpoint without consent; kill switch closes the endpoint and all sessions | `transport::SwarmEndpoint::bind` | NIST SC-24; `SWM-SR-7` |
+| Public addresses only outside lab mode; at most 8 punch candidates | `transport` | CWE-918, CWE-406; `SWM-SR-8` |
+| QUIC Retry (address validation) before a handshake from an unproven source | `transport::accept` | CWE-406 |
+| 32 streams per session, capped windows, idle timeout, message cap | `transport` | CWE-400, CWE-770 |
+| Per-message DEFLATE, no shared dictionary, inflate capped at the declared size, payload must be smaller than the message | `frame` | CWE-409; `SWM-D11` |
+
+STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peers are authenticated by
+the session handshake above.
 
 ## 4. How to use it
 
@@ -176,6 +214,16 @@ nexus-runtime swarm set inference on   # optional; trusted peers only by default
 nexus-runtime swarm kill               # stop everything now
 ```
 
+Open a session to a peer (after consent; the manager in `SWM-9` will do this automatically):
+
+```rust
+use nexus_swarm::transport::{EndpointOptions, SwarmEndpoint};
+let ep = SwarmEndpoint::bind(stun_socket.into_std()?, Arc::new(id), &settings.switches(false), EndpointOptions::default())?;
+let s = ep.punch_connect(&advert_candidates, peer_key, Duration::from_secs(10)).await?;
+let answer = s.request(b"...").await?;                 // compressed, then encrypted
+while let Some(s) = ep.accept().await { /* s.peer_node_id(), s.next_request() */ }
+```
+
 Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(ResponderConfig { public_only: false,
 ..Default::default() }), shutdown)`.
 
@@ -187,9 +235,12 @@ Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(R
 | `ring` | `=0.17.14` | OS CSPRNG | Already pinned; no new version added (2026-12-01) |
 | `thiserror` | workspace `1.0` | Error types | Already in the workspace |
 | `serde_json`, `hex` | workspace `1.0`, `0.4` | Envelope parsing, hex ids | Already in the workspace; no new version (2026-12-01) |
+| `quinn` | `=0.11.12` (quinn-proto 0.11.19, quinn-udp 0.5.16) | QUIC sessions (`SWM-6`) | Already in Cargo.lock; OSV 2026-12-01: no open advisories (RUSTSEC-2026-0538 is fixed in quinn-udp 0.5.16) |
+| `rustls` | `=0.23.46` (ring provider, no default features) | TLS 1.3 with raw public keys | Already in Cargo.lock; OSV 2026-12-01: no advisories |
+| `miniz_oxide` | `=0.9.1` | Per-message DEFLATE | Already pinned for `.nxz`; OSV 2026-12-01: no advisories |
 | `serde` | workspace `1.0` | `swarm.json` with `deny_unknown_fields` (`SWM-5`) | Already in the workspace; no new version (2026-12-01) |
 
-No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
+No crate outside the existing lockfile: CRC-32 is a 20-line table function (not cryptography).
 
 ## 6. Limitations and known risks
 
@@ -204,7 +255,13 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 - On Windows the identity key relies on the per-user profile folder's ACL (no extra ACL is set yet).
 - The replay counter is remembered only while an advert is unexpired; a node must persist its own counter
   (with advert sending in `SWM-7`) so a restart does not reuse numbers.
-- Turning the swarm on records the choice only; nothing networks until `SWM-6` / `SWM-7`. The plan's
+- Symmetric NATs (a new mapping per destination) defeat hole punching; those peers need the relay (`SWM-12`).
+  The owner's PC NAT is endpoint-independent (measured 2026-12-01).
+- Once QUIC owns the socket, the STUN client cannot use it again; keep-alives hold the NAT mapping, and the manager
+  (`SWM-9`) rebinds if the mapping is lost.
+- Punching was tested through a simulated address-restricted NAT on loopback; the real two-machine check is part of
+  `SWM-13`.
+- Turning the swarm on records the choice only; nothing networks until the manager starts the transport (`SWM-9`). The plan's
   `GET /v1/nexus/swarm/peers` route comes with discovery (`SWM-7`); `status` reports `peers: 0` until then.
 - The kill switch is per process: a second running server reads the saved `enabled: false` on its next request
   but has no in-memory signal (one server per machine is the normal setup).
@@ -224,6 +281,9 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 | `turning the swarm on needs "accept_consent"` (422) or `consent not given` | Consent missing or for an older text | Read `swarm consent`, then `swarm enable --accept` or POST `{"enabled": true, "accept_consent": 1}` |
 | `swarm settings: ...` error, swarm reported `off` | `swarm.json` invalid (unknown key, bad host:port, bad node id) | Fix the named rule; see [`configuration/swarm-json.md`](../configuration/swarm-json.md) |
 | 401 on POST routes | Missing or wrong management token | Send `Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN` |
+| `swarm-handshake-failed` | The peer's key is not the one in its advert, the listener trusts only other keys, or one side is not NEXUS | Re-fetch the advert; check `trusted_peers` on the other side |
+| `swarm-timeout` from `punch_connect` | The other peer did not dial at the same time, or a symmetric NAT | Both sides must punch together (the manager does this); otherwise use the relay (`SWM-12`) |
+| `swarm-disabled` / `swarm-killed` | No consent, or the kill switch is engaged | `nexus-runtime swarm enable --accept` |
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence
@@ -244,4 +304,11 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 - [`2026-12-01_072635Z_swarm_d009259`](../../HistoryTest/runs/2026-12-01_072635Z_swarm_d009259/RUN.md): `SWM-4`: 38 of 38 `nexus-swarm` tests and the runtime GGUF manifest
   test (copy = same swarm id, one flipped byte = different id), clippy clean.
 - [`2026-12-01_073523Z_swarm_d009259`](../../HistoryTest/runs/2026-12-01_073523Z_swarm_d009259/RUN.md): `fuzz_swarm_manifest`, 300 s, 19,111,974 inputs, no crash or failed
+  property.
+- [`2026-12-01_075715Z_swarm_b3b8878`](../../HistoryTest/runs/2026-12-01_075715Z_swarm_b3b8878/RUN.md): `SWM-5`: 47 of 47 tests, including the real `serve`
+  binary (off by default, token, consent, unknown keys, kill saved off) and the `swarm` CLI end to end.
+- [`2026-12-01_080742Z_swarm_2fefbfe`](../../HistoryTest/runs/2026-12-01_080742Z_swarm_2fefbfe/RUN.md): `SWM-6`: 52 of 52 tests: pinned mutual auth, compressed
+  round trips, refusals (wrong pin, untrusted caller, private address, no consent, message cap), one-sided dial
+  through simulated NATs times out, simultaneous punch connects both ways, kill switch closes live sessions.
+- [`2026-12-01_081800Z_swarm_2fefbfe`](../../HistoryTest/runs/2026-12-01_081800Z_swarm_2fefbfe/RUN.md): `fuzz_swarm_frame`, 300 s, 2,803,320 inputs, no crash or failed
   property.

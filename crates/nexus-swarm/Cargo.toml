@@ -4,7 +4,7 @@
 #          (SWM-1), node identity, signed adverts and capabilities (SWM-3, SWM-15); swarm ids, QUIC sessions and slice exchange in later SWM tasks. It has no dependency on
 #          the P2P-AI network or its code (decision SWM-D1).
 # Security Controls: NIST SP 800-218 PW.4 (only dependencies already pinned in the workspace: tokio for sockets and
-#          timers, ring for the CSPRNG and Ed25519, serde_json, hex; no new crate), CWE-1104 (no unmaintained third-party STUN stack).
+#          timers, ring for the CSPRNG and Ed25519, serde_json, hex; SWM-6 adds quinn + rustls (already in Cargo.lock) and miniz_oxide), CWE-1104 (no unmaintained third-party STUN stack).
 # =============================================================================
 
 [package]
@@ -28,3 +28,8 @@ serde.workspace = true
 hex.workspace = true
 # SHA-256 for slice hashes, manifest digests and swarm ids (SWM-4).
 sha2.workspace = true
+# SECURITY: peer sessions (SWM-6): QUIC + TLS 1.3 only, node keys pinned as raw public keys (NIST SC-8, SC-13, IA-3).
+quinn.workspace = true
+rustls.workspace = true
+# SECURITY: per-message DEFLATE before encryption, always decoded with a size limit (SWM-D11, CWE-409).
+miniz_oxide.workspace = true

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Authenticated, compressed-then-encrypted swarm sessions; kill switch state fix (SWM-6)
+- **Type:** hardening + patch
+- **CVE / CWE / advisory:** none in the code; dependencies checked on OSV 2026-12-01: quinn 0.11.12, quinn-proto 0.11.19, rustls 0.23.46, rustls-webpki 0.103.17, ring 0.17.14, miniz_oxide 0.9.1 no advisories; quinn-udp 0.5.16 is the fixed version for RUSTSEC-2026-0538 (receive loop spin on some BSD/Apple targets). CWE-295, CWE-287, CWE-319, CWE-294, CWE-409, CWE-406, CWE-918, CWE-400, CWE-667 (kill state)
+- **Severity:** not applicable (new feature); kill switch defect: low (stale state only when the switch changed with no live endpoint; no network code used it before this change)
+- **Affected:** `crates/nexus-swarm/src/transport.rs`, `frame.rs` (new), `settings.rs` (kill switch), `Cargo.toml`
+- **What changed:** TLS 1.3-only QUIC sessions with Ed25519 raw public keys pinned from signed adverts and required from every caller (optionally trusted only); no 0-RTT; ALPN `nexus-swarm/1`; QUIC Retry before handshakes from unproven sources; public addresses only outside lab mode; stream, window, idle and message caps; per-message DEFLATE with a capped inflate; no endpoint without consent; the kill switch closes the endpoint and every session. The kill switch now stores its state even with no subscriber.
+- **Why it is secure now:** confidentiality and integrity by TLS 1.3 AEAD (NIST SC-8, SC-13, SP 800-52r2), mutual device authentication (NIST IA-3, SC-23), deny by default and fail secure (SWM-SR-7, NIST SC-24), resource limits (CWE-400, CWE-409, CWE-770).
+- **Verification:** `cargo test -p nexus-swarm`: 52 of 52 passed; [`2026-12-01_080742Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_080742Z_swarm_2fefbfe/RUN.md). Fuzzing `fuzz_swarm_frame`: 2,803,320 inputs in 300 s, clean; [`2026-12-01_081800Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_081800Z_swarm_2fefbfe/RUN.md).
+
 ## 2026-12-01 — Swarm opt-in consent, peer scope and kill switch (SWM-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-306, CWE-915, CWE-20, CWE-1188, CWE-200
