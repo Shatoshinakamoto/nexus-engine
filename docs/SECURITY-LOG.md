@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** same capability-id controls as RCR-4 (CWE-639, CWE-613, NIST SC-23); injected text is encoded as text and cannot forge tool-call or template markers (CWE-74, OWASP LLM01); a request without streaming is still refused (CWE-20).
 - **Verification:** `cargo test -p nexus-runtime --test mpi_inject_http --test cube_inject_http`: 5 passed; [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md).
 
+## 2026-12-01 — Hardened public STUN / rendezvous server and signed server list (SWM-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** no new crates. Base images pinned by digest: `ubi9/ubi-micro` 9.9 (build 9.9-1794478307, Red Hat freshness grade A on 2026-12-01) and `rust:1.90-bookworm` (build stage only; nothing but the static binary is copied out). No image scan run (no container engine in the cloud); run `trivy image nexus-stuns:dev` after the first build. CWE-406, CWE-770, CWE-20, CWE-117, CWE-347, CWE-295, CWE-294, CWE-250
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-swarm/src/bin/nexus-stuns.rs` (new), `servers.rs`, `envelope.rs`, `settings.rs` (`valid_host_port` public); `deploy/nexus-stuns/Containerfile` (new)
+- **What changed:** a public server binary that drops reserved sources, rate-limits per prefix and globally, never answers larger than request + 24 bytes, logs counters only and refuses unknown flags; `--lab` is the only way to answer private sources and is marked dev-only. Rendezvous mode serves only the directory (own-advert registration, capped lookups) and prunes expired adverts. The server list is signed with a domain-separated envelope, verified against a pinned key with exact body keys, a 90-day maximum window and entry checks. The image runs as UID 10001 without capabilities on a read-only root, from digest-pinned bases.
+- **Why it is secure now:** anti-reflection and rate limits (CWE-406, CWE-770; SWM-SR-2); least privilege (CWE-250, NIST AC-6; CIS Docker 4.1, 5.3, 5.12; OpenShift restricted-v2); supply chain pinning (SLSA, NIST SP 800-161); signed configuration with a pinned signer (CWE-347, CWE-295) and rollback protection by `seq` (CWE-294).
+- **Verification:** `cargo test -p nexus-swarm`: 86 of 86; clippy clean; [`2026-12-01_100710Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md). Static binary as UID 10001, CapEff 0, no-new-privs, STUN answered, clean stop: [`2026-12-01_100744Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md).
+
 ## 2026-12-01 — Hash-checked blob topics for training updates (SWM-14 transport)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-494, CWE-20, CWE-190, CWE-400, CWE-770
