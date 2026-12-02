@@ -6,7 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-<<<<<<< HEAD
+## 2026-12-02 - Differential privacy for LLM LoRA training
+
+### Added
+- `nexus-runtime train-lora --dp-noise SIGMA [--dp-clip C] [--dp-delta D]`: DP-SGD for `.nexus` language models. Each step Poisson-samples rows at `batch / rows`, clips every example's adapter gradient (L2 over all LoRA matrices), adds Gaussian noise from the OS CSPRNG and steps AdamW on the result. The signed `.nxu` carries the accountant's ε (rounded up) and the clip norm, so `require_dp` networks accept it. Resident and slice-swept training both work.
+- `POST /v1/nexus/jobs/lora-train` takes `dp_noise`, `dp_clip`, `dp_delta`; the job report adds `dp_epsilon`, `dp_delta`, `dp_sample_rate`. A clip or delta without `dp_noise` is refused (`lora-dp-noise-missing`), out-of-range values with `lora-dp-out-of-range`.
+- Desktop: a "Differential privacy" switch with noise, clip and δ fields on Model Workshop › Train LoRA; the result shows "Private: ε ≤ …". Both endpoint tables forward the three keys.
+- Tests: `tests/lora_dp.rs` (5), clipping unit tests in `lora_train.rs` (4), DP refusals in `tests/desktop_routes.rs`, UI helper tests.
+
+### Fixed
+- `docs/CHANGELOG.md` kept merge-conflict markers from the NT-10 merge; removed, both entries kept.
+
 ## 2026-12-02 - Sybil controls for network training (NT-10)
 
 ### Added
@@ -20,7 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-02_011201Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) (unit, 7 of 7), [`2026-12-02_011224Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) (Sybil lab, two-node lab, desktop contract: 3 of 3), [`2026-12-02_011229Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) (Sybil lab 5 of 5 repeats), [`2026-12-02_011234Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011234Z_network-training-sybil_0937efd/RUN.md) (UI 235 of 235), [`2026-12-02_011343Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) (negative control: without the minority rule the round is dragged, as expected), [`2026-12-02_011257Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) (invalid: script bug in the first negative-control run)
-=======
+
 ## 2026-12-02 - Swarm relay for peers that cannot connect directly (SWM-12)
 
 ### Added
@@ -35,7 +45,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-02_005835Z_swarm_1f95f0e`](../HistoryTest/runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) (103 of 103, clippy clean).
->>>>>>> origin/main
 
 ## 2026-12-02 - Network training in NEXUS Desktop (NT-09)
 

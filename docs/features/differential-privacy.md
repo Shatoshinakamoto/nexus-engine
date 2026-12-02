@@ -2,8 +2,10 @@
 
 Roadmap row **NT-06** of [`NETWORK-TRAINING-ROADMAP.md`](../roadmap/NETWORK-TRAINING-ROADMAP.md); design section 7 of
 [`network-training-design.md`](../architecture/network-training-design.md). Code: `crates/nexus-runtime/src/dp.rs`
-(accountant, CSPRNG noise, clipping), `train_native.rs` (`fit_dp`), `passive_train.rs` (per-model `dp` setting and
-privacy budget), `nxu.rs` (`dp_required` check). Command: [`commands/passive.md`](../commands/passive.md#enable-id).
+(accountant, CSPRNG noise, clipping), `train_native.rs` (`fit_dp`), `lora_train.rs` (`LoraTrainer::step_dp`,
+`LoraDp`, LLM LoRA), `lora_job.rs` (the `lora-train` job), `passive_train.rs` (per-model `dp` setting and
+privacy budget), `nxu.rs` (`dp_required` check). Commands: [`commands/passive.md`](../commands/passive.md#enable-id),
+[`commands/train-lora.md`](../commands/train-lora.md) (`--dp-noise`).
 Config: [`configuration/passive-training.md`](../configuration/passive-training.md).
 
 ## 1. Overview
@@ -22,10 +24,14 @@ means more privacy. δ is the small chance the bound does not hold.
   stops training on that data once the budget is spent.
 - Kept generations carry the ε and clip norm in their signed manifest.
 - The `.nxu` verifier can require DP: `VerifyPolicy.max_dp_epsilon` refuses updates without a DP claim at or below the
-  limit (`dp_required`).
+  limit (`dp_required`); network training sets it from `require_dp` (NT-08).
+- DP for LLM LoRA training (2026-12-02): `nexus-runtime train-lora --dp-noise`, the `lora-train` job's `dp_noise`,
+  `dp_clip`, `dp_delta` fields (`POST /v1/nexus/jobs/lora-train`) and the desktop Train LoRA card's "Differential
+  privacy" switch. Resident and slice-swept training both work. The signed update carries ε, so a `require_dp`
+  network accepts it.
 
-**Not yet:** DP for LLM training with `train-lora` (NT-07 runs without DP today), and a network setting that requires
-DP for every shared update (NT-08 will set `max_dp_epsilon` from `network.require_dp`).
+**Not yet:** passive LLM runs (NT-05) and a composed budget across several `train-lora` runs on the same data (each run
+reports its own ε; see section 6).
 
 ## 2. How it works
 
@@ -60,7 +66,11 @@ flowchart LR
    adding the ε values.
 7. **Budget.** A run whose total ε would pass `max_epsilon` is not kept (decision `dp_budget_spent`). Once the spent ε
    reaches the budget, the next run is refused before any training.
-8. **Signing.** A kept generation records `dp_epsilon_milli = ceil(ε × 1000)` (rounded up, so the claim is never lower
+8. **LLM LoRA (`train-lora`).** The same steps run in `LoraTrainer::step_dp`: one backward pass per sampled example
+   (resident or slice-swept), the clip is the L2 norm over every LoRA `A` and `B` matrix together, the noise is added
+   to each matrix, and the AdamW optimiser then steps on the privatised gradient. AdamW only post-processes the noisy
+   gradient, so the guarantee is unchanged. Every step counts toward ε, including steps whose sample was empty.
+9. **Signing.** A kept generation records `dp_epsilon_milli = ceil(ε × 1000)` (rounded up, so the claim is never lower
    than the true value) and `clip_norm_milli`.
 
 ## 3. How it is secure
@@ -129,6 +139,9 @@ Library use: `dp::epsilon(q, sigma, steps, delta)`, `dp::epsilon_composed(&runs,
   limit the damage from a lying peer.
 - `update sign --dp-epsilon` lets a user write any claim for an adapter trained elsewhere. Use it only for adapters you
   trained with DP.
+- `train-lora` reports ε per run only. Several runs on the same rows add up; until a composed budget exists for LLM
+  runs, add the ε values by hand (an upper bound) and stop when the total is above what you accept.
+- `train-lora` with DP computes one backward pass per sampled example, so a DP step costs about `batch` normal steps.
 - DP training learns more slowly and less exactly than normal training. The held-out keep rule still applies, so some
   DP runs are not kept (they still spend budget).
 - Floating-point noise from Box-Muller has no known exploitable flaw at these sizes, but it is not the discrete

@@ -184,6 +184,17 @@ enum Commands {
         /// Number format of the signed adapter: bf16 (default: half the size of f32, compresses better), f16 or f32.
         #[arg(long, default_value = "bf16", value_parser = ["bf16", "f16", "f32"])]
         export_dtype: String,
+        /// Train with differential privacy (DP-SGD, Poisson-sampled batches, per-example clipping): the Gaussian
+        /// noise multiplier (0.3-20; 1.0 is a common start). The signed update then claims the accountant's epsilon.
+        /// Off when not given. Not combinable with `--lr auto`.
+        #[arg(long)]
+        dp_noise: Option<f64>,
+        /// DP per-example clip norm (with --dp-noise; above 0, at most 100).
+        #[arg(long, default_value_t = 1.0)]
+        dp_clip: f64,
+        /// DP target delta (with --dp-noise; at most 0.001, keep it below 1 / rows).
+        #[arg(long, default_value_t = 1e-5)]
+        dp_delta: f64,
     },
 
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
@@ -1595,6 +1606,7 @@ fn train_lora_command(
     max_resident_mb: Option<u64>,
     export_dtype: &str,
     auto: Option<AutoTune>,
+    dp: Option<nexus_runtime::dp::DpParams>,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
     use nexus_runtime::lora_train::{
@@ -1612,6 +1624,13 @@ fn train_lora_command(
     }
     if !(1..=720).contains(&lifetime_hours) {
         return Err(RuntimeError::InvalidInput("lifetime must be 1..=720 hours".into()));
+    }
+    // SECURITY: DP ranges are allow-listed before any weight is read (CWE-20).
+    if let Some(d) = &dp {
+        d.validate().map_err(|e| RuntimeError::InvalidInput(e.into()))?;
+        if auto.is_some() {
+            return Err(RuntimeError::InvalidInput("--dp-noise cannot be combined with --lr auto".into()));
+        }
     }
     // SECURITY: never overwrite an existing file (write_update_file also refuses, CWE-59).
     if std::fs::symlink_metadata(out).is_ok() {
@@ -1749,9 +1768,26 @@ fn train_lora_command(
         tr.trainable_params(),
         eval_before
     );
+    // SECURITY: with DP each batch is Poisson-sampled from the OS CSPRNG and each example clipped before noise, so
+    // the signed epsilon is what the accountant proves (NT-06).
+    let dp = match dp {
+        Some(p) => Some(nexus_runtime::lora_train::LoraDp::new(p, batch, train.len())?),
+        None => None,
+    };
     let t0 = std::time::Instant::now();
     let mut losses = Vec::with_capacity(steps);
     for step in 0..steps {
+        if let Some(d) = &dp {
+            // An empty Poisson batch still takes the noisy step (the accountant counts it); it has no loss.
+            match d.step(&mut tr, &train)? {
+                Some(loss) => {
+                    losses.push(loss);
+                    eprintln!("[nexus-runtime] step {} dp loss {loss:.4} ({:.1} s)", step + 1, t0.elapsed().as_secs_f64());
+                }
+                None => eprintln!("[nexus-runtime] step {} dp (empty sample)", step + 1),
+            }
+            continue;
+        }
         let b: Vec<_> = (0..batch).map(|i| train[(step * batch + i) % train.len()].clone()).collect();
         let loss = match tr.step(&b) {
             Ok(l) => l,
@@ -1781,6 +1817,14 @@ fn train_lora_command(
     };
     let tensors = tr.adapter_tensors_as(dt)?;
     let base = NexusBase::new(engine.file(), base_sha.clone());
+    // The DP claim covers the steps actually taken; without DP the update claims none.
+    let (dp_epsilon_milli, clip_norm_milli) = match &dp {
+        Some(d) => {
+            let (e, c) = d.claim(tr.steps())?;
+            (Some(e), c)
+        }
+        None => (None, 0),
+    };
     let req = nxu::SignRequest {
         base: nxu::BaseRef {
             sha256: nxu::BaseView::sha256(&base).to_string(),
@@ -1789,7 +1833,7 @@ fn train_lora_command(
         },
         alpha_milli: (tr.config().alpha as f64 * 1000.0).round() as u64,
         parent: None,
-        stats: nxu::Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli: None, clip_norm_milli: 0 },
+        stats: nxu::Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli, clip_norm_milli },
         issued_at: nxu::unix_now(),
         lifetime_s: lifetime_hours * 3600,
     };
@@ -1838,6 +1882,13 @@ fn train_lora_command(
                 "earlier_runs": p.trials.len(),
                 "score_before": score_before,
                 "score_after": score_after,
+            })),
+            "dp": dp.as_ref().map(|d| serde_json::json!({
+                "noise_multiplier": d.params.noise_multiplier,
+                "clip_norm": d.params.clip_norm,
+                "delta": d.params.delta,
+                "sample_rate": d.q,
+                "epsilon": d.epsilon(tr.steps()).ok(),
             })),
         })
     );
@@ -2030,6 +2081,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             sweep,
             max_resident_mb,
             export_dtype,
+            dp_noise,
+            dp_clip,
+            dp_delta,
         } => {
             // SECURITY: `auto` or a plain finite number; anything else is refused (CWE-20). The range is checked by
             // LoraConfig::validate.
@@ -2070,6 +2124,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 max_resident_mb,
                 &export_dtype,
                 auto.then_some(AutoTune { profile: tune_profile, rank_given: rank.is_some(), alpha_given: alpha.is_some() }),
+                dp_noise.map(|n| nexus_runtime::dp::DpParams { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta }),
             )
         }
         Commands::Serve {
