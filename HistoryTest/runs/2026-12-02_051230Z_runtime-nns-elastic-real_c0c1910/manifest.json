@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a9cd3f1594522f694da69242dec36320484dcb96eff2ae0a0f5c55dea7c971a9",
+   "size": 1859
+  },
+  "command.txt": {
+   "sha256": "a262c2c6ef308e94f0184156e6a1289028aecca29abffc8ea5647aa3cb398e80",
+   "size": 184
+  },
+  "environment.md": {
+   "sha256": "d8f60741570d66acd0a8b9955eb93b73a356b47b7cda17dc18e52346dfc236c5",
+   "size": 143
+  },
+  "logs/granite1.log": {
+   "sha256": "2ffaf8206353f727febf2cc49156f398818f322051fe084d0404a1e924a3e430",
+   "size": 2596
+  },
+  "results/summary.txt": {
+   "sha256": "f09853023818262afbc4eb4dcda010945aade195addb6c2fd5cd9fe3b2c6af02",
+   "size": 243
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9fdabc15856c8f4896cda4afd94ef980b024d34be1e3f8891355319004c13548",
+  "run_id": "2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910"
+ },
+ "run": {
+  "area": "runtime-nns-elastic-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T05:42:30Z",
+  "commit": "c0c19105",
+  "count_unit": "",
+  "date_utc": "2026-12-02T05:12:30Z",
+  "dirty": false,
+  "duration_s": 960.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-9",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-9 elastic precision, second policy, Granite 4 Tiny off/2/4/8 GiB",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

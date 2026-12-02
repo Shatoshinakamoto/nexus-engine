@@ -1,0 +1,1 @@
+NEXUS_NNS_ELASTIC=budget=2 NEXUS_NNS_ELASTIC_MODEL=<granite4-tiny-q8.nexus> cargo test -q --release -p nexus-runtime --test nns_moe real_moe_model_elastic_row -- --nocapture

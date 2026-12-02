@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Elastic precision for MoE experts (NNS-9)
+
+### Added
+- `neuro_elastic.rs`, `NEXUS_NNS_ELASTIC=budget=<GiB>` (off by default), `NexusEngine::set_elastic_budget` /
+  `elastic_stats`: the most used `Q8_0` routed experts stay full precision within half the budget; the others run
+  from 4-bit copies in RAM within the other half, and their file pages go back to the OS.
+- Tests: `neuro_elastic` unit tests, `nns_moe::elastic_precision_runs_cold_experts_from_4bit_copies`,
+  `nns_moe::real_moe_model_elastic_row`.
+
+### Evidence
+- Granite 4.0 H Tiny: 2 GiB budget settles at 3.3 GB instead of 7.1 GB with perplexity +1.1 % but 2.1x slower;
+  4 GiB at 5.2 GB, perplexity unchanged, 1.4x slower. Peak still set by loading. Plan section 7.17;
+  [`2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910`](../HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md).
+
 ## 2026-12-02 - ThalamusMux and full-duplex voice (NNS-8)
 
 ### Added

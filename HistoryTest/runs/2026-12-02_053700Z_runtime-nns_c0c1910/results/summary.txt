@@ -1,0 +1,11 @@
+id: 2026-12-02_053700Z_runtime-nns_c0c1910
+verdict: pass
+verdict_reason: not recorded
+passed: 903
+failed: 0
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 110.0
+commit: c0c19105
+machine: cloud

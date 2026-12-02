@@ -1,0 +1,16 @@
+== off
+elastic off: ppl 10.7944, 262 ms/token, RSS loaded 7093 end 7100 MiB (peak 7154), None
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":262.1731393718593,"peak_rss_mib":7153.8671875,"ppl":10.794402780095034,"rss_loaded_mib":7093.3984375,"rss_mib":7099.9140625,"setting":"off","stats":null,"tokens":199}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 58.21s
+== budget=2
+elastic budget=2: ppl 10.9111, 558 ms/token, RSS loaded 7093 end 3257 MiB (peak 7097), Some(ElasticStats { budget_bytes: 2147483648, hot_runs: 24917, cold_runs: 22843, copies_built: 5623, copies_evicted: 4814, copy_bytes: 1073627136, hot_experts: 428, released_bytes: 23957606400 })
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":557.7338820201005,"peak_rss_mib":7096.609375,"ppl":10.91113116695684,"rss_loaded_mib":7093.4296875,"rss_mib":3256.7421875,"setting":"budget=2","stats":{"budget_bytes":2147483648,"cold_runs":22843,"copies_built":5623,"copies_evicted":4814,"copy_bytes":1073627136,"hot_experts":428,"hot_runs":24917,"released_bytes":23957606400},"tokens":199}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 116.96s
+== budget=4
+elastic budget=4: ppl 10.6799, 358 ms/token, RSS loaded 7093 end 5188 MiB (peak 7096), Some(ElasticStats { budget_bytes: 4294967296, hot_runs: 36864, cold_runs: 10896, copies_built: 1657, copies_evicted: 39, copy_bytes: 2147254272, hot_experts: 856, released_bytes: 15061032960 })
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":357.77222437185924,"peak_rss_mib":7096.45703125,"ppl":10.679918124552984,"rss_loaded_mib":7093.25,"rss_mib":5188.10546875,"setting":"budget=4","stats":{"budget_bytes":4294967296,"cold_runs":10896,"copies_built":1657,"copies_evicted":39,"copy_bytes":2147254272,"hot_experts":856,"hot_runs":36864,"released_bytes":15061032960},"tokens":199}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 77.21s
+== budget=6
+elastic budget=6: ppl 10.7048, 329 ms/token, RSS loaded 7093 end 5535 MiB (peak 7097), Some(ElasticStats { budget_bytes: 6442450944, hot_runs: 43778, cold_runs: 3982, copies_built: 1209, copies_evicted: 0, copy_bytes: 1604468736, hot_experts: 1285, released_bytes: 13446893568 })
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":328.65175388442213,"peak_rss_mib":7096.53515625,"ppl":10.704816332284059,"rss_loaded_mib":7093.3203125,"rss_mib":5534.546875,"setting":"budget=6","stats":{"budget_bytes":6442450944,"cold_runs":3982,"copies_built":1209,"copies_evicted":0,"copy_bytes":1604468736,"hot_experts":1285,"hot_runs":43778,"released_bytes":13446893568},"tokens":199}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 71.44s
