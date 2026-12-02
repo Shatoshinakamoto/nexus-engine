@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.44s
+     Running tests\qwen35_native.rs (A:\nexus-tests\q35\target\release\deps\qwen35_native-3728fb204d3fa099.exe)
+
+running 3 tests
+skipped: NEXUS_REAL_QWEN35_GGUF or NEXUS_QWEN35_REF not set
+test logits_match_the_reference ... ok
+completion: " Paris.\nThe capital of France is" (10.0 s)
+chat: "<think>\nThinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25. The constraint is to answer with the number only.\n\n2.  **Perform Calculation:** 17 + 25.\n    *   7 + 5 = 12 (carry over 1)\n    *   1 + 2 + 1 (carry) = 4\n    *   Result: 42\n\n3.  **Format Output:** The user specified \"Answer with the number only.\" This means no text, no explanations, just the digit.\n\n4.  **Final Output:** 42.\n\n5.  **Review Constraints:** Does \"42\" meet the criteria? Yes.\n\n6.  **Construct Final Response:** 42.cw\n</think>\n\n42" (183 tokens, 182.6 s)
+test qwen35_answers_natively ... ok
+test recurrent_state_resets_and_matches_a_fresh_state ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 844.46s

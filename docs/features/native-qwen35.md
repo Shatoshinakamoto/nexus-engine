@@ -105,7 +105,11 @@ No new dependency. The test model is `ggml-org/Qwen3.5-0.8B-GGUF` at revision `1
 - **Grouped value-head order is not detected.** A `qwen35*` file written by a converter that keeps the grouped order is read as tiled. Every llama.cpp conversion uses tiled, and for models with as many value heads as key heads (0.8B) the two orders are the same.
 - **No batched prefill for these models yet.** The DeltaNet recurrence runs token by token, at about 5 tokens/s for the 0.8B on the cloud test box.
 - **Vision input is not used.** The `mmproj` vision tower of Qwen3.5 is not used; text only.
-- **The MoE path (`qwen35moe`, Qwen3.5-35B-A3B / Qwen3.6-35B-A3B) is tested only on synthetic files here.** The real model is checked on the owner's PC.
+- **The MoE path (`qwen35moe`) is tested on synthetic files in the cloud and on the real Qwen3.5-35B-A3B Q4_K_M on the
+  owner's PC (CPU, 2026-12-02):** about 1 s per token, peak working set 52 GB (K-quant tensors are widened in RAM). No
+  float64 reference comparison exists for the 35B yet. In the one thinking answer seen, the thinking text ended with a
+  stray `.cw` before `</think>`; the cause is not known yet.
+- The 35B opens chat replies with a `<think>` block by default, so a short `max_tokens` can end inside the thinking.
 
 ## 7. Troubleshooting
 
@@ -116,6 +120,12 @@ No new dependency. The test model is `ggml-org/Qwen3.5-0.8B-GGUF` at revision `1
 | `architecture 'qwen3next' ...` | Qwen3-Next is not supported yet; use a Qwen3.5 / Qwen3.6 file. |
 
 ## 8. Test evidence
+
+- Owner's PC, real Qwen3.5-35B-A3B (Q4_K_M, SHA-256 checked): [`2026-12-02_024142Z_runtime-qwen35-35b_7d98355`](../../HistoryTest/runs/2026-12-02_024142Z_runtime-qwen35-35b_7d98355/RUN.md)
+  (fail: the chat check's 24-token budget ended inside the thinking block; "Paris" completion and state reset passed),
+  then [`2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2`](../../HistoryTest/runs/2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2/RUN.md)
+  (pass, 3 of 3: thinks through 17 + 25 and answers "42", 183 tokens in 183 s). 0.8B with the new check:
+  [`2026-12-02_025644Z_runtime-qwen35_7d98355`](../../HistoryTest/runs/2026-12-02_025644Z_runtime-qwen35_7d98355/RUN.md).
 
 [`HistoryTest/runs/2026-12-01_112113Z_runtime-qwen35_632b2e8`](../../HistoryTest/runs/2026-12-01_112113Z_runtime-qwen35_632b2e8/RUN.md): 7 of 7.
 
