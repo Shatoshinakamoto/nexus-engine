@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --offline -p nexus-swarm 2>&1 && cargo clippy --offline -p nexus-swarm --all-targets -- -D warnings 2>&1 | tail -2 && cargo test --offline -p nexus-runtime --test swarm_routes 2>&1 | tail -3 && cargo test --offline -p nexus-runtime --lib swarm 2>&1 | tail -3

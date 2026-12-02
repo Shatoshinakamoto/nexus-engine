@@ -2,7 +2,8 @@
 // File: crates/nexus-swarm/src/bin/nexus-stuns.rs
 // Purpose: `nexus-stuns`, NEXUS's own public server (peer swarm plan SWM-2): a STUN Binding responder (RFC 8489)
 //          and, optionally, a rendezvous directory where swarm nodes register their own signed adverts and look up
-//          peers. Also signs and verifies the NEXUS server list. It is separate from the P2P-AI network (SWM-D1).
+//          peers, and a relay (SWM-12) that splices end-to-end encrypted streams between nodes that cannot connect
+//          directly. Also signs and verifies the NEXUS server list. It is separate from the P2P-AI network (SWM-D1).
 // Inputs:  UDP datagrams from the internet (untrusted); QUIC sessions from swarm nodes (authenticated by their
 //          keys, otherwise untrusted); command-line flags; the server key file.
 // Outputs: STUN answers; directory answers; JSON lines on stderr: `listening` at start (bound ports, rendezvous
@@ -14,6 +15,9 @@
 //     answers (CWE-406, CWE-770; SWM-SR-2), all in `responder`.
 //   - Rendezvous: QUIC + TLS 1.3 with raw Ed25519 keys, a node may register only its own advert, lookups capped
 //     (`discovery::Directory`, CWE-290, CWE-400).
+//   - Relay: only copies bytes of the nodes' own end-to-end TLS sessions (it holds no key that could read them);
+//     quotas on listeners, splices (total and per node), bytes per splice, per-node byte rate and idle time
+//     (`relay`, NIST SC-8, CWE-770).
 //   - No free text from the network is logged (CWE-117, CWE-532); the key file is created 0600 in a 0700 folder and
 //     never printed (CWE-732).
 //   - Runs as a normal user; needs no privileges (ports above 1023, NIST AC-6). Stops cleanly on SIGTERM / Ctrl-C.
@@ -27,13 +31,16 @@ use std::time::Duration;
 use nexus_swarm::capability::CapabilitySwitches;
 use nexus_swarm::discovery::{self, Directory, PeerTable};
 use nexus_swarm::identity::NodeIdentity;
+use nexus_swarm::relay::{RelayLimits, RelayServer};
 use nexus_swarm::responder::{self, Responder, ResponderConfig};
 use nexus_swarm::servers;
 use nexus_swarm::transport::{EndpointOptions, SwarmEndpoint};
 
 const USAGE: &str = "usage:
   nexus-stuns serve [--listen ADDR]... [--rate N] [--burst N] [--global-rate N] [--global-burst N]
-                    [--stats-every SECS] [--rendezvous-listen ADDR --key FILE] [--lab]
+                    [--stats-every SECS] [--rendezvous-listen ADDR --key FILE]
+                    [--relay-listen ADDR --key FILE [--relay-kbps N] [--relay-max-mb N] [--relay-per-node N]
+                     [--relay-max N]] [--lab]
   nexus-stuns identity --key FILE
   nexus-stuns list sign --key FILE --seq N --days N [--stun HOST:PORT]... [--rendezvous ID@HOST:PORT]...
   nexus-stuns list verify --signer HEX FILE";
@@ -147,7 +154,21 @@ fn list(args: &[String]) {
 async fn serve(args: &[String]) {
     let f = Flags::parse(
         args,
-        &["--listen", "--rate", "--burst", "--global-rate", "--global-burst", "--stats-every", "--rendezvous-listen", "--key"],
+        &[
+            "--listen",
+            "--rate",
+            "--burst",
+            "--global-rate",
+            "--global-burst",
+            "--stats-every",
+            "--rendezvous-listen",
+            "--key",
+            "--relay-listen",
+            "--relay-kbps",
+            "--relay-max-mb",
+            "--relay-per-node",
+            "--relay-max",
+        ],
         &["--lab"],
     );
     let lab = f.has("--lab");
@@ -220,7 +241,47 @@ async fn serve(args: &[String]) {
             }
         });
     }
-    eprintln!("{}", serde_json::json!({"event": "listening", "stun": bound, "rendezvous": rendezvous, "lab": lab}));
+    // Optional relay on its own UDP port (QUIC), same server key as the rendezvous.
+    let mut relay = serde_json::Value::Null;
+    let mut relay_server: Option<Arc<RelayServer>> = None;
+    if let Some(rl) = f.one("--relay-listen") {
+        let key = f.one("--key").unwrap_or_else(|| fail("--relay-listen needs --key FILE"));
+        let d = RelayLimits::default();
+        let kbps: u64 = f.num("--relay-kbps", d.node_bytes_per_sec * 8 / 1000);
+        let max_mb: u64 = f.num("--relay-max-mb", d.max_bytes_per_splice >> 20);
+        let per_node: usize = f.num("--relay-per-node", d.max_splices_per_node);
+        let max: usize = f.num("--relay-max", d.max_splices);
+        // SECURITY: every quota must be a real limit; 0 or absurd values are refused (CWE-770, CWE-20).
+        if !(1..=10_000_000).contains(&kbps) || !(1..=1_048_576).contains(&max_mb) || !(1..=1_000).contains(&per_node) || !(1..=100_000).contains(&max) {
+            fail("relay quotas must be at least 1 (kbps up to 10000000, MB up to 1048576, per-node up to 1000, max up to 100000)");
+        }
+        let limits = RelayLimits {
+            node_bytes_per_sec: kbps * 1000 / 8,
+            max_bytes_per_splice: max_mb << 20,
+            max_splices_per_node: per_node,
+            max_splices: max,
+            ..d
+        };
+        let id = Arc::new(NodeIdentity::load_or_create(std::path::Path::new(key)).unwrap_or_else(|e| fail(e)));
+        let addr: SocketAddr = rl.parse().unwrap_or_else(|_| fail("--relay-listen must be IP:PORT"));
+        let sock = std::net::UdpSocket::bind(addr).unwrap_or_else(|_| fail("cannot bind --relay-listen"));
+        let sw = CapabilitySwitches { enabled: true, ..Default::default() };
+        let ep = Arc::new(
+            SwarmEndpoint::bind(sock, Arc::clone(&id), &sw, EndpointOptions { lab, ..Default::default() })
+                .unwrap_or_else(|_| fail("cannot start the relay endpoint")),
+        );
+        relay = serde_json::json!({
+            "pin": format!("{}@{}", id.node_id(), ep.local_addr().map(|a| a.to_string()).unwrap_or_default()),
+            "node_kbps": kbps,
+            "max_mb_per_splice": max_mb,
+            "splices_per_node": per_node,
+            "max_splices": max,
+        });
+        let server = RelayServer::new(limits);
+        tokio::spawn(Arc::clone(&server).serve(ep));
+        relay_server = Some(server);
+    }
+    eprintln!("{}", serde_json::json!({"event": "listening", "stun": bound, "rendezvous": rendezvous, "relay": relay, "lab": lab}));
     let stats_every = Duration::from_secs(every.max(1));
     let ticker = tokio::spawn(async move {
         loop {
@@ -244,6 +305,7 @@ async fn serve(args: &[String]) {
                     "dropped_rate_limited": s.dropped_rate_limited,
                     "dropped_table_full": s.dropped_table_full,
                     "dropped_oversize": s.dropped_oversize,
+                    "relay": relay_server.as_ref().map(|r| r.counters().json()),
                 })
             );
         }

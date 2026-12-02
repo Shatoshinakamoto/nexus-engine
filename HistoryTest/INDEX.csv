@@ -1027,4 +1027,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_005558Z_desktop-network-training_74de6ba,2026-12-02T00:55:58Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,3,0,0,NT-09 runtime contract tests
 2026-12-02_005610Z_desktop-network-training_74de6ba,2026-12-02T00:56:10Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,,,,"NT-09 desktop UI smoke (Chromium, demo bridge)"
 2026-12-02_005807Z_desktop-network-training_74de6ba,2026-12-02T00:58:07Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,2,0,,NT-09 visual check of the two cards with sample data
+2026-12-02_005835Z_swarm_1f95f0e,2026-12-02T00:58:35Z,swarm,1f95f0e,,cloud container,pass,103,0,0,"SWM-12 relay: nexus-swarm tests + clippy, runtime swarm tests"
 2026-12-02_005849Z_desktop-network-training_4cbb871,2026-12-02T00:58:49Z,desktop-network-training,4cbb871,claude/project-thread-ys5ujq,cloud container,pass,235,0,0,NT-09 UI typecheck and unit tests after merging main
+2026-12-02_010042Z_swarm_1b54cb7,2026-12-02T01:00:42Z,swarm,1b54cb7,,cloud container,pass,103,0,0,"SWM-12 relay after merging main: nexus-swarm tests + clippy, runtime swarm tests"
