@@ -1,0 +1,17 @@
+   --> crates/nexus-runtime/src/neuro_elastic.rs:137:20
+    |
+137 |     let (kind, f): (CopyKind, fn(&[u8]) -> Result<Vec<u8>, String>) = match (source_q8, bits) {
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+--
+--
+   --> crates/nexus-runtime/src/neuro_q2a_sidecar.rs:211:28
+    |
+211 |             let converted: Vec<Result<(Vec<u8>, Vec<u8>, Vec<u8>, u64), String>> = chunk
+    |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+--
+--
+   --> crates/nexus-runtime/src/neuro_q2a_sidecar.rs:294:14
+    |
+294 |     entries: HashMap<(usize, usize), ([(usize, usize); 3], [u8; 32])>,
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+--

@@ -264,6 +264,116 @@ fn elastic_precision_runs_cold_experts_from_4bit_copies() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// NNS-9 2-bit copies: `bits=2` runs cold `Q8_0` experts from `Q2A` copies, and a `Q4_0` model gets `Q2A` copies
+/// whatever `bits` says. Both stay finite and bounded, use less copy memory than 4-bit copies, and off again restores
+/// the exact output. Bad `bits` values are refused (CWE-20).
+#[test]
+fn elastic_precision_runs_cold_experts_from_2bit_copies() {
+    let dir = tmp("elastic2");
+    let src = dir.join("src");
+    std::fs::create_dir_all(&src).unwrap();
+    build_synthetic_moe_safetensors(&src).unwrap();
+    for policy in [QuantPolicy::Q8_0, QuantPolicy::Q4_0] {
+        let out = dir.join(format!("{policy:?}.nexus"));
+        compile_safetensors(&src, &out, &CompileOptions { policy, ..opts() }).unwrap();
+        let engine = NexusEngine::load(&out, Some(512)).unwrap();
+        let dense = run(&engine, &IDS);
+        engine.set_elastic(Some(64 << 10), 4).unwrap();
+        let four = run(&engine, &IDS);
+        let s4 = engine.elastic_stats().unwrap();
+        engine.set_elastic(Some(64 << 10), 2).unwrap();
+        let two = run(&engine, &IDS);
+        let s2 = engine.elastic_stats().unwrap();
+        let (d4, d2) = (rel_diff(&dense, &four), rel_diff(&dense, &two));
+        eprintln!("{policy:?}: bits=4 {s4:?} diff {d4:.4}; bits=2 {s2:?} diff {d2:.4}");
+        assert!(s2.cold_runs > 0 && s2.copies_built > 0, "{s2:?}");
+        assert!(two.iter().flatten().all(|v| v.is_finite()));
+        assert!(d2 > 0.0 && d2 < 0.8, "{policy:?}: 2-bit experts stay bounded: {d2}");
+        if policy == QuantPolicy::Q4_0 {
+            assert_eq!(four, two, "Q4_0 experts get 2-bit copies at either setting");
+        }
+        for bad in [0u8, 1, 3, 8] {
+            assert!(engine.set_elastic(Some(64 << 10), bad).is_err());
+        }
+        engine.set_elastic(None, 4).unwrap();
+        assert_eq!(run(&engine, &IDS), dense, "off again restores the full output");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// NNS-9 part 2: the on-disk 2-bit sidecar. Cold experts read from it give exactly the output of 2-bit copies built
+/// in RAM (same bytes, same kernel) with no copy memory; a damaged index, another model, a truncated file, a link
+/// and an existing output are refused (CWE-345, CWE-125, CWE-59); `verify` finds a flipped weight byte.
+#[test]
+fn elastic_sidecar_matches_ram_copies_and_refuses_bad_files() {
+    use nexus_runtime::neuro_q2a_sidecar::{build, Q2aSidecar};
+    let dir = tmp("sidecar");
+    let src = dir.join("src");
+    std::fs::create_dir_all(&src).unwrap();
+    build_synthetic_moe_safetensors(&src).unwrap();
+    let (m8, m4) = (dir.join("q8.nexus"), dir.join("q4.nexus"));
+    compile_safetensors(&src, &m8, &opts()).unwrap();
+    compile_safetensors(&src, &m4, &CompileOptions { policy: QuantPolicy::Q4_0, ..opts() }).unwrap();
+    for model in [&m8, &m4] {
+        let engine = NexusEngine::load(model, Some(512)).unwrap();
+        let out = dir.join(format!("{}.q2a", model.file_name().unwrap().to_string_lossy()));
+        let rep = build(engine.file(), &out, |_, _| {}).unwrap();
+        assert!(rep.experts > 0 && rep.sidecar_bytes > 0, "{rep:?}");
+        assert!(rep.sidecar_bytes < rep.source_bytes, "2-bit is smaller: {rep:?}");
+        assert!(build(engine.file(), &out, |_, _| {}).is_err(), "never overwrites");
+        let sc = Q2aSidecar::open(&out, engine.file()).unwrap();
+        assert_eq!(sc.len(), rep.experts);
+        assert!(sc.verify().is_empty());
+
+        let dense = run(&engine, &IDS);
+        engine.set_elastic(Some(64 << 10), 2).unwrap();
+        let ram = run(&engine, &IDS);
+        engine.set_elastic_sidecar(Some(&out)).unwrap();
+        engine.set_elastic(Some(64 << 10), 2).unwrap();
+        let disk = run(&engine, &IDS);
+        let s = engine.elastic_stats().unwrap();
+        eprintln!("{}: {rep:?} {s:?}", model.display());
+        assert_eq!(disk, ram, "sidecar copies equal RAM-built 2-bit copies");
+        assert!(s.sidecar_runs > 0 && s.sidecar_runs == s.cold_runs, "{s:?}");
+        assert_eq!((s.copies_built, s.copy_bytes), (0, 0), "nothing built in RAM: {s:?}");
+        engine.set_elastic(None, 4).unwrap();
+        assert_eq!(run(&engine, &IDS), dense);
+
+        // SECURITY: a flipped index byte is refused before any range is used (CWE-345).
+        let bytes = std::fs::read(&out).unwrap();
+        let bad = dir.join("bad.q2a");
+        let mut b = bytes.clone();
+        b[60] ^= 1;
+        std::fs::write(&bad, &b).unwrap();
+        assert!(Q2aSidecar::open(&bad, engine.file()).unwrap_err().contains("digest"));
+        assert!(engine.set_elastic_sidecar(Some(&bad)).is_err());
+        // Truncated data: ranges past the end are refused (CWE-125).
+        std::fs::write(&bad, &bytes[..bytes.len() - 1]).unwrap();
+        assert!(Q2aSidecar::open(&bad, engine.file()).is_err());
+        std::fs::write(&bad, &bytes[..40]).unwrap();
+        assert!(Q2aSidecar::open(&bad, engine.file()).is_err());
+        // A flipped weight byte opens (the index is intact) but verify names the expert.
+        let mut b = bytes.clone();
+        let last = b.len() - 1;
+        b[last] ^= 0x55;
+        std::fs::write(&bad, &b).unwrap();
+        assert_eq!(Q2aSidecar::open(&bad, engine.file()).unwrap().verify().len(), 1);
+        #[cfg(unix)]
+        {
+            let link = dir.join("link.q2a");
+            std::os::unix::fs::symlink(&out, &link).unwrap();
+            assert!(Q2aSidecar::open(&link, engine.file()).unwrap_err().contains("regular"));
+            let _ = std::fs::remove_file(&link);
+        }
+        let _ = std::fs::remove_file(&bad);
+    }
+    // Built for another model: refused.
+    let e8 = NexusEngine::load(&m8, Some(512)).unwrap();
+    let other = dir.join("q4.nexus.q2a");
+    assert!(Q2aSidecar::open(&other, e8.file()).unwrap_err().contains("another model"));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// NNS-9 on a real MoE model, one budget per process (so the resident size is the budget's own): perplexity, speed,
 /// peak and final resident size, and the elastic counters. The budget comes from `NEXUS_NNS_ELASTIC` (`off` or
 /// `budget=<GiB>`), read when the engine loads. Prints one `NNS_ELASTIC` JSON line. Skipped unless

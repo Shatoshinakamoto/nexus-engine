@@ -438,6 +438,13 @@ enum Commands {
         action: NxnAction,
     },
 
+    /// NNS-9 elastic precision: build or verify the on-disk 2-bit expert sidecar that cold routed experts read
+    /// from (`NEXUS_NNS_ELASTIC_SIDECAR`). See docs/commands/elastic.md.
+    Elastic {
+        #[command(subcommand)]
+        action: ElasticAction,
+    },
+
     /// Stored adapter generations of `.nexus` models (roadmap NT-05): add a
     /// verified `.nxu`, enable one (`serve` applies it whenever the model
     /// loads), disable, delete, trace the provenance chain. The model file is
@@ -912,6 +919,67 @@ enum NxnAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
+}
+
+/// `nexus-runtime elastic ...` actions (see docs/commands/elastic.md).
+#[derive(Debug, Subcommand)]
+enum ElasticAction {
+    /// Write the 2-bit (`Q2A`) copy of every routed `Q8_0` / `Q4_0` expert of a MoE model to one sidecar file.
+    /// Never overwrites: writes `<out>.partial` and renames it when complete. Prints one JSON report line.
+    Sidecar {
+        /// The MoE model (any file the runtime loads: `.nexus`, GGUF, split GGUF).
+        #[arg(long)]
+        model: PathBuf,
+        /// Output sidecar path (default: `<model>.q2a`; must not exist).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Check a sidecar against a model: index, identity and ranges, then hash every expert (reads the whole file).
+    /// Exit code 1 when it is refused or any expert does not match.
+    Verify {
+        /// The model the sidecar was built for.
+        #[arg(long)]
+        model: PathBuf,
+        /// The sidecar (default: `<model>.q2a`).
+        #[arg(long)]
+        file: Option<PathBuf>,
+    },
+}
+
+/// Runs `nexus-runtime elastic ...`; `Ok(false)` = refused or damaged.
+fn run_elastic(action: ElasticAction) -> Result<bool, String> {
+    use nexus_runtime::neuro_q2a_sidecar as sc;
+    let default = |model: &std::path::Path| PathBuf::from(format!("{}.q2a", model.display()));
+    match action {
+        ElasticAction::Sidecar { model, out } => {
+            let out = out.unwrap_or_else(|| default(&model));
+            let engine = nexus_runtime::NexusEngine::load(&model, None).map_err(|e| format!("cannot load the model: {e}"))?;
+            let mut last = std::time::Instant::now();
+            let report = sc::build(engine.file(), &out, |done, total| {
+                if last.elapsed().as_secs() >= 10 || done == total {
+                    eprintln!("[nexus-runtime] elastic sidecar: {done}/{total} experts");
+                    last = std::time::Instant::now();
+                }
+            })?;
+            println!("{}", serde_json::to_string(&report).map_err(|e| e.to_string())?);
+            Ok(true)
+        }
+        ElasticAction::Verify { model, file } => {
+            let file = file.unwrap_or_else(|| default(&model));
+            let engine = nexus_runtime::NexusEngine::load(&model, None).map_err(|e| format!("cannot load the model: {e}"))?;
+            let s = match sc::Q2aSidecar::open(&file, engine.file()) {
+                Ok(s) => s,
+                Err(e) => {
+                    println!("{}", serde_json::json!({"ok": false, "error": e}));
+                    return Ok(false);
+                }
+            };
+            let bad = s.verify();
+            println!("{}", serde_json::json!({"ok": bad.is_empty(), "experts": s.len(), "damaged": bad.len(),
+                "first_damaged": bad.iter().take(16).collect::<Vec<_>>()}));
+            Ok(bad.is_empty())
+        }
+    }
 }
 
 /// Built-in calibration and evaluation passages for `nxn profile` (plain English prose, no personal data).
@@ -2441,6 +2509,11 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         Commands::Generations { models_dir, action } => {
             run_generations(&models_dir, action).map_err(nexus_runtime::RuntimeError::Format)
         }
+        Commands::Elastic { action } => match run_elastic(action) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(nexus_runtime::RuntimeError::Security("the elastic sidecar was refused or is damaged".into())),
+            Err(e) => Err(nexus_runtime::RuntimeError::Format(e)),
+        },
         Commands::Nxn { action } => match run_nxn(action) {
             Ok(true) => Ok(()),
             Ok(false) => Err(nexus_runtime::RuntimeError::Security("the .nxn profile was refused".into())),

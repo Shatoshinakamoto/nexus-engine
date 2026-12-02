@@ -48,31 +48,109 @@ const Q4_BLOCK: usize = 18;
 /// Parses an elastic setting: `off` / empty -> `None`; `budget=<GiB>` -> the budget in bytes.
 ///
 /// # Errors
-/// Any other text, or a budget outside 0.25..=4096 GiB (`CWE-20`).
+/// Any other text, or a budget outside 0.001..=4096 GiB (`CWE-20`).
 pub fn parse_elastic(s: &str) -> Result<Option<u64>, String> {
+    Ok(parse_elastic_setting(s)?.map(|(b, _)| b))
+}
+
+/// Parses the full setting: `off`, or `budget=<GiB>` optionally followed by `,bits=4` (default) or `,bits=2`.
+/// `bits` is the precision of copies of `Q8_0` experts; copies of `Q4_0` experts are always 2-bit (`Q2A`), since a
+/// 4-bit copy of a 4-bit expert would save nothing.
+///
+/// # Errors
+/// Unknown keys, a repeated key, a missing budget, a budget outside 0.001..=4096 GiB or bits other than 2 or 4
+/// (`CWE-20`: strict allow-list parsing of an operator setting).
+pub fn parse_elastic_setting(s: &str) -> Result<Option<(u64, u8)>, String> {
     let t = s.trim().to_ascii_lowercase();
     if t.is_empty() || t == "off" || t == "0" {
         return Ok(None);
     }
-    let Some(v) = t.strip_prefix("budget=") else {
-        return Err("elastic: expected off or budget=<GiB>".into());
-    };
-    let gib: f64 = v.parse().map_err(|_| "elastic: budget must be a number of GiB".to_string())?;
-    if !gib.is_finite() || !(MIN_BUDGET_GIB..=MAX_BUDGET_GIB).contains(&gib) {
-        return Err("elastic: budget must be 0.001 to 4096 GiB".into());
+    let (mut budget, mut bits) = (None, None);
+    for part in t.split(',') {
+        let part = part.trim();
+        if let Some(v) = part.strip_prefix("budget=") {
+            if budget.is_some() {
+                return Err("elastic: budget given twice".into());
+            }
+            let gib: f64 = v.parse().map_err(|_| "elastic: budget must be a number of GiB".to_string())?;
+            if !gib.is_finite() || !(MIN_BUDGET_GIB..=MAX_BUDGET_GIB).contains(&gib) {
+                return Err("elastic: budget must be 0.001 to 4096 GiB".into());
+            }
+            budget = Some((gib * (1u64 << 30) as f64) as u64);
+        } else if let Some(v) = part.strip_prefix("bits=") {
+            if bits.is_some() {
+                return Err("elastic: bits given twice".into());
+            }
+            bits = Some(match v {
+                "2" => 2u8,
+                "4" => 4u8,
+                _ => return Err("elastic: bits must be 2 or 4".into()),
+            });
+        } else {
+            return Err("elastic: expected off or budget=<GiB>[,bits=2|4]".into());
+        }
     }
-    Ok(Some((gib * (1u64 << 30) as f64) as u64))
+    let budget = budget.ok_or("elastic: expected off or budget=<GiB>[,bits=2|4]")?;
+    Ok(Some((budget, bits.unwrap_or(4))))
 }
 
 /// The setting from `NEXUS_NNS_ELASTIC`, read when an engine loads. A bad value keeps elastic precision off with one
 /// warning (fail safe: off changes nothing).
 pub fn budget_from_env() -> Option<u64> {
+    setting_from_env().map(|(b, _)| b)
+}
+
+/// The full setting (budget, bits) from `NEXUS_NNS_ELASTIC`; see [`budget_from_env`].
+pub fn setting_from_env() -> Option<(u64, u8)> {
     match std::env::var(ENV_ELASTIC) {
         Err(_) => None,
-        Ok(v) => parse_elastic(&v).unwrap_or_else(|e| {
+        Ok(v) => parse_elastic_setting(&v).unwrap_or_else(|e| {
             eprintln!("[nexus-runtime] {ENV_ELASTIC}: {e}; elastic precision stays off");
             None
         }),
+    }
+}
+
+/// Dequantises whole `Q8_0` blocks (f16 `d`, 32 signed bytes).
+///
+/// # Errors
+/// Input that is not whole 34-byte blocks (`CWE-125`).
+pub fn dequant_q8_0(src: &[u8]) -> Result<Vec<f32>, String> {
+    if !src.len().is_multiple_of(Q8_BLOCK) {
+        return Err("elastic: Q8_0 data is not whole blocks".into());
+    }
+    let mut out = Vec::with_capacity(src.len() / Q8_BLOCK * 32);
+    for b in src.chunks_exact(Q8_BLOCK) {
+        let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
+        out.extend(b[2..].iter().map(|&q| f32::from(q as i8) * d));
+    }
+    Ok(out)
+}
+
+/// Builds the low-precision copy of one expert from its three projections (gate, up, down), all `Q8_0`
+/// (`source_q8 = true`) or all `Q4_0`. `Q8_0` experts get `Q4_0` copies at `bits = 4` and `Q2A` copies at
+/// `bits = 2`; `Q4_0` experts always get `Q2A` copies.
+///
+/// # Errors
+/// Data that is not whole blocks of the source type, or a non-finite weight.
+pub fn build_copy(source_q8: bool, bits: u8, slices: [&[u8]; 3]) -> Result<ExpertCopy, String> {
+    type Convert = fn(&[u8]) -> Result<Vec<u8>, String>;
+    let (kind, f): (CopyKind, Convert) = match (source_q8, bits) {
+        (true, 4) => (CopyKind::Q4_0, requant_q8_0_to_q4_0),
+        (true, _) => (CopyKind::Q2A, q8_0_to_q2a),
+        (false, _) => (CopyKind::Q2A, q4_0_to_q2a),
+    };
+    Ok(ExpertCopy::owned(kind, f(slices[0])?, f(slices[1])?, f(slices[2])?))
+}
+
+/// `out = W x` for one projection of a copy, dispatching on its encoding.
+///
+/// # Errors
+/// Sizes that do not match the encoding (`CWE-125`).
+pub fn copy_matvec(kind: CopyKind, rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), String> {
+    match kind {
+        CopyKind::Q4_0 => nexus_ternary_kernels::matvec_q4_0(rows, cols, data, x, out).map_err(|e| e.to_string()),
+        CopyKind::Q2A => matvec_q2a(rows, cols, data, x, out),
     }
 }
 
@@ -114,20 +192,254 @@ pub fn requant_q8_0_to_q4_0(src: &[u8]) -> Result<Vec<u8>, String> {
 /// Per expert: decayed use count, full-precision bytes, and its three `(address, length)` ranges.
 type Seen = (f64, u64, [(usize, usize); 3]);
 
-/// The 4-bit copy of one expert.
+/// Bytes of one [`Q2A_BLOCK_WEIGHTS`]-weight `Q2A` block: f16 scale, f16 minimum, 8 bytes of 2-bit codes.
+pub const Q2A_BLOCK_BYTES: usize = 12;
+/// Weights per `Q2A` block.
+pub const Q2A_BLOCK_WEIGHTS: usize = 32;
+
+/// Encoding of an expert copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub enum CopyKind {
+    /// GGML `Q4_0` (4.5 bits per weight), copies of `Q8_0` experts.
+    Q4_0,
+    /// NEXUS `Q2A` (3 bits per weight: per 32 weights an f16 scale `d`, an f16 minimum `m` and 2-bit codes `q`,
+    /// weight = `m + d * q`), copies of `Q4_0` experts. RAM / sidecar only, never written into a model file.
+    Q2A,
+}
+
+/// The low-precision copy of one expert: built in RAM, or a view of a `Q2A` sidecar file (NNS-9 part 2).
 pub struct ExpertCopy {
-    /// Gate projection, `Q4_0`.
-    pub gate: Vec<u8>,
-    /// Up projection, `Q4_0`.
-    pub up: Vec<u8>,
-    /// Down projection, `Q4_0`.
-    pub down: Vec<u8>,
+    /// How the three projections are encoded.
+    pub kind: CopyKind,
+    data: CopyData,
+}
+
+/// Where a copy's bytes live.
+enum CopyData {
+    /// Gate, up and down projections built in RAM (counted against the copy cap).
+    Owned([Vec<u8>; 3]),
+    /// Ranges of a read-only sidecar mapping, validated when the sidecar was opened (not counted: the OS page cache
+    /// holds them and drops them under pressure).
+    Mapped(Arc<memmap2::Mmap>, [(usize, usize); 3]),
 }
 
 impl ExpertCopy {
-    fn bytes(&self) -> u64 {
-        (self.gate.len() + self.up.len() + self.down.len()) as u64
+    /// A copy held in RAM.
+    pub fn owned(kind: CopyKind, gate: Vec<u8>, up: Vec<u8>, down: Vec<u8>) -> Self {
+        Self { kind, data: CopyData::Owned([gate, up, down]) }
     }
+
+    /// A `Q2A` copy viewing `ranges` (gate, up, down) of a sidecar mapping.
+    ///
+    /// # Errors
+    /// A range outside the mapping (`CWE-125`); callers validate ranges once at open, this re-check is cheap.
+    pub fn mapped(map: Arc<memmap2::Mmap>, ranges: [(usize, usize); 3]) -> Result<Self, String> {
+        for &(o, l) in &ranges {
+            if o.checked_add(l).is_none_or(|e| e > map.len()) {
+                return Err("elastic: sidecar range outside the file".into());
+            }
+        }
+        Ok(Self { kind: CopyKind::Q2A, data: CopyData::Mapped(map, ranges) })
+    }
+
+    fn part(&self, i: usize) -> &[u8] {
+        match &self.data {
+            CopyData::Owned(v) => &v[i],
+            CopyData::Mapped(m, r) => &m[r[i].0..r[i].0 + r[i].1],
+        }
+    }
+
+    /// Gate projection bytes.
+    pub fn gate(&self) -> &[u8] {
+        self.part(0)
+    }
+
+    /// Up projection bytes.
+    pub fn up(&self) -> &[u8] {
+        self.part(1)
+    }
+
+    /// Down projection bytes.
+    pub fn down(&self) -> &[u8] {
+        self.part(2)
+    }
+
+    /// RAM bytes this copy holds (0 for a sidecar view).
+    fn bytes(&self) -> u64 {
+        match &self.data {
+            CopyData::Owned(v) => v.iter().map(|b| b.len() as u64).sum(),
+            CopyData::Mapped(..) => 0,
+        }
+    }
+}
+
+/// Dequantises whole `Q4_0` blocks (GGML layout: f16 `d`, 16 bytes; low nibbles are weights 0..16).
+///
+/// # Errors
+/// Input that is not whole 18-byte blocks (`CWE-125`).
+pub fn dequant_q4_0(src: &[u8]) -> Result<Vec<f32>, String> {
+    if !src.len().is_multiple_of(Q4_BLOCK) {
+        return Err("elastic: Q4_0 data is not whole blocks".into());
+    }
+    let mut out = Vec::with_capacity(src.len() / Q4_BLOCK * 32);
+    for b in src.chunks_exact(Q4_BLOCK) {
+        let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
+        let mut blk = [0f32; 32];
+        for j in 0..16 {
+            blk[j] = (f32::from(b[2 + j] & 15) - 8.0) * d;
+            blk[j + 16] = (f32::from(b[2 + j] >> 4) - 8.0) * d;
+        }
+        out.extend_from_slice(&blk);
+    }
+    Ok(out)
+}
+
+/// Quantises `x` (a whole number of 32-weight blocks) to `Q2A`. Per block the scale and minimum start from the
+/// block's range and are refined twice by least squares over the chosen codes (the `make_qkx` idea of llama.cpp).
+///
+/// # Errors
+/// A length that is not a multiple of 32, or a non-finite weight (`CWE-20`).
+pub fn quantize_q2a(x: &[f32]) -> Result<Vec<u8>, String> {
+    if !x.len().is_multiple_of(Q2A_BLOCK_WEIGHTS) {
+        return Err("elastic: Q2A needs whole 32-weight blocks".into());
+    }
+    if x.iter().any(|v| !v.is_finite()) {
+        return Err("elastic: non-finite weight".into());
+    }
+    let mut out = Vec::with_capacity(x.len() / Q2A_BLOCK_WEIGHTS * Q2A_BLOCK_BYTES);
+    for blk in x.chunks_exact(Q2A_BLOCK_WEIGHTS) {
+        let mut b = [0f32; 32];
+        b.copy_from_slice(blk);
+        quantize_q2a_block(&b, &mut out);
+    }
+    Ok(out)
+}
+
+/// Appends one `Q2A` block for 32 finite weights. Scale and minimum start from the block's range and are refined
+/// twice by least squares over the chosen codes; the final codes use the f16-rounded scale and minimum, so decoding
+/// sees exactly what the codes were chosen for.
+fn quantize_q2a_block(blk: &[f32; 32], out: &mut Vec<u8>) {
+    let lo = blk.iter().copied().fold(f32::INFINITY, f32::min);
+    let hi = blk.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let (mut m, mut d) = (lo, (hi - lo) / 3.0);
+    let mut q = [0u8; 32];
+    let codes = |q: &mut [u8; 32], m: f32, d: f32| {
+        let id = if d > 0.0 { 1.0 / d } else { 0.0 };
+        for (qi, &v) in q.iter_mut().zip(blk) {
+            *qi = ((v - m) * id).round().clamp(0.0, 3.0) as u8;
+        }
+    };
+    for _ in 0..3 {
+        codes(&mut q, m, d);
+        // Least squares for w = m + d q over the fixed codes.
+        let n = 32.0f32;
+        let (sq, sqq, sx, sqx) = q.iter().zip(blk).fold((0f32, 0f32, 0f32, 0f32), |a, (&qi, &v)| {
+            let qf = f32::from(qi);
+            (a.0 + qf, a.1 + qf * qf, a.2 + v, a.3 + qf * v)
+        });
+        let det = n * sqq - sq * sq;
+        if det.abs() < 1e-12 {
+            break;
+        }
+        d = (n * sqx - sq * sx) / det;
+        m = (sx - d * sq) / n;
+        if d < 0.0 {
+            // Codes collapsed onto one value; keep the range fit.
+            m = lo;
+            d = (hi - lo) / 3.0;
+        }
+    }
+    let (d16, m16) = (f32_to_f16(d), f32_to_f16(m));
+    codes(&mut q, f16_to_f32(m16), f16_to_f32(d16));
+    out.extend_from_slice(&d16.to_le_bytes());
+    out.extend_from_slice(&m16.to_le_bytes());
+    for c in q.chunks_exact(4) {
+        out.push(c[0] | (c[1] << 2) | (c[2] << 4) | (c[3] << 6));
+    }
+}
+
+/// Converts whole `Q4_0` blocks straight to `Q2A` (no full float copy of the tensor: one 32-weight block at a time).
+///
+/// # Errors
+/// Input that is not whole 18-byte blocks (`CWE-125`), or a non-finite scale (`CWE-20`).
+pub fn q4_0_to_q2a(src: &[u8]) -> Result<Vec<u8>, String> {
+    if !src.len().is_multiple_of(Q4_BLOCK) {
+        return Err("elastic: Q4_0 data is not whole blocks".into());
+    }
+    let mut out = Vec::with_capacity(src.len() / Q4_BLOCK * Q2A_BLOCK_BYTES);
+    let mut blk = [0f32; 32];
+    for b in src.chunks_exact(Q4_BLOCK) {
+        let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
+        if !d.is_finite() {
+            return Err("elastic: non-finite weight".into());
+        }
+        for j in 0..16 {
+            blk[j] = (f32::from(b[2 + j] & 15) - 8.0) * d;
+            blk[j + 16] = (f32::from(b[2 + j] >> 4) - 8.0) * d;
+        }
+        quantize_q2a_block(&blk, &mut out);
+    }
+    Ok(out)
+}
+
+/// Converts whole `Q8_0` blocks straight to `Q2A`, one block at a time.
+///
+/// # Errors
+/// Input that is not whole 34-byte blocks (`CWE-125`), or a non-finite scale (`CWE-20`).
+pub fn q8_0_to_q2a(src: &[u8]) -> Result<Vec<u8>, String> {
+    if !src.len().is_multiple_of(Q8_BLOCK) {
+        return Err("elastic: Q8_0 data is not whole blocks".into());
+    }
+    let mut out = Vec::with_capacity(src.len() / Q8_BLOCK * Q2A_BLOCK_BYTES);
+    let mut blk = [0f32; 32];
+    for b in src.chunks_exact(Q8_BLOCK) {
+        let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
+        if !d.is_finite() {
+            return Err("elastic: non-finite weight".into());
+        }
+        for (o, &q) in blk.iter_mut().zip(&b[2..]) {
+            *o = f32::from(q as i8) * d;
+        }
+        quantize_q2a_block(&blk, &mut out);
+    }
+    Ok(out)
+}
+
+/// `out = W x` for a `Q2A` matrix of `rows` x `cols` (cols a multiple of 32). Uses
+/// `sum(w x) = d * sum(q x) + m * sum(x)` per block, with `sum(x)` per block computed once.
+///
+/// # Errors
+/// Sizes that do not match (`CWE-125`).
+pub fn matvec_q2a(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), String> {
+    if cols == 0 || !cols.is_multiple_of(Q2A_BLOCK_WEIGHTS) || x.len() != cols || out.len() != rows {
+        return Err("elastic: Q2A matvec shape mismatch".into());
+    }
+    let bpr = cols / Q2A_BLOCK_WEIGHTS;
+    let row_bytes = bpr * Q2A_BLOCK_BYTES;
+    if rows.checked_mul(row_bytes).is_none_or(|n| data.len() < n) {
+        return Err("elastic: Q2A data too short".into());
+    }
+    let xsum: Vec<f32> = x.chunks_exact(Q2A_BLOCK_WEIGHTS).map(|c| c.iter().sum()).collect();
+    for (r, o) in out.iter_mut().enumerate() {
+        let row = &data[r * row_bytes..(r + 1) * row_bytes];
+        let mut acc = 0f32;
+        for (b, blk) in row.chunks_exact(Q2A_BLOCK_BYTES).enumerate() {
+            let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+            let m = f16_to_f32(u16::from_le_bytes([blk[2], blk[3]]));
+            let xs = &x[b * 32..b * 32 + 32];
+            let mut qx = 0f32;
+            for (k, &byte) in blk[4..].iter().enumerate() {
+                let base = k * 4;
+                qx += f32::from(byte & 3) * xs[base]
+                    + f32::from((byte >> 2) & 3) * xs[base + 1]
+                    + f32::from((byte >> 4) & 3) * xs[base + 2]
+                    + f32::from(byte >> 6) * xs[base + 3];
+            }
+            acc += d * qx + m * xsum[b];
+        }
+        *o = acc;
+    }
+    Ok(())
 }
 
 /// Counters, for the routes and the archived runs.
@@ -149,6 +461,10 @@ pub struct ElasticStats {
     pub hot_experts: usize,
     /// Full-precision bytes handed back to the OS after building copies.
     pub released_bytes: u64,
+    /// Precision setting for copies of `Q8_0` experts (copies of `Q4_0` experts are always 2-bit).
+    pub bits: u8,
+    /// Cold runs served from the on-disk 2-bit sidecar (part of `cold_runs`).
+    pub sidecar_runs: u64,
 }
 
 /// Which experts run at full precision, and the 4-bit copies of the others. One per engine, behind a mutex.
@@ -167,6 +483,8 @@ pub struct ElasticExperts {
     stats: ElasticStats,
     /// True once the caller released every routed expert's pages after turning elastic precision on.
     pub primed: bool,
+    /// Precision of copies of `Q8_0` experts: 4 (`Q4_0`, default) or 2 (`Q2A`). See [`build_copy`].
+    pub bits: u8,
 }
 
 impl ElasticExperts {
@@ -182,9 +500,18 @@ impl ElasticExperts {
             hot_bytes: 0,
             copies: HashMap::new(),
             tick: 0,
-            stats: ElasticStats { budget_bytes: budget, ..ElasticStats::default() },
+            stats: ElasticStats { budget_bytes: budget, bits: 4, ..ElasticStats::default() },
             primed: false,
+            bits: 4,
         }
+    }
+
+    /// Sets the precision of copies of `Q8_0` experts (2 or 4; anything else keeps 4).
+    #[must_use]
+    pub fn with_bits(mut self, bits: u8) -> Self {
+        self.bits = if bits == 2 { 2 } else { 4 };
+        self.stats.bits = self.bits;
+        self
     }
 
     /// Records one use of `(layer, expert)` whose three projections take `bytes` at full precision (at the
@@ -276,6 +603,11 @@ impl ElasticExperts {
         c
     }
 
+    /// Counts one cold run served from the sidecar.
+    pub fn count_sidecar(&mut self) {
+        self.stats.sidecar_runs += 1;
+    }
+
     /// A snapshot of the counters.
     pub fn stats(&self) -> ElasticStats {
         ElasticStats { hot_experts: self.hot.len(), ..self.stats.clone() }
@@ -334,6 +666,44 @@ mod tests {
     }
 
     #[test]
+    fn q2a_round_trip_and_matvec_match_a_float_reference() {
+        // Two rows of 64 weights from a smooth pattern, through Q4_0 first (as the 671B experts are).
+        let w: Vec<f32> = (0..128).map(|i| (i as f32 * 0.37).sin() * 0.05).collect();
+        let q2 = quantize_q2a(&w).unwrap();
+        assert_eq!(q2.len(), 4 * Q2A_BLOCK_BYTES);
+        let x: Vec<f32> = (0..64).map(|i| ((i * 5 % 13) as f32 - 6.0) / 6.0).collect();
+        let mut got = [0f32; 2];
+        matvec_q2a(2, 64, &q2, &x, &mut got).unwrap();
+        for r in 0..2 {
+            let exact: f32 = w[r * 64..r * 64 + 64].iter().zip(&x).map(|(a, b)| a * b).sum();
+            let scale: f32 = w[r * 64..r * 64 + 64].iter().zip(&x).map(|(a, b)| (a * b).abs()).sum();
+            assert!((got[r] - exact).abs() < 0.2 * scale, "row {r}: {} vs {exact} (scale {scale})", got[r]);
+        }
+        // Per-weight error of a 2-bit affine fit: within half a step of the block range.
+        let back: Vec<f32> = q2.chunks_exact(Q2A_BLOCK_BYTES).flat_map(|b| {
+            let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
+            let m = f16_to_f32(u16::from_le_bytes([b[2], b[3]]));
+            (0..32).map(move |j| m + d * f32::from((b[4 + j / 4] >> (2 * (j % 4))) & 3))
+        }).collect();
+        for (blk, bb) in w.chunks(32).zip(back.chunks(32)) {
+            let range = blk.iter().copied().fold(f32::MIN, f32::max) - blk.iter().copied().fold(f32::MAX, f32::min);
+            let e = blk.iter().zip(bb).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+            assert!(e <= range / 6.0 * 1.6 + 1e-4, "err {e} range {range}");
+        }
+        assert!(quantize_q2a(&w[..31]).is_err());
+        assert!(quantize_q2a(&[f32::NAN; 32]).is_err());
+        assert!(matvec_q2a(2, 64, &q2[..20], &x, &mut got).is_err());
+        // Q4_0 dequantisation follows the GGML layout.
+        let mut q4 = f32_to_f16(0.5).to_le_bytes().to_vec();
+        q4.extend((0..16u8).map(|j| j | ((15 - j) << 4)));
+        let dq = dequant_q4_0(&q4).unwrap();
+        assert_eq!(dq[0], -4.0);
+        assert_eq!(dq[15], 3.5);
+        assert_eq!(dq[16], 3.5);
+        assert!(dequant_q4_0(&q4[..17]).is_err());
+    }
+
+    #[test]
     fn settings_parse_strictly() {
         assert_eq!(parse_elastic("off").unwrap(), None);
         assert_eq!(parse_elastic("").unwrap(), None);
@@ -342,6 +712,48 @@ mod tests {
         for bad in ["budget=0.0001", "budget=5000", "budget=nan", "budget=", "on", "budget=1gb", "budget=-1"] {
             assert!(parse_elastic(bad).is_err(), "{bad}");
         }
+        assert_eq!(parse_elastic_setting("budget=1").unwrap(), Some((1 << 30, 4)));
+        assert_eq!(parse_elastic_setting("budget=1, bits=2").unwrap(), Some((1 << 30, 2)));
+        assert_eq!(parse_elastic_setting("bits=4,budget=1").unwrap(), Some((1 << 30, 4)));
+        // SECURITY: strict allow-list; anything unexpected is refused, never guessed (CWE-20).
+        for bad in ["bits=2", "budget=1,bits=3", "budget=1,bits=", "budget=1,budget=2", "budget=1,bits=2,bits=4",
+            "budget=1,x=1", "budget=1,"] {
+            assert!(parse_elastic_setting(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn copies_pick_their_encoding_from_the_source_and_bits() {
+        // One 32x32 projection per role, as Q8_0 blocks of a smooth pattern.
+        let w: Vec<i8> = (0..1024).map(|i| (((i as f32) * 0.21).sin() * 100.0) as i8).collect();
+        let q8: Vec<u8> = w.chunks(32).flat_map(|c| {
+            let mut v: [i8; 32] = [0; 32];
+            v.copy_from_slice(c);
+            q8_block(&v, 0.001)
+        }).collect();
+        let c4 = build_copy(true, 4, [&q8, &q8, &q8]).unwrap();
+        assert_eq!(c4.kind, CopyKind::Q4_0);
+        assert_eq!(c4.gate().len(), 32 * Q4_BLOCK);
+        let c2 = build_copy(true, 2, [&q8, &q8, &q8]).unwrap();
+        assert_eq!(c2.kind, CopyKind::Q2A);
+        assert_eq!(c2.gate().len(), 32 * Q2A_BLOCK_BYTES);
+        let from_q4 = build_copy(false, 4, [c4.gate(), c4.up(), c4.down()]).unwrap();
+        assert_eq!(from_q4.kind, CopyKind::Q2A, "Q4_0 experts always get 2-bit copies");
+        // All three encodings compute nearly the same product.
+        let x: Vec<f32> = (0..32).map(|i| ((i * 7 % 11) as f32 - 5.0) / 5.0).collect();
+        let exact: Vec<f32> = dequant_q8_0(&q8).unwrap().chunks(32).map(|r| r.iter().zip(&x).map(|(a, b)| a * b).sum()).collect();
+        // Scale = sum of |w x| per row, so rows whose terms cancel do not make the bound meaningless.
+        let norm: f32 = dequant_q8_0(&q8).unwrap().chunks(32)
+            .map(|r| r.iter().zip(&x).map(|(a, b)| (a * b).abs()).sum::<f32>().powi(2)).sum::<f32>().sqrt();
+        for c in [&c4, &c2, &from_q4] {
+            let mut out = vec![0f32; 32];
+            copy_matvec(c.kind, 32, 32, c.gate(), &x, &mut out).unwrap();
+            let err: f32 = out.iter().zip(&exact).map(|(a, b)| (a - b) * (a - b)).sum::<f32>().sqrt();
+            eprintln!("{:?}: err {err} vs scale {norm}", c.kind);
+            assert!(err < 0.25 * norm, "{:?}: err {err} vs scale {norm}", c.kind);
+        }
+        assert!(build_copy(true, 2, [&q8[..33], &q8, &q8]).is_err());
+        assert!(build_copy(false, 2, [&q8[..17], &q8, &q8]).is_err());
     }
 
     #[test]
@@ -394,7 +806,7 @@ mod tests {
     #[test]
     fn copies_are_capped_with_lru_eviction() {
         let mut el = ElasticExperts::new(4 << 20); // copy cap 2 MiB
-        let big = || ExpertCopy { gate: vec![0; 400 << 10], up: vec![0; 400 << 10], down: vec![0; 200 << 10] };
+        let big = || ExpertCopy::owned(CopyKind::Q4_0, vec![0; 400 << 10], vec![0; 400 << 10], vec![0; 200 << 10]);
         el.insert(0, 1, big(), 0);
         el.insert(0, 2, big(), 0);
         el.note(0, 1, 1, [(0, 0); 3]); // advance the clock, then touch 1 so 2 is the oldest

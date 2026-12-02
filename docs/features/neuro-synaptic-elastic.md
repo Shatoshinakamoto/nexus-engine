@@ -18,8 +18,30 @@ and runs the rest from 4-bit copies, so resident memory follows the budget inste
   safetensors load) still run cold from copies but are never released, which would zero them.
 - `elastic_stats()` reports hot and cold runs, copies built and evicted, copy bytes and released bytes.
 
-Applies to experts stored as separate `Q8_0` tensors on the ungated path; with an `sffn` / `sdown` gate, or other
-dtypes, experts run as before.
+Applies to experts stored as separate `Q8_0` or `Q4_0` tensors on the ungated path; with an `sffn` / `sdown` gate,
+or other dtypes, experts run as before.
+
+### 2-bit copies and the on-disk sidecar (part 2)
+
+- `Q2A` is a NEXUS-internal 2-bit format: per 32 weights an f16 scale `d`, an f16 minimum `m` and 2-bit codes `q`
+  (weight = `m + d q`, 12 bytes per block, 3 bits per weight). The quantiser fits `d` and `m` by least squares.
+  It is only used for copies; no model file is ever written in it.
+- `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=2` builds `Q2A` copies of `Q8_0` experts instead of `Q4_0`. Experts stored as
+  `Q4_0` always get `Q2A` copies (a 4-bit copy of a 4-bit expert would save nothing).
+- For models whose experts are far larger than RAM (DeepSeek 671B: about 370 GB of `Q4_0` experts), copies cannot
+  live in RAM. `nexus-runtime elastic sidecar` writes every routed expert's `Q2A` copy once into a `.q2a` file
+  ([command page](../commands/elastic.md)); with `NEXUS_NNS_ELASTIC_SIDECAR=<file>` cold experts read from that
+  read-only mapping, a third fewer bytes than the `Q4_0` original, and nothing is built or held in RAM. Hot experts
+  still run from the model file. `elastic_stats().sidecar_runs` counts these runs.
+
+```mermaid
+flowchart LR
+  R[router picks expert] --> H{hot?}
+  H -- yes --> F[model file, Q8_0 / Q4_0]
+  H -- no --> S{in sidecar?}
+  S -- yes --> Q[.q2a mapping, Q2A]
+  S -- no --> C[RAM copy, Q4_0 or Q2A, LRU]
+```
 
 ## 3. How it is secure
 
@@ -29,6 +51,11 @@ dtypes, experts run as before.
 | Memory growth | Copies capped at half the budget (at most 64 GiB), LRU eviction | CWE-400, NIST SC-5 |
 | Malformed weight bytes | Requantiser accepts whole `Q8_0` blocks only, checked arithmetic | CWE-125, CWE-190 |
 | Unsafe memory advice | Only whole pages inside the engine's own read-only file mapping; dropped pages re-read from the file | CWE-119 |
+| Damaged or edited sidecar index | SHA-256 over header and index checked before any range is used | CWE-345, NIST SI-7 |
+| Sidecar for another model | Identity = SHA-256 of every expert's names, types and shapes plus 4 KiB samples of 64 experts | CWE-345 |
+| Out-of-bounds sidecar ranges | Every range after the index, inside the file, exactly the `Q2A` size of its projection; re-checked per copy | CWE-125 |
+| Link or overwrite tricks | Open refuses non-regular files and links; build uses `create_new` on `<out>.partial` and never overwrites | CWE-59, CWE-367 |
+| Bad sidecar at runtime | Refused files print one warning and elastic precision falls back to RAM copies (fail safe) | CWE-636 |
 
 ## 4. How to use it
 
@@ -45,15 +72,21 @@ NEXUS_NNS_ELASTIC=budget=2 NEXUS_NNS_ELASTIC_MODEL=<moe.nexus> \
 
 ## 5. Dependencies
 
-No new crate: `libc` 0.2.191 (Unix `madvise`, already a dependency) and the kernels' `Q4_0` matvec.
+No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar mapping and SHA-256) and `rayon`
+1.12.0 (parallel sidecar build), all already dependencies of `nexus-runtime`, and the kernels' `Q4_0` matvec.
 
 ## 6. Limitations and known risks
 
-- Answers change slightly (4-bit cold experts; about 1 % perplexity on Granite 4 Tiny).
+- Answers change slightly with 4-bit cold experts (about 1 % perplexity on Granite 4 Tiny) and noticeably with 2-bit
+  ones (+4.6 % at 4 GiB, +9.9 % at 2 GiB, +22.7 % with every expert cold).
 - Slower: copies are built on the CPU; when the cold experts do not fit their half, copies are rebuilt (2.1x slower at
   2 GiB on Granite).
 - The load peak is unchanged: loading reads every page once.
-- `Q4_K` models (the 671B) need a lower-bit copy format; not built yet.
+- Sidecar weight bytes are not hashed at load (that would read the whole file); `nexus-runtime elastic verify` does.
+  An edited sidecar can change answers but cannot read outside its mapping. Keep it next to the model.
+- Windows has no page release yet (`release_pages` is a no-op there); the OS still evicts clean file pages under
+  memory pressure.
+- `Q4_K` / `Q2_K` experts are not eligible; the 671B on the owner's PC is a `Q4_0` fuse, which is.
 
 ## 7. Troubleshooting
 
@@ -61,9 +94,13 @@ No new crate: `libc` 0.2.191 (Unix `madvise`, already a dependency) and the kern
 |---|---|
 | Warning `NEXUS_NNS_ELASTIC: ...; elastic precision stays off` | Use `off` or `budget=<GiB>`. |
 | `cold_runs` stays 0 | The budget holds every expert, or the experts are not `Q8_0`, or a gate is on. |
-| Very slow decoding | Raise the budget until `copies_evicted` stops growing. |
+| Very slow decoding | Raise the budget until `copies_evicted` stops growing, or build a sidecar. |
+| Warning `NEXUS_NNS_ELASTIC_SIDECAR: sidecar: built for another model` | Rebuild the sidecar for this model file. |
+| `sidecar_runs` stays 0 | Elastic precision is off (`NEXUS_NNS_ELASTIC` unset) or every used expert is hot. |
 
 ## 8. Test evidence
 
 - Granite 4.0 H Tiny: [`2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md); plan section 7.17.
+- 2-bit copies and sidecar on Granite: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) (sidecar 348 ms/token vs 574 for 4-bit RAM copies at 2 GiB); plan section 7.18.
+- Sidecar tests: [`2026-12-02_065820Z_runtime-nns_1a757ec`](../../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md) (907 passed).
 - Tests: [`2026-12-02_053700Z_runtime-nns_c0c1910`](../../HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) (903 passed).

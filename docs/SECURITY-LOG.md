@@ -2,6 +2,25 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — On-disk 2-bit expert sidecar is validated untrusted input (NNS-9 part 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-125, CWE-20, CWE-345, CWE-59, CWE-367, CWE-400
+- **Severity:** no CVSS score (new feature, off by default; hardening by design)
+- **Affected:** `crates/nexus-runtime/src/neuro_q2a_sidecar.rs`, `neuro_elastic.rs`, `engine.rs`, `main.rs` (`elastic`)
+- **What changed:** the `.q2a` sidecar is opened only as a regular file (links refused), mapped read-only, and
+  checked before any range is used: magic, entry count cap (4M), SHA-256 over header and index, model identity
+  (SHA-256 of expert names, types, shapes plus 4 KiB samples of 64 experts), every range after the index and inside
+  the file, every length exactly the `Q2A` size of its projection, no duplicates. Copies re-check their ranges. A
+  refused sidecar warns once and elastic precision falls back to RAM copies. The builder writes `<out>.partial` with
+  `create_new` and renames only when complete; it never overwrites. Quantisers refuse non-finite scales.
+- **Accepted risk:** weight bytes are not hashed at load (it would read the whole file); `nexus-runtime elastic
+  verify` hashes them on request. Someone able to write the sidecar can change answers but not cause out-of-bounds
+  reads. Keep the sidecar in the model's protected folder.
+- **Why it is secure now:** strict validation of an untrusted file before use (OWASP ASVS V5, NIST SI-7, SI-10).
+- **Verification:** `nns_moe::elastic_sidecar_matches_ram_copies_and_refuses_bad_files` (flipped index byte,
+  truncation, another model, symlink, existing output, flipped weight byte found by verify);
+  [`2026-12-02_065820Z_runtime-nns_1a757ec`](../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md).
+
 ## 2026-12-02 — Mid-prompt follow-ups and budget extension are bounded and fail closed (MPX-1..3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-400, CWE-754

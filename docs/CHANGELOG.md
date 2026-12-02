@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Elastic precision: 2-bit copies and on-disk sidecar (NNS-9 part 2)
+
+### Added
+- `Q2A` 2-bit expert copies (`neuro_elastic.rs`: `quantize_q2a`, `matvec_q2a`, `q4_0_to_q2a`, `q8_0_to_q2a`,
+  `build_copy`, `copy_matvec`); `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=2`; `NexusEngine::set_elastic(budget, bits)`;
+  `Q4_0` experts are now eligible (always 2-bit copies).
+- `neuro_q2a_sidecar.rs`, `nexus-runtime elastic sidecar | verify`, `NEXUS_NNS_ELASTIC_SIDECAR`,
+  `NexusEngine::set_elastic_sidecar`, `ElasticStats::sidecar_runs`: cold experts read their 2-bit copy from a
+  validated read-only file. Docs: `docs/commands/elastic.md`, feature page, plan section 7.18.
+  Runs: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md),
+  [`2026-12-02_065820Z_runtime-nns_1a757ec`](../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md).
+
+### Fixed
+- `neuro_thalamus::tests::a_panicking_handler_is_contained` raced the worker freeing its in-flight slot (the
+  handler reports before the slot drops); it now waits for the slot, bounded at 5 s. Test-only change.
+
 ## 2026-12-02 - Mid-prompt follow-ups, context updates and budget extension (MPX-1..3)
 
 ### Added

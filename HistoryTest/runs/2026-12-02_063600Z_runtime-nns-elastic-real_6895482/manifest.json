@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "db251c6d6893884dff59ce4df2adfac516af28f57b0d4e3f3c884695c7fdb8a2",
+   "size": 4187
+  },
+  "command.txt": {
+   "sha256": "e90b2377fcd11d58bd1dec5a595986a6316d3375380f0ab6d6fa17995aeb7493",
+   "size": 912
+  },
+  "environment.md": {
+   "sha256": "69c4c63fbbd49adaa6470b80ad1a8a7a135e995634dd89226298f34908567ced",
+   "size": 397
+  },
+  "logs/b0side.log": {
+   "sha256": "2953a758e81858fcce4a9ac3ef3ce7edd284c8e083aee42ea78e1eaf4ef5ec03",
+   "size": 348
+  },
+  "logs/b2bits2.log": {
+   "sha256": "f721e4f28ca31faaa27a9d5ad95856f13ef521bd331c1d0182f1454e236b3019",
+   "size": 317
+  },
+  "logs/b2bits4.log": {
+   "sha256": "3175ea1cc422a4018d5405c9ada72a3f1ca7d79012ad88086f469effe72f3e4e",
+   "size": 309
+  },
+  "logs/b2side.log": {
+   "sha256": "43df56ee0f8de43f3c2bcf1b9befef3049047a8d7830b5c7f9a0c53d514ad6e2",
+   "size": 353
+  },
+  "logs/b4side.log": {
+   "sha256": "748a698d7243d65180b25245a8b1820ef37d59388b395e1c25adb2fd169827b9",
+   "size": 354
+  },
+  "logs/build.log": {
+   "sha256": "a6ac3d489de2e12b4b4a98c753863159af4ca0900eb30ada0bdc0d37c830629e",
+   "size": 220
+  },
+  "logs/verify.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/res/granite-elastic.jsonl": {
+   "sha256": "ea7683e7173e12c883fbb8db98d5932d9965d9de52aa2717892ddb3212c57e1c",
+   "size": 2050
+  },
+  "results/res/sidecar-build.json": {
+   "sha256": "d83529af9f9feb0a1223758ced3e0d72c71aca41ac0715de399b9c5a63c37010",
+   "size": 93
+  },
+  "results/res/sidecar-verify.json": {
+   "sha256": "7f93c49725792c43d8c1e0f3915d1f99d0446b3179847960f430348585a62ae1",
+   "size": 58
+  },
+  "results/summary.txt": {
+   "sha256": "450cf7ac903ee77e6c4a2356b73eaf976495944c8196fe6bc395fa5394b81f72",
+   "size": 432
+  }
+ },
+ "previous": {
+  "manifest_sha256": "22bcf291f5b7ed6c36151451b89ad14a79a35fa3810320962be6068a5529a977",
+  "run_id": "2026-12-02_061000Z_runtime-nns_38f17b7"
+ },
+ "run": {
+  "area": "runtime-nns-elastic-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T06:58:19Z",
+  "commit": "6895482d",
+  "count_unit": "",
+  "date_utc": "2026-12-02T06:36:00Z",
+  "dirty": false,
+  "duration_s": 780.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_063600Z_runtime-nns-elastic-real_6895482",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Neuro-Synaptic runtime (NNS-9 part 2: 2-bit expert copies and sidecar)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Granite 4 Tiny: 2-bit expert copies and the on-disk Q2A sidecar vs 4-bit copies",
+  "verdict": "partial",
+  "verdict_reason": "The sidecar works and matches RAM 2-bit copies exactly, verify passes, memory follows the budget; but the 2-bit quality cost is large on Granite, so it is only worth it where reads dominate (the 671B)."
+ },
+ "schema": 1
+}
