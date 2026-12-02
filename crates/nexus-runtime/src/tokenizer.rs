@@ -1310,6 +1310,59 @@ impl RuntimeTokenizer {
         ids
     }
 
+    /// ChatML with pictures (Qwen2-VL, NRT-5), the model's own template: the default system turn when the caller sent
+    /// none, then per message `<|im_start|>role\n`, for each picture `<|vision_start|>` + `<|image_pad|>` run +
+    /// `<|vision_end|>`, the text, `<|im_end|>\n`; then `<|im_start|>assistant\n`.
+    ///
+    /// # Security
+    /// Control ids are inserted here only, by exact vocabulary name; message text is encoded as text (CWE-74).
+    fn encode_chatml_chat_images(
+        &self,
+        messages: &[ChatMessageInput],
+        images: Option<(&[usize], &[usize])>,
+    ) -> (Vec<u32>, Vec<usize>) {
+        let t = |name: &str| self.token_to_id[name];
+        let (start, end) = (t("<|im_start|>"), t("<|im_end|>"));
+        let (vs, pad, ve) = (t("<|vision_start|>"), t("<|image_pad|>"), t("<|vision_end|>"));
+        let mut ids = Vec::new();
+        let mut spans = Vec::new();
+        if !messages.iter().any(|m| m.role.eq_ignore_ascii_case("system")) {
+            let sys = self.system_prompt.as_deref().or(self.chatml_default_system.as_deref());
+            if let Some(sys) = sys.filter(|t| !t.is_empty()) {
+                ids.push(start);
+                ids.extend(self.encode(&format!("system\n{sys}"), false));
+                ids.push(end);
+                ids.extend(self.encode("\n", false));
+            }
+        }
+        let (mut ordinal, mut next_image) = (0usize, 0usize);
+        for m in messages {
+            let role = m.role.to_ascii_lowercase();
+            let count = if role == "system" {
+                0
+            } else {
+                ordinal += 1;
+                images.and_then(|(c, _)| c.get(ordinal - 1).copied()).unwrap_or(0)
+            };
+            ids.push(start);
+            ids.extend(self.encode(&format!("{role}\n"), false));
+            for _ in 0..count {
+                ids.push(vs);
+                spans.push(ids.len());
+                let n = images.and_then(|(_, s)| s.get(next_image).copied()).unwrap_or(0);
+                ids.extend(std::iter::repeat_n(pad, n));
+                next_image += 1;
+                ids.push(ve);
+            }
+            ids.extend(self.encode(&m.content, false));
+            ids.push(end);
+            ids.extend(self.encode("\n", false));
+        }
+        ids.push(start);
+        ids.extend(self.encode("assistant\n", false));
+        (ids, spans)
+    }
+
     /// Encodes `text` and maps the ChatML tool tags (`<tools>`, `<tool_call>`, `<tool_response>` and their closers) to
     /// their single added-token ids when the vocabulary has them, as the model's own template does. Everything else is
     /// ordinary text (CWE-74): this is only called for the system turn, never for user or assistant text.
@@ -1595,11 +1648,12 @@ impl RuntimeTokenizer {
         self.encode_gemma_chat_inner(messages, None).0
     }
 
-    /// Encodes a Gemma 3 chat whose user turns carry pictures (NRT-1). `image_counts[i]` is the number of images
-    /// of the `i`-th non-system message; each becomes `\n\n<start_of_image>` + `tokens_per_image` placeholder ids +
-    /// `<end_of_image>\n\n` ahead of the message text (the Hugging Face Gemma 3 processor layout). Returns the ids
-    /// and the start index of every placeholder run, or `None` when this tokenizer is not a Gemma 3 chat tokenizer
-    /// with image control tokens (the caller refuses the request).
+    /// Encodes a chat whose user turns carry pictures (NRT-1, NRT-5). `image_counts[i]` is the number of images of
+    /// the `i`-th non-system message and `image_tokens[k]` the placeholder count of the `k`-th picture overall. Gemma 3
+    /// writes `\n\n<start_of_image>` + placeholders + `<end_of_image>\n\n` ahead of the message text, SmolVLM its
+    /// `<fake_token_around_image><global-img>` block, and Qwen2-VL (ChatML) `<|vision_start|>` + `<|image_pad|>` run
+    /// + `<|vision_end|>`. Returns the ids and the start index of every placeholder run, or `None` when the chat
+    /// format has no picture markers (the caller refuses the request).
     ///
     /// # Security
     /// Image markers are trusted control ids emitted here, never parsed from message text, so a client cannot forge
@@ -1608,13 +1662,20 @@ impl RuntimeTokenizer {
         &self,
         messages: &[ChatMessageInput],
         image_counts: &[usize],
-        tokens_per_image: usize,
+        image_tokens: &[usize],
     ) -> Option<(Vec<u32>, Vec<usize>)> {
-        if tokens_per_image == 0 {
+        // SECURITY: one placeholder size per picture, none empty (CWE-20).
+        if image_counts.iter().sum::<usize>() != image_tokens.len() || image_tokens.contains(&0) {
             return None;
         }
+        let images = Some((image_counts, image_tokens));
         if self.uses_smolvlm_turns {
-            return Some(self.encode_smolvlm_chat(messages, Some((image_counts, tokens_per_image))));
+            return Some(self.encode_smolvlm_chat(messages, images));
+        }
+        if self.uses_chatml
+            && ["<|vision_start|>", "<|image_pad|>", "<|vision_end|>"].iter().all(|t| self.token_to_id.contains_key(*t))
+        {
+            return Some(self.encode_chatml_chat_images(messages, images));
         }
         if !self.uses_gemma_turns
             || !self.token_to_id.contains_key("<start_of_image>")
@@ -1622,7 +1683,7 @@ impl RuntimeTokenizer {
         {
             return None;
         }
-        Some(self.encode_gemma_chat_inner(messages, Some((image_counts, tokens_per_image))))
+        Some(self.encode_gemma_chat_inner(messages, images))
     }
 
     /// SmolVLM / Idefics3 chat (NRT-5), the model's own template: `<|im_start|>` once, then for every message
@@ -1638,9 +1699,10 @@ impl RuntimeTokenizer {
     fn encode_smolvlm_chat(
         &self,
         messages: &[ChatMessageInput],
-        images: Option<(&[usize], usize)>,
+        images: Option<(&[usize], &[usize])>,
     ) -> (Vec<u32>, Vec<usize>) {
         let t = |name: &str| self.token_to_id[name];
+        let mut next_image = 0usize;
         let (eou, fake, global, placeholder) =
             (t("<end_of_utterance>"), t("<fake_token_around_image>"), t("<global-img>"), t("<image>"));
         let mut ids = vec![t("<|im_start|>")];
@@ -1663,13 +1725,14 @@ impl RuntimeTokenizer {
                 ordinal += 1;
                 images.and_then(|(c, _)| c.get(ordinal - 1).copied()).unwrap_or(0)
             };
-            if let (true, Some((_, n))) = (count > 0, images) {
+            if let (true, Some((_, sizes))) = (count > 0, images) {
                 ids.extend(self.encode(&format!("{role}:"), false));
                 for _ in 0..count {
                     ids.push(fake);
                     ids.push(global);
                     spans.push(ids.len());
-                    ids.extend(std::iter::repeat_n(placeholder, n));
+                    ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_image).copied().unwrap_or(0)));
+                    next_image += 1;
                     ids.push(fake);
                 }
                 ids.extend(self.encode(m.content.trim(), false));
@@ -1686,9 +1749,10 @@ impl RuntimeTokenizer {
     fn encode_gemma_chat_inner(
         &self,
         messages: &[ChatMessageInput],
-        images: Option<(&[usize], usize)>,
+        images: Option<(&[usize], &[usize])>,
     ) -> (Vec<u32>, Vec<usize>) {
         let mut spans = Vec::new();
+        let mut next_image = 0usize;
         let start = self.token_to_id["<start_of_turn>"];
         let end = self.token_to_id["<end_of_turn>"];
         let mut ids = Vec::new();
@@ -1726,7 +1790,7 @@ impl RuntimeTokenizer {
             ids.push(start);
             let count = images.and_then(|(c, _)| c.get(ordinal).copied()).unwrap_or(0);
             ordinal += 1;
-            if let (true, Some((_, n))) = (count > 0, images) {
+            if let (true, Some((_, sizes))) = (count > 0, images) {
                 let soi = self.token_to_id["<start_of_image>"];
                 let eoi = self.token_to_id["<end_of_image>"];
                 let placeholder = self.token_to_id.get("<image_soft_token>").copied().unwrap_or(0);
@@ -1738,7 +1802,8 @@ impl RuntimeTokenizer {
                     ids.extend(self.encode("\n\n", false));
                     ids.push(soi);
                     spans.push(ids.len());
-                    ids.extend(std::iter::repeat_n(placeholder, n));
+                    ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_image).copied().unwrap_or(0)));
+                    next_image += 1;
                     ids.push(eoi);
                     ids.extend(self.encode("\n\n", false));
                 }
@@ -2322,6 +2387,18 @@ mod tests {
         assert_eq!(qwen35_pretokenize(text), vec!["cafe\u{301}", " au", " lait", " ", "4", "2"]);
         assert_eq!(qwen35_pretokenize(text).concat(), text);
         assert_ne!(qwen2_pretokenize(text), qwen35_pretokenize(text));
+    }
+
+    /// NRT-5: SmolLM / SmolVLM (`smollm`): digits one by one, then the GPT-2 byte-level split with the `\s+(?!\S)`
+    /// rule (the expected pieces are what the model's `tokenizer.json` pre-tokenizer sequence gives).
+    #[test]
+    fn smollm_pretokenizer_splits_digits_then_gpt2() {
+        let text = "I have 123 apples,  ok";
+        assert_eq!(
+            smollm_pretokenize(text),
+            vec!["I", " have", " ", "1", "2", "3", " apples", ",", " ", " ok"]
+        );
+        assert_eq!(smollm_pretokenize(text).concat(), text);
     }
 
     #[test]

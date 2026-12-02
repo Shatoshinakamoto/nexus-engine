@@ -66,7 +66,7 @@ fn injected_picture_span_equals_a_longer_prompt_with_the_picture() {
     let prompt: Vec<u32> = vec![4, 9, 3, 7, 5];
     // Template-like delta: a marker, three placeholder ids for the picture, then text.
     let delta: Vec<u32> = vec![6, 1, 1, 1, 2, 8];
-    let span = || ImageSpan { start: 1, embeds: vec![soft(&engine, 11, 12), soft(&engine, 13, 2), soft(&engine, 5, 17)] };
+    let span = || ImageSpan { start: 1, embeds: vec![soft(&engine, 11, 12), soft(&engine, 13, 2), soft(&engine, 5, 17)], grid: None };
 
     let mut a = engine.begin_session(prompt.clone(), &params(14), SpecOptions::off()).unwrap();
     while a.needs_prefill() {
@@ -116,13 +116,13 @@ fn malformed_picture_spans_are_refused_and_nothing_is_queued() {
     run(&mut s, 1);
     let ids = vec![6u32, 1, 1, 2];
     let bad = [
-        vec![ImageSpan { start: 0, embeds: vec![] }],                                // empty span
-        vec![ImageSpan { start: 3, embeds: vec![vec![0.1; hs]; 2] }],                // runs past the ids
-        vec![ImageSpan { start: 1, embeds: vec![vec![0.1; hs + 1]] }],               // wrong width
-        vec![ImageSpan { start: 1, embeds: vec![vec![f32::NAN; hs]] }],              // not finite
+        vec![ImageSpan { start: 0, embeds: vec![], grid: None }],                                // empty span
+        vec![ImageSpan { start: 3, embeds: vec![vec![0.1; hs]; 2], grid: None }],                // runs past the ids
+        vec![ImageSpan { start: 1, embeds: vec![vec![0.1; hs + 1]], grid: None }],               // wrong width
+        vec![ImageSpan { start: 1, embeds: vec![vec![f32::NAN; hs]], grid: None }],              // not finite
         vec![
-            ImageSpan { start: 1, embeds: vec![vec![0.1; hs]; 2] },
-            ImageSpan { start: 2, embeds: vec![vec![0.1; hs]] },                     // overlaps the first
+            ImageSpan { start: 1, embeds: vec![vec![0.1; hs]; 2], grid: None },
+            ImageSpan { start: 2, embeds: vec![vec![0.1; hs]], grid: None },                     // overlaps the first
         ],
     ];
     for spans in bad {
@@ -181,7 +181,7 @@ fn injector_carries_picture_spans_like_the_session() {
     let (engine, _s) = engine("injector");
     let p = params(10);
     let delta: Vec<u32> = vec![6, 1, 1, 2, 8];
-    let span = || ImageSpan { start: 1, embeds: vec![soft(&engine, 11, 12), soft(&engine, 13, 2)] };
+    let span = || ImageSpan { start: 1, embeds: vec![soft(&engine, 11, 12), soft(&engine, 13, 2)], grid: None };
     let injector = engine.new_injector();
     injector.inject_with_images(&delta, vec![span()]).unwrap();
     let mut got = Vec::new();
@@ -203,8 +203,8 @@ fn injector_carries_picture_spans_like_the_session() {
 
     // Spans that do not fit the ids are refused before anything is queued.
     let bad = engine.new_injector();
-    assert!(bad.inject_with_images(&delta, vec![ImageSpan { start: 4, embeds: vec![vec![0.1; 4]; 2] }]).is_err());
-    assert!(bad.inject_with_images(&delta, vec![ImageSpan { start: 0, embeds: vec![] }]).is_err());
+    assert!(bad.inject_with_images(&delta, vec![ImageSpan { start: 4, embeds: vec![vec![0.1; 4]; 2], grid: None }]).is_err());
+    assert!(bad.inject_with_images(&delta, vec![ImageSpan { start: 0, embeds: vec![], grid: None }]).is_err());
     assert_eq!(bad.pending(), 0);
 }
 

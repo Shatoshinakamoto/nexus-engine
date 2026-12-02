@@ -194,6 +194,12 @@ pub struct ArchVariant {
     /// Gated DeltaNet linear-attention geometry (Qwen3.5, llama.cpp `qwen35` / `qwen35moe`). `None` without such layers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gated_delta: Option<GatedDeltaSpec>,
+    /// Multimodal RoPE sections in rotary pairs `[t, h, w]` (Qwen2-VL / Qwen2.5-VL text model, llama.cpp `MROPE`,
+    /// NRT-5): rotary pair `i` takes its position from the temporal, height or width index by section. Text tokens
+    /// have one position on all three axes, which equals ordinary NeoX RoPE; picture tokens carry their grid row and
+    /// column. `None` for ordinary RoPE.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mrope_sections: Option<[usize; 3]>,
     /// Multiplies the shared expert's output by `sigmoid(w . x)` with the layer's `shared.gate_inp` vector
     /// (Qwen2-MoE / Qwen3.5-MoE `shared_expert_gate`). Read per layer from the tensor, so only documented here.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -409,7 +415,7 @@ pub struct VisionSpec {
 }
 
 /// Vision projector types (`clip.projector_type`) with a native implementation.
-pub const SUPPORTED_VISION_PROJECTORS: [&str; 2] = ["gemma3", "idefics3"];
+pub const SUPPORTED_VISION_PROJECTORS: [&str; 3] = ["gemma3", "idefics3", "qwen2vl_merger"];
 
 impl VisionSpec {
     /// Side of the square window each soft token covers, in patches (Gemma 3: 4x4 average pool; Idefics3: the
@@ -424,6 +430,13 @@ impl VisionSpec {
     /// `token_type_ids` mask). Idefics3 / SmolVLM feeds them causally like text.
     pub fn bidirectional_image_tokens(&self) -> bool {
         self.projector == "gemma3"
+    }
+
+    /// Whether the picture keeps its aspect ratio and its token count follows its size (Qwen2-VL: the picture is
+    /// resized to multiples of `patch_size * merge` with at most `image_size^2` pixels, and each 2 x 2 patch window
+    /// becomes one token). `tokens_per_image` is then the largest count, for a square picture.
+    pub fn dynamic_resolution(&self) -> bool {
+        self.projector == "qwen2vl_merger"
     }
 
     /// Checks the geometry against fixed bounds so a crafted file cannot request unbounded work or memory
@@ -1179,6 +1192,9 @@ fn gguf_rope_interleaved(family: &str) -> bool {
             // Qwen3-VL text model: llama.cpp IMROPE, which for text (one position for every section) is NeoX pairing.
             | "qwen3vl"
             | "qwen3vlmoe"
+            // Qwen2-VL / Qwen2.5-VL text model: llama.cpp MROPE, NeoX pairing (NRT-5).
+            | "qwen2vl"
+            | "qwen25vl"
             | "gemma"
             | "gemma2"
             | "gemma3"
@@ -1577,6 +1593,27 @@ fn gguf_variant(
         }
         "mamba2" => {
             v.ssm_groups = Some(u("ssm.group_count").unwrap_or(1));
+        }
+        "qwen2vl" | "qwen25vl" => {
+            // Qwen2-VL / Qwen2.5-VL text model (llama.cpp `build_qwen2vl`): Qwen2 with M-RoPE. The sections count
+            // rotary pairs; they must cover exactly the rotated half of the head (NRT-5).
+            let secs: Vec<usize> = gguf
+                .get_meta(&key("rope.dimension_sections"))
+                .and_then(|x| x.as_f32_array())
+                .map(|a| a.iter().map(|&x| x as usize).collect())
+                .unwrap_or_default();
+            let rot = v.rope_dim.unwrap_or(head_dim);
+            // SECURITY: sections from an untrusted file must add up to the rotary pairs exactly (CWE-20, CWE-129).
+            match secs.as_slice() {
+                [t, h, w, rest @ ..] if rest.iter().all(|&x| x == 0) && t + h + w == rot / 2 => {
+                    v.mrope_sections = Some([*t, *h, *w]);
+                }
+                _ => {
+                    return fmt_err(format!(
+                        "'{family}' file has missing or invalid rope.dimension_sections for {rot} rotary dims"
+                    ))
+                }
+            }
         }
         "qwen35" | "qwen35moe" => {
             // Qwen3.5 (llama.cpp `build_qwen35`): Gated DeltaNet layers, and gated full-attention layers every
