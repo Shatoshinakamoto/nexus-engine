@@ -1,0 +1,11 @@
+id: 2026-12-02_032129Z_runtime-nns_9092b04
+verdict: partial
+verdict_reason: not recorded
+passed: 1151
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9092b04f
+machine: cloud

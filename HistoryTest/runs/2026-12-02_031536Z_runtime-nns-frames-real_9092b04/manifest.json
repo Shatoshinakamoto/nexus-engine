@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dac1fd6da4ce5bd037bd69531b74012c3724818efb4e373f93de40777962f461",
+   "size": 2482
+  },
+  "command.txt": {
+   "sha256": "a31d509bccb8a315bdb0459db81e5103b7bcda279914b4cc2bfa4f3a34a99b1e",
+   "size": 269
+  },
+  "environment.md": {
+   "sha256": "3708b84950ae76ff05c5093e83779ec68d4730375d4e24dc6c775bae328e18a0",
+   "size": 142
+  },
+  "logs/smol10.log": {
+   "sha256": "95c4434af68552a4b581c843cd206959194a6a2d0b45ae21d817e770a5ee0813",
+   "size": 27410
+  },
+  "logs/smol2.log": {
+   "sha256": "a20439387a91a46cfe8b2a74cc07525aaec4dddb47e035e7a87c519b1703d8b6",
+   "size": 6401
+  },
+  "results/summary.txt": {
+   "sha256": "d498a402ceb2f619209f97fed16ce24a31bc7910febe5501cfdeb7c00a9e7c42",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ac6a2fa2d68083200b72919043de8784dd07d525031d51aafdd9d9fc47c1332",
+  "run_id": "2026-12-02_022222Z_runtime_bbe0795"
+ },
+ "run": {
+  "area": "runtime-nns-frames-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T03:15:36Z",
+  "commit": "9092b04f",
+  "count_unit": "",
+  "date_utc": "2026-12-02T03:15:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_031536Z_runtime-nns-frames-real_9092b04",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-11 delta reuse",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-11 near-duplicate frame reuse: SmolVLM-256M, Big Buck Bunny 10 s clip",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,69 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc3afd119f0881ad834f057c2a36828df38e2230b47035075bdea997c135a932",
+   "size": 2406
+  },
+  "command.txt": {
+   "sha256": "afb80d46197674bef3471beb72ff75c54e7ea35f1b0e07bbdf97cf6808665d6e",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "c4da61520f638e53d19eb1dcdb80df48683b54b09c9dfca973cdf14cdfbf96c5",
+   "size": 130
+  },
+  "logs/full-diskfull.log": {
+   "sha256": "5c1a0f2fbb191f1f8ab90cd66b534f5ea23587be3775c2cbd8ebc289e87f8601",
+   "size": 93906
+  },
+  "logs/full.log": {
+   "sha256": "cefbb0bf70a3b07c2d8779d1f35681aac2ec0e24f2ef0cc2c1248e431e73d43d",
+   "size": 101404
+  },
+  "results/summary.txt": {
+   "sha256": "f535ba0a3ecbd11b2f9d39285827a5223e193f29bf793860f57460265b7a2177",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fbf07f85b396494cd7b3431bbe458330c9843937cfcb2dc168fa0df39f25ece9",
+  "run_id": "2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T03:21:29Z",
+  "commit": "9092b04f",
+  "count_unit": "",
+  "date_utc": "2026-12-02T03:21:29Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_032129Z_runtime-nns_9092b04",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1151,
+  "record": "imported",
+  "redactions": {
+   "logs/full-diskfull.log": {
+    "secret": 37
+   },
+   "logs/full.log": {
+    "secret": 37
+   }
+  },
+  "requested_by": "NNS-11 delta reuse",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-11 regression: full nexus-runtime suite (with matvec pool and frame/audio reuse)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

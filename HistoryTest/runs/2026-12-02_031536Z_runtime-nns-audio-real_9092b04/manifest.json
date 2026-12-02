@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1eb4fefc6d0ff323e89d86d6da184769b175190b35f9ae780651f108316a541",
+   "size": 2046
+  },
+  "command.txt": {
+   "sha256": "a4bb1af5eba768674b5fa744016f59c48120fd57d4497c126b5196bbb85d13d4",
+   "size": 203
+  },
+  "environment.md": {
+   "sha256": "06afe9cbac1e4fd74475a99cdaa49a4295cf77509c3b0d2945023d7021ec8be3",
+   "size": 141
+  },
+  "logs/audio.log": {
+   "sha256": "5549294b06ae1eae531ff9e8e3dfdd69dd54ba3671f927ae159b43cde0fadaeb",
+   "size": 484
+  },
+  "results/summary.txt": {
+   "sha256": "f7bbc577c2e25ae4794cb9a77979e91e874ea5394b3531eb8260eacc584bcdf2",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fbf07f85b396494cd7b3431bbe458330c9843937cfcb2dc168fa0df39f25ece9",
+  "run_id": "2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2"
+ },
+ "run": {
+  "area": "runtime-nns-audio-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T03:15:36Z",
+  "commit": "9092b04f",
+  "count_unit": "",
+  "date_utc": "2026-12-02T03:15:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_031536Z_runtime-nns-audio-real_9092b04",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-11 delta reuse",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-11 exact streaming audio window reuse on Voxtral Mini 3B",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

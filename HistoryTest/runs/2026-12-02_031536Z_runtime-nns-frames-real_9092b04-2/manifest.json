@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "83ddfaeb4a173c148b0521c8884fa8ca88977231d8a85e9b248e25c04cdbceb6",
+   "size": 1963
+  },
+  "command.txt": {
+   "sha256": "49f334b44718a31d0accb234fe0b8c89ffcee7b570480bbef64ec3b4a866fb2f",
+   "size": 226
+  },
+  "environment.md": {
+   "sha256": "0f2eccb2b75f39c2de86f13adae32e550ec2a3ec5763738a9b6f179a562cb2ba",
+   "size": 144
+  },
+  "logs/qwen2.log": {
+   "sha256": "523a3e7145919a298f875fc82889a6f1a31c6d346e7fc336c06fea17d84c4311",
+   "size": 7205
+  },
+  "results/summary.txt": {
+   "sha256": "45d472e653436b2925d954728f0125c32ad1b628292a2d2a8fa2a8769e0eae80",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "268ed3fd39077cb994e4e94f7c6991da6a59b6aee97aa174200b1576a099bf13",
+  "run_id": "2026-12-02_031536Z_runtime-nns-frames-real_9092b04"
+ },
+ "run": {
+  "area": "runtime-nns-frames-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T03:15:36Z",
+  "commit": "9092b04f",
+  "count_unit": "",
+  "date_utc": "2026-12-02T03:15:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-11 delta reuse",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-11 near-duplicate frame reuse: Qwen2-VL 2B, Big Buck Bunny 2 fps",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -2,6 +2,23 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Video frame and audio window reuse are bounded and off by default (NNS-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-200, CWE-208, CWE-328 (none assigned)
+- **Severity:** none (new opt-in features; no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/neuro_frame_reuse.rs`, `audio_voxtral.rs`, `engine.rs`, `reuse_cache.rs`
+- **What changed:** `NEXUS_NNS_FRAME_REUSE` accepts only `off` or a finite number in 0.5..32 (at most 16 bytes); an
+  invalid value leaves it off with one warning. At most 4 recent frames are kept, as 1/16-area thumbnails plus their
+  tokens (64 MiB cap per frame), in RAM only, dropped when reuse is turned off. Audio windows are keyed by SHA-256
+  over every log-mel value with a domain tag and stored in the size-capped exact cache (256 MiB), off unless
+  `NEXUS_NNS_REUSE=on`. **Accepted risk:** a reused frame or window answers faster, which can reveal that similar
+  input was sent recently (CWE-208); both stay off by default and the docs say to keep them off on shared servers.
+- **Why it is secure now:** input validation (NIST SI-10), bounded resources (SC-6), fail-safe defaults (NNS-SR-1/2),
+  collision-resistant keys (SC-13 style use of SHA-256).
+- **Verification:** unit tests `neuro_frame_reuse::tests` (grammar, local-patch change refused, size mismatch refused,
+  off forgets, frame cap); real runs [`2026-12-02_031536Z_runtime-nns-frames-real_9092b04`](../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04/RUN.md),
+  [`2026-12-02_031536Z_runtime-nns-audio-real_9092b04`](../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-audio-real_9092b04/RUN.md) (tokens identical).
+
 ## 2026-12-02 — Persistent matvec worker pool (NNS-10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-362, CWE-248 (none assigned). `rayon` 1.12.0 and `rayon-core` 1.13.0: no

@@ -1,0 +1,8 @@
+
+running 1 test
+test real_streaming_audio_window_reuse has been running for over 60 seconds
+11 prefixes of a 104 s stream: 26 windows; off 354.5 s, on 181.9 s (1.95x), 12 windows reused, identical true
+NNS_AUDIO_REUSE {"identical":true,"off_s":354.467026733,"on_s":181.878818492,"prefixes":11,"reused_windows":12,"speedup":1.9489186793270892,"step_s":10,"stream_s":103.5,"windows":26}
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 600.90s
+

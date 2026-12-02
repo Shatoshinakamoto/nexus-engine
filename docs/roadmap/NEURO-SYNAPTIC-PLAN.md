@@ -219,7 +219,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | todo |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
-| `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | todo |
+| `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder open |
 | `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | todo |
 | `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | runtime routes and Speed tab done (section 7.10); click-through on a real desktop open |
 
@@ -579,6 +579,43 @@ A small, consistent gain, near the noise of a shared cloud CPU; prefill time did
 full suite 1,117 passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md).
 Not moved to the pool: the MoE expert dispatch (work-stealing per expert), MLA attention heads and the page-in
 prefetch readers. Open: fused hot-layer kernels (for example gate and up projections in one pass).
+
+### 7.14 `NNS-11` video and streaming-audio delta reuse (2026-12-02, 4 vCPU cloud)
+
+Unblocked by `NRT-5` (SmolVLM, Qwen2-VL) and `NRT-8` (Voxtral). Both parts are off by default.
+
+**Video: near-duplicate frames** (`neuro_frame_reuse.rs`, `NEXUS_NNS_FRAME_REUSE=<tolerance>`, 0.5 to 32). A
+picture of the same size as one of the last four encoded frames reuses that frame's soft tokens when every
+32 x 32 pixel patch differs by less than the tolerance (mean absolute difference, 0-255). Checking every patch,
+not the whole-picture mean, keeps a small moving object from being missed. Clip: Big Buck Bunny 10 s (constant
+camera and character motion, a hard case).
+
+| Model, sampling | Tolerance | Frames reused | Speed-up | Token cosine (min) | Captions unchanged |
+|---|---|---|---|---|---|
+| SmolVLM-256M, 2 frames/s | 2, 4, 8 | 0 / 20 | - | - | 20 / 20 |
+| SmolVLM-256M, 10 frames/s | 8 | 0 / 100 | - | - | 100 / 100 |
+| | 16 | 30 / 100 | 1.36x | 0.960 | 83 / 100 |
+| | 32 | 82 / 100 | 5.50x | 0.940 | 35 / 100 |
+| Qwen2-VL 2B, 2 frames/s | 16 | 0 / 20 | - | - | 20 / 20 |
+| | 24 | 2 / 20 | 1.08x | 0.64 | 18 / 20 |
+| | 32 | 7 / 20 | 1.47x | 0.58 | 14 / 20 |
+
+At 2 frames per second this clip changes too much between frames for any safe reuse. At 10 frames per second,
+tolerance 16 skips 30 % of encodes; the changed captions differ in word order or one noun. Tolerance 32 is too
+loose. Qwen2-VL's tokens are per patch, so a reused frame's tokens line up worse (cosine about 0.6), though most
+captions stay close. A static-camera clip (lecture, screen recording, surveillance) should reuse far more; not yet
+measured. Runs: [`2026-12-02_031536Z_runtime-nns-frames-real_9092b04`](../../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04/RUN.md), [`2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2`](../../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2/RUN.md).
+
+**Streaming audio: exact windows.** Voxtral encodes each 30 s window on its own. With `NEXUS_NNS_REUSE=on`, a
+window whose log-mel values are bit-identical to an earlier one reuses its tokens (SHA-256 key over the values, so
+it is exact even though the mel normalisation is clip-wide). A client re-sending a growing 103.5 s stream every
+10 s (11 prefixes, 26 windows): 354.5 s without reuse, 181.9 s with it (1.95x), 12 windows reused, tokens
+identical. Run: [`2026-12-02_031536Z_runtime-nns-audio-real_9092b04`](../../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-audio-real_9092b04/RUN.md). If louder audio arrives later in a clip, the
+normalisation moves every window and nothing is reused; that is correct, not a loss.
+
+Full suite: 1,151 passed, 1 known timing-dependent MPI test failed once (passes alone 4 of 5) [`2026-12-02_032129Z_runtime-nns_9092b04`](../../HistoryTest/runs/2026-12-02_032129Z_runtime-nns_9092b04/RUN.md).
+Open: patch-level reuse inside the encoder (recompute only changed patches; the global attention of SigLIP-style
+towers makes it approximate) and a static-camera clip.
 
 ## 8. Coordination
 
