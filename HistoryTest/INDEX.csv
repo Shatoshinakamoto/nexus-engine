@@ -1021,3 +1021,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_005540Z_runtime-vision_cc71047,2026-12-02T00:55:40Z,runtime-vision,cc71047,,cloud container,pass,2,0,0,"SmolVLM-256M reads pictures natively (idefics3 projector), soft tokens vs NumPy reference"
 2026-12-02_011955Z_runtime-vision_213cbdb,2026-12-02T01:19:55Z,runtime-vision,213cbdb,,cloud container,pass,2,0,0,"Qwen2-VL-2B reads pictures natively (dynamic resolution, M-RoPE); soft tokens and logits vs NumPy reference"
 2026-12-02_012431Z_runtime-vision_213cbdb,2026-12-02T01:24:31Z,runtime-vision,213cbdb,,cloud container,pass,1,0,0,"Qwen2-VL-2B grounded answers, whole-word checks"
+2026-12-02_012731Z_runtime_47ba8a6,2026-12-02T01:27:31Z,runtime,47ba8a6,,cloud container,fail,1032,2,4,nexus-runtime + nexus-ollama regression after SmolVLM and Qwen2-VL
+2026-12-02_013008Z_runtime_47ba8a6,2026-12-02T01:30:08Z,runtime,47ba8a6,,cloud container,pass,3,0,0,desktop_routes rerun with a lower free-space floor
