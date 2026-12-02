@@ -62,6 +62,8 @@ pollster = "0.3"
 hmac = "0.12"
 # Real media backends (W5-F12): native CPU Whisper transcription and text/image classifiers.
 candle-core.workspace = true
+# NNS-10 persistent matvec pool: rayon is already in Cargo.lock through candle (same version, no new crate).
+rayon = "=1.12.0"
 candle-nn.workspace = true
 candle-transformers.workspace = true
 tokenizers.workspace = true

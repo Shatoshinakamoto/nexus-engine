@@ -1,0 +1,11 @@
+id: 2026-12-02_015103Z_lora-dp_ad206d2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 237
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 265.0
+commit: ad206d2
+machine: cloud

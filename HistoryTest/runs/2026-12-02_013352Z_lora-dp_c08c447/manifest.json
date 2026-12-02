@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "850f95e54e50ee4fc64ac612ab7f240b2e87b1d50f78f9a0620f422ac56ce022",
+   "size": 1438
+  },
+  "command.txt": {
+   "sha256": "a340868fa8323be2b0244b09c8656cf2add318f9769630300abc5d0d2c8d10fd",
+   "size": 328
+  },
+  "environment.md": {
+   "sha256": "67bd5aea326cffc3bfb642a4172c0758591ffec0f6ff24c856f7219f0dd42f1b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "2a1200c1b189b4ef408d9e02bdd9e1271e21a9db0bf93e43504d90efea383dc1",
+   "size": 2465
+  },
+  "results/summary.txt": {
+   "sha256": "94f25a4d6ce839dad0eb0b9b092423a104d49b3245c9ac6f0f64b4a4a8bf73ff",
+   "size": 217
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ca99fb743c64d2d8845047a519acd68f3c6c6d8ddcc4c71d18464ee3871a4959",
+  "run_id": "2026-12-02_011437Z_network-training-sybil_6c240fd"
+ },
+ "run": {
+  "area": "lora-dp",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "c08c447",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:33:52Z",
+  "dirty": false,
+  "duration_s": 129.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_013352Z_lora-dp_c08c447",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LoRA DP: trainer, job and HTTP route tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

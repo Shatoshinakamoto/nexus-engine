@@ -1,0 +1,11 @@
+id: 2026-12-02_011343Z_network-training-sybil_0937efd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 12.9
+commit: 0937efd
+machine: cloud

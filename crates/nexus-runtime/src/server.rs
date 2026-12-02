@@ -2425,8 +2425,8 @@ pub(crate) async fn handle_v1_chat_completions(
     // `UNX-API-05`: `content` may be a plain string (every existing client,
     // flattened unchanged) or typed parts (text parts joined; image parts
     // counted and reported as received-not-grounded - never decoded).
-    let (mut messages, vision, data_urls) =
-        crate::embed_rerank::flatten_chat_messages_with_images(req.messages)?;
+    let (mut messages, vision, data_urls, audio_parts) =
+        crate::embed_rerank::flatten_chat_messages_with_media(req.messages)?;
     let mut vision_json = vision.response_json();
     let clean_model = validate_model_name(&req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
@@ -2455,6 +2455,29 @@ pub(crate) async fn handle_v1_chat_completions(
         pics
     } else {
         Vec::new()
+    };
+    // NRT-8: a model with a native audio encoder LISTENS to `input_audio` WAV parts. A model without one refuses
+    // them instead of answering from the text alone (CWE-754).
+    let clips = if audio_parts.is_empty() {
+        Vec::new()
+    } else {
+        if !engine.has_audio_encoder() {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "this model has no audio encoder; it cannot listen to audio".into(),
+            )));
+        }
+        if req.nexus_inject {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "nexus_inject is not available with audio input".into(),
+            )));
+        }
+        let clips = crate::vision_input::clips_from_base64_wav(&messages, &audio_parts)?;
+        vision_json = Some(serde_json::json!({
+            "audio_parts": clips.len(),
+            "status": "grounded",
+            "encoder": "native voxtral whisper",
+        }));
+        clips
     };
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -2563,7 +2586,7 @@ pub(crate) async fn handle_v1_chat_completions(
                     Some((_, injector, _)) => engine.generate_chat_images_injectable(
                         &messages, &pictures, &params, injector, |_, _| true,
                     ),
-                    None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| true),
+                    None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true),
                 };
                 // Emitted-token counts at which injections entered, added to the last chunk of the turn.
                 let applied = inject.as_ref().map(|(_, injector, _)| {
@@ -2722,7 +2745,7 @@ pub(crate) async fn handle_v1_chat_completions(
                 Some((_, injector, _)) => engine.generate_chat_images_injectable(
                     &messages, &pictures, &params, injector, on_piece,
                 ),
-                None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
+                None => engine.generate_chat_media(&messages, &pictures, &clips, &params, on_piece),
             };
             if let Some((_, injector, _)) = &inject {
                 for n in rb.sync(injector, &mut sg) {
@@ -2793,7 +2816,7 @@ pub(crate) async fn handle_v1_chat_completions(
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
-            engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)
+            engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true)
         })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;

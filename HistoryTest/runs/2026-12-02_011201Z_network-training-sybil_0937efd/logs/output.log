@@ -1,0 +1,15 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.35s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-7f0b9abc5ceb6c4a)
+
+running 7 tests
+test network_training::tests::new_signer_settings_are_range_checked_and_trusted_signers_count_as_established ... ok
+test network_training::tests::policy_is_off_by_default_and_range_checked ... ok
+test network_training::tests::a_full_replay_list_and_signer_records_still_load ... ok
+test network_training::tests::a_round_merges_robustly_links_rounds_and_stores_a_disabled_generation ... ok
+test network_training::tests::a_poisoning_minority_cannot_drag_the_round ... ok
+test network_training::tests::quarantine_accepts_honest_updates_and_strikes_only_provable_misbehaviour ... ok
+test network_training::tests::sybil_controls_cap_new_signers_and_let_established_ones_through ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 858 filtered out; finished in 0.09s
+

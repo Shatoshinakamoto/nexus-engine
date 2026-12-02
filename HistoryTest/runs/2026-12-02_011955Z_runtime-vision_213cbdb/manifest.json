@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b81ad2f9897ea1f786ad70978c4792493b67fdde529f7e058cacc5458450c33e",
+   "size": 2385
+  },
+  "artifacts/q2vl_prompt.json": {
+   "sha256": "29d1663afda5baacc5bb2c35a6e45fca77023a09b8a5b3df88e6d5b56f40df90",
+   "size": 2922
+  },
+  "artifacts/qwen2vl_ref.py": {
+   "sha256": "c67adbebdb6f11e66ff543a772593babc1ac8ce231ec78890d3f209844c1b9d7",
+   "size": 9791
+  },
+  "command.txt": {
+   "sha256": "014978c93aebb15899cb62c14f9c91bfbb3f68c6b9b89180cbd99e8899454a5c",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "587036953d64da4f56bd31ab8571047511103b99bd94d87194beecd5cf5e07d6",
+   "size": 454
+  },
+  "logs/output.log": {
+   "sha256": "bd09d898450ad9313fbf5a935d51c0ae5bcaacf77c4d324a468a47f4ab3b67a1",
+   "size": 941
+  },
+  "results/summary.txt": {
+   "sha256": "b44ce803c8f99eba0d11d03f0b780a1c22cca4bc9fdc0248366b24c204ac3334",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "700690c35bb43dd15f3cdbb79bbcba01dc8f31bdfc8e9c4c3487554123ee0e43",
+  "run_id": "2026-12-02_005540Z_runtime-vision_cc71047"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "213cbdba5ee567319c51eeeecc946d77013cbedf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:19:55Z",
+  "dirty": true,
+  "duration_s": 247.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_011955Z_runtime-vision_213cbdb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-5 Qwen2-VL)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Qwen2-VL-2B reads pictures natively (dynamic resolution, M-RoPE); soft tokens and logits vs NumPy reference",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

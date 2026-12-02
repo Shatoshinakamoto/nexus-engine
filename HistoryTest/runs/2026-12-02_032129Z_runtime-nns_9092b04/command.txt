@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime; then cargo test --release -p nexus-runtime --no-fail-fast; then 5 x cargo test -q --release -p nexus-runtime --test mpi_inject_http

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3bec7065c276a863efdcec01be30b1567f0548e525deb528f519fba1380f9334",
+   "size": 1814
+  },
+  "command.txt": {
+   "sha256": "2c1f93e0f1f1020c4d7995b30ee9a5fb24bbe4762f08a3b299ba74e401919b63",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "0ea9c720b89b4d3720a77ce6857ff88a3873a96b8b547d93ed2179c7e3dae669",
+   "size": 372
+  },
+  "logs/output.log": {
+   "sha256": "c17bd2d15f70021c24c87196083bf762ac9e30da8624f5bb8846ed0fee26afc5",
+   "size": 831
+  },
+  "results/summary.txt": {
+   "sha256": "473d74599fdca99cd6beb65160e868988bf4e0f9c9b0857283b4e5a5381c2b5f",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ffac90b0bd1e036315f538de42d29c33034faad12cd442e2db73a7733c4ce9ee",
+  "run_id": "2026-12-02_011955Z_runtime-vision_213cbdb"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "213cbdba5ee567319c51eeeecc946d77013cbedf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:24:31Z",
+  "dirty": true,
+  "duration_s": 152.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_012431Z_runtime-vision_213cbdb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-5 Qwen2-VL)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Qwen2-VL-2B grounded answers, whole-word checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

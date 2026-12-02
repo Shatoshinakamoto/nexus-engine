@@ -297,22 +297,9 @@ pub fn rows_q8_0(
         return run(rows, out);
     }
     let per = rows.len().div_ceil(threads);
-    let mut results: Vec<Result<()>> = Vec::with_capacity(threads);
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = rows
-            .chunks(per)
-            .zip(out.chunks_mut(per))
-            .map(|(idx, dst)| {
-                let run = &run;
-                scope.spawn(move || run(idx, dst))
-            })
-            .collect();
-        for h in handles {
-            results.push(h.join().unwrap_or_else(|_| Err(RuntimeError::Format("predicted rows thread panicked".into()))));
-        }
-    });
-    results.into_iter().collect::<Result<Vec<()>>>()?;
-    Ok(())
+    // NNS-10: disjoint output chunks on the persistent matvec pool (same kernel per row, same numbers).
+    let items: Vec<(&[u32], &mut [f32])> = rows.chunks(per).zip(out.chunks_mut(per)).collect();
+    crate::matvec_pool::run_shards(items, |(idx, dst)| run(idx, dst))
 }
 
 #[cfg(test)]

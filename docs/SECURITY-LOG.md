@@ -12,6 +12,86 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** none added.
 - **Verification:** [`2026-12-02_010911Z_swarm_add8379`](../HistoryTest/runs/2026-12-02_010911Z_swarm_add8379/RUN.md): 518 passed, 0 failed (94 `nexus-swarm`, 3 runtime swarm routes, 186 `claude-rust-core`, 235 `claude-ui`), typecheck, clippy and parity clean.
 
+## 2026-12-02 — Video frame and audio window reuse are bounded and off by default (NNS-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-200, CWE-208, CWE-328 (none assigned)
+- **Severity:** none (new opt-in features; no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/neuro_frame_reuse.rs`, `audio_voxtral.rs`, `engine.rs`, `reuse_cache.rs`
+- **What changed:** `NEXUS_NNS_FRAME_REUSE` accepts only `off` or a finite number in 0.5..32 (at most 16 bytes); an
+  invalid value leaves it off with one warning. At most 4 recent frames are kept, as 1/16-area thumbnails plus their
+  tokens (64 MiB cap per frame), in RAM only, dropped when reuse is turned off. Audio windows are keyed by SHA-256
+  over every log-mel value with a domain tag and stored in the size-capped exact cache (256 MiB), off unless
+  `NEXUS_NNS_REUSE=on`. **Accepted risk:** a reused frame or window answers faster, which can reveal that similar
+  input was sent recently (CWE-208); both stay off by default and the docs say to keep them off on shared servers.
+- **Why it is secure now:** input validation (NIST SI-10), bounded resources (SC-6), fail-safe defaults (NNS-SR-1/2),
+  collision-resistant keys (SC-13 style use of SHA-256).
+- **Verification:** unit tests `neuro_frame_reuse::tests` (grammar, local-patch change refused, size mismatch refused,
+  off forgets, frame cap); real runs [`2026-12-02_031536Z_runtime-nns-frames-real_9092b04`](../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04/RUN.md),
+  [`2026-12-02_031536Z_runtime-nns-audio-real_9092b04`](../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-audio-real_9092b04/RUN.md) (tokens identical).
+
+## 2026-12-02 — Persistent matvec worker pool (NNS-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-362, CWE-248 (none assigned). `rayon` 1.12.0 and `rayon-core` 1.13.0: no
+  advisories in OSV.dev (queried 2026-12-02).
+- **Severity:** none (performance change; no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/matvec_pool.rs`, `engine.rs`, `neuro_gate.rs`, `neuro_predictor.rs`,
+  `crates/nexus-runtime/Cargo.toml`
+- **What changed:** sharded matvecs run on one pool with at most `MATVEC_MAX_THREADS` workers, built once; shards
+  still write disjoint output slices; a panicking shard is caught and returned as an error instead of unwinding;
+  `NEXUS_MATVEC_POOL` is allow-listed (`on`/`off`), other values keep the default with a warning. No new crate in
+  `Cargo.lock` (rayon was already compiled in through candle).
+- **Why it is secure now:** bounded resources (NIST SC-6), safe failure (SI-11 style error, no unwinding across
+  threads), dependency minimisation (SSDF PW.4).
+- **Verification:** unit tests `matvec_pool::tests` (disjoint slices, errors and panics reported); full suite 1,117
+  passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md); greedy output identical with and without the pool
+  [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md).
+## 2026-12-02 — Audio input is bounded and its projector allow-listed (NRT-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-409, CWE-74, CWE-754, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-ollama` `arch.rs` (`AudioSpec`), `compiler.rs` (`audio_spec_from_mmproj`, `validate_mmproj`), `direct.rs`; `nexus-runtime` new `audio_voxtral.rs`, `embed_rerank.rs` (`input_audio` parts), `vision_input.rs` (`clips_from_base64_wav`), `server.rs`, `engine.rs`, `tokenizer.rs`, `main.rs` (`--audio`)
+- **What changed:** client audio now reaches a native encoder. Audio parts are WAV only, at most 4 per request and 32 MiB of base64 each; the WAV decoder checks every offset; clips are at most 120 s (4 encoder windows) and non-finite samples are refused before any work. The audio projector type must be on an allow-list and every tensor shape must match; geometry is bounded. Audio markers are control ids inserted by code. A model without an audio encoder refuses audio instead of answering from text; `nexus_inject` is refused with audio; audio prompts bypass the prefix cache. Routes that do not take audio refuse audio parts instead of dropping them.
+- **Why it is secure now:** bounded work and memory per request (NIST SC-5, CWE-400, CWE-409); validated input (NIST SI-10, CWE-20); fail closed on malformed models (CWE-754); no boundary forgery (CWE-74); fixed refusal strings (CWE-209).
+- **Dependencies:** none added (candle 0.11.1 unchanged). The test-only NumPy reference used numpy 2.5.3 and scipy 1.18.1 (erf) from the scratch area; neither is shipped.
+- **Verification:** [`2026-12-02_020722Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455/RUN.md), [`2026-12-02_021136Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_021136Z_runtime-audio_b02f455/RUN.md) (hostile parts refused), [`2026-12-02_021504Z_runtime_b02f455`](../HistoryTest/runs/2026-12-02_021504Z_runtime_b02f455/RUN.md) (regression, 1253 passed, 0 failed).
+
+## 2026-12-02 — Differential privacy for LLM LoRA training (train-lora, lora-train job, desktop)
+- **Type:** hardening (privacy control)
+- **CVE / CWE / advisory:** none; CWE-359 (exposure of private data through a trained adapter), CWE-338 (predictable noise), CWE-20, CWE-693
+- **Severity:** not scored. Before this change an LLM adapter trained with `train-lora` carried no privacy bound, so a `require_dp` network refused it and nothing limited what it could reveal about its rows.
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`step_dp`, `LoraDp`, `add_clipped`), `lora_job.rs`, `native_work.rs`, `server/desktop_routes.rs`, `main.rs` (`train-lora --dp-*`), `claude-ui` Train LoRA card and both endpoint tables
+- **What changed:**
+  - DP-SGD for LoRA on `.nexus` LLMs: Poisson sampling at `batch / rows`, per-example clipping over all adapter matrices, Gaussian noise `sigma x clip` from the OS CSPRNG, AdamW on the privatised gradient.
+  - The accountant's ε for the steps taken (empty samples included) is signed into the update, rounded up, with the clip norm.
+  - Ranges allow-listed before any weight is read (noise 0.3-20, clip (0, 100], δ (0, 0.001]). A clip or δ without the noise multiplier is refused (`lora-dp-noise-missing`), so DP is never silently off. `--dp-noise` with `--lr auto` is refused.
+  - Non-finite per-example gradients stop the step before they reach the sum.
+- **Why it is secure now:** each training row moves an update by at most the clip norm, and the noise cannot be reproduced from the seed, so the signed (ε, δ) bound holds (Abadi et al. 2016; NIST SP 800-226; NIST SP 800-53 PT-2, SI-12; SC-13 for the CSPRNG).
+- **Accepted risk:** ε is per run; several `train-lora` runs on the same rows are not composed into one budget yet (documented in `features/differential-privacy.md` section 6).
+- **Verification:** `HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447` (DP tests, LoRA job, HTTP refusals, NRT-9 regression), `HistoryTest/runs/2026-12-02_013618Z_lora-dp-desktop_c08c447` (UI 237, core 173, parity 13); real-model runs listed in the feature page.
+
+## 2026-12-02 — New vision projectors are allow-listed and bounded (NRT-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-754
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-ollama` `arch.rs` (`SUPPORTED_VISION_PROJECTORS`, `mrope_sections`), `compiler.rs` (`expected_vision_tensors`); `nexus-runtime` `vision_gemma3.rs`, new `vision_qwen2vl.rs`, `engine.rs`, `tokenizer.rs`
+- **What changed:** two more picture encoders (SmolVLM, Qwen2-VL) read GGUF `mmproj` files. Projector types outside the allow-list are refused; every tensor name and shape is checked against the projector's list; M-RoPE sections must add up to half the rotary width. Qwen2-VL's dynamic resolution caps the picture at 560x560 pixels (at most 400 tokens) and refuses aspect ratios over 200; zero-token pictures and token-count mismatches between encoder and renderer are refused. Picture markers are control ids inserted by code, never parsed from message text.
+- **Why it is secure now:** malformed model files fail closed (NIST SI-10, CWE-20, CWE-754); a hostile picture cannot force unbounded encoder work (NIST SC-5, CWE-400); forged picture boundaries are not possible (CWE-74).
+- **Dependencies:** none added (candle 0.11.1 unchanged).
+- **Verification:** [`2026-12-02_005540Z_runtime-vision_cc71047`](../HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md), [`011955Z`](../HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) and [`012431Z`](../HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md), [`012731Z`](../HistoryTest/runs/2026-12-02_012731Z_runtime_47ba8a6/RUN.md) + [`013008Z`](../HistoryTest/runs/2026-12-02_013008Z_runtime_47ba8a6/RUN.md).
+
+## 2026-12-02 — Sybil controls for network training; inbox status no longer fails at a full replay list
+- **Type:** hardening (Sybil controls), patch (status file cap)
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400, CWE-200
+- **Severity:** not scored. The status cap was an availability fault: a peer could fill the replay list with about 4,000 distinct blobs, after which the inbox could not be read and network training stopped for that model (fail closed, no integrity impact).
+- **Affected:** `crates/nexus-runtime/src/network_training.rs`, `main.rs` (status view), desktop Network training card
+- **What changed:**
+  - New-signer caps in the inbox and in rounds. New signers stay a strict minority once at least `min_updates` established signers take part.
+  - Standing per key is earned by counted rounds over `established_hours`. Established signers displace new ones from a full inbox.
+  - `status.json` is read with its own 1 MiB cap, and signer records are bounded to 2048.
+  - The status view replaces per-signer records with counts.
+- **Why it is secure now:** a flood of fresh keys cannot crowd out or outvote established signers (design section 9, NT-10). The negative-control run shows the lab's round is dragged without the minority rule. Resource caps hold (CWE-770, CWE-400), and the keys a node has met are not listed (CWE-200).
+- **Verification:** [`2026-12-02_011201Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) (unit, 7 of 7), [`2026-12-02_011224Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) (Sybil lab, two-node lab, desktop contract: 3 of 3), [`2026-12-02_011229Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) (Sybil lab 5 of 5 repeats), [`2026-12-02_011234Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011234Z_network-training-sybil_0937efd/RUN.md) (UI 235 of 235), [`2026-12-02_011343Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) (negative control: without the minority rule the round is dragged, as expected), [`2026-12-02_011257Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) (invalid: script bug in the first negative-control run)
+
 ## 2026-12-02 — Swarm relay forwards ciphertext only, with quotas (SWM-12)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-300, CWE-319, CWE-290, CWE-295, CWE-400, CWE-770, CWE-409, CWE-20, CWE-117
@@ -81,6 +161,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the text clock is opt-in and carries only counts and times (no text, no prompt: CWE-532); it is stamped on chunks that already passed the stream content gate, so it reveals nothing the gate held back. The quantised decoder is built in memory from the same size-capped safetensors (no new file format read, CWE-502 unchanged); the faster engine keeps every limit (text, description, 30 s cap, one synthesis at a time).
 - **Why it is secure now:** no new input surface beyond one boolean per request (ignored on non-streamed requests); the speech route's gate, mark and registry are unchanged (OGEC-SR-1, OGEC-SR-4, OGEC-SR-5).
 - **Verification:** [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (no field without the flag; monotonic stamps), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 speech checks with the Q8 engine).
+
 ## 2026-12-01 — Public website: real-stack examples, recorded transcripts, publication rules
 - **Type:** hardening (new public content and example code)
 - **CVE / CWE / advisory:** none found. CWE-79, CWE-918, CWE-400, CWE-200, CWE-532, CWE-22, CWE-150
@@ -365,7 +446,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST AC-3 (only management installs, requests select), SI-7 (verified updates only), SC-4 (no cross-request state), SC-5 (bounded memory).
 - **Verification:** `tests/cube_adapters.rs` `chat_requests_choose_a_library_adapter` (unknown and removed ids refused, no leak into a later request), `adapter_library` unit tests; run [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed).
 
-
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-295, CWE-918, CWE-400, CWE-770, CWE-20, CWE-22, CWE-306, CWE-200
@@ -507,7 +587,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the new distillation step accepts teacher rows only when their count matches the sequence, all have one width of 1 to 1024, every id is inside the vocabulary and every probability is finite and non-negative; it works only in the resident trainer and counts against the existing training-step limit. A non-finite loss is refused before the optimiser runs, so no NaN reaches the adapter. The sparsity keep fraction is range-checked (0.05 to 1). Nothing is on by default: sparsity applies only when a caller sets it.
 - **Why it is secure now:** input validation (NIST SI-10), fail-safe defaults and bounded work (SC-5); an adapter is still a separate, removable overlay (removal restores the base exactly, tested).
 - **Verification:** malformed-row refusals and adapter-removal checks in [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) and [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md).
-
 
 ## 2026-12-01 — Streamed music route (OGEC-3)
 - **Type:** hardening; accepted risk
@@ -763,7 +842,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** pictures are decoded by the browser, scaled to 896 px and re-encoded as PNG (metadata dropped); the shell accepts them on user messages only, at most 8, strict base64 with the PNG signature, 6 MiB in all; the proxy's larger body cap applies to the two chat routes only; the runtime keeps its own 8-picture and 10 MiB-per-picture caps and bounded decoder.
 - **Why it is secure now:** every hop bounds count and bytes (NIST SC-5), input is type-checked twice (NIST SI-10).
 - **Verification:** `chat::tests::pictures_must_be_png_base64_on_user_messages_within_the_caps` in [`2026-11-30_113243Z_claude-rust_dbfc23b`](../HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md); proxy suite [`2026-11-30_113252Z_proxy_dbfc23b`](../HistoryTest/runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md).
-
 
 ## 2026-11-30 — Fail-closed DeepSeek MLA and routing in the native engine (NRT-3)
 - **Type:** hardening
@@ -1338,7 +1416,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** transcription and speech now produce real output. The WAV parser is bounds-checked and caps channels, rate and length; the Piper worker is a separate GPL process started only from an explicit absolute path, with a cleared environment, the no-network seccomp profile, a timeout and output caps, text on stdin only; the DistilBERT safety layer fails closed when its folder is broken. Dependencies added: candle 0.11.1 and tokenizers 0.23.2 (exact pins).
 - **Why it is secure now:** no copyleft code is linked (UNX-LEG-02); no shell, no network from the worker (SC-7, CWE-78); unsafe-free model loading from safetensors (CWE-119, UNX-D18); every transcript and every spoken text passes the locked child-safety rule before it is stored or returned.
 - **Verification:** live OSV.dev lookup 2026-11-28 for the five crates and two PyPI packages: no advisory returned. `cargo audit` and `pip-audit` were not installed here; run them on a full machine. Tests: `live_media_speech.py` 32/32, workspace suite (HistoryTest `media-production` runs).
-
 
 ## 2026-11-28 — Serving: paged KV bounds checks and fail-closed speculation
 - **Type:** hardening

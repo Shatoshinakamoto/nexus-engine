@@ -1,0 +1,11 @@
+id: 2026-12-02_022222Z_runtime_bbe0795
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 953
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 18.5
+commit: bbe0795c16b657043f69f4e08efadea1d578e3a0
+machine: cloud

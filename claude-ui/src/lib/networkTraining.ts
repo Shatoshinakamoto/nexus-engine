@@ -45,6 +45,12 @@ export interface NetInbox {
   last_round_error: string | null;
   published: string[];
   pending: NetPending[];
+  /** Sybil controls (NT-10): times a new signer's update was held back from a round. */
+  deferred_new?: number;
+  /** Signers met in this node's rounds, how many count as established, and new-signer updates waiting. */
+  signers_known?: number;
+  signers_established?: number;
+  waiting_new_signers?: number;
 }
 
 export interface NetModelView {
@@ -72,6 +78,8 @@ export interface NetTrainingView {
     max_pending: number;
     round_minutes: number;
     trusted_signers_only: boolean;
+    max_new_signers?: number;
+    established_hours?: number;
   };
   models?: NetModelView[];
 }
@@ -196,6 +204,8 @@ export function liveErrorText(code: string): string {
       return "This model is not a .nexus file; network training works on .nexus models only.";
     case "too_few_updates":
       return "Not enough checked updates for a round yet.";
+    case "new_signer_limit":
+      return "Updates from signers this computer does not know yet are capped; established signers still get in.";
     case "growth_limit":
       return "The generations store reached its growth storage cap. Delete old generations or raise the growth limits.";
     default:
@@ -259,4 +269,34 @@ export function shortenIds(text: string | null | undefined): string {
     .slice(0, 400)
     .replace(/[0-9a-f]{64}/g, (id) => shortId(id))
     .slice(0, 200);
+}
+
+/** Differential-privacy fields of a `loraTrain` body (`dp_noise`, `dp_clip`, `dp_delta`). */
+export interface LoraDpFields {
+  dp_noise: number;
+  dp_clip: number;
+  dp_delta: number;
+}
+
+/**
+ * Checks the Train LoRA card's differential-privacy fields with the runtime's ranges (`dp::DpParams::validate`).
+ * @param on whether "Train with differential privacy" is ticked.
+ * @param noise noise multiplier text (0.3 to 20).
+ * @param clip per-example clip norm text (above 0, at most 100).
+ * @param delta delta text (above 0, at most 0.001; plain or 1e-5 notation).
+ * @returns `{ fields }` to spread into the body (empty when off), or `{ problem }` with a plain reason.
+ * Security: allow-listed numeric ranges before a request is built (CWE-20); the runtime checks again and refuses a
+ * clip or delta sent without the noise multiplier, so DP is never silently off (CWE-693).
+ */
+export function loraDpFields(on: boolean, noise: string, clip: string, delta: string): { fields: Partial<LoraDpFields>; problem: null } | { fields: null; problem: string } {
+  if (!on) return { fields: {}, problem: null };
+  // SECURITY: strict number syntax (no hex, no blanks read as 0), then the runtime's ranges (CWE-20).
+  const num = (t: string): number | null => (/^\s*\d+(\.\d+)?([eE]-?\d+)?\s*$/.test(t) ? Number(t.trim()) : null);
+  const n = num(noise);
+  if (n === null || !(n >= 0.3 && n <= 20)) return { fields: null, problem: "DP noise multiplier: a number from 0.3 to 20 (1.0 is a common start)." };
+  const c = num(clip);
+  if (c === null || !(c > 0 && c <= 100)) return { fields: null, problem: "DP clip norm: a number above 0, at most 100." };
+  const d = num(delta);
+  if (d === null || !(d > 0 && d <= 1e-3)) return { fields: null, problem: "DP delta: a number above 0, at most 0.001 (keep it below 1 / number of rows)." };
+  return { fields: { dp_noise: n, dp_clip: c, dp_delta: d }, problem: null };
 }

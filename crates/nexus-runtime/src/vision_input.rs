@@ -1,6 +1,7 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/vision_input.rs
-// Purpose: Turns the pictures a chat request carries into decoded RGB8 images
+// Purpose: Turns the pictures (and, NRT-8, the WAV audio parts) a chat request carries into decoded RGB8 images
+//          or 16 kHz samples
 //          for a model with a native vision encoder (plan stage NRT-1): OpenAI
 //          `image_url` data URLs and Ollama `images` base64 strings, each tied
 //          to the chat turn it belongs to.
@@ -87,6 +88,38 @@ pub fn pictures_from_data_urls(
         .collect()
 }
 
+/// Decodes the `input_audio` parts of an OpenAI chat request (NRT-8): `parts` are `(message index, base64 WAV)`
+/// from `flatten_chat_messages_with_media`. Returns `(ordinal, 16 kHz mono samples)` pairs, the form
+/// `NexusEngine::generate_chat_audio` takes. Audio on a system message is refused.
+///
+/// # Security
+/// Base64 output is capped (`MAX_AUDIO_PART_BYTES`); the WAV goes through the bounded in-tree decoder (checked
+/// offsets, length cap); refusals are fixed strings (CWE-400, CWE-20, CWE-209).
+pub fn clips_from_base64_wav(
+    messages: &[ChatMessageInput],
+    parts: &[(usize, String)],
+) -> Result<Vec<(usize, Vec<f32>)>, RuntimeError> {
+    if parts.len() > crate::engine::MAX_CHAT_AUDIO {
+        return Err(RuntimeError::InvalidInput(format!(
+            "at most {} audio clips are accepted per request",
+            crate::engine::MAX_CHAT_AUDIO
+        )));
+    }
+    parts
+        .iter()
+        .map(|(idx, b64)| {
+            let ord = non_system_ordinal(messages, *idx).ok_or_else(|| {
+                RuntimeError::InvalidInput("audio is accepted in user and assistant messages only".into())
+            })?;
+            let bytes = base64_decode(b64, crate::embed_rerank::MAX_AUDIO_PART_BYTES)
+                .map_err(|_| RuntimeError::InvalidInput("an audio part is not valid base64 or is too large".into()))?;
+            let pcm = crate::speech_asr_candle::decode_wav_to_mono_16k(&bytes)
+                .map_err(|e| RuntimeError::InvalidInput(format!("an audio part could not be decoded: {e}")))?;
+            Ok((ord, pcm.samples))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -128,5 +161,18 @@ mod tests {
             .map(|_| (0, "data:image/png;base64,".to_string()))
             .collect();
         assert!(pictures_from_data_urls(&m, &many).is_err());
+    }
+
+    /// NRT-8: broken base64, a non-WAV payload, audio on a system message and too many clips are refused with
+    /// fixed messages.
+    #[test]
+    fn hostile_audio_is_refused() {
+        let m = [msg("system"), msg("user")];
+        for (idx, b64) in [(1usize, "@@@"), (1, "aGVsbG8="), (0, "UklGRg==")] {
+            let err = clips_from_base64_wav(&m, &[(idx, b64.to_string())]).unwrap_err().to_string();
+            assert!(!err.contains("hello"), "{err}");
+        }
+        let many: Vec<(usize, String)> = (0..5).map(|_| (1, String::new())).collect();
+        assert!(clips_from_base64_wav(&m, &many).is_err());
     }
 }

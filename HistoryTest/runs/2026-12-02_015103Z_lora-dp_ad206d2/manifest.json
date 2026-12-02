@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "933a9f9be9408fef7fc07a5015222e24984b9e38ce4051c1c392b28ff7ab61de",
+   "size": 1486
+  },
+  "command.txt": {
+   "sha256": "f7b00fffe80a2a6fa4992737ed480bfbb0029aa3c7ec61feccc2db9c2b2e850c",
+   "size": 277
+  },
+  "environment.md": {
+   "sha256": "9fed457ec749bc7734335e78916408ba9fa6f80072f2d6aa7b8fb86c5d398222",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "6745ecc4509d03c0a0ed378e4a2b3adb6878e243c19e7674733902e78b7f9c97",
+   "size": 71506
+  },
+  "results/summary.txt": {
+   "sha256": "3af5c5293b477b5320971fc9bd3700e6ed0d1dc47a0135266edaa87dad737128",
+   "size": 218
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bc7f03f1f5461d305373476515d36ceb89b4813da8fd5fad0d44db54b0d75001",
+  "run_id": "2026-12-02_014952Z_runtime_c08c447"
+ },
+ "run": {
+  "area": "lora-dp",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "ad206d2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:51:03Z",
+  "dirty": false,
+  "duration_s": 265.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_015103Z_lora-dp_ad206d2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 237,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 36
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LoRA DP after merging main (NRT-5)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

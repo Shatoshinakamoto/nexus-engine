@@ -120,6 +120,11 @@ pub struct RuntimeTokenizer {
     uses_qwen35_pretokenizer: bool,
     /// DeepSeek-V2 / Coder-V2 (`deepseek-llm` pre-type): a sequence of isolated splits and single digits (NRT-3).
     uses_deepseek_llm_pretokenizer: bool,
+    /// SmolLM / SmolVLM (`smollm` pre-type): every digit on its own, then the GPT-2 byte-level split (NRT-5).
+    uses_smollm_pretokenizer: bool,
+    /// Mistral Tekken (`tekken` pre-type; Mistral Nemo, Voxtral): letters split by case runs, every digit on its own
+    /// (NRT-8).
+    uses_tekken_pretokenizer: bool,
     uses_codestral_template: bool,
     uses_scored_spm: bool,
     add_space_prefix: bool,
@@ -144,6 +149,14 @@ pub struct RuntimeTokenizer {
     /// DeepSeek-V2 / V2-Lite chat turns (`User: ...\n\n`, `Assistant: ...<｜end▁of▁sentence｜>`, reply opened with
     /// `Assistant:`); found by the MPI-2 real run, which showed these models were rendered by the free-text fallback.
     uses_deepseek_turns: bool,
+    /// SmolVLM / Idefics3 turns (`<|im_start|>` once, then `Role: text<end_of_utterance>\n` per message, reply
+    /// opened with `Assistant:`; pictures as `<fake_token_around_image><global-img><image>*n<fake_token_around_image>`;
+    /// NRT-5).
+    uses_smolvlm_turns: bool,
+    /// Voxtral / Mistral instruct turns (`<s>`, `[SYSTEM_PROMPT]...[/SYSTEM_PROMPT]`, `[INST]...[/INST]`, reply then
+    /// `</s>`; audio as `[BEGIN_AUDIO]` + `[AUDIO]*n` ahead of the text), chosen by the `voxtral` renderer the
+    /// converter sets for a model loaded with its audio projector (NRT-8).
+    uses_voxtral_turns: bool,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -355,7 +368,23 @@ impl RuntimeTokenizer {
             && bos_token_id.is_some()
             && eos_token_id.is_some();
 
+        // Voxtral (NRT-8): chosen by the renderer the converter names, with every marker present.
+        let uses_voxtral_turns = spec.chat_renderer.as_deref() == Some("voxtral")
+            && bos_token_id.is_some()
+            && eos_token_id.is_some()
+            && ["[INST]", "[/INST]", "[BEGIN_AUDIO]", "[AUDIO]"].iter().all(|t| token_to_id.contains_key(*t));
+
+        // SmolVLM's template starts with `<|im_start|>` but is not ChatML: matched on its own role expression and
+        // utterance marker, and on the picture tokens its processor inserts (NRT-5).
+        let uses_smolvlm_turns = spec.chat_renderer.is_none()
+            && spec.chat_template.as_deref().is_some_and(|t| {
+                t.contains("message['role'] | capitalize") && t.contains("<end_of_utterance>")
+            })
+            && ["<|im_start|>", "<end_of_utterance>", "<fake_token_around_image>", "<global-img>", "<image>"]
+                .iter()
+                .all(|t| token_to_id.contains_key(*t));
         let uses_chatml = spec.chat_renderer.is_none()
+            && !uses_smolvlm_turns
             && uses_gpt2_byte_encoding
             && spec
                 .chat_template
@@ -430,6 +459,8 @@ impl RuntimeTokenizer {
                 && spec.pre_tokenizer.as_deref() == Some("qwen35"),
             uses_deepseek_llm_pretokenizer: uses_gpt2_byte_encoding
                 && spec.pre_tokenizer.as_deref() == Some("deepseek-llm"),
+            uses_smollm_pretokenizer: uses_gpt2_byte_encoding && spec.pre_tokenizer.as_deref() == Some("smollm"),
+            uses_tekken_pretokenizer: uses_gpt2_byte_encoding && spec.pre_tokenizer.as_deref() == Some("tekken"),
             uses_codestral_template,
             uses_scored_spm: spec.kind.eq_ignore_ascii_case("llama")
                 && spec.add_space_prefix == Some(true)
@@ -445,6 +476,8 @@ impl RuntimeTokenizer {
             uses_gemma4_turns,
             uses_glm_turns,
             uses_deepseek_turns,
+            uses_smolvlm_turns,
+            uses_voxtral_turns,
             chatml_default_system: spec
                 .chat_template
                 .as_deref()
@@ -624,6 +657,10 @@ impl RuntimeTokenizer {
                 qwen2_pretokenize(text)
             } else if self.uses_qwen35_pretokenizer {
                 qwen35_pretokenize(text)
+            } else if self.uses_smollm_pretokenizer {
+                smollm_pretokenize(text)
+            } else if self.uses_tekken_pretokenizer {
+                tekken_pretokenize(text)
             } else if self.uses_llama3_pretokenizer {
                 llama3_pretokenize(text)
             } else {
@@ -898,6 +935,12 @@ impl RuntimeTokenizer {
     pub fn encode_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
         if self.chat_renderer.as_deref() == Some("qwen3-coder") && self.chat_renderer_ready() {
             return self.encode_qwen3_coder_chat(messages);
+        }
+        if self.uses_smolvlm_turns {
+            return self.encode_smolvlm_chat(messages, None).0;
+        }
+        if self.uses_voxtral_turns {
+            return self.encode_voxtral_chat(messages, None).0;
         }
         if self.uses_chatml
             && messages.iter().all(|m| {
@@ -1204,6 +1247,8 @@ impl RuntimeTokenizer {
         (self.chat_renderer.as_deref() == Some("qwen3-coder") && self.chat_renderer_ready())
             || self.uses_harmony
             || self.uses_gemma_turns
+            || self.uses_smolvlm_turns
+            || self.uses_voxtral_turns
             || self.uses_granite_turns
             || self.uses_gemma4_turns
             || self.uses_glm_turns
@@ -1284,6 +1329,59 @@ impl RuntimeTokenizer {
         ids.push(start);
         ids.extend(self.encode("assistant\n", false));
         ids
+    }
+
+    /// ChatML with pictures (Qwen2-VL, NRT-5), the model's own template: the default system turn when the caller sent
+    /// none, then per message `<|im_start|>role\n`, for each picture `<|vision_start|>` + `<|image_pad|>` run +
+    /// `<|vision_end|>`, the text, `<|im_end|>\n`; then `<|im_start|>assistant\n`.
+    ///
+    /// # Security
+    /// Control ids are inserted here only, by exact vocabulary name; message text is encoded as text (CWE-74).
+    fn encode_chatml_chat_images(
+        &self,
+        messages: &[ChatMessageInput],
+        images: Option<(&[usize], &[usize])>,
+    ) -> (Vec<u32>, Vec<usize>) {
+        let t = |name: &str| self.token_to_id[name];
+        let (start, end) = (t("<|im_start|>"), t("<|im_end|>"));
+        let (vs, pad, ve) = (t("<|vision_start|>"), t("<|image_pad|>"), t("<|vision_end|>"));
+        let mut ids = Vec::new();
+        let mut spans = Vec::new();
+        if !messages.iter().any(|m| m.role.eq_ignore_ascii_case("system")) {
+            let sys = self.system_prompt.as_deref().or(self.chatml_default_system.as_deref());
+            if let Some(sys) = sys.filter(|t| !t.is_empty()) {
+                ids.push(start);
+                ids.extend(self.encode(&format!("system\n{sys}"), false));
+                ids.push(end);
+                ids.extend(self.encode("\n", false));
+            }
+        }
+        let (mut ordinal, mut next_image) = (0usize, 0usize);
+        for m in messages {
+            let role = m.role.to_ascii_lowercase();
+            let count = if role == "system" {
+                0
+            } else {
+                ordinal += 1;
+                images.and_then(|(c, _)| c.get(ordinal - 1).copied()).unwrap_or(0)
+            };
+            ids.push(start);
+            ids.extend(self.encode(&format!("{role}\n"), false));
+            for _ in 0..count {
+                ids.push(vs);
+                spans.push(ids.len());
+                let n = images.and_then(|(_, s)| s.get(next_image).copied()).unwrap_or(0);
+                ids.extend(std::iter::repeat_n(pad, n));
+                next_image += 1;
+                ids.push(ve);
+            }
+            ids.extend(self.encode(&m.content, false));
+            ids.push(end);
+            ids.extend(self.encode("\n", false));
+        }
+        ids.push(start);
+        ids.extend(self.encode("assistant\n", false));
+        (ids, spans)
     }
 
     /// Encodes `text` and maps the ChatML tool tags (`<tools>`, `<tool_call>`, `<tool_response>` and their closers) to
@@ -1571,11 +1669,12 @@ impl RuntimeTokenizer {
         self.encode_gemma_chat_inner(messages, None).0
     }
 
-    /// Encodes a Gemma 3 chat whose user turns carry pictures (NRT-1). `image_counts[i]` is the number of images
-    /// of the `i`-th non-system message; each becomes `\n\n<start_of_image>` + `tokens_per_image` placeholder ids +
-    /// `<end_of_image>\n\n` ahead of the message text (the Hugging Face Gemma 3 processor layout). Returns the ids
-    /// and the start index of every placeholder run, or `None` when this tokenizer is not a Gemma 3 chat tokenizer
-    /// with image control tokens (the caller refuses the request).
+    /// Encodes a chat whose user turns carry pictures (NRT-1, NRT-5). `image_counts[i]` is the number of images of
+    /// the `i`-th non-system message and `image_tokens[k]` the placeholder count of the `k`-th picture overall. Gemma 3
+    /// writes `\n\n<start_of_image>` + placeholders + `<end_of_image>\n\n` ahead of the message text, SmolVLM its
+    /// `<fake_token_around_image><global-img>` block, and Qwen2-VL (ChatML) `<|vision_start|>` + `<|image_pad|>` run
+    /// + `<|vision_end|>`. Returns the ids and the start index of every placeholder run, or `None` when the chat
+    /// format has no picture markers (the caller refuses the request).
     ///
     /// # Security
     /// Image markers are trusted control ids emitted here, never parsed from message text, so a client cannot forge
@@ -1584,24 +1683,184 @@ impl RuntimeTokenizer {
         &self,
         messages: &[ChatMessageInput],
         image_counts: &[usize],
-        tokens_per_image: usize,
+        image_tokens: &[usize],
     ) -> Option<(Vec<u32>, Vec<usize>)> {
+        // SECURITY: one placeholder size per picture, none empty (CWE-20).
+        if image_counts.iter().sum::<usize>() != image_tokens.len() || image_tokens.contains(&0) {
+            return None;
+        }
+        let images = Some((image_counts, image_tokens));
+        if self.uses_smolvlm_turns {
+            return Some(self.encode_smolvlm_chat(messages, images));
+        }
+        if self.uses_chatml
+            && ["<|vision_start|>", "<|image_pad|>", "<|vision_end|>"].iter().all(|t| self.token_to_id.contains_key(*t))
+        {
+            return Some(self.encode_chatml_chat_images(messages, images));
+        }
         if !self.uses_gemma_turns
             || !self.token_to_id.contains_key("<start_of_image>")
             || !self.token_to_id.contains_key("<end_of_image>")
-            || tokens_per_image == 0
         {
             return None;
         }
-        Some(self.encode_gemma_chat_inner(messages, Some((image_counts, tokens_per_image))))
+        Some(self.encode_gemma_chat_inner(messages, images))
+    }
+
+    /// Encodes a chat whose user turns carry audio clips (NRT-8, Voxtral). `audio_counts[i]` is the number of clips
+    /// of the `i`-th non-system message and `audio_tokens[k]` the placeholder count of the `k`-th clip overall.
+    /// Returns the ids and the start of every placeholder run, or `None` when the chat format has no audio markers
+    /// (the caller refuses the request).
+    ///
+    /// # Security
+    /// Audio markers are trusted control ids emitted here, never parsed from message text (CWE-74). Counts are
+    /// bounded by the caller.
+    pub fn encode_chat_with_audio(
+        &self,
+        messages: &[ChatMessageInput],
+        audio_counts: &[usize],
+        audio_tokens: &[usize],
+    ) -> Option<(Vec<u32>, Vec<usize>)> {
+        // SECURITY: one placeholder size per clip, none empty (CWE-20).
+        if audio_counts.iter().sum::<usize>() != audio_tokens.len() || audio_tokens.contains(&0) {
+            return None;
+        }
+        if !self.uses_voxtral_turns {
+            return None;
+        }
+        Some(self.encode_voxtral_chat(messages, Some((audio_counts, audio_tokens))))
+    }
+
+    /// Voxtral chat (NRT-8), the Mistral instruct format of the model's own tokenizer (`mistral_common`): `<s>`, the
+    /// system text in `[SYSTEM_PROMPT]...[/SYSTEM_PROMPT]`, each user turn `[INST]` + audio + text + `[/INST]`, each
+    /// assistant turn its text then `</s>`. A clip is `[BEGIN_AUDIO]` and `n` `[AUDIO]` placeholders, ahead of the
+    /// message text. Message text is not trimmed or prefixed with a space (Tekken has no space prefix).
+    ///
+    /// # Security
+    /// Control ids are inserted here only, by exact vocabulary name; message text is encoded as text, so it cannot
+    /// forge `[INST]`, `</s>` or an audio marker (CWE-74, OWASP LLM01).
+    fn encode_voxtral_chat(
+        &self,
+        messages: &[ChatMessageInput],
+        audio: Option<(&[usize], &[usize])>,
+    ) -> (Vec<u32>, Vec<usize>) {
+        let t = |name: &str| self.token_to_id[name];
+        let (inst, inst_end, begin_audio, placeholder) = (t("[INST]"), t("[/INST]"), t("[BEGIN_AUDIO]"), t("[AUDIO]"));
+        let eos = self.eos_token_id.expect("validated EOS");
+        let mut ids = vec![self.bos_token_id.expect("validated BOS")];
+        let mut spans = Vec::new();
+        let mut next_clip = 0usize;
+        let mut ordinal = 0usize;
+        let system: Vec<&str> = messages
+            .iter()
+            .filter(|m| m.role.eq_ignore_ascii_case("system"))
+            .map(|m| m.content.as_str())
+            .collect();
+        let sys_text = if system.is_empty() {
+            self.system_prompt.clone().filter(|s| !s.is_empty())
+        } else {
+            Some(system.join("\n\n"))
+        };
+        if let (Some(sys), Some(open), Some(close)) =
+            (sys_text, self.token_to_id.get("[SYSTEM_PROMPT]"), self.token_to_id.get("[/SYSTEM_PROMPT]"))
+        {
+            ids.push(*open);
+            ids.extend(self.encode(&sys, false));
+            ids.push(*close);
+        }
+        for m in messages {
+            if m.role.eq_ignore_ascii_case("system") {
+                continue;
+            }
+            ordinal += 1;
+            if m.role.eq_ignore_ascii_case("assistant") {
+                ids.extend(self.encode(&m.content, false));
+                ids.push(eos);
+                continue;
+            }
+            ids.push(inst);
+            let count = audio.and_then(|(c, _)| c.get(ordinal - 1).copied()).unwrap_or(0);
+            if let Some((_, sizes)) = audio {
+                for _ in 0..count {
+                    ids.push(begin_audio);
+                    spans.push(ids.len());
+                    ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_clip).copied().unwrap_or(0)));
+                    next_clip += 1;
+                }
+            }
+            ids.extend(self.encode(&m.content, false));
+            ids.push(inst_end);
+        }
+        (ids, spans)
+    }
+
+    /// SmolVLM / Idefics3 chat (NRT-5), the model's own template: `<|im_start|>` once, then for every message
+    /// `Role: text<end_of_utterance>\n` (`Role:` with no space when the message starts with a picture), then
+    /// `Assistant:`. Each picture is `<fake_token_around_image><global-img>`, `n` `<image>` placeholders and
+    /// `<fake_token_around_image>`, ahead of the message text (the processor's single-image, no-tiling layout).
+    /// `images` gives per-message picture counts over the non-system messages; the returned starts index the first
+    /// placeholder of each picture.
+    ///
+    /// # Security
+    /// Control ids are inserted here only, by exact vocabulary name; message text is encoded as text, so it cannot
+    /// forge `<end_of_utterance>` or a picture marker (CWE-74, OWASP LLM01).
+    fn encode_smolvlm_chat(
+        &self,
+        messages: &[ChatMessageInput],
+        images: Option<(&[usize], &[usize])>,
+    ) -> (Vec<u32>, Vec<usize>) {
+        let t = |name: &str| self.token_to_id[name];
+        let mut next_image = 0usize;
+        let (eou, fake, global, placeholder) =
+            (t("<end_of_utterance>"), t("<fake_token_around_image>"), t("<global-img>"), t("<image>"));
+        let mut ids = vec![t("<|im_start|>")];
+        let mut spans = Vec::new();
+        let caller_system = messages.iter().any(|m| m.role.eq_ignore_ascii_case("system"));
+        if let (false, Some(sys)) = (caller_system, self.system_prompt.as_deref().filter(|s| !s.is_empty())) {
+            ids.extend(self.encode(&format!("System: {sys}"), false));
+            ids.push(eou);
+            ids.extend(self.encode("\n", false));
+        }
+        let mut ordinal = 0usize;
+        for m in messages {
+            // Jinja `capitalize`: first letter upper case, the rest lower case.
+            let lower = m.role.to_lowercase();
+            let mut chars = lower.chars();
+            let role: String = chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default();
+            let count = if m.role.eq_ignore_ascii_case("system") {
+                0
+            } else {
+                ordinal += 1;
+                images.and_then(|(c, _)| c.get(ordinal - 1).copied()).unwrap_or(0)
+            };
+            if let (true, Some((_, sizes))) = (count > 0, images) {
+                ids.extend(self.encode(&format!("{role}:"), false));
+                for _ in 0..count {
+                    ids.push(fake);
+                    ids.push(global);
+                    spans.push(ids.len());
+                    ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_image).copied().unwrap_or(0)));
+                    next_image += 1;
+                    ids.push(fake);
+                }
+                ids.extend(self.encode(m.content.trim(), false));
+            } else {
+                ids.extend(self.encode(&format!("{role}: {}", m.content.trim()), false));
+            }
+            ids.push(eou);
+            ids.extend(self.encode("\n", false));
+        }
+        ids.extend(self.encode("Assistant:", false));
+        (ids, spans)
     }
 
     fn encode_gemma_chat_inner(
         &self,
         messages: &[ChatMessageInput],
-        images: Option<(&[usize], usize)>,
+        images: Option<(&[usize], &[usize])>,
     ) -> (Vec<u32>, Vec<usize>) {
         let mut spans = Vec::new();
+        let mut next_image = 0usize;
         let start = self.token_to_id["<start_of_turn>"];
         let end = self.token_to_id["<end_of_turn>"];
         let mut ids = Vec::new();
@@ -1639,7 +1898,7 @@ impl RuntimeTokenizer {
             ids.push(start);
             let count = images.and_then(|(c, _)| c.get(ordinal).copied()).unwrap_or(0);
             ordinal += 1;
-            if let (true, Some((_, n))) = (count > 0, images) {
+            if let (true, Some((_, sizes))) = (count > 0, images) {
                 let soi = self.token_to_id["<start_of_image>"];
                 let eoi = self.token_to_id["<end_of_image>"];
                 let placeholder = self.token_to_id.get("<image_soft_token>").copied().unwrap_or(0);
@@ -1651,7 +1910,8 @@ impl RuntimeTokenizer {
                     ids.extend(self.encode("\n\n", false));
                     ids.push(soi);
                     spans.push(ids.len());
-                    ids.extend(std::iter::repeat_n(placeholder, n));
+                    ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_image).copied().unwrap_or(0)));
+                    next_image += 1;
                     ids.push(eoi);
                     ids.extend(self.encode("\n\n", false));
                 }
@@ -1768,6 +2028,7 @@ impl RuntimeTokenizer {
     pub fn is_stop_token(&self, token_id: u32) -> bool {
         Some(token_id) == self.eos_token_id
             || (self.uses_gemma_turns && self.token_to_id.get("<end_of_turn>") == Some(&token_id))
+            || (self.uses_smolvlm_turns && self.token_to_id.get("<end_of_utterance>") == Some(&token_id))
             || (self.uses_granite_turns && self.token_to_id.get("<|end_of_text|>") == Some(&token_id))
             || (self.uses_gemma4_turns && self.token_to_id.get("<turn|>") == Some(&token_id))
             || (self.uses_glm_turns
@@ -1976,6 +2237,53 @@ fn qwen35_pretokenize(text: &str) -> Vec<&str> {
         .expect("Qwen3.5 pre-tokenization regex is valid")
     });
     split_with_trailing_whitespace(text, regex)
+}
+
+/// SmolLM / SmolVLM pre-tokenizer (GGUF pre-type `smollm`; the model's `tokenizer.json` has `Digits` with individual
+/// digits, then `ByteLevel` with its regex): every digit is its own piece, and the text between digits is split by the
+/// GPT-2 byte-level pattern, whose `\s+(?!\S)` look-ahead is done by [`split_with_trailing_whitespace`] (NRT-5).
+///
+/// # Security
+/// Linear-time regex engine (no backtracking, no ReDoS, CWE-1333); pieces are sub-slices of the input.
+/// Mistral Tekken pre-tokenizer (GGUF pre-type `tekken`, the regex llama.cpp copies from the model's tokenizer):
+/// an optional non-letter prefix with a run of capitals then lower-case letters (or a capital run), each digit on its
+/// own, punctuation runs that keep trailing newlines and `/`, and whitespace runs, with the `\s+(?!\S)` look-ahead
+/// done by [`split_with_trailing_whitespace`] (NRT-8).
+///
+/// # Security
+/// Linear-time regex engine (no backtracking, no ReDoS, CWE-1333); pieces are sub-slices of the input.
+fn tekken_pretokenize(text: &str) -> Vec<&str> {
+    static PRETOKENIZER: OnceLock<regex::Regex> = OnceLock::new();
+    let regex = PRETOKENIZER.get_or_init(|| {
+        regex::Regex::new(
+            r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+",
+        )
+        .expect("Tekken pre-tokenization regex is valid")
+    });
+    split_with_trailing_whitespace(text, regex)
+}
+
+fn smollm_pretokenize(text: &str) -> Vec<&str> {
+    static PRETOKENIZER: OnceLock<regex::Regex> = OnceLock::new();
+    let regex = PRETOKENIZER.get_or_init(|| {
+        regex::Regex::new(r"'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+")
+            .expect("SmolLM pre-tokenization regex is valid")
+    });
+    let mut out = Vec::new();
+    let mut run_start = 0usize;
+    for (i, c) in text.char_indices() {
+        if c.is_numeric() {
+            if run_start < i {
+                out.extend(split_with_trailing_whitespace(&text[run_start..i], regex));
+            }
+            out.push(&text[i..i + c.len_utf8()]);
+            run_start = i + c.len_utf8();
+        }
+    }
+    if run_start < text.len() {
+        out.extend(split_with_trailing_whitespace(&text[run_start..], regex));
+    }
+    out
 }
 
 /// DeepSeek-V2 / DeepSeek-Coder-V2 pre-tokenizer (GGUF pre-type `deepseek-llm`), copied from the model's own
@@ -2205,6 +2513,31 @@ mod tests {
         assert_eq!(qwen35_pretokenize(text), vec!["cafe\u{301}", " au", " lait", " ", "4", "2"]);
         assert_eq!(qwen35_pretokenize(text).concat(), text);
         assert_ne!(qwen2_pretokenize(text), qwen35_pretokenize(text));
+    }
+
+    /// NRT-5: SmolLM / SmolVLM (`smollm`): digits one by one, then the GPT-2 byte-level split with the `\s+(?!\S)`
+    /// rule (the expected pieces are what the model's `tokenizer.json` pre-tokenizer sequence gives).
+    #[test]
+    fn smollm_pretokenizer_splits_digits_then_gpt2() {
+        let text = "I have 123 apples,  ok";
+        assert_eq!(
+            smollm_pretokenize(text),
+            vec!["I", " have", " ", "1", "2", "3", " apples", ",", " ", " ok"]
+        );
+        assert_eq!(smollm_pretokenize(text).concat(), text);
+    }
+
+    /// NRT-8: the Tekken split keeps case runs together, puts every digit on its own and keeps `/` and newlines
+    /// after punctuation; the pieces cover the input exactly.
+    #[test]
+    fn tekken_pretokenizer_splits_case_runs_and_digits() {
+        let text = "Hello WORLDwide 2025 is: ok/\nAnd  so";
+        let pieces = tekken_pretokenize(text);
+        assert_eq!(pieces.concat(), text);
+        assert_eq!(
+            pieces,
+            vec!["Hello", " WORLDwide", " ", "2", "0", "2", "5", " is", ":", " ok", "/\n", "And", " ", " so"]
+        );
     }
 
     #[test]

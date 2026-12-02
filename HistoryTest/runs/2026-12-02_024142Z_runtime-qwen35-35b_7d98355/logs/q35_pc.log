@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.81s
+     Running tests\qwen35_native.rs (A:\nexus-tests\q35\target\release\deps\qwen35_native-3728fb204d3fa099.exe)
+
+running 3 tests
+skipped: NEXUS_REAL_QWEN35_GGUF or NEXUS_QWEN35_REF not set
+test logits_match_the_reference ... ok
+completion: " Paris.\nThe capital of France is" (10.5 s)
+chat: "<think>\nThinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of "
+
+thread 'qwen35_answers_natively' (14220) panicked at crates\nexus-runtime\tests\qwen35_native.rs:54:5:
+"<think>\nThinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of "
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test qwen35_answers_natively ... FAILED
+test recurrent_state_resets_and_matches_a_fresh_state ... ok
+
+failures:
+    qwen35_answers_natively
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 839.48s

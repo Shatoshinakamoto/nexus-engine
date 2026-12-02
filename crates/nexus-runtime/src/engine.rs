@@ -55,6 +55,9 @@ pub const MAX_EMBED_BLOCK: usize = 4096;
 /// Most pictures one chat request may carry (`CWE-400`; each costs a full vision-encoder pass).
 pub const MAX_CHAT_IMAGES: usize = 8;
 
+/// Most audio clips one chat request may carry (`CWE-400`; each costs up to four encoder windows, NRT-8).
+pub const MAX_CHAT_AUDIO: usize = 4;
+
 /// Prompt tokens per batched prefill pass inside `GenSession::prefill`.
 const PREFILL_SUBCHUNK: usize = 64;
 
@@ -412,9 +415,34 @@ pub struct InferenceState {
     /// RCR-5: this session's own LoRA adapter; when set it replaces the engine-wide adapter for this state only,
     /// so sessions with different adapters can share one batched pass over the same base weights.
     pub(crate) adapter: Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>,
+    /// NRT-5 multimodal RoPE: what to add to a cache position to get the rotary position of a text token. Zero until
+    /// a Qwen2-VL picture is fed; each picture of `rows x cols` tokens then moves the text positions after it by
+    /// `max(rows, cols) - rows * cols` (Hugging Face `get_rope_index`).
+    pub(crate) rope_shift: i64,
+    /// NRT-5: while a picture block is fed, its first cache position and the `[t, h, w]` rotary position of each of
+    /// its tokens.
+    pub(crate) mrope_block: Option<(usize, Vec<[usize; 3]>)>,
 }
 
 impl InferenceState {
+    /// The rotary position of the token at cache position `pos` (NRT-5 M-RoPE shift applied).
+    ///
+    /// # Security
+    /// Checked arithmetic: a shift that would give a negative or overflowing position is an error (CWE-190).
+    pub(crate) fn rope_pos(&self, pos: usize) -> Result<usize> {
+        i64::try_from(pos)
+            .ok()
+            .and_then(|p| p.checked_add(self.rope_shift))
+            .and_then(|p| usize::try_from(p).ok())
+            .ok_or_else(|| RuntimeError::InvalidInput("rotary position out of range".into()))
+    }
+
+    /// The `[t, h, w]` positions of the picture token at cache position `pos`, while a picture block is fed.
+    fn mrope_pos(&self, pos: usize) -> Option<[usize; 3]> {
+        let (start, ps) = self.mrope_block.as_ref()?;
+        ps.get(pos.checked_sub(*start)?).copied()
+    }
+
     /// Sets this state's own LoRA adapter (RCR-5), or `None` to follow the engine-wide adapter again.
     /// Set it before the first token: KV rows already computed under another adapter are not recomputed.
     ///
@@ -461,6 +489,8 @@ impl InferenceState {
         self.tokens_processed = 0;
         self.gpu_q8_matvecs = 0;
         self.cpu_matvecs = 0;
+        self.rope_shift = 0;
+        self.mrope_block = None;
     }
 }
 
@@ -581,7 +611,10 @@ pub struct NexusEngine {
     pub(crate) adapter_library: std::sync::Mutex<crate::adapter_library::AdapterLibrary>,
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
     /// the load failure so it is reported once per request instead of retried (NRT-1).
-    vision: std::sync::OnceLock<std::result::Result<crate::vision_gemma3::Gemma3Vision, String>>,
+    vision: std::sync::OnceLock<std::result::Result<VisionTower, String>>,
+    /// Native audio encoder (Voxtral), built on the first clip a request carries; `Err` keeps the load failure
+    /// (NRT-8).
+    audio: std::sync::OnceLock<std::result::Result<crate::audio_voxtral::VoxtralAudio, String>>,
     /// LoRA adapter added on top of the frozen base inside every projection (`NRT-9`); `None` runs the base alone.
     adapter: std::sync::RwLock<Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>>,
     /// Dequantised `kv_b_proj` matrices of multi-head latent attention layers (NRT-3), with any adapter correction
@@ -609,8 +642,12 @@ pub struct NexusEngine {
     nns_profile: std::sync::RwLock<Option<std::sync::Arc<crate::neuro_gate::GateProfile>>>,
     /// Samples collected during `calibrate_gate`: layer index -> (FFN input keeps, intermediate keeps).
     nns_calib: std::sync::Mutex<HashMap<usize, (Vec<f32>, Vec<f32>)>>,
+    /// Near-duplicate frame reuse (NNS-11), off unless `NEXUS_NNS_FRAME_REUSE` or `set_frame_reuse`.
+    nns_frames: std::sync::Mutex<crate::neuro_frame_reuse::FrameReuse>,
     /// Exact reuse cache of image soft tokens (NNS-4), keyed by SHA-256 of the decoded picture.
     reuse_images: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
+    /// Exact per-window cache of audio soft tokens (NNS-11), keyed by SHA-256 of the window's log-mel values.
+    reuse_audio: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
     /// Exact reuse cache of `embed_text` results (NNS-4), keyed by SHA-256 of the prompt text.
     reuse_texts: crate::reuse_cache::ExactCache<(Vec<f32>, usize, bool)>,
 }
@@ -619,12 +656,62 @@ pub struct NexusEngine {
 /// layers; the 671B needs about 4 GiB, so it reads each layer's matrix when the token reaches it instead.
 const MLA_KV_B_CACHE_BYTES: usize = 1 << 30;
 
+/// The native vision encoder of a model (NRT-1, NRT-5), chosen by the projector type.
+pub(crate) enum VisionTower {
+    /// SigLIP with the Gemma 3 or Idefics3 projector: a fixed number of tokens per picture.
+    Siglip(crate::vision_gemma3::Gemma3Vision),
+    /// Qwen2-VL: dynamic resolution, a `rows x cols` token grid per picture.
+    Qwen2Vl(crate::vision_qwen2vl::Qwen2VlVision),
+}
+
+/// NRT-5 multimodal RoPE for one token: rotary pair `i` (NeoX split-half pairing over `spec.rope_dim`) takes its
+/// position from axis `t`, `h` or `w` by `sections` (counted in pairs, Hugging Face `apply_multimodal_rotary_pos_emb`).
+/// Implemented as three ordinary rotations whose pairs are then picked per section, so every pair gets exactly the
+/// rotation `rope_apply` gives at that position. With all three positions equal it is `rope_apply` itself.
+///
+/// # Security
+/// Section sizes must add up to the rotary pairs (checked here as well as at conversion, CWE-129); lengths are
+/// checked by `rope_apply` (CWE-125).
+fn mrope_apply(vec: &mut [f32], heads: usize, p: [usize; 3], sections: [usize; 3], spec: &RopeSpec<'_>) -> Result<()> {
+    if p[0] == p[1] && p[1] == p[2] {
+        return Ok(rope_apply(vec, heads, p[0], spec)?);
+    }
+    let half = spec.rope_dim / 2;
+    if sections.iter().sum::<usize>() != half || spec.interleaved {
+        return Err(RuntimeError::Format("M-RoPE sections do not match the rotary size".into()));
+    }
+    let mut rotated: Vec<Vec<f32>> = Vec::with_capacity(3);
+    for &axis_pos in &p {
+        let mut r = vec.to_vec();
+        rope_apply(&mut r, heads, axis_pos, spec)?;
+        rotated.push(r);
+    }
+    for h in 0..heads {
+        let base = h * spec.head_dim;
+        for i in 0..half {
+            let axis = if i < sections[0] {
+                0
+            } else if i < sections[0] + sections[1] {
+                1
+            } else {
+                2
+            };
+            vec[base + i] = rotated[axis][base + i];
+            vec[base + i + half] = rotated[axis][base + i + half];
+        }
+    }
+    Ok(())
+}
+
 /// A run of image soft tokens inside a prompt: `embeds.len()` positions starting at prompt index `start`, fed to
 /// the model as embeddings (not token ids) with bidirectional attention among themselves.
 #[derive(Debug, Clone)]
 pub struct ImageSpan {
     pub start: usize,
     pub embeds: Vec<Vec<f32>>,
+    /// NRT-5: the merged token grid `(rows, cols)` of a dynamic-resolution picture (Qwen2-VL), which gives its
+    /// tokens their M-RoPE positions. `None` for fixed-size encoders.
+    pub grid: Option<(usize, usize)>,
 }
 
 /// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
@@ -988,6 +1075,7 @@ impl NexusEngine {
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
+            audio: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
             mla_kv_b_session: std::sync::Mutex::new((0, HashMap::new())),
@@ -999,8 +1087,16 @@ impl NexusEngine {
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
+            nns_frames: std::sync::Mutex::new(crate::neuro_frame_reuse::FrameReuse::new(
+                crate::neuro_frame_reuse::tolerance_from_env(),
+            )),
             reuse_images: crate::reuse_cache::ExactCache::new(
                 crate::reuse_cache::DEFAULT_IMAGE_CACHE_BYTES,
+                crate::reuse_cache::MAX_ENTRIES,
+                crate::reuse_cache::enabled_from_env(),
+            ),
+            reuse_audio: crate::reuse_cache::ExactCache::new(
+                crate::reuse_cache::DEFAULT_AUDIO_CACHE_BYTES,
                 crate::reuse_cache::MAX_ENTRIES,
                 crate::reuse_cache::enabled_from_env(),
             ),
@@ -1495,6 +1591,8 @@ impl NexusEngine {
             gpu_q8_matvecs: 0,
             cpu_matvecs: 0,
             adapter: None,
+            rope_shift: 0,
+            mrope_block: None,
         })
     }
 
@@ -1844,9 +1942,21 @@ impl NexusEngine {
         Ok((v, ids.len(), truncated))
     }
 
-    /// True when this model carries a native vision encoder (a `.nexus` converted with its Gemma 3 projector).
+    /// True when this model carries a native vision encoder (a `.nexus` converted with a Gemma 3 or Idefics3 projector).
     pub fn supports_vision(&self) -> bool {
         self.file.manifest().architecture.variant.vision.is_some()
+    }
+
+    /// Whether one picture's soft tokens attend to each other in both directions (Gemma 3) or causally like text
+    /// (Idefics3 / SmolVLM, NRT-5). `false` without a vision encoder.
+    pub fn image_tokens_bidirectional(&self) -> bool {
+        self.file
+            .manifest()
+            .architecture
+            .variant
+            .vision
+            .as_ref()
+            .is_some_and(|v| v.bidirectional_image_tokens())
     }
 
     /// Soft tokens one image becomes for this model, when it has a vision encoder.
@@ -1877,15 +1987,13 @@ impl NexusEngine {
         if content.len() > MAX_PROMPT_BYTES {
             return Err(RuntimeError::InvalidInput("injected text too large".into()));
         }
-        let n_tokens = self.image_tokens().ok_or_else(|| {
-            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
-        })?;
+        let n_tokens = self.image_token_count(image)?;
         let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
         let render = |a: &str| {
             self.tokenizer.encode_chat_with_images(
                 &[msg("user", "x"), msg("assistant", a), msg("user", content)],
                 &[0, 0, 1],
-                n_tokens,
+                &[n_tokens],
             )
         };
         let no_markers =
@@ -1906,8 +2014,8 @@ impl NexusEngine {
         if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
             return Err(no_markers());
         }
-        let embeds = self.encode_image(image)?;
-        Ok((tail, vec![ImageSpan { start: offset, embeds }]))
+        let (embeds, grid) = self.encode_image_span(image)?;
+        Ok((tail, vec![ImageSpan { start: offset, embeds, grid }]))
     }
 
     /// Encodes one picture with the model's native vision encoder into soft-token embeddings of the text width
@@ -1916,20 +2024,61 @@ impl NexusEngine {
     /// # Errors
     /// The model has no vision encoder, or its vision tensors are missing or malformed (fail closed, CWE-754).
     pub fn encode_image(&self, img: &crate::image_codec::Rgb) -> Result<Vec<Vec<f32>>> {
+        Ok(self.encode_image_span(img)?.0)
+    }
+
+    /// The vision tower, built on first use (NRT-1, NRT-5).
+    fn vision_tower(&self) -> Result<&VisionTower> {
         let arch = &self.file.manifest().architecture;
         let spec = arch.variant.vision.as_ref().ok_or_else(|| {
             RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
         })?;
         let enc = self.vision.get_or_init(|| {
-            crate::vision_gemma3::Gemma3Vision::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
+            // SECURITY: the projector type is one of the validated allow-list; each tower checks its own tensors.
+            let tower = if spec.dynamic_resolution() {
+                crate::vision_qwen2vl::Qwen2VlVision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Qwen2Vl)
+            } else {
+                crate::vision_gemma3::Gemma3Vision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Siglip)
+            };
+            tower.map_err(|e| e.to_string())
         });
-        let enc = match enc {
-            Ok(v) => v,
-            Err(e) => return Err(RuntimeError::Format(e.clone())),
+        enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
+    }
+
+    /// Soft tokens `img` becomes for this model: fixed for SigLIP towers, `rows * cols` of its resized grid for
+    /// Qwen2-VL (computed from the size alone, without encoding).
+    pub fn image_token_count(&self, img: &crate::image_codec::Rgb) -> Result<usize> {
+        match self.vision_tower()? {
+            VisionTower::Siglip(v) => Ok(v.tokens_per_image()),
+            VisionTower::Qwen2Vl(v) => {
+                let (r, c) = v.grid_for(img.width as usize, img.height as usize)?;
+                Ok(r * c)
+            }
+        }
+    }
+
+    /// Encodes one picture with the model's native vision encoder into soft-token embeddings of the text width and,
+    /// for dynamic-resolution towers, their grid (NRT-5). The encoder is built on first use.
+    ///
+    /// # Errors
+    /// The model has no vision encoder, or its vision tensors are missing or malformed (fail closed, CWE-754).
+    pub fn encode_image_span(
+        &self,
+        img: &crate::image_codec::Rgb,
+    ) -> Result<(Vec<Vec<f32>>, Option<(usize, usize)>)> {
+        let tower = self.vision_tower()?;
+        let grid = match tower {
+            VisionTower::Siglip(_) => None,
+            VisionTower::Qwen2Vl(v) => Some(v.grid_for(img.width as usize, img.height as usize)?),
         };
+        // NNS-11: a near-duplicate of a recent frame (every 32 x 32 patch within the tolerance, same size, so the
+        // same grid) reuses that frame's tokens. Off by default (NNS-SR-1).
+        if let Some(t) = self.nns_frames.lock().ok().and_then(|mut f| f.lookup(img)) {
+            return Ok(((*t).clone(), grid));
+        }
         // NNS-4: the same picture (same size and pixels) gives the same soft tokens; return the stored ones.
         // SECURITY: the key covers width, height and every pixel byte (SHA-256, CWE-328); the value is the
-        // encoder's own output, never client data (CWE-345).
+        // encoder's own output, never client data (CWE-345). The grid is a pure function of the size.
         let key = crate::reuse_cache::key(
             "encode_image/v1",
             &[&img.width.to_le_bytes(), &img.height.to_le_bytes(), &img.pixels],
@@ -1937,9 +2086,51 @@ impl NexusEngine {
         let tokens = self.reuse_images.get_or_compute(
             key,
             |v| v.iter().map(|r| r.len() * 4 + 24).sum::<usize>() + 24,
-            || enc.encode(img).map(std::sync::Arc::new),
+            || match tower {
+                VisionTower::Siglip(v) => v.encode(img).map(std::sync::Arc::new),
+                VisionTower::Qwen2Vl(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
+            },
         )?;
-        Ok((*tokens).clone())
+        if let Ok(mut f) = self.nns_frames.lock() {
+            f.store(img, tokens.clone());
+        }
+        Ok(((*tokens).clone(), grid))
+    }
+
+    /// Feeds one picture span at cache position `start` (NRT-1, NRT-5): bidirectionally for Gemma 3, causally
+    /// otherwise, and with M-RoPE grid positions for Qwen2-VL, after which the text positions move by
+    /// `max(rows, cols) - rows * cols`. Returns the logits after the last picture token.
+    ///
+    /// # Security
+    /// The grid must match the span length exactly (CWE-20); positions use checked arithmetic (CWE-190).
+    pub(crate) fn forward_image_span(
+        &self,
+        sp: &ImageSpan,
+        start: usize,
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
+        let both_ways = self.image_tokens_bidirectional();
+        let mrope = self.file.manifest().architecture.variant.mrope_sections.is_some();
+        let Some((rows, cols)) = sp.grid.filter(|_| mrope) else {
+            return self.forward_embeddings_block(&sp.embeds, start, state, both_ways);
+        };
+        let n = sp.embeds.len();
+        if rows.checked_mul(cols) != Some(n) || n == 0 {
+            return Err(RuntimeError::InvalidInput("picture grid does not match its tokens".into()));
+        }
+        let base = state.rope_pos(start)?;
+        let positions: Vec<[usize; 3]> =
+            (0..rows).flat_map(|r| (0..cols).map(move |c| [base, base + r, base + c])).collect();
+        state.mrope_block = Some((start, positions));
+        let out = self.forward_embeddings_block(&sp.embeds, start, state, both_ways);
+        state.mrope_block = None;
+        let out = out?;
+        // The next text token sits at rotary position base + max(rows, cols), cache position start + n.
+        state.rope_shift = state
+            .rope_shift
+            .checked_add(rows.max(cols) as i64 - n as i64)
+            .ok_or_else(|| RuntimeError::InvalidInput("rotary position out of range".into()))?;
+        Ok(out)
     }
 
     /// Turns the exact reuse caches (NNS-4) on or off; off drops every cached entry. They start off unless
@@ -1947,11 +2138,30 @@ impl NexusEngine {
     pub fn set_reuse_caches(&self, on: bool) {
         self.reuse_images.set_enabled(on);
         self.reuse_texts.set_enabled(on);
+        self.reuse_audio.set_enabled(on);
+    }
+
+    /// Sets the near-duplicate frame reuse tolerance (NNS-11): `None` turns it off and drops the stored frames;
+    /// a value outside `0.5..=32` also turns it off (fail safe).
+    pub fn set_frame_reuse(&self, tolerance: Option<f32>) {
+        if let Ok(mut f) = self.nns_frames.lock() {
+            f.set_tolerance(tolerance);
+        }
+    }
+
+    /// Counters of the frame reuse (NNS-11): frames reused and frames encoded while it was on.
+    pub fn frame_reuse_stats(&self) -> crate::neuro_frame_reuse::FrameReuseStats {
+        self.nns_frames.lock().map(|f| f.stats()).unwrap_or_default()
     }
 
     /// Counters of the exact reuse caches (NNS-4): `(images, texts)`. Counts and times only, no content.
     pub fn reuse_cache_stats(&self) -> (crate::reuse_cache::CacheStats, crate::reuse_cache::CacheStats) {
         (self.reuse_images.stats(), self.reuse_texts.stats())
+    }
+
+    /// Counters of the exact audio window cache (NNS-11). Counts and times only, no content.
+    pub fn audio_reuse_stats(&self) -> crate::reuse_cache::CacheStats {
+        self.reuse_audio.stats()
     }
 
     /// Runs a block of input EMBEDDINGS (not token ids) through the model at positions `start_pos..`, appending to
@@ -3051,8 +3261,18 @@ impl NexusEngine {
         };
         // Granite 4 hybrid attention layers carry no position embedding (`no_rope`, MA-25).
         if !variant.no_rope {
-            rope_apply(&mut q, n_q, pos, &spec)?;
-            rope_apply(&mut k, n_kv, pos, &spec)?;
+            match (variant.mrope_sections, state.mrope_pos(pos)) {
+                // NRT-5: a Qwen2-VL picture token rotates each section by its own axis position.
+                (Some(secs), Some(p3)) => {
+                    mrope_apply(&mut q, n_q, p3, secs, &spec)?;
+                    mrope_apply(&mut k, n_kv, p3, secs, &spec)?;
+                }
+                _ => {
+                    let rp = state.rope_pos(pos)?;
+                    rope_apply(&mut q, n_q, rp, &spec)?;
+                    rope_apply(&mut k, n_kv, rp, &spec)?;
+                }
+            }
         }
 
         let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
@@ -4523,9 +4743,9 @@ impl NexusEngine {
                 "at most {MAX_CHAT_IMAGES} images are accepted per request"
             )));
         }
-        let n_tokens = self.image_tokens().ok_or_else(|| {
-            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
-        })?;
+        if self.image_tokens().is_none() {
+            return Err(RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into()));
+        }
         // Size gates run before any image is encoded (same caps as text prompts, CWE-400).
         self.chat_prompt_token_ids(messages)?;
         let turns = messages
@@ -4538,21 +4758,168 @@ impl NexusEngine {
                 RuntimeError::InvalidInput("an image belongs to a message that does not exist".into())
             })? += 1;
         }
+        // Images in message order (stable for several pictures in one message); each picture's token count (fixed,
+        // or from its size for dynamic-resolution towers) is known before encoding.
+        let mut ordered: Vec<&(usize, crate::image_codec::Rgb)> = images.iter().collect();
+        ordered.sort_by_key(|(ord, _)| *ord);
+        let n_tokens: Vec<usize> =
+            ordered.iter().map(|(_, img)| self.image_token_count(img)).collect::<Result<_>>()?;
         let (ids, starts) = self
             .tokenizer
-            .encode_chat_with_images(messages, &counts, n_tokens)
+            .encode_chat_with_images(messages, &counts, &n_tokens)
             .ok_or_else(|| {
                 RuntimeError::InvalidInput("this model's chat format has no image markers".into())
             })?;
         if starts.len() != images.len() {
             return Err(RuntimeError::Format("image marker count does not match the images".into()));
         }
-        // Images in message order (stable for several pictures in one message).
-        let mut ordered: Vec<&(usize, crate::image_codec::Rgb)> = images.iter().collect();
-        ordered.sort_by_key(|(ord, _)| *ord);
         let mut spans = Vec::with_capacity(images.len());
-        for (start, (_, img)) in starts.into_iter().zip(ordered) {
-            spans.push(ImageSpan { start, embeds: self.encode_image(img)? });
+        for ((start, (_, img)), n) in starts.into_iter().zip(ordered).zip(n_tokens) {
+            let (embeds, grid) = self.encode_image_span(img)?;
+            // SECURITY: the placeholder run and the encoder output must agree exactly (CWE-20).
+            if embeds.len() != n {
+                return Err(RuntimeError::Format("picture token count does not match its placeholders".into()));
+            }
+            spans.push(ImageSpan { start, embeds, grid });
+        }
+        Ok((ids, spans))
+    }
+
+    /// Whether this model reads audio natively (it was loaded with an audio projector, NRT-8).
+    pub fn has_audio_encoder(&self) -> bool {
+        self.file.manifest().architecture.variant.audio.is_some()
+    }
+
+    /// The audio tower, built on first use (NRT-8).
+    fn audio_tower(&self) -> Result<&crate::audio_voxtral::VoxtralAudio> {
+        let arch = &self.file.manifest().architecture;
+        let spec = arch.variant.audio.as_ref().ok_or_else(|| {
+            RuntimeError::InvalidInput("this model has no audio encoder; it cannot listen to audio".into())
+        })?;
+        let enc = self.audio.get_or_init(|| {
+            crate::audio_voxtral::VoxtralAudio::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
+        });
+        enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
+    }
+
+    /// Soft tokens a clip of `n_samples` 16 kHz samples becomes (Voxtral: 375 per started 30 s window).
+    pub fn audio_token_count(&self, n_samples: usize) -> Result<usize> {
+        self.audio_tower()?.token_count(n_samples)
+    }
+
+    /// Encodes 16 kHz mono samples with the model's native audio encoder into soft tokens of the text width
+    /// (NRT-8). The encoder is built on first use and kept for the life of the engine.
+    ///
+    /// # Errors
+    /// No audio encoder, an empty, too long or non-finite clip, or malformed encoder tensors (fail closed).
+    pub fn encode_audio(&self, samples: &[f32]) -> Result<Vec<Vec<f32>>> {
+        // NNS-11: identical 30 s windows (same log-mel values) reuse their tokens when the reuse caches are on.
+        self.audio_tower()?.encode_cached(samples, Some(&self.reuse_audio))
+    }
+
+    /// The log-mel features the audio encoder computes for `samples` (`n_mels x frames`, row-major), for tests.
+    pub fn audio_features(&self, samples: &[f32]) -> Result<(Vec<f32>, usize)> {
+        self.audio_tower()?.features(samples)
+    }
+
+    /// Chat generation with audio (NRT-8): `clips` holds `(ordinal, samples)` pairs (16 kHz mono), where `ordinal`
+    /// counts the non-system messages from 0. Each clip is encoded natively and placed ahead of that message's
+    /// text (`[BEGIN_AUDIO]` + soft tokens). With no clips this is exactly [`Self::generate_chat`].
+    ///
+    /// # Errors
+    /// The model has no audio encoder, a clip names a message that does not exist, a clip is empty or too long,
+    /// or more than [`MAX_CHAT_AUDIO`] clips are sent (CWE-400).
+    pub fn generate_chat_audio<F>(
+        &self,
+        messages: &[ChatMessageInput],
+        clips: &[(usize, Vec<f32>)],
+        params: &GenParams,
+        mut on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        if clips.is_empty() {
+            return self.generate_chat(messages, params, on_token);
+        }
+        params.validate()?;
+        let (ids, spans) = self.chat_prompt_with_audio(messages, clips)?;
+        let mut session = self.begin_session_with_images(ids, spans, params, SpecOptions::from_env())?;
+        session.prefill(usize::MAX)?;
+        while !session.is_done() {
+            session.step(&mut on_token)?;
+        }
+        Ok(session.finish(&mut on_token))
+    }
+
+    /// Chat generation with pictures or audio clips (NRT-1, NRT-8): audio goes to [`Self::generate_chat_audio`],
+    /// pictures to [`Self::generate_chat_images`]. One request carries one kind: mixing is refused (no model this
+    /// runtime implements reads both, CWE-20).
+    pub fn generate_chat_media<F>(
+        &self,
+        messages: &[ChatMessageInput],
+        pictures: &[(usize, crate::image_codec::Rgb)],
+        clips: &[(usize, Vec<f32>)],
+        params: &GenParams,
+        on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        match (pictures.is_empty(), clips.is_empty()) {
+            (_, true) => self.generate_chat_images(messages, pictures, params, on_token),
+            (true, false) => self.generate_chat_audio(messages, clips, params, on_token),
+            (false, false) => {
+                Err(RuntimeError::InvalidInput("a request may carry pictures or audio, not both".into()))
+            }
+        }
+    }
+
+    /// Token ids and encoded audio spans for a chat with audio clips (see [`Self::generate_chat_audio`]). The spans
+    /// reuse the picture span machinery: causal embeddings fed in place of placeholder ids.
+    pub fn chat_prompt_with_audio(
+        &self,
+        messages: &[ChatMessageInput],
+        clips: &[(usize, Vec<f32>)],
+    ) -> Result<(Vec<u32>, Vec<ImageSpan>)> {
+        if clips.len() > MAX_CHAT_AUDIO {
+            return Err(RuntimeError::InvalidInput(format!(
+                "at most {MAX_CHAT_AUDIO} audio clips are accepted per request"
+            )));
+        }
+        if !self.has_audio_encoder() {
+            return Err(RuntimeError::InvalidInput(
+                "this model has no audio encoder; it cannot listen to audio".into(),
+            ));
+        }
+        // Size gates run before any clip is encoded (same caps as text prompts, CWE-400).
+        self.chat_prompt_token_ids(messages)?;
+        let turns = messages.iter().filter(|m| !m.role.eq_ignore_ascii_case("system")).count();
+        let mut counts = vec![0usize; turns];
+        for (ord, _) in clips {
+            *counts.get_mut(*ord).ok_or_else(|| {
+                RuntimeError::InvalidInput("an audio clip belongs to a message that does not exist".into())
+            })? += 1;
+        }
+        let mut ordered: Vec<&(usize, Vec<f32>)> = clips.iter().collect();
+        ordered.sort_by_key(|(ord, _)| *ord);
+        let n_tokens: Vec<usize> =
+            ordered.iter().map(|(_, pcm)| self.audio_token_count(pcm.len())).collect::<Result<_>>()?;
+        let (ids, starts) = self
+            .tokenizer
+            .encode_chat_with_audio(messages, &counts, &n_tokens)
+            .ok_or_else(|| RuntimeError::InvalidInput("this model's chat format has no audio markers".into()))?;
+        if starts.len() != clips.len() {
+            return Err(RuntimeError::Format("audio marker count does not match the clips".into()));
+        }
+        let mut spans = Vec::with_capacity(clips.len());
+        for ((start, (_, pcm)), n) in starts.into_iter().zip(ordered).zip(n_tokens) {
+            let embeds = self.encode_audio(pcm)?;
+            // SECURITY: the placeholder run and the encoder output must agree exactly (CWE-20).
+            if embeds.len() != n {
+                return Err(RuntimeError::Format("audio token count does not match its placeholders".into()));
+            }
+            spans.push(ImageSpan { start, embeds, grid: None });
         }
         Ok((ids, spans))
     }
@@ -4945,12 +5312,7 @@ impl<'e> GenSession<'e> {
             // attention among its positions (it may run past `max_tokens`; a span is never split).
             if let Some(sp) = self.image_spans.iter().find(|s| s.start == self.prefill_pos) {
                 let n = sp.embeds.len();
-                self.last_logits = self.engine.forward_embeddings_block(
-                    &sp.embeds,
-                    self.prefill_pos,
-                    &mut self.state,
-                    true,
-                )?;
+                self.last_logits = self.engine.forward_image_span(sp, self.prefill_pos, &mut self.state)?;
                 self.prefill_pos += n;
                 continue;
             }
@@ -5191,7 +5553,7 @@ impl<'e> GenSession<'e> {
         // offered only up to the prompt, which holds no injected picture).
         self.prefix_offered = true;
         self.pending_inject_images
-            .extend(spans.into_iter().map(|sp| ImageSpan { start: base + sp.start, embeds: sp.embeds }));
+            .extend(spans.into_iter().map(|sp| ImageSpan { start: base + sp.start, embeds: sp.embeds, grid: sp.grid }));
         Ok(())
     }
 
@@ -5209,6 +5571,12 @@ impl<'e> GenSession<'e> {
     pub fn inject_image(&mut self, content: &str, image: &crate::image_codec::Rgb) -> Result<()> {
         let (ids, spans) = self.engine.image_turn_injection(content, image)?;
         self.inject_tokens_with_images(&ids, spans)
+    }
+
+    /// The logits the next token will be sampled from (after prefill: those after the last prompt position). Read-only;
+    /// used by reference checks (NRT-5).
+    pub fn current_logits(&self) -> &[f32] {
+        &self.last_logits
     }
 
     /// Tokens waiting in the injection mailbox.
@@ -5241,7 +5609,7 @@ impl<'e> GenSession<'e> {
                 at = text_end;
             }
             if let Some(sp) = sp {
-                last = Some(self.engine.forward_embeddings_block(&sp.embeds, cursor + at, &mut self.state, true)?);
+                last = Some(self.engine.forward_image_span(sp, cursor + at, &mut self.state)?);
                 at += sp.embeds.len();
             }
         }
@@ -5557,54 +5925,44 @@ fn matvec_sharded(
         return Ok(None);
     }
     let dtype = entry.dtype;
-    let mut results: Vec<Result<()>> = Vec::new();
-    std::thread::scope(|scope| {
-        let mut handles = Vec::new();
-        let mut rest: &mut [f32] = out;
-        for shard in &plan {
-            let n = shard.row_end - shard.row_start;
-            let (chunk, tail) = rest.split_at_mut(n);
-            rest = tail;
-            let sub_rows = n;
-            // For ternary, `data` holds only codes (offsets in the plan are tensor-relative incl. scales).
-            let (d_range, s_range) = match dtype {
-                NexusTensorDtype::Ternary2BitGrouped => {
-                    let stride = cols.div_ceil(4);
-                    (
-                        shard.row_start * stride..shard.row_end * stride,
-                        shard.scales.map(|r| r.start..r.end),
-                    )
-                }
-                _ => (shard.data.start..shard.data.end, None),
-            };
-            let d = &data[d_range];
-            let sc = s_range.map(|r| &scales[r]).unwrap_or(&[][..]);
-            handles.push(scope.spawn(move || -> Result<()> {
-                match dtype {
-                    NexusTensorDtype::Ternary2BitGrouped => {
-                        matmul_packed_bytes(sub_rows, cols, group_size, sc, d, x, chunk)?
-                    }
-                    NexusTensorDtype::F32 => {
-                        let w = bytemuck::try_cast_slice::<u8, f32>(d)
-                            .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
-                        matvec_f32(sub_rows, cols, w, x, chunk)?
-                    }
-                    NexusTensorDtype::F16 => matvec_f16(sub_rows, cols, d, x, chunk)?,
-                    NexusTensorDtype::Q8_0 => matvec_q8_0(sub_rows, cols, d, x, chunk)?,
-                    NexusTensorDtype::Q4_0 => matvec_q4_0(sub_rows, cols, d, x, chunk)?,
-                }
-                Ok(())
-            }));
-        }
-        for h in handles {
-            results.push(h.join().unwrap_or_else(|_| {
-                Err(RuntimeError::Format("matvec shard thread panicked".into()))
-            }));
-        }
-    });
-    for r in results {
-        r?;
+    // NNS-10: shards run on the persistent matvec pool (`matvec_pool.rs`) instead of fresh scoped threads; each
+    // shard is the same kernel on the same rows, so the output is bit-identical.
+    let mut items = Vec::with_capacity(plan.len());
+    let mut rest: &mut [f32] = out;
+    for shard in &plan {
+        let n = shard.row_end - shard.row_start;
+        // SECURITY: disjoint output slices per shard (CWE-362).
+        let (chunk, tail) = rest.split_at_mut(n);
+        rest = tail;
+        // For ternary, `data` holds only codes (offsets in the plan are tensor-relative incl. scales).
+        let (d_range, s_range) = match dtype {
+            NexusTensorDtype::Ternary2BitGrouped => {
+                let stride = cols.div_ceil(4);
+                (
+                    shard.row_start * stride..shard.row_end * stride,
+                    shard.scales.map(|r| r.start..r.end),
+                )
+            }
+            _ => (shard.data.start..shard.data.end, None),
+        };
+        let d = &data[d_range];
+        let sc = s_range.map(|r| &scales[r]).unwrap_or(&[][..]);
+        items.push((n, d, sc, chunk));
     }
+    crate::matvec_pool::run_shards(items, |(sub_rows, d, sc, chunk)| -> Result<()> {
+        match dtype {
+            NexusTensorDtype::Ternary2BitGrouped => matmul_packed_bytes(sub_rows, cols, group_size, sc, d, x, chunk)?,
+            NexusTensorDtype::F32 => {
+                let w = bytemuck::try_cast_slice::<u8, f32>(d)
+                    .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
+                matvec_f32(sub_rows, cols, w, x, chunk)?
+            }
+            NexusTensorDtype::F16 => matvec_f16(sub_rows, cols, d, x, chunk)?,
+            NexusTensorDtype::Q8_0 => matvec_q8_0(sub_rows, cols, d, x, chunk)?,
+            NexusTensorDtype::Q4_0 => matvec_q4_0(sub_rows, cols, d, x, chunk)?,
+        }
+        Ok(())
+    })?;
     SHARDED_MATVECS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     Ok(Some(()))
 }
@@ -5706,59 +6064,45 @@ pub fn matvec_tensor_batch(
             rest = tail;
         }
     }
-    let mut results: Vec<Result<()>> = Vec::new();
-    std::thread::scope(|scope| {
-        let mut handles = Vec::new();
-        for (t, mut outs_t) in per_thread.into_iter().enumerate() {
-            let row0 = t * rows_per_thread;
-            let row1 = (row0 + rows_per_thread).min(rows);
-            if row0 >= row1 {
-                continue;
-            }
-            handles.push(scope.spawn(move || -> Result<()> {
-                let mut r = row0;
-                while r < row1 {
-                    let n = chunk_rows.min(row1 - r);
-                    let d = &data[r * data_stride..(r + n) * data_stride];
-                    let sc = if scale_stride != 0 {
-                        &scales[r * scale_stride..(r + n) * scale_stride]
-                    } else {
-                        &[][..]
-                    };
-                    for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
-                        let dst = &mut o[r - row0..r - row0 + n];
-                        match dtype {
-                            NexusTensorDtype::Ternary2BitGrouped => {
-                                matmul_packed_bytes(n, cols, group_size, sc, d, x, dst)?
-                            }
-                            NexusTensorDtype::F32 => {
-                                let w = bytemuck::try_cast_slice::<u8, f32>(d).map_err(|_| {
-                                    RuntimeError::Format("misaligned F32 chunk".into())
-                                })?;
-                                matvec_f32(n, cols, w, x, dst)?
-                            }
-                            NexusTensorDtype::F16 => matvec_f16(n, cols, d, x, dst)?,
-                            NexusTensorDtype::Q8_0 => matvec_q8_0(n, cols, d, x, dst)?,
-                            NexusTensorDtype::Q4_0 => matvec_q4_0(n, cols, d, x, dst)?,
-                        }
+    // NNS-10: one item per thread's row range on the persistent matvec pool; the same per-row kernels run on the
+    // same rows, so every result is unchanged. SECURITY: disjoint output slices (CWE-362).
+    let items: Vec<(usize, usize, Vec<&mut [f32]>)> = per_thread
+        .into_iter()
+        .enumerate()
+        .map(|(t, outs_t)| (t * rows_per_thread, ((t * rows_per_thread) + rows_per_thread).min(rows), outs_t))
+        .filter(|(row0, row1, _)| row0 < row1)
+        .collect();
+    crate::matvec_pool::run_shards(items, |(row0, row1, mut outs_t)| -> Result<()> {
+        let mut r = row0;
+        while r < row1 {
+            let n = chunk_rows.min(row1 - r);
+            let d = &data[r * data_stride..(r + n) * data_stride];
+            let sc = if scale_stride != 0 {
+                &scales[r * scale_stride..(r + n) * scale_stride]
+            } else {
+                &[][..]
+            };
+            for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
+                let dst = &mut o[r - row0..r - row0 + n];
+                match dtype {
+                    NexusTensorDtype::Ternary2BitGrouped => {
+                        matmul_packed_bytes(n, cols, group_size, sc, d, x, dst)?
                     }
-                    r += n;
+                    NexusTensorDtype::F32 => {
+                        let w = bytemuck::try_cast_slice::<u8, f32>(d).map_err(|_| {
+                            RuntimeError::Format("misaligned F32 chunk".into())
+                        })?;
+                        matvec_f32(n, cols, w, x, dst)?
+                    }
+                    NexusTensorDtype::F16 => matvec_f16(n, cols, d, x, dst)?,
+                    NexusTensorDtype::Q8_0 => matvec_q8_0(n, cols, d, x, dst)?,
+                    NexusTensorDtype::Q4_0 => matvec_q4_0(n, cols, d, x, dst)?,
                 }
-                Ok(())
-            }));
+            }
+            r += n;
         }
-        for h in handles {
-            results.push(h.join().unwrap_or_else(|_| {
-                Err(RuntimeError::Format(
-                    "batched matvec thread panicked".into(),
-                ))
-            }));
-        }
-    });
-    for r in results {
-        r?;
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 fn matvec_batch_serial_fallback(
@@ -6301,5 +6645,84 @@ mod lm_head_padding_tests {
         let mut full = vec![0.5f32; 3];
         super::pad_unproducible_logits(&mut full, 3);
         assert_eq!(full, vec![0.5; 3]);
+    }
+}
+
+#[cfg(test)]
+mod mrope_tests {
+    use super::{mrope_apply, rope_apply, InferenceState, RopeSpec};
+
+    fn spec() -> RopeSpec<'static> {
+        RopeSpec {
+            head_dim: 16,
+            rope_dim: 16,
+            theta: 10_000.0,
+            freq_scale: 1.0,
+            factors: None,
+            interleaved: false,
+            mscale: 1.0,
+            yarn: None,
+        }
+    }
+
+    fn input() -> Vec<f32> {
+        (0..32).map(|i| (i as f32 * 0.37).sin()).collect()
+    }
+
+    /// NRT-5: with one position on all three axes M-RoPE is ordinary RoPE (text tokens of Qwen2-VL).
+    #[test]
+    fn equal_positions_are_ordinary_rope() {
+        let (mut a, mut b) = (input(), input());
+        mrope_apply(&mut a, 2, [7, 7, 7], [2, 3, 3], &spec()).unwrap();
+        rope_apply(&mut b, 2, 7, &spec()).unwrap();
+        assert_eq!(a, b);
+    }
+
+    /// Each rotary pair takes the rotation of its own section's axis, in both halves of every head.
+    #[test]
+    fn sections_pick_their_axis() {
+        let p = [3usize, 11, 20];
+        let mut got = input();
+        mrope_apply(&mut got, 2, p, [2, 3, 3], &spec()).unwrap();
+        let by_axis: Vec<Vec<f32>> = p
+            .iter()
+            .map(|&q| {
+                let mut v = input();
+                rope_apply(&mut v, 2, q, &spec()).unwrap();
+                v
+            })
+            .collect();
+        for h in 0..2 {
+            for i in 0..8 {
+                let axis = if i < 2 { 0 } else if i < 5 { 1 } else { 2 };
+                for k in [h * 16 + i, h * 16 + i + 8] {
+                    assert_eq!(got[k], by_axis[axis][k], "head {h} pair {i}");
+                }
+            }
+        }
+        // Sections that do not cover the rotary pairs are refused (CWE-129).
+        assert!(mrope_apply(&mut input(), 2, p, [2, 3, 2], &spec()).is_err());
+    }
+
+    /// The text-position shift after a picture is checked arithmetic.
+    #[test]
+    fn rope_shift_is_checked() {
+        let st = InferenceState {
+            kv_caches: Vec::new(),
+            ssm_states: Vec::new(),
+            experts_evaluated: 0,
+            experts_skipped: 0,
+            tokens_processed: 0,
+            gpu_q8_matvecs: 0,
+            cpu_matvecs: 0,
+            adapter: None,
+            rope_shift: -5,
+            mrope_block: Some((10, vec![[10, 10, 10], [10, 10, 11]])),
+        };
+        assert_eq!(st.rope_pos(12).unwrap(), 7);
+        assert!(st.rope_pos(4).is_err());
+        assert_eq!(st.mrope_pos(11), Some([10, 10, 11]));
+        assert_eq!(st.mrope_pos(12), None);
+        assert_eq!(st.mrope_pos(9), None);
     }
 }

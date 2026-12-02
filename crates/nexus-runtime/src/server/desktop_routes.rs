@@ -60,6 +60,15 @@ pub(super) struct LoraTrainStartRequest {
     pub export_dtype: Option<String>,
     #[serde(default)]
     pub lifetime_hours: Option<i64>,
+    /// DP-SGD noise multiplier (0.3..=20); set to train with differential privacy.
+    #[serde(default)]
+    pub dp_noise: Option<f64>,
+    /// DP per-example clip norm (above 0, at most 100; default 1.0). Only with `dp_noise`.
+    #[serde(default)]
+    pub dp_clip: Option<f64>,
+    /// DP delta (above 0, at most 0.001; default 1e-5). Only with `dp_noise`.
+    #[serde(default)]
+    pub dp_delta: Option<f64>,
     #[serde(default)]
     pub caps: Option<crate::production_job::ProductionCaps>,
     #[serde(default)]
@@ -131,6 +140,9 @@ pub(super) async fn handle_jobs_lora_train_post(
         max_resident_mb: req.max_resident_mb,
         export_dtype: req.export_dtype.clone().unwrap_or(d.export_dtype),
         lifetime_hours: req.lifetime_hours.unwrap_or(d.lifetime_hours),
+        dp_noise: req.dp_noise,
+        dp_clip: req.dp_clip,
+        dp_delta: req.dp_delta,
     };
     // SECURITY: ranges checked before any file is hashed (CWE-20, CWE-400).
     if let Err(e) = work.validate() {

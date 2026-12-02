@@ -1,0 +1,1 @@
+NEXUS_REAL_VOXTRAL_GGUF=<cache>/voxtral-mini-3b-gguf/Voxtral-Mini-3B-2507-Q4_K_M.gguf NEXUS_REAL_AUDIO=<audio>/jfk.wav cargo test -q --release -p nexus-runtime --test nns_audio_reuse_real -- --nocapture

@@ -118,6 +118,8 @@ pub mod native_work;
 pub mod neuro_gate;
 pub mod neuro_predictor;
 pub mod neuro_step_cache;
+pub mod matvec_pool;
+pub mod neuro_frame_reuse;
 pub mod nxn;
 pub mod nxu;
 pub mod nxu_wire;
@@ -159,6 +161,7 @@ pub mod sharding;
 pub mod speculative;
 pub mod speech;
 pub mod speech_asr_candle;
+pub mod audio_voxtral;
 pub mod speech_measure;
 pub mod speech_production_backend;
 pub mod speech_synthesize;
@@ -188,6 +191,7 @@ pub mod swarm_node;
 pub mod swarm_manifest;
 pub mod vision;
 pub mod vision_gemma3;
+pub mod vision_qwen2vl;
 pub mod vision_input;
 pub mod voice_cascade;
 pub mod voice_clone_worker;
@@ -198,7 +202,7 @@ pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
     ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
-    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
+    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};
