@@ -144,8 +144,12 @@ inj.inject_with(&turn, Vec::new(), InjectWhen::AfterAnswer, InjectBudget::defaul
 let r = engine.generate_chat_injectable(&messages, &params, &inj, |_, _| true)?;
 ```
 
-The proxy and the desktop do not offer these modes yet (`MPX-4`, `MPX-5`); the proxy's inject body currently
-refuses the new fields.
+Through the proxy (`MPX-4`), the same body works on `POST /api/nexus/sessions/{id}/inject`. For models the NEXUS
+runtime serves it is passed through. For Ollama (restart mode) a follow-up waits until Ollama's answer ends with
+`done_reason: "stop"` and is then sent as a second request into the same client response (reply
+`{"mode": "follow_up"}`, a `nexus_follow_up` line marks the start); a context update is a framed user turn on the
+re-prompt (Ollama cannot carry the partial answer into its next answer, so a small model may restart there);
+`extend_tokens` raises `options.num_predict` of the next request. The desktop does not offer the modes yet (`MPX-5`).
 
 ## 5. Dependencies
 
@@ -183,4 +187,6 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   the serial path and the batching scheduler with recompute preemption; length end not continued; extension equals a
   larger budget; bounds and undo), `tests/mpi_inject_http.rs::inject_route_takes_when_and_extend_tokens`.
 - Real models: `tests/mpx_real.rs` with `NEXUS_REAL_INJECT_MODELS`.
-- Runs: see the plan's progress log (`HistoryTest/runs/...`).
+- Runs: [real models](../../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md),
+  [runtime fixtures and regression, 923 passed](../../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md),
+  [proxy, 70 passed](../../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md).

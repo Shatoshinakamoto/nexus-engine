@@ -7,7 +7,8 @@ This log records every security control, hardening change, vulnerability check, 
 - **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-400, CWE-754
 - **Severity:** none (new options on an existing capability-protected route)
 - **Affected:** `crates/nexus-runtime/src/engine.rs`, `serving.rs`, `mid_prompt.rs`, `inject_routes.rs`,
-  `server.rs`, `media_stream_gate.rs`
+  `server.rs`, `media_stream_gate.rs`; `crates/nexus-proxy/src/routes/inject.rs` (same allow-lists and caps; Ollama
+  follow-ups capped at 8 waiting and counted against `MAX_RESTARTS`; `num_predict` raised with saturating arithmetic)
 - **What changed:** `as` and `when` are allow-listed and raw text cannot be queued as a follow-up. `extend_tokens`
   is capped at 8192 per injection in the route, the injector and the session, and every budget stays inside the
   model's context window. Follow-ups use their own queue capped at 16 per request and are charged to the paged-KV
@@ -16,8 +17,10 @@ This log records every security control, hardening change, vulnerability check, 
   string; the client's text after it passes the content gate and is encoded as text.
 - **Why it is secure now:** input validation and resource limits (NIST SP 800-53 SI-10, SC-5); fail-safe handling
   of unattachable follow-ups (SI-11); prompt text never becomes control tokens (OWASP LLM01).
-- **Verification:** `tests/mpx_follow_up.rs`, `tests/mpi_inject_http.rs` and the runtime suite; runs listed in the
-  plan's progress log.
+- **Verification:** runtime fixtures and injection regression 923 passed
+  ([`2026-12-02_065201Z_runtime-mpx_450ad13`](../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md)),
+  real models ([`2026-12-02_065124Z_runtime-mpx-real_450ad13`](../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md)),
+  proxy 70 passed ([`2026-12-02_065457Z_proxy-mpx_a6d4acf`](../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md)).
 
 ## 2026-12-02 — Elastic precision is bounded, off by default and only advises the OS (NNS-9)
 - **Type:** hardening

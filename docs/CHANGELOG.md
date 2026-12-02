@@ -23,6 +23,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Tests `tests/mpx_follow_up.rs`, `tests/mpx_real.rs`, `mpi_inject_http::inject_route_takes_when_and_extend_tokens`;
   feature page `docs/features/mid-prompt-extensions.md`.
 
+- Proxy (`MPX-4`): the inject route takes the same fields; native streams forward them; Ollama streams send a
+  follow-up as a second request after `done_reason: "stop"` (`follow_up` label), re-prompt context updates with the
+  fixed framing and raise `options.num_predict` by `extend_tokens`.
+
 ### Changed
 - Undo also takes back a waiting follow-up (newest waiting `now` item first, then the newest follow-up).
 

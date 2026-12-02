@@ -77,6 +77,13 @@ re-prompts into the same client response), labelled in `x-nexus-inject-mode`, th
 lines and the final line. Mock mode refuses the flag. Details and security controls:
 [`mid-prompt-injection.md`](mid-prompt-injection.md).
 
+MPX-4 (2026-12-02): the body also takes `when` (`now` | `after_answer`), `as: "context"` and `extend_tokens`
+(0..=8192). Native streams forward them to the runtime. On `restart` streams a follow-up waits until Ollama's answer
+ends with `done_reason: "stop"`, then goes upstream as a second request into the same client response, marked by a
+`nexus_follow_up` line and answered `{"mode": "follow_up"}` (nothing is aborted); a context update is re-prompted
+as a framed user turn; `extend_tokens` raises `options.num_predict` of the next request. The final line adds
+`nexus_follow_ups_applied` and `nexus_follow_ups_dropped`. See [`mid-prompt-extensions.md`](mid-prompt-extensions.md).
+
 ## 3. How It Is Secure
 
 - **Loopback Binding & Local CORS**: Default binding is restricted strictly to `127.0.0.1:11435` (`CWE-668`), and `localhost_cors_middleware` allows only local UI origins while exposing `x-nexus-*` telemetry headers.
