@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95794082d195f08a8155038f21b3570d11051a9bec23003956d482659aabce86",
+   "size": 1686
+  },
+  "command.txt": {
+   "sha256": "9424a1d8babeae6dd7d49e691f1b7f8b03a13f55d9437318614ca6dff2f70457",
+   "size": 294
+  },
+  "environment.md": {
+   "sha256": "b5f25e6aa8be44d45c14daf2dcfdb43775f0514de7ba657eb044f1199776be59",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "1826bac1c705a4ee04043a69f9c4bad9a1af63fd5ebad21dc2972b2a6ce870f1",
+   "size": 576
+  },
+  "results/summary.txt": {
+   "sha256": "37386b75ef8741a964758b6ca9d0df59bcdbf2fcd853c4c7a1eda3ae707f8929",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fc37bfad884591e9f0244b20b07fe14aeca3a75fab82c8ab4805f72f3f56ade0",
+  "run_id": "2026-12-02_011343Z_network-training-sybil_0937efd"
+ },
+ "run": {
+  "area": "network-training-sybil",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "6c240fd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:14:37Z",
+  "dirty": false,
+  "duration_s": 147.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_011437Z_network-training-sybil_6c240fd",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-10 tests after merging main (swarm relay changes)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
