@@ -1049,3 +1049,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_013618Z_lora-dp-desktop_c08c447,2026-12-02T01:36:18Z,lora-dp-desktop,c08c447,claude/project-thread-ys5ujq,cloud container,pass,237,0,0,"LoRA DP desktop: UI unit tests, claude-rust core, parity"
 2026-12-02_014314Z_lora-dp-real_c08c447,2026-12-02T01:43:14Z,lora-dp-real,c08c447,claude/project-thread-ys5ujq,cloud container,pass,,,,"LoRA DP on Qwen 2.5 0.5B, noise 2.0"
 2026-12-02_014952Z_runtime_c08c447,2026-12-02T01:49:52Z,runtime,c08c447,claude/project-thread-ys5ujq,cloud container,pass,867,0,3,nexus-runtime lib and bin tests after LoRA DP
+2026-12-02_015103Z_lora-dp_ad206d2,2026-12-02T01:51:03Z,lora-dp,ad206d2,claude/project-thread-ys5ujq,cloud container,pass,237,0,0,LoRA DP after merging main (NRT-5)
