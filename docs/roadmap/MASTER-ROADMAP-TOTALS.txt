@@ -1,19 +1,19 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 292
+Reachable Markdown documents: 293
 
 SOURCE_ENTRIES_TOTAL = 17953
 SOURCE_CHECKED_CHECKBOXES = 230
-SOURCE_CLAIMS_DONE_ROWS = 238
-SOURCE_PARTIAL_ROWS = 64
-SOURCE_UNCHECKED_CHECKBOXES = 17031
+SOURCE_CLAIMS_DONE_ROWS = 240
+SOURCE_PARTIAL_ROWS = 66
+SOURCE_UNCHECKED_CHECKBOXES = 17027
 SOURCE_UNMARKED_ENTRIES = 390
-SOURCE_CHECKED_OR_CLAIMED_DONE = 468
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17485
+SOURCE_CHECKED_OR_CLAIMED_DONE = 470
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17483
 FEATURE_PLAN_TASK_ROWS = 180
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 77
-FEATURE_PLAN_ROWS_PARTIAL = 34
-FEATURE_PLAN_ROWS_NOT_STARTED = 69
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 79
+FEATURE_PLAN_ROWS_PARTIAL = 36
+FEATURE_PLAN_ROWS_NOT_STARTED = 65
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 17950
 
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=180; checked=0; claims-done=77; partial=34; unchecked=69; unmarked=0; independently-verified=0
+Feature-plan task rows: total=180; checked=0; claims-done=79; partial=36; unchecked=65; unmarked=0; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=7; claims-done=0; partial=0; unchecked=20; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=205; checked=151; claims-done=0; partial=0; unchecked=54; unmarked=0; independently-verified=0
@@ -51,7 +51,7 @@ docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_conti
 docs/reports/20261120-comprehensive-remediation-plan.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
 docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checked-or-claimed=0; partial-unchecked-or-unmarked=10
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
-docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md: total=14; checked-or-claimed=1; partial-unchecked-or-unmarked=13
+docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md: total=14; checked-or-claimed=3; partial-unchecked-or-unmarked=11
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=10; partial-unchecked-or-unmarked=3
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md: total=10; checked-or-claimed=2; partial-unchecked-or-unmarked=8
 docs/roadmap/NATIVE-RUNTIME-PLAN.md: total=11; checked-or-claimed=0; partial-unchecked-or-unmarked=11

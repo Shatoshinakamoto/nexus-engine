@@ -1,0 +1,17 @@
+
+running 1 test
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+MPX-REAL model=qwen2.5-0.5b-instruct-q8_0.gguf follow_up attached=true banana=true first="HELLO" second="BANANA"
+MPX-REAL model=qwen2.5-0.5b-instruct-q8_0.gguf context update="After the number 12, also write the word END." ran_longer=true tokens=9 restarted=false before="1, 2, 3," after=" END"
+MPX-REAL model=qwen2.5-0.5b-instruct-q8_0.gguf context update="Use semicolons instead of commas from now on." ran_longer=true tokens=22 restarted=false before="1, 2, 3," after=" 4, 5, 6, 7, 8"
+[nexus-runtime] loaded 'granite-4.0-h-350m-Q8_0.gguf' directly (gguf-direct): 402 of 402 tensors used in place, 0 MiB transcoded into RAM
+MPX-REAL model=granite-4.0-h-350m-Q8_0.gguf follow_up attached=true banana=true first="HELLO" second="BANANA"
+MPX-REAL model=granite-4.0-h-350m-Q8_0.gguf context update="After the number 12, also write the word END." ran_longer=true tokens=9 restarted=false before="1,2,3,4," after=" END"
+MPX-REAL model=granite-4.0-h-350m-Q8_0.gguf context update="Use semicolons instead of commas from now on." ran_longer=true tokens=8 restarted=false before="1,2,3,4," after=""
+[nexus-runtime] loaded 'gemma-3-270m-it-Q8_0.gguf' directly (gguf-direct): 236 of 236 tensors used in place, 0 MiB transcoded into RAM
+MPX-REAL model=gemma-3-270m-it-Q8_0.gguf follow_up attached=true banana=true first="HELPLO\n" second="BANANA\n"
+MPX-REAL model=gemma-3-270m-it-Q8_0.gguf context update="After the number 12, also write the word END." ran_longer=true tokens=10 restarted=false before="1, 2, 3," after=" END\n"
+MPX-REAL model=gemma-3-270m-it-Q8_0.gguf context update="Use semicolons instead of commas from now on." ran_longer=true tokens=22 restarted=false before="1, 2, 3," after=" 4, 5, 6, 7, 8"
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.12s
+
