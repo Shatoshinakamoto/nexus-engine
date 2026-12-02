@@ -49,9 +49,14 @@ fn qwen35_answers_natively() {
         role: "user".into(),
         content: "What is 17 + 25? Answer with the number only.".into(),
     }];
-    let c = engine.generate_chat(&msgs, &greedy(24), |_, _| true).unwrap();
-    eprintln!("chat: {:?}", c.text);
-    assert!(c.text.contains("42"), "{:?}", c.text);
+    // Larger Qwen3.5 models (35B-A3B) open the reply with a `<think>` block by default; the budget allows for it and
+    // the answer is read after `</think>` (the 0.8B model answers directly). Found by the 35B PC run of 2026-12-02.
+    let t1 = std::time::Instant::now();
+    let c = engine.generate_chat(&msgs, &greedy(1024), |_, _| true).unwrap();
+    let answer = c.text.rsplit("</think>").next().unwrap_or(&c.text);
+    eprintln!("chat: {:?} ({} tokens, {:.1} s)", c.text, c.token_ids.len(), t1.elapsed().as_secs_f64());
+    assert!(!c.text.contains("<think>") || c.text.contains("</think>"), "thinking did not finish: {:?}", c.text);
+    assert!(answer.contains("42"), "{:?}", c.text);
 }
 
 #[test]

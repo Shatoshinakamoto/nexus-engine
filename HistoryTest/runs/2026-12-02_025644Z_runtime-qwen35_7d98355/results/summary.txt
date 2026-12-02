@@ -1,0 +1,11 @@
+id: 2026-12-02_025644Z_runtime-qwen35_7d98355
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 56.1
+commit: 7d98355c6eb0de0651ef9a168e593b9a9d6f134b
+machine: cloud
