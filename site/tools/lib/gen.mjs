@@ -145,7 +145,7 @@ export function makeGenerators(ctx) {
       need(!SOURCE_DENY.test(path), `source path refused: ${path}`);
       const abs = join(ctx.repo, path);
       need(existsSync(abs), `source file not found: ${path}`);
-      let lines = readFileSync(abs, 'utf8').replace(/\n$/, '').split('\n');
+      let lines = readFileSync(abs, 'utf8').replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
       const from = info.from ? Number(info.from) : 1;
       const to = info.to ? Number(info.to) : lines.length;
       lines = lines.slice(from - 1, to);
@@ -233,7 +233,33 @@ export function makeGenerators(ctx) {
       const t = ctx.roadmap.featureCounts;
       const total = ctx.roadmap.plans.reduce((n, p) => n + p.rows.length, 0);
       return `<div class="table-wrap"><table class="fields status-table"><thead><tr><th>Plan</th><th>Tasks</th>${head}</tr></thead><tbody>${rows}` +
-        `<tr class="total"><td><strong>All nine plans</strong></td><td class="num">${total}</td>${STATUS.map((s) => `<td class="num">${t[s.key]}</td>`).join('')}</tr></tbody></table></div>\n`;
+        `<tr class="total"><td><strong>All ${ctx.roadmap.plans.length} feature plans</strong></td><td class="num">${total}</td>${STATUS.map((s) => `<td class="num">${t[s.key]}</td>`).join('')}</tr></tbody></table></div>\n`;
+    },
+
+    /** M1..M10+ project milestones read live from PROJECT.md. */
+    milestones() {
+      const list = ctx.roadmap.milestones || [];
+      if (!list.length) return '<p class="muted">No milestone rows found in PROJECT.md.</p>\n';
+      const rows = list.map((m) => `<tr><td><code>${esc(m.id)}</code></td><td>${snippet(m.name)}</td><td>${snippet(m.scope)}</td><td><code>${esc(m.deps)}</code></td><td>${snippet(m.status)}</td></tr>`).join('');
+      return `<div class="table-wrap"><table class="fields"><thead><tr><th>Milestone</th><th>Title</th><th>Scope &amp; Evidence</th><th>Dependencies</th><th>Status in PROJECT.md</th></tr></thead><tbody>${rows}</tbody></table></div>\n`;
+    },
+
+    /** Full-stack capability matrix F-01..F-NN read live from PROJECT.md. */
+    capabilities() {
+      const list = ctx.roadmap.capabilities || [];
+      if (!list.length) return '<p class="muted">No capability rows found in PROJECT.md.</p>\n';
+      const rows = list.map((c) => `<tr><td><code>${esc(c.id)}</code></td><td>${snippet(c.name)}</td><td>${snippet(c.summary)}</td><td><code>${esc(c.milestone)}</code></td></tr>`).join('');
+      return `<div class="table-wrap"><table class="fields"><thead><tr><th>ID</th><th>Capability</th><th>Description</th><th>Milestone</th></tr></thead><tbody>${rows}</tbody></table></div>\n`;
+    },
+
+    /** Desktop UI parity checklist UIP-01..UIP-13 read from DESKTOP-UI-PORT-GOALS.md. */
+    'uip-goals': () => {
+      const list = ctx.roadmap.uipGoals || [];
+      if (!list.length) return '<p class="muted">No UIP parity goals found.</p>\n';
+      const done = list.filter((x) => x.done).length;
+      const rows = list.map((u) => `<tr><td><code>${esc(u.id)}</code></td><td>${u.done ? statusBadge('tested') : statusBadge('planned')}</td><td>${snippet(u.text)}</td></tr>`).join('');
+      return `<p>${done} of ${list.length} legacy Desktop UI parity goals ported into <code>claude-ui/</code> + <code>claude-rust/</code>.</p>\n` +
+        `<div class="table-wrap"><table class="fields"><thead><tr><th>Goal</th><th>Status</th><th>Scope</th></tr></thead><tbody>${rows}</tbody></table></div>\n`;
     },
 
     /** Task table of one feature plan with status and evidence. */

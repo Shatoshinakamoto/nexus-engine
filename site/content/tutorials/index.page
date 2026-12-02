@@ -5,14 +5,17 @@ description: Follow-along tutorials that use a real NEXUS engine on your compute
 # Tutorials
 
 Step-by-step guides you can follow on your own computer. Each step has the exact command, what you should see, and
-a **Run against my engine** panel that sends the request to your runtime when you open this site from `localhost`.
-The grey "recorded from a real run" blocks show what the runtime returned when we ran the same step; they carry the
-date, the engine commit and the model.
+a **Run against my engine** panel that sends the request to your runtime or proxy when you open this site from
+`localhost`. The grey "recorded from a real run" blocks show what the runtime returned when we ran the same step; they
+carry the date, the engine commit, and the model.
 
 :::plain In plain English
-Start at the top. The first two tutorials get the engine running and talking. The next ones build small web pages
-that use it. The later ones show the features that make NEXUS different: changing a question while the model is
-still answering, and reading documents far longer than the model's memory.
+Start at the top. **First steps** gets the engine running and answering. **Build with the API** walks from a plain
+HTML page to a full-stack dashboard, SSE streaming, MCP tool routing + Data Airlock, mid-prompt injection, and semantic
+search. **Run and shape models** covers direct loading of GGUF/safetensors/Ollama/LM Studio models without converting
+and grounded sweeps over long documents. **Advanced runtime** dives into big-model dynamic slicing, cycle modes, Rubik's
+Cube scheduling, `.nxn` profiles, and mid-prompt extensions (MPX). **The peer network** covers opt-in peer swarms,
+differential-privacy LoRA training, signed `.nxu`/`.nxz` deltas, and adapter generation rollbacks.
 :::
 
 ## First steps
@@ -28,6 +31,16 @@ still answering, and reading documents far longer than the model's memory.
 ## Run and shape models
 
 ```gen pages section=tutorials group="Run and shape models"
+```
+
+## Advanced runtime
+
+```gen pages section=tutorials group="Advanced runtime"
+```
+
+## The peer network
+
+```gen pages section=tutorials group="The peer network"
 ```
 
 ## Use these panels on your computer

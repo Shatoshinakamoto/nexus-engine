@@ -21,6 +21,11 @@ agree to it.
 ```gen pages section=learn group="Start here" style=list
 ```
 
+## The model runtime
+
+```gen pages section=learn group="The model runtime" style=list
+```
+
 ## Running big models
 
 ```gen pages section=learn group="Running big models" style=list
@@ -39,6 +44,11 @@ agree to it.
 ## The peer network
 
 ```gen pages section=learn group="The peer network" style=list
+```
+
+## Desktop, security and operations
+
+```gen pages section=learn group="Desktop, security and operations" style=list
 ```
 
 ## Where to go next

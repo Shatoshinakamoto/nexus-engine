@@ -175,7 +175,7 @@ export function collectDocs(repo) {
   for (const d of out) {
     if (seen.has(d.url)) throw new Error(`docs.mjs: two documents map to ${d.url}: ${seen.get(d.url)} and ${d.src}`);
     seen.set(d.url, d.src);
-    d.text = redact(readFileSync(join(repo, d.src), 'utf8'));
+    d.text = redact(readFileSync(join(repo, d.src), 'utf8').replace(/\r\n/g, '\n'));
     d.title = firstHeading(d.text) || d.label || d.src.split('/').pop().replace(/\.md$/, '');
     d.label = d.label || shortTitle(d.title);
   }

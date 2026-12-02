@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech (OGEC-1 to OGEC-4, OGEC-6) · NEXUS Engine</title>
+<title>Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech, barge-in (OGEC-1 to OGEC-6) · NEXUS Engine</title>
 <meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech (OGEC-1 to OGEC-4, OGEC-6)">
+<meta property="og:title" content="Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech, barge-in (OGEC-1 to OGEC-6)">
 <meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -20,7 +20,7 @@
   <div class="top-in">
     <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
       <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
@@ -30,13 +30,13 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html" aria-current="page">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">61</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html" aria-current="page">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
@@ -46,9 +46,9 @@
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech (OGEC-1 to OGEC-4, OGEC-6)</span></p>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech, barge-in (OGEC-1 to OGEC-6)</span></p>
 <article class="content prose">
-<h1 id="omnimodal-generative-cortex-tiled-and-tiny-decoding-patch-convergence-profiler-streaming-music-and-speech-ogec-1-to-ogec-4-ogec-6">Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech (OGEC-1 to OGEC-4, OGEC-6)</h1>
+<h1 id="omnimodal-generative-cortex-tiled-and-tiny-decoding-patch-convergence-profiler-streaming-music-and-speech-barge-in-ogec-1-to-ogec-6">Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech, barge-in (OGEC-1 to OGEC-6)</h1>
 <p><em>Added 2026-12-01. Plan: <a href="../roadmap/omnimodal-generative-cortex-plan.html"><code>docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md</code></a>.
 Spec: <a href="../architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html"><code>omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md</code></a>.</em></p>
 <h2 id="1-overview">1. Overview</h2>
@@ -70,6 +70,9 @@ consent check, prompt gate, provenance mark and output registry as the whole-cli
 <li><strong><code>OGEC-6</code></strong>: a native text-to-speech engine that runs inside NEXUS (<code>ogec_tts.rs</code>, Parler-TTS tiny v1,
 Apache-2.0), streamed on <code>POST /v1/nexus/speech/generate/stream</code> and used by <code>POST /v1/audio/speech</code> when no Piper
 worker is installed, so speech no longer needs an external process.</li>
+<li><strong><code>OGEC-5</code></strong>: barge-in. A live voice-activity detector (<code>speech_vad::StreamingVad</code>) fed in 20 ms pieces, a
+<code>PlaybackQueue</code> (<code>ogec_barge.rs</code>) whose <code>barge_in()</code> drops unplayed audio and raises the engine's cancel flag, and
+a cancel check before every Parler decoder step and codec decode. Over HTTP, closing the stream raises the flag.</li>
 </ul>
 <h2 id="2-how-it-works">2. How it works</h2>
 <figure class="diagram"><a class="only-dark" href="../../diagrams/45bd3d51db2ef68e-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/45bd3d51db2ef68e-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/45bd3d51db2ef68e-light.svg" title="Open the diagram at full size"><img src="../../diagrams/45bd3d51db2ef68e-light.svg" alt="Diagram" loading="lazy"></a></figure>
@@ -113,7 +116,44 @@ always held back for the final chunk that carries <code>last: true</code>.</p>
 <li>
 <p><code>ogec_speech.rs</code> runs the limits and the content gate on the text and on the description, then either returns a
 marked WAV (<code>/v1/audio/speech</code>, voice <code>default</code>, speed 1.0, <code>wav</code> only) or streams NDJSON with <code>STREAM_PLAN</code>
-43 / 86 / 3 frames (0.5 s chunks, 1 s of left context).</p>
+20 / 10 / 3 frames (0.23 s chunks).</p>
+</li>
+<li>
+<p><code>OGEC-6b</code> speed-up: NEXUS runs its own copy of the Parler decoder (<code>FastDecoder</code>) that projects the voice
+description to attention keys and values once per request instead of at every step (output bit-identical to
+candle's <code>generate</code>), and can hold the decoder's linear layers as 8-bit Q8_0 blocks (<code>Precision::Q8</code>; the 9
+output heads stay f32 because quantising them broke the end-of-speech decision). The HTTP routes use Q8.</p>
+</li>
+<li>
+<p><code>OGEC-3</code> text part: with <code>&quot;nexus_timestamps&quot;: true</code> on <code>/v1/chat/completions</code>, <code>/v1/completions</code>, <code>/api/chat</code> or
+<code>/api/generate</code> (streamed), every chunk carries <code>nexus_clock</code> = <code>{seq, tokens, t_ms}</code>. <code>tokens</code> is the number of
+generated tokens at that moment, the same unit as <code>nexus_injections_applied</code>, so injections line up with text.
+Without the flag the shapes are unchanged.</p>
+</li>
+<li>
+<p><code>OGEC-5</code> barge-in: <code>StreamingVad::push(samples)</code> runs the batch detector's features (30 ms frames, 10 ms hop,
+band energy and spectral flatness) on live audio, with a noise floor from the last 3 s, causal smoothing and a
+confirmation length, and returns <code>SpeechStarted</code> / <code>SpeechStopped</code>. The playback side calls
+<code>PlaybackQueue::barge_in()</code> on <code>SpeechStarted</code>: the queue is emptied and the shared <code>AtomicBool</code> given to
+<code>ParlerTts::set_cancel_flag</code> is set; the engine checks it before each decoder step and before each chunk decode.
+<code>speech_stream</code> spawns a watcher on <code>Sender::closed()</code>, so a client that closes the stream stops the engine the
+same way.</p>
+</li>
+<li>
+<p><code>OGEC-1b</code> banded decode: <code>ogec_vae::VaeDecoder</code> is a NEXUS copy of the SD VAE decoder. Each 3x3 convolution runs
+in row bands of about 64 MiB (<code>Conv3::forward_banded_res</code>, one-row halo); the group-norm + SiLU before it, the 2x
+nearest upsample and the residual add are applied per band, and bands are written into one buffer (<code>BandWriter</code>).
+Group-norm statistics come from the whole tensor, so the result equals candle's decode exactly.
+<code>decode_tiled_shared(latents, spec, StatsSource)</code> decodes tiles with statistics from the tiles (<code>t&lt;n&gt;</code>), a
+downscaled pass (<code>d&lt;side&gt;</code>), a full pass (<code>oracle</code>) or live-merged tile threads (<code>synced</code>, a barrier per norm
+layer). <code>SdTurbo</code> uses the banded decoder unless <code>NEXUS_SD_DECODE=full</code>; img2img encoding still loads candle's
+autoencoder, lazily.</p>
+</li>
+<li>
+<p><code>OGEC-7</code> release: <code>ogec_lazy::UseClock</code> records when each generator slot was last used (<code>touch_guard</code> at the start
+and end of every request); <code>run_loop</code> every 10 s calls <code>release_pass</code>, which <code>try_lock</code>s each slot and empties it
+when <code>ReleasePolicy::should_release(idle, available memory)</code> says so, then trims the heap. The next request loads
+the engine again.</p>
 </li>
 </ul>
 <h2 id="3-how-it-is-secure">3. How it is secure</h2>
@@ -168,8 +208,48 @@ marked WAV (<code>/v1/audio/speech</code>, voice <code>default</code>, speed 1.0
 </tr>
 <tr>
 <td>Client disconnect leaving work running</td>
-<td>the failed send cancels generation at the next chunk; engine freed (measured)</td>
-<td>OGEC-SR-4, CWE-400</td>
+<td>the failed send cancels generation at the next chunk; a watcher on the closed stream raises the engine's cancel flag, checked before every decoder step and codec decode (next request's first chunk 1.3 s instead of 2.7 s, measured)</td>
+<td>OGEC-SR-4, CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td>Barge-in queue growing without bound</td>
+<td><code>PlaybackQueue</code> has a sample cap and refuses pushes after a barge-in; <code>StreamingVad</code> keeps one frame and 3 s of energies</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Race between the barge-in thread and the engine</td>
+<td>one <code>AtomicBool</code> with release / acquire ordering; the engine only reads it; each run installs its own flag, so a stale flag never stops a later request</td>
+<td>CWE-362</td>
+</tr>
+<tr>
+<td>Huge latents or a hostile VAE file in the banded / shared decoders</td>
+<td>VAE file capped at 1 GiB and safetensors only; latents side capped (<code>MAX_LATENT_SIDE</code>); <code>StatsSource::validate</code> (refine 0..=3, side 8..=128, at most 256 synced tiles); band height derived from a fixed 64 MiB budget with checked sizes</td>
+<td>CWE-400, CWE-20, CWE-502</td>
+</tr>
+<tr>
+<td>Synced tile threads hanging after one fails</td>
+<td><code>SyncHub::abort</code> wakes every waiting thread with an error; all threads are joined before returning</td>
+<td>CWE-833, CWE-400</td>
+</tr>
+<tr>
+<td>Idle generator engines holding gigabytes forever</td>
+<td><code>ogec_lazy</code> releases an engine after <code>NEXUS_GEN_IDLE_SECS</code> (default 600 s) or, when available memory is under <code>NEXUS_GEN_FREE_FLOOR_MB</code> (default 1024), after 30 s idle; heap pages are returned to the OS</td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td>Release loop stalling requests or text sessions</td>
+<td>only <code>try_lock</code> on generator slots (busy = in use, skipped); engines dropped on a blocking thread; text model locks never touched</td>
+<td>OGEC-G4, CWE-833</td>
+</tr>
+<tr>
+<td>A request seeing a half-released engine</td>
+<td>the slot is emptied while its own mutex is held</td>
+<td>CWE-362</td>
+</tr>
+<tr>
+<td>Generator status leaking machine details</td>
+<td><code>GET /v1/nexus/generators</code> needs the management token; shows only kinds, idle seconds, counts and free memory</td>
+<td>CWE-200</td>
 </tr>
 <tr>
 <td>Leaking prompts</td>
@@ -207,8 +287,18 @@ curl -N -X POST http://127.0.0.1:11436/v1/nexus/speech/generate/stream -H <span 
   -d <span class="hljs-string">&#x27;{&quot;input&quot;:&quot;The weather is sunny and warm this afternoon.&quot;,&quot;description&quot;:&quot;A calm male speaker with a low pitch.&quot;,&quot;seed&quot;:7}&#x27;</span>
 curl -X POST http://127.0.0.1:11436/v1/audio/speech -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;tts-1&quot;,&quot;input&quot;:&quot;Good morning.&quot;,&quot;voice&quot;:&quot;default&quot;,&quot;response_format&quot;:&quot;wav&quot;}&#x27;</span> -o speech.wav
-cargo build --release -p nexus-runtime --example ogec_tts_stream
-target/release/examples/ogec_tts_stream ~/models/parler-tts-tiny ~/models/whisper-tiny /tmp/ogec6 42 20:40:3,43:86:3 -- <span class="hljs-string">&quot;Hello there.&quot;</span>
+cargo build --release -p nexus-runtime --example ogec_tts_stream --example ogec_barge_in
+OGEC_TTS_PRECISION=q8 target/release/examples/ogec_tts_stream ~/models/parler-tts-tiny ~/models/whisper-tiny /tmp/ogec6 42 20:10:3,43:20:3 -- <span class="hljs-string">&quot;Hello there.&quot;</span>
+
+<span class="hljs-comment"># OGEC-7: engines load on first use; release after 5 idle minutes, or after 30 s idle when under 2 GB free</span>
+NEXUS_GEN_IDLE_SECS=300 NEXUS_GEN_FREE_FLOOR_MB=2048 target/release/nexus-runtime serve --models-dir ~/models
+curl -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> http://127.0.0.1:11436/v1/nexus/generators
+
+<span class="hljs-comment"># OGEC-5: 20 barge-in trials (step = shipped cancel, chunk = old behaviour for comparison)</span>
+target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42
+
+<span class="hljs-comment"># OGEC-3 text clock on any streamed text route</span>
+curl -N http://127.0.0.1:11436/api/generate -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;&lt;model&gt;&quot;,&quot;prompt&quot;:&quot;Hello&quot;,&quot;stream&quot;:true,&quot;nexus_timestamps&quot;:true}&#x27;</span>
 
 <span class="hljs-comment"># OGEC-4: needs MusicGen small (licence opt-in)</span>
 python3 scripts/real/fetch_models.py fetch musicgen-small --accept-licence musicgen-small --dest ~/models
@@ -222,17 +312,30 @@ Model files: <code>stabilityai/sd-vae-ft-mse</code> (MIT), <code>madebyollin/tae
 are unchanged (candle 0.11.1 status in <code>docs/SECURITY-LOG.md</code>).</p>
 <h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
 <ul>
-<li>Tiling is <strong>not lossless</strong> for the SD VAE: its group normalisation and mid-block attention see only the tile.
-Planned fix <code>OGEC-1b</code> (shared group-norm statistics).</li>
+<li>Tiling is <strong>not lossless</strong> for the SD VAE: its group normalisation and mid-block attention see only the tile
+(25-30 dB). Shared statistics only help when exact, which needs every tile alive (<code>synced</code>, memory at or above a
+full decode). For exact output with less memory use the banded decoder (default for SD-Turbo); it still needs
+about 0.66 GB at 512 px and 1.35 GB at 768 px and is 11-15% slower than candle's decode.</li>
+<li>A released engine reloads on the next request: 1-12 s on a warm disk in the measurement, longer on a cold one.
+Raise <code>NEXUS_GEN_IDLE_SECS</code> (or set it to 0) on machines with spare memory. Text models and the Whisper input
+engines are not managed by this loop.</li>
+<li>SD-Turbo has no <code>tiny-preview</code> decode choice yet (planned with <code>OGEC-9</code> / <code>OGEC-14</code>).</li>
 <li>Tiled decoding is slower than a full decode because overlaps are decoded twice.</li>
 <li>The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.</li>
 <li>MusicGen streaming is approximate: chunked decoding differs slightly from decoding the whole clip (measured), and
 on CPU generation is slower than real time, so playback pauses between chunks.</li>
-<li>Native speech is slow on CPU: real-time factor about 11-12 (a 3 s sentence takes 30-48 s), so a streamed sentence
-pauses between chunks; first audio arrives after about 3.5-7 s. Whisper tiny word error rate on three test
+<li>Native speech is still slower than real time on CPU: real-time factor about 5 with Q8 (11-12 at first), so a
+streamed sentence pauses between chunks; first audio arrives after about 1.2 s (plus about 4 s to load the model on
+the first request). Q8 changes the sampled tokens, so the voice is a different rendition than f32, equally
+intelligible in the measurement (Whisper tiny WER mean 0.17 vs 0.19). Whisper tiny word error rate on three test
 sentences was 0.33, 0.25 and 0.0. The model has no speed control and one voice family; <code>/v1/audio/speech</code> on it
-accepts only <code>voice: default</code>, <code>speed: 1.0</code> and <code>wav</code>. Next steps: a faster decoder step (cache handling,
-quantised weights) and a measured comparison with Piper on the owner's PC.</li>
+accepts only <code>voice: default</code>, <code>speed: 1.0</code> and <code>wav</code>. On the owner's PC (Ryzen 9 5900X) Piper synthesises
+80-150 times faster than NEXUS Q8 with comparable intelligibility (plan section 9.8), so Piper stays the preferred
+engine when installed and Parler is the no-install fallback; a native fast voice is planned as <code>OGEC-6c</code>.</li>
+<li>Barge-in assumes the microphone does not hear the speaker (headphones or echo cancellation). The time from the
+voice onset to silence is about 100 ms (the VAD's confirmation); the engine itself stops 0.4-1.0 s later when a
+codec decode is already running. The realtime WebSocket channel is not served yet; clients barge in by closing the
+stream.</li>
 <li>Freezing patches saves compute only in token-skipping models (diffusion transformers); SD-Turbo's U-Net still
 computes every position. The profiler measures the opportunity, not a speed-up.</li>
 </ul>
@@ -274,6 +377,14 @@ computes every position. The profiler measures the opportunity, not a speed-up.<
 <td>The native engine serves voice <code>default</code> at speed 1.0 only.</td>
 </tr>
 <tr>
+<td><code>stats-source-invalid</code> / <code>unknown stats source</code></td>
+<td><code>StatsSource</code> outside its limits, or not one of <code>t&lt;n&gt;</code>, <code>d&lt;side&gt;</code>, <code>oracle</code>, <code>synced</code>.</td>
+</tr>
+<tr>
+<td>SD-Turbo picture differs between versions</td>
+<td>Set <code>NEXUS_SD_DECODE=full</code> to compare with candle's decoder; the two must give the same PNG (<code>scripts/real/ogec_sd_decode_check.sh</code>).</td>
+</tr>
+<tr>
 <td><code>step-hook-shape</code> / <code>profiler-shape</code></td>
 <td>A hook returned a tensor of another shape, or the size changed between steps.</td>
 </tr>
@@ -281,21 +392,64 @@ computes every position. The profiler measures the opportunity, not a speed-up.<
 </table></div>
 <h2 id="8-test-evidence">8. Test evidence</h2>
 <ul>
-<li><code>OGEC-1</code> decoding: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_014503Z_runtime-ogec_70c4366</code></a>
+<li>
+<p><code>OGEC-7</code> release of idle engines: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_232648Z_runtime-ogec_36bf007</code></a> (17 of 17; idle 613 MB, loaded up to
+5.8 GB, released back to about 0.67 GB, <code>/health</code> under 6 ms) and the first run
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_231734Z_runtime-ogec_36bf007/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_231734Z_runtime-ogec_36bf007</code></a> (15 of 17, the status-route token gap it found is fixed). Plan 9.11.</p>
+</li>
+<li>
+<p><code>OGEC-1b</code> lower-memory decoding: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_203817Z_runtime-ogec_125c731/RUN.md" rel="noopener noreferrer" class="src-link"><code>203817Z</code></a>
+(shared statistics, 768 px), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_221048Z_runtime-ogec_f6a7b3b/RUN.md" rel="noopener noreferrer" class="src-link"><code>221048Z</code></a>
+(final: banded exact at 657 / 1353 MB vs 1470 / 3280 MB) and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_224126Z_runtime-ogec_f6a7b3b/RUN.md" rel="noopener noreferrer" class="src-link"><code>224126Z</code></a> (SD-Turbo PNG identical with
+either decoder). Plan section 9.10.</p>
+</li>
+<li>
+<p><code>OGEC-1</code> decoding: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_014503Z_runtime-ogec_70c4366</code></a>
 (5 photos, 512 and 768 px). At 768 px: full VAE 58.6 s and 3270 MB working memory; 32-cell tiles 470 MB but 105 s
-and 3 to 5 dB lower PSNR; TAESD 6.7 s. Full table in the plan, section 9.1.</li>
-<li><code>OGEC-2</code> profiler: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_022748Z_runtime-ogec_37b67ad</code></a>
+and 3 to 5 dB lower PSNR; TAESD 6.7 s. Full table in the plan, section 9.1.</p>
+</li>
+<li>
+<p><code>OGEC-2</code> profiler: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_022748Z_runtime-ogec_37b67ad</code></a>
 and the visual review <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_024614Z_runtime-ogec_37b67ad</code></a>.
-Patch predictions change more at later steps, so few patches freeze early; plan section 9.2.</li>
-<li><code>OGEC-4</code> streaming: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_031251Z_runtime-ogec_c843874</code></a>:
+Patch predictions change more at later steps, so few patches freeze early; plan section 9.2.</p>
+</li>
+<li>
+<p><code>OGEC-4</code> streaming: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_031251Z_runtime-ogec_c843874</code></a>:
 first audio about 4 s instead of 75 s for an 8 s clip; 2 s of left context keeps the joined stream within 27-28 dB
-of the one-shot decode. Unchanged <code>generate()</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_031242Z_runtime-ogec_c843874</code></a>.</li>
-<li><code>OGEC-3</code> HTTP stream: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_033838Z_runtime-ogec_af30849</code></a>,
-15 of 15 checks (contract, gate, signed output, disconnect).</li>
-<li><code>OGEC-6</code> native speech: measurement <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_035954Z_runtime-ogec_b7a33ae</code></a> (first audio 3.3-3.7 s with
+of the one-shot decode. Unchanged <code>generate()</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_031242Z_runtime-ogec_c843874</code></a>.</p>
+</li>
+<li>
+<p><code>OGEC-3</code> HTTP stream: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_033838Z_runtime-ogec_af30849</code></a>,
+15 of 15 checks (contract, gate, signed output, disconnect).</p>
+</li>
+<li>
+<p><code>OGEC-6</code> native speech: measurement <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_035954Z_runtime-ogec_b7a33ae</code></a> (first audio 3.3-3.7 s with
 20-frame chunks vs 31-48 s whole clip; real-time factor 11-12; streams 32-56 dB from the whole clip; Whisper tiny WER
-mean 0.19), live HTTP <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_041128Z_runtime-ogec_90cd6b9</code></a> (19 of 19 checks).</li>
-<li>Unit tests: <code>ogec_tts::tests</code>, <code>ogec_speech::tests</code>, <code>ogec_output::tests</code> (4), <code>ogec_decode::tests</code> (6), <code>ogec_sampler::tests</code> (5), <code>audio_musicgen_candle::tests::stream_plan_is_validated</code>, run in the suite archived with the PR.</li>
+mean 0.19), live HTTP <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_041128Z_runtime-ogec_90cd6b9</code></a> (19 of 19 checks).</p>
+</li>
+<li>
+<p><code>OGEC-6b</code> speed-up: cached description attention <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_094709Z_runtime-ogec_eae11a7</code></a> (same WAVs, 1.1-1.2x),
+all-Q8 failure <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_100038Z_runtime-ogec_e0162b9</code></a> (speech did not stop), Q8 with f32 heads
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_103738Z_runtime-ogec_6496fdb</code></a> (real-time factor 5.0, WER mean 0.17, first audio 1.2 s), live HTTP
+rerun <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_104409Z_runtime-ogec_aa4ae27</code></a> (19 of 19).</p>
+</li>
+<li>
+<p>Native speech vs Piper on the owner's PC: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_150926Z_ogec-tts-pc_0224562</code></a>
+(Q8 real-time factor 2.5-4.3, first audio about 1 s; Piper in process 67-142 ms per 3 s sentence; WER comparable).</p>
+</li>
+<li>
+<p><code>OGEC-5</code> barge-in: 20 trials each, chunk-only cancel <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_191646Z_runtime-ogec_efb6a81/RUN.md" rel="noopener noreferrer" class="src-link"><code>191646Z</code></a>,
+per-step cancel <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_191527Z_runtime-ogec_efb6a81/RUN.md" rel="noopener noreferrer" class="src-link"><code>191527Z</code></a> and shipped
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_192117Z_runtime-ogec_5d8f232/RUN.md" rel="noopener noreferrer" class="src-link"><code>192117Z</code></a>: silence 95-104 ms after the voice starts, engine freed
+median 0.45-0.49 s instead of 1.10 s; live HTTP <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_192308Z_runtime-ogec_5d8f232/RUN.md" rel="noopener noreferrer" class="src-link"><code>192308Z</code></a> (19 of 19, next request 1.3 s instead of 2.7 s).</p>
+</li>
+<li>
+<p><code>OGEC-3</code> text clock: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_104408Z_runtime-ogec_aa4ae27</code></a> (<code>tests/ogec_text_clock_http.rs</code>, four routes).</p>
+</li>
+<li>
+<p>Unit tests: <code>ogec_barge::tests</code> (2), <code>speech_vad::tests::streaming_detector_finds_speech_start_and_end_in_20ms_pieces</code>, <code>ogec_tts::tests</code> (includes <code>live_fast_decoder_matches_candle_generate</code>), <code>ogec_speech::tests</code>, <code>ogec_output::tests::text_clock_counts_tokens_and_chunks</code>, <code>ogec_output::tests</code> (4), <code>ogec_decode::tests</code> (6), <code>ogec_sampler::tests</code> (5), <code>audio_musicgen_candle::tests::stream_plan_is_validated</code>, run in the suite archived with the PR.</p>
+</li>
 </ul>
 
 </article>
@@ -311,7 +465,7 @@ mean 0.19), live HTTP <a href="https://github.com/Shatoshinakamoto/nexus-engine/
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
-    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

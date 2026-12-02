@@ -1,7 +1,7 @@
 # NEXUS Engine — Agent Handoff Notes
 
-**Last updated**: 2026-11-26
-**Current branch**: `arena/be4b149c-nexus-engine`
+**Last updated**: 2026-12-02
+**Current branch**: `redesign_vercel_site_features` (synced with `main` PR #462)
 
 ## Current status
 
@@ -9,11 +9,11 @@
 |---|---|
 | M1–M4 | ✅ DONE |
 | M5 – E2E and release hardening | ✅ DONE (`234/234` E2E, `97/97` Tier 5, `231` Cargo workspace + `4` WGPU ignored; Docker/`cargo-audit` open at release tag) |
-| M6 – Native compiler, `.nexus`/`.nxm` format, runtime & Fourth Mode | ✅ DONE (Fourth Mode capability catalogue (0 / 16,860 independently verified, corrected 2026-11-29 in docs/qa/mock-audit-2026-11-29.md), Autonomous 1B-Token Governor + Policy Pools, Multi-User P2P Sweep Planner, Unified `.nxm`/`.nexus` Format Verifier, Configurable Domain Safeguards, Custom/Community Quorums `/v1/nexus/quorums*`, `82+1+13` `nexus-runtime` tests; `N9` empirical multi-round hardware trials open) |
+| M6 – Native compiler, `.nexus`/`.nxm` format, runtime & Fourth Mode | ✅ DONE (Fourth Mode capability catalogue (0 / 16,860 independently verified, corrected 2026-11-29 in docs/qa/mock-audit-2026-11-29.md), Autonomous 1B-Token Governor + Policy Pools, Multi-User P2P Sweep Planner, Unified `.nxm`/`.nexus` Format Verifier, Configurable Domain Safeguards, Custom/Community Quorums `/v1/nexus/quorums*`, `nexus-runtime` tests) |
 | M7 – Middleware parity, vision and MCP bridge | ✅ DONE (`11/11` `run_gateway_proxy_integration.mjs`, `33/33` `nexus-proxy`, `17/17` `nexus-store`, `14/14` `nexus-airlock`) |
-| M8 – Studio, Electron/Rust desktop, public registry, benchmarks and docs | 🔄 IN PROGRESS (Studio `34/34` `v2.9.0` + `src-tauri` `2/2`, Electron `84/84`, `desktop/rust` `12/12` w/ Google Material 3 `Simple`/`Advanced` modes, Drag-and-Drop layout customizer, Unified `.nxm`/`.nexus` Collection & Format Verifier, Autonomous 1B-Token Governor, P2P Audit Sweep, `registry/` `20` MCP toolkits + `8` quorums, `nexus-cli` `9/9`; signed installer packaging, `desktop/rust/frontend` Vite bundle & `--features native-webview` build pending). These counts were measured before 2026-11-24, when Studio, Electron and `desktop/rust` moved to `deprecated/`. |
-| M9 – Adaptive device benchmark and target-rate tuner | 🔄 PARTIAL (N9 analytic roofline preflight via `/v1/nexus/tune-for-device` & Studio `NOT_FEASIBLE_ON_THIS_PROFILE` gate implemented; multi-round live-model empirical calibration open) |
-| M10 – Persistent feasibility research loop | ⏳ PLANNED (N10); revisit as algorithms, models and hardware evolve |
+| M8 – NEXUS Desktop (`claude-ui` + `claude-rust`), benchmarks, docs & public site | ✅ DONE (Reconciled 2026-12-02: legacy Studio/Electron/`desktop-rust` packaging superseded / out of scope after 2026-11-24 move to `deprecated/`; active NEXUS Desktop `UIP-01..13` `13/13` + `MPX-5` click-through verified, `site/` public Vercel site expanded & verified) |
+| M9 – Adaptive device benchmark and target-rate tuner | ✅ DONE (Reconciled 2026-12-02: `/v1/nexus/tune-for-device` analytic preflight shipped + real multi-host hardware benchmarks archived in `HistoryTest/` across W4, size-ladder, W8 671B, `RCR-14` Cloud + Ryzen 9 5900X, and `NNS-9` elastic; legacy Studio auto-sweep superseded by active `RCR`/`NNS`/`NRT` plans) |
+| M10 – Persistent feasibility research loop | ✅ DONE (Reconciled 2026-12-02: Cycle 1 Living Feasibility Notebook + `UNX-RSH-01..09` studies operationalized; ongoing frontier work tracked under modular `RCR`, `NNS`, `OGEC`, `MPI`, `MPX`, `SWM`, `NT`, `SWP`, `UNX` plans) |
 
 Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compiler/runtime, middleware parity, Studio, benchmarks and documentation.
 

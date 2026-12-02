@@ -1,0 +1,502 @@
+---
+title: Build a full-stack web dashboard (HTML + JS)
+description: Connect a plain index.html, style.css, and app.js dashboard to both nexus-runtime (:11436) and nexus-proxy (:11435), check /health, list /v1/models, stream /v1/chat/completions over SSE with an AbortController Stop button, inspect x-nexus-* token-savings headers, and verify loopback CORS.
+group: Build with the API
+order: 25
+api: runtime /v1/chat/completions
+---
+# Build a full-stack web dashboard (HTML + JS)
+
+You will build a working, zero-dependency web dashboard (`index.html`, `style.css`, and `app.js`) that talks to **both**
+local NEXUS services at once: the native model runtime on `http://127.0.0.1:11436` and the middleware proxy on
+`http://127.0.0.1:11435`. You can switch between direct inference and proxy-packed inference, cancel any stream mid-reply
+with an `AbortController`, and watch the live `x-nexus-*` token-savings headers come back on every response.
+
+:::plain In plain English
+NEXUS splits local AI into two loopback servers so each stays focused. **`nexus-runtime` (`:11436`)** loads and runs
+models natively on your machine. **`nexus-proxy` (`:11435`)** sits in front of it, trims redundant context, deduplicates
+repeated vision images, routes tools, and attaches `x-nexus-*` headers that report exactly how many tokens it saved.
+A plain browser page served from `127.0.0.1` can talk to both with `fetch()` — no Node bundler, no framework, and no
+cloud API keys.
+:::
+
+```mermaid alt="Full-stack browser dashboard connected to nexus-runtime and nexus-proxy"
+flowchart LR
+    B["Browser Dashboard<br/>http://127.0.0.1:8080"] -->|"GET /health, /v1/models<br/>POST /v1/chat/completions (direct)"| R["nexus-runtime<br/>127.0.0.1:11436"]
+    B -->|"GET /health, /api/tags<br/>POST /v1/chat/completions (packed)"| P["nexus-proxy<br/>127.0.0.1:11435"]
+    P -->|"--runtime-url<br/>forwards runtime models"| R
+    P -.->|"Exposes x-nexus-* headers<br/>via CORS"| B
+```
+
+::::step Start both services on loopback
+Build both binaries from the workspace root and start the runtime first, then point `nexus-proxy` at it with
+`--runtime-url` (see [`docs/commands/nexus-proxy.md`](doc:docs/commands/nexus-proxy.md)):
+
+```sh
+cargo build --release -p nexus-runtime --bin nexus-runtime -p nexus-proxy --bin nexus-proxy
+
+# Terminal 1: native runtime on :11436 (direct-loading a GGUF folder)
+NEXUS_DIRECT_LOAD=1 ./target/release/nexus-runtime serve \
+  --host 127.0.0.1 --port 11436 --models-dir ~/models/qwen2.5-0.5b-instruct-gguf
+
+# Terminal 2: middleware proxy on :11435 wired to the native runtime
+./target/release/nexus-proxy \
+  --host 127.0.0.1 --port 11435 \
+  --runtime-url http://127.0.0.1:11436 \
+  --db-path ./nexus_state.db
+```
+
+Verify both health endpoints directly from this page when served on localhost:
+
+```live GET runtime /health id=runtime-health
+```
+
+```live GET proxy /health
+```
+::::
+
+::::step Inspect models on both services
+`nexus-runtime` lists native `.nexus`, `.nxm`, and direct-loaded models at `GET /v1/models` (OpenAI shape) and
+`GET /api/tags` (Ollama shape). When `nexus-proxy` runs with `--runtime-url`, its `GET /api/tags` merges runtime models
+first and labels each entry with `"nexus_upstream": "runtime"` or `"ollama"`.
+
+```live GET runtime /v1/models id=runtime-models
+```
+
+:::tabs
+```sh title="curl"
+# Native runtime model catalog (OpenAI shape)
+curl -s http://127.0.0.1:11436/v1/models | jq '.data[].id'
+
+# Combined proxy catalog (shows nexus_upstream: "runtime" | "ollama")
+curl -s http://127.0.0.1:11435/api/tags | jq '.models[] | {name, nexus_upstream}'
+```
+
+```python title="Python"
+import json
+import urllib.request
+
+for label, url in [
+    ("runtime /v1/models", "http://127.0.0.1:11436/v1/models"),
+    ("proxy /api/tags", "http://127.0.0.1:11435/api/tags"),
+]:
+    with urllib.request.urlopen(url, timeout=10) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+        print(f"=== {label} ===")
+        print(json.dumps(payload, indent=2))
+```
+:::
+::::
+
+::::step Create index.html and style.css (strict CSP, zero inline code)
+Make a clean folder (`mkdir nexus-dashboard && cd nexus-dashboard`) and save these two files. Notice there are **no**
+inline `<script>` blocks, **no** `style="..."` attributes, and **no** `onclick="..."` handlers — the page runs cleanly
+under `script-src 'self'; style-src 'self'`.
+
+:::tabs
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS Full-Stack Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <h1>NEXUS Local Dashboard</h1>
+      <p class="sub">Direct runtime (<code>:11436</code>) + Middleware proxy (<code>:11435</code>)</p>
+    </header>
+
+    <section class="panel" aria-label="Service connections">
+      <div class="row">
+        <label for="runtimeUrl">Runtime URL</label>
+        <input id="runtimeUrl" type="url" value="http://127.0.0.1:11436" autocomplete="off">
+        <span id="runtimeBadge" class="badge">unchecked</span>
+      </div>
+      <div class="row">
+        <label for="proxyUrl">Proxy URL</label>
+        <input id="proxyUrl" type="url" value="http://127.0.0.1:11435" autocomplete="off">
+        <span id="proxyBadge" class="badge">unchecked</span>
+      </div>
+      <div class="actions">
+        <button id="btnHealth" type="button">Check /health</button>
+        <button id="btnModels" type="button">Load /v1/models</button>
+        <label class="inline-field" for="routeTarget">
+          Send chat via
+          <select id="routeTarget">
+            <option value="proxy">nexus-proxy (:11435 — emits x-nexus-* headers)</option>
+            <option value="runtime">nexus-runtime (:11436 — direct native)</option>
+          </select>
+        </label>
+        <label class="inline-field" for="modelSelect">
+          Model
+          <select id="modelSelect"></select>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Streaming chat">
+      <label for="promptInput">Prompt</label>
+      <textarea id="promptInput" rows="4" placeholder="Ask your local NEXUS model..."></textarea>
+      <div class="actions">
+        <button id="btnSend" type="button" class="primary">Stream Answer</button>
+        <button id="btnStop" type="button" disabled>Stop (Abort)</button>
+        <span id="streamStatus" class="status" role="status" aria-live="polite">Idle</span>
+      </div>
+      <pre id="answerBox" class="output"></pre>
+    </section>
+
+    <section class="panel" aria-label="Proxy token-savings headers">
+      <h2>Live <code>x-nexus-*</code> Response Headers</h2>
+      <dl class="metrics">
+        <div><dt>x-nexus-execution-mode</dt><dd id="hdrMode">—</dd></div>
+        <div><dt>x-nexus-prefix-hash</dt><dd id="hdrPrefix">—</dd></div>
+        <div><dt>x-nexus-original-tokens</dt><dd id="hdrOrig">—</dd></div>
+        <div><dt>x-nexus-packed-tokens</dt><dd id="hdrPacked">—</dd></div>
+        <div><dt>x-nexus-tokens-saved</dt><dd id="hdrSaved">—</dd></div>
+        <div><dt>x-nexus-vision-images-deduped</dt><dd id="hdrVision">—</dd></div>
+      </dl>
+    </section>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>
+```
+
+```css title="style.css"
+:root {
+  color-scheme: dark;
+  --bg: #0b111b;
+  --panel: #131c2b;
+  --border: #25344d;
+  --text: #e8eef7;
+  --muted: #93a4bc;
+  --accent: #4f8cff;
+  --ok: #3ecf8e;
+  --bad: #f26d7d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+.shell { max-width: 880px; margin: 2rem auto; padding: 0 1rem; display: grid; gap: 1rem; }
+.sub { color: var(--muted); margin: 0.25rem 0 0; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; display: grid; gap: 0.75rem; }
+.row { display: grid; grid-template-columns: 110px 1fr 140px; gap: 0.6rem; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.inline-field { display: flex; gap: 0.4rem; align-items: center; color: var(--muted); font-size: 0.92rem; }
+input, select, textarea, button {
+  font: inherit; color: var(--text); background: #0d1522;
+  border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.65rem;
+}
+textarea { width: 100%; resize: vertical; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #08111f; font-weight: 600; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.badge { text-align: center; font-size: 0.85rem; padding: 0.25rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.badge.ok { border-color: var(--ok); color: var(--ok); }
+.badge.bad { border-color: var(--bad); color: var(--bad); }
+.status { color: var(--muted); font-size: 0.9rem; }
+.output { margin: 0; min-height: 7rem; white-space: pre-wrap; background: #090e17; border: 1px solid var(--border); border-radius: 6px; padding: 0.85rem; }
+.metrics { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.65rem; }
+.metrics div { background: #090e17; border: 1px solid var(--border); border-radius: 6px; padding: 0.55rem 0.75rem; }
+.metrics dt { font-size: 0.78rem; color: var(--muted); font-family: ui-monospace, monospace; }
+.metrics dd { margin: 0.2rem 0 0; font-family: ui-monospace, monospace; font-weight: 600; }
+```
+:::
+::::
+
+::::step Write app.js: loopback guard, dual health probes, SSE streaming, and header readout
+Save `app.js` in the same folder. Every target URL is verified to stay on plain `http://127.0.0.1` or
+`http://localhost` (preventing SSRF/exfiltration if someone pastes an external URL), every model output string is written
+through `textContent` (never `innerHTML`), and pressing **Stop** triggers `AbortController.abort()` so the runtime halts
+generation immediately.
+
+```javascript title="app.js"
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+let activeAbort = null;
+
+/** Allow plain http loopback URLs only (CWE-918). */
+function assertLoopback(raw) {
+  let u;
+  try {
+    u = new URL(raw.trim());
+  } catch {
+    throw new Error('Invalid URL format.');
+  }
+  if (
+    u.protocol !== 'http:' ||
+    !['127.0.0.1', 'localhost'].includes(u.hostname) ||
+    u.username ||
+    u.password
+  ) {
+    throw new Error('Only http://127.0.0.1:<port> or http://localhost:<port> is allowed.');
+  }
+  return `${u.protocol}//${u.host}`;
+}
+
+function setBadge(id, text, state) {
+  const el = $(id);
+  el.textContent = text;
+  el.className = state ? `badge ${state}` : 'badge';
+}
+
+function setHeaders(headers) {
+  const read = (name) => headers.get(name) || '—';
+  $('hdrMode').textContent = read('x-nexus-execution-mode');
+  $('hdrPrefix').textContent = read('x-nexus-prefix-hash');
+  $('hdrOrig').textContent = read('x-nexus-original-tokens');
+  $('hdrPacked').textContent = read('x-nexus-packed-tokens');
+  $('hdrSaved').textContent = read('x-nexus-tokens-saved');
+  $('hdrVision').textContent = read('x-nexus-vision-images-deduped');
+}
+
+async function probeHealth(urlInputId, badgeId) {
+  const base = assertLoopback($(urlInputId).value);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 5000);
+  try {
+    const res = await fetch(`${base}/health`, { signal: ctl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const label = `${data.service || 'ok'} · ${data.status || 'ok'}`;
+    setBadge(badgeId, label, 'ok');
+    return data;
+  } catch (err) {
+    setBadge(badgeId, err.name === 'AbortError' ? 'timeout' : err.message, 'bad');
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadModels() {
+  const base = assertLoopback($('runtimeUrl').value);
+  const res = await fetch(`${base}/v1/models`);
+  if (!res.ok) throw new Error(`GET /v1/models failed: HTTP ${res.status}`);
+  const payload = await res.json();
+  const ids = (payload.data || []).map((m) => String(m.id));
+  const select = $('modelSelect');
+  select.replaceChildren(
+    ...ids.map((id) => {
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = id;
+      return opt;
+    }),
+  );
+  $('streamStatus').textContent = ids.length
+    ? `Loaded ${ids.length} model(s) from ${base}`
+    : 'No models listed — check --models-dir and NEXUS_DIRECT_LOAD=1.';
+}
+
+async function streamChat() {
+  const prompt = $('promptInput').value.trim().slice(0, 8000);
+  const model = $('modelSelect').value;
+  if (!prompt || !model) {
+    $('streamStatus').textContent = 'Load models and enter a prompt first.';
+    return;
+  }
+  const target = $('routeTarget').value;
+  const base = assertLoopback($(target === 'proxy' ? 'proxyUrl' : 'runtimeUrl').value);
+
+  activeAbort = new AbortController();
+  const hardLimit = setTimeout(() => activeAbort.abort(), 180000);
+  $('btnSend').disabled = true;
+  $('btnStop').disabled = false;
+  $('answerBox').textContent = '';
+  $('streamStatus').textContent = `Streaming from ${base}/v1/chat/completions ...`;
+  const t0 = performance.now();
+
+  try {
+    const res = await fetch(`${base}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: activeAbort.signal,
+      body: JSON.stringify({
+        model,
+        stream: true,
+        max_tokens: 256,
+        temperature: 0.2,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    // Read CORS-exposed x-nexus-* headers immediately once headers arrive.
+    setHeaders(res.headers);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    let finished = false;
+
+    while (!finished) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+
+      const frames = buf.split('\n\n');
+      buf = frames.pop() || '';
+      for (const frame of frames) {
+        for (const line of frame.split('\n')) {
+          if (!line.startsWith('data:')) continue;
+          const raw = line.slice(5).trim();
+          if (!raw) continue;
+          if (raw === '[DONE]') {
+            finished = true;
+            break;
+          }
+          const chunk = JSON.parse(raw);
+          const delta = chunk.choices?.[0]?.delta?.content;
+          if (typeof delta === 'string') {
+            $('answerBox').textContent += delta; // SECURITY: textContent only (CWE-79)
+          }
+        }
+      }
+    }
+    const elapsed = Math.round(performance.now() - t0);
+    $('streamStatus').textContent = `Done in ${elapsed} ms via ${target}.`;
+  } catch (err) {
+    $('streamStatus').textContent =
+      err.name === 'AbortError' ? 'Stopped by AbortController.' : `Error: ${err.message}`;
+  } finally {
+    clearTimeout(hardLimit);
+    activeAbort = null;
+    $('btnSend').disabled = false;
+    $('btnStop').disabled = true;
+  }
+}
+
+$('btnHealth').addEventListener('click', () => {
+  Promise.allSettled([
+    probeHealth('runtimeUrl', 'runtimeBadge'),
+    probeHealth('proxyUrl', 'proxyBadge'),
+  ]);
+});
+
+$('btnModels').addEventListener('click', () => {
+  loadModels().catch((e) => { $('streamStatus').textContent = e.message; });
+});
+
+$('btnSend').addEventListener('click', streamChat);
+$('btnStop').addEventListener('click', () => activeAbort?.abort());
+```
+::::
+
+::::step Test SSE streaming and inspect x-nexus-* headers
+Try a live SSE completion directly against your runtime first:
+
+```live POST runtime /v1/chat/completions id=chat-stream stream
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "stream": true,
+  "messages": [{ "role": "user", "content": "Name three primary colours, comma separated." }],
+  "max_tokens": 24,
+  "temperature": 0
+}
+```
+
+Then serve your dashboard on loopback and verify the exact `x-nexus-*` response headers from the proxy (`:11435`) via
+browser, `curl`, or Python:
+
+:::tabs
+```sh title="Serve dashboard"
+python3 -m http.server 8080 --bind 127.0.0.1
+# Open http://127.0.0.1:8080/ in your browser
+# 1. Click "Check /health" -> both badges turn green
+# 2. Click "Load /v1/models" -> model selector fills
+# 3. Click "Stream Answer" -> watch SSE text + x-nexus-* header panel
+```
+
+```sh title="curl (-i shows x-nexus-* headers)"
+curl -i -N http://127.0.0.1:11435/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "qwen2.5-0.5b-instruct-q4_k_m",
+    "stream": true,
+    "max_tokens": 64,
+    "messages": [
+      {"role": "user", "content": "Summarize why loopback CORS matters in two bullet points."}
+    ]
+  }'
+```
+
+```python title="Python (SSE + x-nexus-* headers)"
+import http.client
+import json
+
+conn = http.client.HTTPConnection("127.0.0.1", 11435, timeout=60)
+body = json.dumps({
+    "model": "qwen2.5-0.5b-instruct-q4_k_m",
+    "stream": True,
+    "max_tokens": 64,
+    "messages": [{"role": "user", "content": "Name three primary colours."}],
+})
+conn.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
+resp = conn.getresponse()
+
+print("--- x-nexus-* headers ---")
+for k, v in resp.getheaders():
+    if k.lower().startswith("x-nexus-"):
+        print(f"{k}: {v}")
+
+print("\n--- streamed text ---")
+for raw_line in resp:
+    line = raw_line.decode("utf-8").strip()
+    if not line.startswith("data:"):
+        continue
+    data = line[5:].strip()
+    if data == "[DONE]":
+        break
+    chunk = json.loads(data)
+    delta = chunk["choices"][0]["delta"].get("content", "")
+    print(delta, end="", flush=True)
+print()
+```
+:::
+::::
+
+## The exposed `x-nexus-*` headers
+
+`nexus-proxy` explicitly lists six diagnostic headers in `Access-Control-Expose-Headers`
+([`crates/nexus-proxy/src/server.rs`](repo:crates/nexus-proxy/src/server.rs)), which is why browser JavaScript can read
+them with `res.headers.get(...)`:
+
+| Header | Emitted by | What it tells your dashboard |
+|---|---|---|
+| `x-nexus-execution-mode` | `nexus-proxy` | `"live"` when forwarded to an upstream runtime/Ollama, or `"mock"` under `--mock-ollama` |
+| `x-nexus-prefix-hash` | `nexus-proxy` | Deterministic hash of the packed prompt prefix (tracks KV prefix reuse) |
+| `x-nexus-original-tokens` | `nexus-proxy` | Estimated prompt token count before context packing |
+| `x-nexus-packed-tokens` | `nexus-proxy` | Token count actually sent to the upstream model after packing |
+| `x-nexus-tokens-saved` | `nexus-proxy` | Tokens removed by Active Working Memory packing and vision deduplication |
+| `x-nexus-vision-images-deduped` | `nexus-proxy` | Count of repeated base64 images deduplicated from conversation history |
+
+:::math Token savings ratio
+When the proxy packs a conversation of $T_{\text{orig}}$ estimated tokens down to $T_{\text{packed}}$, the saved token
+count and savings fraction reported to your dashboard are
+
+$$T_{\text{saved}} = \max(0,\; T_{\text{orig}} - T_{\text{packed}}), \qquad \eta = \frac{T_{\text{saved}}}{T_{\text{orig}}}.$$
+:::
+
+:::honest Direct runtime versus proxy headers
+When you set **Send chat via** to `nexus-runtime (:11436)`, the six `x-nexus-*` packing headers show `—` because
+`nexus-runtime` performs raw inference without the proxy's context packer; instead it returns `nexus_telemetry`
+(`ttft_ms`, `tokens_per_sec`, `kv_cache_bytes`) inside non-streamed JSON bodies. Route through `nexus-proxy (:11435)`
+whenever you want context packing, Data Airlock, and live `x-nexus-*` headers.
+:::
+
+:::secure Loopback CORS and browser safety
+Both [`crates/nexus-runtime/src/server.rs`](repo:crates/nexus-runtime/src/server.rs) and
+[`crates/nexus-proxy/src/server.rs`](repo:crates/nexus-proxy/src/server.rs) reflect `Access-Control-Allow-Origin` **only**
+when the browser's `Origin` header is a loopback address (`http://localhost:<port>` or `http://127.0.0.1:<port>`).
+Opening `index.html` via `file://` sends `Origin: null`, so the browser refuses to expose the response body — always serve
+it via a local HTTP server (`python3 -m http.server --bind 127.0.0.1`). Any third-party website you visit in another tab
+cannot read your local models or token telemetry (NIST SC-7, OWASP A05). Writing streamed chunks with `textContent`
+instead of `innerHTML` prevents malicious model output from executing script inside your dashboard (CWE-79).
+:::
+
+Next: [Route MCP tools & slice huge outputs with the Data Airlock](mcp-airlock-and-sandbox.html).

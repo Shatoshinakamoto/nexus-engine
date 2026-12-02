@@ -115,6 +115,35 @@ function normalise(svg) {
  * @param {string} outDir                absolute path of site/diagrams
  * @returns {Promise<{rendered:number, cached:number, failed:Array<{hash:string,error:string}>}>}
  */
+/** Resolve Playwright and launch headless Chromium without downloading binaries. */
+async function launchChromium() {
+  const candidates = ['playwright', 'playwright-core'];
+  if (process.env.APPDATA) {
+    candidates.push(join(process.env.APPDATA, 'npm', 'node_modules', '@playwright', 'mcp', 'node_modules', 'playwright'));
+    candidates.push(join(process.env.APPDATA, 'npm', 'node_modules', 'playwright'));
+  }
+  let pw = null;
+  for (const mod of candidates) {
+    try { pw = require(mod); break; } catch { /* try next */ }
+  }
+  if (!pw) throw new Error('mermaid.mjs: playwright not found (install playwright or pass --no-diagrams)');
+  try {
+    return await pw.chromium.launch();
+  } catch (err) {
+    // Fallback to installed system Chrome/Edge when Playwright bundled Chromium is absent.
+    const bins = [
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+      '/usr/bin/chromium',
+      '/usr/bin/google-chrome',
+    ];
+    for (const executablePath of bins) {
+      if (existsSync(executablePath)) return await pw.chromium.launch({ executablePath });
+    }
+    throw err;
+  }
+}
+
 export async function renderDiagrams(diagrams, outDir) {
   mkdirSync(outDir, { recursive: true });
   const stamp = join(outDir, '.style-version');
@@ -127,8 +156,7 @@ export async function renderDiagrams(diagrams, outDir) {
   }
   const failed = [];
   if (todo.length) {
-    const { chromium } = require('playwright');
-    const browser = await chromium.launch();
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
       await page.setContent('<!doctype html><html><body><div id="host"></div></body></html>');

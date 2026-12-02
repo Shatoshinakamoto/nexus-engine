@@ -1,0 +1,111 @@
+---
+title: "Full-stack runtime + proxy developer console"
+description: "A zero-build web console connecting to both nexus-runtime (:11436) and nexus-proxy (:11435) for dual health, SSE streaming chat, SQLite state, Data Airlock ingest/query, and ToolCard routing."
+group: Web pages that call the engine
+order: 25
+---
+# Full-stack runtime + proxy developer console
+
+A complete developer console that talks to **both** halves of the local NEXUS stack from one plain web page:
+`nexus-runtime` on `http://127.0.0.1:11436` for model execution and Server-Sent Events streaming, and `nexus-proxy`
+on `http://127.0.0.1:11435` for SQLite state inspection, Data Airlock payload offloading and slice queries, and hybrid
+ToolCard routing. Zero build step, zero dependencies, and zero fake mocks.
+
+[Open the page](../examples/apps/fullstack-console/) (only talks to your engine when served from your own computer;
+see [how to run](./index.html#how-to-run-any-of-the-web-pages)) · API references:
+[Runtime API](../api/runtime.html) · [Proxy API](../api/proxy.html)
+
+## What this console exercises
+
+| Panel | Service | Real HTTP route | What you see |
+|---|---|---|---|
+| 1. Dual Health &amp; Models | Runtime (`:11436`) + Proxy (`:11435`) | `GET /health`, `GET /v1/models`, `GET :11435/health` | Independent status, SIMD, model counts, and latency per service |
+| 2. SSE Streaming Chat | Runtime (`:11436`) | `POST /v1/chat/completions` (`stream: true`) | Live streamed reply with Stop button, TTFT, event count, and raw SSE frames |
+| 3. State &amp; Data Airlock | Proxy (`:11435`) | `GET /nexus/state/summary`, `POST /nexus/airlock/ingest`, `POST /nexus/airlock/query` | SQLite row counts, ~30-token Concept Map + `artifact_id`, and `lines:` / `jsonpath:` / `regex:` slices with provenance |
+| 4. Capability Tool Router | Proxy (`:11435`) | `GET /nexus/tools/route?q=&top_k=`, `GET /nexus/tools` | Hybrid BM25 + semantic ToolCard scores, signatures, and side-effect risk levels |
+
+## Try the recorded runtime requests
+
+The runtime calls below carry real recorded responses from `nexus-runtime`. Serve this site locally to re-run them
+against your own engine:
+
+```live GET runtime /health id=runtime-health
+```
+
+```live GET runtime /v1/models id=runtime-models
+```
+
+```live POST runtime /v1/chat/completions id=chat-stream stream
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "stream": true,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Name three primary colours, comma separated."
+    }
+  ],
+  "max_tokens": 24,
+  "temperature": 0
+}
+```
+
+## Architecture
+
+```mermaid alt="Full-stack console talking to both nexus-runtime and nexus-proxy"
+sequenceDiagram
+    participant B as Browser console (127.0.0.1:8080)
+    participant R as nexus-runtime (127.0.0.1:11436)
+    participant P as nexus-proxy (127.0.0.1:11435)
+    B->>B: checkedBase(): loopback http only (CWE-918)
+    par Dual discovery
+        B->>R: GET /health and GET /v1/models
+        R-->>B: 200 status + model catalog
+    and Proxy discovery
+        B->>P: GET /health and GET /nexus/state/summary
+        P-->>B: 200 status + SQLite table counts
+    end
+    B->>R: POST /v1/chat/completions {stream: true}
+    R-->>B: SSE data: {delta} ... data: [DONE]
+    B->>P: POST /nexus/airlock/ingest {tool_name, payload}
+    P-->>B: 200 {intercepted: true, artifact_id, concept_map}
+    B->>P: POST /nexus/airlock/query {artifact_id, query: "jsonpath:$.services[0]"}
+    P-->>B: 200 {matched_content, provenance}
+    B->>P: GET /nexus/tools/route?q=...&top_k=5
+    P-->>B: 200 {results: [{card, score, bm25_score, vector_score}]}
+```
+
+:::secure Dual-service loopback controls
+- **Strict loopback allow-list (`CWE-918`, `NIST SC-7`):** both the runtime and proxy base URL inputs must match
+  `/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/` with a valid port and no credentials before any `fetch()` runs.
+  Every request sets `credentials: 'omit'` and `redirect: 'error'`.
+- **Zero `innerHTML` (`CWE-79`):** streamed tokens, Airlock slices, Concept Maps, and ToolCard fields are inserted
+  exclusively with `textContent` and `createElement`.
+- **Strict CSP (`ASVS V14.4`):** no inline scripts, no inline styles, and no `on*=` attributes; works verbatim under
+  `script-src 'self'; style-src 'self'`.
+- **Bounded work (`CWE-20`, `CWE-400`):** inputs and wire logs are length-capped, and every request carries an
+  `AbortController` timeout (plus a manual **Stop** button for active SSE streams).
+:::
+
+## The page
+
+```gen source path=site/examples/apps/fullstack-console/index.html lang=html
+```
+
+## The JavaScript
+
+```gen source path=site/examples/apps/fullstack-console/app.js lang=javascript
+```
+
+## Running both services together
+
+Start the native runtime on port `11436` and the agent middleware proxy on port `11435`:
+
+```sh
+NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models
+nexus-proxy --port 11435 --runtime-url http://127.0.0.1:11436
+```
+
+Then serve `site/examples/apps/fullstack-console` on loopback (`python3 -m http.server 8080 --bind 127.0.0.1`) and open
+`http://127.0.0.1:8080/`. Each panel degrades independently: if only `nexus-runtime` is up, health and SSE chat work
+while the proxy panels report clearly that port `11435` is not reachable.

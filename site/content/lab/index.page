@@ -1,17 +1,16 @@
 ---
 title: Visual Lab
-description: Interactive 3D scenes that step through how NEXUS works - slicing, swarms, the Rubik's Cube runtime, file formats, routing and the tool sandbox - with the real numbers and limits.
+description: Interactive 3D Three.js simulations stepping through every NEXUS runtime execution method, Rubik's Cube flow topologies, dynamic slicing, cycle modes, backported native runtimes, ternary kernels, OS sandbox airlock, file formats, swarms, and network training — with Claude & Gemini visualizer switcher.
 layout: wide
 ---
 # Visual Lab
 
-Each scene is a small simulation you can step through: press **Play** or use the step buttons, change the controls,
-and read the panel on the right for exactly what the code does at that step. Scenes use the real constants from the
-source (read at build time) and say plainly when a number is an example rather than a measurement.
+Every scene below is a live interactive Three.js simulation you can orbit, zoom, play, step, and scrub while changing runtime parameters (RAM budget, slice count, execution mode, peers, token budgets) and inspecting exact mathematical formulas, memory meters, and runtime telemetry in the side panel.
+
+**Dual Visualizer Engine (`Claude` + `Gemini`):** All 12 original **Claude Visualizers** are preserved completely untouched. On every original scene, use the **Visualizer Switcher** bar directly above the 3D stage to switch live between **Claude Visualizer (Original)** and **Gemini Visualizer (3D Math & Runtime Sim)** — plus explore 6 brand-new Gemini 3D deep-dive simulations covering Rubik's flow topologies, cycle modes, backported native runtimes, 2-bit ternary kernels, OS sandbox airlock, and OGEC + MPX!
 
 :::plain How to use a scene
-Drag to turn the view, scroll to zoom. **Play** runs the steps in order; the arrows step one at a time. The controls
-under the scene change the inputs (a RAM budget, a mode, a number of peers) and the whole run is recomputed.
+Drag to turn the 3D view, hold Shift+scroll (or pinch) to zoom, and double-click to reset the camera. Press **Play** to watch the algorithm execute step-by-step or use **Back / Next** (arrow keys) to inspect one tick at a time. Toggle between **Claude Visualizer** and **Gemini Visualizer** at the top of any dual-engine scene to view both representations side-by-side.
 :::
 
 ## Running big models
@@ -39,8 +38,11 @@ under the scene change the inputs (a RAM budget, a mode, a number of peers) and 
 ```gen lab-list group="Networks and training"
 ```
 
+## Inside the engine
+
+```gen lab-list group="Inside the engine"
+```
+
 :::honest What the scenes are
-The scenes are simulations of the algorithms written in JavaScript for teaching. Their logic follows the Rust code
-they cite, and their limits and constants come from it, but a scene running in your browser is not the engine
-running. Measured numbers in the panels come from archived test runs, which each page links.
+The scenes are deterministic JavaScript + Three.js simulations of NEXUS's Rust algorithms for teaching and systems inspection. Their state transitions, constants, and equations follow the Rust source code they cite, and measured numbers link back to archived runs in [Benchmarks](../benchmarks/index.html) and [TestHistory](../test-history/index.html).
 :::

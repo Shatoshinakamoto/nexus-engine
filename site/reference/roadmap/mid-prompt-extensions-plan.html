@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mid-prompt injection, next modes: context updates, queued follow-ups, longer runs · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Mid-prompt injection, next modes: context updates, queued follow-ups, longer runs">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">15</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html" aria-current="page">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Mid-prompt injection, next modes: context updates, queued follow-ups, longer runs</span></p>
+<article class="content prose">
+<h1 id="mid-prompt-injection-next-modes-context-updates-queued-follow-ups-longer-runs">Mid-prompt injection, next modes: context updates, queued follow-ups, longer runs</h1>
+<p>Started 2026-12-02 at the owner's request: on top of the existing mid-prompt injection
+(<a href="mid-prompt-injection-plan.html"><code>MID-PROMPT-INJECTION-PLAN.md</code></a>, <code>MPI-0</code>..<code>MPI-12</code>, all done except the cortex row),
+add <strong>mid-prompt updates and context updates</strong>: an update that makes the running prompt keep processing longer as
+one prompt instead of interrupting it, a message that waits for the answer to finish and is then attached, an
+inject-and-continue that spends longer on the answer with the added context, and the other variants the open-source
+community would value.</p>
+<p>Ids in this plan: tasks <code>MPX-&lt;n&gt;</code>, decisions <code>MPX-D&lt;n&gt;</code>, security rules <code>MPX-SR-&lt;n&gt;</code>. They never contain <code>F-NN</code>.</p>
+<p>Same rule as the MPI plan: a row is <strong>done</strong> only when a native NEXUS run on a real model file shows the behaviour,
+archived in <code>HistoryTest/</code>. Fixture tests prove exactness; real runs prove usefulness.</p>
+<hr>
+<h2 id="1-where-we-start">1. Where we start</h2>
+<p>What exists after MPI (see the <a href="../features/mid-prompt-injection.html">feature page</a>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Behaviour today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>as: &quot;user_turn&quot;</code> (default)</td>
+<td>Closes the assistant turn with the template's own markers, adds a user turn, opens a new assistant turn. Applied at the <strong>next step boundary</strong>. The model answers the new message. This is an <strong>interrupt</strong>: the old answer stops being written.</td>
+</tr>
+<tr>
+<td><code>as: &quot;text&quot;</code></td>
+<td>Plain text inside the running assistant turn (the model reads it as its own words).</td>
+</tr>
+<tr>
+<td><code>images</code></td>
+<td>One picture inside an injected user turn (vision models).</td>
+</tr>
+<tr>
+<td>Undo (<code>RCR-6</code>)</td>
+<td>Takes back the last injection: dequeued if waiting, else the session returns to its checkpoint from just before it.</td>
+</tr>
+<tr>
+<td>Budget</td>
+<td>The answer's <code>max_tokens</code> is fixed when the request starts. Injected tokens do not count against it, but nothing can raise it.</td>
+</tr>
+<tr>
+<td>Proxy</td>
+<td><code>native</code> passthrough to the runtime, <code>restart</code> (cancel and re-prompt) for Ollama.</td>
+</tr>
+<tr>
+<td>Desktop</td>
+<td><strong>Add to answer</strong> box while a reply streams; <strong>Undo added message</strong>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The KV-cache facts that decide every tradeoff below:</p>
+<ol>
+<li><strong>Appending is free of recompute.</strong> New tokens at the next positions are a delta prefill; every earlier KV row is
+reused. This holds for attention, MLA, SSM and hybrid models (MPI-2).</li>
+<li><strong>Changing anything earlier is not.</strong> Editing a token at position <code>p</code> invalidates every KV row after <code>p</code>; the
+suffix must be recomputed (or the session rolled back to a checkpoint at or before <code>p</code>).</li>
+<li><strong>A stop token is never written to the KV cache.</strong> When an answer ends on the model's stop token, the session's
+state is exactly &quot;assistant reply written, turn not yet closed&quot;. Every template's user-turn injection starts with
+the end-of-turn marker, so appending it after the answer has ended gives <strong>exactly</strong> the rendering of the longer
+conversation. A finished answer can therefore be continued with a follow-up turn with no recompute at all.</li>
+<li><strong>Checkpoints are cheap</strong> (<code>RCR-6</code>): KV pages are shared copy-on-write, so branching and rollback cost the
+per-session buffers, not the cache.</li>
+</ol>
+<hr>
+<h2 id="2-the-design-space">2. The design space</h2>
+<p>Every variant the owner described, and the ones the community asks for, is a combination of four independent
+choices. Making them four fields of one inject request, instead of a list of named modes, keeps the API small and
+lets clients combine them.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis</th>
+<th>Choices</th>
+<th>Field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>When</strong> it enters</td>
+<td><code>now</code> (next step boundary, today), <code>boundary</code> (next sentence or line end, capped wait), <code>after_answer</code> (when the answer ends: queue-until-finish then attach), <code>at_tokens</code> / timed (later)</td>
+<td><code>when</code></td>
+</tr>
+<tr>
+<td><strong>How</strong> it is framed</td>
+<td><code>user_turn</code> (interrupt and answer), <code>context</code> (an update the model folds into the answer it is writing), <code>text</code> (raw), <code>system</code> (developer note), <code>tool_result</code> (late tool output), picture / audio</td>
+<td><code>as</code></td>
+</tr>
+<tr>
+<td><strong>Budget</strong> effect</td>
+<td>none (today), <code>extend_tokens: n</code> (keep going up to <code>n</code> more), fresh answer budget (context and follow-ups)</td>
+<td><code>extend_tokens</code></td>
+</tr>
+<tr>
+<td><strong>Effect on the past</strong></td>
+<td>append (today), undo (today), rewind-and-replace (edit from a point, recompute the suffix), branch (fork a second continuation)</td>
+<td>separate routes</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="21-variants-one-by-one">2.1 Variants, one by one</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Variant (owner's words where they exist)</th>
+<th>What happens</th>
+<th>Latency to take effect</th>
+<th>KV reuse</th>
+<th>Exactness</th>
+<th>Main risk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V1</td>
+<td><strong>Interrupt</strong> (today, <code>user_turn</code> + <code>now</code>)</td>
+<td>Answer stops; model answers the new turn.</td>
+<td>One step (tens of ms on small models).</td>
+<td>Full.</td>
+<td>Equals the longer prompt, bit for bit (greedy).</td>
+<td>Half-finished first answer.</td>
+</tr>
+<tr>
+<td>V2</td>
+<td><strong>Context update, keep going</strong> (&quot;inject and continue spending longer processing with the added context&quot;)</td>
+<td>The update is added as a turn framed &quot;context update: continue your answer with this in mind, do not start over&quot;; the answer gets a fresh budget from that point, so the single prompt runs longer instead of ending at the old cap.</td>
+<td>One step.</td>
+<td>Full.</td>
+<td>Equals the longer prompt with the same framed turn.</td>
+<td>Model may restart instead of continuing; framing wording matters, measured on real models.</td>
+</tr>
+<tr>
+<td>V3</td>
+<td><strong>Queue until finish, then attach</strong> (&quot;waiting for the prompt to finish and attach the additional context&quot;)</td>
+<td>The message waits; when the answer ends on its stop token, the turn is appended and the model answers it in the same stream. Several queue in order.</td>
+<td>Until the current answer ends.</td>
+<td>Full: nothing is re-sent or re-prefilled, unlike a new request.</td>
+<td>Equals the full two-turn conversation (fact 3).</td>
+<td>If the answer ends by length, cancel or a stop string, the queued turn is not applied (reported as dropped, never silently lost).</td>
+</tr>
+<tr>
+<td>V4</td>
+<td><strong>Extend budget</strong> (&quot;cause the execution time of the original prompt to run longer as a single prompt&quot;)</td>
+<td><code>extend_tokens</code> raises the answer's token budget on any injection.</td>
+<td>Immediate.</td>
+<td>Full.</td>
+<td>Output equals a run started with the larger <code>max_tokens</code> up to the point the old one would have stopped.</td>
+<td>Unbounded runs: capped per injection and by the context window.</td>
+</tr>
+<tr>
+<td>V5</td>
+<td><strong>Boundary-aligned injection</strong></td>
+<td><code>now</code> but held until the answer reaches a sentence or line end (at most 32 tokens), so the interruption never cuts a word or a code line.</td>
+<td>Up to 32 tokens.</td>
+<td>Full.</td>
+<td>Exact given the same apply point.</td>
+<td>Small extra delay.</td>
+</tr>
+<tr>
+<td>V6</td>
+<td><strong>System / developer note</strong></td>
+<td>A system-role turn mid-conversation (only templates that render one).</td>
+<td>One step.</td>
+<td>Full.</td>
+<td>Exact where the template supports it.</td>
+<td>Several templates (Gemma) have no system role; refused there with a named error.</td>
+</tr>
+<tr>
+<td>V7</td>
+<td><strong>Late tool result</strong> (agents)</td>
+<td>A tool call started earlier returns while the model keeps writing; its result enters as the template's tool-result turn.</td>
+<td>One step.</td>
+<td>Full.</td>
+<td>Exact.</td>
+<td>Needs the tool-call id bookkeeping of <code>MPI-4</code>; the answer may have moved on.</td>
+</tr>
+<tr>
+<td>V8</td>
+<td><strong>Think longer</strong> (budget forcing for reasoning models)</td>
+<td>When a reasoning model closes its thinking block before a minimum budget, the end-of-thinking token is replaced by a continuation cue (&quot;Wait&quot;) so it reasons longer; or a hint is injected into the thinking block.</td>
+<td>One step.</td>
+<td>Full.</td>
+<td>Deterministic given the rule.</td>
+<td>Only for models with a thinking block (Qwen3, DeepSeek-R1, gpt-oss); measured quality gain is model-dependent.</td>
+</tr>
+<tr>
+<td>V9</td>
+<td><strong>Rewind and replace</strong> (&quot;edit my prompt while it answers&quot;)</td>
+<td>Roll back to a checkpoint at or before the edited point and recompute the suffix with the edited text.</td>
+<td>Recompute of the suffix.</td>
+<td>Partial: everything before the edit point.</td>
+<td>Exact.</td>
+<td>Cost grows with the suffix; needs checkpoints at user-chosen points, not only before injections.</td>
+</tr>
+<tr>
+<td>V10</td>
+<td><strong>Branch</strong> (A/B)</td>
+<td>Fork the session: one branch with the injection, one without, streamed side by side.</td>
+<td>One step.</td>
+<td>Full, shared copy-on-write.</td>
+<td>Exact per branch.</td>
+<td>Doubles decode cost; UI complexity.</td>
+</tr>
+<tr>
+<td>V11</td>
+<td><strong>Hot session / linger</strong></td>
+<td>Keep a finished session open for a short time so a later follow-up reuses its KV (V3 without having to send it in advance).</td>
+<td>One step.</td>
+<td>Full.</td>
+<td>Exact.</td>
+<td>Holds KV pages while idle; bounded idle time and count; the prefix cache already covers part of this.</td>
+</tr>
+<tr>
+<td>V12</td>
+<td><strong>Live parameter update</strong></td>
+<td>Change temperature, stop strings or a logit bias mid-answer (no tokens added).</td>
+<td>One step.</td>
+<td>Full.</td>
+<td>Exact given the switch point.</td>
+<td>Small; must stay inside the validated parameter ranges.</td>
+</tr>
+<tr>
+<td>V13</td>
+<td><strong>Context compaction</strong></td>
+<td>When the window is nearly full, summarise or drop older turns so a long run can continue.</td>
+<td>Recompute of the kept context.</td>
+<td>None for the dropped part.</td>
+<td>Not equal to any single prompt (lossy); labelled.</td>
+<td>Lossy; only on request.</td>
+</tr>
+<tr>
+<td>V14</td>
+<td><strong>Several authors</strong></td>
+<td>More than one client injects into one stream (pair work, agent + human), each turn labelled by author.</td>
+<td>One step.</td>
+<td>Full.</td>
+<td>Exact.</td>
+<td>Capability sharing: each author needs its own revocable sub-capability.</td>
+</tr>
+<tr>
+<td>V15</td>
+<td><strong>Streaming context feeds</strong></td>
+<td>A watcher (file, clipboard, retrieval) adds context chunks while the model writes; rate-limited.</td>
+<td>One step.</td>
+<td>Full.</td>
+<td>Exact.</td>
+<td>Prompt-injection risk from the fed source (same gate as any prompt), flooding.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-how-each-layer-adapts">2.2 How each layer adapts</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>V2 context</th>
+<th>V3 after answer</th>
+<th>V4 extend</th>
+<th>V5 boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native engine (<code>GenSession</code>)</td>
+<td>framed user turn + fresh budget</td>
+<td>resume after a stop-token end</td>
+<td>raise <code>max_gen</code></td>
+<td>hold in mailbox until a boundary piece</td>
+</tr>
+<tr>
+<td>Batching scheduler (<code>serving.rs</code>)</td>
+<td>as above, logged for replay after preemption</td>
+<td>the request stays admitted while a follow-up waits to be applied; replayed after preemption</td>
+<td>logged with the injection</td>
+<td>needs the last emitted piece per request</td>
+</tr>
+<tr>
+<td>Runtime HTTP</td>
+<td><code>as: &quot;context&quot;</code></td>
+<td><code>when: &quot;after_answer&quot;</code></td>
+<td><code>extend_tokens</code></td>
+<td><code>when: &quot;boundary&quot;</code></td>
+</tr>
+<tr>
+<td>Proxy, <code>native</code></td>
+<td>passthrough</td>
+<td>passthrough</td>
+<td>passthrough</td>
+<td>passthrough</td>
+</tr>
+<tr>
+<td>Proxy, <code>restart</code> (Ollama)</td>
+<td>re-prompt with the framed turn and <code>num_predict</code> refreshed</td>
+<td><strong>no restart needed</strong>: when the upstream answer ends, the proxy opens the follow-up request and keeps streaming into the same client response; labelled <code>follow_up</code></td>
+<td><code>num_predict</code> raised on the next re-prompt</td>
+<td>not offered (labelled)</td>
+</tr>
+<tr>
+<td>Desktop</td>
+<td>&quot;Add context, keep going&quot;</td>
+<td>&quot;Send after this answer&quot; (queue chip with undo)</td>
+<td>&quot;Keep going +N&quot;</td>
+<td>default for &quot;Add to answer&quot; (later)</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-decisions-auto-decided-reversible">3. Decisions (auto-decided, reversible)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPX-D1</code></td>
+<td>One inject route with optional fields (<code>as</code>, <code>when</code>, <code>extend_tokens</code>), not a new route per mode. Defaults keep today's behaviour exactly (<code>as: &quot;user_turn&quot;</code>, <code>when: &quot;now&quot;</code>, no extension).</td>
+<td>Clients that work today keep working; modes combine (a context update applied after the answer is valid).</td>
+</tr>
+<tr>
+<td><code>MPX-D2</code></td>
+<td>A queued follow-up (<code>after_answer</code>) is applied only when the answer ends on the model's own stop token. Length, cancel, a stop string or an error end the stream; the follow-ups still waiting are reported in the final frame (<code>nexus_follow_ups_dropped</code>).</td>
+<td>Only a stop-token end leaves the KV exactly at &quot;reply written, turn open&quot; (fact 3); a cut answer would need a recompute or a guess. Never drop silently (CWE-754).</td>
+</tr>
+<tr>
+<td><code>MPX-D3</code></td>
+<td>A follow-up and a context update give the answer a <strong>fresh budget</strong> of the request's <code>max_tokens</code> from where they enter; <code>extend_tokens</code> adds on top. A plain <code>user_turn</code> or <code>text</code> injection keeps today's budget unless <code>extend_tokens</code> is set.</td>
+<td>A follow-up is a new answer and needs its own budget; a context update is exactly the &quot;run longer with the new context&quot; ask. Plain injections stay as they were.</td>
+</tr>
+<tr>
+<td><code>MPX-D4</code></td>
+<td>Every extension is bounded: at most <code>MAX_EXTEND_TOKENS</code> (8192) per injection, and never past the model's context window.</td>
+<td>A client cannot keep a stream running forever (CWE-400).</td>
+</tr>
+<tr>
+<td><code>MPX-D5</code></td>
+<td><code>as: &quot;context&quot;</code> is a user turn whose text the runtime frames as a context update (fixed frame and tail around the client's content), <strong>followed by a copy of the answer written so far as the start of the next answer</strong>. It needs user-turn markers like <code>user_turn</code>.</td>
+<td>Text inside the assistant turn (<code>as: &quot;text&quot;</code>) is read by models as their own words; a framed turn alone made all three small test models restart (measured 2026-12-02), and carrying the partial answer made them continue. The copy is a delta prefill of known tokens.</td>
+</tr>
+<tr>
+<td><code>MPX-D6</code></td>
+<td>Undo takes the newest item: a waiting <code>now</code> injection, else a waiting follow-up, else the last applied injection (including an applied follow-up, which returns the session to the finished answer).</td>
+<td>One &quot;undo&quot; button covers all modes.</td>
+</tr>
+<tr>
+<td><code>MPX-D7</code></td>
+<td>The proxy's Ollama path labels a queued follow-up <code>follow_up</code> (a second upstream request after the first finished, nothing aborted), distinct from <code>restart</code>.</td>
+<td>Honest labelling (MPI-D2).</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-tasks">4. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Acceptance</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPX-0</code></td>
+<td>This plan: design space, tradeoffs, decisions, linked from the master roadmap.</td>
+<td>Plan merged.</td>
+<td>done (#458)</td>
+</tr>
+<tr>
+<td><code>MPX-1</code></td>
+<td>Queue until finish, then attach (V3): <code>when: &quot;after_answer&quot;</code> in the engine (serial and batching paths), HTTP routes, undo, replay after preemption.</td>
+<td>Fixture: a follow-up applied after a stop-token end equals the two-turn conversation rendered as one prompt, token for token, on the serial and batched paths. Real model answers both turns in one stream.</td>
+<td>done: fixtures (session, serial, batched with preemption replay); real Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M answer HELLO then BANANA in one stream, equal to the two-turn prompt (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>MPX-2</code></td>
+<td>Extend budget (V4): <code>extend_tokens</code> on any injection; bounded.</td>
+<td>Fixture: injected run with an extension equals a run started with the larger budget plus the same injection. Bounds refused with named errors.</td>
+<td>done: fixture equality and bounds (<code>tests/mpx_follow_up.rs</code>)</td>
+</tr>
+<tr>
+<td><code>MPX-3</code></td>
+<td>Context update (V2): <code>as: &quot;context&quot;</code>, framed turn plus fresh budget.</td>
+<td>Fixture: equals the longer prompt with the framed turn. Real model continues its list or text with the update instead of restarting (archived transcript).</td>
+<td>partial: fixture equality done; real small models no longer restart (after carrying the partial answer) and run past the old budget, but follow the update's instruction poorly (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); larger models not measured yet</td>
+</tr>
+<tr>
+<td><code>MPX-4</code></td>
+<td>Proxy: forward the new fields natively; Ollama path implements <code>after_answer</code> as a labelled <code>follow_up</code> request and <code>extend_tokens</code> / context through <code>num_predict</code> on restart.</td>
+<td>Fake-upstream tests for both modes.</td>
+<td>done: native passthrough and Ollama follow-up / context / <code>num_predict</code> with a fake upstream (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); a real Ollama run is open</td>
+</tr>
+<tr>
+<td><code>MPX-5</code></td>
+<td>Desktop: mode picker on <strong>Add to answer</strong> (Now / Add context, keep going / After this answer), queued chips with undo, &quot;Keep going&quot; button.</td>
+<td>Cloud click-through and the owner's PC.</td>
+<td>partial: picker, queued count, follow-up and context-update splits done (2026-12-02); undo of a queued follow-up and &quot;Keep going&quot; not done; owner's PC run pending</td>
+</tr>
+<tr>
+<td><code>MPX-6</code></td>
+<td>Boundary-aligned injection (V5): <code>when: &quot;boundary&quot;</code>.</td>
+<td>Fixture: applied at the first sentence or line end, or after 32 tokens.</td>
+<td>not started</td>
+</tr>
+<tr>
+<td><code>MPX-7</code></td>
+<td>Think longer (V8): minimum thinking budget for reasoning templates (Qwen3, DeepSeek-R1, gpt-oss Harmony).</td>
+<td>Real Qwen3 run: thinking length grows to the budget; quality measured on a small set.</td>
+<td>not started</td>
+</tr>
+<tr>
+<td><code>MPX-8</code></td>
+<td>Late tool result (V7).</td>
+<td>Fixture + real Qwen tool run.</td>
+<td>not started</td>
+</tr>
+<tr>
+<td><code>MPX-9</code></td>
+<td>Live parameter update (V12): temperature, stop strings, logit bias.</td>
+<td>Fixture: equals a run that switches parameters at the same step.</td>
+<td>not started</td>
+</tr>
+<tr>
+<td><code>MPX-10</code></td>
+<td>Hot session / linger (V11), bounded idle time and count.</td>
+<td>Follow-up after the end reuses KV (prefill counter shows no re-prefill).</td>
+<td>not started</td>
+</tr>
+<tr>
+<td><code>MPX-11</code></td>
+<td>Rewind and replace (V9) and branch (V10).</td>
+<td>Fixture equality with the edited prompt; branches equal two separate runs.</td>
+<td>not started</td>
+</tr>
+<tr>
+<td><code>MPX-12</code></td>
+<td>Several authors (V14) and streaming context feeds (V15): per-author sub-capabilities, rate limits.</td>
+<td>Security tests: revoked author gets 404, flood refused.</td>
+<td>not started</td>
+</tr>
+<tr>
+<td><code>MPX-13</code></td>
+<td>Context compaction (V13), labelled lossy, on request only.</td>
+<td>Long run continues past the window with a labelled compaction event.</td>
+<td>not started</td>
+</tr>
+</tbody>
+</table></div>
+<p>Order: <code>MPX-1</code>, <code>MPX-2</code>, <code>MPX-3</code> together (they share the mailbox and budget code), then <code>MPX-4</code>, <code>MPX-5</code>, then
+<code>MPX-6</code>, <code>MPX-7</code>, <code>MPX-8</code>; the rest after real use shows which ones people reach for.</p>
+<hr>
+<h2 id="5-api-mpx-13">5. API (MPX-1..3)</h2>
+<p><code>POST /v1/nexus/sessions/{id}/inject</code> (runtime) and <code>POST /api/nexus/sessions/{id}/inject</code> (proxy) take:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>content</code></td>
+<td>string</td>
+<td>required</td>
+<td>1..=32768 bytes</td>
+<td>The message.</td>
+</tr>
+<tr>
+<td><code>as</code></td>
+<td>string</td>
+<td><code>user_turn</code></td>
+<td><code>user_turn</code>, <code>context</code>, <code>text</code></td>
+<td>Framing (section 2).</td>
+</tr>
+<tr>
+<td><code>when</code></td>
+<td>string</td>
+<td><code>now</code></td>
+<td><code>now</code>, <code>after_answer</code></td>
+<td>Timing. <code>after_answer</code> needs <code>as</code> = <code>user_turn</code> or <code>context</code>.</td>
+</tr>
+<tr>
+<td><code>extend_tokens</code></td>
+<td>integer</td>
+<td>0</td>
+<td>0..=8192</td>
+<td>Extra answer budget from this point.</td>
+</tr>
+<tr>
+<td><code>images</code></td>
+<td>array</td>
+<td><code>[]</code></td>
+<td>at most 1 base64 picture</td>
+<td>As today (<code>user_turn</code> / <code>context</code> only).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reply: <code>202 {&quot;queued_tokens&quot;: n, &quot;when&quot;: &quot;...&quot;, &quot;extend_tokens&quot;: n}</code>. The final stream frame keeps
+<code>nexus_injections_applied</code> (applied follow-ups are listed there too) and adds <code>nexus_follow_ups_dropped</code> when
+queued follow-ups could not be applied.</p>
+<hr>
+<h2 id="6-security-rules">6. Security rules</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rule</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPX-SR-1</code></td>
+<td>Every new mode reuses the MPI controls: content gate on the text, byte and token caps, text-only encoding, CSPRNG capability ids (<code>MPI-SR-1..3</code>). The context framing is a fixed server string; the client's content is encoded as text inside it.</td>
+<td>OWASP LLM01, CWE-74, CWE-20</td>
+</tr>
+<tr>
+<td><code>MPX-SR-2</code></td>
+<td>Budget extensions are capped per injection (<code>MAX_EXTEND_TOKENS</code>) and by the context window; queued follow-ups share the existing mailbox cap (<code>MAX_QUEUED_INJECTIONS</code>).</td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td><code>MPX-SR-3</code></td>
+<td>A follow-up that cannot be applied is reported, never dropped silently.</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td><code>MPX-SR-4</code></td>
+<td>Extensions and follow-ups are charged to the paged-KV ledger like any other token; a request that no longer fits fails visibly.</td>
+<td>CWE-400</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="7-progress-log">7. Progress log</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Task</th>
+<th>Result</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-02</td>
+<td><code>MPX-0</code></td>
+<td>Plan written from the MPI code (<code>mid_prompt.rs</code>, <code>serving.rs</code>, <code>inject_routes.rs</code>, <code>GenSession</code>).</td>
+<td>this file</td>
+</tr>
+<tr>
+<td>2026-12-02</td>
+<td><code>MPX-1</code>, <code>MPX-2</code>, <code>MPX-3</code></td>
+<td>Follow-ups after a stop-token end (serial and batched, replayed after preemption), <code>extend_tokens</code>, context updates. First context-update probe (framed turn only) made all three small models restart their list; the context update now carries the partial answer into the new answer (<code>GenSession::inject_turn</code>), after which none restarted.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md" rel="noopener noreferrer" class="src-link">real run</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md" rel="noopener noreferrer" class="src-link">fixtures + regression 923 passed</a></td>
+</tr>
+<tr>
+<td>2026-12-02</td>
+<td><code>MPX-4</code></td>
+<td>Proxy forwards the fields natively; on Ollama, follow-ups go as a second request after <code>done_reason: &quot;stop&quot;</code> (labelled <code>follow_up</code>), context updates are framed re-prompts, <code>extend_tokens</code> raises <code>num_predict</code>.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md" rel="noopener noreferrer" class="src-link">proxy 70 passed</a></td>
+</tr>
+<tr>
+<td>2026-12-02</td>
+<td><code>MPX-5</code></td>
+<td>Desktop picker next to the add button (Interrupt now / Add context, keep going / After this answer), queued count, follow-up split at the runtime's character position, &quot;Follow-up not sent&quot; notice. Undo is hidden while a follow-up waits.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md" rel="noopener noreferrer" class="src-link">click-through 15/15</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md" rel="noopener noreferrer" class="src-link">claude-ui</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md" rel="noopener noreferrer" class="src-link">app core</a></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md"><code>docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/mid-prompt-injection-plan.html"><span>Previous</span>Mid-prompt injection on every runtime</a><a class="pager-next" href="../../reference/roadmap/native-format-loading-plan.html"><span>Next</span>Native loading of other model formats</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-where-we-start">1. Where we start</a></li><li class="toc-l2"><a href="#2-the-design-space">2. The design space</a></li><li class="toc-l3"><a href="#21-variants-one-by-one">2.1 Variants, one by one</a></li><li class="toc-l3"><a href="#22-how-each-layer-adapts">2.2 How each layer adapts</a></li><li class="toc-l2"><a href="#3-decisions-auto-decided-reversible">3. Decisions (auto-decided, reversible)</a></li><li class="toc-l2"><a href="#4-tasks">4. Tasks</a></li><li class="toc-l2"><a href="#5-api-mpx-13">5. API (MPX-1..3)</a></li><li class="toc-l2"><a href="#6-security-rules">6. Security rules</a></li><li class="toc-l2"><a href="#7-progress-log">7. Progress log</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

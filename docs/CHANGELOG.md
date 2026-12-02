@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Public website full-stack overhaul, dual Claude/Gemini 3D Visual Lab, Benchmarks & TestHistory tabs, and M8–M10 reconciliation
+
+### Added
+- **Visual Lab dual-engine switcher (`site/assets/lab/boot.js`, `core.js`)**: Added `LabPlayer.destroy()` for leak-free WebGL hot-swapping and a persisted `[Claude Visualizer (Original) | Gemini Visualizer (3D Math & Runtime Sim)]` toolbar while leaving all 12 original Claude scenes (`site/assets/lab/scenes/*.js`) byte-for-byte untouched.
+- **18 Gemini Three.js 3D simulations (`site/assets/lab/scenes-gemini/*.js`)**: 12 deep mathematical/runtime simulations paired with every existing scene plus 6 brand-new Visual Lab scenes & `.page` guides (`rubiks-flow-topologies`, `cycle-modes`, `native-backported-runtimes`, `ternary-absmean-kernels`, `sandbox-os-airlock`, `omnimodal-cortex-mpx`).
+- **`Benchmarks` & `TestHistory` top-level tabs (`site/tools/lib/{scrub,benchmarks,test-history}.mjs`, `site/assets/history-explorer.js`)**: Added CSP-safe SVG charts and tables for `RCR-14` Rubik's Cube serving/slice runs, size-ladder slicing (`m07`/`m18`/`m19`), W4 native/HTTP runs, N9/N10 hardware rooflines, and a searchable/filterable browser explorer over all archived `HistoryTest/runs/` records (`assets/history-runs.json`, scrubbed via `scrub.mjs`).
+- **Full-stack Learn guides, Tutorials & Real-Stack Web Examples**: Added 5 deep guides (`full-stack-architecture`, `mathematical-foundations`, `native-backends-and-backports`, `sandbox-and-mcp-security`, `configuration-master-guide`), 6 interactive follow-along tutorials (`fullstack-web-dashboard`, `direct-native-formats`, `mcp-airlock-and-sandbox`, `rubiks-and-sliced-runtime`, `peer-swarm-and-network-training`, `mid-prompt-extensions-and-omnimodal`), and 2 zero-build real-stack web client apps (`site/examples/apps/fullstack-console/`, `site/examples/apps/runtime-inspector/`).
+
+### Changed
+- **Universal roadmap census & M8–M10 reconciliation**: Linked all 17 newly added feature/command/report docs into `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` (`master-roadmap-check.py` 293/293 PASS), added `MPX`, `UIP-01..13`, and `M1`–`M10` milestones to `site/tools/lib/roadmap.mjs` & `site/content/roadmap/index.page`, and reconciled `M8`, `M9`, `M10`, and `02_NEXUS_Roadmap_and_Task_Backlog.md` Task `5.3b` against archived `HistoryTest/` runs and active modular plans (`NRT`, `NFL`, `RCR`, `NNS`, `OGEC`, `MPI`, `MPX`, `SWM`, `NT`, `SWP`, `UNX`).
+- **Site build portability & speed (`site/tools/`)**: Fixed POSIX path normalization & CRLF handling on Windows across `api.mjs`, `build.mjs`, `docs.mjs`, `gen.mjs`, and `roadmap.mjs`, accelerated `extractApi` ~100× via literal pre-checks, and added global Playwright/Chrome fallback in `mermaid.mjs`.
+
 ## 2026-12-02 - Desktop mode picker for added messages (MPX-5)
 
 ### Added

@@ -44,6 +44,7 @@ export const PLANS = [
   { key: 'NNS', file: 'docs/roadmap/NEURO-SYNAPTIC-PLAN.md', title: 'Neuro-Synaptic runtime and the .nxn container', learn: 'learn/neuro-synaptic.html' },
   { key: 'OGEC', file: 'docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md', title: 'Omnimodal generative cortex', learn: 'learn/generative-cortex.html' },
   { key: 'MPI', file: 'docs/roadmap/MID-PROMPT-INJECTION-PLAN.md', title: 'Mid-prompt injection', learn: 'learn/mid-prompt-injection.html' },
+  { key: 'MPX', file: 'docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md', title: 'Mid-prompt extensions: context updates, queued follow-ups, budget extension', learn: 'learn/mid-prompt-injection.html' },
   { key: 'SWM', file: 'docs/roadmap/PEER-SWARM-PLAN.md', title: 'Peer swarm: automatic peering and slice swarms', learn: 'learn/peer-swarm.html' },
   { key: 'NT', file: 'docs/roadmap/NETWORK-TRAINING-ROADMAP.md', title: 'Network training (.nxu and .nxz)', learn: 'learn/network-training.html' },
   { key: 'SWP', file: 'docs/roadmap/SWEEP-MODES-ROADMAP.md', title: 'Sweep modes and retrieval settings', learn: 'learn/sweep-modes.html' },
@@ -116,10 +117,10 @@ function loadRuns(repo, idPattern) {
   const runs = new Map(); const byTask = new Map();
   const index = join(repo, 'HistoryTest/INDEX.csv');
   if (!existsSync(index)) return { runs, byTask };
-  for (const line of readFileSync(index, 'utf8').split('\n').slice(1)) {
+  for (const line of readFileSync(index, 'utf8').replace(/\r\n/g, '\n').split('\n').slice(1)) {
     const f = line.split(',');
     if (f.length < 7) continue;
-    runs.set(f[0], { id: f[0], date: f[1], area: f[2], verdict: f[6] });
+    runs.set(f[0], { id: f[0], date: f[1], area: f[2], verdict: f[6].trim() });
   }
   const dir = join(repo, 'HistoryTest/runs');
   if (!existsSync(dir)) return { runs, byTask };
@@ -134,6 +135,33 @@ function loadRuns(repo, idPattern) {
     }
   }
   return { runs, byTask };
+}
+
+/** Parse PROJECT.md milestone table (`M1`..`M10+`) and capability table (`F-01`..`F-NN`). */
+function parseProjectTables(text) {
+  const milestones = [];
+  const capabilities = [];
+  for (const line of text.split('\n')) {
+    if (!line.startsWith('|')) continue;
+    const c = cells(line);
+    if (c.length >= 5 && /^\d+$/.test(c[0]) && /\*\*M\d+/.test(c[1])) {
+      const mId = (c[1].match(/M\d+/) || [''])[0];
+      milestones.push({ num: Number(c[0]), id: mId, name: c[1].replace(/\*\*/g, ''), scope: c[2], deps: c[3], status: c[4] });
+    } else if (c.length >= 4 && /^F-\d+/.test(c[0])) {
+      capabilities.push({ id: c[0], name: c[1], summary: c[2], milestone: c[3], spec: c[4] || '' });
+    }
+  }
+  return { milestones, capabilities };
+}
+
+/** Parse UIP-01..UIP-13 desktop parity checklist from DESKTOP-UI-PORT-GOALS.md. */
+function parseUipGoals(text) {
+  const out = [];
+  for (const line of text.split('\n')) {
+    const m = /^-\s+\[([ xX])\]\s+\*\*(UIP-\d+)\*\*\s+(.+)$/.exec(line);
+    if (m) out.push({ id: m[2], done: m[1].toLowerCase() === 'x', text: m[3].trim() });
+  }
+  return out;
 }
 
 /** Vocabulary status of one census entry. */
@@ -154,14 +182,14 @@ function statusOf(entry, evidence, runs) {
  * @param {string} repo absolute repository root
  */
 export function loadRoadmap(repo) {
-  const read = (p) => readFileSync(join(repo, p), 'utf8');
+  const read = (p) => readFileSync(join(repo, p), 'utf8').replace(/\r\n/g, '\n');
   const sections = parseChecklist(read('docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt'));
   const totals = parseTotals(read('docs/roadmap/MASTER-ROADMAP-TOTALS.txt'));
   const feature = sections.find((s) => s.name === 'Feature-plan task rows');
   const unxSec = sections.find((s) => s.name === 'UNX task backlog');
   if (!feature || !unxSec) throw new Error('roadmap.mjs: census sections not found; run scripts/master-roadmap-inventory.py');
 
-  const idPattern = /\b(?:NRT|NFL|RCR|NNS|OGEC|MPI|SWM|NT|SWP|UNX)-(?:[A-Z]+-?)?\d+[a-z]?\b/g;
+  const idPattern = /\b(?:NRT|NFL|RCR|NNS|OGEC|MPI|MPX|SWM|NT|SWP|UIP|UNX)-(?:[A-Z]+-?)?\d+[a-z]?\b/g;
   const { runs, byTask } = loadRuns(repo, idPattern);
 
   // Full status text: the census truncates it, so read the Status cell from the plan line itself.
@@ -202,7 +230,7 @@ export function loadRoadmap(repo) {
   const triage = new Map();
   const evPath = join(repo, 'docs/roadmap/MASTER-ROADMAP-EVIDENCE.txt');
   if (existsSync(evPath)) {
-    for (const m of readFileSync(evPath, 'utf8').matchAll(/^(UNX-[A-Z]+-\d+) \| ([^|]+?) \|/gm)) triage.set(m[1], m[2].trim());
+    for (const m of readFileSync(evPath, 'utf8').replace(/\r\n/g, '\n').matchAll(/^(UNX-[A-Z]+-\d+) \| ([^|]+?) \|/gm)) triage.set(m[1], m[2].trim());
   }
   const unx = unxSec.entries.map((e) => {
     const phase = /phase=([^;]+)/.exec(e.detail || '');
@@ -220,9 +248,13 @@ export function loadRoadmap(repo) {
   const all = {};
   for (const s of STATUS) all[s.key] = plans.reduce((n, p) => n + p.counts[s.key], 0);
 
+  const projectMeta = existsSync(join(repo, 'PROJECT.md')) ? parseProjectTables(read('PROJECT.md')) : { milestones: [], capabilities: [] };
+  const uipGoals = existsSync(join(repo, 'docs/roadmap/DESKTOP-UI-PORT-GOALS.md')) ? parseUipGoals(read('docs/roadmap/DESKTOP-UI-PORT-GOALS.md')) : [];
+
   return {
     totals, sections: sections.map((s) => ({ name: s.name, total: s.total })), plans, featureCounts: all,
     unx, unxCounts, runs, runCount: runs.size,
+    milestones: projectMeta.milestones, capabilities: projectMeta.capabilities, uipGoals,
     verdicts: [...runs.values()].reduce((a, r) => { a[r.verdict] = (a[r.verdict] || 0) + 1; return a; }, {}),
   };
 }

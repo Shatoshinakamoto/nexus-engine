@@ -50,6 +50,8 @@ import { scanEnv } from './lib/envscan.mjs';
 import { makeGenerators, statusBadge, planTable, snippet } from './lib/gen.mjs';
 import { apiServicePage } from './lib/apipages.mjs';
 import { renderDiagrams, failedDiagrams } from './lib/mermaid.mjs';
+import { loadBenchmarks, benchmarkGenerators } from './lib/benchmarks.mjs';
+import { loadTestHistory, testHistoryGenerators } from './lib/test-history.mjs';
 
 const TOOLS = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(TOOLS, '..');
@@ -73,6 +75,8 @@ const SITE_INFO = {
     { title: 'Examples', url: 'examples/index.html', match: 'examples' },
     { title: 'Visual Lab', url: 'lab/index.html', match: 'lab' },
     { title: 'API', url: 'api/index.html', match: 'api' },
+    { title: 'Benchmarks', url: 'benchmarks/index.html', match: 'benchmarks' },
+    { title: 'TestHistory', url: 'test-history/index.html', match: 'test-history' },
     { title: 'Reference', url: 'reference/index.html', match: 'reference' },
     { title: 'Roadmap', url: 'roadmap/index.html', match: 'roadmap' },
     { title: 'Gallery', url: 'gallery/index.html', match: 'gallery' },
@@ -87,7 +91,8 @@ function git(...argv) {
 }
 
 /** Parse the `--- key: value ---` block at the top of a .page file. */
-function frontMatter(text, file) {
+function frontMatter(raw, file) {
+  const text = raw.replace(/\r\n/g, '\n');
   if (!text.startsWith('---\n')) return { meta: {}, body: text };
   const end = text.indexOf('\n---\n', 4);
   if (end === -1) throw new Error(`${file}: front matter is not closed`);
@@ -126,6 +131,8 @@ const sources = loadSources(REPO);
 const fallbackDescriptions = JSON.parse(readFileSync(join(CONTENT, 'api-descriptions.json'), 'utf8'));
 const api = extractApi(REPO, fallbackDescriptions, sources);
 const roadmap = loadRoadmap(REPO);
+const benchmarks = loadBenchmarks(REPO);
+const testHistory = loadTestHistory(REPO);
 const envVars = scanEnv(REPO);
 const docs = collectDocs(REPO);
 const published = new Map(docs.map((d) => [d.src, d.url]));
@@ -249,6 +256,9 @@ const facts = {
   'roadmap.unx_rows': roadmap.unx.length,
   'tests.runs': roadmap.runCount, 'tests.pass': roadmap.verdicts.pass || 0, 'tests.fail': roadmap.verdicts.fail || 0,
   'tests.partial': roadmap.verdicts.partial || 0, 'tests.invalid': roadmap.verdicts.invalid || 0,
+  'benchmarks.runs': benchmarks.benchRuns.length,
+  'history.runs': testHistory.runs.length,
+  'history.areas': testHistory.areas.length,
   'crates.count': readdirSync(join(REPO, 'crates')).filter((n) => existsSync(join(REPO, 'crates', n, 'Cargo.toml'))).length,
   'lab.scenes': labPages.length,
   'tutorials.count': pages.filter((p) => p.section === 'tutorials' && !p.isIndex).length,
@@ -269,12 +279,14 @@ function substitute(text, file) {
 }
 
 const ctx = {
-  repo: REPO, repoUrl: REPO_URL, sources, api, roadmap, docs, published, pages, gallery, env: envVars,
+  repo: REPO, repoUrl: REPO_URL, sources, api, roadmap, benchmarks, testHistory, docs, published, pages, gallery, env: envVars,
   transcripts: transcriptsById, denied: deniedList(),
 };
 const baseGen = makeGenerators(ctx);
+const extraGens = { ...benchmarkGenerators(ctx), ...testHistoryGenerators(ctx) };
 /** Generators that need more than the shared context. */
 const gen = (name, info, body, env) => {
+  if (name in extraGens) return extraGens[name](info, body, env);
   if (name === 'unx') {
     const rows = roadmap.unx.map((r) => `<tr id="${escAttr(r.id.toLowerCase())}" data-status="${escAttr(r.site)}"><td><code>${esc(r.id)}</code></td><td>${snippet(r.title)}</td><td>${esc(r.phase)}</td>` +
       `<td>${statusBadge(r.site)}</td><td>${esc(r.triage || '')}</td></tr>`).join('');
@@ -387,6 +399,7 @@ function renderOne(page) {
     if (env.needsWidgets) scripts.push('assets/widgets.js');
     if (env.needsLab) scripts.push('assets/lab/boot.js');
     if (html.includes('data-api-tools') || html.includes('data-filter-table')) scripts.push('assets/tables.js');
+    if (html.includes('data-history-explorer')) scripts.push('assets/history-explorer.js');
     return { html, toc: env.toc, scripts, diagrams: [...env.mermaid.keys()] };
   }
   if (page.kind === 'doc') {
@@ -475,7 +488,7 @@ function emit(rel, content) {
 }
 
 const searchIndex = [];
-const SECTION_LABEL = { '': 'Home', learn: 'Learn', tutorials: 'Tutorial', examples: 'Example', lab: 'Visual Lab', api: 'API', reference: 'Reference', roadmap: 'Roadmap', gallery: 'Gallery' };
+const SECTION_LABEL = { '': 'Home', learn: 'Learn', tutorials: 'Tutorial', examples: 'Example', lab: 'Visual Lab', api: 'API', benchmarks: 'Benchmarks', 'test-history': 'TestHistory', reference: 'Reference', roadmap: 'Roadmap', gallery: 'Gallery' };
 
 for (const page of pages) {
   const r = rendered.get(page.url);
@@ -511,6 +524,7 @@ for (const page of pages) {
 }
 
 emit('assets/search-index.json', JSON.stringify(searchIndex));
+emit('assets/history-runs.json', testHistory.clientJson);
 emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
   pages.map((p) => `  <url><loc>${PUBLIC_URL}/${p.url === 'index.html' ? '' : p.url.replace(/\.html$/, '').replace(/\/index$/, '/')}</loc></url>`).join('\n')}\n</urlset>\n`);
 for (const name of existsSync(join(SITE, 'diagrams')) ? readdirSync(join(SITE, 'diagrams')) : []) if (name.endsWith('.svg')) written.push(`diagrams/${name}`);

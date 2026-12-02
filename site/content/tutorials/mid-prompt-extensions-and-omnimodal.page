@@ -1,0 +1,429 @@
+---
+title: Mid-prompt extensions (MPX): context updates, queued follow-ups & budget extension
+description: Build on Mid-Prompt Injection with MPX-1..5 — queue zero-recompute after_answer follow-ups, apply framed context updates with carried answer and fresh budget, extend max_tokens mid-stream, roll back with undo, and pair live streams with embeddings and native vision/audio.
+group: Advanced runtime
+order: 45
+lab: mid-prompt-injection
+ref: docs/features/mid-prompt-extensions.md, docs/features/native-vision.md, docs/features/native-audio-input.md
+api: runtime /v1/nexus/sessions
+---
+# Mid-prompt extensions (MPX): context updates, queued follow-ups & budget extension
+
+Basic [mid-prompt injection](mid-prompt-injection.html) (`MPI`) interrupts a running reply at the next token boundary.
+**Mid-prompt extensions (`MPX-1` to `MPX-5`)** turn that single capability into full real-time stream control: queue
+follow-up questions that attach after the model finishes with **zero KV cache recompute**, fold in a framed **context
+update** without forcing the model to restart its list, extend a stream's token budget on the fly by up to 8,192 tokens,
+and roll back mistakes with `undo`.
+
+:::plain In plain English
+Instead of only being able to say "Wait, stop and do this instead," MPX lets you steer a live answer in three new ways:
+1. **Queue after answer (`when: "after_answer"`)** — type your next question while the model is still typing, and it
+   answers it right after finishing in the *same* stream without re-reading the conversation.
+2. **Context update (`as: "context"`)** — add a new constraint mid-answer and carry your partial reply forward so the
+   model picks up where it left off with a fresh token budget.
+3. **Budget extension (`extend_tokens`)** — add up to 8,192 extra tokens to a reply that is about to hit `max_tokens`.
+:::
+
+```mermaid alt="Mid-prompt extensions flow: now, after_answer, context carry, extend_tokens, and undo"
+sequenceDiagram
+    participant C as Client
+    participant R as Runtime (/v1/nexus/sessions/:id)
+    participant M as Injector Mailbox
+    participant S as GenSession / KV Cache
+    C->>R: POST /api/chat {stream: true, nexus_inject: true}
+    R-->>C: Frame 1: {nexus_session: "<32 hex>", nexus_inject_url}
+    alt MPX-1: Queue follow-up (when = after_answer)
+        C->>R: POST .../inject {content, when: "after_answer"}
+        R->>M: Defer to follow-up queue (HTTP 202)
+        S->>S: Current answer ends on stop token (stop token NOT written to KV)
+        M->>S: Re-open session + attach turn (0 recompute)
+        S-->>C: {nexus_follow_up: {tokens, at_bytes, at_chars}} + follow-up text
+    else MPX-2 / MPX-3: Context update + budget boost
+        C->>R: POST .../inject {content, as: "context", extend_tokens: 512}
+        R->>M: Wrap in fixed context frame + carry_answer + fresh budget
+        M->>S: Apply at next token boundary
+    else RCR-6: Undo
+        C->>R: POST .../undo
+        M->>S: Drop newest queued item OR truncate KV back to checkpoint
+    end
+```
+
+::::step Open an injectable stream and capture nexus_session
+Start any streamed chat on `/api/chat`, `/v1/chat/completions`, or `/api/generate` with `"stream": true` and
+`"nexus_inject": true`. The very first frame carries the 32-hex capability ID `nexus_session` and `nexus_inject_url`:
+
+```live POST runtime /api/chat id=inject-chat stream
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "stream": true,
+  "nexus_inject": true,
+  "messages": [{ "role": "user", "content": "Count slowly from 1 to 60, one number per line." }],
+  "options": { "num_predict": 160, "temperature": 0 }
+}
+```
+
+Every `POST /v1/nexus/sessions/{id}/inject` call accepts these strictly validated fields (`deny_unknown_fields`, see
+[`docs/features/mid-prompt-extensions.md`](doc:docs/features/mid-prompt-extensions.md)):
+
+| Field | Type | Default | Allowed values | Purpose |
+|---|---|---|---|---|
+| `content` | string | required | 1..=32,768 bytes | Message text (passes content gate, encoded as plain text) |
+| `as` | string | `"user_turn"` | `"user_turn"`, `"context"`, `"text"` | Interrupt turn, framed context update with carried answer, or raw text |
+| `when` | string | `"now"` | `"now"`, `"after_answer"` | Apply at next token boundary or queue until stop-token end (`after_answer` requires `user_turn` or `context`) |
+| `extend_tokens` | integer | `0` | `0..=8192` | Additional answer token budget from this point (bounded by context window) |
+| `images` | array | `[]` | up to 1 base64 PNG/JPEG | Vision attachment on `user_turn` or `context` injections |
+::::
+
+::::step Queue zero-recompute follow-ups (MPX-1: when = "after_answer")
+When the model samples its end-of-turn stop token, `nexus-runtime` stops generation **without** writing that stop token
+into the KV cache. Because the cache ends cleanly at the last generated assistant token, appending the template's
+`chat_turn_injection` sequence produces the exact same token sequence as a fresh two-turn prompt — at **zero KV
+recompute cost**.
+
+When a queued follow-up begins streaming, the runtime emits a marker frame
+`{"nexus_follow_up":{"tokens":T,"at_bytes":B,"at_chars":C}}` so your client can split the stream cleanly into separate
+chat bubbles. At the end of the stream, the final frame reports `nexus_injections_applied`, `nexus_follow_ups_applied`,
+and `nexus_follow_ups_dropped`.
+
+:::tabs
+```sh title="curl"
+# Terminal 1: open stream and copy nexus_session from line 1
+curl -N -s http://127.0.0.1:11436/api/chat \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "qwen2.5-0.5b-instruct-q4_k_m",
+    "stream": true,
+    "nexus_inject": true,
+    "messages": [{"role": "user", "content": "List 10 European capitals, one per line."}],
+    "options": {"num_predict": 120, "temperature": 0}
+  }'
+
+# Terminal 2 (while Terminal 1 is still streaming): queue a follow-up after it finishes
+curl -s -X POST "http://127.0.0.1:11436/v1/nexus/sessions/<32-hex-id>/inject" \
+  -H 'Content-Type: application/json' \
+  -d '{"content": "Now pick the northernmost one from your list in one sentence.", "when": "after_answer"}'
+# -> 202 {"queued_tokens": ..., "when": "after_answer", "extend_tokens": 0}
+```
+
+```javascript title="JavaScript (browser fetch)"
+const BASE = 'http://127.0.0.1:11436';
+
+async function runWithQueuedFollowUp(model, firstPrompt, followUpPrompt) {
+  const res = await fetch(`${BASE}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      stream: true,
+      nexus_inject: true,
+      messages: [{ role: 'user', content: firstPrompt }],
+      options: { num_predict: 160, temperature: 0 },
+    }),
+  });
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  let queued = false;
+  let fullText = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop() || '';
+
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const ev = JSON.parse(line);
+
+      if (ev.nexus_session && !queued) {
+        queued = true;
+        // Queue follow-up while answer 1 is still generating
+        fetch(`${BASE}${ev.nexus_inject_url}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: followUpPrompt, when: 'after_answer' }),
+        });
+      }
+      if (ev.nexus_follow_up) {
+        console.log('--- Follow-up starts at char', ev.nexus_follow_up.at_chars, '---');
+      }
+      if (ev.message?.content) {
+        fullText += ev.message.content;
+      }
+      if (ev.done) {
+        console.log('Applied follow-ups:', ev.nexus_follow_ups_applied, 'Dropped:', ev.nexus_follow_ups_dropped);
+      }
+    }
+  }
+  return fullText;
+}
+```
+
+```python title="Python"
+import http.client
+import json
+import threading
+
+def send_inject(inject_url: str, payload: dict) -> None:
+    conn = http.client.HTTPConnection("127.0.0.1", 11436, timeout=15)
+    conn.request("POST", inject_url, json.dumps(payload), {"Content-Type": "application/json"})
+    r = conn.getresponse()
+    print(f"\n[inject -> HTTP {r.status}] {r.read().decode('utf-8').strip()}")
+    conn.close()
+
+conn = http.client.HTTPConnection("127.0.0.1", 11436, timeout=120)
+body = json.dumps({
+    "model": "qwen2.5-0.5b-instruct-q4_k_m",
+    "stream": True,
+    "nexus_inject": True,
+    "messages": [{"role": "user", "content": "Count from 1 to 20, one number per line."}],
+    "options": {"num_predict": 120, "temperature": 0},
+})
+conn.request("POST", "/api/chat", body, {"Content-Type": "application/json"})
+resp = conn.getresponse()
+
+sent = False
+for raw in resp:
+    line = raw.decode("utf-8").strip()
+    if not line:
+        continue
+    ev = json.loads(line)
+    if ev.get("nexus_session") and not sent:
+        sent = True
+        threading.Thread(
+            target=send_inject,
+            args=(ev["nexus_inject_url"], {
+                "content": "Now state the sum of the first five numbers.",
+                "when": "after_answer",
+            }),
+            daemon=True,
+        ).start()
+    if "nexus_follow_up" in ev:
+        print(f"\n=== FOLLOW-UP BOUNDARY {ev['nexus_follow_up']} ===")
+    if ev.get("message", {}).get("content"):
+        print(ev["message"]["content"], end="", flush=True)
+    if ev.get("done"):
+        print(f"\n[done] applied={ev.get('nexus_follow_ups_applied')} dropped={ev.get('nexus_follow_ups_dropped')}")
+```
+:::
+
+:::math Prefill scaling across K queued follow-ups
+For an initial prompt of $P$ tokens followed by $K$ follow-ups of $M_j$ tokens (each generating $G_j$ tokens), re-sending
+the conversation every turn prefills quadratically many tokens, whereas `MPX-1` prefills each turn once:
+
+$$\text{Re-send chain: } \sum_{j=1}^{K}\!\left(P + \sum_{i<j}(G_i + M_i) + M_j\right) = \Theta(K^2), \qquad \text{MPX-1 queued: } P + \sum_{j=1}^{K} M_j = \Theta(K).$$
+:::
+::::
+
+::::step Apply framed context updates & extend token budgets (MPX-2, MPX-3, MPX-4, MPX-5)
+Sending a raw `user_turn` mid-stream makes most models start a brand-new answer from scratch. Setting
+`"as": "context"` solves this in two steps (`GenSession::inject_turn` with `carry_answer`):
+1. The server wraps your message in a fixed frame: *"Context update: … Continue your previous answer from exactly where
+   it stopped, with this in mind. Do not repeat anything you already wrote."*
+2. The runtime **carries** the answer tokens already written since `answer_start` into the new assistant prefix in KV
+   memory (a small delta prefill; clients see only the newly generated continuation tokens) and grants a **fresh answer
+   budget**.
+
+You can also raise the running token budget on *any* injection with `"extend_tokens": N` (`0..=8192`, `MPX-2`), and
+combine options (`"as": "context", "when": "after_answer", "extend_tokens": 512`):
+
+:::tabs
+```sh title="curl (context update + budget extension)"
+# MPX-3: add context mid-stream with carried partial answer and fresh budget
+curl -s -X POST "http://127.0.0.1:11436/v1/nexus/sessions/<32-hex-id>/inject" \
+  -H 'Content-Type: application/json' \
+  -d '{"content": "Also include the Windows PowerShell flag.", "as": "context"}'
+
+# MPX-2: extend budget by 512 tokens while keeping the reply flowing
+curl -s -X POST "http://127.0.0.1:11436/v1/nexus/sessions/<32-hex-id>/inject" \
+  -H 'Content-Type: application/json' \
+  -d '{"content": "Keep going with concrete numbers.", "as": "context", "extend_tokens": 512}'
+
+# MPX-4: exact same body through nexus-proxy (:11435) — relays natively or restarts Ollama cleanly
+curl -s -X POST "http://127.0.0.1:11435/api/nexus/sessions/<32-hex-id>/inject" \
+  -H 'Content-Type: application/json' \
+  -d '{"content": "Now format as a Markdown table.", "when": "after_answer", "extend_tokens": 256}'
+```
+
+```javascript title="JavaScript (browser fetch)"
+async function injectContextUpdate(sessionUrl, text, extraTokens = 512) {
+  const res = await fetch(`http://127.0.0.1:11436${sessionUrl}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      content: text,
+      as: 'context',
+      extend_tokens: extraTokens,
+    }),
+  });
+  return res.json(); // { queued_tokens, when: "now", extend_tokens: 512 }
+}
+```
+:::
+
+In **NEXUS Desktop (`MPX-5`)**, the streaming composer exposes all three modes directly via a picker next to the send
+button (*Interrupt now*, *Add context, keep going*, and *After this answer* with a live queued count badge).
+::::
+
+::::step Roll back an injection or queued follow-up with undo (RCR-6)
+Changed your mind after clicking inject? Call `POST /v1/nexus/sessions/{id}/undo` (or
+`POST /api/nexus/sessions/{id}/undo` via `nexus-proxy`). Undo removes the newest item in deterministic priority order:
+1. A waiting `when: "now"` injection still in the mailbox, else
+2. A waiting `when: "after_answer"` follow-up, else
+3. The last **applied** injection, truncating the session's KV pages back to the `GenSession::checkpoint` taken right
+   before it entered.
+
+:::tabs
+```sh title="curl"
+curl -s -X POST "http://127.0.0.1:11436/v1/nexus/sessions/<32-hex-id>/undo" | jq .
+```
+
+```javascript title="JavaScript (browser fetch)"
+const undoRes = await fetch(`http://127.0.0.1:11436/v1/nexus/sessions/${sessionId}/undo`, {
+  method: 'POST',
+});
+console.log('Undo result:', undoRes.status, await undoRes.json());
+```
+
+```python title="Python"
+import json
+import urllib.request
+
+req = urllib.request.Request(
+    f"http://127.0.0.1:11436/v1/nexus/sessions/{session_id}/undo",
+    data=b"{}",
+    method="POST",
+)
+with urllib.request.urlopen(req, timeout=10) as resp:
+    print(json.loads(resp.read().decode("utf-8")))
+```
+:::
+::::
+
+::::step Pair live MPX streams with embeddings and native vision / audio pipelines
+A powerful pattern in local agents is running **live retrieval while the model streams**: embed candidate notes with
+`POST /v1/embeddings` (L2-normalized mean-pooled vectors, recorded below), pick the top cosine match, and inject it into
+an active stream with `"as": "context"`.
+
+```live POST runtime /v1/embeddings id=embeddings
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "input": ["The invoice is overdue.", "Water the tomato plants."]
+}
+```
+
+Native `nexus-runtime` also handles **vision** (Gemma 3, SmolVLM / Idefics3, Qwen2-VL with `mmproj-*.gguf`) and
+**native audio** (Voxtral Mini 3B with `mmproj-*.gguf`) in-process with zero Python or external decoders:
+
+:::tabs
+```sh title="Vision + mid-stream image injection (curl)"
+IMG_B64=$(base64 -w0 ./diagram.png)
+
+# Standard OpenAI vision request (Gemma 3 / SmolVLM / Qwen2-VL)
+curl -s http://127.0.0.1:11436/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d "{
+    \"model\": \"gemma-3-4b-it\",
+    \"messages\": [{
+      \"role\": \"user\",
+      \"content\": [
+        {\"type\": \"image_url\", \"image_url\": {\"url\": \"data:image/png;base64,${IMG_B64}\"}},
+        {\"type\": \"text\", \"text\": \"Describe the architecture shown in this image.\"}
+      ]
+    }]
+  }"
+
+# Or attach an image to a running vision stream via MPI/MPX context injection
+curl -s -X POST "http://127.0.0.1:11436/v1/nexus/sessions/<32-hex-id>/inject" \
+  -H 'Content-Type: application/json' \
+  -d "{\"content\": \"Compare against this updated chart.\", \"as\": \"context\", \"images\": [\"${IMG_B64}\"]}"
+```
+
+```sh title="Native audio understanding (Voxtral WAV)"
+WAV_B64=$(base64 -w0 ./speech-16khz-mono.wav)
+
+curl -s http://127.0.0.1:11436/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d "{
+    \"model\": \"Voxtral-Mini-3B-2507-Q4_K_M\",
+    \"temperature\": 0,
+    \"messages\": [{
+      \"role\": \"user\",
+      \"content\": [
+        {\"type\": \"input_audio\", \"input_audio\": {\"data\": \"${WAV_B64}\", \"format\": \"wav\"}},
+        {\"type\": \"text\", \"text\": \"Transcribe this clip and summarize the request.\"}
+      ]
+    }]
+  }"
+```
+
+```python title="Python (embed -> rank -> inject context mid-stream)"
+import json
+import urllib.request
+
+BASE = "http://127.0.0.1:11436"
+
+def post_json(path: str, payload: dict) -> dict:
+    req = urllib.request.Request(
+        f"{BASE}{path}",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+notes = [
+    "Oslo office closes at 15:00 on Fridays.",
+    "Quarterly invoices are reconciled on the 1st business day.",
+]
+q_vec = post_json("/v1/embeddings", {
+    "model": "qwen2.5-0.5b-instruct-q4_k_m",
+    "input": ["When does Oslo close on Friday?"],
+    "prompt_variant": "query",
+})["data"][0]["embedding"]
+
+doc_vecs = [
+    d["embedding"]
+    for d in post_json("/v1/embeddings", {
+        "model": "qwen2.5-0.5b-instruct-q4_k_m",
+        "input": notes,
+        "prompt_variant": "passage",
+    })["data"]
+]
+# Unit vectors -> cosine similarity is the dot product
+best_idx = max(range(len(notes)), key=lambda i: sum(a * b for a, b in zip(q_vec, doc_vecs[i])))
+best_fact = notes[best_idx]
+print("Retrieved top note:", best_fact)
+# Pass best_fact into POST /v1/nexus/sessions/<id>/inject with {"content": best_fact, "as": "context"}
+```
+:::
+::::
+
+:::secure Security controls across MPX and multimodal inputs
+- **Capability IDs & uniform 404**: `nexus_session` is a 128-bit random token returned only to the stream opener; unknown,
+  malformed, and finished sessions all return the same `404` (CWE-330, CWE-639, CWE-204).
+- **No turn-boundary forgery**: injected text passes the content gate and is tokenized as plain text inside fixed
+  server-owned turn markers and context frames (CWE-74, OWASP LLM01).
+- **Strict resource bounds**: `MAX_QUEUED_INJECTIONS = 16`, `MAX_EXTEND_TOKENS = 8192` per injection, context-window
+  ceiling, 10 MiB max PNG / 8 pictures per request (no remote `http(s)` image SSRF, CWE-918), and 32 MiB / 120 s max
+  WAV audio clips (CWE-400, CWE-409).
+:::
+
+:::honest Documented limits to plan around
+- `when: "after_answer"` attaches **only** when the reply finishes on the model's stop token. If the reply stops due to
+  `max_tokens`, a stop string, or cancellation, pending follow-ups are never silently lost — they are reported in
+  `nexus_follow_ups_dropped` so your client can resend them (or raise the budget with `extend_tokens`).
+- Small models (0.27B–0.5B) continue without restarting under `as: "context"`, but exact instruction following depends on
+  model capability.
+- `nexus_inject` is currently refused on requests containing `input_audio` parts (vision images work in `user_turn` and
+  `context` injections; audio is single-turn today), and a single request carries either pictures or audio, not both.
+:::
+
+References: [Mid-prompt extensions feature specification](doc:docs/features/mid-prompt-extensions.md) ·
+[Native vision specification](doc:docs/features/native-vision.md) ·
+[Native audio input specification](doc:docs/features/native-audio-input.md) ·
+[Visual Lab: mid-prompt injection](../lab/mid-prompt-injection.html).

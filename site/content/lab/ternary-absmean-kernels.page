@@ -1,0 +1,120 @@
+---
+title: 2-Bit Ternary Absmean & Zero-Skipping SIMD/WGPU Kernels
+description: Interactive 3D walkthrough of Absmean quantization, 4-weights-per-byte 2-bit packing, reserved 0b11 fail-safe decoding, zero-skipping AVX2/NEON/WGPU add/sub accumulator trees with zero multiplications, and GPU safety contracts.
+group: Inside the engine
+order: 14
+scene: ternary-absmean-kernels
+status: tested
+status_note: crates/nexus-ternary-kernels (scalar, AVX2/NEON SIMD, WGPU compute with gpu_safety GS-1..GS-8) and research/weight-compiler/compile_weights.py pass unit and E2E suites; real-checkpoint QAT parity remains under study.
+ref: docs/track2/weight-compiler.md, docs/features/gpu-safety.md
+lab: neuro-synaptic, sliced-execution
+---
+# 2-Bit Ternary Absmean & Zero-Skipping SIMD/WGPU Kernels
+
+```lab ternary-absmean-kernels
+```
+
+:::plain In plain English
+Standard neural networks store each weight as a 16-bit floating-point number (`FP16`) and multiply every weight by an input activation millions of times per token. In **1.58-bit ternary execution**, every weight in a block is rounded to just three possibilities: **`+1`**, **`0`**, or **`-1`**, plus one shared scale factor $\alpha$. That unlocks two immediate wins: four weights pack tightly into a single byte ($8\times$ smaller than FP16 before group scales), and the inner loop throws away floating-point multiplication completely — it simply **adds** input $x_j$ when the weight is `+1`, **subtracts** $x_j$ when the weight is `-1`, and **skips the column altogether** when the weight is `0`.
+:::
+
+## Quantization, bit-packing & accumulator pipeline
+
+```mermaid
+flowchart LR
+    W["FP16 / FP32 Weight Matrix W<br/>No NaN or Inf (fail closed)"] --> A["Absmean Scale<br/>alpha = (1/N) * sum(|W_ij|)"]
+    A --> Q["Ternary Rounding<br/>Clip(Round(W_ij / alpha), -1, +1)"]
+    Q --> P["2-Bit Packing (4 weights / byte)<br/>0b00=0 · 0b01=+1 · 0b10=-1 · 0b11->0"]
+    P --> D{"Backend Dispatch<br/>Auto -> AVX2 / NEON SIMD"}
+    D --> ADD["+1 Lane: Add x_j"]
+    D --> SUB["-1 Lane: Sub x_j"]
+    D --> SKP["0 Lane: Zero-Skip (0 ALU ops)"]
+    ADD & SUB --> OUT["Final Output<br/>y_i = alpha * (sum_+ - sum_-)"]
+```
+
+:::math Linear algebra, bit-packing & sparsity equations
+1. **Absmean scaling and ternary quantization (`compile_weights.py` & `nexus-ternary-kernels`)**: For a weight tensor (or group) $W \in \mathbb{R}^{M \times K}$ with $N = M K$ elements, compute the mean absolute magnitude $\alpha$ and quantize each entry into $\{-1, 0, +1\}$:
+
+$$
+\alpha = \frac{1}{N} \sum_{i=1}^{M} \sum_{j=1}^{K} \left|W_{ij}\right|, \qquad
+\tilde{W}_{ij} = \operatorname{Clip}\!\left(\operatorname{Round}\!\left(\frac{W_{ij}}{\alpha}\right),\ -1,\ +1\right), \qquad
+\hat{W}_{ij} = \alpha \, \tilde{W}_{ij}.
+$$
+
+When $\alpha = 0$ (an all-zero block), the kernel short-circuits cleanly to $\tilde{W} = 0$ with $\text{MSE} = 0$ and $\cos = 1.0$, avoiding division by zero (`CWE-369`).
+
+2. **Information entropy vs. physical 2-bit storage & compression ratio**: Three equiprobable states carry $\log_2 3 \approx 1.585\ \text{bits/weight}$ of information. For fast byte-aligned SIMD unpacking, NEXUS packs four ternary weights LSB-first into each `u8` byte ($\lceil N / 4 \rceil$ bytes):
+
+| 2-Bit Code | Decoded Weight | Inner-Loop Action | Security Role |
+|---|---|---|---|
+| `0b00` | `0` | Skip column (`0` ops) | Tail padding & sparse zeros |
+| `0b01` | `+1` | Accumulate `+x_j` | Positive add lane |
+| `0b10` | `-1` | Accumulate `-x_j` | Negative subtract lane |
+| `0b11` | `0` (reserved) | Skip column (`0` ops) | Fail-safe decode on corrupt bitstreams (`CWE-20`) |
+
+Relative to `FP16` ($16\ \text{bits/weight}$), the raw weight compression ratio is exactly $16 / 2 = 8.0\times$. Including one `FP16` scale per group of size $G$ gives:
+
+$$
+b_{\text{eff}}(G) = 2 + \frac{16}{G}\ \text{bits/weight}, \qquad
+R_{\text{FP16}}(G) = \frac{16}{2 + 16/G}.
+$$
+
+For $G = 64$, $b_{\text{eff}} = 2.25\ \text{bits/weight}$ ($7.11\times$ compression vs. FP16); for $G = 128$, $b_{\text{eff}} = 2.125\ \text{bits/weight}$ ($7.53\times$).
+
+3. **Zero-skipping add/sub matrix-vector product**: With zero-weight sparsity $s = \frac{1}{N}\sum_{i,j} \mathbf{1}[\tilde{W}_{ij} = 0]$, a matrix-vector multiply $y = \hat{W} x$ replaces $M K$ floating-point multiply-accumulates with $(1 - s) M K$ pure additions/subtractions and only $M$ scalar multiplications by $\alpha$:
+
+$$
+y_i = \alpha \left( \sum_{\substack{j \,:\, \tilde{W}_{ij} = +1}} x_j \;-\; \sum_{\substack{j \,:\, \tilde{W}_{ij} = -1}} x_j \right).
+$$
+
+4. **Calibration fidelity diagnostics**: Both the Rust compiler (`compile_nxm_v2.rs`) and Python weight compiler (`compile_weights.py`) record per-tensor directional fidelity and squared reconstruction error:
+
+$$
+\cos(W, \hat{W}) = \frac{\langle W, \hat{W} \rangle}{\|W\|_2 \, \|\hat{W}\|_2}, \qquad
+\operatorname{MSE}(W, \hat{W}) = \frac{1}{N} \sum_{i,j} \left(W_{ij} - \alpha \tilde{W}_{ij}\right)^2.
+$$
+:::
+
+## Backend dispatch & WGPU CPU-SIMD fallback contract
+
+Because a desktop GPU typically also drives the user's monitor, `crates/nexus-ternary-kernels` separates **default CPU-SIMD execution** from **opt-in, strictly bounded WGPU compute**:
+
+| Backend | Selection | Implementation | Display & Safety Contract |
+|---|---|---|---|
+| **`Backend::Auto`** | Default in CLI & runtime | Picks AVX2 (`x86_64`) or NEON (`aarch64`), else scalar Rust | **Never touches the GPU automatically** (`GS-7` consent rule) |
+| **`Backend::Simd`** | Explicit `--backend simd` | `crates/nexus-ternary-kernels/src/simd.rs` (`has_avx2`, `has_neon`) | Branchless masked add/sub lanes; bit-identical tolerance to scalar |
+| **`Backend::Wgpu`** | Explicit opt-in (`--backend wgpu` or confirmed UI benchmark) | `gpu_q8.rs` / `q8_matvec.wgsl` + `gpu_safety.rs` | Enforces `GS-1..GS-6`; falls back cleanly on unsupported adapter or timeout |
+| **`Backend::Cpu`** | `--backend cpu` | Scalar Rust reference oracle (`lib.rs`, `grouped.rs`) | Zero platform intrinsics; ground-truth differential reference |
+
+### GPU safety safeguards (`gpu_safety.rs`, `GS-1..GS-8`)
+
+- **`GS-1` Safe backends only**: opens only Vulkan, DX12, and Metal — never OpenGL or browser WebGPU (`Instance::default()` and `Backends::all()` are prohibited).
+- **`GS-2` Process-wide single-job lock**: serializes device creation, buffer uploads, and matvec dispatches so concurrent jobs cannot starve the display compositor.
+- **`GS-3` Bounded submission cap (`256 Mi` MACs)**: rejects oversized single dispatches with a clear error so every GPU kernel completes in milliseconds — far below the 2-second Windows TDR display reset limit.
+- **`GS-4` Bounded polling (`1.5 s` deadline)**: replaces endless `Maintain::Wait` calls with a 1.5-second watchdog that drops the device and releases the GPU on timeout.
+- **`GS-6` Hardware adapters only**: skips software rasterizers; **`GS-7` explicit consent** requires `confirmed: true` (HTTP `428` otherwise) before any Desktop GPU test or benchmark runs.
+
+:::secure Security & memory-safety controls
+- **Corrupt 2-bit bitstream protection (`CWE-20`)**: `TernaryValue::from_two_bit_code` masks every input with `& 0b11` and maps reserved code `0b11` deterministically to `TernaryValue::Zero`.
+- **Divide-by-zero & NaN/Inf rejection (`CWE-369`, `CWE-20`)**: `compile_weights.py` fails closed (exit code 1) if any tensor contains `NaN` or `Inf`, and `alpha == 0.0` never divides by zero.
+- **Strict bounds checking (`CWE-125`, `CWE-787`)**: Every row, column, packed-byte buffer (`ceil(rows * cols / 4)`), and input vector length is validated before indexing (`TernaryError::WeightLengthMismatch`, `PackedBytesMismatch`, `InputLengthMismatch`).
+- **Display availability as a security property (`CWE-400`, `CWE-835`, `NIST SC-5`)**: Bounded GPU work and fail-closed timeouts prevent display lockups.
+:::
+
+:::honest Honest status & post-training vs. QAT fidelity
+- **What is verified**: `crates/nexus-ternary-kernels` (scalar, AVX2/NEON SIMD, grouped ternary, block-sparse Q8/Q4/F16/F32, and WGPU kernels under `gpu_safety`) and `research/weight-compiler/compile_weights.py` pass their unit and E2E suites.
+- **Important N10 negative result (2026-11-20)**: Applying uncalibrated post-training Absmean `1.58-bit` quantization blindly to an already-`Q4_K_M` checkpoint degrades coherence on sensitive projections (`embed_tokens`, `lm_head`, norms). NEXUS therefore uses **`HybridTiered`** (`ternary-hybrid`, keeping embeddings, norms, and `lm_head` in `F16`/`Q8_0`) and notes that lossless real-checkpoint ternary parity requires quantization-aware training (QAT) or activation-calibrated distillation.
+- **GPU throughput note**: Isolated per-call host-to-GPU buffer uploads are slower than AVX2 CPU SIMD; sustained GPU speedups require persistent pre-uploaded buffers (`PreparedGpuQ8`) and full-layer residency (`EXP-N10-04`).
+:::
+
+:::code Where this lives in the code
+- `crates/nexus-ternary-kernels/src/lib.rs` — `TernaryValue`, `QuantizedTernaryMatrix`, `Backend`, Absmean quantizer, and WGPU dispatch.
+- `crates/nexus-ternary-kernels/src/simd.rs` & `grouped.rs` — AVX2/NEON SIMD paths and grouped-scale ternary matrices.
+- `crates/nexus-ternary-kernels/src/gpu_safety.rs` & `gpu_q8.rs` — `GS-1..GS-8` GPU safeguards and WGSL compute shaders.
+- `research/weight-compiler/compile_weights.py` — offline ternary compiler, SVD rank diagnostics, and sparsity profiler (`F-18`).
+:::
+
+## Related scenes
+
+```gen lab-list group="Inside the engine"
+```

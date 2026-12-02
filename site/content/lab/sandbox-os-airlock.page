@@ -1,0 +1,123 @@
+---
+title: Bundled OS Sandbox, Code Execution & MCP Toolkit Airlock
+description: Interactive 3D concentric security boundary fortress tracing untrusted tool/code inputs through policy & side-effect gates, OS namespace/AppContainer isolation (UNX-SEC), and nexus-airlock SQLite archival with ~30-token Concept Maps and targeted artifact.query slices.
+group: Routing, tools and the sandbox
+order: 15
+scene: sandbox-os-airlock
+status: partial
+status_note: nexus-airlock, proxy verifier, MCP gateway approvals, .nxmcp.json keychain normalization, and Linux seccomp-bpf / Windows AppContainer+Job Object isolation for converters/helpers are implemented; MCP stdio servers themselves are not OS-sandboxed by NEXUS.
+ref: docs/features/nexus-airlock.md, docs/features/mcp-gateway.md, docs/specs/unx-backend-protocol-and-isolation.md, docs/architecture/p2p-ai-universal-sandbox-and-flows.md
+lab: tool-pipeline, capability-router
+---
+# Bundled OS Sandbox, Code Execution & MCP Toolkit Airlock
+
+```lab sandbox-os-airlock
+```
+
+:::plain In plain English
+Letting an AI model call tools or inspect untrusted model files introduces two distinct hazards: **what the tool could harm on your computer** (running unapproved writes, leaking secrets, or phoning home) and **what the tool's giant output could do to the AI's context window** (flooding memory with a 5,000-token build log or sneaking prompt-injection instructions inside compiler output). NEXUS wraps tool and helper execution in concentric defense rings: a **Policy & Owner-Approval Gate**, an **OS Sandbox Wall** for untrusted helpers/converters, and **`nexus-airlock`** — a digital decompression chamber that files any output over `250` tokens into SQLite and hands the model a compact `~30`-token Concept Map with exact query slices on demand.
+:::
+
+## Concentric trust-boundary architecture
+
+```mermaid
+flowchart LR
+    IN["Untrusted Tool Call or Model Artifact"] --> G1["Ring 1: Policy & Schema Gate<br/>SideEffectLevel · JSON Schema · Loop Guard"]
+    G1 -- "write / destructive" --> APP{"Owner Approval<br/>128-bit ID bound to SHA-256"}
+    G1 -- "readonly" --> G2
+    APP -- "approved" --> G2["Ring 2: OS Isolation & Runtime<br/>Linux seccomp-bpf + O_RDONLY FD<br/>Windows Job Object + AppContainer"]
+    APP -- "denied / expired" --> BLK["Fail-Closed Refusal"]
+    G2 --> RED["SecretRedactor<br/>Scrub Bearer / API Keys / PEM"]
+    RED --> AIR{"nexus-airlock<br/>tokens > 250 or binary?"}
+    AIR -- "No" --> PASS["PassThrough to LLM"]
+    AIR -- "Yes" --> SQL[("SQLite artifacts BLOB<br/>SHA-256 artifact_id")]
+    SQL --> MAP["~30-Token Concept Map<br/>+ UNTRUSTED delimiters"]
+    MAP --> QRY["artifact.query()<br/>lines / jsonpath / section / linear regex"]
+```
+
+## STRIDE threat model (`UNX-SEC`, `MCP Gateway`, `nexus-airlock`)
+
+| STRIDE Category | Concrete Attack Vector | Mitigating Control in NEXUS | Governing Standard |
+|---|---|---|---|
+| **Spoofing** | Model or prompt injects a fake `"side_effect_level": "readonly"` field or forges another caller's approval | Side-effect level comes exclusively from server-owned policy (`NEXUS_MCP_TOOL_POLICIES` / ToolCards); unknown tools default to `destructive`; approver token is a separate secret from caller bearer token | `CWE-284`, `CWE-863`, `NIST AC-3` |
+| **Tampering** | TOCTOU file swap between digest check and helper read; modifying arguments after owner approves a tool call | Runtime opens model files once, hashes the open handle, and passes an inherited `O_RDONLY` FD (`UNX-SR-19`); approval IDs are bound to `SHA-256(server, tool, canonical_args)` (single-use, 5-min TTL) | `CWE-367`, `CWE-345`, `NIST SI-7` |
+| **Repudiation** | Silent destructive tool execution or hidden compiler/test failure | Security events and sensitive approvals record timestamps & hashes; `NX-P5` build-log compressor copies matched compiler/test diagnostic lines byte-for-byte verbatim | `NIST AU-2`, `AU-9`, `SI-11` |
+| **Information Disclosure** | Compromised helper phones home or reads SSH keys; tool outputs leak API keys into prompts or `.nxmcp.json` exports | `UNX-RUN-21` blocks `AF_INET`/`AF_INET6` sockets and extra `openat` calls; `SecretRedactor` scrubs Bearer/`sk-`/`AKIA`/PEM tokens; `.nxmcp.json` normalizes secret env vars to keychain references | `CWE-200`, `CWE-532`, `CWE-798`, `NIST SC-7` |
+| **Denial of Service** | Catastrophic backtracking ReDoS via model-generated `regex:` query; zombie GPU helpers; context window flooding | Rust linear-time DFA regex (`MAX_REGEX_PATTERN_LEN = 1024`, `256 KiB` DFA cap, `200`-line output cap); `PR_SET_PDEATHSIG(SIGKILL)` / `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`; sliding-window rate limits & `250`-token Airlock cutoff | `CWE-1333`, `CWE-400`, `NIST SC-5` |
+| **Elevation of Privilege** | Malicious GGUF/ONNX/pickle triggers memory corruption / RCE inside a parser or backend helper | Foreign helpers never link in-process (`UNX-SR-07`); Linux `PR_SET_NO_NEW_PRIVS` + `seccomp-bpf` / Windows Low-Integrity AppContainer strips ambient privileges; crash terminates helper only | `CWE-250`, `CWE-502`, `NIST SC-39`, `OWASP LLM01` |
+
+## Security controls mapped to CWE, NIST & OWASP
+
+| Component | Enforced Limits & Controls | Standards Referenced |
+|---|---|---|
+| **`crates/nexus-airlock`** | `DEFAULT_AIRLOCK_THRESHOLD = 250` tok, `MAX_REGEX_PATTERN_LEN = 1024`, `size_limit = 256 KiB`, `dfa_size_limit = 256 KiB`, `nest_limit = 32`, `MAX_REGEX_MATCH_LINES = 200`, domain-separated `SHA-256`, `[UNTRUSTED_BUILD_LOG trust=untrusted ...]` wrapper | `CWE-1333`, `CWE-400`, `CWE-20`, `FIPS 140-3`, `NIST SC-13`, `OWASP LLM01`, `ASVS V5.1` |
+| **`packages/mcp-gateway`** | Parameterized `node:sqlite` queries + FTS5 sanitization, `AllowListEnforcer`, sliding-window `RateLimiter`, `SecretRedactor`, 64 max in-flight calls, `256 KiB` request / `1 MiB` response caps, schema fingerprint pins | `CWE-89`, `CWE-284`, `CWE-532`, `CWE-400`, `NIST SC-28` |
+| **`UNX-RUN-21` Isolation (`supervisor.rs`)** | Linux `seccomp-bpf` (`EACCES` on `socket`/`connect`/`openat`/`unlinkat`/`execve`), `PR_SET_NO_NEW_PRIVS`, `PR_SET_PDEATHSIG(SIGKILL)`, `RLIMIT_AS`/`CPU`; Windows Job Object (`KILL_ON_JOB_CLOSE`, `JOB_MEMORY`, `ACTIVE_PROCESS = 1`) + AppContainer (no `internetClient`); `16 MiB` IPC frame cap | `CWE-78`, `CWE-250`, `CWE-367`, `CWE-400`, `NIST SC-7`, `SC-39` |
+| **P2P-AI Stateless Profile (`NX-P1`..`NX-P6`)** | Bearer token required, zero SQLite writes (`Airlock::compress_stateless_log`), exact byte-identical OS-prefixed tool names (`linux.build.run`, `windows.filesystem.write_file`), tool calls proposed only (gateway executes) | `CWE-306`, `CWE-441`, `CWE-639`, `CWE-706`, `NIST AC-4`, `AC-6` |
+
+:::math Airlock token compression & deterministic artifact hashing
+Let $t$ be the estimated token count of a tool output (`estimate_tokens`, single-pass $O(N)$ combining whitespace tokens with $\lceil \text{chars} / 4 \rceil$) and $\theta = 250$ be `DEFAULT_AIRLOCK_THRESHOLD`. The tokens injected directly into the LLM prompt are:
+
+$$
+T_{\text{prompt}}(t) = \begin{cases}
+t & \text{if } t \le \theta \text{ and valid UTF-8 (PassThrough)}, \\
+T_{\text{map}} \approx 30 & \text{if } t > \theta \text{ or binary (Intercepted)}.
+\end{cases}
+$$
+
+When the model inspects a targeted slice of size $T_{\text{slice}}$ via `artifact.query` (`lines:A-B`, `jsonpath:$.x`, `section:H`, or `regex:P`), the net context reduction ratio is:
+
+$$
+\text{Savings}(t) = 1 - \frac{T_{\text{map}} + T_{\text{slice}}}{t}.
+$$
+
+For a typical $3{,}200$-token compiler log where the model pulls a $95$-token failing error span, prompt consumption drops from $3{,}200$ to $125$ tokens — a **$96.1\%$ reduction** while retaining every byte of the exact error lines.
+
+Each archived payload receives a domain-separated SHA-256 content address so identical arguments never collide across different tool names:
+
+$$
+\text{artifact\_id} = \operatorname{SHA\text{-}256}\!\left(\text{tool\_name} \;\|\; \texttt{0x00} \;\|\; \text{args\_hash} \;\|\; \texttt{0x00} \;\|\; \text{raw\_payload}\right).
+$$
+:::
+
+## The `.nxmcp.json` toolkit manifest schema
+
+In NEXUS Desktop (`claude-ui/src/components/McpStudioCard.tsx`), community or team toolkits import via `.nxmcp.json`. Any environment key matching secret naming patterns (`TOKEN`, `KEY`, `SECRET`, `PASSWORD`, `AUTH`, `PAT`) is automatically normalized to an OS keychain placeholder (`${secret:NAME}`) before saving so plaintext credentials never land on disk (`CWE-798`), and dynamic downloaders (`npx -y`, `uvx`, `@latest`) are flagged (`CWE-494`):
+
+```json
+{
+  "id": "workspace-git-readonly",
+  "name": "workspace-git-readonly",
+  "runtime": "docker",
+  "transport": "stdio",
+  "command": "docker",
+  "args": ["run", "-i", "--rm", "--network=none", "--read-only", "ghcr.io/example/mcp-git@sha256:0123456789abcdef"],
+  "env_keys": [
+    { "key": "REPO_ROOT", "required": false },
+    { "key": "API_TOKEN", "required": true }
+  ],
+  "default_side_effect_level": "readonly",
+  "sample_tools": [
+    { "name": "git_status", "side_effect_level": "readonly" },
+    { "name": "git_diff", "side_effect_level": "readonly" }
+  ]
+}
+```
+
+:::honest Honest containment boundary — what is and is NOT OS-sandboxed today
+- **OS-sandboxed today**: The PyTorch S2 model converter and Linux `x86_64` `UNX-RUN-21` helper profiles run inside real OS containment (Linux `seccomp-bpf` + `PR_SET_NO_NEW_PRIVS` + `PR_SET_PDEATHSIG` + `O_RDONLY` FD; Windows Low-Integrity AppContainer + Job Object). On platforms where an enforced isolation profile is not implemented (such as macOS `sandbox-exec`, which is declared only), the supervisor **refuses to spawn** rather than running unhardened.
+- **NOT OS-sandboxed by NEXUS today**: Third-party **MCP `stdio` servers** spawned by `packages/mcp-gateway` run with an environment allow-list, dropped stderr, bounded buffers, schema pins, allow-lists, and owner approvals, but **no OS sandbox is applied to MCP servers by NEXUS itself**. Always run untrusted third-party MCP servers inside a rootless container (`--network=none --read-only`) or VM.
+- **Formal compliance note**: Applying NIST, OWASP, and CWE controls in code does not by itself constitute formal certification; formal compliance requires independent assessment.
+:::
+
+:::code Where this lives in the code
+- `crates/nexus-airlock/src/lib.rs` & `build_logs.rs` — `Airlock`, `estimate_tokens`, `query_artifact`, `compress_stateless_log`.
+- `packages/mcp-gateway/src/` — `mcp-host-pool.ts`, `approvals.ts`, `redactor.ts`, `allow-list.ts`, `rate-limiter.ts`.
+- `crates/nexus-runtime/src/supervisor.rs` & `backend_protocol.rs` — `UNX-RUN-01` / `UNX-RUN-21` helper isolation.
+- `claude-ui/src/components/McpStudioCard.tsx` — `.nxmcp.json` validator and `${secret:NAME}` normalizer.
+:::
+
+## Related scenes
+
+```gen lab-list group="Routing, tools and the sandbox"
+```

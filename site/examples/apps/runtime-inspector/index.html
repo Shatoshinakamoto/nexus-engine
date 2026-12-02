@@ -1,0 +1,152 @@
+<!doctype html>
+<!--
+  NEXUS example app: "runtime-inspector" (native runtime, direct-load, retrieval & swarm inspector).
+  Purpose: real standalone web client inspecting nexus-runtime (127.0.0.1:11436) across
+           /api/version, /api/tags, /v1/nexus/direct-load, /v1/nexus/retrieval/settings,
+           /v1/nexus/swarm/status, and interactive /v1/nexus/tune-for-device roofline preflight.
+  Trust boundary: browser page -> loopback nexus-runtime (:11436).
+  Security: no inline script, no inline style, no event-handler attributes (strict CSP
+            script-src 'self'; style-src 'self', ASVS V14.4); every server response is rendered
+            via textContent / createElement only, never innerHTML (CWE-79); strict loopback-only
+            base URL allow-list (CWE-918, NIST SC-7); bounded numeric inputs and AbortController
+            timeouts (CWE-20, CWE-400); optional management token held in memory only (CWE-312).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS example: native runtime, direct-load, retrieval &amp; swarm inspector</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Native runtime, direct-load, retrieval &amp; swarm inspector</h1>
+  <p class="lead">Inspects live <code>nexus-runtime</code> (<code>:11436</code>) metadata—version, tagged models, direct-load settings, retrieval defaults, and peer swarm status—and runs real non-mutating hardware roofline preflight queries via <code>POST /v1/nexus/tune-for-device</code>.</p>
+
+  <fieldset>
+    <legend>1. Connect to nexus-runtime</legend>
+    <div class="row">
+      <div>
+        <label for="base">Runtime address (loopback only)</label>
+        <input id="base" value="http://127.0.0.1:11436" maxlength="64" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="mgmtToken">Management token (optional, memory-only; needed for tune-for-device only if NEXUS_MANAGEMENT_TOKEN is set)</label>
+        <input id="mgmtToken" type="password" maxlength="256" placeholder="leave blank when unset" autocomplete="off">
+      </div>
+      <button id="inspectAll" type="button">Inspect all endpoints</button>
+    </div>
+    <p id="connStatus" class="status" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Runtime Version &amp; Model Tags (GET /api/version · GET /api/tags)</legend>
+    <p id="versionSummary" class="status" role="status"></p>
+    <table>
+      <thead>
+        <tr><th>Model Name</th><th>Format</th><th>Quantization</th><th>Direct Source Label</th><th>Size</th></tr>
+      </thead>
+      <tbody id="tagsBody"></tbody>
+    </table>
+    <details>
+      <summary>Raw /api/version &amp; /api/tags JSON</summary>
+      <pre id="tagsRaw" class="out scroll-out"></pre>
+    </details>
+  </fieldset>
+
+  <fieldset>
+    <legend>3. Direct-Load, Retrieval &amp; Swarm Configuration</legend>
+
+    <h2 class="subhead first">Direct-Load Settings (GET /v1/nexus/direct-load)</h2>
+    <p id="directLoadStatus" class="status" role="status"></p>
+    <table>
+      <thead>
+        <tr><th>Setting</th><th>Value</th></tr>
+      </thead>
+      <tbody id="directLoadBody"></tbody>
+    </table>
+    <details>
+      <summary>Raw direct-load JSON</summary>
+      <pre id="directLoadRaw" class="out scroll-out"></pre>
+    </details>
+
+    <h2 class="subhead">Retrieval Settings (GET /v1/nexus/retrieval/settings)</h2>
+    <p id="retrievalStatus" class="status" role="status"></p>
+    <table>
+      <thead>
+        <tr><th>Setting</th><th>Value</th></tr>
+      </thead>
+      <tbody id="retrievalBody"></tbody>
+    </table>
+    <details>
+      <summary>Raw retrieval settings JSON</summary>
+      <pre id="retrievalRaw" class="out scroll-out"></pre>
+    </details>
+
+    <h2 class="subhead">Peer Swarm Status (GET /v1/nexus/swarm/status)</h2>
+    <p id="swarmStatus" class="status" role="status"></p>
+    <table>
+      <thead>
+        <tr><th>Field</th><th>Value</th></tr>
+      </thead>
+      <tbody id="swarmBody"></tbody>
+    </table>
+    <details>
+      <summary>Raw swarm status JSON</summary>
+      <pre id="swarmRaw" class="out scroll-out"></pre>
+    </details>
+  </fieldset>
+
+  <fieldset>
+    <legend>4. Hardware Roofline Preflight (POST /v1/nexus/tune-for-device)</legend>
+    <p class="muted">Sends a real non-mutating roofline query (<code>"apply": false</code>) against the runtime's probed CPU, RAM, SIMD, and storage profile. Impossible targets return an honest <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> verdict with explicit bottlenecks.</p>
+    <div class="row">
+      <div>
+        <label for="ramGb">RAM budget (GB, 0.5–16384)</label>
+        <input id="ramGb" type="number" min="0.5" max="16384" step="0.5" value="16">
+      </div>
+      <div>
+        <label for="modelScaleB">Model scale (B params, 0.1–1000)</label>
+        <input id="modelScaleB" type="number" min="0.1" max="1000" step="0.1" value="7">
+      </div>
+      <div>
+        <label for="targetTps">Target speed (tok/s, 0.5–1000)</label>
+        <input id="targetTps" type="number" min="0.5" max="1000" step="0.5" value="12">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="minCtx">Min context tokens (256–1048576)</label>
+        <input id="minCtx" type="number" min="256" max="1048576" step="256" value="4096">
+      </div>
+      <div>
+        <label for="prefMode">Preferred execution mode (optional)</label>
+        <select id="prefMode">
+          <option value="">Auto (evaluate all 4 modes)</option>
+          <option value="native_nexus">native_nexus</option>
+          <option value="mamba_hybrid">mamba_hybrid</option>
+          <option value="fourth_mode">fourth_mode</option>
+          <option value="standard_proxy">standard_proxy</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="runTune" type="button">Run roofline preflight</button>
+      <button id="presetFeasible" type="button" class="chip-btn">Preset: feasible (1B @ 10 tok/s, 8 GB)</button>
+      <button id="presetRefused" type="button" class="chip-btn">Preset: refused (600B @ 100 tok/s, 4 GB)</button>
+    </div>
+    <p id="tuneStatus" class="status" role="status"></p>
+    <div id="tuneVerdict" class="reply" aria-live="polite"></div>
+    <table>
+      <thead>
+        <tr><th>Mode</th><th>Tier</th><th>Feasible</th><th>Peak RAM</th><th>Optimistic Bound</th><th>Context</th><th>Limiting Factor</th></tr>
+      </thead>
+      <tbody id="tuneCandidatesBody"></tbody>
+    </table>
+    <label>Full tune-for-device JSON response</label>
+    <pre id="tuneRaw" class="out scroll-out"></pre>
+  </fieldset>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

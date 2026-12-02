@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neuro-Synaptic diffusion step cache (NNS-7) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Neuro-Synaptic diffusion step cache (NNS-7)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">61</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html" aria-current="page">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Neuro-Synaptic diffusion step cache (NNS-7)</span></p>
+<article class="content prose">
+<h1 id="neuro-synaptic-diffusion-step-cache-nns-7">Neuro-Synaptic diffusion step cache (<code>NNS-7</code>)</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>Part of the Nexus Neuro-Synaptic Runtime plan (<a href="../roadmap/neuro-synaptic-plan.html"><code>roadmap/NEURO-SYNAPTIC-PLAN.md</code></a>).
+A multi-step diffusion model (Stable Diffusion 2.1-base on the native backend, see
+<a href="native-multistep-diffusion.html"><code>native-multistep-diffusion.md</code></a>) runs its U-Net once per denoising step, twice with
+classifier-free guidance. Neighbouring steps predict very similar noise, so the step cache lets some steps reuse the
+previous step's guided noise prediction instead of running the U-Net again (the idea of DeepCache 2023 and TeaCache
+2024, applied here to the whole U-Net).</p>
+<p>On SD 2.1-base at 512 x 512 with 20 DDIM steps (4 vCPU cloud), <code>adaptive=0.1</code> made pictures about <strong>1.95x faster</strong>
+with the same layout and subject; the picture is not identical to the no-cache picture (mean PSNR 25.7 dB). It is
+<strong>off by default</strong> (rule <code>NNS-SR-1</code>).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/2e997fde618f3425-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/2e997fde618f3425-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/2e997fde618f3425-light.svg" title="Open the diagram at full size"><img src="../../diagrams/2e997fde618f3425-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><code>crates/nexus-runtime/src/neuro_step_cache.rs</code>:
+<ul>
+<li><code>StepCacheMode</code>: <code>Off</code>, <code>Every(n)</code>, <code>Adaptive(threshold)</code>, parsed from a short allow-listed text.</li>
+<li><code>StepCache</code>: per-run state. The first <code>WARMUP_STEPS</code> (2) steps and the last step always run the U-Net (early steps
+set the layout, the last one the fine detail).
+<ul>
+<li><code>every=&lt;n&gt;</code>: after the warm-up, one step in <code>n</code> runs the U-Net and the others reuse its prediction.</li>
+<li><code>adaptive=&lt;threshold&gt;</code>: after each computed step it measures how much the prediction changed since the previous
+computed step (mean absolute difference relative to the mean magnitude, per step). It keeps reusing while the
+estimated accumulated change stays under the threshold, at most <code>MAX_CONSECUTIVE_SKIPS</code> (3) steps in a row.</li>
+</ul>
+</li>
+<li><code>generate_cached(pipeline, request, mode)</code>: runs <code>SdPipeline::generate_with_hooks</code> with a pre-step skip hook and a
+post-step observer. <code>Off</code> calls the pipeline with no hooks, which gives exactly the pixels of <code>generate</code> (tested).</li>
+</ul>
+</li>
+<li><code>crates/nexus-runtime/src/image_produce.rs</code>: the SD 2 multi-step image path calls <code>generate_cached</code> with
+<code>StepCacheMode::from_env()</code>.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A malformed or hostile setting</td>
+<td>Allow-list grammar (<code>off</code>, <code>every=2..4</code>, <code>adaptive=0.01..1</code>), at most 32 bytes, non-finite numbers refused; an invalid value leaves the cache off with one warning.</td>
+<td>CWE-20, <code>NNS-SR-2</code></td>
+</tr>
+<tr>
+<td>Unbounded work or memory</td>
+<td>Only one previous prediction (numbers, one latent's size) is kept per run and dropped at the end; skips are capped in a row.</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Data leaking between requests</td>
+<td>The state lives for one request only; it holds no prompts or pixels.</td>
+<td>CWE-200</td>
+</tr>
+<tr>
+<td>A corrupt trajectory</td>
+<td>The pipeline refuses a skip at step 0 and a replacement of the wrong shape; the policy never asks for either.</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td>Quality silently lower</td>
+<td>Off by default; the setting is read only from the operator's environment, never from a request.</td>
+<td><code>NNS-SR-1</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Recommended trade-off: about 2x faster, closest pictures of the measured settings</span>
+NEXUS_NNS_STEP_CACHE=adaptive=0.1 nexus-runtime ...
+<span class="hljs-comment"># Fixed pattern: run the U-Net on every second step after the warm-up</span>
+NEXUS_NNS_STEP_CACHE=every=2 nexus-runtime ...
+<span class="hljs-comment"># Off (default)</span>
+NEXUS_NNS_STEP_CACHE=off</code></pre></div>
+<p>From Rust: <code>neuro_step_cache::generate_cached(&amp;pipeline, &amp;request, StepCacheMode::parse(&quot;adaptive=0.1&quot;)?)</code>; the
+result's <code>skipped_steps</code> counts the U-Net passes saved.</p>
+<p>Measure on your own machine:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_REAL_SD2_DIR=&lt;sd21-base folder&gt; NEXUS_SD2_OUT=&lt;png folder&gt; \
+  cargo <span class="hljs-built_in">test</span> --release -p nexus-runtime --<span class="hljs-built_in">test</span> nns_step_cache_real -- --nocapture</code></pre></div>
+<p>Optional: <code>NEXUS_NNS_STEPS</code> (4..50, default 20), <code>NEXUS_NNS_SIDE</code> (256, 384 or 512, default 512),
+<code>NEXUS_NNS_STEP_SETTINGS</code> (comma-separated settings).</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates. Uses <code>candle-core</code> (already used by the diffusion backend) to read the noise prediction.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>The picture changes: same layout and subject, different details (section 7.12 of the plan). At <code>adaptive=0.3</code> a
+faint ghost appeared behind the apple and at <code>adaptive=0.2</code> and <code>0.3</code> a small table appeared in the reading room.</li>
+<li>Only the native SD 2 multi-step path uses it. SD-Turbo runs 1 to 8 steps, too few to cache between.</li>
+<li>It reuses the whole U-Net output, not inner block features (DeepCache proper); that finer cache is open.</li>
+<li>One setting for the whole runtime; there is no per-request choice and no desktop control yet.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_NNS_STEP_CACHE ignored, step cache stays off</code> on stderr</td>
+<td>Value outside the grammar.</td>
+<td>Use <code>off</code>, <code>every=2</code>, <code>every=3</code>, <code>every=4</code> or <code>adaptive=&lt;0.01..1&gt;</code>.</td>
+</tr>
+<tr>
+<td>No speed-up</td>
+<td>Cache off, a 1-8 step model, or very few steps.</td>
+<td>Set the variable; use 20 or more steps.</td>
+</tr>
+<tr>
+<td>Artefacts or a changed scene</td>
+<td>Threshold too high.</td>
+<td>Lower to <code>adaptive=0.1</code> or turn it off.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>SD 2.1-base, 3 prompts x 6 settings, 512 px, 20 DDIM steps:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11</code></a>
+(contact sheet in <code>artifacts/</code>).</li>
+<li>Unit tests in <code>neuro_step_cache.rs</code> (grammar, warm-up and last step protected, adaptive caps runs) and the NNS / SD
+regression, 868 passed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_165411Z_runtime-nns_9cc7e11/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_165411Z_runtime-nns_9cc7e11</code></a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/neuro-synaptic-step-cache.md"><code>docs/features/neuro-synaptic-step-cache.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/neuro-synaptic-gate.html"><span>Previous</span>Neuro-Synaptic activation gate</a><a class="pager-next" href="../../reference/features/neuro-synaptic-reuse-cache.html"><span>Next</span>Neuro-Synaptic exact reuse caches</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

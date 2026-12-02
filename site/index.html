@@ -20,7 +20,7 @@
   <div class="top-in">
     <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="primary" id="primary" aria-label="Primary"><a href="learn/index.html">Learn</a><a href="tutorials/index.html">Tutorials</a><a href="examples/index.html">Examples</a><a href="lab/index.html">Visual Lab</a><a href="api/index.html">API</a><a href="reference/index.html">Reference</a><a href="roadmap/index.html">Roadmap</a><a href="gallery/index.html">Gallery</a></nav>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="learn/index.html">Learn</a><a href="tutorials/index.html">Tutorials</a><a href="examples/index.html">Examples</a><a href="lab/index.html">Visual Lab</a><a href="api/index.html">API</a><a href="benchmarks/index.html">Benchmarks</a><a href="test-history/index.html">TestHistory</a><a href="reference/index.html">Reference</a><a href="roadmap/index.html">Roadmap</a><a href="gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
       <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
@@ -45,12 +45,12 @@
 </div>
 </div>
 <div class="stats">
-<p><span class="stat"><b>321</b> HTTP routes, read from the source</span>
-<span class="stat"><b>12</b> interactive 3D scenes</span>
-<span class="stat"><b>7</b> tutorials with real recorded runs</span>
-<span class="stat"><b>8</b> example apps and scripts</span>
-<span class="stat"><b>986</b> archived test runs</span>
-<span class="stat"><b>251</b> documents published</span></p>
+<p><span class="stat"><b>323</b> HTTP routes, read from the source</span>
+<span class="stat"><b>18</b> interactive 3D scenes</span>
+<span class="stat"><b>13</b> tutorials with real recorded runs</span>
+<span class="stat"><b>10</b> example apps and scripts</span>
+<span class="stat"><b>1094</b> archived test runs</span>
+<span class="stat"><b>259</b> documents published</span></p>
 </div>
 <aside class="callout plain"><p class="callout-title">What this is, in plain English</p><div class="callout-body">
 <p>NEXUS lets your own computer run AI models, privately. Nothing you type leaves the machine unless you switch on a
@@ -63,8 +63,10 @@ already downloaded for Ollama or LM Studio without converting them.</p>
 <a class="card" href="examples/index.html"><span class="card-kicker">Web developer</span><span class="card-title">Copy a working web page</span><span class="card-text">Plain index.html and JavaScript files for streaming chat, mid-answer injection, semantic search, document sweeps. No framework, no mock.</span></a>
 <a class="card" href="api/index.html"><span class="card-kicker">Integrator</span><span class="card-title">HTTP API</span><span class="card-text">Every route of the runtime and the proxy, its request fields and limits, generated from the Rust source at build time.</span></a>
 <a class="card" href="learn/index.html"><span class="card-kicker">Curious</span><span class="card-title">Learn how it works</span><span class="card-text">Each part explained in plain English and in full technical detail, with the math and the measured numbers.</span></a>
-<a class="card" href="lab/index.html"><span class="card-kicker">Visual</span><span class="card-title">Visual Lab</span><span class="card-text">Step through slicing, swarms, the Rubik's Cube runtime, file formats, tool sandboxes and more in interactive 3D.</span></a>
-<a class="card" href="roadmap/index.html"><span class="card-kicker">Status</span><span class="card-title">Roadmap</span><span class="card-text">What is verified, tested, partial and planned, counted from the project's own plans and test archive.</span></a></p>
+<a class="card" href="lab/index.html"><span class="card-kicker">Visual</span><span class="card-title">Visual Lab (18 3D scenes)</span><span class="card-text">Step through Rubik's Cube flow topologies, dynamic slicing, cycle modes, backported runtimes, ternary kernels, OS sandboxes and swarms in Three.js — with live Claude vs Gemini visualizer switching.</span></a>
+<a class="card" href="benchmarks/index.html"><span class="card-kicker">Measured</span><span class="card-title">Benchmarks (53 runs)</span><span class="card-text">Inspect real concurrent batching throughput (RCR-14), dynamic size-ladder slicing under RAM ceilings, native CPU/HTTP trials, and N9/N10 hardware rooflines.</span></a>
+<a class="card" href="test-history/index.html"><span class="card-kicker">Evidence</span><span class="card-title">TestHistory (1094 runs)</span><span class="card-text">Search and filter the complete archived HistoryTest ledger by commit, area, verdict, or task ID across all 220 subsystems.</span></a>
+<a class="card" href="roadmap/index.html"><span class="card-kicker">Status</span><span class="card-title">Roadmap</span><span class="card-text">What is verified, tested, partial and planned across all 10 feature plans, M1–M10 milestones, UIP-01..13 desktop parity and the Universal .nxm backlog.</span></a></p>
 </div>
 <h2 id="what-makes-nexus-different">What makes NEXUS different</h2>
 <div class="table-wrap"><table>
@@ -123,7 +125,7 @@ curl -s http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quo
 });
 <span class="hljs-keyword">const</span> answer = (<span class="hljs-keyword">await</span> r.<span class="hljs-title function_">json</span>()).<span class="hljs-property">choices</span>[<span class="hljs-number">0</span>].<span class="hljs-property">message</span>.<span class="hljs-property">content</span>;</code></pre></div>
 <aside class="callout honest"><p class="callout-title">About the numbers on this site</p><div class="callout-body">
-<p>Every count above is computed from the repository when the site is built (commit <code>04519e97</code>, 2026-12-01).
+<p>Every count above is computed from the repository when the site is built (commit <code>725f9d24</code>, 2026-12-02).
 Every &quot;recorded from a real run&quot; block came from a real engine and says which model, when and at which commit.
 Demo screenshots in the gallery do not establish model size, speed or GPU execution.</p>
 </div></aside>
@@ -141,7 +143,7 @@ Demo screenshots in the gallery do not establish model size, speed or GPU execut
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="learn/index.html">Guides</a><a href="tutorials/index.html">Tutorials</a><a href="examples/index.html">Example apps</a><a href="lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="api/index.html">HTTP API</a><a href="reference/index.html">Documentation</a><a href="reference/configuration/environment-variables.html">Environment variables</a><a href="learn/glossary.html">Glossary</a></div>
-    <div class="foot-col"><p class="foot-h">Project</p><a href="roadmap/index.html">Roadmap and status</a><a href="reference/project/changelog.html">Changelog</a><a href="gallery/index.html">Screenshots</a><a href="reference/project/credits.html">Credits</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="benchmarks/index.html">Benchmarks</a><a href="test-history/index.html">TestHistory archive</a><a href="roadmap/index.html">Roadmap and status</a><a href="gallery/index.html">Screenshots</a></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

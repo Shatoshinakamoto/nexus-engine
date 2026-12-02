@@ -1,0 +1,340 @@
+---
+title: Route MCP tools & slice huge outputs with the Data Airlock
+description: Start nexus-proxy on port 11435, route top-k ToolCards with GET /nexus/tools/route, ingest >250-token payloads into POST /nexus/airlock/ingest for a ~30-token Concept Map, slice exact ranges with POST /nexus/airlock/query, and enforce readonly/write/destructive sandbox approval gates.
+group: Build with the API
+order: 28
+lab: tool-pipeline, capability-router
+ref: docs/features/nexus-airlock.md, docs/features/mcp-gateway.md
+api: proxy /nexus/airlock
+---
+# Route MCP tools & slice huge outputs with the Data Airlock
+
+Agent loops break down in two predictable ways: stuffing dozens of MCP tool schemas into every prompt wastes thousands of
+tokens, and one huge `git diff` or test log from a tool call overflows the model's context window. `nexus-proxy`
+(`http://127.0.0.1:11435`) fixes both with **hybrid ToolCard routing**, the **Data Airlock**, and a server-owned
+**verifier and approval gate**.
+
+:::plain In plain English
+Instead of dumping 50 tool definitions and a 10,000-line build log into the model's lap, `nexus-proxy` acts as an
+intelligent desk clerk. First, it picks only the top $k$ relevant **ToolCards** for the user's request. Second, whenever
+a tool returns more than 250 tokens, the **Data Airlock** locks the full output in SQLite and hands the model a ~30-token
+**Concept Map** with an `artifact_id`. The model can then fetch exact line ranges, JSONPath fields, sections, or regex
+matches on demand without ever flooding its memory.
+:::
+
+Watch every stage animate in 3D: [Visual Lab: tool pipeline & sandbox](../lab/tool-pipeline.html) and
+[Visual Lab: capability router](../lab/capability-router.html).
+
+::::step Start nexus-proxy on port 11435
+Build and launch `nexus-proxy` bound to loopback. You can wire `--runtime-url` to `nexus-runtime` (`:11436`) so live
+chats also route to your native models, while the proxy stores ToolCards, artifacts, and failure memory in SQLite:
+
+```sh
+cargo build --release -p nexus-proxy --bin nexus-proxy
+
+./target/release/nexus-proxy \
+  --host 127.0.0.1 \
+  --port 11435 \
+  --runtime-url http://127.0.0.1:11436 \
+  --airlock-threshold 250 \
+  --top-k-tools 5 \
+  --db-path ./nexus_state.db
+```
+
+Confirm the proxy is healthy and inspect its registered ToolCard catalog:
+
+```live GET proxy /health
+```
+
+```live GET proxy /nexus/tools
+```
+::::
+
+::::step Route top-k ToolCard engrams (GET /nexus/tools/route)
+Before each model turn, query `GET /nexus/tools/route?q=<intent>&top_k=<k>`
+([`crates/nexus-proxy/src/routes/tools.rs`](repo:crates/nexus-proxy/src/routes/tools.rs)). The proxy runs hybrid BM25
+keyword matching plus a deterministic 64-dimensional vector similarity score over registered ToolCards, clamping `top_k`
+to `1..=25` and capping `q` at 1,024 characters.
+
+```live GET proxy /nexus/tools/route?q=query+archived+build+log+and+find+capabilities&top_k=3
+```
+
+:::tabs
+```sh title="curl"
+curl -sG http://127.0.0.1:11435/nexus/tools/route \
+  --data-urlencode "q=query archived build log and find capabilities" \
+  --data-urlencode "top_k=3" | jq '.results[] | {id: .card.id, score, bm25_score, vector_score, low_confidence}'
+```
+
+```javascript title="JavaScript (browser fetch)"
+const params = new URLSearchParams({
+  q: 'query archived build log and find capabilities',
+  top_k: '3',
+});
+const res = await fetch(`http://127.0.0.1:11435/nexus/tools/route?${params}`);
+const data = await res.json();
+
+for (const hit of data.results || []) {
+  console.log(
+    `${hit.card.id} (score=${hit.score.toFixed(3)}, side_effect=${hit.card.side_effect_level}) — ${hit.card.one_line_purpose}`,
+  );
+}
+```
+
+```python title="Python"
+import json
+import urllib.parse
+import urllib.request
+
+qs = urllib.parse.urlencode({
+    "q": "query archived build log and find capabilities",
+    "top_k": 3,
+})
+with urllib.request.urlopen(f"http://127.0.0.1:11435/nexus/tools/route?{qs}", timeout=10) as resp:
+    data = json.loads(resp.read().decode("utf-8"))
+
+for hit in data.get("results", []):
+    card = hit["card"]
+    print(f"{card['id']:24s} score={hit['score']:.3f} level={card['side_effect_level']}")
+```
+:::
+
+Notice that routing is a `GET` endpoint with query parameters (`q`, `top_k`) and returns `low_confidence: true` when no
+registered card strongly matches your query so your orchestrator can widen `top_k` or fall back to `capability.find`.
+::::
+
+::::step Ingest a >250-token payload into POST /nexus/airlock/ingest
+Whenever a tool output exceeds `DEFAULT_AIRLOCK_THRESHOLD` (250 tokens in
+[`crates/nexus-airlock/src/lib.rs`](repo:crates/nexus-airlock/src/lib.rs)), the Data Airlock computes a deterministic
+domain-separated SHA-256 `artifact_id` over `(tool_name, args_hash, raw_payload)`, archives the raw bytes losslessly in
+SQLite, and returns a ~30-token `concept_map` plus a parsed `structure_map`.
+
+Send a structured JSON build report over 250 tokens right now and watch `outcome: "Intercepted"` trigger:
+
+```live POST proxy /nexus/airlock/ingest
+{
+  "tool_name": "cargo.test",
+  "args": { "package": "nexus-runtime", "profile": "release" },
+  "payload": "{\"suite\":\"nexus-runtime\",\"commit\":\"0b7c3a04\",\"summary\":{\"passed\":142,\"failed\":2,\"duration_ms\":18420},\"services\":[{\"name\":\"router\",\"status\":\"ok\",\"tests\":[\"health_ok\",\"models_list\",\"cors_loopback_only\",\"management_token_required\",\"body_limit_enforced\",\"sse_window_gate\",\"ndjson_stream_clean\",\"direct_load_settings\",\"direct_load_models_inventory\",\"swarm_status_default_off\",\"swarm_kill_switch_stops_all\",\"tune_for_device_roofline\",\"embeddings_l2_normalized\",\"sweep_bm25_ranked\",\"sweep_incremental_sha256\"]},{\"name\":\"airlock\",\"status\":\"failed\",\"errors\":[{\"code\":\"E0412\",\"file\":\"crates/nexus-airlock/src/lib.rs\",\"line\":520,\"message\":\"line range start exceeded total lines in fixture test_bounds_overflow\"},{\"code\":\"E0599\",\"file\":\"crates/nexus-proxy/src/routes/airlock.rs\",\"line\":126,\"message\":\"expired artifact returned 404 instead of 400 in edge case test_ttl_expiry\"}]},{\"name\":\"verifier\",\"status\":\"ok\",\"notes\":\"Verified server-owned side-effect policy enforcement across readonly, write, and destructive classifications with zero caller override vectors, bounded canonical JSON argument hashing, failure memory loop blocking, readonly TTL cache validation, and MCP gateway approval digest binding.\"},{\"name\":\"telemetry\",\"status\":\"ok\",\"notes\":\"Verified continuous batching paged KV ledger accounting, prefix hash stability across turns, vision image deduplication counters, and accurate x-nexus-original-tokens versus x-nexus-packed-tokens savings reporting across multi-turn transcripts and streaming SSE responses.\"}]}"
+}
+```
+
+Or ingest a real local log file from the shell, JavaScript, or Python:
+
+:::tabs
+```sh title="curl (ingest any large log file)"
+PAYLOAD=$(python3 -c 'import json,sys; print(json.dumps(open(sys.argv[1]).read()))' ./build.log)
+curl -s -X POST http://127.0.0.1:11435/nexus/airlock/ingest \
+  -H 'Content-Type: application/json' \
+  -d "{\"tool_name\":\"cargo.build\",\"args\":{\"target\":\"release\"},\"payload\":${PAYLOAD}}" | jq '{outcome, artifact_id, original_tokens, compressed_tokens, concept_map}'
+```
+
+```javascript title="JavaScript (browser fetch)"
+const bigLog = Array.from(
+  { length: 80 },
+  (_, i) => `line ${i + 1}: [INFO] worker=${i % 4} processed batch=${i} status=${i === 63 ? 'ERROR timeout on shard 7' : 'OK'}`,
+).join('\n');
+
+const res = await fetch('http://127.0.0.1:11435/nexus/airlock/ingest', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    tool_name: 'worker.logs',
+    args: { run: 'nightly' },
+    payload: bigLog,
+  }),
+});
+const ingested = await res.json();
+console.log('Artifact ID:', ingested.artifact_id);
+console.log(`Tokens: ${ingested.original_tokens} -> ${ingested.compressed_tokens}`);
+console.log('Concept Map:', ingested.concept_map);
+```
+
+```python title="Python"
+import json
+import urllib.request
+
+lines = [
+    f"line {i}: [INFO] stage=verify slice={i} digest=ok"
+    if i != 64
+    else f"line {i}: [ERROR] stage=verify slice={i} non_finite_weight_detected"
+    for i in range(1, 91)
+]
+body = json.dumps({
+    "tool_name": "slice.verify",
+    "args": {"model": "qwen05"},
+    "payload": "\n".join(lines),
+}).encode("utf-8")
+
+req = urllib.request.Request(
+    "http://127.0.0.1:11435/nexus/airlock/ingest",
+    data=body,
+    headers={"Content-Type": "application/json"},
+    method="POST",
+)
+with urllib.request.urlopen(req, timeout=10) as resp:
+    out = json.loads(resp.read().decode("utf-8"))
+
+print(f"outcome={out['outcome']} artifact_id={out['artifact_id']}")
+print(f"tokens: {out['original_tokens']} -> {out['compressed_tokens']}")
+print(out["concept_map"])
+```
+:::
+
+:::math Context savings per intercepted tool output
+With raw output size $t$ tokens and Airlock threshold $\theta$ (default $\theta = 250$), the tokens entering the model's
+context window are
+
+$$T_{\text{returned}}(t) = \begin{cases} t & \text{if } t \le \theta, \\ T_{\text{map}} \approx 30 & \text{if } t > \theta, \end{cases} \qquad \Delta T = t - T_{\text{returned}}(t).$$
+
+A 4,000-token build output saves roughly $3{,}970$ tokens immediately while retaining 100% lossless byte fidelity in
+SQLite until its TTL expires.
+:::
+::::
+
+::::step Query exact slices with POST /nexus/airlock/query
+Copy the `artifact_id` returned in Step 3 (or list recent IDs with `GET /nexus/artifacts?limit=10`) and pull only the
+exact slice you need. [`crates/nexus-airlock/src/lib.rs`](repo:crates/nexus-airlock/src/lib.rs) supports four bounded
+structural selectors:
+
+| Selector prefix | Example query | What it extracts |
+|---|---|---|
+| `lines:` | `lines:60-70` | 1-indexed line range from text or logs |
+| `jsonpath:` (or `$`) | `jsonpath:$.services[1].errors` | Exact JSON node or array element without loading the rest of the document |
+| `section:` | `section:Errors` | Named Markdown or structured heading section |
+| `regex:` | `regex:ERROR\|E0412` | Bounded regex matches (pattern capped at 1,024 chars over at most 256 KiB to block ReDoS) |
+
+Paste your `artifact_id` from Step 3 into this live panel and test any selector:
+
+```live POST proxy /nexus/airlock/query
+{
+  "artifact_id": "<paste-64-hex-artifact_id-from-step-3>",
+  "query": "jsonpath:$.services[1].errors"
+}
+```
+
+:::tabs
+```sh title="curl (lines, jsonpath, regex)"
+ARTIFACT_ID="<paste-64-hex-artifact_id>"
+
+# 1. Exact JSONPath slice
+curl -s -X POST http://127.0.0.1:11435/nexus/airlock/query \
+  -H 'Content-Type: application/json' \
+  -d "{\"artifact_id\":\"${ARTIFACT_ID}\",\"query\":\"jsonpath:$.services[1].errors\"}" | jq .
+
+# 2. Exact line range
+curl -s -X POST http://127.0.0.1:11435/nexus/airlock/query \
+  -H 'Content-Type: application/json' \
+  -d "{\"artifact_id\":\"${ARTIFACT_ID}\",\"query\":\"lines:60-68\"}" | jq .
+
+# 3. Bounded regex match
+curl -s -X POST http://127.0.0.1:11435/nexus/airlock/query \
+  -H 'Content-Type: application/json' \
+  -d "{\"artifact_id\":\"${ARTIFACT_ID}\",\"query\":\"regex:ERROR|E0412\"}" | jq .
+```
+
+```javascript title="JavaScript (browser fetch)"
+async function querySlice(artifactId, query) {
+  const res = await fetch('http://127.0.0.1:11435/nexus/airlock/query', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ artifact_id: artifactId, query }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+  const slice = await res.json();
+  // Returns { artifact_id, query, matched_content, provenance }
+  console.log('Provenance:', slice.provenance);
+  console.log(slice.matched_content);
+}
+```
+
+```python title="Python"
+import json
+import urllib.request
+
+def airlock_query(artifact_id: str, query: str) -> dict:
+    body = json.dumps({"artifact_id": artifact_id, "query": query}).encode("utf-8")
+    req = urllib.request.Request(
+        "http://127.0.0.1:11435/nexus/airlock/query",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+res = airlock_query("<paste-64-hex-artifact_id>", "regex:ERROR")
+print(res["provenance"])
+print(res["matched_content"])
+```
+:::
+
+Every response includes a verifiable `provenance` string (`artifact:<sha256>#...`) so downstream fact checks can cite
+the exact slice.
+::::
+
+::::step Understand readonly / write / destructive sandbox approval gates
+When an agent executes tools through `POST /nexus/tools/execute`, `nexus-proxy` runs an 8-stage pipeline before anything
+touches an external MCP server ([`crates/nexus-proxy/src/routes/tools.rs`](repo:crates/nexus-proxy/src/routes/tools.rs)):
+
+```mermaid alt="Tool verifier, approval gate, MCP gateway, and Airlock pipeline"
+flowchart LR
+    C["POST /nexus/tools/execute"] --> V["1. Verifier<br/>Server-owned readonly / write / destructive policy"]
+    V --> FM["2. Failure Memory<br/>Block identical repeated broken call"]
+    FM --> RC["3. Readonly TTL Cache<br/>(skipped on write/destructive)"]
+    RC --> VT{"Virtual or MCP?"}
+    VT -->|"capability.find, artifact.query,<br/>memory.recall, task.update"| IN["In-process proxy store"]
+    VT -->|"server:tool via MCP Gateway"| GW["MCP Gateway<br/>allow-list, schema pin, 256 KiB / 1 MiB caps"]
+    GW -->|"Needs owner yes"| AP["HTTP 202 approval_required<br/>32-hex approval_id bound to SHA-256(args)"]
+    GW -->|"Approved / allowed"| AL["Data Airlock (>250 tok -> Concept Map)"]
+```
+
+1. **Server-owned side-effect classification**: Risk levels (`readonly`, `write`, `destructive`) come from
+   `NEXUS_MCP_TOOL_POLICIES` (when a gateway is configured), else the registered ToolCard, else built-in rules —
+   **unknown tools default to `destructive`**, and any risk field sent by the caller is ignored.
+2. **Explicit operator grants**: `write` and `destructive` calls are refused unless exact tool names are granted via
+   `NEXUS_ALLOW_WRITE_TOOLS` or `NEXUS_ALLOW_DESTRUCTIVE_TOOLS`.
+3. **Human-in-the-loop approvals**: When the MCP Gateway marks a tool as requiring owner confirmation, it does **not**
+   execute it. Instead, `POST /nexus/tools/execute` returns `success: false`, `error: "approval_required"`, and a
+   32-hex-character `approval_id` bound to `SHA-256(server, tool, canonical_args)` (valid 5 minutes, single use, approved
+   with a separate approver secret in NEXUS Desktop). Re-submitting the identical call with `"approval_id": "<32 hex>"`
+   spends the approval once and executes it.
+
+Try executing the built-in virtual `artifact.query` tool through the exact same execution pipeline (no external MCP
+server required):
+
+```live POST proxy /nexus/tools/execute
+{
+  "tool_name": "artifact.query",
+  "session_id": "tutorial-session",
+  "args": {
+    "artifact_id": "<paste-64-hex-artifact_id-from-step-3>",
+    "query": "lines:1-10"
+  }
+}
+```
+::::
+
+:::secure Sandbox boundaries (exact containment today)
+- **Virtual tools** (`capability.find`, `artifact.query`, `memory.recall`, `task.update`) execute in-process against the
+  proxy's own SQLite store with strict argument and regex caps (CWE-400, CWE-1333).
+- **MCP stdio servers** spawned by `packages/mcp-gateway` receive an allow-listed environment (`PATH`, `HOME`, temp,
+  locale only — never the full parent environment), dropped stderr, schema fingerprint pins, and 256 KiB request / 1 MiB
+  response limits. **NEXUS does not wrap third-party MCP servers in an OS container/seccomp sandbox itself** — run
+  untrusted MCP servers inside a dedicated container or VM.
+- **Native runtime helpers** (PyTorch converter and supervisor `cpu-parser` / `gpu-helper`) use Linux seccomp-cBPF +
+  rlimits or Windows AppContainer + Job Object isolation.
+:::
+
+:::honest Failure and archival semantics
+- If no MCP Gateway is configured and `NEXUS_MOCK_TOOLS` is off, non-virtual calls to `POST /nexus/tools/execute` fail
+  closed rather than pretending to succeed.
+- If a side-effecting tool succeeds on the MCP server but SQLite archival fails afterward, the proxy returns an explicit
+  archival-failure error instead of leaking raw unbounded output or falsely claiming the side effect did not happen.
+- Durable idempotency for `write` and `destructive` tool calls is not yet implemented, so sending an `idempotency_key` on
+  a mutating call is refused upfront (HTTP 501) before any side effect occurs.
+:::
+
+References: [Data Airlock feature specification](doc:docs/features/nexus-airlock.md) ·
+[MCP Gateway specification](doc:docs/features/mcp-gateway.md) ·
+[`nexus-proxy` command reference](doc:docs/commands/nexus-proxy.md).

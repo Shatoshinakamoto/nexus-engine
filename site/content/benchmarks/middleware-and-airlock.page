@@ -1,0 +1,54 @@
+---
+title: Middleware, Native CPU & Conformance Benchmarks
+description: W4 native CPU and HTTP endpoint measurements, comparative baseline-runner middleware benchmarks, and conformance suite evidence.
+group: Measurements
+order: 20
+lab: tool-pipeline, capability-router
+---
+# Middleware, Native CPU & Conformance Benchmarks
+
+Track 1 middleware (`crates/nexus-proxy`, `crates/nexus-packer`, `crates/nexus-airlock`, `crates/nexus-store`) and Track 2 native execution (`crates/nexus-runtime`) are benchmarked with reproducible scripts that record host CPU, model SHA-256 integrity before and after every trial, and explicit limitation notices.
+
+:::plain In plain English
+Standard AI chat proxies resend every tool schema and every huge tool output on every single turn, burning thousands of prompt tokens and breaking KV-cache reuse. `benchmarks/baseline-runner` measures vanilla Ollama with 20 MCP tool schemas side-by-side against NEXUS Proxy + Data Airlock + Context Packer, while `scripts/benchmark-native.py` and `scripts/benchmark-http.py` time real model runs over CLI and HTTP.
+:::
+
+## 1. W4 native CPU & HTTP endpoint benchmark records
+
+Parsed directly from `HistoryTest/runs/2026-11-28_134857Z_w4-benchmarks_3534a17/results/bench/{hardware.json,native.json,http.json}`:
+
+```gen bench-w4-native
+```
+
+## 2. Comparative middleware token & prefix mechanics (`benchmarks/baseline-runner`)
+
+The comparative benchmark harness (`benchmarks/baseline-runner/src/runner.ts`) evaluates a 20-tool MCP environment comparing:
+
+| Dimension | Vanilla Ollama + 20 Raw MCP Schemas | NEXUS Proxy (`nexus-packer` + `nexus-airlock` + `nexus-store`) |
+|---|---|---|
+| Tool declarations per turn | All 20 full JSON schemas injected every turn (~4,000–8,000 tokens) | 4 built-in virtual tools + top-$k$ (`1–5`) compact `ToolCard` engrams (~180–350 tokens) |
+| Large tool outputs (>250 tokens) | Dumped raw into conversation history, blowing out context window | Archived losslessly in SQLite `artifacts`; ~30-token Concept Map returned; sliced via `artifact.query` |
+| KV-cache prefix stability | Mutates whenever tool lists or working memory shift | Deterministic 6-segment prefix locked by SHA-256 `prefix_hash` across sections 1–3 |
+| Repeated read-only tool calls | Re-executed against upstream MCP servers every turn | Short-circuited by `Readonly Cache` + `Failure Memory` before execution |
+
+:::math Token Reduction & Airlock Compression Ratio
+Given $N_{\text{tools}} = 20$ full schemas of average size $T_{\text{schema}}$ and $M$ large tool outputs of size $T_{\text{raw}} > 250$ tokens replaced by Concept Maps of size $T_{\text{map}} \approx 30$ tokens:
+$$\text{Saved}_{\text{turn}} = (N_{\text{tools}} - k) \cdot T_{\text{schema}} + \sum_{j=1}^{M} \left(T_{\text{raw}, j} - T_{\text{map}}\right)$$
+$$\rho_{\text{airlock}} = \frac{T_{\text{raw}}}{T_{\text{map}}} \quad (\text{e.g. } 3{,}000\text{ tok} \to 30\text{ tok} = 100\times \text{ active prompt reduction})$$
+:::
+
+## 3. Running the benchmarks locally
+
+```sh
+# 1. Comparative middleware benchmark runner (unit tests + live run)
+npm --prefix benchmarks/baseline-runner test
+
+# 2. Native runtime benchmark (records SHA-256 integrity + warmups + trials)
+python3 scripts/benchmark-native.py --runtime target/release/nexus-runtime --model path/to/model.nxm
+
+# 3. HTTP endpoint benchmark (OpenAI / Ollama / NEXUS endpoints)
+python3 scripts/benchmark-http.py --url http://127.0.0.1:11436 --model qwen2.5-0.5b-instruct-q4_k_m
+
+# 4. Rubik's Cube concurrent & slice matrix (RCR-14)
+bash benchmarks/cube_bench_report.sh
+```

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elastic precision for MoE experts (NNS-9) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Elastic precision for MoE experts (NNS-9)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">61</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html" aria-current="page">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Elastic precision for MoE experts (NNS-9)</span></p>
+<article class="content prose">
+<h1 id="elastic-precision-for-moe-experts-nns-9">Elastic precision for MoE experts (NNS-9)</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>A Mixture-of-Experts model reads only a few experts per token, but all of them sit in memory. Elastic precision
+(<code>crates/nexus-runtime/src/neuro_elastic.rs</code>) keeps the most used experts at full precision within a memory budget
+and runs the rest from 4-bit copies, so resident memory follows the budget instead of the model size. Off by default.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<ul>
+<li><code>NEXUS_NNS_ELASTIC=budget=&lt;GiB&gt;</code> (or <code>NexusEngine::set_elastic_budget(Some(bytes))</code>) splits the budget in half.</li>
+<li>Hot half: the most used routed experts (decayed use counts, rebuilt every 4,096 expert uses) run from the model
+file as stored (<code>Q8_0</code>).</li>
+<li>Cold half: other experts run from <code>Q4_0</code> copies built in RAM on first use (llama.cpp rounding), kept with LRU.</li>
+<li>Pages: when elastic precision starts, and when an expert leaves the hot set or gets a copy, its file pages are
+handed back to the OS (<code>madvise(MADV_DONTNEED)</code> on Linux/macOS; Windows relies on normal eviction).</li>
+<li>Only experts read from a file map are released. Experts held in RAM (transcoded at load by a direct GGUF or
+safetensors load) still run cold from copies but are never released, which would zero them.</li>
+<li><code>elastic_stats()</code> reports hot and cold runs, copies built and evicted, copy bytes and released bytes.</li>
+</ul>
+<p>Applies to experts stored as separate <code>Q8_0</code> or <code>Q4_0</code> tensors on the ungated path; with an <code>sffn</code> / <code>sdown</code> gate,
+or other dtypes, experts run as before.</p>
+<h3 id="2-bit-copies-and-the-on-disk-sidecar-part-2">2-bit copies and the on-disk sidecar (part 2)</h3>
+<ul>
+<li><code>Q2A</code> is a NEXUS-internal 2-bit format: per 32 weights an f16 scale <code>d</code>, an f16 minimum <code>m</code> and 2-bit codes <code>q</code>
+(weight = <code>m + d q</code>, 12 bytes per block, 3 bits per weight). The quantiser fits <code>d</code> and <code>m</code> by least squares.
+It is only used for copies; no model file is ever written in it.</li>
+<li><code>NEXUS_NNS_ELASTIC=budget=&lt;GiB&gt;,bits=2</code> builds <code>Q2A</code> copies of <code>Q8_0</code> experts instead of <code>Q4_0</code>. Experts stored as
+<code>Q4_0</code> always get <code>Q2A</code> copies (a 4-bit copy of a 4-bit expert would save nothing).</li>
+<li>For models whose experts are far larger than RAM (DeepSeek 671B: about 370 GB of <code>Q4_0</code> experts), copies cannot
+live in RAM. <code>nexus-runtime elastic sidecar</code> writes every routed expert's <code>Q2A</code> copy once into a <code>.q2a</code> file
+(<a href="../commands/elastic.html">command page</a>); with <code>NEXUS_NNS_ELASTIC_SIDECAR=&lt;file&gt;</code> cold experts read from that
+read-only mapping, a third fewer bytes than the <code>Q4_0</code> original, and nothing is built or held in RAM. Hot experts
+still run from the model file. <code>elastic_stats().sidecar_runs</code> counts these runs.</li>
+</ul>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/c60e5e79fb9b93de-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/c60e5e79fb9b93de-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/c60e5e79fb9b93de-light.svg" title="Open the diagram at full size"><img src="../../diagrams/c60e5e79fb9b93de-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bad setting</td>
+<td>Strict grammar and range (0.001 to 4096 GiB); bad values leave it off with a warning; API refuses &lt; 64 KiB</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Memory growth</td>
+<td>Copies capped at half the budget (at most 64 GiB), LRU eviction</td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td>Malformed weight bytes</td>
+<td>Requantiser accepts whole <code>Q8_0</code> blocks only, checked arithmetic</td>
+<td>CWE-125, CWE-190</td>
+</tr>
+<tr>
+<td>Unsafe memory advice</td>
+<td>Only whole pages inside the engine's own read-only file mapping; dropped pages re-read from the file</td>
+<td>CWE-119</td>
+</tr>
+<tr>
+<td>Damaged or edited sidecar index</td>
+<td>SHA-256 over header and index checked before any range is used</td>
+<td>CWE-345, NIST SI-7</td>
+</tr>
+<tr>
+<td>Sidecar for another model</td>
+<td>Identity = SHA-256 of every expert's names, types and shapes plus 4 KiB samples of 64 experts</td>
+<td>CWE-345</td>
+</tr>
+<tr>
+<td>Out-of-bounds sidecar ranges</td>
+<td>Every range after the index, inside the file, exactly the <code>Q2A</code> size of its projection; re-checked per copy</td>
+<td>CWE-125</td>
+</tr>
+<tr>
+<td>Link or overwrite tricks</td>
+<td>Open refuses non-regular files and links; build uses <code>create_new</code> on <code>&lt;out&gt;.partial</code> and never overwrites</td>
+<td>CWE-59, CWE-367</td>
+</tr>
+<tr>
+<td>Bad sidecar at runtime</td>
+<td>Refused files print one warning and elastic precision falls back to RAM copies (fail safe)</td>
+<td>CWE-636</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_NNS_ELASTIC=budget=4 nexus-runtime serve --models-dir ./models</code></pre></div>
+<p>Measure on your model (one budget per process):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_NNS_ELASTIC=budget=2 NEXUS_NNS_ELASTIC_MODEL=&lt;moe.nexus&gt; \
+  cargo <span class="hljs-built_in">test</span> --release -p nexus-runtime --<span class="hljs-built_in">test</span> nns_moe real_moe_model_elastic_row -- --nocapture</code></pre></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crate: <code>libc</code> 0.2.191 (Unix <code>madvise</code>), <code>memmap2</code> and <code>sha2</code> (sidecar mapping and SHA-256) and <code>rayon</code>
+1.12.0 (parallel sidecar build), all already dependencies of <code>nexus-runtime</code>, and the kernels' <code>Q4_0</code> matvec.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Answers change slightly with 4-bit cold experts (about 1 % perplexity on Granite 4 Tiny) and noticeably with 2-bit
+ones (+4.6 % at 4 GiB, +9.9 % at 2 GiB, +22.7 % with every expert cold).</li>
+<li>Slower: copies are built on the CPU; when the cold experts do not fit their half, copies are rebuilt (2.1x slower at
+2 GiB on Granite).</li>
+<li>The load peak is unchanged: loading reads every page once.</li>
+<li>Sidecar weight bytes are not hashed at load (that would read the whole file); <code>nexus-runtime elastic verify</code> does.
+An edited sidecar can change answers but cannot read outside its mapping. Keep it next to the model.</li>
+<li>Windows has no page release yet (<code>release_pages</code> is a no-op there); the OS still evicts clean file pages under
+memory pressure.</li>
+<li><code>Q4_K</code> / <code>Q2_K</code> experts are not eligible; the 671B on the owner's PC is a <code>Q4_0</code> fuse, which is.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Warning <code>NEXUS_NNS_ELASTIC: ...; elastic precision stays off</code></td>
+<td>Use <code>off</code> or <code>budget=&lt;GiB&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>cold_runs</code> stays 0</td>
+<td>The budget holds every expert, or the experts are not <code>Q8_0</code>, or a gate is on.</td>
+</tr>
+<tr>
+<td>Very slow decoding</td>
+<td>Raise the budget until <code>copies_evicted</code> stops growing, or build a sidecar.</td>
+</tr>
+<tr>
+<td>Warning <code>NEXUS_NNS_ELASTIC_SIDECAR: sidecar: built for another model</code></td>
+<td>Rebuild the sidecar for this model file.</td>
+</tr>
+<tr>
+<td><code>sidecar_runs</code> stays 0</td>
+<td>Elastic precision is off (<code>NEXUS_NNS_ELASTIC</code> unset) or every used expert is hot.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Granite 4.0 H Tiny: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910</code></a>; plan section 7.17.</li>
+<li>2-bit copies and sidecar on Granite: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_063600Z_runtime-nns-elastic-real_6895482</code></a> (sidecar 348 ms/token vs 574 for 4-bit RAM copies at 2 GiB); plan section 7.18.</li>
+<li>Sidecar tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_065820Z_runtime-nns_1a757ec</code></a> (907 passed).</li>
+<li>Tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_053700Z_runtime-nns_c0c1910</code></a> (903 passed).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/neuro-synaptic-elastic.md"><code>docs/features/neuro-synaptic-elastic.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/direct-model-loading.html"><span>Previous</span>Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a><a class="pager-next" href="../../reference/features/gpu-safety.html"><span>Next</span>GPU safety</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#2-bit-copies-and-the-on-disk-sidecar-part-2">2-bit copies and the on-disk sidecar (part 2)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Middleware, Native CPU &amp; Conformance Benchmarks · NEXUS Engine</title>
+<meta name="description" content="W4 native CPU and HTTP endpoint measurements, comparative baseline-runner middleware benchmarks, and conformance suite evidence.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Middleware, Native CPU &amp; Conformance Benchmarks">
+<meta property="og:description" content="W4 native CPU and HTTP endpoint measurements, comparative baseline-runner middleware benchmarks, and conformance suite evidence.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="benchmarks">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html" aria-current="true">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Benchmarks <span class="count">1</span></summary><ul><li><a href="../benchmarks/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Measurements <span class="count">2</span></summary><ul><li><a href="../benchmarks/runtime-and-slicing.html">Runtime, Rubik's Cube &amp; Slicing Benchmarks</a></li><li><a href="../benchmarks/middleware-and-airlock.html" aria-current="page">Middleware, Native CPU &amp; Conformance Benchmarks</a></li></ul></details>
+<details class="side-group" open><summary>Hardware &amp; Roofline <span class="count">1</span></summary><ul><li><a href="../benchmarks/roofline-and-hardware.html">Hardware Roofline &amp; Feasibility Bounds (N9 / N10)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../benchmarks/index.html">Benchmarks</a><span class="sep">/</span><span>Measurements</span><span class="sep">/</span><span>Middleware, Native CPU &amp; Conformance Benchmarks</span></p>
+<article class="content prose">
+<h1 id="middleware-native-cpu--conformance-benchmarks">Middleware, Native CPU &amp; Conformance Benchmarks</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: Tool calls, MCP gateway and the sandbox</a><a class="pill pill-lab" href="../lab/capability-router.html">See it move: Capability router</a></p></div>
+
+<p>Track 1 middleware (<code>crates/nexus-proxy</code>, <code>crates/nexus-packer</code>, <code>crates/nexus-airlock</code>, <code>crates/nexus-store</code>) and Track 2 native execution (<code>crates/nexus-runtime</code>) are benchmarked with reproducible scripts that record host CPU, model SHA-256 integrity before and after every trial, and explicit limitation notices.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Standard AI chat proxies resend every tool schema and every huge tool output on every single turn, burning thousands of prompt tokens and breaking KV-cache reuse. <code>benchmarks/baseline-runner</code> measures vanilla Ollama with 20 MCP tool schemas side-by-side against NEXUS Proxy + Data Airlock + Context Packer, while <code>scripts/benchmark-native.py</code> and <code>scripts/benchmark-http.py</code> time real model runs over CLI and HTTP.</p>
+</div></aside>
+<h2 id="1-w4-native-cpu--http-endpoint-benchmark-records">1. W4 native CPU &amp; HTTP endpoint benchmark records</h2>
+<p>Parsed directly from <code>HistoryTest/runs/2026-11-28_134857Z_w4-benchmarks_3534a17/results/bench/{hardware.json,native.json,http.json}</code>:</p>
+<p><strong>Recorded Cloud Benchmark Host (W4):</strong> <code>Intel(R) Xeon(R) Processor @ 2.30GHz</code> · 4 cores · Linux-6.18.44-fc-v880-x86_64-with-glibc2.39 · GPU: <code>none (cloud container)</code>.</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Model File</th><th>Size</th><th>Trials</th><th>Mean tok/s</th><th>Mean Wall</th><th>SHA-256 Integrity</th><th>Archived Run</th></tr></thead><tbody><tr><td><code>smollm2-q8.nexus</code></td><td>137.5 MiB</td><td class="num">3</td><td class="num">see log</td><td class="num">1.14 s</td><td><code>metadata_and_sha256_unchanged</code></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-11-28_134857Z_w4-benchmarks_3534a17"><code>2026-11-28_134857Z_</code></a></td></tr><tr><td><code>smollm2-q4.nexus</code></td><td>112.2 MiB</td><td class="num">3</td><td class="num">see log</td><td class="num">2.43 s</td><td><code>metadata_and_sha256_unchanged</code></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-11-28_134857Z_w4-benchmarks_3534a17"><code>2026-11-28_134857Z_</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>HTTP Endpoint</th><th>Model</th><th>Trials</th><th>Output tok/s</th><th>Mean First Content</th><th>Status</th></tr></thead><tbody><tr><td><code>runtime</code></td><td><code>smollm2-q8</code></td><td class="num">3</td><td class="num">9.52</td><td class="num">—</td><td><code>completed</code></td></tr><tr><td><code>proxy</code></td><td><code>smollm2-q8</code></td><td class="num">3</td><td class="num">0.74</td><td class="num">—</td><td><code>completed</code></td></tr></tbody></table></div>
+<h2 id="2-comparative-middleware-token--prefix-mechanics-benchmarksbaseline-runner">2. Comparative middleware token &amp; prefix mechanics (<code>benchmarks/baseline-runner</code>)</h2>
+<p>The comparative benchmark harness (<code>benchmarks/baseline-runner/src/runner.ts</code>) evaluates a 20-tool MCP environment comparing:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Vanilla Ollama + 20 Raw MCP Schemas</th>
+<th>NEXUS Proxy (<code>nexus-packer</code> + <code>nexus-airlock</code> + <code>nexus-store</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tool declarations per turn</td>
+<td>All 20 full JSON schemas injected every turn (~4,000–8,000 tokens)</td>
+<td>4 built-in virtual tools + top-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> (<code>1–5</code>) compact <code>ToolCard</code> engrams (~180–350 tokens)</td>
+</tr>
+<tr>
+<td>Large tool outputs (&gt;250 tokens)</td>
+<td>Dumped raw into conversation history, blowing out context window</td>
+<td>Archived losslessly in SQLite <code>artifacts</code>; ~30-token Concept Map returned; sliced via <code>artifact.query</code></td>
+</tr>
+<tr>
+<td>KV-cache prefix stability</td>
+<td>Mutates whenever tool lists or working memory shift</td>
+<td>Deterministic 6-segment prefix locked by SHA-256 <code>prefix_hash</code> across sections 1–3</td>
+</tr>
+<tr>
+<td>Repeated read-only tool calls</td>
+<td>Re-executed against upstream MCP servers every turn</td>
+<td>Short-circuited by <code>Readonly Cache</code> + <code>Failure Memory</code> before execution</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout formula"><p class="callout-title">Token Reduction &amp; Airlock Compression Ratio</p><div class="callout-body">
+<p>Given <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>tools</mtext></msub><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">N_{\text{tools}} = 20</annotation></semantics></math></span> full schemas of average size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>schema</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{schema}}</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> large tool outputs of size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>raw</mtext></msub><mo>&gt;</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">T_{\text{raw}} &gt; 250</annotation></semantics></math></span> tokens replaced by Concept Maps of size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>map</mtext></msub><mo>≈</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">T_{\text{map}} \approx 30</annotation></semantics></math></span> tokens:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mtext>Saved</mtext><mtext>turn</mtext></msub><mo>=</mo><mo stretchy="false">(</mo><msub><mi>N</mi><mtext>tools</mtext></msub><mo>−</mo><mi>k</mi><mo stretchy="false">)</mo><mo>⋅</mo><msub><mi>T</mi><mtext>schema</mtext></msub><mo>+</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><mrow><mo fence="true">(</mo><msub><mi>T</mi><mrow><mtext>raw</mtext><mo separator="true">,</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>T</mi><mtext>map</mtext></msub><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{Saved}_{\text{turn}} = (N_{\text{tools}} - k) \cdot T_{\text{schema}} + \sum_{j=1}^{M} \left(T_{\text{raw}, j} - T_{\text{map}}\right)</annotation></semantics></math></span></div>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>ρ</mi><mtext>airlock</mtext></msub><mo>=</mo><mfrac><msub><mi>T</mi><mtext>raw</mtext></msub><msub><mi>T</mi><mtext>map</mtext></msub></mfrac><mspace width="1em"/><mo stretchy="false">(</mo><mtext>e.g. </mtext><mn>3,000</mn><mtext> tok</mtext><mo>→</mo><mn>30</mn><mtext> tok</mtext><mo>=</mo><mn>100</mn><mo>×</mo><mtext> active prompt reduction</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\rho_{\text{airlock}} = \frac{T_{\text{raw}}}{T_{\text{map}}} \quad (\text{e.g. } 3{,}000\text{ tok} \to 30\text{ tok} = 100\times \text{ active prompt reduction})</annotation></semantics></math></span></div>
+</div></aside>
+<h2 id="3-running-the-benchmarks-locally">3. Running the benchmarks locally</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Comparative middleware benchmark runner (unit tests + live run)</span>
+npm --prefix benchmarks/baseline-runner <span class="hljs-built_in">test</span>
+
+<span class="hljs-comment"># 2. Native runtime benchmark (records SHA-256 integrity + warmups + trials)</span>
+python3 scripts/benchmark-native.py --runtime target/release/nexus-runtime --model path/to/model.nxm
+
+<span class="hljs-comment"># 3. HTTP endpoint benchmark (OpenAI / Ollama / NEXUS endpoints)</span>
+python3 scripts/benchmark-http.py --url http://127.0.0.1:11436 --model qwen2.5-0.5b-instruct-q4_k_m
+
+<span class="hljs-comment"># 4. Rubik&#x27;s Cube concurrent &amp; slice matrix (RCR-14)</span>
+bash benchmarks/cube_bench_report.sh</code></pre></div>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../benchmarks/runtime-and-slicing.html"><span>Previous</span>Runtime, Rubik's Cube &amp; Slicing Benchmarks</a><a class="pager-next" href="../benchmarks/roofline-and-hardware.html"><span>Next</span>Hardware Roofline &amp; Feasibility Bounds (N9 / N10)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-w4-native-cpu--http-endpoint-benchmark-records">1. W4 native CPU &amp; HTTP endpoint benchmark records</a></li><li class="toc-l2"><a href="#2-comparative-middleware-token--prefix-mechanics-benchmarksbaseline-runner">2. Comparative middleware token &amp; prefix mechanics (benchmarks/baseline-runner)</a></li><li class="toc-l2"><a href="#3-running-the-benchmarks-locally">3. Running the benchmarks locally</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

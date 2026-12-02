@@ -148,7 +148,7 @@ ${tocHtml}
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="${root}roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="${root}learn/index.html">Guides</a><a href="${root}tutorials/index.html">Tutorials</a><a href="${root}examples/index.html">Example apps</a><a href="${root}lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="${root}api/index.html">HTTP API</a><a href="${root}reference/index.html">Documentation</a><a href="${root}reference/configuration/environment-variables.html">Environment variables</a><a href="${root}learn/glossary.html">Glossary</a></div>
-    <div class="foot-col"><p class="foot-h">Project</p><a href="${root}roadmap/index.html">Roadmap and status</a><a href="${root}reference/project/changelog.html">Changelog</a><a href="${root}gallery/index.html">Screenshots</a><a href="${root}reference/project/credits.html">Credits</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="${root}benchmarks/index.html">Benchmarks</a><a href="${root}test-history/index.html">TestHistory archive</a><a href="${root}roadmap/index.html">Roadmap and status</a><a href="${root}gallery/index.html">Screenshots</a></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

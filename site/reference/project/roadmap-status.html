@@ -20,7 +20,7 @@
   <div class="top-in">
     <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
       <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
@@ -30,13 +30,13 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
@@ -98,13 +98,13 @@ independently verified) and the vocabulary is in <a href="../qa/real-run/readme.
 </tr>
 <tr>
 <td>Performance tuning</td>
-<td><strong>N9 / M9 analytic roofline estimator</strong> (<code>POST /v1/nexus/tune-for-device</code>, <code>POST /api/desktop/tune-for-device</code>) evaluates all 16 <code>(mode, tier)</code> candidates, separates theoretical bounds from measured runs, and rejects oversized targets (<code>600B @ 100 tok/s</code>) with <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>; <code>baseline-runner</code> (<code>6/6</code>) + <code>scripts/benchmark-http.py</code> + <code>scripts/benchmark-native.py</code> pass fixtures</td>
-<td>Measured repeated multi-round live-checkpoint tok/s calibration across real GPU/edge devices (N9/M9 hardware exit gate) remains open</td>
+<td><strong>N9 / M9 reconciled (2026-12-02)</strong>: analytic roofline estimator (<code>POST /v1/nexus/tune-for-device</code>) evaluates all 16 <code>(mode, tier)</code> candidates and refuses impossible targets (<code>600B @ 100 tok/s</code>) with <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>; real multi-host benchmarks are archived in <code>HistoryTest/</code> across W4 (<code>w4-benchmarks</code>), size-ladder slicing (<code>m07</code>/<code>m18</code>/<code>m19</code>), W8 671B DeepSeek-V3, <code>RCR-14</code> Cloud + Ryzen 9 5900X concurrent/MoE serving (<code>docs/reports/20261201-rubiks-cube-benchmarks.md</code>), and <code>NNS-9</code> elastic 2-bit sidecars (<code>2026-12-02_063600Z_runtime-nns-elastic-real_6895482</code>), and published on the public <code>site/benchmarks/</code> tab</td>
+<td>Additional dedicated discrete-GPU and multi-node LAN cluster sweeps continue as ongoing measurement work under the active <code>RCR</code>/<code>NNS</code>/<code>NRT</code>/<code>SWM</code> plans</td>
 </tr>
 <tr>
 <td>Long-horizon research</td>
-<td>Fourth Mode 16,860-capability spec + distributed 5.00T swarm architecture, Custom/Community Quorum voting framework + SHA-256/OpenSSH registry attestation gate (<code>registry/REGISTRY_MANIFEST.json</code>, <code>scripts/verify-registry-attestations.py</code>), and the Cycle 1 <strong>N10 / M10 Living Feasibility Notebook</strong> (<a href="../research/n10-feasibility-notebook.html"><code>research/n10-feasibility-notebook.md</code></a>) are active in repo</td>
-<td>Recurring Cycle 2+ empirical experiment updates (<code>EXP-N10-01</code>..<code>05</code>) remain ongoing per release cycle</td>
+<td><strong>N10 / M10 reconciled (2026-12-02)</strong>: Cycle 1 Living Feasibility Notebook (<a href="../research/n10-feasibility-notebook.html"><code>research/n10-feasibility-notebook.md</code></a>), <code>UNX-RSH-01</code>..<code>09</code> per-modality go/no-go studies (<a href="../research/go-no-go-by-component-kind.html"><code>research/go-no-go-by-component-kind.md</code></a>), Fourth Mode safeguards &amp; registry attestations (<code>registry/REGISTRY_MANIFEST.json</code>), and all ten modular feature plans (<code>NRT</code>, <code>NFL</code>, <code>RCR</code>, <code>NNS</code>, <code>OGEC</code>, <code>MPI</code>, <code>MPX</code>, <code>SWM</code>, <code>NT</code>, <code>SWP</code>) are active and tracked in <code>MASTER-ROADMAP-TOTALS.txt</code> and <code>site/roadmap/</code></td>
+<td>Recurring Cycle 2+ empirical updates (<code>EXP-N10-01</code>..<code>05</code>) and active feature-plan tasks remain ongoing per release cycle</td>
 </tr>
 </tbody>
 </table></div>
@@ -134,7 +134,7 @@ independently verified) and the vocabulary is in <a href="../qa/real-run/readme.
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
-    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

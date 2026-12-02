@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Public site Benchmarks/TestHistory privacy scrubber, dual-engine Visual Lab allow-list, and WebGL disposal
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-400, CWE-532, CWE-829, CWE-918
+- **Severity:** none (preventive controls for new public site surfaces)
+- **Affected:** `site/tools/lib/{scrub,benchmarks,test-history}.mjs`, `site/assets/history-explorer.js`, `site/assets/lab/{boot,core}.js`, `site/examples/apps/{fullstack-console,runtime-inspector}/app.js`
+- **What changed:** Added deterministic `scrubText()` redaction for all benchmark JSONs and `HistoryTest/` metadata emitted into HTML and `assets/history-runs.json` (stripping emails, workstation names, local user paths, non-example RFC1918 IPs, and token patterns), bounded `.gz` decompression to 8 MiB (`CWE-400`), enforced dual allow-list sets (`CLAUDE_SCENES` & `GEMINI_SCENES`) and fixed relative module paths in `boot.js` (`CWE-829`), added `LabPlayer.destroy()` to prevent GPU/observer leaks on engine switching (`CWE-400`), and enforced loopback-only URL validation + `textContent`-only rendering in the two new example apps (`CWE-79`, `CWE-918`).
+- **Why it is secure now:** Preserves strict `script-src 'self'; style-src 'self'` CSP (OWASP ASVS V14.4), prevents PII/secret disclosure from repository test records (NIST SP 800-53 SC-28/SI-12), and blocks cross-origin/arbitrary module injection.
+- **Verification:** `node site/tools/build.mjs && node site/tools/check.mjs` passed with 0 link, CSP, structure, or privacy findings across all 360+ pages and `assets/history-runs.json`.
+
 ## 2026-12-02 — Desktop follow-up and context options are allow-listed and bounded (MPX-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-639
