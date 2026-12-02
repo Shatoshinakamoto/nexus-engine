@@ -2,6 +2,27 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Selectable GPU backends under the GPU safety rules; LLVM build download accepted (MDC-19)
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none found (OSV 2026-12-02: cubecl, cubecl-wgpu/-cuda/-hip 0.11.4, wgpu 30.0.2, cudarc
+  0.19.10); CWE-400, CWE-835, CWE-662, CWE-125, CWE-190, CWE-755, CWE-494 (download of code without integrity check)
+- **Severity:** none for the default build (no new code compiled). Accepted risk, not scored, for builds with
+  `cubecl-cuda` or `cubecl-hip`.
+- **Affected:** new crate `crates/nexus-gpu-backends` (library + `nexus-gpu-bench`), `Cargo.toml`, `Cargo.lock`.
+- **What changed:** a backend choice (`wgpu` default, `cubecl-wgpu`, `cubecl-cuda`, `cubecl-hip`). CubeCL devices are
+  built by NEXUS with Vulkan/DX12/Metal only (no OpenGL, no environment override, no validation layers), hardware
+  adapters only, one launch per submission capped at 256 Mi multiply-adds, every wait bounded on a worker thread
+  (1.5 s; 60 s once for kernel compilation), the one-job GPU lock held for the device's life, checked launches only,
+  panics turned into errors. `nexus-gpu-bench run` requires `--yes-use-gpu`.
+- **Accepted risk:** `cubecl-cuda` / `cubecl-hip` depend on `tracel-llvm-bundler`, whose build script downloads an LLVM
+  bundle from a GitHub release and checks it against a SHA-256 from the same release (CWE-494, SLSA hermeticity).
+  Mitigation: both features are off by default and in no release build; before any release use, pin the archive
+  SHA-256 in the repository or vendor the bundle. Owner decision pending (auto-decided to accept for development only).
+- **Why it is secure now:** GPU safety rules GS-1..GS-7 (NIST SP 800-53 SC-5, AC-3, CM-7, SI-11) now apply to every
+  backend, not only the WGSL one; least functionality by default (CM-7).
+- **Verification:** see the `docs-roadmap` / `gpu-backends` runs of 2026-12-02 in the changelog (unit tests, clippy,
+  cloud listing and consent refusal, owner-PC run on both GPUs).
+
 ## 2026-12-02 — Elastic precision is bounded, off by default and only advises the OS (NNS-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-125, CWE-190, CWE-119

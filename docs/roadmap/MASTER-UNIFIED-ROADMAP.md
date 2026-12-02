@@ -169,6 +169,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [NEXUS Desktop on the native NEXUS runtime: chat, training, adapters, growth and `.nxu` tools (2026-11-30)](../features/desktop-native-runtime.md)
 - [GPU safety: NEXUS never stalls the GPU that draws the screen](../features/gpu-safety.md)
 - [GPU safety rules (standing, for all GPU code)](../security/gpu-safety-rules.md)
+- [Selectable GPU backends: wgpu default, CubeCL wgpu / CUDA / ROCm HIP (`MDC-19`)](../features/gpu-backends.md)
 - [NEXUS Desktop: tools that were command-line only (swarm, big models, GPU offload, `.nxu` signing, Studio)](../features/desktop-command-line-tools.md)
 - [Native audio input: Voxtral listens inside NEXUS (NRT-8)](../features/native-audio-input.md)
 - [Native multi-step diffusion (NRT-7)](../features/native-multistep-diffusion.md)
@@ -236,6 +237,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`nexus-stuns`: NEXUS public STUN server, rendezvous, relay and server-list signer](../commands/nexus-stuns.md)
 - [`scripts/real/ogec_sd_decode_check.sh`](../commands/ogec-sd-decode-check.md)
 - [Site tools: `build.mjs`, `check.mjs`, `serve.mjs`, `vendor.mjs`, `capture.mjs`](../commands/site-tools.md)
+- [`nexus-gpu-bench`: list GPUs per backend and compare backends](../commands/nexus-gpu-bench.md)
 
 ## Configuration reference
 

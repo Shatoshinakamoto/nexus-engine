@@ -1,0 +1,11 @@
+id: 2026-12-02_064256Z_gpu-backends_4279ee1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.4
+commit: 4279ee13e26cf14b13a5e75fb405739fb62affe1
+machine: cloud
