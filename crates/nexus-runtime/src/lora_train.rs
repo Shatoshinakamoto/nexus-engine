@@ -405,6 +405,28 @@ pub struct LoraTrainer<'e> {
     /// NNS-1d: activation sparsity applied in dense FFN layers, `(in_keep, down_keep)`, so the adapter learns to work
     /// with the Neuro-Synaptic gate on. `None` (the default) trains the dense model.
     ffn_sparsity: Option<(f32, f32)>,
+    /// NNS-12: dense fast-weight deltas `[out, in]` added to these projections (Hebbian writes); empty by default.
+    fast: BTreeMap<String, Tensor>,
+    /// NNS-12: bias added with each fast-weight delta (`-delta * mean`), so a write answers to the centred input.
+    fast_bias: BTreeMap<String, Tensor>,
+    /// NNS-12: mean `down_proj` input per layer over a reference set (`hebbian_calibrate`), used to centre keys.
+    hebb_mu: BTreeMap<usize, Vec<f32>>,
+    /// NNS-12: while `Some`, the dense FFN `down_proj` input of each layer is recorded here (detached).
+    capture: std::cell::RefCell<Option<BTreeMap<usize, Tensor>>>,
+    /// Index of the layer being run (for `capture`).
+    cur_layer: std::cell::Cell<usize>,
+}
+
+/// Largest total size of the NNS-12 fast-weight deltas (bytes): bounds memory of a session's plastic writes (CWE-400).
+pub const MAX_FAST_WEIGHT_BYTES: usize = 512 << 20;
+
+/// Result of one [`LoraTrainer::hebbian_write`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HebbianWrite {
+    /// Target tokens written.
+    pub tokens: usize,
+    /// Mean modulator `1 - p(target)` before the write (0 = already known, 1 = unknown).
+    pub mean_modulator: f64,
 }
 
 /// Why a model cannot be trained here, or `Ok` when it can (checked before any weight is read).
@@ -630,6 +652,11 @@ impl<'e> LoraTrainer<'e> {
             steps: 0,
             rows: 0,
             ffn_sparsity: None,
+            fast: BTreeMap::new(),
+            fast_bias: BTreeMap::new(),
+            hebb_mu: BTreeMap::new(),
+            capture: std::cell::RefCell::new(None),
+            cur_layer: std::cell::Cell::new(0),
         };
         if mode == TrainMode::Resident {
             let mut layers = Vec::with_capacity(m.layers.len());
@@ -855,7 +882,14 @@ impl<'e> LoraTrainer<'e> {
             .proj
             .get(role)
             .ok_or_else(|| RuntimeError::Format(format!("layer has no '{role}' projection")))?;
-        let base = x.contiguous().and_then(|x| x.apply_op1(lin.clone())).map_err(ce)?;
+        let mut base = x.contiguous().and_then(|x| x.apply_op1(lin.clone())).map_err(ce)?;
+        // NNS-12: a Hebbian fast-weight delta on this projection is added like a dense adapter.
+        if let Some(d) = self.fast.get(name) {
+            base = x.matmul(&d.t().map_err(ce)?).and_then(|y| base + y).map_err(ce)?;
+            if let Some(b) = self.fast_bias.get(name) {
+                base = base.broadcast_add(b).map_err(ce)?;
+            }
+        }
         match self.lora.get(name) {
             Some(p) => {
                 let scale = self.cfg.alpha as f64 / self.cfg.rank as f64;
@@ -1012,6 +1046,11 @@ impl<'e> LoraTrainer<'e> {
             Some((_, down_keep)) if down_keep < 1.0 => apply_top_mask(&mid, down_keep)?,
             _ => mid,
         };
+        if prefix.is_empty() {
+            if let Some(c) = self.capture.borrow_mut().as_mut() {
+                c.insert(self.cur_layer.get(), mid.detach());
+            }
+        }
         self.proj(lw, role("down"), &mid)
     }
 
@@ -1233,6 +1272,7 @@ impl<'e> LoraTrainer<'e> {
         let ctx = self.seq_ctx(ids.len())?;
         let mut x = self.embed(ids)?;
         for i in 0..self.engine.manifest().layers.len() {
+            self.cur_layer.set(i);
             x = self.with_layer(i, |lw| self.layer_forward(lw, &x, &ctx))?;
             if self.mode == TrainMode::Swept {
                 // Nothing is back-propagated through this call; detaching keeps the dropped layer's weights from
@@ -1654,6 +1694,154 @@ impl<'e> LoraTrainer<'e> {
             }
         }
         Ok(out)
+    }
+
+    /// NNS-12 research: a three-factor Hebbian write of `ex`'s answer into fast weights, with no backward pass.
+    /// For every target position p (label y) and every layer in `layers`, the dense FFN `down_proj` gets
+    /// `eta / |layers| * m * (u / |u|) (h / |h|^2)^T`, where the pre-synaptic factor `h` is that layer's `down_proj`
+    /// input at p, the post-synaptic factor `u` is y's token embedding scaled by the final norm's gain (the
+    /// direction that raises y's logit for tied-embedding models), and the third factor `m = 1 - p(y)` is the
+    /// model's current error on y (a known token is not written again). Applied to `h` the delta moves the residual
+    /// by `eta * m / |layers|` along `u`. The deltas are dense `[out, in]` tensors added in `proj`.
+    ///
+    /// # Errors
+    /// An example without targets, a layer index out of range or without a dense `down_proj`, `eta` outside
+    /// `0 < eta <= 64`, or the fast weights exceeding [`MAX_FAST_WEIGHT_BYTES`] (CWE-20, CWE-400).
+    pub fn hebbian_write(&mut self, ex: &TrainExample, layers: &[usize], eta: f32, keep_frac: f32) -> Result<HebbianWrite> {
+        if !(keep_frac.is_finite() && keep_frac > 0.0 && keep_frac <= 1.0) {
+            return Err(RuntimeError::InvalidInput("hebbian write needs 0 < keep_frac <= 1".into()));
+        }
+        if !(eta.is_finite() && eta > 0.0 && eta <= 64.0) || layers.is_empty() {
+            return Err(RuntimeError::InvalidInput("hebbian write needs 0 < eta <= 64 and at least one layer".into()));
+        }
+        let n_layers = self.engine.manifest().layers.len();
+        if layers.iter().any(|&l| l >= n_layers) || self.mode != TrainMode::Resident {
+            return Err(RuntimeError::InvalidInput("hebbian write: layer out of range or model not resident".into()));
+        }
+        let (rows, labels) = Self::targets_of(ex)?;
+        let rows: Vec<u32> = rows.to_vec1().map_err(ce)?;
+        let labels: Vec<u32> = labels.to_vec1().map_err(ce)?;
+        *self.capture.borrow_mut() = Some(BTreeMap::new());
+        let logits = self.logits(&ex.ids);
+        let mids = self.capture.borrow_mut().take().unwrap_or_default();
+        let probs = candle_nn::ops::softmax(&logits?.detach(), D::Minus1).map_err(ce)?;
+        let gain: Vec<f32> = self.out_norm.to_dtype(DType::F32).and_then(|t| t.to_vec1()).map_err(ce)?;
+        let scale_l = eta / layers.len() as f32;
+        let mut mod_sum = 0f64;
+        for (&p, &y) in rows.iter().zip(&labels) {
+            let py: f32 = probs.get(p as usize).and_then(|r| r.get(y as usize)).and_then(|v| v.to_dtype(DType::F32)).and_then(|v| v.to_scalar()).map_err(ce)?;
+            let m = (1.0 - py).clamp(0.0, 1.0);
+            mod_sum += f64::from(m);
+            if m <= 0.0 {
+                continue;
+            }
+            // The target's output-head row (the tied embedding or `output.weight`), so the write raises this
+            // token's logit on models with either kind of head. SECURITY: y comes from the tokenizer and indexes
+            // a `[vocab, hidden]` tensor through candle's bounds-checked `get` (CWE-125).
+            let emb: Vec<f32> = self.with_head(|h| h.w.get(y as usize).and_then(|r| r.to_dtype(DType::F32)).and_then(|r| r.to_vec1()).map_err(ce))?;
+            let u: Vec<f32> = emb.iter().zip(&gain).map(|(e, g)| e * g).collect();
+            let un = u.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-12);
+            for &l in layers {
+                let name = self.layers[l]
+                    .proj
+                    .get("down_proj")
+                    .map(|(n, _)| n.clone())
+                    .ok_or_else(|| RuntimeError::InvalidInput("hebbian write: layer has no dense down_proj".into()))?;
+                let mid = mids.get(&l).ok_or_else(|| RuntimeError::Format("hebbian write: no captured activation".into()))?;
+                let mut h: Vec<f32> = mid.get(p as usize).and_then(|r| r.to_dtype(DType::F32)).and_then(|r| r.to_vec1()).map_err(ce)?;
+                // Key: centred on the reference mean (when calibrated), then only the `keep_frac` largest entries
+                // (a sparse key overlaps less with other inputs).
+                let mu = self.hebb_mu.get(&l).filter(|m| m.len() == h.len());
+                if let Some(mu) = mu {
+                    for (a, b) in h.iter_mut().zip(mu) {
+                        *a -= b;
+                    }
+                }
+                let keep = ((h.len() as f32 * keep_frac).ceil() as usize).clamp(1, h.len());
+                if keep < h.len() {
+                    let mut mags: Vec<f32> = h.iter().map(|v| v.abs()).collect();
+                    let (_, nth, _) = mags.select_nth_unstable_by(h.len() - keep, |a, b| a.total_cmp(b));
+                    let cut = *nth;
+                    for v in h.iter_mut() {
+                        if v.abs() < cut {
+                            *v = 0.0;
+                        }
+                    }
+                }
+                let hn2 = h.iter().map(|v| v * v).sum::<f32>().max(1e-12);
+                let k = scale_l * m / (un * hn2);
+                let uk: Vec<f32> = u.iter().map(|v| v * k).collect();
+                // Bias so the write responds to (x - mean): delta * x - delta * mean.
+                let key_dot_mu: f32 = mu.map_or(0.0, |mu| h.iter().zip(mu).map(|(a, b)| a * b).sum());
+                let ut = Tensor::from_vec(uk.clone(), (u.len(), 1), &Device::Cpu).map_err(ce)?;
+                let ht = Tensor::from_vec(h, (1, mid.dim(1).map_err(ce)?), &Device::Cpu).map_err(ce)?;
+                let d = ut.matmul(&ht).and_then(|d| d.to_dtype(self.cfg.dtype)).map_err(ce)?;
+                let b = Tensor::from_vec(uk.iter().map(|v| -v * key_dot_mu).collect::<Vec<f32>>(), u.len(), &Device::Cpu)
+                    .and_then(|b| b.to_dtype(self.cfg.dtype))
+                    .map_err(ce)?;
+                let next = match self.fast.remove(&name) {
+                    Some(old) => (old + d).map_err(ce)?,
+                    None => d,
+                };
+                self.fast.insert(name.clone(), next);
+                let nb = match self.fast_bias.remove(&name) {
+                    Some(old) => (old + b).map_err(ce)?,
+                    None => b,
+                };
+                self.fast_bias.insert(name, nb);
+            }
+        }
+        // SECURITY: bounded memory for the fast weights (CWE-400); refuse and drop them rather than grow without end.
+        if self.fast_weight_bytes() > MAX_FAST_WEIGHT_BYTES {
+            self.fast.clear();
+            return Err(RuntimeError::InvalidInput("hebbian fast weights exceed their memory cap; cleared".into()));
+        }
+        Ok(HebbianWrite { tokens: rows.len(), mean_modulator: mod_sum / rows.len().max(1) as f64 })
+    }
+
+    /// Bytes held by the NNS-12 fast weights.
+    pub fn fast_weight_bytes(&self) -> usize {
+        self.fast.values().map(|t| t.elem_count() * t.dtype().size_in_bytes()).sum()
+    }
+
+    /// Drops every NNS-12 fast weight (the calibrated means stay).
+    pub fn clear_fast_weights(&mut self) {
+        self.fast.clear();
+        self.fast_bias.clear();
+    }
+
+    /// NNS-12: records the mean dense `down_proj` input of each layer in `layers` over every position of
+    /// `examples` (unrelated reference text), used to centre Hebbian keys. Runs with the current fast weights off.
+    ///
+    /// # Errors
+    /// No examples, a layer out of range, or a compute failure.
+    pub fn hebbian_calibrate(&mut self, examples: &[TrainExample], layers: &[usize]) -> Result<()> {
+        if examples.is_empty() || layers.iter().any(|&l| l >= self.engine.manifest().layers.len()) {
+            return Err(RuntimeError::InvalidInput("hebbian calibration needs examples and valid layers".into()));
+        }
+        let saved = (std::mem::take(&mut self.fast), std::mem::take(&mut self.fast_bias));
+        let mut sums: BTreeMap<usize, (Vec<f64>, usize)> = BTreeMap::new();
+        for ex in examples {
+            *self.capture.borrow_mut() = Some(BTreeMap::new());
+            let r = self.logits(&ex.ids);
+            let mids = self.capture.borrow_mut().take().unwrap_or_default();
+            r?;
+            for &l in layers {
+                if let Some(m) = mids.get(&l) {
+                    let rows: Vec<Vec<f32>> = m.to_dtype(DType::F32).and_then(|t| t.to_vec2()).map_err(ce)?;
+                    let e = sums.entry(l).or_insert_with(|| (vec![0.0; rows.first().map_or(0, |r| r.len())], 0));
+                    for row in rows {
+                        for (s, v) in e.0.iter_mut().zip(row) {
+                            *s += f64::from(v);
+                        }
+                        e.1 += 1;
+                    }
+                }
+            }
+        }
+        (self.fast, self.fast_bias) = saved;
+        self.hebb_mu = sums.into_iter().map(|(l, (s, n))| (l, s.iter().map(|v| (v / n.max(1) as f64) as f32).collect())).collect();
+        Ok(())
     }
 
     /// Greedy continuation of `prompt` for up to `max_new` tokens with the current adapters (recomputes the whole

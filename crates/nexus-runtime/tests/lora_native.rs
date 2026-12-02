@@ -254,3 +254,31 @@ fn real_model_trainer_matches_engine() {
     assert!(d < 0.02 * range, "max diff {d} vs range {range}");
     assert_eq!(agree, ids.len());
 }
+
+/// NNS-12: a Hebbian fast-weight write lowers the written answer's loss, bad settings are refused before anything is
+/// written, and clearing the fast weights gives back the exact base logits (the write never touches the base model).
+#[test]
+fn hebbian_write_is_bounded_and_clears_exactly() {
+    let (engine, _) = synthetic("hebb", false);
+    let mut tr = LoraTrainer::new(&engine, LoraConfig::default()).unwrap();
+    let n = engine.manifest().layers.len();
+    let layers: Vec<usize> = (0..n).collect();
+    let ex = TrainExample::prompt_answer(&SEQ[..5], &SEQ[5..]);
+    let base = trainer_logits(&tr, &SEQ);
+    let first = tr.eval_loss(&ex).unwrap();
+    // SECURITY: out-of-range settings and layers are refused and leave no fast weights behind (CWE-20, CWE-400).
+    for (eta, keep, ls) in [(0.0, 0.5, layers.clone()), (65.0, 0.5, layers.clone()), (f32::NAN, 0.5, layers.clone()),
+        (1.0, 0.0, layers.clone()), (1.0, 1.5, layers.clone()), (1.0, 0.5, vec![n]), (1.0, 0.5, vec![])] {
+        assert!(tr.hebbian_write(&ex, &ls, eta, keep).is_err(), "eta {eta} keep {keep} layers {ls:?}");
+    }
+    assert_eq!(tr.fast_weight_bytes(), 0);
+    tr.hebbian_calibrate(std::slice::from_ref(&ex), &layers).unwrap();
+    let w = tr.hebbian_write(&ex, &layers, 8.0, 1.0).unwrap();
+    assert!(w.mean_modulator > 0.0 && w.mean_modulator <= 1.0, "{}", w.mean_modulator);
+    assert!(tr.fast_weight_bytes() > 0);
+    let after = tr.eval_loss(&ex).unwrap();
+    assert!(after < first, "loss {first} -> {after}");
+    tr.clear_fast_weights();
+    assert_eq!(tr.fast_weight_bytes(), 0);
+    assert_eq!(max_diff(&base, &trainer_logits(&tr, &SEQ)), 0.0, "clearing must restore the base logits exactly");
+}
