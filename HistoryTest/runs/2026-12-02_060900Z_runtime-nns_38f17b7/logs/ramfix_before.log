@@ -1,0 +1,8 @@
+thread 'elastic_precision_never_drops_ram_held_experts' (1006) panicked at crates/nexus-runtime/tests/nns_moe.rs:317:5:
+assertion `left == right` failed: RAM-held experts must not be released: ElasticStats { budget_bytes: 65536, hot_runs: 12, cold_runs: 20, copies_built: 6, copies_evicted: 2, copy_bytes: 27648, hot_experts: 2, released_bytes: 12288 }
+  left: 12288
+ right: 0
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p nexus-runtime --test nns_moe`

@@ -14,6 +14,8 @@ and runs the rest from 4-bit copies, so resident memory follows the budget inste
 - Cold half: other experts run from `Q4_0` copies built in RAM on first use (llama.cpp rounding), kept with LRU.
 - Pages: when elastic precision starts, and when an expert leaves the hot set or gets a copy, its file pages are
   handed back to the OS (`madvise(MADV_DONTNEED)` on Linux/macOS; Windows relies on normal eviction).
+- Only experts read from a file map are released. Experts held in RAM (transcoded at load by a direct GGUF or
+  safetensors load) still run cold from copies but are never released, which would zero them.
 - `elastic_stats()` reports hot and cold runs, copies built and evicted, copy bytes and released bytes.
 
 Applies to experts stored as separate `Q8_0` tensors on the ungated path; with an `sffn` / `sdown` gate, or other
