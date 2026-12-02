@@ -634,3 +634,5 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   103 of 103 (94 `nexus-swarm` including the relay lab and `nexus-stuns --relay-listen`, 9 runtime swarm tests),
   clippy clean. A random 48-byte marker in a 20 kB payload never appeared in the bytes the relay forwarded; two
   managers with direct dials turned off fetched a 1 MiB model through the relay only.
+- [`2026-12-02_010042Z_swarm_1b54cb7`](../../HistoryTest/runs/2026-12-02_010042Z_swarm_1b54cb7/RUN.md): the same
+  checks after merging `main`: 103 of 103, clippy clean.
