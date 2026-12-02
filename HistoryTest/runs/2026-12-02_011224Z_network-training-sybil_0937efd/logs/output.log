@@ -1,0 +1,23 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.42s
+     Running tests/network_training_desktop_contract.rs (target/debug/deps/network_training_desktop_contract-fd7c50eb14f7d10e)
+
+running 1 test
+test desktop_card_contract_for_network_training ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/network_training_lab.rs (target/debug/deps/network_training_lab-2a55b4b935ccf4f0)
+
+running 1 test
+test two_nodes_exchange_verify_merge_and_share_over_the_swarm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/network_training_sybil_lab.rs (target/debug/deps/network_training_sybil_lab-05b28c061bc9f086)
+
+running 1 test
+test sybil_flood_cannot_crowd_out_or_outvote_established_signers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+

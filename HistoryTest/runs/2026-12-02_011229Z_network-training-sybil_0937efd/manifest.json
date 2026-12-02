@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "048761aead614f5271bf2495a0aab7af67ac52c35d1680ed222aeb58d269e797",
+   "size": 1451
+  },
+  "command.txt": {
+   "sha256": "8b2cf415c850516b62d38bd236658b4bc8285c10d703338eee005cafd4130c0f",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "bf25770f676b4906ec288981e12e01e5d3985304a34910eeb8a9eb8ecf6cf7a9",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "e8182d21d9a045a58503097b862d9a7c5f4979a740e721822561f2220c2da75e",
+   "size": 565
+  },
+  "results/summary.txt": {
+   "sha256": "1a5a702096499cc23e8e905801b3b8e64ac6aac5588085d067aaa10448a04c9f",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "559b5d89b92c4261f093a6bf4410bd219cc043048256c3c33859bd06dc1b59f3",
+  "run_id": "2026-12-02_011224Z_network-training-sybil_0937efd"
+ },
+ "run": {
+  "area": "network-training-sybil",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "0937efd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:12:29Z",
+  "dirty": false,
+  "duration_s": 5.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_011229Z_network-training-sybil_0937efd",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-10 Sybil lab repeated 5 times",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

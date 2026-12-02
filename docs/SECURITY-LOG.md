@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Sybil controls for network training; inbox status no longer fails at a full replay list
+- **Type:** hardening (Sybil controls), patch (status file cap)
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400, CWE-200
+- **Severity:** not scored. The status cap was an availability fault: a peer could fill the replay list with about 4,000 distinct blobs, after which the inbox could not be read and network training stopped for that model (fail closed, no integrity impact).
+- **Affected:** `crates/nexus-runtime/src/network_training.rs`, `main.rs` (status view), desktop Network training card
+- **What changed:**
+  - New-signer caps in the inbox and in rounds. New signers stay a strict minority once at least `min_updates` established signers take part.
+  - Standing per key is earned by counted rounds over `established_hours`. Established signers displace new ones from a full inbox.
+  - `status.json` is read with its own 1 MiB cap, and signer records are bounded to 2048.
+  - The status view replaces per-signer records with counts.
+- **Why it is secure now:** a flood of fresh keys cannot crowd out or outvote established signers (design section 9, NT-10). The negative-control run shows the lab's round is dragged without the minority rule. Resource caps hold (CWE-770, CWE-400), and the keys a node has met are not listed (CWE-200).
+- **Verification:** [`2026-12-02_011201Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) (unit, 7 of 7), [`2026-12-02_011224Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) (Sybil lab, two-node lab, desktop contract: 3 of 3), [`2026-12-02_011229Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) (Sybil lab 5 of 5 repeats), [`2026-12-02_011234Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011234Z_network-training-sybil_0937efd/RUN.md) (UI 235 of 235), [`2026-12-02_011343Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) (negative control: without the minority rule the round is dragged, as expected), [`2026-12-02_011257Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) (invalid: script bug in the first negative-control run)
+
 ## 2026-12-02 — Network training and generation changes from the desktop are confirmed and allow-listed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-79, CWE-200, CWE-835, CWE-862, CWE-915
