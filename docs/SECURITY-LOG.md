@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Elastic precision releases expert pages on Windows (NNS-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-119 (memory advice on the right range)
+- **Severity:** no CVSS score (availability of the local machine; opt-in feature)
+- **Affected:** `crates/nexus-runtime/src/neuro_elastic.rs` (`release_range`), `crates/nexus-runtime/Cargo.toml`
+- **What changed:** on Windows, `release_range` now calls `VirtualUnlock` on the whole pages strictly inside the
+  caller's read-only file range, which removes them from the working set into the standby cache. Before, Windows
+  released nothing and the 671B sidecar build held 83 of 96 GB, leaving about 1 GB for other programs.
+- **Why it is secure now:** bounded resident memory for an opt-in feature (NIST SC-5); no memory is written or
+  freed, pages re-fault from the file.
+- **Verification:** Linux tests and a Windows-target compile check,
+  [`2026-12-02_074343Z_runtime-nns_ae959ee`](../HistoryTest/runs/2026-12-02_074343Z_runtime-nns_ae959ee/RUN.md);
+  Windows runtime effect pending a PC run.
+
 ## 2026-12-02 — Desktop follow-up and context options are allow-listed and bounded (MPX-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-639

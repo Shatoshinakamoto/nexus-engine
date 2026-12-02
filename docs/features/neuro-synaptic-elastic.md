@@ -13,7 +13,8 @@ and runs the rest from 4-bit copies, so resident memory follows the budget inste
   file as stored (`Q8_0`).
 - Cold half: other experts run from `Q4_0` copies built in RAM on first use (llama.cpp rounding), kept with LRU.
 - Pages: when elastic precision starts, and when an expert leaves the hot set or gets a copy, its file pages are
-  handed back to the OS (`madvise(MADV_DONTNEED)` on Linux/macOS; Windows relies on normal eviction).
+  handed back to the OS (`madvise(MADV_DONTNEED)` on Linux/macOS; `VirtualUnlock` on Windows, which drops the
+  unlocked pages from the working set into the standby cache).
 - Only experts read from a file map are released. Experts held in RAM (transcoded at load by a direct GGUF or
   safetensors load) still run cold from copies but are never released, which would zero them.
 - `elastic_stats()` reports hot and cold runs, copies built and evicted, copy bytes and released bytes.
@@ -84,8 +85,9 @@ No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar map
 - The load peak is unchanged: loading reads every page once.
 - Sidecar weight bytes are not hashed at load (that would read the whole file); `nexus-runtime elastic verify` does.
   An edited sidecar can change answers but cannot read outside its mapping. Keep it next to the model.
-- Windows has no page release yet (`release_pages` is a no-op there); the OS still evicts clean file pages under
-  memory pressure.
+- On Windows, released pages leave the process working set but stay in the standby cache, so Task Manager shows
+  them as cached (available to other programs) rather than in use. Before 2026-12-02 Windows released nothing and a
+  671B sidecar build filled the working set (83 of 96 GB).
 - `Q4_K` / `Q2_K` experts are not eligible; the 671B on the owner's PC is a `Q4_0` fuse, which is.
 
 ## 7. Troubleshooting

@@ -1,0 +1,1 @@
+nexus-runtime elastic sidecar --model <first shard> --out A:\nexus-tests\nns9-sidecar\ds671b.q2a; nexus-runtime elastic verify --model <first shard> --file <same>; run-all.ps1 (runs a,b,c)

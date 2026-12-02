@@ -1,0 +1,11 @@
+id: 2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3
+verdict: partial
+verdict_reason: Sidecar build and verify passed on the real 671B; the speed comparison it exists for was not run yet.
+passed: 3
+failed: 0
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 4700.0
+commit: 72bace3f0df6fabdabb8b568eea83e3e6b34abf9
+machine: pc
