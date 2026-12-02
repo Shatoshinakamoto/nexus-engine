@@ -1018,3 +1018,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_231734Z_runtime-ogec_36bf007,2026-12-01T23:17:34Z,runtime-ogec,36bf007,,cloud container,fail,,,,"OGEC-7: generator engines released when idle or short of memory (real speech, music, SD-Turbo)"
 2026-12-01_232648Z_runtime-ogec_36bf007,2026-12-01T23:26:48Z,runtime-ogec,36bf007,,cloud container,pass,,,,"OGEC-7 rerun: status route token, seeded speech, settle before memory reading"
 2026-12-01_233336Z_runtime-ogec_4cbc22a,2026-12-01T23:33:36Z,runtime-ogec,4cbc22a,,cloud container,pass,1114,0,7,OGEC-7: full nexus-runtime suite before PR
+2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e,2026-12-02T01:09:59Z,runtime-nns-pool-real,d71fe0e,claude/project-thread-d4u7oq,cloud container,pass,12,0,,NNS-10 persistent matvec pool vs scoped threads: speed and identical greedy output
+2026-12-02_011000Z_runtime-nns-pool-real_d71fe0e,2026-12-02T01:10:00Z,runtime-nns-pool-real,d71fe0e,claude/project-thread-d4u7oq,cloud container,pass,6,0,,NNS-10 matvec pool first trial (pool only in the single matvec path)
+2026-12-02_011000Z_runtime-nns_d71fe0e,2026-12-02T01:10:00Z,runtime-nns,d71fe0e,claude/project-thread-d4u7oq,cloud container,pass,1117,0,,NNS-10 regression: full nexus-runtime test suite with the matvec pool

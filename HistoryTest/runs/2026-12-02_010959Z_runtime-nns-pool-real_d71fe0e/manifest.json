@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a3e854470495664294f1ca5058cd1234c87e78b55b61c08b10382aee5df94134",
+   "size": 2672
+  },
+  "command.txt": {
+   "sha256": "c701df7e8b5e654f713649923e13055deeb8c0a8c09f6f7951380de44d961950",
+   "size": 312
+  },
+  "environment.md": {
+   "sha256": "bb78a3786354036249c662717889309e05571d3bf280ed4543351ec77cbe5a6b",
+   "size": 140
+  },
+  "logs/all.log": {
+   "sha256": "987cff7bc7c856e838a0b9bb927f43bf8b29a61d2d93ae32b4670494348bc073",
+   "size": 15987
+  },
+  "results/summary.txt": {
+   "sha256": "5d36f9ed363038c3c874da735adf4f276529c750eba08b753e298d8dae057bb6",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1150eb30c08de395f3e8ae7edec2a4445bc9035b518813d832f182881cbed0a",
+  "run_id": "2026-12-01_233336Z_runtime-ogec_4cbc22a"
+ },
+ "run": {
+  "area": "runtime-nns-pool-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T01:09:59Z",
+  "commit": "d71fe0e9",
+  "count_unit": "",
+  "date_utc": "2026-12-02T01:09:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-10 fast paths",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-10 persistent matvec pool vs scoped threads: speed and identical greedy output",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

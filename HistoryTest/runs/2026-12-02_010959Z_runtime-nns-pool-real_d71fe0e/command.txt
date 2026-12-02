@@ -1,0 +1,1 @@
+3 rounds of: for p in 1 0: NEXUS_MATVEC_POOL=$p NEXUS_NNS_POOL_MODELS=<models>/qwen05-q8.nexus,<models>/phi4mini-q8.nexus cargo test -q --release -p nexus-runtime --test nns_matvec_pool_real -- --nocapture; NEXUS_NNS_GATE=sffn=0.75 NEXUS_MATVEC_POOL=$p NEXUS_NNS_POOL_MODELS=<models>/qwen05-q8.nexus (same test)

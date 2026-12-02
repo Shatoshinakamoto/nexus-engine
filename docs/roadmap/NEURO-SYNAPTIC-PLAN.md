@@ -218,7 +218,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | todo |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
-| `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | todo |
+| `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
 | `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | todo |
 | `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | todo |
 | `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | runtime routes and Speed tab done (section 7.10); click-through on a real desktop open |
@@ -553,6 +553,32 @@ settings) comes from many fine book spines shifting slightly, not from a changed
 exactly the pixels of `generate`) passed. Run:
 [`2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11`](../../HistoryTest/runs/2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11/RUN.md).
 Open: caching inner U-Net block features (DeepCache proper), which would keep more detail per saved second.
+
+### 7.13 `NNS-10` persistent matvec pool (2026-12-02, 4 vCPU cloud)
+
+The two speculative fast paths named in `NNS-10` were already built by other plans: prompt-lookup drafting
+(`AG-01`, `NEXUS_SPECULATIVE=prompt-lookup`) and early-exit self-speculation (`RCR-8`). The remaining cost looked at
+here: every row-sharded matvec started its own threads with `std::thread::scope`, about 90 microseconds for four
+threads on this machine, and a small model runs over a hundred of them per token. `matvec_pool.rs` keeps one
+process-wide worker pool (rayon 1.12.0, already compiled in through candle, so no new crate) sized to
+`NEXUS_MATVEC_THREADS`. The single, batched, gated (`sdown`/`sffn`) and predicted-row matvecs run their shards on
+it; shards and kernels are unchanged, so outputs are bit-identical. On by default because it changes no numbers;
+`NEXUS_MATVEC_POOL=0` restores the old path.
+
+Median of three runs each, greedy, same prompt, pool against scoped threads:
+
+| Model | Setting | Pool ms / token | Scoped ms / token | Change | Greedy output |
+|---|---|---|---|---|---|
+| Qwen2.5 0.5B Q8_0 | dense | 62.4 | 63.9 | -2.2 % | identical |
+| Qwen2.5 0.5B Q8_0 | `sffn=0.75` | 51.9 | 55.2 | -6.0 % | identical |
+| Phi-4-mini Q8_0 | dense | 403.3 | 416.6 | -3.2 % | identical |
+
+A small, consistent gain, near the noise of a shared cloud CPU; prefill time did not change. Runs:
+[`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md) (final),
+[`2026-12-02_011000Z_runtime-nns-pool-real_d71fe0e`](../../HistoryTest/runs/2026-12-02_011000Z_runtime-nns-pool-real_d71fe0e/RUN.md) (first trial, single matvec path only: -5.5 % / -4.3 %),
+full suite 1,117 passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md).
+Not moved to the pool: the MoE expert dispatch (work-stealing per expert), MLA attention heads and the page-in
+prefetch readers. Open: fused hot-layer kernels (for example gate and up projections in one pass).
 
 ## 8. Coordination
 

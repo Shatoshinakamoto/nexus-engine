@@ -2,6 +2,23 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Persistent matvec worker pool (NNS-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-362, CWE-248 (none assigned). `rayon` 1.12.0 and `rayon-core` 1.13.0: no
+  advisories in OSV.dev (queried 2026-12-02).
+- **Severity:** none (performance change; no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/matvec_pool.rs`, `engine.rs`, `neuro_gate.rs`, `neuro_predictor.rs`,
+  `crates/nexus-runtime/Cargo.toml`
+- **What changed:** sharded matvecs run on one pool with at most `MATVEC_MAX_THREADS` workers, built once; shards
+  still write disjoint output slices; a panicking shard is caught and returned as an error instead of unwinding;
+  `NEXUS_MATVEC_POOL` is allow-listed (`on`/`off`), other values keep the default with a warning. No new crate in
+  `Cargo.lock` (rayon was already compiled in through candle).
+- **Why it is secure now:** bounded resources (NIST SC-6), safe failure (SI-11 style error, no unwinding across
+  threads), dependency minimisation (SSDF PW.4).
+- **Verification:** unit tests `matvec_pool::tests` (disjoint slices, errors and panics reported); full suite 1,117
+  passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md); greedy output identical with and without the pool
+  [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md).
+
 ## 2026-12-01 — Idle generator engines are released (OGEC-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-833, CWE-200, CWE-20, CWE-117

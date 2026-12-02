@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Persistent matvec worker pool (NNS-10)
+
+### Changed
+- Row-sharded matvecs (single, batched, NNS gated and predicted rows) run on one process-wide worker pool
+  (`matvec_pool.rs`) instead of starting threads per matvec. Outputs are bit-identical; `NEXUS_MATVEC_POOL=0`
+  restores the old path. `rayon` 1.12.0 is now a direct dependency of `nexus-runtime` (already in `Cargo.lock`
+  through candle).
+
+### Evidence
+- 2 to 6 % fewer ms per token, greedy output identical, on Qwen2.5 0.5B and Phi-4-mini
+  [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md); full suite 1,117 passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md).
+  Plan section 7.13.
+
 ## 2026-12-01 - Idle generator engines are released (OGEC-7)
 
 ### Added

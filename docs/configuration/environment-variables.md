@@ -114,6 +114,7 @@ variables in this version.
 | `NEXUS_NNS_NXN` | nexus-runtime, when a `.nexus` / `.nxm` model loads | unset (off) | `off`, `auto` (the `<model file>.nxn` sidecar), or a path ([`.nxn` page](../features/neuro-synaptic-nxn.md)) | Loads a signed gate profile; untrusted, tampered or wrong-model files are refused with one warning and the model loads without it. Never turns the gate on. |
 | `NEXUS_NNS_NXN_TRUST` | same | unset | comma-separated 16-hex-character key ids | Extra signers trusted for auto-loading, on top of this installation's update key (if its file exists). Widens trust (NIST AC-3): list only verified keys. One malformed entry ignores the whole list (fail closed). |
 | `NEXUS_NNS_STEP_CACHE` | nexus-runtime, on each SD 2 multi-step picture | `off` | `off`, `every=<2..4>`, `adaptive=<0.01..1>` ([step cache page](../features/neuro-synaptic-step-cache.md)) | Reuses the previous noise prediction on some denoising steps: about 2x faster, pictures change in detail. Invalid values leave it off with one warning (fail safe). |
+| `NEXUS_MATVEC_POOL` | nexus-runtime, first sharded matvec | on | `on`/`1`, `off`/`0` (plan section 7.13) | Runs row-sharded matvecs on one persistent worker pool (at most `NEXUS_MATVEC_THREADS` workers) instead of new threads per matvec. Results are identical either way; other values keep it on with one warning. |
 | `NEXUS_ASR_SKIP_SILENT` | nexus-runtime, when a Whisper model loads | unset | `1` | Skips 30-second windows with no speech; can drop very quiet speech, so opt-in. |
 
 ## Added 2026-12-01 (image decoding, OGEC-1b)
