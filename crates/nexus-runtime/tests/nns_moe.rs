@@ -227,3 +227,68 @@ fn real_moe_model_gate_table() {
     engine.set_expert_mass(None).unwrap();
     println!("NNS_MOE {}", serde_json::json!({"tokens": ids.len(), "rows": rows}));
 }
+
+/// NNS-9 elastic precision: off by default and bit-identical when off; a budget too small for every expert runs the
+/// cold ones from 4-bit copies (bounded change); bad budgets are refused; off again restores the exact output.
+#[test]
+fn elastic_precision_runs_cold_experts_from_4bit_copies() {
+    let dir = tmp("elastic");
+    let (src, out) = (dir.join("src"), dir.join("m.nexus"));
+    std::fs::create_dir_all(&src).unwrap();
+    build_synthetic_moe_safetensors(&src).unwrap();
+    compile_safetensors(&src, &out, &opts()).unwrap();
+    let engine = NexusEngine::load(&out, Some(512)).unwrap();
+    assert!(engine.elastic_stats().is_none(), "off by default");
+    let dense = run(&engine, &IDS);
+    // A huge budget: every expert stays hot, so the output is bit-identical.
+    engine.set_elastic_budget(Some(1 << 30)).unwrap();
+    assert_eq!(run(&engine, &IDS), dense, "all-hot elastic run is bit-identical");
+    assert_eq!(engine.elastic_stats().unwrap().cold_runs, 0);
+    // The smallest budget: most experts run cold from 4-bit copies.
+    engine.set_elastic_budget(Some(64 << 10)).unwrap();
+    let cold = run(&engine, &IDS);
+    let s = engine.elastic_stats().unwrap();
+    let d = rel_diff(&dense, &cold);
+    eprintln!("elastic 64 KiB: {s:?}, rel diff {d:.4}");
+    assert!(s.cold_runs > 0 && s.copies_built > 0, "{s:?}");
+    assert!(s.copy_bytes <= 32 << 10, "copies stay within half the budget: {s:?}");
+    assert!(cold.iter().flatten().all(|v| v.is_finite()));
+    assert!(d > 0.0 && d < 0.5, "4-bit experts change the output a little: {d}");
+    // SECURITY: out-of-range budgets are refused and leave the setting unchanged (CWE-20).
+    for bad in [0u64, 1 << 10, u64::MAX] {
+        assert!(engine.set_elastic_budget(Some(bad)).is_err());
+    }
+    assert!(engine.elastic_stats().is_some());
+    engine.set_elastic_budget(None).unwrap();
+    assert_eq!(run(&engine, &IDS), dense, "off again restores the full output");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// NNS-9 on a real MoE model, one budget per process (so the resident size is the budget's own): perplexity, speed,
+/// peak and final resident size, and the elastic counters. The budget comes from `NEXUS_NNS_ELASTIC` (`off` or
+/// `budget=<GiB>`), read when the engine loads. Prints one `NNS_ELASTIC` JSON line. Skipped unless
+/// `NEXUS_NNS_ELASTIC_MODEL` names a MoE `.nexus`. Linux only for the resident-size readings (`/proc/self/status`).
+#[test]
+fn real_moe_model_elastic_row() {
+    let Ok(path) = std::env::var("NEXUS_NNS_ELASTIC_MODEL") else {
+        eprintln!("SKIPPED: NEXUS_NNS_ELASTIC_MODEL is not set");
+        return;
+    };
+    let status = |key: &str| -> f64 {
+        let s = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+        s.lines().find(|l| l.starts_with(key)).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 1024.0
+    };
+    let engine = NexusEngine::load(std::path::Path::new(&path), Some(2048)).unwrap();
+    let rss_loaded = status("VmRSS:");
+    let ids = eval_ids(&engine);
+    let t0 = Instant::now();
+    let p = nxn::perplexity(&engine, &ids).unwrap();
+    let secs = t0.elapsed().as_secs_f64();
+    let stats = engine.elastic_stats();
+    let (rss, hwm) = (status("VmRSS:"), status("VmHWM:"));
+    let setting = std::env::var("NEXUS_NNS_ELASTIC").unwrap_or_else(|_| "off".into());
+    eprintln!("elastic {setting}: ppl {p:.4}, {:.0} ms/token, RSS loaded {rss_loaded:.0} end {rss:.0} MiB (peak {hwm:.0}), {stats:?}", secs * 1000.0 / ids.len() as f64);
+    println!("NNS_ELASTIC {}", serde_json::json!({"model": std::path::Path::new(&path).file_name().unwrap().to_string_lossy(),
+        "setting": setting, "tokens": ids.len(), "ppl": p, "ms_per_token": secs * 1000.0 / ids.len() as f64,
+        "rss_loaded_mib": rss_loaded, "rss_mib": rss, "peak_rss_mib": hwm, "stats": stats}));
+}

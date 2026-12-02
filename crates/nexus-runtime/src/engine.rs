@@ -631,6 +631,8 @@ pub struct NexusEngine {
     nns_input_major: std::sync::Mutex<HashMap<String, std::sync::Arc<crate::neuro_gate::InputMajorQ8>>>,
     /// NNS-3 expert mass (`None` = every routed expert runs, the default). See [`crate::neuro_gate::trim_experts`].
     nns_expert_mass: std::sync::RwLock<Option<f32>>,
+    /// NNS-9 elastic precision (`None` = off, the default): cold routed experts run from 4-bit RAM copies.
+    nns_elastic: std::sync::Mutex<Option<crate::neuro_elastic::ElasticExperts>>,
     /// Bytes held by `nns_input_major`, kept under [`crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES`] (NNS-2).
     nns_input_major_bytes: std::sync::atomic::AtomicUsize,
     /// NNS-5 low-rank FFN predictors, built per dense layer on first use of the `pred=<keep>` gate. `None` marks a
@@ -1085,6 +1087,9 @@ impl NexusEngine {
             nns_predictors: std::sync::Mutex::new(HashMap::new()),
             nns_predictor_bytes: std::sync::atomic::AtomicUsize::new(0),
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
+            nns_elastic: std::sync::Mutex::new(
+                crate::neuro_elastic::budget_from_env().map(crate::neuro_elastic::ElasticExperts::new),
+            ),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
             nns_frames: std::sync::Mutex::new(crate::neuro_frame_reuse::FrameReuse::new(
@@ -1311,6 +1316,93 @@ impl NexusEngine {
         // NNS-4: cached text embeddings were computed with the previous expert set.
         self.reuse_texts.clear();
         Ok(())
+    }
+
+    /// Sets NNS-9 elastic precision: `None` (default) runs every expert from the model file; `Some(bytes)` is the
+    /// expert-memory budget: the most used routed experts within half of it run at full precision, the rest from
+    /// 4-bit copies held within the other half. Resets the
+    /// counters and copies, and clears the prefix and text-embedding caches, which depend on it.
+    ///
+    /// # Errors
+    /// A budget under 64 KiB or over 4096 GiB (CWE-20).
+    pub fn set_elastic_budget(&self, budget: Option<u64>) -> Result<()> {
+        if let Some(b) = budget {
+            let gib = b as f64 / (1u64 << 30) as f64;
+            if b < crate::neuro_elastic::MIN_BUDGET_BYTES || gib > crate::neuro_elastic::MAX_BUDGET_GIB {
+                return Err(RuntimeError::InvalidInput("elastic budget must be 64 KiB to 4096 GiB".into()));
+            }
+        }
+        *self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()) = budget.map(crate::neuro_elastic::ElasticExperts::new);
+        if let Ok(mut c) = self.prefix_cache.lock() {
+            c.clear();
+        }
+        self.reuse_texts.clear();
+        Ok(())
+    }
+
+    /// NNS-9 counters, or `None` when elastic precision is off.
+    pub fn elastic_stats(&self) -> Option<crate::neuro_elastic::ElasticStats> {
+        self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|e| e.stats())
+    }
+
+    /// NNS-9: the 4-bit copy to run `(layer, expert)` from, or `None` to run it from the model file. `None` whenever
+    /// elastic precision is off, the expert is hot, a NNS-2 gate needs the full-precision tensors, or any projection
+    /// is not `Q8_0`. Builds the copy on first cold use and hands the full-precision pages back to the OS.
+    fn elastic_copy(
+        &self,
+        layer: usize,
+        expert: usize,
+        names: [&str; 3],
+    ) -> Result<Option<std::sync::Arc<crate::neuro_elastic::ExpertCopy>>> {
+        let mut guard = self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(el) = guard.as_mut() else { return Ok(None) };
+        if !el.primed {
+            // Loading may have read every page (digest checks); start from no routed-expert pages resident, so
+            // only the experts this text uses come back, hot ones from the file and cold ones as copies.
+            el.primed = true;
+            let mut freed = 0u64;
+            for l in &self.file.manifest().layers {
+                for (role, name) in &l.tensors {
+                    if role.starts_with("expert.") && role.ends_with("_proj") {
+                        if let Some(e) = self.file.tensor_entry(name) {
+                            if let Ok(b) = self.file.tensor_bytes(e) {
+                                freed += crate::neuro_elastic::release_pages(b);
+                            }
+                        }
+                    }
+                }
+            }
+            el.count_released(freed);
+        }
+        let mut slices: [&[u8]; 3] = [&[], &[], &[]];
+        let mut bytes = 0u64;
+        for (i, n) in names.iter().enumerate() {
+            let Some(e) = self.file.tensor_entry(n) else { return Ok(None) };
+            if e.dtype != NexusTensorDtype::Q8_0 || e.shape.len() != 2 || e.shape[1] % 32 != 0 {
+                return Ok(None);
+            }
+            slices[i] = self.file.tensor_bytes(e)?;
+            bytes = bytes.saturating_add(slices[i].len() as u64);
+        }
+        let ranges = slices.map(|s| (s.as_ptr() as usize, s.len()));
+        let hot = el.note(layer, expert, bytes, ranges);
+        // Experts that just left the hot set give their full-precision pages back (ranges of this engine's own
+        // mapping, still mapped).
+        let demoted = el.take_demoted();
+        if !demoted.is_empty() {
+            let freed: u64 = demoted.iter().map(|&(a, l)| crate::neuro_elastic::release_range(a, l)).sum();
+            el.count_released(freed);
+        }
+        if hot {
+            return Ok(None);
+        }
+        if let Some(c) = el.copy(layer, expert) {
+            return Ok(Some(c));
+        }
+        let q = |b: &[u8]| crate::neuro_elastic::requant_q8_0_to_q4_0(b).map_err(RuntimeError::Format);
+        let copy = crate::neuro_elastic::ExpertCopy { gate: q(slices[0])?, up: q(slices[1])?, down: q(slices[2])? };
+        let released: u64 = slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum();
+        Ok(Some(el.insert(layer, expert, copy, released)))
     }
 
     /// The current NNS-3 expert mass (`None` = off).
@@ -4227,8 +4319,20 @@ impl NexusEngine {
             let mut up = vec![0.0f32; inter];
             let mut swiglu = vec![0.0f32; inter];
 
-            // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
-            self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
+            // NNS-9: a cold expert runs from its 4-bit copy (only when no NNS-2 gate needs the full tensors).
+            let cold = if sparse_in.is_none() && down_keep.is_none() && !nns.is_on() {
+                self.elastic_copy(layer.index, expert_idx, [gate_name, up_name, down_name])?
+            } else {
+                None
+            };
+            let kerr = |e: nexus_ternary_kernels::TernaryError| RuntimeError::Format(format!("elastic expert: {e}"));
+            if let Some(c) = &cold {
+                nexus_ternary_kernels::matvec_q4_0(inter, norm_buf.len(), &c.gate, norm_buf, &mut gate).map_err(kerr)?;
+                nexus_ternary_kernels::matvec_q4_0(inter, norm_buf.len(), &c.up, norm_buf, &mut up).map_err(kerr)?;
+            } else {
+                // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
+                self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
+            }
             self.add_bias(layer, &format!("expert.{expert_idx}.gate_bias"), &mut gate)?;
             self.add_bias(layer, &format!("expert.{expert_idx}.up_bias"), &mut up)?;
             match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
@@ -4242,7 +4346,10 @@ impl NexusEngine {
                 }
                 _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
             }
-            self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?;
+            match &cold {
+                Some(c) => nexus_ternary_kernels::matvec_q4_0(proj_buf.len(), inter, &c.down, &swiglu, proj_buf).map_err(kerr)?,
+                None => self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?,
+            }
             self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
 
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
