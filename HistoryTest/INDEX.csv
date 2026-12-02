@@ -1084,3 +1084,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_062456Z_docs-roadmap_dc2f293,2026-12-02T06:24:56Z,docs-roadmap,dc2f293,457,cloud container,partial,0,1,0,Docs checks after the Rust-first rework of the MDC plan
 2026-12-02_064256Z_gpu-backends_4279ee1,2026-12-02T06:42:56Z,gpu-backends,4279ee1,457,cloud container,pass,16,0,0,"nexus-gpu-backends: unit tests, clippy and no-GPU behaviour, all backends compiled"
 2026-12-02_083447Z_gpu-backends-pc_727b106,2026-12-02T08:34:47Z,gpu-backends-pc,727b106,457,user PC (Windows),partial,11,0,2,"nexus-gpu-backends on the owner's PC: tests, release build, GPU listing (GPU runs blocked)"
+2026-12-02_092958Z_gpu-backends-pc_727b106,2026-12-02T09:29:58Z,gpu-backends-pc,727b106,457,user PC (Windows),partial,10,1,1,"GPU trial on the owner's PC: RX 7900 XT pass, RX 580 device lost (panic), DX12 skipped"

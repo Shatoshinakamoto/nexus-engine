@@ -204,7 +204,13 @@ fn cmd_run(a: Args) -> i32 {
         cases.push((m, x, want));
     }
 
+    let mut timed_out = false;
     for &kind in &a.backends {
+        if timed_out {
+            report.push(json!({ "backend": kind, "skipped": "an earlier GPU timed out" }));
+            continue;
+        }
+        let mut backend_failed = false;
         let devs = match list_devices(kind) {
             Ok(d) => d,
             Err(e) => {
@@ -237,12 +243,20 @@ fn cmd_run(a: Args) -> i32 {
             report.push(
                 json!({ "kind": "q8_matvec", "backend": kind, "device": dev, "result": row }),
             );
-            if row.get("error").map(|e| e.to_string().contains("timeout")) == Some(true) {
-                eprintln!("   stopping {kind}: the GPU timed out");
+            if let Some(e) = row.get("error") {
+                // GS-7: no retry on a failing GPU. A timeout stops every backend; any other GPU error (for example a
+                // lost device) stops this backend's remaining cases.
+                if e.to_string().contains("timeout") {
+                    eprintln!("   stopping all GPU work: the GPU timed out");
+                    timed_out = true;
+                } else {
+                    eprintln!("   stopping {kind} on this device after the error");
+                }
+                backend_failed = true;
                 break;
             }
         }
-        if kind.has_attention() {
+        if kind.has_attention() && !backend_failed {
             for (i, &(n, d)) in attn.iter().enumerate() {
                 let mut rng = XorShift(7 + i as u64);
                 let q: Vec<f32> = (0..d).map(|_| rng.unit()).collect();

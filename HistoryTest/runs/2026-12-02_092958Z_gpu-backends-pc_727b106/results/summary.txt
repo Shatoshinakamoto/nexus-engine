@@ -1,0 +1,11 @@
+id: 2026-12-02_092958Z_gpu-backends-pc_727b106
+verdict: partial
+verdict_reason: One GPU passes, one fails; DX12 path not run.
+passed: 10
+failed: 1
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 727b1069459cfd1b38dd1713e0899e48c86f4ade
+machine: pc

@@ -242,7 +242,8 @@ pub struct GpuQ8 {
 }
 
 enum GpuQ8Inner {
-    Wgsl(Box<nexus_ternary_kernels::gpu_q8::PreparedQ8Matvec>),
+    /// `None` after the device was lost: it is never used again (GS-7, no retry on the GPU).
+    Wgsl(Option<Box<nexus_ternary_kernels::gpu_q8::PreparedQ8Matvec>>),
     #[cfg(any(
         feature = "cubecl-wgpu",
         feature = "cubecl-cuda",
@@ -265,15 +266,18 @@ impl GpuQ8 {
                 let adapter = adapters.get(opts.device_index).ok_or_else(|| {
                     GpuError::NoDevice(format!("wgpu has no adapter {}", opts.device_index))
                 })?;
-                GpuQ8Inner::Wgsl(Box::new(
+                // SECURITY (GS-7, CWE-755): wgpu 0.20 panics on an uncaptured device error (seen 2026-12-02 on an
+                // RX 580: "Parent device is lost" while creating the pipeline). Catch it and report the device as
+                // lost instead of crashing the caller.
+                let prepared = guarded(|| {
                     nexus_ternary_kernels::gpu_q8::PreparedQ8Matvec::new(
                         adapter,
                         matrix.rows(),
                         matrix.cols(),
                         matrix.raw(),
                     )
-                    .map_err(GpuError::Backend)?,
-                ))
+                })?;
+                GpuQ8Inner::Wgsl(Some(Box::new(prepared)))
             }
             #[cfg(any(
                 feature = "cubecl-wgpu",
@@ -303,7 +307,21 @@ impl GpuQ8 {
             ));
         }
         let out = match &mut self.inner {
-            GpuQ8Inner::Wgsl(p) => p.matvec(x).map_err(GpuError::Backend)?,
+            GpuQ8Inner::Wgsl(slot) => {
+                let p = slot.as_mut().ok_or_else(|| {
+                    GpuError::Backend(
+                        "this GPU device was lost earlier and is no longer used".into(),
+                    )
+                })?;
+                match guarded(|| p.matvec(x)) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        // SECURITY (GS-7): drop the device after any panic or error; never reuse it.
+                        *slot = None;
+                        return Err(e);
+                    }
+                }
+            }
             #[cfg(any(
                 feature = "cubecl-wgpu",
                 feature = "cubecl-cuda",
@@ -317,6 +335,32 @@ impl GpuQ8 {
             ));
         }
         Ok(out)
+    }
+}
+
+/// Run a WGSL-backend call, turning both its `Err(String)` and a panic inside wgpu 0.20 into `GpuError`.
+/// SECURITY (GS-7, CWE-755): wgpu 0.20's default uncaptured-error handler panics (for example on a lost device).
+fn guarded<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, GpuError> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+        Ok(r) => r.map_err(GpuError::Backend),
+        Err(p) => {
+            let msg = p
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
+                .unwrap_or_default();
+            // CWE-209: one line, truncated; no backtrace.
+            let first: String = msg
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .chars()
+                .take(200)
+                .collect();
+            Err(GpuError::Backend(format!(
+                "the GPU device failed or was lost ({first}); NEXUS stopped using it"
+            )))
+        }
     }
 }
 
@@ -363,6 +407,23 @@ pub fn attention_decode(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wgsl_panics_become_errors() {
+        let e = guarded::<()>(|| {
+            panic!("wgpu error: Validation Error\n\nCaused by:\n    Parent device is lost")
+        })
+        .unwrap_err();
+        assert!(
+            matches!(e, GpuError::Backend(ref m) if m.contains("Parent device is lost")),
+            "{e}"
+        );
+        assert_eq!(
+            guarded(|| Err::<(), _>("refused".to_string())).unwrap_err(),
+            GpuError::Backend("refused".into())
+        );
+        assert_eq!(guarded(|| Ok::<_, String>(5)).unwrap(), 5);
+    }
 
     #[test]
     fn backend_names_round_trip_and_unknown_is_refused() {

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2a68024258d17fd02ce1de19289be2fd25779182e12a6a1abeb01f109ffc882d",
+   "size": 2314
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "37f7dff8077732ef99970816d973b543cb19ac1ef99aad353c60b43f555e17a5",
+   "size": 136
+  },
+  "logs/pc-gpu-report.txt": {
+   "sha256": "d43af5fe3afa7ed90efbe5dceed2974eb7315b497f71174066408980c325ed42",
+   "size": 2166
+  },
+  "results/summary.txt": {
+   "sha256": "aebaed5d9e0ec2980e8eaf8b1c37983f889951071abc1ca4bb608cebe9ee597e",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a8fac0c0fb2b94fd8b9d51ceadba50d9055eaeea32d2dc320ea640a1e549e4c8",
+  "run_id": "2026-12-02_083447Z_gpu-backends-pc_727b106"
+ },
+ "run": {
+  "area": "gpu-backends-pc",
+  "branch_or_pr": "457",
+  "collected_utc": "2026-12-02T09:34:21Z",
+  "commit": "727b1069459cfd1b38dd1713e0899e48c86f4ade",
+  "count_unit": "",
+  "date_utc": "2026-12-02T09:29:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_092958Z_gpu-backends-pc_727b106",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Plan multi-GPU and alternative language runtimes",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "GPU trial on the owner's PC: RX 7900 XT pass, RX 580 device lost (panic), DX12 skipped",
+  "verdict": "partial",
+  "verdict_reason": "One GPU passes, one fails; DX12 path not run."
+ },
+ "schema": 1
+}
