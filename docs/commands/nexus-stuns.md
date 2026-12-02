@@ -1,4 +1,4 @@
-# `nexus-stuns`: NEXUS public STUN server, rendezvous directory and server-list signer
+# `nexus-stuns`: NEXUS public STUN server, rendezvous directory, relay and server-list signer
 
 Feature: [`features/peer-swarm.md`](../features/peer-swarm.md). Plan row: `SWM-2` in
 [`roadmap/PEER-SWARM-PLAN.md`](../roadmap/PEER-SWARM-PLAN.md). Source: `crates/nexus-swarm/src/bin/nexus-stuns.rs`.
@@ -6,11 +6,15 @@ Image: [`deploy/nexus-stuns/Containerfile`](../../deploy/nexus-stuns/Containerfi
 
 `nexus-stuns` is NEXUS's own server, separate from the P2P-AI network (`SWM-D1`). It answers STUN Binding requests
 (RFC 8489) so nodes learn their public address. It can also run a rendezvous directory, where swarm nodes register
-their own signed adverts and look up peers. It also signs and verifies the NEXUS server list.
+their own signed adverts and look up peers, and a relay (`SWM-12`) for nodes that cannot connect directly. The relay
+only copies bytes of the nodes' own end-to-end TLS 1.3 sessions, so it cannot read them. It also signs and verifies
+the NEXUS server list.
 
 ```text
 nexus-stuns serve [--listen ADDR]... [--rate N] [--burst N] [--global-rate N] [--global-burst N]
-                  [--stats-every SECS] [--rendezvous-listen ADDR --key FILE] [--lab]
+                  [--stats-every SECS] [--rendezvous-listen ADDR --key FILE]
+                  [--relay-listen ADDR --key FILE [--relay-kbps N] [--relay-max-mb N] [--relay-per-node N]
+                   [--relay-max N]] [--lab]
 nexus-stuns identity --key FILE
 nexus-stuns list sign --key FILE --seq N --days N [--stun HOST:PORT]... [--rendezvous ID@HOST:PORT]...
 nexus-stuns list verify --signer HEX FILE
@@ -30,9 +34,11 @@ image runs as UID 10001 with every capability dropped. Never run it as root.
 
 **Output:**
 - `serve` writes JSON lines on stderr, and never writes peer addresses or request contents:
-  - `{"event":"listening","stun":[...],"rendezvous":{"pin":"<node id>@ip:port"}|null,"lab":bool}` at start;
+  - `{"event":"listening","stun":[...],"rendezvous":{"pin":"<node id>@ip:port"}|null,"relay":{"pin":...,
+    "node_kbps":...,"max_mb_per_splice":...,"splices_per_node":...,"max_splices":...}|null,"lab":bool}` at start;
   - `{"event":"alive","t":...}` every `--stats-every` seconds;
-  - `{"event":"stopped","answered":...,"dropped_*":...}` with the counters at shutdown.
+  - `{"event":"stopped","answered":...,"dropped_*":...,"relay":{"listeners","active_splices","splices",
+    "refused_quota","not_found","cut_byte_cap","bytes_forwarded","bad_requests"}|null}` with the counters at shutdown.
 - `identity` and `list` write JSON on stdout.
 
 ## `serve`
@@ -46,7 +52,12 @@ image runs as UID 10001 with every capability dropped. Never run it as root.
 | `--global-burst` | number | `10000` | ≥ 1 | Global burst | |
 | `--stats-every` | seconds | `60` | ≥ 1 | How often to print the `alive` line | |
 | `--rendezvous-listen` | `IP:PORT` | off | | Runs the rendezvous directory on this UDP port (QUIC + TLS 1.3) | Opt-in. The server learns which nodes are in which swarms. A node may register only its own advert, and lookups are capped (CWE-290, CWE-400) |
-| `--key` | path | none | | Server key for rendezvous mode (Ed25519). Created on first use: folder mode 0700, file mode 0600, never overwritten | Keep it on a private volume. Its node id goes into users' `rendezvous` entries, which pin it (CWE-295) |
+| `--relay-listen` | `IP:PORT` | off | | Runs the relay on this UDP port (QUIC + TLS 1.3). Needs `--key` | Opt-in. Forwards ciphertext only, but learns which nodes talk and how much; uses bandwidth, so set the quotas below |
+| `--relay-kbps` | integer kbit/s | `16777` (2 MiB/s) | 1 to 10,000,000 | Bytes per second one node may send through the relay | Caps what one node can cost the operator (CWE-770) |
+| `--relay-max-mb` | integer MiB | `1024` | 1 to 1,048,576 | Bytes one splice may carry before it is cut | Caps one session (CWE-770) |
+| `--relay-per-node` | integer | `8` | 1 to 1,000 | Splices open at once involving one node | Stops one node taking every slot (CWE-770) |
+| `--relay-max` | integer | `1000` | 1 to 100,000 | Splices open at once in total | Caps memory and bandwidth (CWE-400) |
+| `--key` | path | none | | Server key for rendezvous and relay mode (Ed25519). Created on first use: folder mode 0700, file mode 0600, never overwritten | Keep it on a private volume. Its node id goes into users' `rendezvous` entries, which pin it (CWE-295) |
 | `--lab` | flag | off | | Answers private and loopback sources and accepts loopback peers | **Dangerous. INSECURE — DEV ONLY.** It turns off the public-source filter that stops the server being used against LAN hosts (CWE-406) |
 
 In the default public mode:
@@ -112,6 +123,11 @@ nexus-stuns serve --lab --listen 127.0.0.1:3478
 
 # Common: public STUN on the default port.
 nexus-stuns serve
+
+# Advanced: rendezvous and a relay with tighter quotas (both use the same server key, separate UDP ports).
+nexus-stuns serve --rendezvous-listen 0.0.0.0:3479 --relay-listen 0.0.0.0:3480 --key ~/nexus-server/identity.pk8 \
+  --relay-kbps 8000 --relay-max-mb 512 --relay-per-node 4
+# Users add the printed relay pin to "relays" in swarm.json.
 
 # Advanced: sign a list with the offline key, then check it.
 nexus-stuns identity --key ~/nexus-list-key/identity.pk8

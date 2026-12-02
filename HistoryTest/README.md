@@ -163,7 +163,9 @@ runs.
 | 2026-12-02 01:12:29 | network-training-sybil | `0937efd` | pass | [NT-10 Sybil lab repeated 5 times](runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) |
 | 2026-12-02 01:12:24 | network-training-sybil | `0937efd` | pass | [NT-10 adversarial Sybil lab, two-node lab and desktop contract](runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) |
 | 2026-12-02 01:12:01 | network-training-sybil | `0937efd` | pass | [NT-10 network training unit tests](runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) |
+| 2026-12-02 01:00:42 | swarm | `1b54cb7` | pass | [SWM-12 relay after merging main: nexus-swarm tests + clippy, runtime swarm tests](runs/2026-12-02_010042Z_swarm_1b54cb7/RUN.md) |
 | 2026-12-02 00:58:49 | desktop-network-training | `4cbb871` | pass | [NT-09 UI typecheck and unit tests after merging main](runs/2026-12-02_005849Z_desktop-network-training_4cbb871/RUN.md) |
+| 2026-12-02 00:58:35 | swarm | `1f95f0e` | pass | [SWM-12 relay: nexus-swarm tests + clippy, runtime swarm tests](runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) |
 | 2026-12-02 00:58:07 | desktop-network-training | `74de6ba` | pass | [NT-09 visual check of the two cards with sample data](runs/2026-12-02_005807Z_desktop-network-training_74de6ba/RUN.md) |
 | 2026-12-02 00:56:10 | desktop-network-training | `74de6ba` | pass | [NT-09 desktop UI smoke (Chromium, demo bridge)](runs/2026-12-02_005610Z_desktop-network-training_74de6ba/RUN.md) |
 | 2026-12-02 00:55:58 | desktop-network-training | `74de6ba` | pass | [NT-09 runtime contract tests](runs/2026-12-02_005558Z_desktop-network-training_74de6ba/RUN.md) |

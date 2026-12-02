@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+<<<<<<< HEAD
 ## 2026-12-02 - Sybil controls for network training (NT-10)
 
 ### Added
@@ -19,6 +20,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-02_011201Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) (unit, 7 of 7), [`2026-12-02_011224Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) (Sybil lab, two-node lab, desktop contract: 3 of 3), [`2026-12-02_011229Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) (Sybil lab 5 of 5 repeats), [`2026-12-02_011234Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011234Z_network-training-sybil_0937efd/RUN.md) (UI 235 of 235), [`2026-12-02_011343Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) (negative control: without the minority rule the round is dragged, as expected), [`2026-12-02_011257Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) (invalid: script bug in the first negative-control run)
+=======
+## 2026-12-02 - Swarm relay for peers that cannot connect directly (SWM-12)
+
+### Added
+- `nexus_swarm::relay`: `RelayServer` (splices one QUIC stream from a caller to one towards the callee, quotas), `listen`, `connect`, `RelayListener`. The two nodes run their own TLS 1.3 handshake inside the spliced stream (ALPN `nexus-swarm-relayed/1`, pinned Ed25519 node keys), so the relay forwards ciphertext only.
+- `nexus-stuns serve --relay-listen ADDR --key FILE` with `--relay-kbps`, `--relay-max-mb`, `--relay-per-node`, `--relay-max`; relay pin on the `listening` line, relay counters on the `stopped` line.
+- `swarm.json` `relays` (`<node id>@host:port`, pinned like rendezvous entries). The manager stays registered at the first relay that answers, serves relayed callers like direct ones, and calls peers through the relay when direct dials fail. Status field `relay_connected`.
+- `tests/relay_lab.rs` (4 tests) and a relay test in `tests/stuns_bin.rs`.
+
+### Changed
+- `transport::Session` now wraps either a direct QUIC connection or a relayed session (same request / answer API; `is_relayed()`).
+- `tests/stuns_bin.rs`: the STUN flood test allows for datagrams the kernel drops while other tests run (it failed once with 43 of 300 lost).
+
+### Evidence
+- [`2026-12-02_005835Z_swarm_1f95f0e`](../HistoryTest/runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) (103 of 103, clippy clean).
+>>>>>>> origin/main
 
 ## 2026-12-02 - Network training in NEXUS Desktop (NT-09)
 

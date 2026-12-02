@@ -33,6 +33,7 @@ here. No key holds a secret.
 | `training.enabled` | bool | `false` | | no | Swarm training | **Peers see training data** |
 | `training.peers` | string | `"trusted"` | `"trusted"`, `"all"` | no | Who may share training | As above |
 | `stun_servers` | list of `host:port` | the list in [`nexus-stun-servers.md`](../files/nexus-stun-servers.md) | at most 16 | no | NEXUS STUN servers (separate from P2P-AI) | They see your public IP when the swarm is on |
+| `relays` | list of `<node id>@host:port` | `[]` | at most 16; node id = 64 lowercase hex | no | NEXUS relays used only when a direct connection fails (`SWM-12`); the manager stays registered at the first that answers | The node id pins the relay's key (CWE-295). The relay forwards end-to-end encrypted bytes it cannot read, but learns which nodes talk and how much. Empty means direct connections only |
 | `rendezvous` | list of `<node id>@host:port` | `[]` | at most 16; node id = 64 lowercase hex | no | Rendezvous servers the manager registers with and asks for peers (`SWM-9`) | The node id pins the rendezvous's key (CWE-295): an entry without it is refused. Empty means LAN only. A rendezvous learns which swarms you are in |
 | `trusted_peers` | list of node ids | `[]` | 64 lowercase hex, at most 256 | no | Peers trusted for shared compute | Add only ids you got from the person directly |
 | `port` | integer | `0` | 0 to 65535 | no | Swarm UDP port (`0` = pick one) | Used from `SWM-6` |
@@ -68,6 +69,7 @@ saves `enabled: false`. Turning the swarm on again with consent releases it.
   "training": { "enabled": false, "peers": "trusted" },
   "stun_servers": ["stun.cloudflare.com:3478", "stun.l.google.com:19302", "stun1.l.google.com:19302"],
   "rendezvous": [],
+  "relays": [],
   "trusted_peers": ["0000000000000000000000000000000000000000000000000000000000000000"],
   "port": 0,
   "max_disk_mb": 51200,

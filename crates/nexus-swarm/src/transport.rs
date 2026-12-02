@@ -4,6 +4,7 @@
 //          TLS 1.3 over the same UDP socket the STUN client used, both ends authenticated by their swarm node keys
 //          (Ed25519 raw public keys, RFC 7250, no X.509 and no certificate authority), compressed-then-encrypted
 //          request / response messages, and hole punching by racing simultaneous dials over every candidate address.
+//          `Session` also wraps relayed sessions (`relay`, SWM-12) so callers use one API for both.
 // Inputs:  this node's `NodeIdentity`, a bound UDP socket, the capability switches (consent), candidate addresses and
 //          the expected node key of a peer (from its signed advert, SWM-3). Everything from the network is untrusted.
 // Outputs: `Session`s with an authenticated peer node id.
@@ -301,24 +302,29 @@ fn transport_config(o: &EndpointOptions) -> Result<Arc<TransportConfig>, Transpo
     Ok(Arc::new(t))
 }
 
-fn server_config(id: &Arc<NodeIdentity>, o: &EndpointOptions) -> Result<quinn::ServerConfig, TransportError> {
+/// TLS 1.3 server settings for swarm sessions with `alpn` (QUIC sessions and relayed sessions, `SWM-12`).
+///
+/// # Security
+/// TLS 1.3 only, client key mandatory and checked against `policy`, no 0-RTT (NIST SC-8, IA-3; CWE-294, CWE-295).
+pub(crate) fn tls_server_config(id: &Arc<NodeIdentity>, policy: &PeerPolicy, alpn: &[u8]) -> Result<rustls::ServerConfig, TransportError> {
     let p = provider();
-    let verifier = Arc::new(PeerVerifier { pinned: None, policy: o.policy.clone(), provider: Arc::clone(&p) });
+    let verifier = Arc::new(PeerVerifier { pinned: None, policy: policy.clone(), provider: Arc::clone(&p) });
     let mut tls = rustls::ServerConfig::builder_with_provider(p)
         .with_protocol_versions(&[&rustls::version::TLS13])
         .map_err(|_| TransportError::Config)?
         .with_client_cert_verifier(verifier)
         .with_cert_resolver(Arc::new(rustls::server::AlwaysResolvesServerRawPublicKeys::new(certified_key(id))));
-    tls.alpn_protocols = vec![ALPN.to_vec()];
+    tls.alpn_protocols = vec![alpn.to_vec()];
     // SECURITY: no 0-RTT data, so nothing a peer sends can be replayed (CWE-294).
     tls.max_early_data_size = 0;
-    let q = QuicServerConfig::try_from(tls).map_err(|_| TransportError::Config)?;
-    let mut sc = quinn::ServerConfig::with_crypto(Arc::new(q));
-    sc.transport_config(transport_config(o)?);
-    Ok(sc)
+    Ok(tls)
 }
 
-fn client_config(id: &Arc<NodeIdentity>, expected: [u8; 32], o: &EndpointOptions) -> Result<quinn::ClientConfig, TransportError> {
+/// TLS 1.3 client settings that pin the peer's node key `expected`, with `alpn`.
+///
+/// # Security
+/// The server must prove exactly `expected` (from a signed advert); this node proves its own key (NIST IA-3, SC-23).
+pub(crate) fn tls_client_config(id: &Arc<NodeIdentity>, expected: [u8; 32], alpn: &[u8]) -> Result<rustls::ClientConfig, TransportError> {
     let p = provider();
     let verifier = Arc::new(PeerVerifier { pinned: Some(expected), policy: PeerPolicy::AnyAuthenticated, provider: Arc::clone(&p) });
     let mut tls = rustls::ClientConfig::builder_with_provider(p)
@@ -329,8 +335,21 @@ fn client_config(id: &Arc<NodeIdentity>, expected: [u8; 32], o: &EndpointOptions
         // which is stricter than CA validation for this use (CWE-295).
         .with_custom_certificate_verifier(verifier)
         .with_client_cert_resolver(Arc::new(rustls::client::AlwaysResolvesClientRawPublicKeys::new(certified_key(id))));
-    tls.alpn_protocols = vec![ALPN.to_vec()];
+    tls.alpn_protocols = vec![alpn.to_vec()];
     tls.enable_early_data = false;
+    Ok(tls)
+}
+
+fn server_config(id: &Arc<NodeIdentity>, o: &EndpointOptions) -> Result<quinn::ServerConfig, TransportError> {
+    let tls = tls_server_config(id, &o.policy, ALPN)?;
+    let q = QuicServerConfig::try_from(tls).map_err(|_| TransportError::Config)?;
+    let mut sc = quinn::ServerConfig::with_crypto(Arc::new(q));
+    sc.transport_config(transport_config(o)?);
+    Ok(sc)
+}
+
+fn client_config(id: &Arc<NodeIdentity>, expected: [u8; 32], o: &EndpointOptions) -> Result<quinn::ClientConfig, TransportError> {
+    let tls = tls_client_config(id, expected, ALPN)?;
     let q = QuicClientConfig::try_from(tls).map_err(|_| TransportError::Config)?;
     let mut cc = quinn::ClientConfig::new(Arc::new(q));
     cc.transport_config(transport_config(o)?);
@@ -417,6 +436,16 @@ impl SwarmEndpoint {
         self.id.node_id()
     }
 
+    /// This node's identity (relayed sessions sign their inner TLS handshake with it, `SWM-12`).
+    pub(crate) fn identity(&self) -> &Arc<NodeIdentity> {
+        &self.id
+    }
+
+    /// The endpoint's options (relayed sessions use the same caller policy and message cap, `SWM-12`).
+    pub(crate) fn options(&self) -> &EndpointOptions {
+        &self.options
+    }
+
     /// Dial a peer at one address and require that it holds `expected` (its node key from a signed advert).
     ///
     /// # Errors
@@ -434,7 +463,7 @@ impl SwarmEndpoint {
         let conn = connecting.await.map_err(|_| TransportError::Handshake)?;
         // Defence in depth: the verifier already pinned the key; check what the session reports.
         match peer_key(&conn) {
-            Some(k) if k == expected => Ok(Session { conn, peer: k, max_message: self.options.max_message }),
+            Some(k) if k == expected => Ok(Session::quic(conn, k, self.options.max_message)),
             _ => {
                 conn.close(VarInt::from_u32(2), b"key");
                 Err(TransportError::Handshake)
@@ -478,7 +507,7 @@ impl SwarmEndpoint {
             set.spawn(async move {
                 let conn = connecting.await.map_err(|_| TransportError::Handshake)?;
                 match peer_key(&conn) {
-                    Some(k) if k == expected => Ok(Session { conn, peer: k, max_message }),
+                    Some(k) if k == expected => Ok(Session::quic(conn, k, max_message)),
                     _ => Err(TransportError::Handshake),
                 }
             });
@@ -522,7 +551,7 @@ impl SwarmEndpoint {
             let Ok(connecting) = incoming.accept() else { continue };
             let Ok(conn) = connecting.await else { continue };
             if let Some(k) = peer_key(&conn) {
-                return Some(Session { conn, peer: k, max_message: self.options.max_message });
+                return Some(Session::quic(conn, k, self.options.max_message));
             }
             conn.close(VarInt::from_u32(2), b"key");
         }
@@ -545,18 +574,33 @@ impl Drop for SwarmEndpoint {
     }
 }
 
-/// An authenticated session with one peer.
+/// An authenticated session with one peer: a direct QUIC connection, or a session relayed through a NEXUS relay
+/// (`SWM-12`) whose end-to-end TLS 1.3 the relay cannot read. Both offer the same request / answer API.
 #[derive(Debug, Clone)]
 pub struct Session {
-    conn: Connection,
+    link: Link,
     peer: [u8; 32],
     max_message: usize,
+}
+
+#[derive(Debug, Clone)]
+enum Link {
+    /// Direct QUIC connection (possibly hole-punched).
+    Quic(Connection),
+    /// Inner TLS session over a stream spliced by a relay at the given address.
+    Relayed(Arc<crate::relay::RelayedLink>, SocketAddr),
 }
 
 /// The answer side of a request received on a session.
 #[derive(Debug)]
 pub struct Reply {
-    send: quinn::SendStream,
+    inner: ReplyInner,
+}
+
+#[derive(Debug)]
+enum ReplyInner {
+    Quic(quinn::SendStream),
+    Relayed(crate::relay::RelayedReply),
 }
 
 impl Reply {
@@ -564,15 +608,41 @@ impl Reply {
     ///
     /// # Errors
     /// [`TransportError::BadMessage`] if too large, [`TransportError::Closed`] if the stream is gone.
-    pub async fn send(mut self, msg: &[u8]) -> Result<(), TransportError> {
+    pub async fn send(self, msg: &[u8]) -> Result<(), TransportError> {
         let wire = frame::encode(msg)?;
-        self.send.write_all(&wire).await.map_err(|_| TransportError::Closed)?;
-        self.send.finish().map_err(|_| TransportError::Closed)?;
-        Ok(())
+        match self.inner {
+            ReplyInner::Quic(mut send) => {
+                send.write_all(&wire).await.map_err(|_| TransportError::Closed)?;
+                send.finish().map_err(|_| TransportError::Closed)?;
+                Ok(())
+            }
+            ReplyInner::Relayed(r) => r.send(wire).await,
+        }
     }
 }
 
 impl Session {
+    pub(crate) fn quic(conn: Connection, peer: [u8; 32], max_message: usize) -> Self {
+        Self { link: Link::Quic(conn), peer, max_message }
+    }
+
+    pub(crate) fn relayed(link: Arc<crate::relay::RelayedLink>, relay: SocketAddr, peer: [u8; 32], max_message: usize) -> Self {
+        Self { link: Link::Relayed(link, relay), peer, max_message }
+    }
+
+    /// The QUIC connection of a direct session (the relay protocol opens raw streams on it). `None` when relayed.
+    pub(crate) fn connection(&self) -> Option<&Connection> {
+        match &self.link {
+            Link::Quic(c) => Some(c),
+            Link::Relayed(..) => None,
+        }
+    }
+
+    /// Whether this session goes through a relay (`SWM-12`).
+    pub fn is_relayed(&self) -> bool {
+        matches!(self.link, Link::Relayed(..))
+    }
+
     /// The peer's node key, proven in the handshake.
     pub fn peer_key(&self) -> [u8; 32] {
         self.peer
@@ -583,9 +653,13 @@ impl Session {
         hex::encode(self.peer)
     }
 
-    /// The peer's current address (for the desktop view; redact before logging).
+    /// The peer's current address (for the desktop view; redact before logging). For a relayed session this is the
+    /// relay's address: the peer's own address is never learned through a relay.
     pub fn remote_address(&self) -> SocketAddr {
-        self.conn.remote_address()
+        match &self.link {
+            Link::Quic(c) => c.remote_address(),
+            Link::Relayed(_, relay) => *relay,
+        }
     }
 
     /// Send one request and wait for its answer.
@@ -594,11 +668,16 @@ impl Session {
     /// [`TransportError::BadMessage`] for oversized or malformed messages, [`TransportError::Closed`] otherwise.
     pub async fn request(&self, msg: &[u8]) -> Result<Vec<u8>, TransportError> {
         let wire = frame::encode(msg)?;
-        let (mut send, mut recv) = self.conn.open_bi().await.map_err(|_| TransportError::Closed)?;
-        send.write_all(&wire).await.map_err(|_| TransportError::Closed)?;
-        send.finish().map_err(|_| TransportError::Closed)?;
-        // SECURITY: never read more than one capped frame (CWE-400).
-        let answer = recv.read_to_end(frame::max_wire_len(self.max_message)).await.map_err(|_| TransportError::BadMessage)?;
+        let answer = match &self.link {
+            Link::Quic(conn) => {
+                let (mut send, mut recv) = conn.open_bi().await.map_err(|_| TransportError::Closed)?;
+                send.write_all(&wire).await.map_err(|_| TransportError::Closed)?;
+                send.finish().map_err(|_| TransportError::Closed)?;
+                // SECURITY: never read more than one capped frame (CWE-400).
+                recv.read_to_end(frame::max_wire_len(self.max_message)).await.map_err(|_| TransportError::BadMessage)?
+            }
+            Link::Relayed(link, _) => link.request(wire).await?,
+        };
         Ok(frame::decode(&answer, self.max_message)?)
     }
 
@@ -606,30 +685,47 @@ impl Session {
     ///
     /// A request that is oversized or malformed resets its stream and is skipped.
     pub async fn next_request(&self) -> Option<(Vec<u8>, Reply)> {
-        loop {
-            let (send, mut recv) = self.conn.accept_bi().await.ok()?;
-            let Ok(wire) = recv.read_to_end(frame::max_wire_len(self.max_message)).await else {
-                let _ = recv.stop(VarInt::from_u32(3));
-                continue;
-            };
-            match frame::decode(&wire, self.max_message) {
-                Ok(msg) => return Some((msg, Reply { send })),
-                Err(_) => {
-                    let mut send = send;
-                    let _ = send.reset(VarInt::from_u32(3));
+        match &self.link {
+            Link::Quic(conn) => loop {
+                let (send, mut recv) = conn.accept_bi().await.ok()?;
+                let Ok(wire) = recv.read_to_end(frame::max_wire_len(self.max_message)).await else {
+                    let _ = recv.stop(VarInt::from_u32(3));
+                    continue;
+                };
+                match frame::decode(&wire, self.max_message) {
+                    Ok(msg) => return Some((msg, Reply { inner: ReplyInner::Quic(send) })),
+                    Err(_) => {
+                        let mut send = send;
+                        let _ = send.reset(VarInt::from_u32(3));
+                    }
                 }
-            }
+            },
+            Link::Relayed(link, _) => loop {
+                let (wire, reply) = link.next_request().await?;
+                match frame::decode(&wire, self.max_message) {
+                    Ok(msg) => return Some((msg, Reply { inner: ReplyInner::Relayed(reply) })),
+                    Err(_) => reply.reset().await,
+                }
+            },
         }
     }
 
     /// Close the session.
     pub fn close(&self) {
-        self.conn.close(VarInt::from_u32(0), b"bye");
+        match &self.link {
+            Link::Quic(c) => c.close(VarInt::from_u32(0), b"bye"),
+            Link::Relayed(l, _) => l.close(),
+        }
     }
 
     /// Wait until the session is closed by either side; returns quietly.
     pub async fn closed(&self) {
-        let _ = self.conn.closed().await;
+        match &self.link {
+            Link::Quic(c) => {
+                let _ = c.closed().await;
+            }
+            Link::Relayed(l, _) => l.closed().await,
+        }
     }
 }
 
