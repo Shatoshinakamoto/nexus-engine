@@ -66,3 +66,61 @@ export function withRamBudget(args: readonly string[], mb: number | null): strin
   if (mb !== null) out.push(FLAG, String(mb));
   return out;
 }
+
+/* ------------------------------------------------------------ chats at once (RCR-13) */
+
+/** Range `nexus-runtime serve --max-sessions` accepts (the batching scheduler's running set). */
+export const MAX_SESSIONS_RANGE = { min: 1, max: 64 } as const;
+
+const SESSIONS_FLAG = "--max-sessions";
+
+/**
+ * How many chats the runtime serves at once, as set in `args` (`--max-sessions N` or `--max-sessions=N`), or null
+ * when the flag is absent or its value is not a whole number in range (then the runtime serves one at a time,
+ * unless its environment turns batching on).
+ */
+export function maxSessionsFromArgs(args: readonly string[]): number | null {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    let v: string | undefined;
+    if (a === SESSIONS_FLAG) v = args[i + 1];
+    else if (a.startsWith(`${SESSIONS_FLAG}=`)) v = a.slice(SESSIONS_FLAG.length + 1);
+    else continue;
+    if (v === undefined || !/^\d{1,2}$/.test(v)) return null;
+    const n = Number(v);
+    return n >= MAX_SESSIONS_RANGE.min && n <= MAX_SESSIONS_RANGE.max ? n : null;
+  }
+  return null;
+}
+
+/**
+ * Parses a typed number of chats at once. Empty means "one at a time" (flag removed).
+ * Security: plain digits only, 1 to 64 (CWE-20); the runtime checks the same range again.
+ */
+export function parseMaxSessions(text: string): { ok: true; value: number | null } | { ok: false; error: string } {
+  const t = text.trim();
+  if (!t) return { ok: true, value: null };
+  if (!/^\d{1,2}$/.test(t)) return { ok: false, error: `Use a whole number from ${MAX_SESSIONS_RANGE.min} to ${MAX_SESSIONS_RANGE.max}, or leave it empty.` };
+  const n = Number(t);
+  if (n < MAX_SESSIONS_RANGE.min || n > MAX_SESSIONS_RANGE.max) return { ok: false, error: `Use ${MAX_SESSIONS_RANGE.min} to ${MAX_SESSIONS_RANGE.max}.` };
+  return { ok: true, value: n };
+}
+
+/**
+ * Returns `args` without any `--max-sessions` (both spellings, with its value), plus the new value when given.
+ * Other arguments keep their order.
+ */
+export function withMaxSessions(args: readonly string[], n: number | null): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    if (a === SESSIONS_FLAG) {
+      i += 1;
+      continue;
+    }
+    if (a.startsWith(`${SESSIONS_FLAG}=`)) continue;
+    out.push(a);
+  }
+  if (n !== null) out.push(SESSIONS_FLAG, String(n));
+  return out;
+}

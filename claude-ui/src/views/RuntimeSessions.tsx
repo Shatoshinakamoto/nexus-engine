@@ -68,7 +68,7 @@ function ModelSessions({ r }: { r: SessionRow }) {
         </div>
       ) : (
         <Callout tone="info" title="Batching is off for this model.">
-          Requests run one after another. Start the runtime with NEXUS_BATCHING=1 to share the model between chats.
+          Requests run one after another. To let several chats share the model, set Settings › Services › NEXUS Runtime › Chats served at once (for example 8) and restart the runtime.
         </Callout>
       )}
     </Card>

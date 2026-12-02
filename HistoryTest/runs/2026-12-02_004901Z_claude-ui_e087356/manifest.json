@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8887d8008680a06a95082ac76653b6817731d355499e29feed7273492b25f015",
+   "size": 1410
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "567f36daeccb7aca8134110c5a2451d387fdf8e35c1ce511bf8548cd71b1048f",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "7b7831e79380715418aefe1ddb5e07d95b1c9e40daf5be8a078a68ed4fc653f1",
+   "size": 44969
+  },
+  "results/summary.txt": {
+   "sha256": "1474f7344befb5afa1a26c6ecccf8196a9c807dad4a1383549483ab703b8264f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ca3eab1b029ae4239d6950a0c221bdf5d0a2c817c08ce86fe1ea346f99993928",
+  "run_id": "2026-12-02_004849Z_runtime-cube_e087356"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e08735600b40e0de0011af93cd7efb532036c694",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T00:49:01Z",
+  "dirty": false,
+  "duration_s": 10.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_004901Z_claude-ui_e087356",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 225,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests with Chats served at once (RCR-13 part 2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

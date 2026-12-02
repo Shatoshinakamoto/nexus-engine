@@ -71,6 +71,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** osv-scanner 2.3.1 and npm audit over `site/tools/package-lock.json` (127 packages), 2026-12-01: 0 known vulnerabilities. Example apps and scripts have no dependencies.
 - **Verification:** [`2026-12-01_155144Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md), [`2026-12-01_155249Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md) (one false positive on a script name), [`2026-12-01_154851Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md) (check.mjs: 0 problems), [`2026-12-01_154742Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md), [`2026-12-01_154839Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md).
 
+## 2026-12-02 — Bounded, set-once session cap for the runtime (RCR-13 part 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-362
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`serve --max-sessions`), `crates/nexus-runtime/src/serving.rs` (`set_cli_max_sessions`), `claude-ui/src/lib/runtimeLoad.ts`, `claude-ui/src/views/Settings.tsx`
+- **What changed:** the session cap is range-checked three times: the desktop accepts plain digits 1 to 64, clap refuses values outside 1..=64, and the setter checks again. It is set once before any model loads and cannot change while requests run. The KV page budget still bounds memory independently. The desktop stores it as an ordinary extra argument (no shell, not a reserved flag, so it cannot change where the runtime listens), and every args change still asks for confirmation.
+- **Why it is secure now:** input validation at each boundary (CWE-20), bounded concurrency (CWE-400), no runtime mutation of shared settings (CWE-362).
+- **Verification:** `tests/cube_sessions_flag.rs` and `claude-ui/tests/desktop-grow-passive.test.ts` (hostile values); live [`2026-12-02_004849Z_runtime-cube_e087356`](../HistoryTest/runs/2026-12-02_004849Z_runtime-cube_e087356/RUN.md); full runtime suite [`2026-12-02_004844Z_runtime-cube_e087356`](../HistoryTest/runs/2026-12-02_004844Z_runtime-cube_e087356/RUN.md) (1115 passed, 0 failed).
+
 ## 2026-12-01 — Desktop Sessions tab reads runtime counters defensively (RCR-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-915, CWE-79
