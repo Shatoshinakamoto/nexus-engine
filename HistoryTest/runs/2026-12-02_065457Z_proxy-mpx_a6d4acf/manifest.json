@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f302b97a8b9bbc60b5d9c3d429c0d34f1cf958fe5337d93161d8e483fe78649b",
+   "size": 1699
+  },
+  "command.txt": {
+   "sha256": "5c7df81543dcfb9f8c72d97d2521356fe8f776c635d3703f1f5ef609b949ea83",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "c87e2a6bf7388cd6a448dd88d3439be62aba1244243ba671282213ea3d86da3d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "d0356a8ffc8df773190dd4d7c06a5c1a3a6b9b2716606bd256576e0b41fcdf1b",
+   "size": 972
+  },
+  "results/summary.txt": {
+   "sha256": "002f473b3a7d7f499e640d771cf575753a74dc1105e129abbac5062cdc14d619",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "578dffdbdab68cea2ece913bcde437d7052acb9859a5b3bbe7a4a0f61559d472",
+  "run_id": "2026-12-02_065201Z_runtime-mpx_450ad13"
+ },
+ "run": {
+  "area": "proxy-mpx",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a6d4acf794171d62eed4146e2c95b8c5ca4ccbf8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T06:54:57Z",
+  "dirty": false,
+  "duration_s": 13.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_065457Z_proxy-mpx_a6d4acf",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 70,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-4 proxy: follow-ups, context updates, extend_tokens",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

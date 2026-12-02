@@ -1,0 +1,11 @@
+id: 2026-12-02_065201Z_runtime-mpx_450ad13
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 923
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 118.5
+commit: 450ad1339f0cfe388d091ae7b218d25e685690d9
+machine: cloud

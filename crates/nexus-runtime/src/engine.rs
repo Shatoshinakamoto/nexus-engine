@@ -4824,6 +4824,10 @@ impl NexusEngine {
             pending_inject: Vec::new(),
             pending_inject_images: Vec::new(),
             injected: 0,
+            ended_on_stop_token: false,
+            answer_budget: max_gen,
+            answer_start: 0,
+            pending_answer_mark: None,
         })
     }
 
@@ -5356,6 +5360,18 @@ pub struct GenSession<'e> {
     pending_inject_images: Vec<ImageSpan>,
     /// Tokens injected and already in the KV cache; shifts the position of every later token (RCR-4).
     injected: usize,
+    /// MPX-1: the answer ended on the model's own stop token. That token was sampled but never written to the KV
+    /// cache, so the session stands exactly at "reply written, turn not closed" and a follow-up turn can be appended.
+    ended_on_stop_token: bool,
+    /// MPX-1/3: the token budget one answer gets (`max_tokens` as clamped at the start); a follow-up or a context
+    /// update gives the answer this much again from where it enters.
+    answer_budget: usize,
+    /// MPX-3: where the current assistant answer starts in `history` (0 = right after the prompt; set after each
+    /// injected turn). The answer so far is `history[prompt + answer_start..]`.
+    answer_start: usize,
+    /// MPX-3: offset inside `pending_inject` where the answer that follows an injected turn begins (the carried
+    /// partial answer, if any); applied to `answer_start` when the injection runs.
+    pending_answer_mark: Option<usize>,
 }
 
 /// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
@@ -5381,6 +5397,10 @@ pub const MAX_EARLY_EXIT_DRAFT: usize = 16;
 
 /// Most tokens one session may have waiting in its injection mailbox (`CWE-400`, RCR-4).
 pub const MAX_INJECT_TOKENS: usize = 4096;
+
+/// Largest answer-budget extension one injection may ask for (`CWE-400`, MPX-2). The model's context window bounds
+/// the total as well.
+pub const MAX_EXTEND_TOKENS: usize = 8192;
 
 impl<'e> GenSession<'e> {
     /// Saves this session's exact point (RCR-6), so an injection or a drafted branch can be undone with
@@ -5534,6 +5554,8 @@ impl<'e> GenSession<'e> {
         if self.engine.tokenizer.is_stop_token(tok) {
             self.finish_reason = "stop".to_string();
             self.done = true;
+            // MPX-1: the stop token is not written to the KV cache or the history, so this end can be continued.
+            self.ended_on_stop_token = true;
             return false;
         }
         let piece = self.decoder.push(tok);
@@ -5756,6 +5778,102 @@ impl<'e> GenSession<'e> {
     }
 
     /// Tokens waiting in the injection mailbox.
+    /// MPX-1: true when the answer ended on the model's own stop token (not by length, cancel, a stop string or an
+    /// error), so a follow-up turn can be appended with [`Self::reopen_for_follow_up`] and equals the longer
+    /// conversation exactly (every template's user-turn injection starts with the end-of-turn marker).
+    pub fn can_follow_up(&self) -> bool {
+        self.done && self.ended_on_stop_token && !self.matched_stop && self.finish_reason == "stop"
+    }
+
+    /// MPX-1: re-opens a session that ended on its stop token so a follow-up can be injected; the follow-up answer
+    /// gets a fresh budget of [`Self::answer_budget`] tokens (bounded by the context window when it is applied).
+    ///
+    /// # Errors
+    /// `InvalidInput` when the session did not end on its stop token (fails closed: a cut answer would need a
+    /// recompute, so it is never continued by guessing, `CWE-754`).
+    pub fn reopen_for_follow_up(&mut self) -> Result<()> {
+        if !self.can_follow_up() {
+            return Err(RuntimeError::InvalidInput(
+                "the answer did not end on its stop token; a follow-up cannot be attached".into(),
+            ));
+        }
+        self.done = false;
+        self.ended_on_stop_token = false;
+        self.finish_reason = "length".to_string();
+        self.max_gen = self.step.saturating_add(self.answer_budget);
+        Ok(())
+    }
+
+    /// MPX-3: gives the running answer a fresh budget of [`Self::answer_budget`] tokens from here (never lowers it).
+    /// The context window still bounds it when the next injection is applied.
+    pub fn refresh_budget(&mut self) {
+        self.max_gen = self.max_gen.max(self.step.saturating_add(self.answer_budget));
+    }
+
+    /// MPX-2: raises the answer's token budget by `n` (the request then runs longer as one prompt). Returns the new
+    /// budget. The context window bounds it (`apply_injection` and `inject_tokens` keep generation inside it).
+    ///
+    /// # Errors
+    /// `InvalidInput` when the session ended or `n` exceeds [`MAX_EXTEND_TOKENS`].
+    ///
+    /// # Security
+    /// Bounded per call and by the context window, so a client cannot keep a stream running without end (`CWE-400`).
+    pub fn extend_budget(&mut self, n: usize) -> Result<usize> {
+        if self.done {
+            return Err(RuntimeError::InvalidInput("session already ended".into()));
+        }
+        // SECURITY: bounded extension (CWE-400).
+        if n > MAX_EXTEND_TOKENS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "extend_tokens must be 0..={MAX_EXTEND_TOKENS}"
+            )));
+        }
+        let max_seq = self.engine.manifest().architecture.max_seq_len;
+        let room = max_seq.saturating_sub(self.prompt_ids.len() + self.injected + self.pending_inject.len());
+        self.max_gen = self.max_gen.saturating_add(n).min(room);
+        Ok(self.max_gen)
+    }
+
+    /// MPX-3: queues a turn (the template's "close the answer, user turn, open the next answer" ids, `turn`) and,
+    /// with `carry_answer`, a copy of the answer written so far right after it, so the model's new answer starts
+    /// with the old one and continues it instead of starting over (a context update). Without `carry_answer` this is
+    /// a plain turn injection that also marks where the next answer starts. Returns the number of carried tokens.
+    ///
+    /// The carried copy is a delta prefill of tokens already known (nothing earlier is recomputed). When the answer
+    /// is longer than the mailbox allows, only its last tokens are carried (`MAX_INJECT_TOKENS` overall).
+    ///
+    /// # Errors
+    /// As [`Self::inject_tokens`] / [`Self::inject_tokens_with_images`].
+    ///
+    /// # Security
+    /// The carried tokens are this session's own output, already in its history; picture spans are checked as for
+    /// any injection; the mailbox stays bounded (`CWE-20`, `CWE-400`).
+    pub fn inject_turn(&mut self, turn: &[u32], images: Vec<ImageSpan>, carry_answer: bool) -> Result<usize> {
+        let from = (self.prompt_ids.len() + self.answer_start).min(self.history.len());
+        let answer = &self.history[from..];
+        let room = MAX_INJECT_TOKENS.saturating_sub(self.pending_inject.len() + turn.len());
+        let carried: Vec<u32> = if carry_answer {
+            answer[answer.len().saturating_sub(room)..].to_vec()
+        } else {
+            Vec::new()
+        };
+        let mut ids = turn.to_vec();
+        ids.extend_from_slice(&carried);
+        let mark = self.pending_inject.len() + turn.len();
+        if images.is_empty() {
+            self.inject_tokens(&ids)?;
+        } else {
+            self.inject_tokens_with_images(&ids, images)?;
+        }
+        self.pending_answer_mark = Some(mark);
+        Ok(carried.len())
+    }
+
+    /// The token budget one answer gets (`max_tokens` as clamped at the start, MPX-3).
+    pub fn answer_budget(&self) -> usize {
+        self.answer_budget
+    }
+
     pub fn pending_injection(&self) -> usize {
         self.pending_inject.len()
     }
@@ -5791,7 +5909,12 @@ impl<'e> GenSession<'e> {
         }
         self.last_logits = last.ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
         self.injected += ids.len();
+        let before = self.history.len();
         self.history.extend_from_slice(&ids);
+        // MPX-3: the next answer starts at the mark of the last injected turn (its carried copy included).
+        if let Some(mark) = self.pending_answer_mark.take() {
+            self.answer_start = (before + mark).saturating_sub(self.prompt_ids.len());
+        }
         // Generated tokens plus context must stay inside the model's window.
         let max_seq = self.engine.manifest().architecture.max_seq_len;
         let room = max_seq.saturating_sub(self.prompt_ids.len() + self.injected);

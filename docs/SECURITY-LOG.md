@@ -21,6 +21,25 @@ This log records every security control, hardening change, vulnerability check, 
   truncation, another model, symlink, existing output, flipped weight byte found by verify);
   [`2026-12-02_065820Z_runtime-nns_1a757ec`](../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md).
 
+## 2026-12-02 — Mid-prompt follow-ups and budget extension are bounded and fail closed (MPX-1..3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-400, CWE-754
+- **Severity:** none (new options on an existing capability-protected route)
+- **Affected:** `crates/nexus-runtime/src/engine.rs`, `serving.rs`, `mid_prompt.rs`, `inject_routes.rs`,
+  `server.rs`, `media_stream_gate.rs`; `crates/nexus-proxy/src/routes/inject.rs` (same allow-lists and caps; Ollama
+  follow-ups capped at 8 waiting and counted against `MAX_RESTARTS`; `num_predict` raised with saturating arithmetic)
+- **What changed:** `as` and `when` are allow-listed and raw text cannot be queued as a follow-up. `extend_tokens`
+  is capped at 8192 per injection in the route, the injector and the session, and every budget stays inside the
+  model's context window. Follow-ups use their own queue capped at 16 per request and are charged to the paged-KV
+  ledger like any token. A follow-up is attached only after a stop-token end; any other end leaves it reported in
+  `nexus_follow_ups_dropped`, and a cancelled request never resumes. The context-update frame is a fixed server
+  string; the client's text after it passes the content gate and is encoded as text.
+- **Why it is secure now:** input validation and resource limits (NIST SP 800-53 SI-10, SC-5); fail-safe handling
+  of unattachable follow-ups (SI-11); prompt text never becomes control tokens (OWASP LLM01).
+- **Verification:** runtime fixtures and injection regression 923 passed
+  ([`2026-12-02_065201Z_runtime-mpx_450ad13`](../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md)),
+  real models ([`2026-12-02_065124Z_runtime-mpx-real_450ad13`](../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md)),
+  proxy 70 passed ([`2026-12-02_065457Z_proxy-mpx_a6d4acf`](../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md)).
 ## 2026-12-02 — Elastic precision could zero RAM-held expert weights (NNS-9 fix)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-119 (operation on memory with the wrong assumptions about its backing), CWE-1188
