@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — New vision projectors are allow-listed and bounded (NRT-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-754
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-ollama` `arch.rs` (`SUPPORTED_VISION_PROJECTORS`, `mrope_sections`), `compiler.rs` (`expected_vision_tensors`); `nexus-runtime` `vision_gemma3.rs`, new `vision_qwen2vl.rs`, `engine.rs`, `tokenizer.rs`
+- **What changed:** two more picture encoders (SmolVLM, Qwen2-VL) read GGUF `mmproj` files. Projector types outside the allow-list are refused; every tensor name and shape is checked against the projector's list; M-RoPE sections must add up to half the rotary width. Qwen2-VL's dynamic resolution caps the picture at 560x560 pixels (at most 400 tokens) and refuses aspect ratios over 200; zero-token pictures and token-count mismatches between encoder and renderer are refused. Picture markers are control ids inserted by code, never parsed from message text.
+- **Why it is secure now:** malformed model files fail closed (NIST SI-10, CWE-20, CWE-754); a hostile picture cannot force unbounded encoder work (NIST SC-5, CWE-400); forged picture boundaries are not possible (CWE-74).
+- **Dependencies:** none added (candle 0.11.1 unchanged).
+- **Verification:** [`2026-12-02_005540Z_runtime-vision_cc71047`](../HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md), [`011955Z`](../HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) and [`012431Z`](../HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md), REGRESSION_CL.
+
 ## 2026-12-01 — Idle generator engines are released (OGEC-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-833, CWE-200, CWE-20, CWE-117

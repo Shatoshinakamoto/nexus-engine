@@ -1018,3 +1018,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_231734Z_runtime-ogec_36bf007,2026-12-01T23:17:34Z,runtime-ogec,36bf007,,cloud container,fail,,,,"OGEC-7: generator engines released when idle or short of memory (real speech, music, SD-Turbo)"
 2026-12-01_232648Z_runtime-ogec_36bf007,2026-12-01T23:26:48Z,runtime-ogec,36bf007,,cloud container,pass,,,,"OGEC-7 rerun: status route token, seeded speech, settle before memory reading"
 2026-12-01_233336Z_runtime-ogec_4cbc22a,2026-12-01T23:33:36Z,runtime-ogec,4cbc22a,,cloud container,pass,1114,0,7,OGEC-7: full nexus-runtime suite before PR
+2026-12-02_005540Z_runtime-vision_cc71047,2026-12-02T00:55:40Z,runtime-vision,cc71047,,cloud container,pass,2,0,0,"SmolVLM-256M reads pictures natively (idefics3 projector), soft tokens vs NumPy reference"
+2026-12-02_011955Z_runtime-vision_213cbdb,2026-12-02T01:19:55Z,runtime-vision,213cbdb,,cloud container,pass,2,0,0,"Qwen2-VL-2B reads pictures natively (dynamic resolution, M-RoPE); soft tokens and logits vs NumPy reference"
+2026-12-02_012431Z_runtime-vision_213cbdb,2026-12-02T01:24:31Z,runtime-vision,213cbdb,,cloud container,pass,1,0,0,"Qwen2-VL-2B grounded answers, whole-word checks"

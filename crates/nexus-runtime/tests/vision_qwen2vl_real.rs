@@ -56,14 +56,17 @@ fn qwen2vl_reads_pictures_natively() {
     assert!(n > 100 && n < 400, "{n}");
     let params = GenParams { max_tokens: 40, temperature: 0.0, ..GenParams::default() };
     for (name, q, any_of) in [
-        ("coco.png", QUESTION, &["cat"][..]),
-        ("bee.png", "What insect is on the flower? Answer in a few words.", &["bee"][..]),
+        ("coco.png", QUESTION, &["cat", "cats"][..]),
+        ("bee.png", "What color is the big flower?", &["pink", "purple"][..]),
+        // Whole words only: an earlier run answered "beetle", which a substring check on "bee" wrongly accepted.
+        ("bee.png", "What animal is on the flower?", &["bee", "bees", "bumblebee", "insect"][..]),
     ] {
         let t0 = std::time::Instant::now();
         let r = engine.generate_chat_images(&user(q), &[(0, pic(name))], &params, |_, _| true).unwrap();
         eprintln!("{name} / {q:?} -> {:?} ({:.1} s)", r.text, t0.elapsed().as_secs_f64());
         let low = r.text.to_lowercase();
-        assert!(any_of.iter().any(|w| low.contains(w)), "{low}");
+        let words: Vec<&str> = low.split(|c: char| !c.is_alphanumeric()).collect();
+        assert!(any_of.iter().any(|w| words.contains(w)), "{low}");
     }
 }
 

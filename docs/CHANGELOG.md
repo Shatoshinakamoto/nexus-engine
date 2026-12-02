@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - SmolVLM and Qwen2-VL read pictures natively (NRT-5)
+
+### Added
+- SmolVLM / Idefics3 projector (`idefics3`): SigLIP encoder shared with Gemma 3, 4x4 pixel shuffle into 64 tokens, `smollm` digit pre-tokenizer, SmolVLM chat format with `<end_of_utterance>` stop.
+- Qwen2-VL (`qwen2vl_merger`): new `vision_qwen2vl.rs` (smart_resize, 2-D RoPE tower, 2x2 merger); text families `qwen2vl` / `qwen25vl` with M-RoPE (`ArchVariant.mrope_sections`); per-picture token counts through the chat renderers.
+- `SUPPORTED_VISION_PROJECTORS` allow-list and `expected_vision_tensors` per projector; test pins `smolvlm-256m-gguf`, `qwen2-vl-2b-gguf`.
+- `tests/vision_smolvlm_real.rs`, `tests/vision_qwen2vl_real.rs`; NumPy references archived with the runs.
+
+### Evidence
+- [`2026-12-02_005540Z_runtime-vision_cc71047`](../HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md) (SmolVLM, 2 of 2), [`011955Z`](../HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) and [`012431Z`](../HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md) (Qwen2-VL), REGRESSION_CL (regression).
+
 ## 2026-12-01 - Idle generator engines are released (OGEC-7)
 
 ### Added
