@@ -32,7 +32,7 @@ import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, defa
 import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
-import { parseRamBudget, ramBudgetFromArgs, withRamBudget } from "../lib/runtimeLoad";
+import { maxSessionsFromArgs, parseMaxSessions, parseRamBudget, ramBudgetFromArgs, withMaxSessions, withRamBudget } from "../lib/runtimeLoad";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -128,6 +128,38 @@ function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (ne
   );
 }
 
+/**
+ * How many chats the runtime serves at once (`--max-sessions`, RCR-13). Empty keeps one chat at a time. With a number,
+ * the runtime's batching scheduler runs that many chats together in one shared pass over the weights, which raises
+ * total speed when several chats are open. Stored as an extra argument like the memory budget.
+ * Security: checked by `parseMaxSessions` (1 to 64; CWE-20); changing args asks for confirmation in the shell.
+ */
+function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
+  const current = maxSessionsFromArgs(args);
+  const [text, setText] = useState(current === null ? "" : String(current));
+  const parsed = parseMaxSessions(text);
+  return (
+    <Field
+      label="Chats served at once"
+      htmlFor="runtime-max-sessions"
+      hint="Empty: one chat at a time. With a number (1 to 64), that many chats share each pass over the model, so several open chats run faster in total. Watch it under Runtime › Sessions. Applies at the next start."
+    >
+      <Input
+        id="runtime-max-sessions"
+        inputMode="numeric"
+        placeholder="one at a time"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          const p = parseMaxSessions(e.target.value);
+          if (p.ok) onChange(withMaxSessions(args, p.value));
+        }}
+      />
+      {!parsed.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsed.error}</span> : null}
+    </Field>
+  );
+}
+
 function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<ServiceId, "ollama"> }) {
   const svc = config.services[id];
   const [argsText, setArgsText] = useState(svc.args.join("\n"));
@@ -152,6 +184,7 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
           </Field>
         </div>
         {id === "runtime" ? <RuntimeMemoryBudget args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
+        {id === "runtime" ? <RuntimeSessionsCap args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         <Field label="Extra arguments" htmlFor={`${id}-args`} hint="One per line, passed exactly as written (no shell). Changing them asks you to confirm.">
           <TextArea
             id={`${id}-args`}

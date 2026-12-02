@@ -72,6 +72,33 @@ impl Default for BatchingConfig {
     }
 }
 
+/// Largest value `serve --max-sessions` accepts (the scheduler's `max_running`). Also the desktop's limit.
+pub const MAX_CLI_SESSIONS: usize = 64;
+
+/// Set once by `serve --max-sessions N`; read by [`BatchingConfig::from_env`] for every model loaded afterwards.
+static CLI_MAX_SESSIONS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+
+/// Turns continuous batching on for this process with `n` requests running at once (RCR-13).
+///
+/// Call it once, before the server loads a model. `n` must be 1..=[`MAX_CLI_SESSIONS`].
+///
+/// # Errors
+/// `InvalidInput` when `n` is out of range or a value was already set.
+///
+/// # Security
+/// Range-checked (CWE-20, CWE-400): the KV page budget still bounds memory; this only sets how many requests share
+/// a weight pass. Set-once, so nothing can change it while requests run (CWE-362).
+pub fn set_cli_max_sessions(n: usize) -> std::result::Result<(), crate::RuntimeError> {
+    if !(1..=MAX_CLI_SESSIONS).contains(&n) {
+        return Err(crate::RuntimeError::InvalidInput(format!(
+            "--max-sessions must be 1 to {MAX_CLI_SESSIONS}"
+        )));
+    }
+    CLI_MAX_SESSIONS
+        .set(n)
+        .map_err(|_| crate::RuntimeError::InvalidInput("--max-sessions was already set".into()))
+}
+
 impl BatchingConfig {
     #[allow(clippy::field_reassign_with_default)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Reads `NEXUS_BATCHING` (`1`/`true` enables) and `NEXUS_BATCH_MAX_RUNNING`, `NEXUS_BATCH_MAX_QUEUED`,
@@ -98,6 +125,12 @@ impl BatchingConfig {
         }
         if let Some(v) = get("NEXUS_BATCH_PREFILL_CHUNK") {
             c.prefill_chunk = v as usize;
+        }
+        // RCR-13: `serve --max-sessions N` (set once at start) turns batching on with N running requests and wins
+        // over the environment, so the desktop can switch it on through an ordinary runtime argument.
+        if let Some(n) = CLI_MAX_SESSIONS.get() {
+            c.enabled = true;
+            c.max_running = *n;
         }
         if c.validate().is_err() {
             let enabled = c.enabled;

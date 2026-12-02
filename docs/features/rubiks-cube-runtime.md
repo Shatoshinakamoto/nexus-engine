@@ -187,6 +187,13 @@ gauges (`running`, `kv_pages_used`, `kv_tokens_held`) return to 0 when the sched
 stay. Models served without batching (or by Ollama) show a note instead of lanes. The parser (`claude-ui/src/lib/sessions.ts`)
 accepts only finite non-negative numbers, caps the list at 64 rows and model names at 200 characters.
 
+### Chats served at once (RCR-13 part 2)
+
+`nexus-runtime serve --max-sessions N` (1 to 64) turns the batching scheduler on with N requests running together; it
+overrides `NEXUS_BATCHING` / `NEXUS_BATCH_MAX_RUNNING` and is set once at start. NEXUS Desktop writes it from
+Settings › Services › NEXUS runtime › **Chats served at once** (empty = one at a time). Before this, the desktop started
+the runtime with no environment, so batching was never on from the app.
+
 ### Cube folding: early-exit drafts (RCR-8)
 
 The model drafts its own next tokens with only its first layers and the shared LM head, then the full model checks
@@ -387,6 +394,7 @@ unchanged by this feature.
 
 ## 8. Test evidence
 
+- Chats served at once (RCR-13 part 2, `tests/cube_sessions_flag.rs`): live [`2026-12-02_004849Z_runtime-cube_e087356`](../../HistoryTest/runs/2026-12-02_004849Z_runtime-cube_e087356/RUN.md); claude-ui [`2026-12-02_004901Z_claude-ui_e087356`](../../HistoryTest/runs/2026-12-02_004901Z_claude-ui_e087356/RUN.md) (225 passed, 0 failed); smoke [`2026-12-02_004912Z_claude-ui_e087356`](../../HistoryTest/runs/2026-12-02_004912Z_claude-ui_e087356/RUN.md) (225 passed, 0 failed); full runtime suite [`2026-12-02_004844Z_runtime-cube_e087356`](../../HistoryTest/runs/2026-12-02_004844Z_runtime-cube_e087356/RUN.md) (1115 passed, 0 failed).
 - Desktop Sessions tab (RCR-13 part 1): live capture [`2026-12-01_161637Z_runtime-cube_76f0b7d`](../../HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md); claude-ui [`2026-12-01_161614Z_claude-ui_76f0b7d`](../../HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md) (224 passed, 0 failed); smoke [`2026-12-01_161645Z_claude-ui_76f0b7d`](../../HistoryTest/runs/2026-12-01_161645Z_claude-ui_76f0b7d/RUN.md) (225 passed, 0 failed); full runtime suite [`2026-12-01_161610Z_runtime-cube_76f0b7d`](../../HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md) (1097 passed, 0 failed).
 - KV telemetry, full runtime suite: [`2026-12-01_154408Z_runtime-cube_4187498`](../../HistoryTest/runs/2026-12-01_154408Z_runtime-cube_4187498/RUN.md) (1097 passed, 0 failed).
 - Benchmarks (RCR-14): [report](../reports/20261201-rubiks-cube-benchmarks.md); cloud [`2026-12-01_153845Z_runtime-cube_a179ac3`](../../HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md), PC [`2026-12-01_153100Z_runtime-cube_a179ac3`](../../HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md).
