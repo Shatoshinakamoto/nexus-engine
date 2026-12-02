@@ -134,7 +134,8 @@ pub fn dequant_q8_0(src: &[u8]) -> Result<Vec<f32>, String> {
 /// # Errors
 /// Data that is not whole blocks of the source type, or a non-finite weight.
 pub fn build_copy(source_q8: bool, bits: u8, slices: [&[u8]; 3]) -> Result<ExpertCopy, String> {
-    let (kind, f): (CopyKind, fn(&[u8]) -> Result<Vec<u8>, String>) = match (source_q8, bits) {
+    type Convert = fn(&[u8]) -> Result<Vec<u8>, String>;
+    let (kind, f): (CopyKind, Convert) = match (source_q8, bits) {
         (true, 4) => (CopyKind::Q4_0, requant_q8_0_to_q4_0),
         (true, _) => (CopyKind::Q2A, q8_0_to_q2a),
         (false, _) => (CopyKind::Q2A, q4_0_to_q2a),

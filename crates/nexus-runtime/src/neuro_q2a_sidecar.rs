@@ -53,6 +53,11 @@ const ALIGN: usize = 4096;
 const IDENTITY_SAMPLES: usize = 64;
 const SAMPLE_BYTES: usize = 4096;
 
+/// One converted expert: gate, up and down `Q2A` bytes, and the source bytes read.
+type Converted = (Vec<u8>, Vec<u8>, Vec<u8>, u64);
+/// Per expert: gate/up/down `(offset, length)` ranges and the SHA-256 of their bytes.
+type Entry = ([(usize, usize); 3], [u8; 32]);
+
 /// One routed expert of the model: layer, expert, and its gate/up/down tensor names, rows, cols and source type.
 #[derive(Debug, Clone)]
 pub struct ExpertSpec {
@@ -208,7 +213,7 @@ pub fn build(file: &NexusFile, out: &Path, mut progress: impl FnMut(usize, usize
         let mut report = BuildReport::default();
         let batch = rayon::current_num_threads().clamp(1, 32);
         for chunk in experts.chunks(batch) {
-            let converted: Vec<Result<(Vec<u8>, Vec<u8>, Vec<u8>, u64), String>> = chunk
+            let converted: Vec<Result<Converted, String>> = chunk
                 .par_iter()
                 .map(|x| {
                     let mut src = [&[][..]; 3];
@@ -291,7 +296,7 @@ pub fn build(file: &NexusFile, out: &Path, mut progress: impl FnMut(usize, usize
 /// An open, validated sidecar.
 pub struct Q2aSidecar {
     map: Arc<memmap2::Mmap>,
-    entries: HashMap<(usize, usize), ([(usize, usize); 3], [u8; 32])>,
+    entries: HashMap<(usize, usize), Entry>,
     /// Path it was opened from (for messages).
     pub path: PathBuf,
 }
