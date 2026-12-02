@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Plan: mid-prompt extensions (MPX-0)
+
+### Added
+- `docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md`: the next mid-prompt modes on top of MPI (context updates that keep
+  the answer going, follow-ups queued until the answer ends, budget extension, boundary timing, think longer, late
+  tool results, rewind, branches, hot sessions, live parameters, compaction, several authors), with latency, KV-reuse,
+  exactness and UI tradeoffs per variant and per layer, decisions `MPX-D1..7` and tasks `MPX-0..13`. Linked from the
+  master roadmap, the docs index and the roadmap generator (`FEATURE_PLANS`).
+
 ## 2026-12-02 - Elastic precision for MoE experts (NNS-9)
 
 ### Added

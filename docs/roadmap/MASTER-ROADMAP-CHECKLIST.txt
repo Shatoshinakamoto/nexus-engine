@@ -2,18 +2,18 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-268 reachable local Markdown documents traced recursively from
+292 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
 Also included: all UNX section-3 task rows, the task rows of the registered
-feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, SWM, NT, SWP; see FEATURE_PLANS
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP; see FEATURE_PLANS
 in the generator), PAR/BR/DR requirement rows, and selected explicitly
 registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 17922. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 17953. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 431.
+      field: only 3 item(s) are marked independently verified, not 468.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -96,6 +96,7 @@ docs/commands/claude-rust-package.md | checkbox-only | total=0 | source-claimed 
 docs/commands/claude-rust.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/claude-ui.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/conformance-suite.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/cube-bench-report.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/desktop-sbom.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/desktop-scripts.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/docs-tests.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -104,21 +105,26 @@ docs/commands/fetch-models.md | checkbox-only | total=0 | source-claimed complet
 docs/commands/fetch-wikitext-eval.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/fido-signing-key.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/gen-container-token.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/generations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/grow.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/history-test.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-cli.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ir.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ollama-big-model.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-proxy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-stuns.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ternary.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nxn.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/ogec-sd-decode-check.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/p2p-runtime-parity-gate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/passive.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/real-run-production-tests.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/retrieval-defaults.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/retrieval-settings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/script-sweep.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/site-tools.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/swarm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/sweep.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/train-lora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -141,30 +147,42 @@ docs/configuration/direct-load-json.md | checkbox-only | total=0 | source-claime
 docs/configuration/environment-variables.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/mcp-servers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/configuration/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/passive-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/retrieval-settings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/swarm-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/adapter-generations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/auto-tuning.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/baseline-runner.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/big-model-slicing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/claude-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/compressed-updates.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-app.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/desktop-command-line-tools.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-model-intake.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-native-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/differential-privacy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mcp-gateway.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-injection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/model-growth.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/native-audio-input.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-deepseek.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-embeddings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/native-multistep-diffusion.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-production-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/native-qwen35.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-vision.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/neuro-synaptic-elastic.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/neuro-synaptic-gate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/neuro-synaptic-nxn.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/neuro-synaptic-reuse-cache.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/neuro-synaptic-step-cache.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/neuro-synaptic-thalamus.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nexus-airlock.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nexus-cli.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nexus-cogentic.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -182,6 +200,7 @@ docs/features/p2p-ai-profile.md | checkbox-only | total=0 | source-claimed compl
 docs/features/p2p-flows-and-tool-calling.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/passive-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/peer-swarm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/public-website.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/real-media-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/robust-aggregation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/rubiks-cube-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -191,6 +210,7 @@ docs/features/sweep-modes.md | checkbox-only | total=0 | source-claimed complete
 docs/features/unified-container-loader.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unx-composite-and-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unx-tag-routes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/adapter-generations-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/claude-desktop-allowlists.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/claude-desktop-data-folder.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/claude-desktop-entitlements.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -205,6 +225,7 @@ docs/files/nxu-format.md | checkbox-only | total=0 | source-claimed complete=0 |
 docs/files/nxz-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/registry-manifest.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/signpath-artifact-configuration.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/site-publication-rules.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/sqlite-schema.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/tool-card-schema.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-header-fixtures.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -238,6 +259,7 @@ docs/reports/20261120-remediation-brainstorm-and-build-plan.md | checkboxes + re
 docs/reports/20261120-tool-path-evidence-addendum.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261120-validation-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261121-050658-validation-followup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/reports/20261201-rubiks-cube-benchmarks.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/ggml-ternary-bridge-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/go-no-go-by-component-kind.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-asr-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -249,15 +271,16 @@ docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed co
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=5 | needs review=8 | independently verified=0 | not independently verified=13
+docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=1 | needs review=13 | independently verified=0 | not independently verified=14
+docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=0 | needs review=11 | independently verified=0 | not independently verified=11
-docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=6 | needs review=10 | independently verified=0 | not independently verified=16
-docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=7 | needs review=11 | independently verified=0 | not independently verified=18
+docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=11 | needs review=5 | independently verified=0 | not independently verified=16
+docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=8 | needs review=10 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 | source-claimed complete=28 | needs review=60 | independently verified=0 | not independently verified=88
-docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=4 | needs review=12 | independently verified=0 | not independently verified=16
-docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=10 | needs review=10 | independently verified=0 | not independently verified=20
-docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=27 | source-claimed complete=9 | needs review=18 | independently verified=0 | not independently verified=27
+docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=8 | needs review=10 | independently verified=0 | not independently verified=18
+docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
+docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=28 | needs review=14 | independently verified=0 | not independently verified=42
 docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=20 | needs review=25 | independently verified=0 | not independently verified=45
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
 docs/roadmap/universal-nxm/01-current-state-and-gaps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -276,6 +299,7 @@ docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md | checkbox-only | 
 docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/review/data/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/security/fuzzing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/security/gpu-safety-rules.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/00_NEXUS_Master_Context_and_Handoff_Guide.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md | checkbox-only | total=20 | source-claimed complete=19 | needs review=1 | independently verified=0 | not independently verified=20
@@ -696,33 +720,61 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=164 | source-claimed complete=55 | needs review=109 | independently verified=0 | not independently verified=164 =====
+===== Feature-plan task rows | total=180 | source-claimed complete=77 | needs review=103 | independently verified=0 | not independently verified=180 =====
+[x] MPX-0 | This plan: design space, tradeoffs, decisions, linked from the master roadmap.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:110 | source-claims-done | independently-verified=no | status=in this PR
+[ ] MPX-1 | Queue until finish, then attach (V3): `when: "after_answer"` in the engine (serial and batching paths), HTTP routes, undo, replay after preemption.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:111 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-2 | Extend budget (V4): `extend_tokens` on any injection; bounded.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:112 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-3 | Context update (V2): `as: "context"`, framed turn plus fresh budget.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:113 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-4 | Proxy: forward the new fields natively; Ollama path implements `after_answer` as a labelled `follow_up` request and `extend_tokens` / context through `num_predict` on restart.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:114 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-5 | Desktop: mode picker on **Add to answer** (Now / Add context, keep going / After this answer), queued chips with undo, "Keep going" button.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:115 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-6 | Boundary-aligned injection (V5): `when: "boundary"`.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:116 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-7 | Think longer (V8): minimum thinking budget for reasoning templates (Qwen3, DeepSeek-R1, gpt-oss Harmony).
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:117 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-8 | Late tool result (V7).
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:118 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-9 | Live parameter update (V12): temperature, stop strings, logit bias.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:119 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-10 | Hot session / linger (V11), bounded idle time and count.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:120 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-11 | Rewind and replace (V9) and branch (V10).
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:121 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-12 | Several authors (V14) and streaming context feeds (V15): per-author sub-capabilities, rate limits.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:122 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-13 | Context compaction (V13), labelled lossy, on request only.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:123 | source-unchecked | independently-verified=no | status=not started
 [x] MPI-0 | This plan, the matrix, and coordination with the Rubik's Cube, Neuro-Synaptic, cortex, native runtime and formats threads.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:99 | source-claims-done | independently-verified=no | status=done (#379)
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:102 | source-claims-done | independently-verified=no | status=done (#379)
 [x] MPI-1 | Turn markers for Gemma 2/3, Phi 3/4, Mistral (`[INST]`), Granite, GLM-4, DeepSeek, gpt-oss Harmony.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:100 | source-claims-done | independently-verified=no | status=done: derived from each structured renderer; real Granite 4 H, Gemma 3, Qwen 2.5 follow the injection
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:103 | source-claims-done | independently-verified=no | status=done: derived from each structured renderer; real Granite 4 H, Gemma 3, Qwen 2.5 follow the injection
 [ ] MPI-2 | Per-family injection tests: MoE, DeepSeek MLA, LFM2, adapters, direct-loaded GGUF vs `.nxm`. Real runs on DeepSeek-V2-Lite and a Mamba/hybrid model.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:101 | source-partial | independently-verified=no | status=fixtures done (10 loads, `tests/mpi_inject_families.rs`); real Qwen, Granite 4 hybrid, Gemma 3 continuations equal the longer prompt token for token; adapters c
-[ ] MPI-3 | Vision: allow text injection into picture chats; `GenSession::inject_image`.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:102 | source-partial | independently-verified=no | status=part done: text injection into picture chats; `inject_image` open
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:104 | source-partial | independently-verified=no | status=fixtures done (10 loads, `tests/mpi_inject_families.rs`); real Qwen, Granite 4 hybrid, Gemma 3 continuations equal the longer prompt token for token; adapters c
+[x] MPI-3 | Vision: allow text injection into picture chats; `GenSession::inject_image`.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:105 | source-claims-done | independently-verified=no | status=done in the engine: `GenSession::inject_tokens_with_images` equals the longer prompt with the picture; real Gemma 3 4B answers "Red" for a red picture injected
 [x] MPI-4 | Tools: allow injection on tool-enabled streams that are not buffered; named refusal otherwise.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:103 | source-claims-done | independently-verified=no | status=done: every tool stream is buffered, so injection is allowed on all streamed tool requests (session id first, turn at the end); refused without streaming
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:106 | source-claims-done | independently-verified=no | status=done: every tool stream is buffered, so injection is allowed on all streamed tool requests (session id first, turn at the end); refused without streaming
 [x] MPI-5 | `nexus_inject` on the runtime's `/api/chat` and `/api/generate`.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:104 | source-claims-done | independently-verified=no | status=done
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:107 | source-claims-done | independently-verified=no | status=done
 [x] MPI-6 | Neuro-Synaptic: injection with an `.nxn` gate profile equals a longer prompt with the same profile.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:105 | source-claims-done | independently-verified=no | status=done: fixtures, and real Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M with `sffn=0.6` (about 40% of FFN work zeroed; injected run equals the longer prompt; a
-[ ] MPI-7 | `media_inject.rs` mailbox + `POST /v1/nexus/jobs/{id}/inject` for media jobs; SD-Turbo step-loop drain (after the cortex thread's step hook merges).
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:106 | source-unchecked | independently-verified=no | status=planned
-[ ] MPI-8 | MusicGen conditioning switch at frame-group boundaries (after cortex OGEC-4).
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:107 | source-unchecked | independently-verified=no | status=planned
-[ ] MPI-9 | TTS append / replace between sentences.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:108 | source-unchecked | independently-verified=no | status=planned
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:108 | source-claims-done | independently-verified=no | status=done: fixtures, and real Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M with `sffn=0.6` (about 40% of FFN work zeroed; injected run equals the longer prompt; a
+[x] MPI-7 | `media_inject.rs` mailbox + `POST /v1/nexus/jobs/{id}/inject` for media jobs; SD-Turbo step-loop drain (after the cortex thread's step hook merges).
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:109 | source-claims-done | independently-verified=no | status=done in the engine (`SdTurbo::generate_with_prompt_edits`; switch at step 0 equals the new prompt, at step 2 differs from both); mailbox + route `POST /v1/nexus
+[x] MPI-8 | MusicGen conditioning switch at frame-group boundaries (after cortex OGEC-4).
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:110 | source-claims-done | independently-verified=no | status=done: 5 chunks before the switch identical, 7 after changed; HTTP on the music stream
+[x] MPI-9 | TTS append / replace between sentences.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:111 | source-claims-done | independently-verified=no | status=done (Parler-TTS tiny): `append` and `describe` between sentences over HTTP; clip 4.1 s -> 6.6 s with one clip clock
 [ ] MPI-10 | Cortex integration: cortex samplers and barge-in use the mailbox (built by the cortex thread).
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:109 | source-unchecked | independently-verified=no | status=planned
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:112 | source-unchecked | independently-verified=no | status=planned
 [ ] MPI-11 | Proxy: native passthrough for runtime models, `restart` adaptation for Ollama.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:110 | source-partial | independently-verified=no | status=done: native passthrough + labelled restart, fake-upstream tests; real proxy run open
-[ ] MPI-12 | Desktop: shell `chat.inject`, UI box under a streaming answer, mode badge.
-    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:111 | source-partial | independently-verified=no | status=part done: shell `chat.inject` + UI **Add to answer**; click-through on cloud and PC open
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:113 | source-partial | independently-verified=no | status=done: native passthrough + labelled restart, fake-upstream tests; real proxy run open
+[x] MPI-12 | Desktop: shell `chat.inject`, UI box under a streaming answer, mode badge.
+    source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:114 | source-claims-done | independently-verified=no | status=done: cloud click-through (headless harness) and the real Tauri window on the owner's PC both pass ([PC run 4b](../../HistoryTest/runs/2026-12-01_152447Z_deskto
 [x] NFL-1 | Direct loader
     source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:142 | source-claims-done | independently-verified=no | status=**done in this PR**
 [x] NFL-1b | Desktop
@@ -748,17 +800,17 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] NRT-2 | Real embeddings
     source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:53 | source-partial | independently-verified=no | status=part done 2026-11-30: EmbeddingGemma and Qwen3-Embedding native (archived run); BERT family (`NRT-2b`) open
 [ ] NRT-3 | Missing text architectures
-    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:54 | source-partial | independently-verified=no | status=part done: DeepSeek-V2/V3 MLA and MoE native (2026-11-30), 671B answers on the owner's PC (2026-12-01); LFM2, Gemma 4 E-series / 26B MoE and Qwen3.5 open
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:54 | source-partial | independently-verified=no | status=part done: DeepSeek-V2/V3 MLA and MoE native (2026-11-30), 671B answers on the owner's PC (2026-12-01), Qwen3.5 Gated DeltaNet native (2026-12-01, 0.8B logits m
 [ ] NRT-4 | Speed and scale
     source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:55 | source-unchecked | independently-verified=no | status=planned
 [ ] NRT-5 | Vision: more families
-    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:56 | source-unchecked | independently-verified=no | status=planned
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:56 | source-partial | independently-verified=no | status=part done 2026-12-02: SmolVLM (`idefics3`) and Qwen2-VL (`qwen2vl_merger`, dynamic resolution, M-RoPE) native from GGUF + mmproj, soft tokens (and Qwen2-VL logi
 [ ] NRT-6 | Tool templates
     source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:57 | source-unchecked | independently-verified=no | status=planned
 [ ] NRT-7 | Diffusion breadth
-    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:58 | source-unchecked | independently-verified=no | status=planned
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:58 | source-partial | independently-verified=no | status=part done 2026-12-01: SD 2.1-base multi-step (DDIM, UniPC, guidance, negative prompt, step hook) native and wired into the image routes ([feature page](../featu
 [ ] NRT-8 | Audio-in LLMs
-    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:59 | source-unchecked | independently-verified=no | status=planned
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:59 | source-partial | independently-verified=no | status=part done 2026-12-02: Voxtral Mini 3B (`voxtral` projector) listens natively from GGUF + mmproj; log-mel and soft tokens match a float64 reference; `input_audio
 [ ] NRT-9 | Native training: backward pass
     source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:60 | source-partial | independently-verified=no | status=part done: dense models (2026-11-30) and DeepSeek-V2/V3 (`NRT-3b`) train natively (archived runs); other MoE families and Gemma layers open
 [ ] NRT-10 | Slice-swept training
@@ -767,26 +819,26 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:62 | source-partial | independently-verified=no | status=part done: `train-lora` and the passive trainer write signed `.nxu` updates through `nxu::build_update`; the bit-exact load-back and size hand-off run is not ar
 [x] NT-00 | Design, threat model, this roadmap
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:14 | source-claims-done | independently-verified=no | status=`[x]` #334
-[ ] NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify`
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:15 | source-partial | independently-verified=no | status=`[~]` library + CLI (`nxu.rs`, `update`); route, GGUF / `.nxm` bases pending
+[x] NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify`
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:15 | source-claims-done | independently-verified=no | status=`[x]` library + CLI (`nxu.rs`, `update`); `POST /v1/nexus/updates/verify` and `/inspect` (desktop thread, `desktop_routes.rs`); bases: single-file safetensors a
 [x] NT-02 | Fuzz target for the `.nxu` parser and verifier
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:16 | source-claims-done | independently-verified=no | status=`[x]` `fuzz_nxu_file`, `fuzz_nxu_signed` (incl. aggregator); 300 s each, no crash
 [x] NT-03 | Passive scheduler: per-model switch, idle / AC / daily budget gates, stop flag, growth-cap checks, keep-or-drop gate, signed generation output, `GET/POST /v1/nexus/training/passive`, CLI `passive`
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:17 | source-claims-done | independently-verified=no | status=`[x]` NT-03a: policy, gate, `run_once`, keep rule, signed generations, CLI (`passive_train.rs`); NT-03b: server loop, preemption by a request, routes (`passive_
 [x] NT-04 | Local robust aggregator over `.nxu` files: effective-delta math, clipping, trimmed mean / median / Multi-Krum, trust weighting, re-factor to rank r
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:18 | source-claims-done | independently-verified=no | status=`[x]` `aggregate.rs`, `update aggregate` (measured on a test round; real-model rounds and canaries with NT-05)
-[ ] NT-05 | `.nxm` adapter generations (linked), enable / disable / delete, provenance chain
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:19 | source-unchecked | independently-verified=no | status=`[ ]`
-[ ] NT-06 | DP-SGD in the trainer (per-example clip + Gaussian noise) and an RDP accountant; `require_dp` for sharing
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:20 | source-unchecked | independently-verified=no | status=`[ ]`
-[ ] NT-07 | Native LoRA training for transformer LLMs (GGUF / safetensors / `.nxm`), reusing the native runtime thread's kernels; GGUF LoRA export
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:21 | source-unchecked | independently-verified=no | status=`[ ]`
+[x] NT-05 | `.nxm` adapter generations (linked), enable / disable / delete, provenance chain
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:19 | source-claims-done | independently-verified=no | status=`[x]` `adapter_generations.rs`: store per `.nexus` model under the models folder, full verify on add and on load, hash pin, base-hash check, enable / disable /
+[x] NT-06 | DP-SGD in the trainer (per-example clip + Gaussian noise) and an RDP accountant; `require_dp` for sharing
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:20 | source-claims-done | independently-verified=no | status=`[x]` `dp.rs` (RDP accountant equal to Google dp-accounting 0.4.4, CSPRNG noise), DP-SGD in `train_native.rs`, passive `dp` setting with a composed privacy budg
+[x] NT-07 | Native LoRA training for transformer LLMs (GGUF / safetensors / `.nxm`), reusing the native runtime thread's kernels; GGUF LoRA export
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:21 | source-claims-done | independently-verified=no | status=`[x]` Done by the native runtime thread: `train-lora` (NRT-9), slice-swept training (NRT-10), BF16 `.nxu` export, DeepSeek MLA + MoE (#367), `--lr auto` (#375);
 [ ] NT-08 | Network N1: identity key, signed adverts (`service: nexus-train`), signed STUN list, `p2preach` helper under the supervisor, `have / want / chunk / verdict`, rate limits, inbox quarantine, `GET /v1/nexus/network/*`, CLI `net`
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:22 | source-unchecked | independently-verified=no | status=`[ ]` Rewired 2026-12-01: runs over the NEXUS swarm transport (`SWM-14` in [PEER-SWARM-PLAN.md](PEER-SWARM-PLAN.md)), not P2P-AI or `p2preach` (`SWM-D1`)
-[ ] NT-09 | Desktop: Training card and Network view (peers, topics, feed, traffic, public view, kill switch, consent screen)
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:23 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:22 | source-partial | independently-verified=no | status=`[~]` NT-08a (training half): `network_training.rs` quarantine inbox, full verify, strikes for provable faults only, robust rounds stored as disabled generation
+[x] NT-09 | Desktop: Training card and Network view (peers, topics, feed, traffic, public view, kill switch, consent screen)
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:23 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-02: Network training card on Swarm & Graph (per-model Receive / Share switches, blockers, inbox counters as the feed, policy) next to the existing
 [ ] NT-10 | Public mode beta: project directory entry, Sybil controls (new-key caps, reputation, optional proof-of-work, trusted-peers mode)
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:24 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:24 | source-partial | independently-verified=no | status=`[~]` 2026-12-02: Sybil controls in `network_training.rs`: new-signer inbox cap, rounds that admit new signers only as a strict minority once enough established
 [ ] NT-11 | Native Rust reach (STUN, punch, relay client) replacing the helper
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:25 | source-unchecked | independently-verified=no | status=`[ ]` Absorbed 2026-12-01 by `SWM-1`, `SWM-6`, `SWM-12` ([PEER-SWARM-PLAN.md](PEER-SWARM-PLAN.md)); NEXUS no longer uses P2P-AI vectors or helpers at run time
 [ ] NT-12 | Research: secure aggregation, verifiable training, DiLoCo-style larger deltas, vision / audio adapters
@@ -816,21 +868,21 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NNS-4 | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:215 | source-claims-done | independently-verified=no | status=done (2026-12-01, section 7.4)
 [ ] NNS-5 | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles.
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:216 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:216 | source-partial | independently-verified=no | status=partial: training-free predictors built and measured (section 7.11); `pred` beats `sffn` on quality on Phi-4-mini, not on speed; a trained predictor is open
 [ ] NNS-6 | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:217 | source-partial | independently-verified=no | status=done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target still open)
 [ ] NNS-7 | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing).
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:218 | source-unchecked | independently-verified=no | status=blocked on `NRT-7` (checked 2026-12-01: the only native diffusion model, SD-Turbo, runs 1 to 8 steps, so there is too little to cache between steps)
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:218 | source-partial | independently-verified=no | status=done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open
 [ ] NNS-8 | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling.
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:219 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:219 | source-partial | independently-verified=no | status=partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket
 [ ] NNS-9 | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure.
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:220 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:220 | source-partial | independently-verified=no | status=partial: Q8_0 experts to 4-bit copies built and measured (section 7.17); the 671B (Q4_K) needs a lower-bit copy format first
 [ ] NNS-10 | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels.
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:221 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:221 | source-partial | independently-verified=no | status=partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with iden
 [ ] NNS-11 | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance.
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:222 | source-unchecked | independently-verified=no | status=todo
-[ ] NNS-12 | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`).
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:223 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:222 | source-partial | independently-verified=no | status=partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level
+[x] NNS-12 | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`).
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:223 | source-claims-done | independently-verified=no | status=done: not adopted (section 7.15)
 [ ] NNS-13 | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:224 | source-partial | independently-verified=no | status=runtime routes and Speed tab done (section 7.10); click-through on a real desktop open
 [x] OGEC-0 | This plan; coordination with `RCR`, `NNS`, `NRT` threads.
@@ -838,39 +890,43 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] OGEC-1 | Tiled decoding with feathered overlap (any latent decoder) and the TAESD tiny decoder on candle; measurement harness.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:168 | source-claims-done | independently-verified=no | status=**done** 2026-12-01 (section 9.1)
 [x] OGEC-1b | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:169 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:169 | source-claims-done | independently-verified=no | status=done 2026-12-01: banded decode gives identical pixels at 55-59% less decode memory; shared-statistics tiles measured and not adopted (section 9.10); `tiny-previ
 [x] OGEC-2 | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:170 | source-claims-done | independently-verified=no | status=**done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8`
-[ ] OGEC-3 | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:171 | source-partial | independently-verified=no | status=**partial** 2026-12-01: audio done (`ogec_output.rs`, `POST /v1/nexus/audio/generate/stream`, section 9.4); text-token timestamps from `applied_at()` still todo
+[x] OGEC-3 | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:171 | source-claims-done | independently-verified=no | status=done (2026-12-01): audio (#388) and text (`nexus_timestamps`, `nexus_clock` {seq, tokens, t_ms}); picture / frame ids follow with `OGEC-9`
 [ ] OGEC-4 | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:172 | source-partial | independently-verified=no | status=**done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3`
 [ ] OGEC-5 | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:173 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:173 | source-partial | independently-verified=no | status=done (2026-12-01, section 9.9); the realtime channel itself (`UNX-D6`) and the desktop UI (`OGEC-14`) are still to come
 [x] OGEC-6 | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:174 | source-claims-done | independently-verified=no | status=done (2026-12-01)
+[x] OGEC-6b | Speed up native speech: description attention computed once per request; optional Q8_0 decoder layers (output heads f32); smaller codec context for streaming.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:175 | source-claims-done | independently-verified=no | status=done (2026-12-01); Piper comparison on the owner's PC done (section 9.8)
+[ ] OGEC-6c | Native fast voice: a non-autoregressive VITS / Piper-class model on candle inside NEXUS, so speech is faster than real time on CPU without an external process.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:176 | source-unchecked | independently-verified=no | status=todo
 [x] OGEC-7 | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:175 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:177 | source-claims-done | independently-verified=no | status=done 2026-12-01: release on idle timer or low free memory, status route; section 9.11
 [ ] OGEC-8 | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:176 | source-unchecked | independently-verified=no | status=todo (blocked on `NRT-7`)
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:178 | source-unchecked | independently-verified=no | status=todo (blocked on `NRT-7`)
 [ ] OGEC-9 | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:177 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:179 | source-unchecked | independently-verified=no | status=todo
 [ ] OGEC-10 | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA).
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:178 | source-unchecked | independently-verified=no | status=research
-[ ] OGEC-11 | Research: full-duplex speech model (Moshi / Mimi class) natively.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:179 | source-unchecked | independently-verified=no | status=research
-[ ] OGEC-12 | Research: joint audio-video generation / lip sync (`OGEC-C8`).
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:180 | source-unchecked | independently-verified=no | status=research
+[ ] OGEC-11 | Research: full-duplex speech model (Moshi / Mimi class) natively.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:181 | source-unchecked | independently-verified=no | status=research
+[ ] OGEC-12 | Research: joint audio-video generation / lip sync (`OGEC-C8`).
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:182 | source-unchecked | independently-verified=no | status=research
 [ ] OGEC-13 | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:181 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:183 | source-unchecked | independently-verified=no | status=todo
 [ ] OGEC-14 | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:182 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:184 | source-unchecked | independently-verified=no | status=todo
 [x] SWM-0 | This plan, index links, changelog.
     source=docs/roadmap/PEER-SWARM-PLAN.md:162 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [x] SWM-1 | `nexus-swarm` crate: STUN codec (RFC 8489 Binding, XOR-MAPPED-ADDRESS, FINGERPRINT), client (CSPRNG transaction id, retransmit schedule, source check), responder (no amplification, rate limit, reserved-range drop). Fuzz target.
     source=docs/roadmap/PEER-SWARM-PLAN.md:163 | source-claims-done | independently-verified=no | status=`[x]` codec, client, responder ([feature page](../features/peer-swarm.md)); 20 tests cloud + PC; real STUN 3 of 3 on the owner's PC (endpoint-independent NAT);
-[ ] SWM-2 | `nexus-stuns` server binary + UBI micro Containerfile (rootless, read-only rootfs, only UDP 3478), command and configuration pages, signed NEXUS STUN list format and verifier, `docs/files/nexus-stun-servers.md`.
-    source=docs/roadmap/PEER-SWARM-PLAN.md:164 | source-unchecked | independently-verified=no | status=`[ ]`
+[x] SWM-2 | `nexus-stuns` server binary + UBI micro Containerfile (rootless, read-only rootfs, only UDP 3478), command and configuration pages, signed NEXUS STUN list format and verifier, `docs/files/nexus-stun-servers.md`.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:164 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: `nexus-stuns` (public STUN, `--rendezvous-listen`, `list sign/verify`), `servers::verify_list`, [`Containerfile`](../../deploy/nexus-stuns/Con
 [x] SWM-3 | Node identity (Ed25519, `<config>/nexus/swarm/identity.pk8`, 0600), signed envelope (`NEXUS-SWARM-V1`), canonical JSON, adverts with expiry + counter; P2P-AI cross-rejection tests.
     source=docs/roadmap/PEER-SWARM-PLAN.md:165 | source-claims-done | independently-verified=no | status=`[x]` `identity.rs`, `envelope.rs`, `advert.rs`; cross-rejection of P2P-AI-style and `.nxu` signatures tested; fuzz target `fuzz_swarm_advert`
 [x] SWM-4 | Swarm ids and slice manifests: from a `big_model` slice plan (GGUF) or a `.nxm` chunk tree; `have` bitmaps.
@@ -886,11 +942,11 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] SWM-9 | Swarm manager: auto-join eligible models after consent, rarest-first seeding within caps, leave on model delete, dynamic membership.
     source=docs/roadmap/PEER-SWARM-PLAN.md:171 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: `nexus_swarm::manager` + `serve` integration (`swarm_node.rs`, `POST /v1/nexus/swarm/fetch`); 3-node LAN lab, rendezvous lab (keys pinned as `
 [ ] SWM-10 | Desktop Swarm view (claude-ui / claude-rust): consent screen, peers, swarms, bytes, public address, kill switch.
-    source=docs/roadmap/PEER-SWARM-PLAN.md:172 | source-unchecked | independently-verified=no | status=`[ ]`
-[ ] SWM-11 | Distributed sliced inference across peers (network half of `RCR-10`): pipeline stages on peers holding slices. Switch `swarm.inference.enabled`; peer scope `trusted` (default) or `all` (trust every authenticated peer, `SWM-D7`). Activations travel compressed and encrypted (`SWM-D11`).
+    source=docs/roadmap/PEER-SWARM-PLAN.md:172 | source-partial | independently-verified=no | status=`[~]` 2026-12-02: the Peer swarm card (PR #417) covers consent, switches, kill switch, bytes, public address and fetch; SWM-10 adds the known-peers list (`GET /
+[ ] SWM-11 | Distributed sliced inference across peers (network half of `RCR-10`): pipeline stages on peers holding slices. Switch `swarm.inference.enabled`; peer scope `trusted` (default) or `all` (trust every authenticated peer, `SWM-D7`). Activations travel compressed and encrypted (`SWM-D11`). Mid-answer injection (`MPI`, MID-PROMPT-INJECTION-PLAN section 3): the requesting node keeps the GenSession and Injector; an injected delta is prefilled through the same stages as a prompt chunk at the next step boundary (stage requests carry a batch of positions); the injection id never leaves the requesting node.
     source=docs/roadmap/PEER-SWARM-PLAN.md:173 | source-unchecked | independently-verified=no | status=`[ ]`
-[ ] SWM-12 | NEXUS relay (ciphertext-only forwarding, quotas) for peers that cannot punch.
-    source=docs/roadmap/PEER-SWARM-PLAN.md:174 | source-unchecked | independently-verified=no | status=`[ ]`
+[x] SWM-12 | NEXUS relay (ciphertext-only forwarding, quotas) for peers that cannot punch.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:174 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-02: `nexus_swarm::relay` (stream splice at the relay, end-to-end TLS 1.3 inside it with pinned node keys, quotas), `nexus-stuns serve --relay-list
 [ ] SWM-13 | Dual verification: cloud lab and owner's PC on A: with a real model swarm.
     source=docs/roadmap/PEER-SWARM-PLAN.md:175 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] SWM-14 | Network training over the swarm (`NT-08` rewired): `.nxz` updates on a topic per base model.
@@ -901,7 +957,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PEER-SWARM-PLAN.md:178 | source-unchecked | independently-verified=no | status=`[ ]` research
 [ ] SWM-17 | `.nxn` profile sharing and NNSR gated stages: signed profiles fetched per base digest; only the peers holding the slices the gate picks are asked.
     source=docs/roadmap/PEER-SWARM-PLAN.md:179 | source-unchecked | independently-verified=no | status=`[ ]`
-[ ] SWM-18 | OGEC across peers: generator stages for large media models, media gate and locked child-safety rule on the requesting node.
+[ ] SWM-18 | OGEC across peers: generator stages for large media models, media gate, locked child-safety rule and mid-run media edits (`media_inject.rs`) gated and applied on the requesting node.
     source=docs/roadmap/PEER-SWARM-PLAN.md:180 | source-unchecked | independently-verified=no | status=`[ ]` research
 [ ] SWM-19 | Swarmed dynamically sliced training: per-slice LoRA on the peers holding each slice, activations and gradients between stage peers, per-slice `.nxu`, robust aggregation per target.
     source=docs/roadmap/PEER-SWARM-PLAN.md:181 | source-unchecked | independently-verified=no | status=`[ ]` research
@@ -910,17 +966,17 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RCR-2 | **Cube scheduler.** Mode A deterministic ring and mode B work-stealing over `CubeTile`s inside the serving scheduler; sessions at the same slice share one batched pass; per-slice duty cycle telemetry; `NEXUS_CUBE_SLICES`, `NEXUS_CUBE_MODE`.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:84 | source-partial | independently-verified=no | status=part 1 done (#361); benchmark done (section 3a): no single-socket speed gain, so serving wiring is folded into RCR-4 (mutation windows)
 [ ] RCR-3 | **Batched path breadth.** Layer-range form of `forward_embeddings_block` (image blocks), batched MoE (expert-major: sessions routed to one expert share its read), batched Gemma / Phi variants (shared with `NRT-4`).
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:85 | source-unchecked | independently-verified=no | status=planned
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:85 | source-partial | independently-verified=no | status=part 1 done: batched MoE (expert-major), batched Gemma 2/3/4, Phi, Granite variants, NNS gate honoured on batched prefill; part 2 done: image blocks through lay
 [ ] RCR-4 | **Safe Mutation Windows.** `GenSession::inject(tokens or chat turn)` applied at the next step boundary as a delta prefill at positions `cursor..cursor+k` (RoPE continues, no recompute); mailbox per session; route `POST /v1/nexus/sessions/{id}/inject`; streamed clients see an `injected` event.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:86 | source-partial | independently-verified=no | status=done: session API (#365), batched serving mailbox (#366), HTTP route `POST /v1/nexus/sessions/{id}/inject` (part 3); other chat templates open
-[ ] RCR-5 | **Per-session adapters.** Move the adapter from `NexusEngine` to the session (`Arc<LoraOverlay>` on `InferenceState`); batched pass applies each item's own adapter; adapter cache by `.nxu` digest.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:87 | source-partial | independently-verified=no | status=part 1 done (session adapter on `InferenceState`, mixed batches, scheduler); adapter cache by digest, RAM report and HTTP selection next
+[x] RCR-5 | **Per-session adapters.** Move the adapter from `NexusEngine` to the session (`Arc<LoraOverlay>` on `InferenceState`); batched pass applies each item's own adapter; adapter cache by `.nxu` digest.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:87 | source-claims-done | independently-verified=no | status=done: session adapters and mixed batches (#371), library by digest and `nexus_adapter` (#410), `/api/chat` / `/api/generate` and per-adapter MLA merge cache (pa
 [ ] RCR-6 | **Rollback checkpoints.** Undo an injection or a drafted branch: KV truncate (exists) plus SSM state snapshots at slice boundaries.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:88 | source-unchecked | independently-verified=no | status=planned
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:88 | source-partial | independently-verified=no | status=done (session API): `GenSession::checkpoint` / `rollback` / `fork`, copy-on-write KV pages; undo over HTTP and in the batching scheduler done; desktop and proxy
 [ ] RCR-7 | **Slice-swept serving for models larger than RAM.** Tiles of all waiting sessions cross each slice while it is resident; slices paged in and out with the `big_model` sliced loads and `madvise` hints; RAM budget from the memory arbiter.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:89 | source-unchecked | independently-verified=no | status=planned
-[ ] RCR-8 | **Cube folding (self-speculative).** Draft with an early exit after slice k (LM head on the partial residual) and verify with the full depth in one batched pass; reuse `verify_greedy_speculative_step`.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:90 | source-unchecked | independently-verified=no | status=planned
+[x] RCR-8 | **Cube folding (self-speculative).** Draft with an early exit after slice k (LM head on the partial residual) and verify with the full depth in one batched pass; reuse `verify_greedy_speculative_step`.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:90 | source-claims-done | independently-verified=no | status=done: `NEXUS_SPECULATIVE=early-exit`, lossless on real models; slower than plain decoding on CPU so far (off by default)
 [ ] RCR-9 | **Width sub-models (mode B / C).** Head and FFN-channel subsets as drafts or background readers; dynamic promotion to full width.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:91 | source-unchecked | independently-verified=no | status=research
 [ ] RCR-10 | **Slice placement.** Stage-parallel workers pinned per NUMA node; CPU + GPU slice split once GPU covers whole layers; peers holding slices (with the network-training pipeline).
@@ -930,11 +986,11 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RCR-12 | **Whisper and MusicGen decoders.** Ring of decoder sessions over one loaded model; streaming audio windows appended at step boundaries (Whisper); text-condition change mid-piece (MusicGen).
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:94 | source-unchecked | independently-verified=no | status=planned
 [ ] RCR-13 | **Desktop surface.** Execution-mode settings (slice count, ring mode, session cap), live session lanes and slice duty cycle, an "inject" box on a running chat. The format and runtime selector next to the middleware proxy option is built by the formats thread; this adds the cube settings to it.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:95 | source-unchecked | independently-verified=no | status=planned
-[ ] RCR-14 | **Benchmarks and telemetry.** tokens/s, tokens/s per GB, latency, KV fragmentation, injection latency for 1/4/8/12 sessions and slice counts 1/2/4/8; auto-tune the slice count.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:96 | source-unchecked | independently-verified=no | status=planned
-[ ] RCR-15 | **Hand-offs.** `.nxn` columns name `LayerSlice` ranges (Neuro-Synaptic thread); direct GGUF / safetensors engines expose the same layer-range entry points (formats thread).
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:97 | source-unchecked | independently-verified=no | status=next
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:95 | source-partial | independently-verified=no | status=parts 1-2 done (live session lanes, KV meter, chats-at-once setting); slice/ring settings wait for ring serving
+[x] RCR-14 | **Benchmarks and telemetry.** tokens/s, tokens/s per GB, latency, KV fragmentation, injection latency for 1/4/8/12 sessions and slice counts 1/2/4/8; auto-tune the slice count.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:96 | source-claims-done | independently-verified=no | status=done: [report](../reports/20261201-rubiks-cube-benchmarks.md), cloud and PC; KV telemetry in `/api/ps`; slice auto-tune in the benchmark script
+[x] RCR-15 | **Hand-offs.** `.nxn` columns name `LayerSlice` ranges (Neuro-Synaptic thread); direct GGUF / safetensors engines expose the same layer-range entry points (formats thread).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:97 | source-claims-done | independently-verified=no | status=**done** (2026-12-01): formats proven by test, NNS confirmed
 [x] SWP-01 | `full` mode: visit every slice in cycles, majority of grounded answers
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:16 | source-claims-done | independently-verified=no | status=Done
 [x] SWP-02 | `cycles` mode: exactly N cycles
@@ -1810,7 +1866,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:308 | source-unmarked | independently-verified=no
 
-===== Other linked document checkboxes | total=190 | source-claimed complete=136 | needs review=54 | independently verified=0 | not independently verified=190 =====
+===== Other linked document checkboxes | total=205 | source-claimed complete=151 | needs review=54 | independently verified=0 | not independently verified=205 =====
 [ ] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [ ] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -1973,22 +2029,52 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:103 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:104 | RCR-2: benchmark on a real Qwen 2.5 0.5B `.nexus` in the cloud (section 3a).
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:104 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:105 | RCR-10: same matrix on the owner's PC (A:), more cores.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:105 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:106 | RCR-4: `GenSession::inject_tokens` / `inject_text` / `inject_user_turn` + tests with a real model.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:106 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:107 | RCR-4 part 2: injection mailbox in the batching scheduler (`submit_batched`, `Injector`), replay after preemption.
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:105 | RCR-10: same matrix on the owner's PC (A:), 12 cores: batched pass still fastest (section 3a).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:105 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:106 | RCR-10: measure on a 2-socket, GPU or multi-peer setup where slices own separate memory.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:106 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:107 | RCR-4: `GenSession::inject_tokens` / `inject_text` / `inject_user_turn` + tests with a real model.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:107 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:108 | RCR-4 part 3: route `POST /v1/nexus/sessions/{id}/inject`; streamed chats opt in with `nexus_inject` and get a CSPRNG session id in their first frame.
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:108 | RCR-4 part 2: injection mailbox in the batching scheduler (`submit_batched`, `Injector`), replay after preemption.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:108 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:109 | RCR-4: turn markers for Gemma, Granite, GLM, Phi, Harmony, Mistral templates (ChatML and Llama 3 done).
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:109 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:110 | RCR-5 part 1: per-session adapter in `InferenceState`; mixed-adapter batch and scheduler tests (dense, DeepSeek MLA).
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:110 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:111 | RCR-5 part 2: adapter cache keyed by `.nxu` digest, per-adapter RAM in `/api/ps`, adapter choice per HTTP request.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:111 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:112 | RCR-15: send the interface note to the formats and Neuro-Synaptic threads (done in thread messages 2026-11-30).
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:112 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:109 | RCR-4 part 3: route `POST /v1/nexus/sessions/{id}/inject`; streamed chats opt in with `nexus_inject` and get a CSPRNG session id in their first frame.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:109 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:110 | RCR-4: turn markers for Gemma, Granite, GLM, Phi, Harmony, Mistral templates (ChatML and Llama 3 done).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:110 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:111 | RCR-5 part 1: per-session adapter in `InferenceState`; mixed-adapter batch and scheduler tests (dense, DeepSeek MLA).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:111 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:112 | RCR-5 part 2: adapter library keyed by `.nxu` digest with sizes (`GET /v1/nexus/adapters/library`), adapter choice per request (`nexus_adapter`).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:112 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:113 | RCR-3 part 1: batched MoE and batched Gemma / Phi / Granite variants, bit-identical (section 4.3, 4.4).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:113 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:114 | RCR-3 part 2: layer-range form of `forward_embeddings_block` (`embeddings_block_layers` + `finish_embeddings_block`).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:114 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:115 | RCR-3: measure expert-major MoE batching on models larger than RAM. The native-runtime thread saw batched prefill of the mapped 671B at 423 s to the first token vs 205 s token by token on 96 GB RAM (16B Lite in RAM: 2.7x faster); a profile is pending. Re-measured 2026-12-01 on the owner's PC (377.8 GB model, 96 GB RAM): batched 260 s and 346 s vs 176-197 s token by token; a 32-thread page-in prefetch made it worse (472 s) ([run](../../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md), native-runtime thread). That thread's next change makes single-request prefill skip the batched pass when the model is larger than half of RAM (`NEXUS_BATCHED_FORWARD=1` overrides) and prefetch opt-in; multi-session serving still batches.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:115 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:116 | RCR-5 part 3: `nexus_adapter` on `/api/chat` and `/api/generate`, per-adapter MLA `kv_b_proj` merge cache.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:116 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:117 | RCR-6: session checkpoints (`checkpoint`, `rollback`, `fork`), bit-identical continuation on attention, MoE, Mamba and hybrid models.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:117 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:118 | RCR-8: early-exit self-speculation (`SpecOptions::early_exit`), greedy output identical on Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE; acceptance up to 0.87 at exit 22/24, but no speed gain on CPU yet.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:118 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:119 | RCR-14: served-path benchmark (1/4/8/12 sessions, injection and undo latency, KV fragmentation) and slice axis 1/2/4/8 with auto-tune, cloud and PC.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:119 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:120 | RCR-2 follow-up: Granite 3 MoE ran 1.9x faster on the 8-slice ring than on the batched whole pass; cause was serial expert work in the batched MoE pass. Experts now run on parallel threads: whole pass 15.7 to 28.7 tok/s, level with the ring, bit-identical.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:120 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:121 | RCR-8: checked whether reusing the draft's lower layers in verification (verify only layers exit..L) would pay off. Not on these models: drafts accept only at deep exits (0.87 at 22/24 on Qwen, about 0 at half depth), and a deep-exit draft costs nearly a full step. Cost per round with exit 22/24 and 2 drafts: about 2.75 token-passes of drafting plus a short batched verify, for about 2.6 tokens kept, so at best break-even on CPU. A gain needs models trained for early exit (LayerSkip-style) or a GPU where batched verification is nearly free; parked until then.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:121 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:122 | RCR-6: undo over HTTP (`/v1/nexus/sessions/{id}/undo`, `nexus_rollback` stream notice) and inside the batching scheduler (checkpoints per request, KV rows returned).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:122 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:123 | RCR-6: undo in the desktop app and the middleware proxy (mid-prompt injection thread, PR #435).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:123 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:124 | RCR-13 part 1: desktop **Runtime > Sessions** tab: live session lanes (running of `max_running`), peak, finished, preempted, refused, injections, KV page use and fragmentation, polled from `/api/ps` every 2 s; the scheduler now reports `running` / `max_running` and zeroes its live gauges when idle. Parser checked against a real reply captured from `nexus-runtime serve`.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:124 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:125 | RCR-13 part 2: session cap in the desktop. The desktop launched the runtime without batching, so chats never shared the model; `serve --max-sessions N` (1 to 64) now turns the scheduler on and Settings › Services › NEXUS runtime › **Chats served at once** writes it.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:125 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:126 | RCR-13 part 3: slice count, ring mode and slice duty cycle in the desktop, once serving uses the ring (section 3a: it should not on one CPU). Windows click-through of the Sessions tab and setting.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:126 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:127 | RCR-15: formats side proven by `directly_loaded_models_slice_like_compiled_ones` (GGUF and safetensors loaded directly slice bit-identically); Neuro-Synaptic thread confirmed 2026-12-01 that `.nxn` columns name half-open `[layer_start, layer_end)` ranges like `LayerSlice`, and its NNS-5 predicted mode falls back to dense for states with an adapter.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:127 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md:19 | **G1.1** Verify local toolchains (`rustc 1.99.1`, `cargo 1.99.1`, `node v24.21.0`, `npm 11.19.0`, `python 3.14.10`, `scipy 1.18.1`).
     source=docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md:19 | source-checked | independently-verified=no | section=Goal 1 — Toolchain, Governance & Roadmap Hygiene
 [x] docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md:20 | **G1.2** Verify documentation & roadmap gates (`master-roadmap-check.py` `172/172`, `unx-plan-check.py` `191` tasks, `docs-tests.py` `6/6`, `coverage-audit.py --check` `31/34/13`).
