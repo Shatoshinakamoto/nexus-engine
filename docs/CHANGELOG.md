@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Network training in NEXUS Desktop (NT-09)
+
+### Added
+- Swarm & Graph › **Network training** card: per-model Receive and Share switches, why nothing is flowing, inbox counters (accepted, waiting, duplicates, refusals by code, strikes, rounds, published) and the policy in force; add a model by name.
+- Model Workshop › Passive training › **Adapter generations** card: every stored generation with source, signer, rank, size, DP claim, dates and lineage; Enable, Turn off, Delete.
+- Bridge actions `networkTrainingGet`, `networkTrainingSet`, `generationsGet`, `generationsSet` in both shells (claude-ui endpoint table and claude-rust core, parity fixtures regenerated). `networkTrainingSet` and `generationsSet` ask in a native dialog and are audited.
+- `crates/nexus-runtime/tests/network_training_desktop_contract.rs`: pins the status answer and toggle body the card uses.
+
+### Evidence
+- [`2026-12-02_005545Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005545Z_desktop-network-training_74de6ba/RUN.md) (UI unit tests, 234 of 234), [`2026-12-02_005554Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005554Z_desktop-network-training_74de6ba/RUN.md) (claude-rust core 173 + parity 13), [`2026-12-02_005558Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005558Z_desktop-network-training_74de6ba/RUN.md) (runtime contract tests, 3 of 3), [`2026-12-02_005610Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005610Z_desktop-network-training_74de6ba/RUN.md) (UI smoke in Chromium, 225 of 225), [`2026-12-02_005807Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005807Z_desktop-network-training_74de6ba/RUN.md) (visual check with screenshots)
+
 ## 2026-12-01 - Idle generator engines are released (OGEC-7)
 
 ### Added

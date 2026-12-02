@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Network training and generation changes from the desktop are confirmed and allow-listed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-79, CWE-200, CWE-835, CWE-862, CWE-915
+- **Severity:** not applicable (new feature, no vulnerability)
+- **Affected:** `claude-ui/src/shared/endpoints.ts`, `claude-ui/src/bridge/types.ts`, `claude-ui/src/components/NetworkTraining.tsx`, `claude-ui/src/lib/networkTraining.ts`, `claude-rust/core/src/{endpoints,methods,describe}.rs`
+- **What changed:** the desktop can turn network training (and sharing) on or off per model and enable, disable or delete adapter generations. Both changes are `SENSITIVE_RUNTIME_ACTIONS`: a native dialog bound to the exact request, written to Activity. Only documented keys are forwarded; `generationsSet` accepts only `enable`, `disable`, `delete`, so no file path crosses the route (`add` stays in Updates and the CLI). Model names and update ids are checked before a request is built; the runtime checks again. Lineage walking is bounded and stops on loops. The replay list never reaches the window.
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), consent and audit (AU-2), input allow-lists (ASVS V5), output as React text (CWE-79).
+- **Verification:** [`2026-12-02_005545Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005545Z_desktop-network-training_74de6ba/RUN.md) (UI unit tests, 234 of 234), [`2026-12-02_005554Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005554Z_desktop-network-training_74de6ba/RUN.md) (claude-rust core 173 + parity 13), [`2026-12-02_005558Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005558Z_desktop-network-training_74de6ba/RUN.md) (runtime contract tests, 3 of 3), [`2026-12-02_005610Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005610Z_desktop-network-training_74de6ba/RUN.md) (UI smoke in Chromium, 225 of 225), [`2026-12-02_005807Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005807Z_desktop-network-training_74de6ba/RUN.md) (visual check with screenshots)
+
 ## 2026-12-01 — Idle generator engines are released (OGEC-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-833, CWE-200, CWE-20, CWE-117

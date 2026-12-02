@@ -1018,3 +1018,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_231734Z_runtime-ogec_36bf007,2026-12-01T23:17:34Z,runtime-ogec,36bf007,,cloud container,fail,,,,"OGEC-7: generator engines released when idle or short of memory (real speech, music, SD-Turbo)"
 2026-12-01_232648Z_runtime-ogec_36bf007,2026-12-01T23:26:48Z,runtime-ogec,36bf007,,cloud container,pass,,,,"OGEC-7 rerun: status route token, seeded speech, settle before memory reading"
 2026-12-01_233336Z_runtime-ogec_4cbc22a,2026-12-01T23:33:36Z,runtime-ogec,4cbc22a,,cloud container,pass,1114,0,7,OGEC-7: full nexus-runtime suite before PR
+2026-12-02_005545Z_desktop-network-training_74de6ba,2026-12-02T00:55:45Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,234,0,0,NT-09 desktop UI tests
+2026-12-02_005554Z_desktop-network-training_74de6ba,2026-12-02T00:55:54Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,186,0,0,NT-09 claude-rust core tests and parity
+2026-12-02_005558Z_desktop-network-training_74de6ba,2026-12-02T00:55:58Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,3,0,0,NT-09 runtime contract tests
+2026-12-02_005610Z_desktop-network-training_74de6ba,2026-12-02T00:56:10Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,,,,"NT-09 desktop UI smoke (Chromium, demo bridge)"
+2026-12-02_005807Z_desktop-network-training_74de6ba,2026-12-02T00:58:07Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,2,0,,NT-09 visual check of the two cards with sample data

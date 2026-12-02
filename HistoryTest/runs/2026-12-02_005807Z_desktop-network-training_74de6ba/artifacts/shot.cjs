@@ -1,0 +1,26 @@
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+(async () => {
+  const S = process.argv[2];
+  const srv = spawn('npx', ['vite', 'preview', '--outDir', S + '/dist-demo', '--host', '127.0.0.1', '--port', '4174', '--strictPort'], { cwd: process.cwd(), stdio: 'ignore' });
+  await new Promise(r => setTimeout(r, 3000));
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 2 });
+  const errs = [];
+  p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+  await p.goto('http://127.0.0.1:4174/?left-running');
+  await p.getByText('Demo data').first().waitFor();
+  const nav = p.getByRole('navigation', { name: 'Main' });
+  await nav.getByRole('button', { name: 'Swarm', exact: false }).first().click();
+  const card = p.getByText('Network training', { exact: true }).first();
+  await card.waitFor();
+  const cardEl = p.locator('section.card').filter({ hasText: 'Models learn from signed updates' }).first();
+  await cardEl.screenshot({ path: S + '/network-training-card.png' });
+  await nav.getByRole('button', { name: 'Models', exact: false }).first().click(); await p.getByRole('tab', { name: 'Model Workshop' }).first().click().catch(async () => p.getByRole('button', { name: 'Model Workshop' }).first().click());
+  await p.getByRole('button', { name: 'Passive training' }).first().click();
+  await p.waitForTimeout(800); await p.screenshot({ path: S + '/debug.png' }); await p.getByRole('button', { name: 'Lineage' }).first().click();
+  const gen = p.locator('section.card').filter({ hasText: 'Signed updates stored for each' }).first();
+  await gen.screenshot({ path: S + '/adapter-generations-card.png' });
+  console.log('errors:', JSON.stringify(errs));
+  await b.close(); srv.kill();
+})().catch(e => { console.error(e); process.exit(1); });
