@@ -1,0 +1,8 @@
+PASS: master-roadmap-check: 292/292 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+PASS: 293 reachable Markdown documents, 17971 source entries
+PASS master_roadmap_index_check
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+FAIL test_t1_f20_02_docs_features_seven_sections :: AssertionError 
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness

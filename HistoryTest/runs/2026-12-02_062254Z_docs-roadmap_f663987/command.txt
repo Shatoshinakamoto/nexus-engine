@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 -I scripts/master-roadmap-check.py && python3 -I scripts/master-roadmap-inventory.py --check; python3 -I scripts/docs-tests.py

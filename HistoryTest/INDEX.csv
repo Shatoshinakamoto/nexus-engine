@@ -1080,3 +1080,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910,2026-12-02T05:12:30Z,runtime-nns-elastic-real,c0c1910,claude/project-thread-d4u7oq,cloud container,partial,4,0,,"NNS-9 elastic precision, second policy, Granite 4 Tiny off/2/4/8 GiB"
 2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910,2026-12-02T05:29:00Z,runtime-nns-elastic-real,c0c1910,claude/project-thread-d4u7oq,cloud container,partial,4,0,,"NNS-9 elastic precision, final policy, Granite 4 Tiny off/2/4/6 GiB"
 2026-12-02_053700Z_runtime-nns_c0c1910,2026-12-02T05:37:00Z,runtime-nns,c0c1910,claude/project-thread-d4u7oq,cloud container,pass,903,0,3,"nexus-runtime library, nns_moe and lora_native tests after NNS-9"
+2026-12-02_062254Z_docs-roadmap_f663987,2026-12-02T06:22:54Z,docs-roadmap,f663987,claude/project-thread-e3ygov,cloud container,partial,0,1,0,Docs checks for the MDC and ALR plans
