@@ -448,6 +448,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         ),
         "swarmKill" => EndpointCall::post("/v1/nexus/swarm/kill", Value::Object(Map::new())),
         "swarmFetch" => EndpointCall::post("/v1/nexus/swarm/fetch", Value::Object(pick_keys(&o, &["swarm", "names"]))),
+        // SWM-10: the peer list; a read with no body (the runtime answers without addresses, CWE-200).
+        "swarmPeers" => EndpointCall::get("/v1/nexus/swarm/peers"),
         "slicesPlan" => EndpointCall::post("/v1/nexus/slices/plan", Value::Object(pick_keys(&o, &["model", "max_slice_mib"]))),
         "sliceRunStart" => EndpointCall::post(
             "/v1/nexus/tasks/slice-run",

@@ -470,6 +470,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "swarmSettingsSet",
   "swarmKill",
   "swarmFetch",
+  "swarmPeers",
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",

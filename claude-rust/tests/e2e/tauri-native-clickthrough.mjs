@@ -19,7 +19,8 @@
  *               file are combined from an inbox folder by the confirmed aggregate job; the junk is refused and the
  *               combined update is installed and used in chat;
  *            8. (since 2026-12-01, thread "Desktop parity part 2") the screens of tools that were command-line only:
- *               Swarm › Peer swarm (opt-in consent through the native confirmation, then the kill switch),
+ *               Swarm › Peer swarm (opt-in consent through the native confirmation, the peer list and relay row
+ *               (SWM-10), then the kill switch),
  *               Model Workshop › Big models (slice plan, confirmed slice run, confirmed slice fuse of two copies),
  *               Runtime › GPU (List GPUs runs nothing; Test GPUs is confirmed; the offload benchmark only when an
  *               adapter passed),
@@ -785,6 +786,14 @@ await check("Peer swarm: shows the opt-in consent, turns on through the native c
     return /Swarm on/.test(t) ? t : null;
   }, 60_000, "the swarm did not report on after the confirmation");
   await wd.screenshot("21-swarm-on.png");
+  // SWM-10: with the swarm on, the card lists known peers and the relay state; the peer list route answers through
+  // the bridge (management token added by the shell) and carries no addresses.
+  expect(/Known peers/.test(on), "no Known peers section with the swarm on");
+  expect(/Relay/.test(on), "no Relay row in the status");
+  const peersAns = await call("runtime.call", { action: "swarmPeers", body: {} });
+  const peersData = peersAns.value?.data ?? peersAns.value;
+  expect(Array.isArray(peersData?.peers), `swarmPeers did not answer a list: ${JSON.stringify(peersAns).slice(0, 200)}`);
+  expect(!/"(addr|addrs|observed|address)"/.test(JSON.stringify(peersData)), "the peer list carries an address");
   await wd.click(`//button[normalize-space()='Kill switch']`);
   const killed = await waitFor(async () => {
     await wd.click(`//button[normalize-space()='Refresh']`).catch(() => {});
@@ -794,7 +803,7 @@ await check("Peer swarm: shows the opt-in consent, turns on through the native c
   await wd.screenshot("22-swarm-killed.png");
   const settingsAns = await call("runtime.call", { action: "swarmSettingsGet", body: {} });
   const settings = settingsAns.value?.data ?? settingsAns.value;
-  return { on: (on.match(/Swarm on/) ?? [""])[0], after: (killed.match(/Swarm \w+/) ?? [""])[0], savedEnabled: settings?.settings?.enabled ?? null };
+  return { on: (on.match(/Swarm on/) ?? [""])[0], peers: peersData.peers.length, after: (killed.match(/Swarm \w+/) ?? [""])[0], savedEnabled: settings?.settings?.enabled ?? null };
 });
 
 await check("Big models: slice plan, a confirmed slice run with every check passing, a confirmed slice fuse of two copies", async () => {

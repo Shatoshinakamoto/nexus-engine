@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Desktop peer list shows no addresses and needs the token (SWM-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-306, CWE-20, CWE-400, CWE-79
+- **Severity:** not scored (new feature); KEV no
+- **Affected:** `nexus-runtime` `swarm_node.rs` (`peers_view`, `handle_peers`), `server.rs` (route, `MANAGEMENT_READ_EXACT`); `nexus-swarm` `discovery.rs` (`PeerTable::live`); `claude-ui` `PeerSwarm.tsx`, `lib/desktopTasks.ts`, endpoints, bridge lists; `claude-rust` `methods.rs`, `endpoints.rs`
+- **What changed:** the desktop can list known peers. The route sends node ids, swarm ids, capability names and expiry only (no advertised or observed addresses), at most 200 entries, and only with the management token. The window keeps only 64-hex ids and capability-shaped names and renders them as React text.
+- **Why it is secure now:** no location data about other people's computers leaves the runtime (CWE-200); the read is limited to the owner's app (NIST AC-3, CWE-306); untrusted JSON is allow-listed and capped (CWE-20, CWE-400); no HTML from the runtime is rendered (CWE-79).
+- **Dependencies:** none added.
+- **Verification:** [`2026-12-02_010911Z_swarm_add8379`](../HistoryTest/runs/2026-12-02_010911Z_swarm_add8379/RUN.md): 518 passed, 0 failed (94 `nexus-swarm`, 3 runtime swarm routes, 186 `claude-rust-core`, 235 `claude-ui`), typecheck, clippy and parity clean.
+
 ## 2026-12-02 — Video frame and audio window reuse are bounded and off by default (NNS-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-200, CWE-208, CWE-328 (none assigned)

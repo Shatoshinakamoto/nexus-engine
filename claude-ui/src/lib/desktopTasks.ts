@@ -94,6 +94,51 @@ export function swarmFetchProblem(swarm: string, names: string): string | null {
   return null;
 }
 
+/** One row of the desktop peer list (SWM-10). */
+export interface PeerRow {
+  /** First 16 hex characters of the node id, then an ellipsis. */
+  short: string;
+  nodeId: string;
+  where: "this network" | "internet";
+  swarms: number;
+  caps: string[];
+  expiresIn: string;
+}
+
+/** Most rows shown (the runtime sends at most 200). */
+export const MAX_PEER_ROWS = 200;
+
+/**
+ * Rows for `GET /v1/nexus/swarm/peers`. Untrusted runtime JSON: only 64-hex node ids are shown, capability names must
+ * look like the closed set's names (lowercase words and dots), and lists are capped (CWE-20, CWE-400). Never shows
+ * addresses (the runtime sends none, CWE-200).
+ */
+export function peerRows(answer: unknown): PeerRow[] {
+  const peers = (answer as { peers?: unknown } | null)?.peers;
+  if (!Array.isArray(peers)) return [];
+  const rows: PeerRow[] = [];
+  for (const p of peers.slice(0, MAX_PEER_ROWS)) {
+    const o = p as { node_id?: unknown; lan?: unknown; models?: unknown; expires_in_s?: unknown };
+    if (typeof o?.node_id !== "string" || !/^[0-9a-f]{64}$/.test(o.node_id)) continue;
+    const models = Array.isArray(o.models) ? o.models.slice(0, 64) : [];
+    const caps = new Set<string>();
+    for (const m of models) {
+      const list = (m as { caps?: unknown })?.caps;
+      if (Array.isArray(list)) for (const c of list.slice(0, 16)) if (typeof c === "string" && /^[a-z][a-z0-9_.]{0,40}$/.test(c)) caps.add(c);
+    }
+    const secs = typeof o.expires_in_s === "number" && Number.isFinite(o.expires_in_s) ? Math.max(0, Math.floor(o.expires_in_s)) : 0;
+    rows.push({
+      short: `${o.node_id.slice(0, 16)}…`,
+      nodeId: o.node_id,
+      where: o.lan === true ? "this network" : "internet",
+      swarms: models.length,
+      caps: [...caps].sort(),
+      expiresIn: secs >= 60 ? `${Math.floor(secs / 60)} min` : `${secs} s`,
+    });
+  }
+  return rows;
+}
+
 /** File names from a text box, one per line. */
 export function fetchNames(text: string): string[] {
   return text

@@ -117,6 +117,13 @@ fn swarm_routes_are_off_by_default_need_consent_and_token_and_kill() {
         // SECURITY: the view never names a local path (CWE-200).
         assert!(!get.contains(d.to_str().unwrap()), "no paths: {get}");
 
+        // SWM-10: the peer list needs the management token (CWE-200) and is empty while the swarm is off.
+        let r = http(port, "GET", "/v1/nexus/swarm/peers", None, "").unwrap();
+        assert_eq!(status_code(&r), 401, "{r}");
+        let r = http(port, "GET", "/v1/nexus/swarm/peers", Some(TOKEN), "").unwrap();
+        assert_eq!(status_code(&r), 200, "{r}");
+        assert!(r.contains("\"running\":false") && r.contains("\"peers\":[]"), "{r}");
+
         // SECURITY: changes need the management token (CWE-306).
         let r = http(
             port,

@@ -309,6 +309,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   }),
   swarmKill: () => ({ method: "POST", path: "/v1/nexus/swarm/kill", body: {} }),
   swarmFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/fetch", body: pick(obj(b), ["swarm", "names"]) }),
+  // SWM-10: peers this node knows about (node ids, swarms, capabilities; never addresses). Management token.
+  swarmPeers: () => ({ method: "GET", path: "/v1/nexus/swarm/peers" }),
   slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
   sliceRunStart: (b) => ({
     method: "POST",
