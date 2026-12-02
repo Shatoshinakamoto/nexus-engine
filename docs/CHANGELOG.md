@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Plans: multi-GPU and GPU backends (MDC), alternative language runtimes (ALR)
+
+### Added
+- [`docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md`](roadmap/MULTI-DEVICE-COMPUTE-PLAN.md) (`MDC-0`..`MDC-18`): multi-GPU in
+  one machine, GPU farms over paired machines, NUMA and many-core CPUs, large RAM, and the `wgpu` assessment (pinned
+  0.20.1 vs 30.0.2 current, no OSV advisories; what a portable API cannot reach; CUDA, Metal, ROCm/HIP, SYCL and NPU
+  backends beside it). Decision `MDC-D5` proposes per-device GPU locks and waits for the owner's approval.
+- [`docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md`](roadmap/ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-0`..`ALR-12`): engine
+  protocol, Python (PyTorch) and ONNX Runtime engines, C ABI kernel plugins, Python bindings and cross-engine
+  benchmarks; the Rust desktop app, proxy and supervisor stay Rust.
+
+### Changed
+- `scripts/master-roadmap-inventory.py` reads the `MDC` and `ALR` task tables; the master roadmap, checklist and
+  totals list both plans (feature-plan rows 166 -> 198).
+
 ## 2026-12-02 - Elastic precision for MoE experts (NNS-9)
 
 ### Added
