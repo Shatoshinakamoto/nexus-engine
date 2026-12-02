@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_BIN=target/release/nexus-runtime NEXUS_TRAIN_MODEL=/home/user/models/qwen/qwen2.5-0.5b.nexus OUT_DIR=/tmp/claude-0/-home-user/d76cff8f-6b3d-55e9-8f29-d1cfb4aaf7bc/scratchpad/dpreal/n2.0 STEPS=16 NOISE=2.0 python3 -I /tmp/claude-0/-home-user/d76cff8f-6b3d-55e9-8f29-d1cfb4aaf7bc/scratchpad/dpreal/real_dp.py

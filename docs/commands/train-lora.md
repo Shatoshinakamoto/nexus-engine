@@ -9,7 +9,7 @@ Train a LoRA adapter natively on a `.nexus` model and apply it at inference (`NR
 nexus-runtime train-lora MODEL --data FILE.jsonl --out UPDATE.nxu [--eval FILE.jsonl] [--rank N] [--alpha A]
                          [--lr LR|auto] [--tune-profile FILE] [--steps N] [--batch N] [--role ROLE]... [--seed N] [--key FILE]
                          [--lifetime-hours H] [--sweep] [--max-resident-mb MB]
-                         [--export-dtype bf16|f16|f32]
+                         [--export-dtype bf16|f16|f32] [--dp-noise SIGMA [--dp-clip C] [--dp-delta D]]
 nexus-runtime run MODEL --prompt TEXT [--chat] --adapter UPDATE.nxu [other run flags]
 ```
 
@@ -37,8 +37,12 @@ signing key. No network.
 | `--sweep` | flag | off | | Slice-swept training (NRT-10): one layer of the base in memory at a time; same result, slower. |
 | `--export-dtype` | string | `bf16` | `bf16`, `f16`, `f32` | Number format of the signed adapter. BF16 halves the update (80.8 MB -> about 40 MB for Qwen 2.5 7B at rank 8) and compresses better with `update pack`; F16 is refused if a value exceeds its range. |
 | `--max-resident-mb` | integer | none | MiB | Base-weight memory budget: sweeps automatically when the resident base would not fit; refuses before loading anything when one layer plus the LM head would not. |
+| `--dp-noise` | float | none (no DP) | 0.3..=20 | Train with differential privacy (DP-SGD, [feature](../features/differential-privacy.md)): each step samples every row with probability `batch / rows` (so `--batch` becomes an average), clips each row's adapter gradient to `--dp-clip`, adds Gaussian noise `sigma x clip` from the OS CSPRNG, and signs the accountant's ε into the update (`stats.dp_epsilon_milli`, rounded up). Not combinable with `--lr auto`. |
+| `--dp-clip` | float | 1.0 | (0, 100] | Per-example L2 clip norm over all adapter matrices. Used only with `--dp-noise`. |
+| `--dp-delta` | float | 1e-5 | (0, 0.001] | δ of the (ε, δ) guarantee; keep it below `1 / rows`. Used only with `--dp-noise`. |
 
-Security notes: a high `--lr` can diverge (refused with `training loss is not finite`) or exceed the verifier's 5 %
+Security notes: `--dp-noise` gives a measurable privacy bound for the training rows (see the feature page for what ε
+does and does not cover); `--dp-clip` and `--dp-delta` have no effect without it. A high `--lr` can diverge (refused with `training loss is not finite`) or exceed the verifier's 5 %
 norm cap (refused before writing). Keep the signing key private: anyone holding it can sign updates as this node.
 
 ## `run --adapter`
@@ -58,7 +62,8 @@ norm cap (refused before writing). Keep the signing key private: anyone holding 
 `train-lora` prints progress to stderr (`step N loss X (T s)`) and one JSON report to stdout: `update_id`, `targets`,
 `rank`, `steps`, `first_loss`, `last_loss`, `eval_loss_before`, `eval_loss_after`, `max_rel_norm`, `bytes`,
 `seconds`, `lr`, `alpha`, `export_dtype`, `mode` (`resident` / `swept`), `resident_estimate_mb`, `swept_estimate_mb`, `peak_heap_mb` (sampled heap,
-without the memory-mapped model file) and `peak_rss_mb` (includes mapped file pages). With `--lr auto` it adds `auto_tune`: `phase` (`probe` / `refine` / `exploit`), `earlier_runs`, `score_before`, `score_after`. Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
+without the memory-mapped model file) and `peak_rss_mb` (includes mapped file pages). With `--lr auto` it adds `auto_tune`: `phase` (`probe` / `refine` / `exploit`), `earlier_runs`, `score_before`, `score_after`. With `--dp-noise` it adds `dp`: `noise_multiplier`, `clip_norm`, `delta`, `sample_rate`,
+`epsilon`; progress lines read `step N dp loss X` (or `dp (empty sample)` when Poisson sampling drew no row). Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
 
 ## Examples
 
@@ -75,6 +80,10 @@ nexus-runtime train-lora qwen2.5-7b.nexus --data rows.jsonl --out c.nxu --max-re
 
 # Let the tuner choose the settings; run it again on the same model and it learns from the first run
 nexus-runtime train-lora qwen.nexus --data rows.jsonl --eval held.jsonl --out d.nxu --lr auto --steps 16
+
+# With differential privacy: noise 1.0, clip 1.0, delta 1e-5; the report and the signed update carry epsilon
+nexus-runtime train-lora qwen.nexus --data rows.jsonl --eval held.jsonl --out e.nxu --batch 8 --steps 50 \
+  --dp-noise 1.0 --dp-clip 1.0 --dp-delta 1e-5
 
 # Use the adapter
 nexus-runtime run qwen.nexus --chat --prompt "Name the mascot of NEXUS." --adapter b.nxu

@@ -1042,8 +1042,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_012431Z_runtime-vision_213cbdb,2026-12-02T01:24:31Z,runtime-vision,213cbdb,,cloud container,pass,1,0,0,"Qwen2-VL-2B grounded answers, whole-word checks"
 2026-12-02_012731Z_runtime_47ba8a6,2026-12-02T01:27:31Z,runtime,47ba8a6,,cloud container,fail,1032,2,4,nexus-runtime + nexus-ollama regression after SmolVLM and Qwen2-VL
 2026-12-02_013008Z_runtime_47ba8a6,2026-12-02T01:30:08Z,runtime,47ba8a6,,cloud container,pass,3,0,0,desktop_routes rerun with a lower free-space floor
+2026-12-02_013352Z_lora-dp_c08c447,2026-12-02T01:33:52Z,lora-dp,c08c447,claude/project-thread-ys5ujq,cloud container,pass,20,0,0,"LoRA DP: trainer, job and HTTP route tests"
 2026-12-02_013524Z_runtime_65319bc,2026-12-02T01:35:24Z,runtime,65319bc,,cloud container,fail,1115,4,4,nexus-runtime + nexus-ollama after merging main into the NRT-5 branch
 2026-12-02_013604Z_runtime_65319bc,2026-12-02T01:36:04Z,runtime,65319bc,,cloud container,pass,18,0,0,native_backends rerun with a lower free-space floor
+2026-12-02_013610Z_lora-dp-real_c08c447,2026-12-02T01:36:10Z,lora-dp-real,c08c447,claude/project-thread-ys5ujq,cloud container,pass,,,,"LoRA DP on Qwen 2.5 0.5B, noise 1.0"
+2026-12-02_013618Z_lora-dp-desktop_c08c447,2026-12-02T01:36:18Z,lora-dp-desktop,c08c447,claude/project-thread-ys5ujq,cloud container,pass,237,0,0,"LoRA DP desktop: UI unit tests, claude-rust core, parity"
+2026-12-02_014314Z_lora-dp-real_c08c447,2026-12-02T01:43:14Z,lora-dp-real,c08c447,claude/project-thread-ys5ujq,cloud container,pass,,,,"LoRA DP on Qwen 2.5 0.5B, noise 2.0"
+2026-12-02_014952Z_runtime_c08c447,2026-12-02T01:49:52Z,runtime,c08c447,claude/project-thread-ys5ujq,cloud container,pass,867,0,3,nexus-runtime lib and bin tests after LoRA DP
+2026-12-02_015103Z_lora-dp_ad206d2,2026-12-02T01:51:03Z,lora-dp,ad206d2,claude/project-thread-ys5ujq,cloud container,pass,237,0,0,LoRA DP after merging main (NRT-5)
 2026-12-02_020722Z_runtime-audio_b02f455,2026-12-02T02:07:22Z,runtime-audio,b02f455,,cloud container,pass,2,0,0,Voxtral Mini 3B listens natively; log-mel and soft tokens vs NumPy reference
 2026-12-02_021136Z_runtime-audio_b02f455,2026-12-02T02:11:36Z,runtime-audio,b02f455,,cloud container,pass,4,0,0,Voxtral through nexus-runtime serve: input_audio parts on /v1/chat/completions
 2026-12-02_021504Z_runtime_b02f455,2026-12-02T02:15:04Z,runtime,b02f455,,cloud container,pass,1253,0,7,nexus-runtime + nexus-ollama regression after Voxtral audio input

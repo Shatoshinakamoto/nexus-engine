@@ -1449,6 +1449,81 @@ impl<'e> LoraTrainer<'e> {
         Ok(value)
     }
 
+    /// One DP-SGD step (Abadi et al. 2016; roadmap NT-06 for the LLM trainer): each example's adapter gradient is
+    /// computed on its own, clipped to `dp.clip_norm` in L2 over every adapter matrix, summed, and Gaussian noise
+    /// N(0, (sigma x clip)^2) is added to every adapter coordinate before dividing by `expected` (the expected batch
+    /// size of Poisson sampling). The optimiser then steps on that privatised gradient. Returns the mean loss of
+    /// `batch` before the step, or `None` for an empty batch (Poisson sampling can draw none; the noisy step still
+    /// runs, as the accountant assumes).
+    ///
+    /// `batch` must come from Poisson sampling at rate `q`, so the caller's `crate::dp::epsilon(q, sigma, steps,
+    /// delta)` holds; [`LoraDp`] does both.
+    ///
+    /// # Errors
+    /// Invalid DP settings, `expected` below 1, the step limit, a non-finite loss or gradient, or an RNG failure.
+    ///
+    /// # Security
+    /// The per-example clip bounds any one row's influence (the sensitivity the guarantee needs); the noise comes from
+    /// the OS CSPRNG, so nobody can reproduce and subtract it (CWE-338). Non-finite values stop the step (CWE-754).
+    pub fn step_dp(
+        &mut self,
+        batch: &[TrainExample],
+        dp: &crate::dp::DpParams,
+        expected: f64,
+        rng: &crate::dp::DpRng,
+    ) -> Result<Option<f64>> {
+        dp.validate().map_err(|e| RuntimeError::InvalidInput(e.into()))?;
+        if !(expected.is_finite() && expected >= 1.0) {
+            return Err(RuntimeError::InvalidInput("the expected DP batch size must be at least 1".into()));
+        }
+        if self.steps as usize >= MAX_TRAIN_STEPS {
+            return Err(RuntimeError::Security("training step limit reached".into()));
+        }
+        let vars: Vec<Var> = self.lora.values().flat_map(|p| [p.a.clone(), p.b.clone()]).collect();
+        let mut sum: Vec<Vec<f64>> = vars.iter().map(|v| vec![0.0; v.as_tensor().elem_count()]).collect();
+        let mut total = 0.0;
+        for ex in batch {
+            // This example's own gradient (one backward pass per example: per-example clipping needs it).
+            let (value, grads) = match self.mode {
+                TrainMode::Resident => {
+                    let loss = self.loss_tensor(ex)?;
+                    let value = scalar(&loss)?;
+                    // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
+                    if !value.is_finite() {
+                        return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+                    }
+                    (value, loss.backward().map_err(ce)?)
+                }
+                TrainMode::Swept => {
+                    let mut gs = candle_core::backprop::GradStore::default();
+                    let value = self.swept_grads(std::slice::from_ref(ex), 1.0, &mut gs)?;
+                    (value, gs)
+                }
+            };
+            total += value;
+            let per: Vec<Option<Vec<f64>>> =
+                vars.iter().map(|v| grads.get(v.as_tensor()).map(to_f64).transpose()).collect::<Result<_>>()?;
+            // SECURITY: per-example clip bounds one row's influence (DP sensitivity).
+            add_clipped(&mut sum, &per, dp.clip_norm)?;
+        }
+        let mut grads = candle_core::backprop::GradStore::default();
+        let mut noise = Vec::new();
+        for (v, s) in vars.iter().zip(sum) {
+            noise.resize(s.len(), 0.0);
+            // SECURITY: Gaussian noise scaled to the clip norm, from the OS CSPRNG (CWE-338).
+            rng.gaussian(&mut noise, dp.noise_multiplier * dp.clip_norm).map_err(RuntimeError::Security)?;
+            let data: Vec<f32> = s.iter().zip(&noise).map(|(a, n)| ((a + n) / expected) as f32).collect();
+            let t = Tensor::from_vec(data, v.as_tensor().shape(), v.as_tensor().device())
+                .and_then(|t| t.to_dtype(v.as_tensor().dtype()))
+                .map_err(ce)?;
+            grads.insert(v.as_tensor(), t);
+        }
+        self.opt.step(&grads).map_err(ce)?;
+        self.steps += 1;
+        self.rows += batch.len() as u64;
+        Ok(if batch.is_empty() { None } else { Some(total / batch.len() as f64) })
+    }
+
     /// One optimiser step of distillation (NNS-1d): the loss is the cross-entropy between a teacher's next-token
     /// distribution, given as its top-`k` token ids and probabilities per position (renormalised by the caller), and
     /// this model's prediction at the same positions. Returns the loss before the step. Resident mode only.
@@ -1604,6 +1679,95 @@ impl<'e> LoraTrainer<'e> {
     }
 }
 
+/// Adds one example's gradient (`per`, one entry per adapter matrix; `None` where the matrix got no gradient) to
+/// `sum` after scaling it so its L2 norm over all matrices is at most `clip`.
+///
+/// # Errors
+/// A non-finite gradient (the step is refused rather than poisoning the sum).
+///
+/// # Security
+/// This is the DP sensitivity bound: whatever one row contains, it moves the summed gradient by at most `clip`
+/// (Abadi et al. 2016); non-finite values are refused (CWE-754).
+pub(crate) fn add_clipped(sum: &mut [Vec<f64>], per: &[Option<Vec<f64>>], clip: f64) -> Result<()> {
+    let sq: f64 = per.iter().flatten().map(|g| g.iter().map(|x| x * x).sum::<f64>()).sum();
+    if !sq.is_finite() {
+        return Err(RuntimeError::Format("training gradient is not finite; step refused".into()));
+    }
+    let f = crate::dp::clip_factor(sq.sqrt(), clip);
+    for (s, g) in sum.iter_mut().zip(per) {
+        if let Some(g) = g {
+            for (a, b) in s.iter_mut().zip(g) {
+                *a += b * f;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Differential privacy for one LLM LoRA training run (`train-lora --dp-noise`, the training job's `dp_*` fields):
+/// Poisson sampling of each step's batch at rate `q = batch / rows`, the per-step settings for
+/// [`LoraTrainer::step_dp`], and the RDP accountant's ε for the steps taken.
+///
+/// # Security
+/// Sampling uses the OS CSPRNG (an attacker who knows the seed cannot tell which rows were used, which the
+/// amplification-by-sampling bound assumes); ε is computed by `crate::dp` (checked against Google's dp-accounting).
+pub struct LoraDp {
+    pub params: crate::dp::DpParams,
+    /// Sampling rate per step.
+    pub q: f64,
+    /// Expected batch size, `q x rows` (at least 1).
+    pub expected: f64,
+    rng: crate::dp::DpRng,
+}
+
+impl LoraDp {
+    /// Settings for `rows` training examples and a nominal `batch`.
+    ///
+    /// # Errors
+    /// Invalid DP settings, no rows, or a batch of 0.
+    pub fn new(params: crate::dp::DpParams, batch: usize, rows: usize) -> Result<Self> {
+        params.validate().map_err(|e| RuntimeError::InvalidInput(e.into()))?;
+        if rows == 0 || batch == 0 {
+            return Err(RuntimeError::InvalidInput("DP training needs at least one row and a batch of 1 or more".into()));
+        }
+        let q = (batch as f64 / rows as f64).min(1.0);
+        Ok(Self { params, q, expected: (q * rows as f64).max(1.0), rng: crate::dp::DpRng::default() })
+    }
+
+    /// One Poisson-sampled batch: every row independently with probability `q` (may be empty).
+    ///
+    /// # Errors
+    /// The OS random source failed.
+    pub fn sample(&self, rows: &[TrainExample]) -> Result<Vec<TrainExample>> {
+        let mut out = Vec::new();
+        for ex in rows {
+            if self.rng.bernoulli(self.q).map_err(RuntimeError::Security)? {
+                out.push(ex.clone());
+            }
+        }
+        Ok(out)
+    }
+
+    /// One DP-SGD step of `tr` on a freshly sampled batch.
+    pub fn step(&self, tr: &mut LoraTrainer<'_>, rows: &[TrainExample]) -> Result<Option<f64>> {
+        let batch = self.sample(rows)?;
+        tr.step_dp(&batch, &self.params, self.expected, &self.rng)
+    }
+
+    /// ε after `steps` steps at this run's δ.
+    pub fn epsilon(&self, steps: u64) -> Result<f64> {
+        crate::dp::epsilon(self.q, self.params.noise_multiplier, steps, self.params.delta)
+            .map(|(e, _)| e)
+            .map_err(|e| RuntimeError::InvalidInput(e.into()))
+    }
+
+    /// The signed claim for an update after `steps` steps: `(epsilon x 1000 rounded up, clip x 1000 rounded up)`.
+    pub fn claim(&self, steps: u64) -> Result<(u64, u64)> {
+        let eps = self.epsilon(steps)?;
+        Ok(((eps * 1000.0).ceil() as u64, (self.params.clip_norm * 1000.0).ceil() as u64))
+    }
+}
+
 /// Reads a base tensor, checks its shape against `shape` and that every value is finite, and converts it to `dt`.
 ///
 /// # Security
@@ -1721,4 +1885,46 @@ pub fn load_jsonl_examples(engine: &NexusEngine, path: &std::path::Path) -> Resu
         return Err(RuntimeError::InvalidInput("training data holds no rows".into()));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod dp_tests {
+    use super::*;
+
+    fn norm(v: &[Vec<f64>]) -> f64 {
+        v.iter().flatten().map(|x| x * x).sum::<f64>().sqrt()
+    }
+
+    #[test]
+    fn a_large_gradient_is_clipped_to_the_clip_norm() {
+        let mut sum = vec![vec![0.0; 2], vec![0.0; 3]];
+        // Norm 13 over both matrices; clip 1 scales the whole example, keeping its direction.
+        add_clipped(&mut sum, &[Some(vec![3.0, 4.0]), Some(vec![12.0, 0.0, 0.0])], 1.0).unwrap();
+        assert!((norm(&sum) - 1.0).abs() < 1e-12, "{sum:?}");
+        assert!((sum[0][0] - 3.0 / 13.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_small_gradient_is_kept_and_missing_matrices_are_skipped() {
+        let mut sum = vec![vec![1.0; 2], vec![0.0; 2]];
+        add_clipped(&mut sum, &[Some(vec![0.3, 0.4]), None], 1.0).unwrap();
+        assert_eq!(sum, vec![vec![1.3, 1.4], vec![0.0, 0.0]]);
+    }
+
+    #[test]
+    fn one_row_moves_the_sum_by_at_most_the_clip_whatever_it_holds() {
+        for scale in [1e-3, 1.0, 1e3, 1e30] {
+            let mut sum = vec![vec![0.0; 4]];
+            add_clipped(&mut sum, &[Some(vec![scale, -scale, scale, 2.0 * scale])], 0.5).unwrap();
+            assert!(norm(&sum) <= 0.5 + 1e-9, "scale {scale}: {}", norm(&sum));
+        }
+    }
+
+    #[test]
+    fn non_finite_gradients_are_refused() {
+        let mut sum = vec![vec![0.0; 2]];
+        assert!(add_clipped(&mut sum, &[Some(vec![f64::NAN, 0.0])], 1.0).is_err());
+        assert!(add_clipped(&mut sum, &[Some(vec![f64::INFINITY, 0.0])], 1.0).is_err());
+        assert_eq!(sum, vec![vec![0.0; 2]]);
+    }
 }

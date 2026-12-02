@@ -1,0 +1,11 @@
+id: 2026-12-02_013352Z_lora-dp_c08c447
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 129.9
+commit: c08c447
+machine: cloud
