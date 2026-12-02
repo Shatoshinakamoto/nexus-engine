@@ -1,0 +1,11 @@
+id: 2026-12-02_061000Z_runtime-nns_38f17b7
+verdict: pass
+verdict_reason: not recorded
+passed: 80
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 90.0
+commit: 38f17b78
+machine: cloud

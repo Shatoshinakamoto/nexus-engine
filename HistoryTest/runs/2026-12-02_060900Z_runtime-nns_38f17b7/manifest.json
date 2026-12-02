@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e30cac9fa46f5b8267c35e02ba73243cf2fee0546efcedb070993e862af3e234",
+   "size": 1727
+  },
+  "command.txt": {
+   "sha256": "c97c00ad57aec494a0880b835685340b5e0ec46c82f835b1cbaaeacfbcb5bf6b",
+   "size": 77
+  },
+  "environment.md": {
+   "sha256": "4187ccd37d1059ff2011e47d0f69748ebae8ca97880306b5d13072e93dff3c2c",
+   "size": 130
+  },
+  "logs/ramfix_before.log": {
+   "sha256": "78731af8a933a67a6681dd7826fd4ca04e411b3269d66821ea060647ca36a18e",
+   "size": 547
+  },
+  "results/summary.txt": {
+   "sha256": "e41f700b5cac62b2df91f8004647951009539d9951064a7712b7ef85929863c2",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68fa40ad65a0f0fbe934141cfaf1bb831a23bcc2ef49294de07f87a1790de441",
+  "run_id": "2026-12-02_053700Z_runtime-nns_c0c1910"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T06:12:40Z",
+  "commit": "38f17b78",
+  "count_unit": "",
+  "date_utc": "2026-12-02T06:09:00Z",
+  "dirty": false,
+  "duration_s": 60.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_060900Z_runtime-nns_38f17b7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-9",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-9 RAM-held expert fix: regression test fails without the fix",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
