@@ -1844,9 +1844,21 @@ impl NexusEngine {
         Ok((v, ids.len(), truncated))
     }
 
-    /// True when this model carries a native vision encoder (a `.nexus` converted with its Gemma 3 projector).
+    /// True when this model carries a native vision encoder (a `.nexus` converted with a Gemma 3 or Idefics3 projector).
     pub fn supports_vision(&self) -> bool {
         self.file.manifest().architecture.variant.vision.is_some()
+    }
+
+    /// Whether one picture's soft tokens attend to each other in both directions (Gemma 3) or causally like text
+    /// (Idefics3 / SmolVLM, NRT-5). `false` without a vision encoder.
+    pub fn image_tokens_bidirectional(&self) -> bool {
+        self.file
+            .manifest()
+            .architecture
+            .variant
+            .vision
+            .as_ref()
+            .is_some_and(|v| v.bidirectional_image_tokens())
     }
 
     /// Soft tokens one image becomes for this model, when it has a vision encoder.
@@ -4949,7 +4961,7 @@ impl<'e> GenSession<'e> {
                     &sp.embeds,
                     self.prefill_pos,
                     &mut self.state,
-                    true,
+                    self.engine.image_tokens_bidirectional(),
                 )?;
                 self.prefill_pos += n;
                 continue;
@@ -5241,7 +5253,8 @@ impl<'e> GenSession<'e> {
                 at = text_end;
             }
             if let Some(sp) = sp {
-                last = Some(self.engine.forward_embeddings_block(&sp.embeds, cursor + at, &mut self.state, true)?);
+                let both_ways = self.engine.image_tokens_bidirectional();
+                last = Some(self.engine.forward_embeddings_block(&sp.embeds, cursor + at, &mut self.state, both_ways)?);
                 at += sp.embeds.len();
             }
         }

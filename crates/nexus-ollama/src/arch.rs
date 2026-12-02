@@ -378,11 +378,12 @@ pub fn gguf_embedding_spec(gguf: &GgufFile, family: &str, hidden: usize, ctx: us
 
 /// Geometry of a vision encoder and its projector, read from a llama.cpp `clip` (mmproj) GGUF.
 ///
-/// Only the `gemma3` projector (SigLIP ViT, 4x4 average pool, soft-embedding RMS norm, linear projection) is
-/// defined; [`VisionSpec::validate`] refuses anything else and any geometry outside fixed bounds.
+/// Two projectors over the same SigLIP ViT are defined: `gemma3` (4x4 average pool, soft-embedding RMS norm, linear
+/// projection) and `idefics3` (SmolVLM / Idefics3: k x k pixel shuffle into one wide vector per token, then one
+/// linear layer, NRT-5). [`VisionSpec::validate`] refuses anything else and any geometry outside fixed bounds.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VisionSpec {
-    /// Projector type (`clip.projector_type`); only `"gemma3"`.
+    /// Projector type (`clip.projector_type`): `"gemma3"` or `"idefics3"`.
     pub projector: String,
     /// Square input image side in pixels (Gemma 3: 896).
     pub image_size: usize,
@@ -401,18 +402,40 @@ pub struct VisionSpec {
     /// Per-channel normalisation mean and std applied to `pixel / 255`.
     pub image_mean: [f32; 3],
     pub image_std: [f32; 3],
-    /// Soft tokens per image after pooling (Gemma 3: 256).
+    /// Soft tokens per image after pooling or pixel shuffle (Gemma 3: 256; SmolVLM 512 px / 16 / 4: 64).
     pub tokens_per_image: usize,
     /// Text model width the projector outputs.
     pub projection_dim: usize,
 }
 
+/// Vision projector types (`clip.projector_type`) with a native implementation.
+pub const SUPPORTED_VISION_PROJECTORS: [&str; 2] = ["gemma3", "idefics3"];
+
 impl VisionSpec {
+    /// Side of the square window each soft token covers, in patches (Gemma 3: 4x4 average pool; Idefics3: the
+    /// pixel-shuffle factor). `validate` guarantees it divides the patch grid exactly.
+    pub fn merge_factor(&self) -> usize {
+        let side = self.image_size / self.patch_size.max(1);
+        let pooled = (self.tokens_per_image as f64).sqrt() as usize;
+        side / pooled.max(1)
+    }
+
+    /// Whether the soft tokens of one image attend to each other in both directions in the text model (Gemma 3's
+    /// `token_type_ids` mask). Idefics3 / SmolVLM feeds them causally like text.
+    pub fn bidirectional_image_tokens(&self) -> bool {
+        self.projector == "gemma3"
+    }
+
     /// Checks the geometry against fixed bounds so a crafted file cannot request unbounded work or memory
     /// (CWE-400, CWE-190) or a shape the encoder does not implement (CWE-754).
     pub fn validate(&self, text_hidden: usize) -> Result<()> {
-        if self.projector != "gemma3" {
-            return fmt_err(format!("vision projector '{}' is not supported (only gemma3)", self.projector));
+        // SECURITY: allow-list of projector types this runtime implements exactly (CWE-754).
+        if !SUPPORTED_VISION_PROJECTORS.contains(&self.projector.as_str()) {
+            return fmt_err(format!(
+                "vision projector '{}' is not supported (supported: {})",
+                self.projector,
+                SUPPORTED_VISION_PROJECTORS.join(", ")
+            ));
         }
         let patches_side = if self.patch_size > 0 { self.image_size / self.patch_size } else { 0 };
         let pooled_side = (self.tokens_per_image as f64).sqrt() as usize;

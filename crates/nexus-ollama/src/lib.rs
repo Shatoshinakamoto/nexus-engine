@@ -56,7 +56,7 @@ pub use compile_nxm_v2::{
 };
 pub use compiler::{
     compile_auto, compile_auto_format, compile_gguf, compile_gguf_with_mmproj, compile_ollama_model,
-    compile_safetensors, verify_written_container, expected_gemma3_vision_tensors, vision_spec_from_mmproj, CompileOptions, QuantPolicy,
+    compile_safetensors, verify_written_container, expected_gemma3_vision_tensors, expected_vision_tensors, vision_spec_from_mmproj, CompileOptions, QuantPolicy,
 };
 pub use container::{
     open_container, sniff_container_file, sniff_container_magic, ContainerKind, OpenedContainer,

@@ -309,12 +309,13 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
         projection_dim: need("projection_dim")?,
     };
     spec.validate(text_hidden)?;
-    let expected = expected_gemma3_vision_tensors(&spec);
+    let expected = expected_vision_tensors(&spec);
     let present: std::collections::BTreeMap<&str, &[usize]> =
         mm.tensors.iter().map(|t| (t.name.as_str(), t.row_major_shape.as_slice())).collect();
+    // SECURITY: every tensor must belong to the declared layout; nothing is silently ignored (CWE-754).
     for name in present.keys() {
         if !expected.iter().any(|(n, _)| n == name) {
-            return fmt_err(format!("projector tensor '{name}' is not part of the gemma3 vision layout"));
+            return fmt_err(format!("projector tensor '{name}' is not part of the {} vision layout", spec.projector));
         }
     }
     for (name, shapes) in &expected {
@@ -332,6 +333,30 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
 /// Every tensor of a gemma3 mmproj with its allowed row-major shapes. The two MLP matrices are matched by shape,
 /// because some exporters (Ollama) swap the `ffn_up` / `ffn_down` names (llama.cpp clip loader does the same).
 pub fn expected_gemma3_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>>)> {
+    let h = spec.hidden;
+    let mut v = siglip_encoder_tensors(spec);
+    v.push(("mm.soft_emb_norm.weight".to_string(), vec![vec![h]]));
+    v.push(("mm.input_projection.weight".to_string(), vec![vec![h, spec.projection_dim]]));
+    v
+}
+
+/// Every tensor of the declared projector type with its allowed row-major shapes (NRT-5): the shared SigLIP encoder
+/// plus the projector's own tensors. Idefics3 (SmolVLM) has one bias-free linear layer `mm.model.fc.weight`
+/// `[text_hidden, hidden * k * k]` after the k x k pixel shuffle.
+pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>>)> {
+    match spec.projector.as_str() {
+        "idefics3" => {
+            let k = spec.merge_factor();
+            let mut v = siglip_encoder_tensors(spec);
+            v.push(("mm.model.fc.weight".to_string(), vec![vec![spec.projection_dim, spec.hidden * k * k]]));
+            v
+        }
+        _ => expected_gemma3_vision_tensors(spec),
+    }
+}
+
+/// The SigLIP vision encoder tensors (patch embedding, learned positions, pre-LN blocks with biases, post LN).
+fn siglip_encoder_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>>)> {
     let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
     let n = (spec.image_size / spec.patch_size).pow(2);
     let mut v = vec![
@@ -340,8 +365,6 @@ pub fn expected_gemma3_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec
         ("v.position_embd.weight".to_string(), vec![vec![n, h]]),
         ("v.post_ln.weight".to_string(), vec![vec![h]]),
         ("v.post_ln.bias".to_string(), vec![vec![h]]),
-        ("mm.soft_emb_norm.weight".to_string(), vec![vec![h]]),
-        ("mm.input_projection.weight".to_string(), vec![vec![h, spec.projection_dim]]),
     ];
     for i in 0..spec.layers {
         for t in ["attn_q", "attn_k", "attn_v", "attn_out"] {
