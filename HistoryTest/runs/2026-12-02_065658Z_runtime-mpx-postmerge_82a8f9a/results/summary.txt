@@ -1,0 +1,11 @@
+id: 2026-12-02_065658Z_runtime-mpx-postmerge_82a8f9a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 5.6
+commit: 82a8f9af5c579c6fc9ffa284cdbfc377f79b1d42
+machine: cloud

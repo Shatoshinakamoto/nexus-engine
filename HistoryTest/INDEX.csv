@@ -1085,3 +1085,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_065124Z_runtime-mpx-real_450ad13,2026-12-02T06:51:24Z,runtime-mpx-real,450ad13,,cloud container,pass,1,0,0,"MPX-1/3 on real models: follow-up after the answer, context updates"
 2026-12-02_065201Z_runtime-mpx_450ad13,2026-12-02T06:52:01Z,runtime-mpx,450ad13,,cloud container,pass,923,0,4,MPX-1..3 fixtures and mid-prompt injection regression
 2026-12-02_065457Z_proxy-mpx_a6d4acf,2026-12-02T06:54:57Z,proxy-mpx,a6d4acf,,cloud container,pass,70,0,0,"MPX-4 proxy: follow-ups, context updates, extend_tokens"
+2026-12-02_065658Z_runtime-mpx-postmerge_82a8f9a,2026-12-02T06:56:58Z,runtime-mpx-postmerge,82a8f9a,,cloud container,pass,20,0,0,MPX tests after merging origin/main
