@@ -1,21 +1,21 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 295
+Reachable Markdown documents: 296
 
-SOURCE_ENTRIES_TOTAL = 17965
+SOURCE_ENTRIES_TOTAL = 17979
 SOURCE_CHECKED_CHECKBOXES = 230
-SOURCE_CLAIMS_DONE_ROWS = 244
+SOURCE_CLAIMS_DONE_ROWS = 245
 SOURCE_PARTIAL_ROWS = 66
-SOURCE_UNCHECKED_CHECKBOXES = 17035
+SOURCE_UNCHECKED_CHECKBOXES = 17048
 SOURCE_UNMARKED_ENTRIES = 390
-SOURCE_CHECKED_OR_CLAIMED_DONE = 474
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17491
-FEATURE_PLAN_TASK_ROWS = 192
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 83
+SOURCE_CHECKED_OR_CLAIMED_DONE = 475
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17504
+FEATURE_PLAN_TASK_ROWS = 206
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 84
 FEATURE_PLAN_ROWS_PARTIAL = 36
-FEATURE_PLAN_ROWS_NOT_STARTED = 73
+FEATURE_PLAN_ROWS_NOT_STARTED = 86
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 17962
+NOT_INDEPENDENTLY_VERIFIED = 17976
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=192; checked=0; claims-done=83; partial=36; unchecked=73; unmarked=0; independently-verified=0
+Feature-plan task rows: total=206; checked=0; claims-done=84; partial=36; unchecked=86; unmarked=0; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=7; claims-done=0; partial=0; unchecked=20; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=205; checked=151; claims-done=0; partial=0; unchecked=54; unmarked=0; independently-verified=0
@@ -51,6 +51,7 @@ docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_conti
 docs/reports/20261120-comprehensive-remediation-plan.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
 docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checked-or-claimed=0; partial-unchecked-or-unmarked=10
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
+docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md: total=14; checked-or-claimed=1; partial-unchecked-or-unmarked=13
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=10; partial-unchecked-or-unmarked=3
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md: total=10; checked-or-claimed=2; partial-unchecked-or-unmarked=8
 docs/roadmap/NATIVE-RUNTIME-PLAN.md: total=11; checked-or-claimed=0; partial-unchecked-or-unmarked=11
@@ -83,7 +84,7 @@ docs/track2/unified-nxm-format-consolidation-plan.md: total=13; checked-or-claim
 docs/track2/universal-model-design.md: total=7; checked-or-claimed=0; partial-unchecked-or-unmarked=7
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
-feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, SWM, NT, SWP),
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.

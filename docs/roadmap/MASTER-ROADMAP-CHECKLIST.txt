@@ -2,18 +2,18 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-295 reachable local Markdown documents traced recursively from
+296 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
 Also included: all UNX section-3 task rows, the task rows of the registered
-feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, SWM, NT, SWP; see FEATURE_PLANS
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP; see FEATURE_PLANS
 in the generator), PAR/BR/DR requirement rows, and selected explicitly
 registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 17965. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 17979. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 474.
+      field: only 3 item(s) are marked independently verified, not 475.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -274,6 +274,7 @@ docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed co
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=1 | needs review=13 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=0 | needs review=11 | independently verified=0 | not independently verified=11
@@ -723,7 +724,35 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=192 | source-claimed complete=83 | needs review=109 | independently verified=0 | not independently verified=192 =====
+===== Feature-plan task rows | total=206 | source-claimed complete=84 | needs review=122 | independently verified=0 | not independently verified=206 =====
+[x] MPX-0 | This plan: design space, tradeoffs, decisions, linked from the master roadmap.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:110 | source-claims-done | independently-verified=no | status=in this PR
+[ ] MPX-1 | Queue until finish, then attach (V3): `when: "after_answer"` in the engine (serial and batching paths), HTTP routes, undo, replay after preemption.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:111 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-2 | Extend budget (V4): `extend_tokens` on any injection; bounded.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:112 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-3 | Context update (V2): `as: "context"`, framed turn plus fresh budget.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:113 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-4 | Proxy: forward the new fields natively; Ollama path implements `after_answer` as a labelled `follow_up` request and `extend_tokens` / context through `num_predict` on restart.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:114 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-5 | Desktop: mode picker on **Add to answer** (Now / Add context, keep going / After this answer), queued chips with undo, "Keep going" button.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:115 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-6 | Boundary-aligned injection (V5): `when: "boundary"`.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:116 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-7 | Think longer (V8): minimum thinking budget for reasoning templates (Qwen3, DeepSeek-R1, gpt-oss Harmony).
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:117 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-8 | Late tool result (V7).
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:118 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-9 | Live parameter update (V12): temperature, stop strings, logit bias.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:119 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-10 | Hot session / linger (V11), bounded idle time and count.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:120 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-11 | Rewind and replace (V9) and branch (V10).
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:121 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-12 | Several authors (V14) and streaming context feeds (V15): per-author sub-capabilities, rate limits.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:122 | source-unchecked | independently-verified=no | status=not started
+[ ] MPX-13 | Context compaction (V13), labelled lossy, on request only.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:123 | source-unchecked | independently-verified=no | status=not started
 [x] MPI-0 | This plan, the matrix, and coordination with the Rubik's Cube, Neuro-Synaptic, cortex, native runtime and formats threads.
     source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:102 | source-claims-done | independently-verified=no | status=done (#379)
 [x] MPI-1 | Turn markers for Gemma 2/3, Phi 3/4, Mistral (`[INST]`), Granite, GLM-4, DeepSeek, gpt-oss Harmony.
