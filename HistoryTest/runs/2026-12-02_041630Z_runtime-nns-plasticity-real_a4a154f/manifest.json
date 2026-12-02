@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7adf66631b8f10c1b1784a12bcfd1daff6eb838f58f7b775195ef2843321a3f8",
+   "size": 2009
+  },
+  "command.txt": {
+   "sha256": "e8434b53e8073f566cd6193368f97928589861b9292ae4ca896b3f7c7b696b21",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "f795aa0e15b5ec206911765b728c78c027b67c84b303497129d099ff6faaf991",
+   "size": 146
+  },
+  "logs/run4.log": {
+   "sha256": "eaa03f0cd6fc56eec695b252de0401fc5519e8b053240afb4b6a54ce39c381c2",
+   "size": 2540
+  },
+  "results/run4.json": {
+   "sha256": "19221861b0d147f46fb12015615e063668f3c7feed6f9a0a2162d39d381ddd57",
+   "size": 417
+  },
+  "results/summary.txt": {
+   "sha256": "cf8e21d58f4c906578ad1e22db769d4b27a6935e2d7872660ae90a78d6da6b07",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "661efb07f811d31032f18ecdab62b57d6e34596c30f12c485af28af2f0b22069",
+  "run_id": "2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f"
+ },
+ "run": {
+  "area": "runtime-nns-plasticity-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T04:32:13Z",
+  "commit": "a4a154fe",
+  "count_unit": "",
+  "date_utc": "2026-12-02T04:16:30Z",
+  "dirty": false,
+  "duration_s": 742.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-12",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-12 run 4: LoRA alone, lr 1e-3, 40 steps with replay, on Qwen2.5 0.5B",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a37f76da154b5a6c5de31f53b24206cb562fc5901878007659c225f65d88d5b3",
+   "size": 1851
+  },
+  "command.txt": {
+   "sha256": "a32dc8f41cf7d468d46cbc5c77d79558d983abeab823aea0b83d92e66bda55df",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "638ba65516d0efaa90d1cec7c91bd872874b80db5ba6692bdba42463c268c5bc",
+   "size": 146
+  },
+  "logs/run1.log": {
+   "sha256": "8f02f895331756c83b45476eaee9a12a8c2a32efb8d8e9f7af4ad962c3207e47",
+   "size": 1339
+  },
+  "results/summary.txt": {
+   "sha256": "06a61dc58c0422e1f8d67d3f29a0a25bfc7290f6a4605e7b6d4911fcdd17f9e7",
+   "size": 243
+  }
+ },
+ "previous": {
+  "manifest_sha256": "661efb07f811d31032f18ecdab62b57d6e34596c30f12c485af28af2f0b22069",
+  "run_id": "2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f"
+ },
+ "run": {
+  "area": "runtime-nns-plasticity-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T04:32:13Z",
+  "commit": "a4a154fe",
+  "count_unit": "",
+  "date_utc": "2026-12-02T03:36:30Z",
+  "dirty": false,
+  "duration_s": 280.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_033630Z_runtime-nns-plasticity-real_a4a154f",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-12",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-12 run 1: dense Hebbian eta 2/4/8 on Qwen2.5 0.5B; LoRA lr 2e-2 diverged",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

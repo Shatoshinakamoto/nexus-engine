@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bed463e1cafaa09d368aeedfd06dbb107ea4c8f3f2fdb74f4853889984d397eb",
+   "size": 1600
+  },
+  "command.txt": {
+   "sha256": "ab04f73424160ba5b77fdb4576933b8b87f6c338646aca27ab4f78a0a624765f",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "daf9ff0019e71d47ef36e04ff1db58672d523543d5c830563e7bf5d52e827091",
+   "size": 130
+  },
+  "logs/unit.log": {
+   "sha256": "586ff7b77e71ce550fa9301f71429ca79e497bcbacf403c2d976ae2c8b70171f",
+   "size": 1602
+  },
+  "results/summary.txt": {
+   "sha256": "f551b85ec91282c1632154b9e00139663cf2e1fd739983ff1af6bcb44898f67a",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c8142f938b2697fcf7611eb6ad1608dd4bcdc5cde7c17c1c8cd80fd604e703c8",
+  "run_id": "2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T04:32:13Z",
+  "commit": "a4a154fe",
+  "count_unit": "",
+  "date_utc": "2026-12-02T04:40:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_044000Z_runtime-nns_a4a154f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "imported",
+  "redactions": {
+   "logs/unit.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "NNS-12",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-12 LoRA and Hebbian unit and integration tests (synthetic models)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

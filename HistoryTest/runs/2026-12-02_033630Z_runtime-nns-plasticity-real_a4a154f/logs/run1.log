@@ -1,0 +1,26 @@
+
+running 1 test
+test hebbian_fast_weights_versus_lora has been running for over 60 seconds
+base: recall 0/6 paraphrase 0/6 keep loss 3.746 keep recall 2/6
+hebbian eta 2 on 4 layers: write 2.9 s, recall 0/6 paraphrase 0/6 keep loss 3.677 keep recall 2/6, fast weights 66 MiB
+hebbian eta 4 on 4 layers: write 3.0 s, recall 0/6 paraphrase 0/6 keep loss 3.774 keep recall 2/6, fast weights 66 MiB
+hebbian eta 8 on 4 layers: write 3.0 s, recall 1/6 paraphrase 0/6 keep loss 4.391 keep recall 1/6, fast weights 66 MiB
+
+thread 'hebbian_fast_weights_versus_lora' (665) panicked at crates/nexus-runtime/tests/nns_plasticity_real.rs:111:32:
+called `Result::unwrap()` on an `Err` value: Format("training loss is not finite; step refused")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nns_plasticity_real::hebbian_fast_weights_versus_lora::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+hebbian_fast_weights_versus_lora --- FAILED
+
+failures:
+
+failures:
+    hebbian_fast_weights_versus_lora
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 320.07s
+
+error: test failed, to rerun pass `-p nexus-runtime --test nns_plasticity_real`

@@ -1,0 +1,11 @@
+id: 2026-12-02_044000Z_runtime-nns_a4a154f
+verdict: pass
+verdict_reason: not recorded
+passed: 16
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a4a154fe
+machine: cloud

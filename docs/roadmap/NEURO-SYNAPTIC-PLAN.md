@@ -220,7 +220,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
 | `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder open |
-| `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | todo |
+| `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | done: not adopted (section 7.15) |
 | `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | runtime routes and Speed tab done (section 7.10); click-through on a real desktop open |
 
 ### 7.1 First measurement (2026-11-30, Qwen2.5 0.5B Instruct Q8_0, native, 4 vCPU cloud)
@@ -616,6 +616,45 @@ normalisation moves every window and nothing is reused; that is correct, not a l
 Full suite: 1,151 passed, 1 known timing-dependent MPI test failed once (passes alone 4 of 5) [`2026-12-02_032129Z_runtime-nns_9092b04`](../../HistoryTest/runs/2026-12-02_032129Z_runtime-nns_9092b04/RUN.md).
 Open: patch-level reuse inside the encoder (recompute only changed patches; the global attention of SigLIP-style
 towers makes it approximate) and a static-camera clip.
+
+### 7.15 `NNS-12` Hebbian fast weights versus LoRA (2026-12-02, 4 vCPU cloud)
+
+**Question.** Can a one-pass, local "three-factor" write teach a model new facts as well as LoRA training, and
+without damaging what it already knows? The plan adopts it only if it wins.
+
+**The write** (`LoraTrainer::hebbian_write`, research only, not wired into any server path). One forward pass over
+a fact; at each answer position of the last N layers it adds `eta/N * m * u k^T / (|u| |k|^2)` to that layer's
+`down_proj`, where `k` is the `down_proj` input (centred on the mean over a reference set and kept to its top 5 %
+entries by size), `u` is the target token's output-head row times the final-norm gain, and the modulator
+`m = 1 - p(target)` makes known tokens write nothing. The deltas live beside the frozen base (`clear_fast_weights`
+restores it bit for bit, tested) and are capped at 512 MiB (`MAX_FAST_WEIGHT_BYTES`).
+
+**Experiment** (`tests/nns_plasticity_real.rs`, Qwen2.5 0.5B Q8). Six invented facts ("What is the capital of
+Zorvania?" - Quellmar, ...). Scored: recall from the training question, recall from a held-out paraphrase, and six
+unrelated general questions (answer loss, and whether greedy answers stay right). LoRA (rank 8, 40 AdamW steps)
+trains on the facts plus six replay questions.
+
+| Method | Recall | Paraphrase | Unrelated loss (base 3.75) | Unrelated right (base 5/6) | Time |
+|---|---|---|---|---|---|
+| Hebbian, eta 8 | 2 / 6 | 0 / 6 | 4.57 | 1 / 6 | 3.2 s |
+| Hebbian, eta 16 | 1 / 6 | 1 / 6 | 7.03 | 1 / 6 | 3.1 s |
+| Hebbian, eta 32 | 4 / 6 | 1 / 6 | 11.24 | 0 / 6 | 3.3 s |
+| LoRA, lr 5e-3 | 0 / 6 | 0 / 6 | 7.10 | 0 / 6 | 574 s (diverged) |
+| LoRA, lr 1e-3 | **6 / 6** | **6 / 6** | 2.92 | 0 / 6 | 585 s |
+
+**Verdict: not adopted.** LoRA learns every fact and every paraphrase; the best Hebbian write learns 4 of 6 and
+generalises to 1 paraphrase, while breaking general answers far more (loss 11.2). Centring and sparse keys reduced
+the damage at a given strength (eta 16: loss 7.0 against 6.5 dense with fewer facts) but did not stop it: in a small
+model the last `down_proj` inputs of different questions overlap too much, so a write meant for one question fires
+on all of them. The write is about 180 times faster than LoRA, which is its only advantage. Neither method keeps the
+unrelated answers right with this little data: LoRA answers "What is the capital of France?" with "Quellmar"; its
+lower unrelated loss only reflects the short "X." answer style it learned. So for both, damage must be measured by
+greedy answers, not loss alone.
+
+Runs: [`2026-12-02_033630Z_runtime-nns-plasticity-real_a4a154f`](../../HistoryTest/runs/2026-12-02_033630Z_runtime-nns-plasticity-real_a4a154f/RUN.md) (dense, weak), [`2026-12-02_034400Z_runtime-nns-plasticity-real_a4a154f`](../../HistoryTest/runs/2026-12-02_034400Z_runtime-nns-plasticity-real_a4a154f/RUN.md) (dense, strong),
+[`2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f`](../../HistoryTest/runs/2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f/RUN.md) (centred and sparse), [`2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f`](../../HistoryTest/runs/2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f/RUN.md) (LoRA lr 1e-3); unit tests
+[`2026-12-02_044000Z_runtime-nns_a4a154f`](../../HistoryTest/runs/2026-12-02_044000Z_runtime-nns_a4a154f/RUN.md) (16 passed). Open, if revisited: key addressing that separates prompts (an
+attention-keyed memory instead of `down_proj`), a larger model, and more replay rows for LoRA.
 
 ## 8. Coordination
 
