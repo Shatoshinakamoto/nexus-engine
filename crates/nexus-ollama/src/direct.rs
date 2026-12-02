@@ -184,11 +184,11 @@ fn load_gguf(
     let projector = match mmproj {
         Some(p) => match GgufFile::open(p) {
             Ok(mm) => match crate::arch::classify_gguf(&gguf)
-                .and_then(|(a, _)| crate::compiler::vision_spec_from_mmproj(&mm, a.hidden_size))
+                .and_then(|(a, _)| crate::compiler::validate_mmproj(&mm, a.hidden_size))
             {
                 Ok(_) => Some(mm),
                 Err(e) => {
-                    eprintln!("note: the vision projector is not used ({e}); the model runs text-only");
+                    eprintln!("note: the projector (vision or audio) is not used ({e}); the model runs text-only");
                     None
                 }
             },

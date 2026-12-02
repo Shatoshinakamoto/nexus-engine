@@ -1,0 +1,39 @@
+clip sha256=59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e
+model name Voxtral-Mini-3B-2507-Q4_K_M
+/usr/local/lib/python3.13/socket.py:794: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 34814), raddr=('127.0.0.1', 34541)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_1_transcribes_the_clip (__main__.AudioReal.test_1_transcribes_the_clip) ... ok
+test_2_answers_a_question_about_the_clip (__main__.AudioReal.test_2_answers_a_question_about_the_clip) ... ok
+test_3_control_without_audio (__main__.AudioReal.test_3_control_without_audio) ... ok
+test_4_hostile_parts_are_refused (__main__.AudioReal.test_4_hostile_parts_are_refused) ... ok
+ANSWERS {
+ "transcribe": {
+  "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+  "seconds": 119.4,
+  "media": {
+   "audio_parts": 1,
+   "encoder": "native voxtral whisper",
+   "status": "grounded"
+  }
+ },
+ "question": {
+  "text": "The speaker asks people not to ask what their country can do for them.",
+  "seconds": 65.7,
+  "media": {
+   "audio_parts": 1,
+   "encoder": "native voxtral whisper",
+   "status": "grounded"
+  }
+ },
+ "control": {
+  "text": "I'm sorry, but I can't assist with that. Please provide the text you need help with, and I'll be happy to help you with it.",
+  "seconds": 14.3,
+  "media": null
+ }
+}
+
+----------------------------------------------------------------------
+Ran 4 tests in 199.953s
+
+OK

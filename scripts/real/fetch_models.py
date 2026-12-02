@@ -202,6 +202,14 @@ SPEC = {
     "qwen2-vl-2b-gguf": dict(repo="ggml-org/Qwen2-VL-2B-Instruct-GGUF",
                              files=["Qwen2-VL-2B-Instruct-Q8_0.gguf", "mmproj-Qwen2-VL-2B-Instruct-f16.gguf"],
                              role="Qwen2-VL-2B (dynamic-resolution ViT with 2D RoPE, 2x2 patch merger, M-RoPE text) as GGUF Q8_0 + f16 mmproj for native vision (NRT-5)"),
+    # NRT-8 (2026-12-02): audio-in LLM for the native audio tests. Voxtral Mini 3B (Apache-2.0 on the upstream
+    # mistralai/Voxtral-Mini-3B-2507 card; the ggml-org conversion card has no licence field): Whisper-large-v3 style
+    # encoder + 4-frame stacking adapter (mmproj Q8_0) feeding a Ministral-style 3B text model (Q4_K_M), 3.1 GB.
+    "voxtral-mini-3b-gguf": dict(repo="ggml-org/Voxtral-Mini-3B-2507-GGUF",
+                                 files=["Voxtral-Mini-3B-2507-Q4_K_M.gguf", "mmproj-Voxtral-Mini-3B-2507-Q8_0.gguf"],
+                                 role="Voxtral Mini 3B (Whisper-style audio encoder + voxtral projector, tekken tokenizer) as GGUF Q4_K_M + Q8_0 mmproj for native audio-in (NRT-8)",
+                                 # SECURITY: licence taken from the upstream card (checked 2026-12-02), not assumed.
+                                 licence_override=("apache-2.0", "conversion card has no licence field; upstream mistralai/Voxtral-Mini-3B-2507 card says apache-2.0 (read 2026-12-02)")),
     "glm-4.6v-flash-gguf": dict(repo="lmstudio-community/GLM-4.6V-Flash-GGUF", files=["GLM-4.6V-Flash-Q4_K_M.gguf"], large=True,
                                 role="GLM-4.6V-Flash 9.4B text model (glm4 family: fused gate/up, sandwich norms, Q/K/V biases, partial RoPE with M-RoPE sections, [gMASK]<sop> chat) as GGUF Q4_K_M; 5.7 GiB"),
     # MPI-2 (2026-12-01): real models for the two families the mid-prompt injection plan had only on fixtures.

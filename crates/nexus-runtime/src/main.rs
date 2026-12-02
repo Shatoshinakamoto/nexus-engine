@@ -120,6 +120,11 @@ enum Commands {
         /// converted with its vision encoder (Gemma 3). The file is decoded by the bounded in-tree PNG decoder.
         #[arg(long = "image")]
         images: Vec<PathBuf>,
+        /// WAV audio clip to play to the model with the prompt (repeatable, at most 4, each at most 120 s; implies
+        /// --chat). Needs a model loaded with its audio projector (Voxtral). Decoded by the bounded in-tree WAV
+        /// decoder and resampled to 16 kHz mono.
+        #[arg(long = "audio")]
+        audios: Vec<PathBuf>,
         /// Signed `.nxu` LoRA update to apply on top of the model (verified against this exact model file first:
         /// signature, validity window, base digest, targets, shapes, values and norm cap).
         #[arg(long)]
@@ -1963,6 +1968,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             include_prompt_token_ids,
             json,
             images,
+            audios,
             adapter,
         } => {
             let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
@@ -1982,7 +1988,18 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     .map_err(|e| nexus_runtime::RuntimeError::InvalidInput(format!("image could not be decoded: {e}")))?;
                 pictures.push((0usize, img));
             }
-            let chat = chat || !pictures.is_empty();
+            // NRT-8: each clip is size-capped before it is read and decoded by the bounded WAV decoder (CWE-400); a
+            // decode error names no path (CWE-209).
+            let mut clips = Vec::with_capacity(audios.len());
+            for path in &audios {
+                if std::fs::metadata(path)?.len() > 64 * 1024 * 1024 {
+                    return Err(nexus_runtime::RuntimeError::InvalidInput("audio file is larger than 64 MiB".into()));
+                }
+                let pcm = nexus_runtime::speech_asr_candle::decode_wav_to_mono_16k(&std::fs::read(path)?)
+                    .map_err(|e| nexus_runtime::RuntimeError::InvalidInput(format!("audio could not be decoded: {e}")))?;
+                clips.push((0usize, pcm.samples));
+            }
+            let chat = chat || !pictures.is_empty() || !clips.is_empty();
             let params = GenParams {
                 max_tokens,
                 temperature: temp,
@@ -2015,7 +2032,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             let result = if json {
                 if chat {
-                    engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)?
+                    engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true)?
                 } else {
                     engine.generate(&prompt, &params, |_, _| true)?
                 }
@@ -2027,7 +2044,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     true
                 };
                 let res = if chat {
-                    engine.generate_chat_images(&messages, &pictures, &params, &mut write_piece)?
+                    engine.generate_chat_media(&messages, &pictures, &clips, &params, &mut write_piece)?
                 } else {
                     engine.generate(&prompt, &params, &mut write_piece)?
                 };

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8e251cda5fcc6c1c98216da0901603ce050d4faecc24e26d243319744caf7a05",
+   "size": 1870
+  },
+  "command.txt": {
+   "sha256": "a3ff827cfd063a40482aa612db48dc6428b10ea8cf7f9ec06a5f8c97fce8b739",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "284615299117b759ef3d5a35f6f44474d38f351dbaee4da318b7278b92a6903d",
+   "size": 444
+  },
+  "logs/output.log": {
+   "sha256": "c081bdf44c513784e1ef511e1ee18e2fcf2a67760d333463da2438f9a69c6927",
+   "size": 1545
+  },
+  "results/summary.txt": {
+   "sha256": "cea081144bd4ff08732454c1bcd83b931aa7973c5583f81e78ba59afb436d152",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2803ebe6d827aee4d22b82c451df1c43b1f67d0e5cee36bff4fcbf4db45b5664",
+  "run_id": "2026-12-02_020722Z_runtime-audio_b02f455"
+ },
+ "run": {
+  "area": "runtime-audio",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b02f455af90e8843828f5c879a9800436fee8fcb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T02:11:36Z",
+  "dirty": false,
+  "duration_s": 200.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_021136Z_runtime-audio_b02f455",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-8 Voxtral)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Voxtral through nexus-runtime serve: input_audio parts on /v1/chat/completions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

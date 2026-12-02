@@ -122,6 +122,9 @@ pub struct RuntimeTokenizer {
     uses_deepseek_llm_pretokenizer: bool,
     /// SmolLM / SmolVLM (`smollm` pre-type): every digit on its own, then the GPT-2 byte-level split (NRT-5).
     uses_smollm_pretokenizer: bool,
+    /// Mistral Tekken (`tekken` pre-type; Mistral Nemo, Voxtral): letters split by case runs, every digit on its own
+    /// (NRT-8).
+    uses_tekken_pretokenizer: bool,
     uses_codestral_template: bool,
     uses_scored_spm: bool,
     add_space_prefix: bool,
@@ -150,6 +153,10 @@ pub struct RuntimeTokenizer {
     /// opened with `Assistant:`; pictures as `<fake_token_around_image><global-img><image>*n<fake_token_around_image>`;
     /// NRT-5).
     uses_smolvlm_turns: bool,
+    /// Voxtral / Mistral instruct turns (`<s>`, `[SYSTEM_PROMPT]...[/SYSTEM_PROMPT]`, `[INST]...[/INST]`, reply then
+    /// `</s>`; audio as `[BEGIN_AUDIO]` + `[AUDIO]*n` ahead of the text), chosen by the `voxtral` renderer the
+    /// converter sets for a model loaded with its audio projector (NRT-8).
+    uses_voxtral_turns: bool,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -361,6 +368,12 @@ impl RuntimeTokenizer {
             && bos_token_id.is_some()
             && eos_token_id.is_some();
 
+        // Voxtral (NRT-8): chosen by the renderer the converter names, with every marker present.
+        let uses_voxtral_turns = spec.chat_renderer.as_deref() == Some("voxtral")
+            && bos_token_id.is_some()
+            && eos_token_id.is_some()
+            && ["[INST]", "[/INST]", "[BEGIN_AUDIO]", "[AUDIO]"].iter().all(|t| token_to_id.contains_key(*t));
+
         // SmolVLM's template starts with `<|im_start|>` but is not ChatML: matched on its own role expression and
         // utterance marker, and on the picture tokens its processor inserts (NRT-5).
         let uses_smolvlm_turns = spec.chat_renderer.is_none()
@@ -447,6 +460,7 @@ impl RuntimeTokenizer {
             uses_deepseek_llm_pretokenizer: uses_gpt2_byte_encoding
                 && spec.pre_tokenizer.as_deref() == Some("deepseek-llm"),
             uses_smollm_pretokenizer: uses_gpt2_byte_encoding && spec.pre_tokenizer.as_deref() == Some("smollm"),
+            uses_tekken_pretokenizer: uses_gpt2_byte_encoding && spec.pre_tokenizer.as_deref() == Some("tekken"),
             uses_codestral_template,
             uses_scored_spm: spec.kind.eq_ignore_ascii_case("llama")
                 && spec.add_space_prefix == Some(true)
@@ -463,6 +477,7 @@ impl RuntimeTokenizer {
             uses_glm_turns,
             uses_deepseek_turns,
             uses_smolvlm_turns,
+            uses_voxtral_turns,
             chatml_default_system: spec
                 .chat_template
                 .as_deref()
@@ -644,6 +659,8 @@ impl RuntimeTokenizer {
                 qwen35_pretokenize(text)
             } else if self.uses_smollm_pretokenizer {
                 smollm_pretokenize(text)
+            } else if self.uses_tekken_pretokenizer {
+                tekken_pretokenize(text)
             } else if self.uses_llama3_pretokenizer {
                 llama3_pretokenize(text)
             } else {
@@ -921,6 +938,9 @@ impl RuntimeTokenizer {
         }
         if self.uses_smolvlm_turns {
             return self.encode_smolvlm_chat(messages, None).0;
+        }
+        if self.uses_voxtral_turns {
+            return self.encode_voxtral_chat(messages, None).0;
         }
         if self.uses_chatml
             && messages.iter().all(|m| {
@@ -1228,6 +1248,7 @@ impl RuntimeTokenizer {
             || self.uses_harmony
             || self.uses_gemma_turns
             || self.uses_smolvlm_turns
+            || self.uses_voxtral_turns
             || self.uses_granite_turns
             || self.uses_gemma4_turns
             || self.uses_glm_turns
@@ -1686,6 +1707,93 @@ impl RuntimeTokenizer {
         Some(self.encode_gemma_chat_inner(messages, images))
     }
 
+    /// Encodes a chat whose user turns carry audio clips (NRT-8, Voxtral). `audio_counts[i]` is the number of clips
+    /// of the `i`-th non-system message and `audio_tokens[k]` the placeholder count of the `k`-th clip overall.
+    /// Returns the ids and the start of every placeholder run, or `None` when the chat format has no audio markers
+    /// (the caller refuses the request).
+    ///
+    /// # Security
+    /// Audio markers are trusted control ids emitted here, never parsed from message text (CWE-74). Counts are
+    /// bounded by the caller.
+    pub fn encode_chat_with_audio(
+        &self,
+        messages: &[ChatMessageInput],
+        audio_counts: &[usize],
+        audio_tokens: &[usize],
+    ) -> Option<(Vec<u32>, Vec<usize>)> {
+        // SECURITY: one placeholder size per clip, none empty (CWE-20).
+        if audio_counts.iter().sum::<usize>() != audio_tokens.len() || audio_tokens.contains(&0) {
+            return None;
+        }
+        if !self.uses_voxtral_turns {
+            return None;
+        }
+        Some(self.encode_voxtral_chat(messages, Some((audio_counts, audio_tokens))))
+    }
+
+    /// Voxtral chat (NRT-8), the Mistral instruct format of the model's own tokenizer (`mistral_common`): `<s>`, the
+    /// system text in `[SYSTEM_PROMPT]...[/SYSTEM_PROMPT]`, each user turn `[INST]` + audio + text + `[/INST]`, each
+    /// assistant turn its text then `</s>`. A clip is `[BEGIN_AUDIO]` and `n` `[AUDIO]` placeholders, ahead of the
+    /// message text. Message text is not trimmed or prefixed with a space (Tekken has no space prefix).
+    ///
+    /// # Security
+    /// Control ids are inserted here only, by exact vocabulary name; message text is encoded as text, so it cannot
+    /// forge `[INST]`, `</s>` or an audio marker (CWE-74, OWASP LLM01).
+    fn encode_voxtral_chat(
+        &self,
+        messages: &[ChatMessageInput],
+        audio: Option<(&[usize], &[usize])>,
+    ) -> (Vec<u32>, Vec<usize>) {
+        let t = |name: &str| self.token_to_id[name];
+        let (inst, inst_end, begin_audio, placeholder) = (t("[INST]"), t("[/INST]"), t("[BEGIN_AUDIO]"), t("[AUDIO]"));
+        let eos = self.eos_token_id.expect("validated EOS");
+        let mut ids = vec![self.bos_token_id.expect("validated BOS")];
+        let mut spans = Vec::new();
+        let mut next_clip = 0usize;
+        let mut ordinal = 0usize;
+        let system: Vec<&str> = messages
+            .iter()
+            .filter(|m| m.role.eq_ignore_ascii_case("system"))
+            .map(|m| m.content.as_str())
+            .collect();
+        let sys_text = if system.is_empty() {
+            self.system_prompt.clone().filter(|s| !s.is_empty())
+        } else {
+            Some(system.join("\n\n"))
+        };
+        if let (Some(sys), Some(open), Some(close)) =
+            (sys_text, self.token_to_id.get("[SYSTEM_PROMPT]"), self.token_to_id.get("[/SYSTEM_PROMPT]"))
+        {
+            ids.push(*open);
+            ids.extend(self.encode(&sys, false));
+            ids.push(*close);
+        }
+        for m in messages {
+            if m.role.eq_ignore_ascii_case("system") {
+                continue;
+            }
+            ordinal += 1;
+            if m.role.eq_ignore_ascii_case("assistant") {
+                ids.extend(self.encode(&m.content, false));
+                ids.push(eos);
+                continue;
+            }
+            ids.push(inst);
+            let count = audio.and_then(|(c, _)| c.get(ordinal - 1).copied()).unwrap_or(0);
+            if let Some((_, sizes)) = audio {
+                for _ in 0..count {
+                    ids.push(begin_audio);
+                    spans.push(ids.len());
+                    ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_clip).copied().unwrap_or(0)));
+                    next_clip += 1;
+                }
+            }
+            ids.extend(self.encode(&m.content, false));
+            ids.push(inst_end);
+        }
+        (ids, spans)
+    }
+
     /// SmolVLM / Idefics3 chat (NRT-5), the model's own template: `<|im_start|>` once, then for every message
     /// `Role: text<end_of_utterance>\n` (`Role:` with no space when the message starts with a picture), then
     /// `Assistant:`. Each picture is `<fake_token_around_image><global-img>`, `n` `<image>` placeholders and
@@ -2137,6 +2245,24 @@ fn qwen35_pretokenize(text: &str) -> Vec<&str> {
 ///
 /// # Security
 /// Linear-time regex engine (no backtracking, no ReDoS, CWE-1333); pieces are sub-slices of the input.
+/// Mistral Tekken pre-tokenizer (GGUF pre-type `tekken`, the regex llama.cpp copies from the model's tokenizer):
+/// an optional non-letter prefix with a run of capitals then lower-case letters (or a capital run), each digit on its
+/// own, punctuation runs that keep trailing newlines and `/`, and whitespace runs, with the `\s+(?!\S)` look-ahead
+/// done by [`split_with_trailing_whitespace`] (NRT-8).
+///
+/// # Security
+/// Linear-time regex engine (no backtracking, no ReDoS, CWE-1333); pieces are sub-slices of the input.
+fn tekken_pretokenize(text: &str) -> Vec<&str> {
+    static PRETOKENIZER: OnceLock<regex::Regex> = OnceLock::new();
+    let regex = PRETOKENIZER.get_or_init(|| {
+        regex::Regex::new(
+            r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+",
+        )
+        .expect("Tekken pre-tokenization regex is valid")
+    });
+    split_with_trailing_whitespace(text, regex)
+}
+
 fn smollm_pretokenize(text: &str) -> Vec<&str> {
     static PRETOKENIZER: OnceLock<regex::Regex> = OnceLock::new();
     let regex = PRETOKENIZER.get_or_init(|| {
@@ -2399,6 +2525,19 @@ mod tests {
             vec!["I", " have", " ", "1", "2", "3", " apples", ",", " ", " ok"]
         );
         assert_eq!(smollm_pretokenize(text).concat(), text);
+    }
+
+    /// NRT-8: the Tekken split keeps case runs together, puts every digit on its own and keeps `/` and newlines
+    /// after punctuation; the pieces cover the input exactly.
+    #[test]
+    fn tekken_pretokenizer_splits_case_runs_and_digits() {
+        let text = "Hello WORLDwide 2025 is: ok/\nAnd  so";
+        let pieces = tekken_pretokenize(text);
+        assert_eq!(pieces.concat(), text);
+        assert_eq!(
+            pieces,
+            vec!["Hello", " WORLDwide", " ", "2", "0", "2", "5", " is", ":", " ok", "/\n", "And", " ", " so"]
+        );
     }
 
     #[test]
