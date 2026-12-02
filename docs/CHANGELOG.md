@@ -17,6 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - `docs/CHANGELOG.md` kept merge-conflict markers from the NT-10 merge; removed, both entries kept.
 
+### Evidence
+- [`2026-12-02_013352Z_lora-dp_c08c447`](../HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447/RUN.md) (20 of 20), [`2026-12-02_013618Z_lora-dp-desktop_c08c447`](../HistoryTest/runs/2026-12-02_013618Z_lora-dp-desktop_c08c447/RUN.md) (UI 237, core 173, parity 13), [`2026-12-02_014952Z_runtime_c08c447`](../HistoryTest/runs/2026-12-02_014952Z_runtime_c08c447/RUN.md) (867 passed), real Qwen 2.5 0.5B runs [`013610Z`](../HistoryTest/runs/2026-12-02_013610Z_lora-dp-real_c08c447/RUN.md) (noise 1.0, ε 8.26, held-out 2.57 → 2.13) and [`014314Z`](../HistoryTest/runs/2026-12-02_014314Z_lora-dp-real_c08c447/RUN.md) (noise 2.0, ε 2.82, held-out 2.57 → 2.36; without DP 2.57 → 0.0007)
+
 ## 2026-12-02 - Sybil controls for network training (NT-10)
 
 ### Added

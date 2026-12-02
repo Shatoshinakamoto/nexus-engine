@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test --release -p nexus-runtime --test lora_dp; cargo test --release -p nexus-runtime --lib -- dp_tests lora_job; cargo test --release -p nexus-runtime --test desktop_routes; cargo test --release -p nexus-runtime --test lora_native

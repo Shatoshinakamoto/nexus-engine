@@ -141,6 +141,8 @@ Library use: `dp::epsilon(q, sigma, steps, delta)`, `dp::epsilon_composed(&runs,
   trained with DP.
 - `train-lora` reports ε per run only. Several runs on the same rows add up; until a composed budget exists for LLM
   runs, add the ε values by hand (an upper bound) and stop when the total is above what you accept.
+- On small data DP costs a lot of learning: on 32 rows, noise 1.0 (ε 8.3) moved the held-out loss 2.57 → 2.13 where
+  plain training reached 0.0007 (section 8). Use DP with more rows, or accept a weaker ε.
 - `train-lora` with DP computes one backward pass per sampled example, so a DP step costs about `batch` normal steps.
 - DP training learns more slowly and less exactly than normal training. The held-out keep rule still applies, so some
   DP runs are not kept (they still spend budget).
@@ -159,6 +161,25 @@ Library use: `dp::epsilon(q, sigma, steps, delta)`, `dp::epsilon_composed(&runs,
 
 ## 8. Test evidence
 
+- [`2026-12-02_013352Z_lora-dp_c08c447`](../../HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447/RUN.md): LLM LoRA DP, 20 passed
+  (`tests/lora_dp.rs` 5, clipping and job settings 6, `desktop_routes` 3 including the DP refusals, `lora_native` 6).
+- [`2026-12-02_013610Z_lora-dp-real_c08c447`](../../HistoryTest/runs/2026-12-02_013610Z_lora-dp-real_c08c447/RUN.md) and
+  [`2026-12-02_014314Z_lora-dp-real_c08c447`](../../HistoryTest/runs/2026-12-02_014314Z_lora-dp-real_c08c447/RUN.md): `train-lora` on
+  Qwen 2.5 0.5B Instruct (F16 `.nexus`), 32 rows (16 paraphrases of one new fact, 16 replay rows), batch 8, 16 steps,
+  lr 5e-4, rank 8, held-out loss on 4 unseen paraphrases:
+
+  | Run | ε (δ 1e-5) | Held-out loss | Time |
+  |---|---|---|---|
+  | No DP | none | 2.565 → 0.0007 | 178-198 s |
+  | `--dp-noise 1.0` | 8.26 | 2.565 → 2.133 | 226 s |
+  | `--dp-noise 2.0` | 2.82 | 2.565 → 2.363 | 210 s |
+
+  DP still learns, but far less on a set this small: with 32 rows, the noise needed for a useful ε swamps most of the
+  signal. Expect DP to pay off on hundreds of rows or more. Both signed updates carry their ε claim.
+- [`2026-12-02_013618Z_lora-dp-desktop_c08c447`](../../HistoryTest/runs/2026-12-02_013618Z_lora-dp-desktop_c08c447/RUN.md): desktop UI 237,
+  claude-rust core 173, parity 13 and fixtures check.
+- [`2026-12-02_014952Z_runtime_c08c447`](../../HistoryTest/runs/2026-12-02_014952Z_runtime_c08c447/RUN.md): `nexus-runtime` lib and bin
+  tests, 867 passed, 3 ignored.
 - [`2026-12-01_101309Z_dp-accountant_04453c8`](../../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md):
   Google `dp-accounting` 0.4.4 reference values for five fixed inputs (the script is in the run's notes). The Rust
   accountant test pins these values to within 1e-9.

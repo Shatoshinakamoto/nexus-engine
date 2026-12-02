@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Differential privacy for LLM LoRA training (train-lora, lora-train job, desktop)
+- **Type:** hardening (privacy control)
+- **CVE / CWE / advisory:** none; CWE-359 (exposure of private data through a trained adapter), CWE-338 (predictable noise), CWE-20, CWE-693
+- **Severity:** not scored. Before this change an LLM adapter trained with `train-lora` carried no privacy bound, so a `require_dp` network refused it and nothing limited what it could reveal about its rows.
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`step_dp`, `LoraDp`, `add_clipped`), `lora_job.rs`, `native_work.rs`, `server/desktop_routes.rs`, `main.rs` (`train-lora --dp-*`), `claude-ui` Train LoRA card and both endpoint tables
+- **What changed:**
+  - DP-SGD for LoRA on `.nexus` LLMs: Poisson sampling at `batch / rows`, per-example clipping over all adapter matrices, Gaussian noise `sigma x clip` from the OS CSPRNG, AdamW on the privatised gradient.
+  - The accountant's ε for the steps taken (empty samples included) is signed into the update, rounded up, with the clip norm.
+  - Ranges allow-listed before any weight is read (noise 0.3-20, clip (0, 100], δ (0, 0.001]). A clip or δ without the noise multiplier is refused (`lora-dp-noise-missing`), so DP is never silently off. `--dp-noise` with `--lr auto` is refused.
+  - Non-finite per-example gradients stop the step before they reach the sum.
+- **Why it is secure now:** each training row moves an update by at most the clip norm, and the noise cannot be reproduced from the seed, so the signed (ε, δ) bound holds (Abadi et al. 2016; NIST SP 800-226; NIST SP 800-53 PT-2, SI-12; SC-13 for the CSPRNG).
+- **Accepted risk:** ε is per run; several `train-lora` runs on the same rows are not composed into one budget yet (documented in `features/differential-privacy.md` section 6).
+- **Verification:** `HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447` (DP tests, LoRA job, HTTP refusals, NRT-9 regression), `HistoryTest/runs/2026-12-02_013618Z_lora-dp-desktop_c08c447` (UI 237, core 173, parity 13); real-model runs listed in the feature page.
+
 ## 2026-12-02 — Sybil controls for network training; inbox status no longer fails at a full replay list
 - **Type:** hardening (Sybil controls), patch (status file cap)
 - **CVE / CWE / advisory:** none; CWE-770, CWE-400, CWE-200

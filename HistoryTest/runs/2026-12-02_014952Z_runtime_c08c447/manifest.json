@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "55c59047e0a349387c72567e2a9d5df998c005cd5b88c21bbe77240c135ed0b3",
+   "size": 1462
+  },
+  "command.txt": {
+   "sha256": "db233fd7b432000ae4e14e956123f543cbedf62e36ad30e011bf61bbe300fa2d",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "daf61bdb3d403bbee2df2275ec3c5aa50838e06571287acedde2a3eb7a45c28f",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e889cf31553c5e517cede073f90efffc7a8f48649295125a00b05ad319e50bd5",
+   "size": 69499
+  },
+  "results/summary.txt": {
+   "sha256": "d90cf9e2b18cee2a5763e55e45e93b38e31dfd4503fce9989956ec3948dcc652",
+   "size": 217
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f444a93d52fded0fc41dc410698bb5b70eda3b653eb7e2bf733192abc5d1f255",
+  "run_id": "2026-12-02_014314Z_lora-dp-real_c08c447"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "c08c447",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:49:52Z",
+  "dirty": false,
+  "duration_s": 21.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_014952Z_runtime_c08c447",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 867,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 35
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime lib and bin tests after LoRA DP",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
