@@ -893,6 +893,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/tasks",
     // SECURITY: OGEC-7 generator status shows free memory and usage times; owner's app only (CWE-200).
     "/v1/nexus/generators",
+    // SECURITY: SWM-10 peer list shows which nodes are in which swarms (no addresses); owner's app only (CWE-200).
+    "/v1/nexus/swarm/peers",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -1960,6 +1962,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/swarm/kill", post(crate::swarm_api::handle_kill))
         // SWM-9: download a model from peers into the models folder (management token).
         .route("/v1/nexus/swarm/fetch", post(crate::swarm_node::handle_fetch))
+        // SWM-10: the peers this node knows about (no addresses; management token).
+        .route("/v1/nexus/swarm/peers", get(crate::swarm_node::handle_peers))
         // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
         .route(
             "/v1/nexus/growth/limits",

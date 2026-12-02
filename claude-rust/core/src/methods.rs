@@ -110,7 +110,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 94] = [
+pub const RUNTIME_ACTIONS: [&str; 95] = [
     "health",
     "models",
     "safeguardsGet",
@@ -193,6 +193,8 @@ pub const RUNTIME_ACTIONS: [&str; 94] = [
     "swarmSettingsSet",
     "swarmKill",
     "swarmFetch",
+    // SWM-10: the peer list (no addresses).
+    "swarmPeers",
     // Big-model slices (plan, run, fuse), GPU single-tensor offload, `.nxu` sign/pack/unpack, music and speech
     // streams; long work runs as runtime tasks the window polls and can cancel.
     "slicesPlan",

@@ -250,4 +250,9 @@ async fn managers_fetch_a_model_through_the_relay() {
     assert_eq!(std::fs::read(dest.join("m.gguf")).unwrap(), f);
     let c = lab.server.counters();
     assert!(c.splices >= 1 && c.bytes_forwarded > 1 << 20, "{c:?}");
+    // The desktop peer list (SWM-10) shows A to B, capped.
+    let a_id: [u8; 32] = hex::decode(a.endpoint().node_id()).unwrap().try_into().unwrap();
+    let live = b.peers().live(discovery::unix_now(), 1);
+    assert_eq!(live.len(), 1);
+    assert_eq!(live[0].advert.node, a_id);
 }

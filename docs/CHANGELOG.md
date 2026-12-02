@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Known peers in the desktop Swarm view (SWM-10)
+
+### Added
+- `GET /v1/nexus/swarm/peers` (management token): up to 200 known peers with node id, LAN or not, swarms and capabilities, seconds until the advert ends; no addresses. `PeerTable::live`.
+- NEXUS Desktop › Swarm & Graph › Peer swarm: **Known peers** table, the swarm ids this computer is in, and a **Relay** row. Shell action `swarmPeers` (TypeScript and Rust, parity fixtures regenerated); `peerRows` in `lib/desktopTasks.ts`.
+- Tests: `desktop-tasks.test.ts` (peer rows), `swarm_routes.rs` (401 without token, empty while off), `relay_lab.rs` (live list), the native click-through's Peer swarm check now looks for the peer list and relay row.
+
+### Evidence
+- SWM10_EVIDENCE
+
 ## 2026-12-02 - Swarm relay for peers that cannot connect directly (SWM-12)
 
 ### Added

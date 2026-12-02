@@ -105,6 +105,7 @@ The runtime server offers the same controls. POST routes need the management tok
 | `GET /v1/nexus/swarm/settings` | no | none | settings view (no file paths) and the consent text |
 | `POST /v1/nexus/swarm/settings` | yes | any of `enabled`, `accept_consent`, `lan_listen`, `seed`, `share_nxn`, `share_nxu`, `inference_enabled`, `inference_peers`, `training_enabled`, `training_peers` | 200 with the new view; 422 for missing consent or a bad value; unknown keys refused |
 | `POST /v1/nexus/swarm/kill` | yes | none | `{"ok": true, "state": "killed"}`; the manager stops at once |
+| `GET /v1/nexus/swarm/peers` | yes (a read, but it shows which nodes are in which swarms) | none | `running`, `peers`: up to 200 of `{node_id, lan, models: [{swarm, caps}], expires_in_s}`, newest advert first. No addresses (CWE-200). Empty while the swarm is off (`SWM-10`) |
 | `POST /v1/nexus/swarm/fetch` | yes | `swarm` (64 lowercase hex), `names` (1 to 16 plain file names, one per file of the model) | 202 and the download runs in the background into the models folder; 409 when the swarm is not running; 422 for a bad id or name; 429 while another fetch runs. The result shows in `last_event` (`swarm-fetch-complete`, `swarm-fetch-failed: swarm-no-peers`, `...exchange-too-large`) |
 
 Trusted peers, the STUN and rendezvous lists cannot be changed over HTTP. A fetch never overwrites a file and never

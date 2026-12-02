@@ -286,6 +286,44 @@ pub fn add_live_status(v: &mut Value) {
     v["last_event"] = json!(*last_event().lock().unwrap_or_else(|p| p.into_inner()));
 }
 
+/// Most peers listed by `GET /v1/nexus/swarm/peers` (CWE-400).
+pub const MAX_LISTED_PEERS: usize = 200;
+
+/// The peer list for the desktop (`SWM-10`): node id, heard on the LAN or not, swarms and capabilities, seconds until
+/// the advert expires. Empty when the swarm is not running.
+///
+/// # Security
+/// No addresses (advertised or observed) are included: the list shows who is in which swarm, not where they are
+/// (CWE-200). The route needs the management token (`MANAGEMENT_READ_EXACT` in `server.rs`). Capped at
+/// [`MAX_LISTED_PEERS`] entries (CWE-400).
+pub fn peers_view() -> Value {
+    let now = nexus_swarm::discovery::unix_now();
+    let list = with_manager(|m| m.peers().live(now, MAX_LISTED_PEERS)).unwrap_or_default();
+    let peers: Vec<Value> = list
+        .iter()
+        .map(|p| {
+            let models: Vec<Value> = p
+                .advert
+                .models
+                .iter()
+                .map(|m| json!({"swarm": hex::encode(m.swarm), "caps": m.caps.iter().map(|c| c.name()).collect::<Vec<_>>()}))
+                .collect();
+            json!({
+                "node_id": hex::encode(p.advert.node),
+                "lan": p.lan,
+                "models": models,
+                "expires_in_s": p.advert.expires.saturating_sub(now),
+            })
+        })
+        .collect();
+    json!({"ok": true, "running": slot().is_some(), "peers": peers})
+}
+
+/// `GET /v1/nexus/swarm/peers` (management token): the peers this node knows about, without addresses.
+pub async fn handle_peers() -> Response {
+    Json(peers_view()).into_response()
+}
+
 /// Body of `POST /v1/nexus/swarm/fetch`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

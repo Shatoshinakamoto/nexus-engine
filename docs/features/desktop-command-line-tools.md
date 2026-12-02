@@ -12,7 +12,7 @@ Several runtime features could only be used from a terminal. They are now in NEX
 
 | Command line | Desktop screen |
 |---|---|
-| `nexus-runtime swarm status / settings / kill`, `POST /v1/nexus/swarm/fetch` | **Swarm & Graph › Peer swarm**: status, opt-in consent, the switches and peer scopes, the kill switch, download a model from peers |
+| `nexus-runtime swarm status / settings / kill`, `POST /v1/nexus/swarm/fetch` | **Swarm & Graph › Peer swarm**: status (including the relay row), opt-in consent, the switches and peer scopes, the kill switch, download a model from peers, the swarm ids this computer is in and the known peers (`GET /v1/nexus/swarm/peers`, `SWM-10`) |
 | `nexus-ollama slice-plan`, `slice-run`, `slice-fuse` | **Models › Model Workshop › Big models**: slice plan, load every slice (with read checks), merge two big GGUF models slice by slice |
 | `nexus-runtime gpu-test`, `bench --gpu-q8-tensor` | **Runtime › GPU**: list adapters with the strict parity test, benchmark one Q8_0 matrix on the GPU against the CPU |
 | `nexus-runtime update sign`, `update pack`, `update unpack` | **Model Workshop › Updates (.nxu) › Sign and send updates** |
@@ -75,6 +75,7 @@ sequenceDiagram
 | Tampered updates | Packing refuses an update whose signature fails; unpacking checks the exact length, SHA-256, structure and signature before writing | CWE-345, NIST SI-7 |
 | Key misuse | Signing always uses this computer's own update key (`NEXUS_UPDATE_KEY` or the default key path); the page cannot name a key | NIST SC-12 |
 | Synthetic media misuse | Music and speech run the public routes' checks (limits, consent, prompt content gate) before any audio, label the stream AI-generated, store a signed, marked WAV | EU AI Act Art. 50, OGEC-SR-5 |
+| The peer list leaks where peers are | `GET /v1/nexus/swarm/peers` sends no addresses and needs the management token; `peerRows` shows only 64-hex ids and capability-shaped names, at most 200 rows | CWE-200, CWE-20, CWE-400 |
 | Peer swarm turned on silently | Off by default; turning it on needs the current consent version; the kill switch stops it at once and saves it off | NIST CM-7, `SWM-D3` |
 | Task id injection | Ids match `^task_[0-9a-f]{24}$` in the page, the shell and the runtime before any lookup | CWE-20 |
 | Script injection | Runtime text is rendered as React text; base64 audio is decoded as data only | CWE-79, CWE-94 |
@@ -86,7 +87,9 @@ Writing code this way does not make the app certified against any of these stand
 
 1. Start the NEXUS runtime (Home, or Settings › Services).
 2. **Peer swarm**: open Swarm & Graph. Read the consent text, press **Turn on peer swarm** and confirm. Change switches
-   and scopes as needed. **Kill switch** stops everything and saves the swarm off.
+   and scopes as needed. With the swarm on, **Known peers** lists the peers heard on this network or at a rendezvous
+   (node id, where, swarms, what they offer, when their advert ends; never their address). **Kill switch** stops
+   everything and saves the swarm off.
 3. **Big models**: Models › Model Workshop › Big models. Pick a `.gguf` (or type its path; for split models the
    `-00001-of-0000N.gguf` shard). **Plan slices** shows the plan. **Load every slice** reads every slice within the RAM
    budget (two sweeps check that reads are identical). To merge, pick models A and B, the method (Linear or SLERP),

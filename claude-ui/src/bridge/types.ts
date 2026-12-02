@@ -174,6 +174,7 @@ export const RUNTIME_ACTIONS = [
   "swarmSettingsSet",
   "swarmKill",
   "swarmFetch",
+  "swarmPeers",
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",

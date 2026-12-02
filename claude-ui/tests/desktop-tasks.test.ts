@@ -14,6 +14,7 @@ import {
   fetchNames,
   gpuBenchProblem,
   joinPcm,
+  peerRows,
   musicProblem,
   nxuSignBody,
   nxuSignProblem,
@@ -41,6 +42,26 @@ test("paths and output names follow the runtime's rules", () => {
   for (const bad of ["", "a.gguf", "/models/../etc/passwd", "C:..\\x", "\\\\server\\share"]) assert.ok(!absPath(bad), bad);
   for (const ok of ["fused-70b", "a", "M_1.q8"]) assert.ok(outputName(ok), ok);
   for (const bad of ["", ".x", "-x", "a/b", "a\\b", "a..b", "x y", "a".repeat(101)]) assert.ok(!outputName(bad), bad);
+});
+
+test("peer rows show only well-formed peers, no addresses, capped", () => {
+  const id = "ab".repeat(32);
+  const rows = peerRows({
+    ok: true,
+    running: true,
+    peers: [
+      { node_id: id, lan: true, models: [{ swarm: "cd".repeat(32), caps: ["share.slices", "<img src=x>", "run.engine.llama"] }], expires_in_s: 125, addr: "203.0.113.9:4000" },
+      { node_id: "not-hex", lan: false, models: [], expires_in_s: 5 },
+      { node_id: "AB".repeat(32), models: [] },
+    ],
+  });
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0], { short: `${id.slice(0, 16)}…`, nodeId: id, where: "this network", swarms: 1, caps: ["run.engine.llama", "share.slices"], expiresIn: "2 min" });
+  assert.ok(!JSON.stringify(rows).includes("203.0.113.9"));
+  assert.deepEqual(peerRows(null), []);
+  assert.deepEqual(peerRows({ peers: "x" }), []);
+  assert.equal(peerRows({ peers: Array(500).fill({ node_id: id, models: [] }) }).length, 200);
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "swarmPeers", {}), { method: "GET", path: "/v1/nexus/swarm/peers" });
 });
 
 test("swarm bodies send the consent version and only known scopes", () => {
