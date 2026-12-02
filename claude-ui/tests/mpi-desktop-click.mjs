@@ -272,6 +272,9 @@ try {
 
   // (a) A follow-up queued with "After this answer" is answered after the answer, in the same stream.
   const fuFrom = events.length;
+  // Count against what the chat already shows: a reused data folder can reopen an earlier conversation.
+  const fuMsgText = "Now reply with only the single word BANANA.";
+  const fuBefore = await page.locator("article").filter({ hasText: fuMsgText }).count();
   await box.fill("Write the numbers from 1 to 40, separated by commas.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   check("MPX-5: the mode picker shows while the reply streams", await shows(how, 30000));
@@ -289,7 +292,7 @@ try {
   const fuStreams = [...new Set(fuEvents.map((e) => e.streamId))];
   check("MPX-5: the app core reports where the follow-up entered", fuEvents.some((e) => e.type === "follow-up"), JSON.stringify(fuEvents.filter((e) => e.type === "follow-up")));
   check("MPX-5: one stream served the answer and the follow-up", fuStreams.length === 1, fuStreams.join(","));
-  check("MPX-5: the follow-up shows as its own turn", (await page.locator("article").filter({ hasText: fuMsg }).count()) === 1);
+  check("MPX-5: the follow-up shows as its own turn", (await page.locator("article").filter({ hasText: fuMsg }).count()) === fuBefore + 1);
   const fuReply = await lastAssistant();
   check("MPX-5: the follow-up's answer is in the last turn", /banana/i.test(fuReply), fuReply.slice(-160));
   const fuFirst = (await page.locator('article[aria-label="Assistant"]').allInnerTexts()).slice(-2)[0] ?? "";
