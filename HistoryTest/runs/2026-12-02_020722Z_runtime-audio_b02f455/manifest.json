@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "afee05c7666cbc41ddfee4a5cc7c8d685bf475ecedaedb16ac031a3f6e38ff2b",
+   "size": 2445
+  },
+  "artifacts/voxtral_ref.py": {
+   "sha256": "00083087a61959ff943b8f55868a6724fb5baee2e353653c81dec26e4b65a5a2",
+   "size": 8479
+  },
+  "artifacts/voxtral_ref_output.log": {
+   "sha256": "2d1bffd824f4343efef19ceea1b901c7b9c2c99ca9581ccda3c730ac2386d5bb",
+   "size": 370
+  },
+  "command.txt": {
+   "sha256": "aae079ad885723e5c6ea5fb4a2adc2058956b5648d96aa85fe5e024798c0ec83",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "13413e3db7f9d96f39303db6abfb715b50a03efc8801717c680030ffe71c87e7",
+   "size": 454
+  },
+  "logs/output.log": {
+   "sha256": "a68b9e9d0a57d50407242a4326708f1936e28ccdb9d50b32ed5ebbe694b719d6",
+   "size": 812
+  },
+  "results/summary.txt": {
+   "sha256": "fc80d82308f53bbbf28145e89498859e0380b85f820afb6c95ddee9134830451",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4cdaf437f45a0f0753d226872a83cf47e30648fa350d86e6e4bb8dbc68bf52f9",
+  "run_id": "2026-12-02_013604Z_runtime_65319bc"
+ },
+ "run": {
+  "area": "runtime-audio",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b02f455af90e8843828f5c879a9800436fee8fcb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T02:07:22Z",
+  "dirty": false,
+  "duration_s": 248.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_020722Z_runtime-audio_b02f455",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-8 Voxtral)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Voxtral Mini 3B listens natively; log-mel and soft tokens vs NumPy reference",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,14 @@
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running tests/audio_voxtral_real.rs (target/release/deps/audio_voxtral_real-1c4cc4e0ac2a1eb9)
+
+running 2 tests
+test features_and_tokens_match_the_reference ... log-mel: 128 x 3000, max |diff| 0.000000
+tokens: 375 x 3072, max |diff| 0.00123 (largest value 2.80), worst cosine 0.999997
+ok
+test voxtral_listens_natively ... "What does the speaker ask people not to do? Answer briefly." -> "The speaker asks people not to ask what their country can do for them." (63.7 s)
+"Transcribe this audio exactly." -> "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country." (69.3 s)
+text chat -> "**5**"
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 247.45s
+

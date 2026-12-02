@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10b44580c146a5aa7705f6d7a5a67f44effa873cc740a0c80e0d4ee795a27286",
+   "size": 1837
+  },
+  "command.txt": {
+   "sha256": "9301178d0faacb54697405c372607e050f4c58cf0ba70cd99d58a5984c7a5bd3",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "b1b6d2fe704318e189e4eb429559f62d915b9b859ccd4f2ab02c92e1fde4e645",
+   "size": 455
+  },
+  "logs/output.log": {
+   "sha256": "8d4831849d1994ba084841ca614577fbc84e6277169648950f42b14f27c01ff8",
+   "size": 109743
+  },
+  "results/summary.txt": {
+   "sha256": "26e183cc88c653ff89b1fbe28786b209fcc8bee8de579e3bb83d71f5b141fa2b",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "28e2888e398a8e7bcb32863705d4e6517c117c56ed5aa7e0a5ef5965377270d2",
+  "run_id": "2026-12-02_021136Z_runtime-audio_b02f455"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b02f455af90e8843828f5c879a9800436fee8fcb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T02:15:04Z",
+  "dirty": true,
+  "duration_s": 126.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_021504Z_runtime_b02f455",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1253,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 37
+   }
+  },
+  "requested_by": "Build full native NEXUS runtime (NRT-8)",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime + nexus-ollama regression after Voxtral audio input",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

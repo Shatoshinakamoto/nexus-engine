@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Audio input is bounded and its projector allow-listed (NRT-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-409, CWE-74, CWE-754, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-ollama` `arch.rs` (`AudioSpec`), `compiler.rs` (`audio_spec_from_mmproj`, `validate_mmproj`), `direct.rs`; `nexus-runtime` new `audio_voxtral.rs`, `embed_rerank.rs` (`input_audio` parts), `vision_input.rs` (`clips_from_base64_wav`), `server.rs`, `engine.rs`, `tokenizer.rs`, `main.rs` (`--audio`)
+- **What changed:** client audio now reaches a native encoder. Audio parts are WAV only, at most 4 per request and 32 MiB of base64 each; the WAV decoder checks every offset; clips are at most 120 s (4 encoder windows) and non-finite samples are refused before any work. The audio projector type must be on an allow-list and every tensor shape must match; geometry is bounded. Audio markers are control ids inserted by code. A model without an audio encoder refuses audio instead of answering from text; `nexus_inject` is refused with audio; audio prompts bypass the prefix cache. Routes that do not take audio refuse audio parts instead of dropping them.
+- **Why it is secure now:** bounded work and memory per request (NIST SC-5, CWE-400, CWE-409); validated input (NIST SI-10, CWE-20); fail closed on malformed models (CWE-754); no boundary forgery (CWE-74); fixed refusal strings (CWE-209).
+- **Dependencies:** none added (candle 0.11.1 unchanged). The test-only NumPy reference used numpy 2.5.3 and scipy 1.18.1 (erf) from the scratch area; neither is shipped.
+- **Verification:** [`2026-12-02_020722Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455/RUN.md), [`2026-12-02_021136Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_021136Z_runtime-audio_b02f455/RUN.md) (hostile parts refused), [`2026-12-02_021504Z_runtime_b02f455`](../HistoryTest/runs/2026-12-02_021504Z_runtime_b02f455/RUN.md) (regression, 1253 passed, 0 failed).
+
 ## 2026-12-02 — New vision projectors are allow-listed and bounded (NRT-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-754

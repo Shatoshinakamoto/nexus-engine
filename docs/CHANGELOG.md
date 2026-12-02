@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Voxtral listens to speech natively (NRT-8)
+
+### Added
+- `audio_voxtral.rs`: Whisper-style log-mel front end (30 s windows, Slaney mel, Hugging Face normalisation), audio encoder and Voxtral's 4-frame stacking projector on candle; 375 soft tokens per window.
+- `AudioSpec` (`architecture.variant.audio`), `audio_spec_from_mmproj`, `expected_audio_tensors`, `validate_mmproj`, allow-list `SUPPORTED_AUDIO_PROJECTORS` (`voxtral`); GGUF + audio mmproj load directly.
+- `voxtral` chat renderer (`[INST]`, `[BEGIN_AUDIO]` + `[AUDIO]` placeholders) and the `tekken` pre-tokenizer.
+- `NexusEngine::generate_chat_audio`, `generate_chat_media`, `encode_audio`, `audio_token_count`; OpenAI `input_audio` WAV parts on `/v1/chat/completions`; `nexus-runtime run --audio`.
+- Test pin `voxtral-mini-3b-gguf`; `tests/audio_voxtral_real.rs`, `tests/real/runtime/test_audio_real.py`; [feature page](features/native-audio-input.md).
+
+### Evidence
+- [`2026-12-02_020722Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455/RUN.md) (2 of 2, reference match, word-for-word transcription), [`2026-12-02_021136Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_021136Z_runtime-audio_b02f455/RUN.md) (server, 4 of 4), [`2026-12-02_021504Z_runtime_b02f455`](../HistoryTest/runs/2026-12-02_021504Z_runtime_b02f455/RUN.md) (regression, 1253 passed, 0 failed).
+
 ## 2026-12-02 - SmolVLM and Qwen2-VL read pictures natively (NRT-5)
 
 ### Added
