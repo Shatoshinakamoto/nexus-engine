@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-ogec",
+  "bench_id": "2026-12-01_103738Z_runtime-ogec_6496fdb",
+  "branch_or_pr": "",
+  "category": "media-speed",
+  "commit": "6496fdb4928249414da08d0dec1d993922de85d7",
+  "date_utc": "2026-12-01T10:37:38Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_103738Z_runtime-ogec_6496fdb",
+  "title": "OGEC-6b native TTS, Q8_0 decoder layers with f32 output heads: speed, SNR, Whisper-tiny WER, smaller decode context",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

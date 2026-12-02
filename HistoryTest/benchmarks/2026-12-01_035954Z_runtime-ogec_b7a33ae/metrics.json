@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-ogec",
+  "bench_id": "2026-12-01_035954Z_runtime-ogec_b7a33ae",
+  "branch_or_pr": "",
+  "category": "media-speed",
+  "commit": "b7a33ae76fe1cc8c41d99d8b9117a104ec54c5f8",
+  "date_utc": "2026-12-01T03:59:54Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_035954Z_runtime-ogec_b7a33ae",
+  "title": "OGEC-6 native streaming TTS (Parler-TTS tiny): first audio, RTF, SNR vs whole clip, Whisper-tiny WER, cancel",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

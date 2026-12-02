@@ -455,7 +455,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/tasks/slice-run",
             Value::Object(pick_keys(
                 &o,
-                &["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices"],
+                &["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices", "read_rate_mib"],
             )),
         ),
         "sliceFuseStart" => EndpointCall::post(

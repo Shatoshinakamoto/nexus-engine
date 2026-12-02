@@ -1,0 +1,49 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "grow",
+  "bench_id": "2026-11-29_144712Z_grow_b2856d6",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "category": "disk-throughput",
+  "commit": "b2856d6",
+  "date_utc": "2026-11-29T14:47:12Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-29_144712Z_grow_b2856d6",
+  "title": "PC: 603B grown MoE answers correctly with --no-repack (mmap from A:)",
+  "verdict": "pass"
+ },
+ "headline": "up to 0.09 tok/s",
+ "metrics": [
+  {
+   "context": "Exit 0, 12 min 27 s. Load 131.3 s. 2/2 correct: '391' and 'The capital of France is Paris.' Speed 0.07 tokens/s generation, about 0.08-0.09 tokens/s prompt (Q1 359 s total, Q2 239 s). Peak working set 84,930,719,744 B (7...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 0.07
+  },
+  {
+   "context": "...2/2 correct: '391' and 'The capital of France is Paris.' Speed 0.07 tokens/s generation, about 0.08-0.09 tokens/s prompt (Q1 359 s total, Q2 239 s). Peak working set 84,930,719,744 B (79.1 GiB, mapped pages); peak privat...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 0.09
+  },
+  {
+   "context": "...Paris.' Speed 0.07 tokens/s generation, about 0.08-0.09 tokens/s prompt (Q1 359 s total, Q2 239 s). Peak working set 84,930,719,744 B (79.1 GiB, mapped pages); peak private memory 1,545,859,072 B (1.44 GiB). A: free spac...",
+   "name": "peak_ram",
+   "source": "RUN.md",
+   "unit": "GiB",
+   "value": 79.1
+  },
+  {
+   "context": "...ns/s prompt (Q1 359 s total, Q2 239 s). Peak working set 84,930,719,744 B (79.1 GiB, mapped pages); peak private memory 1,545,859,072 B (1.44 GiB). A: free space unchanged apart from logs (about 139 KB)....",
+   "name": "peak_ram",
+   "source": "RUN.md",
+   "unit": "GiB",
+   "value": 1.44
+  }
+ ],
+ "schema": 1
+}

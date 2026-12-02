@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-deepseek",
+  "bench_id": "2026-12-01_095915Z_runtime-deepseek_aff73b8",
+  "branch_or_pr": "claude/project-thread-hn5ooy",
+  "category": "prefill-latency",
+  "commit": "aff73b87d3929335481dd6df93643779fbd2d1ac",
+  "date_utc": "2026-12-01T09:59:15Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_095915Z_runtime-deepseek_aff73b8",
+  "title": "Batched DeepSeek/MoE prefill: bit-identity and real DeepSeek-Coder-V2-Lite prefill speed",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

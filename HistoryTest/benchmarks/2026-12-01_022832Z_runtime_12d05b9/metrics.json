@@ -1,0 +1,77 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime",
+  "bench_id": "2026-12-01_022832Z_runtime_12d05b9",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "quality-speed",
+  "commit": "12d05b9fd710e3f05f7892c322c8eb0312f9356f",
+  "date_utc": "2026-12-01T02:28:32Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-01_022832Z_runtime_12d05b9",
+  "title": "NNS-6 .nxn profile on Qwen2.5 0.5B (real model, CLI)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "report.measured[0].ms_per_token",
+   "name": "ms_per_token",
+   "source": "artifacts/nxnrun/profile.json",
+   "unit": "",
+   "value": 74.10435513978494
+  },
+  {
+   "context": "report.measured[1].ms_per_token",
+   "name": "ms_per_token",
+   "source": "artifacts/nxnrun/profile.json",
+   "unit": "",
+   "value": 89.14338354838709
+  },
+  {
+   "context": "report.measured[2].ms_per_token",
+   "name": "ms_per_token",
+   "source": "artifacts/nxnrun/profile.json",
+   "unit": "",
+   "value": 69.59829219354837
+  },
+  {
+   "context": "report.measured[3].ms_per_token",
+   "name": "ms_per_token",
+   "source": "artifacts/nxnrun/profile.json",
+   "unit": "",
+   "value": 63.946457483870965
+  },
+  {
+   "context": "report.measured[4].ms_per_token",
+   "name": "ms_per_token",
+   "source": "artifacts/nxnrun/profile.json",
+   "unit": "",
+   "value": 63.23801346236559
+  },
+  {
+   "context": "report.measured[5].ms_per_token",
+   "name": "ms_per_token",
+   "source": "artifacts/nxnrun/profile.json",
+   "unit": "",
+   "value": 61.583448623655926
+  },
+  {
+   "context": "report.measured[6].ms_per_token",
+   "name": "ms_per_token",
+   "source": "artifacts/nxnrun/profile.json",
+   "unit": "",
+   "value": 62.73925790322581
+  },
+  {
+   "context": "report.measured[7].ms_per_token",
+   "name": "ms_per_token",
+   "source": "artifacts/nxnrun/profile.json",
+   "unit": "",
+   "value": 66.07252276344086
+  }
+ ],
+ "schema": 1
+}

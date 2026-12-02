@@ -1,0 +1,63 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-pred-real",
+  "bench_id": "2026-12-01_101412Z_runtime-nns-pred-real_c494395-2",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "quality-speed",
+  "commit": "c4943953e159379e8aa30e096e41e7856bf3eb67",
+  "date_utc": "2026-12-01T10:14:12Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_101412Z_runtime-nns-pred-real_c494395-2",
+  "title": "NNS-5 gate-guided neurons (pred) on Phi-4-mini",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off: ppl   13.792  agree 1.000   518.76 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred-phi4-summary.log",
+   "unit": "ms/token",
+   "value": 518.76
+  },
+  {
+   "context": "sffn=0.75: ppl   14.798  agree 0.910   464.25 ms/tok  skipped 0.250",
+   "name": "ms_per_token",
+   "source": "logs/pred-phi4-summary.log",
+   "unit": "ms/token",
+   "value": 464.25
+  },
+  {
+   "context": "sffn=0.6: ppl   15.891  agree 0.774   410.23 ms/tok  skipped 0.400",
+   "name": "ms_per_token",
+   "source": "logs/pred-phi4-summary.log",
+   "unit": "ms/token",
+   "value": 410.23
+  },
+  {
+   "context": "pred=0.75: ppl   14.373  agree 0.930   474.88 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred-phi4-summary.log",
+   "unit": "ms/token",
+   "value": 474.88
+  },
+  {
+   "context": "pred=0.6: ppl   16.068  agree 0.824   444.86 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred-phi4-summary.log",
+   "unit": "ms/token",
+   "value": 444.86
+  },
+  {
+   "context": "pred=0.5: ppl   18.011  agree 0.704   446.39 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred-phi4-summary.log",
+   "unit": "ms/token",
+   "value": 446.39
+  }
+ ],
+ "schema": 1
+}

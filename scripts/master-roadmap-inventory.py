@@ -92,6 +92,8 @@ FEATURE_PLANS = {
  'docs/roadmap/PEER-SWARM-PLAN.md': r'SWM-\d+[a-z]?',
  'docs/roadmap/NETWORK-TRAINING-ROADMAP.md': r'NT-\d+[a-z]?',
  'docs/roadmap/SWEEP-MODES-ROADMAP.md': r'SWP-(?:[CRWB])?\d+',
+ # 2026-12-02: drive health, benchmark archive and opt-in diagnostics (thread "Archive benchmarks and protect drives").
+ 'docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md': r'(?:DRV|BENCH|DIAG)-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}

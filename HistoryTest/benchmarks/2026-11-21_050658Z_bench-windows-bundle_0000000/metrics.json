@@ -1,0 +1,35 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "bench-windows-bundle",
+  "bench_id": "2026-11-21_050658Z_bench-windows-bundle_0000000",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "0000000",
+  "date_utc": "2026-11-21T05:06:58Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:30:56Z",
+  "source_run": "2026-11-21_050658Z_bench-windows-bundle_0000000",
+  "title": "Windows validation follow-up bundle: CPU native chat speed and disk use (backfilled from the 2026-11-21 report)",
+  "verdict": "partial"
+ },
+ "headline": "up to 1.56 tok/s",
+ "metrics": [
+  {
+   "context": "Output-token/total rates: Llama about 0.160 to 1.565 tokens/s (first sample 4.50 to 6.25 s); Codestral 0.037 to 0.309 (49.56 to 81.45 s); Qwen 0.066 to 0.720 (10.38 to 15.15 s). Free disk 625.79 GB at start against 696.0...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 1.565
+  },
+  {
+   "context": "- For successful native-chat cases in this bundle, internal output-token/total rates range ~0.160\u20131.565 tokens/s for Llama, ~0.037\u20130.309 for Codestral, and ~0.066\u20130.720 for Qwen; internal first-sample times are ~4.50\u20136.2...",
+   "name": "tokens_per_s",
+   "source": "results/src.AXgq/20261121-050658-validation-followup.md",
+   "unit": "tok/s",
+   "value": 1.565
+  }
+ ],
+ "schema": 1
+}

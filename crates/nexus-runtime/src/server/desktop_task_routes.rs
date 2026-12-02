@@ -222,10 +222,43 @@ pub(super) struct SliceRunRequest {
     /// Stop each sweep after N slices (quick checks).
     #[serde(default)]
     limit_slices: Option<usize>,
+    /// Read-rate cap in MiB/s used when the `storage_read_rate_cap` safeguard is on (1..=65536, default 1024).
+    #[serde(default)]
+    read_rate_mib: Option<u64>,
 }
 
-/// `POST /v1/nexus/tasks/slice-run`: reads (never writes) the model under a RAM budget.
-pub(super) async fn handle_task_slice_run(Json(req): Json<SliceRunRequest>) -> Response {
+/// Default read-rate cap of the `storage_read_rate_cap` safeguard (1 GiB/s).
+const DEFAULT_READ_RATE_MIB: u64 = 1024;
+/// Read volume of one run after which `storage_read_volume_budget` records a warning (2 TiB).
+const READ_VOLUME_WARN_BYTES: u64 = 2 << 40;
+
+/// Builds the drive-safeguard settings (DRV-1..DRV-4) from the switches on the Safeguards page.
+///
+/// Security: the switches come from the runtime's own registry (never from the request); the request may only
+/// choose the cap's rate, range-checked by the caller and again by `StorageGuardConfig::validate` (CWE-20).
+fn storage_config(
+    reg: &crate::fourth_mode_safeguards::SafeguardPolicyRegistry,
+    read_rate_mib: u64,
+) -> nexus_ollama::storage_guard::StorageGuardConfig {
+    nexus_ollama::storage_guard::StorageGuardConfig {
+        read_rate_cap: reg
+            .is_enabled("storage_read_rate_cap")
+            .then(|| read_rate_mib.saturating_mul(1 << 20)),
+        slowdown_cooldown: reg.is_enabled("storage_slowdown_cooldown"),
+        read_volume_warn: reg
+            .is_enabled("storage_read_volume_budget")
+            .then_some(READ_VOLUME_WARN_BYTES),
+        hdd_single_reader: reg.is_enabled("storage_hdd_single_reader"),
+        ..Default::default()
+    }
+}
+
+/// `POST /v1/nexus/tasks/slice-run`: reads (never writes) the model under a RAM budget, applying the drive
+/// safeguards that are switched on (`storage_*` on the Safeguards page).
+pub(super) async fn handle_task_slice_run(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SliceRunRequest>,
+) -> Response {
     let workers = req.workers.unwrap_or(4);
     let sweeps = req.sweeps.unwrap_or(2);
     let fraction = req.auto_fraction.unwrap_or(0.5);
@@ -235,6 +268,11 @@ pub(super) async fn handle_task_slice_run(Json(req): Json<SliceRunRequest>) -> R
     if req.budget_mib.is_some_and(|b| !(64..=1_048_576).contains(&b)) {
         return refuse(StatusCode::UNPROCESSABLE_ENTITY, "budget_mib must be 64 to 1048576");
     }
+    let read_rate_mib = req.read_rate_mib.unwrap_or(DEFAULT_READ_RATE_MIB);
+    if !(1..=65_536).contains(&read_rate_mib) {
+        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "read_rate_mib must be 1 to 65536");
+    }
+    let storage_cfg = storage_config(&*state.safeguards.read().await, read_rate_mib);
     let path = match gguf_input(&req.model) {
         Ok(p) => p,
         Err(e) => return refuse(StatusCode::UNPROCESSABLE_ENTITY, e),
@@ -242,6 +280,14 @@ pub(super) async fn handle_task_slice_run(Json(req): Json<SliceRunRequest>) -> R
     started(tasks::start_blocking("slice-run", move |ctx| {
         use nexus_ollama::big_model as bm;
         let set = bm::ShardSet::open(&path).map_err(|e| short(&e.to_string()))?;
+        let storage = if storage_cfg.any_on() {
+            let kind = nexus_ollama::storage_guard::drive_kind(&path);
+            Some(Arc::new(
+                nexus_ollama::storage_guard::StorageGuard::new(storage_cfg, kind).map_err(|e| short(&e.to_string()))?,
+            ))
+        } else {
+            None
+        };
         let budget = match req.budget_mib {
             Some(m) => bm::BudgetMode::Fixed(m << 20),
             None => bm::BudgetMode::Auto { fraction, cap: None },
@@ -259,6 +305,7 @@ pub(super) async fn handle_task_slice_run(Json(req): Json<SliceRunRequest>) -> R
             limit_slices: req.limit_slices,
             pressure_wait: std::time::Duration::from_secs(30),
             control: bm::RunControl { stop: Some(ctx.stop_flag()), done: Some(ctx.done_counter()) },
+            storage,
         };
         ctx.set_total(None, "slices loaded");
         let rep = bm::run_slices(&set, &opts).map_err(|e| short(&e.to_string()))?;

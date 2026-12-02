@@ -1,0 +1,273 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "w4-live-model",
+  "bench_id": "2026-11-28_201517Z_w4-live-model_53a11b1",
+  "branch_or_pr": "claude/w4-trace",
+  "category": "token-speed",
+  "commit": "53a11b1041bb1247604baacb2320a710c3816c4f",
+  "date_utc": "2026-11-28T20:15:17Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:40Z",
+  "source_run": "2026-11-28_201517Z_w4-live-model_53a11b1",
+  "title": "live-model-validation with a model big enough to answer (qwen2.5:1.5b)",
+  "verdict": "partial"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-chat-code_string_result.json",
+   "unit": "",
+   "value": 0.031521288210286776
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-chat-code_string_result.json",
+   "unit": "",
+   "value": 31126.907711
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-chat-context_retrieval.json",
+   "unit": "",
+   "value": 0.028024441083144905
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-chat-context_retrieval.json",
+   "unit": "",
+   "value": 35055.442474
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-chat-exact_marker.json",
+   "unit": "",
+   "value": 0.3020154856297045
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-chat-exact_marker.json",
+   "unit": "",
+   "value": 29510.291191
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-chat-logical_reasoning.json",
+   "unit": "",
+   "value": 0.02689096649352346
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-chat-logical_reasoning.json",
+   "unit": "",
+   "value": 36535.476324999996
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-chat-python_code_reasoning.json",
+   "unit": "",
+   "value": 0.05262958178354372
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-chat-python_code_reasoning.json",
+   "unit": "",
+   "value": 36751.365738
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-chat-simple_arithmetic.json",
+   "unit": "",
+   "value": 0.06873516711182052
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-chat-simple_arithmetic.json",
+   "unit": "",
+   "value": 27881.325478000002
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-code_string_result.json",
+   "unit": "",
+   "value": 0.8719641360886331
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-code_string_result.json",
+   "unit": "",
+   "value": 13322.896515
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-context_retrieval.json",
+   "unit": "",
+   "value": 0.7762701636764495
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-context_retrieval.json",
+   "unit": "",
+   "value": 17246.198053
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-exact_marker.json",
+   "unit": "",
+   "value": 0.8999964774475371
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-exact_marker.json",
+   "unit": "",
+   "value": 12362.975115
+  },
+  {
+   "context": "response.nexus_telemetry.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-http-code_string_result.json",
+   "unit": "",
+   "value": 0.030896779912259097
+  },
+  {
+   "context": "response.nexus_telemetry.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-http-code_string_result.json",
+   "unit": "",
+   "value": 31739.274961
+  },
+  {
+   "context": "response.nexus_telemetry.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-http-context_retrieval.json",
+   "unit": "",
+   "value": 0.027879184722761793
+  },
+  {
+   "context": "response.nexus_telemetry.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-http-context_retrieval.json",
+   "unit": "",
+   "value": 35245.493528
+  },
+  {
+   "context": "response.nexus_telemetry.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-http-exact_marker.json",
+   "unit": "",
+   "value": 0.29519067866456256
+  },
+  {
+   "context": "response.nexus_telemetry.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-http-exact_marker.json",
+   "unit": "",
+   "value": 29663.931295000002
+  },
+  {
+   "context": "response.nexus_telemetry.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-http-logical_reasoning.json",
+   "unit": "",
+   "value": 0.02671345525790597
+  },
+  {
+   "context": "response.nexus_telemetry.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-http-logical_reasoning.json",
+   "unit": "",
+   "value": 36838.508476999996
+  },
+  {
+   "context": "response.nexus_telemetry.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-http-python_code_reasoning.json",
+   "unit": "",
+   "value": 0.05286755053091933
+  },
+  {
+   "context": "response.nexus_telemetry.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-http-python_code_reasoning.json",
+   "unit": "",
+   "value": 36619.328015
+  },
+  {
+   "context": "response.nexus_telemetry.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-http-simple_arithmetic.json",
+   "unit": "",
+   "value": 0.06599150699982338
+  },
+  {
+   "context": "response.nexus_telemetry.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-http-simple_arithmetic.json",
+   "unit": "",
+   "value": 29042.823568
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-logical_reasoning.json",
+   "unit": "",
+   "value": 0.7425732684155658
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-logical_reasoning.json",
+   "unit": "",
+   "value": 18235.974807000002
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-python_code_reasoning.json",
+   "unit": "",
+   "value": 0.7352287870055616
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-python_code_reasoning.json",
+   "unit": "",
+   "value": 18607.486947
+  },
+  {
+   "context": "result.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/slim/converted-runtime-simple_arithmetic.json",
+   "unit": "",
+   "value": 1.0047756540128723
+  },
+  {
+   "context": "result.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/slim/converted-runtime-simple_arithmetic.json",
+   "unit": "",
+   "value": 9806.498431
+  }
+ ],
+ "schema": 1
+}

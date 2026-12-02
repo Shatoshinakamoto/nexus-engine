@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-01_152501Z_desktop-e2e_90c2060",
+ "files": {
+  "REPORT.md": {
+   "bytes": 4592,
+   "sha256": "3d39374a3ccee6224a688a92184dbcd0cf9a45b933abb42f55f4076996ee6417"
+  },
+  "metrics.json": {
+   "bytes": 1982,
+   "sha256": "6738c4cd6b321a863a0ef0da8fc2ef828ff3a86f010b706ebfa93648261220f3"
+  },
+  "raw.zip": {
+   "bytes": 4227,
+   "sha256": "8800fb07044bb5d183d47f39dcfd0edbe1152ff81aafc6301e46e253a6384bc6"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "0f70d172a20e64fe0d9f6de04c700edf3a7a2924632fd6236120747a7e877c12"
+}

@@ -54,6 +54,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
+| [Drive health, benchmark archive, diagnostics](STORAGE-AND-DIAGNOSTICS-PLAN.md) (`DRV-*`, `BENCH-*`, `DIAG-*`; 2026-12-02) | 26 | 7 | 2 | 17 | Drive safeguards for sliced loads (`storage_guard.rs`, four `storage_*` switches), the benchmark archive (`scripts/bench_archive.py`, `HistoryTest/benchmarks/`); diagnostics are planned only |
 
 The numbers in this table are a dated copy; [the totals file](MASTER-ROADMAP-TOTALS.txt) is regenerated from the
 plans and is the live source. Goal rows (`RCR-G*`), decisions (`SWM-D*`), security rules (`SWM-SR-*`) and mechanism
@@ -110,6 +111,17 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 One page per shipped feature: what it does, how to run it, and which guarantees are enforced in code.
 
 - [Feature Specification: Comparative Benchmark Runner (`benchmarks/baseline-runner`)](../features/baseline-runner.md)
+- [Benchmark archive (`HistoryTest/benchmarks/`): full reports, metrics and zipped raw data per benchmark](../features/benchmark-archive.md)
+- [Drive safeguards for sliced and larger-than-RAM models: the drive slowdown issue and the `storage_*` switches](../features/drive-safeguards.md)
+- [NEXUS Desktop: peer swarm, big models, GPU offload, `.nxu` signing and Studio (tools that were command-line only)](../features/desktop-command-line-tools.md)
+- [GPU safety: NEXUS never stalls the GPU that draws the screen](../features/gpu-safety.md)
+- [Native audio input: Voxtral listens inside NEXUS (NRT-8)](../features/native-audio-input.md)
+- [Native multi-step diffusion (NRT-7)](../features/native-multistep-diffusion.md)
+- [Native Qwen3.5 / Qwen3.6: Gated DeltaNet (NRT-3)](../features/native-qwen35.md)
+- [Elastic precision for MoE experts (NNS-9)](../features/neuro-synaptic-elastic.md)
+- [Neuro-Synaptic diffusion step cache (`NNS-7`)](../features/neuro-synaptic-step-cache.md)
+- [ThalamusMux: wake-on-packet intake for live sessions (NNS-8)](../features/neuro-synaptic-thalamus.md)
+- [Public website (`site/`)](../features/public-website.md)
 - [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
 - [Desktop Command Center (`deprecated/`) — F-29 · F-30 · F-31](../features/desktop-app.md)
 - [Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)](../features/mcp-gateway.md)
@@ -166,6 +178,14 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 One page per user-facing command or script: usage, inputs, outputs and the security notes that go with it.
 
 - [Command Reference: `nexus-benchmark` (`baseline-runner`)](../commands/baseline-runner.md)
+- [Command Reference: `scripts/bench_archive.py` (benchmark archive)](../commands/bench-archive.md)
+- [Command reference: Rubik's Cube benchmark matrix](../commands/cube-bench-report.md)
+- [`nexus-stuns`: NEXUS public STUN server, rendezvous directory, relay and server-list signer](../commands/nexus-stuns.md)
+- [`scripts/real/ogec_sd_decode_check.sh`](../commands/ogec-sd-decode-check.md)
+- [Site tools: `build.mjs`, `check.mjs`, `serve.mjs`, `vendor.mjs`, `capture.mjs`](../commands/site-tools.md)
+- [Site publication rules (`site/tools/lib/docs.mjs`, `site/.vercelignore`, `site/vercel.json`)](../files/site-publication-rules.md)
+- [GPU safety rules (standing, for all GPU code)](../security/gpu-safety-rules.md)
+- [Rubik's Cube runtime benchmarks (RCR-14), 2026-12-01](../reports/20261201-rubiks-cube-benchmarks.md)
 - [Command Reference: tagger accuracy report over the pinned corpus (`UNX-QA-02`)](../commands/unx-qa02-evaluate.md)
 - [Command Reference: lockfile advisory, KEV and secret scan (`UNX-SEC-11`)](../commands/advisory-scan.md)
 - [Run log: advisory scan verdicts with dates, targets and findings](../qa/advisory-scan-log.md)
@@ -345,6 +365,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [swarm command (2026-12-01)](../commands/swarm.md)
 - [swarm.json configuration (2026-12-01)](../configuration/swarm-json.md)
 - [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
+- [Drive health, benchmark archive and opt-in diagnostics: plan (`DRV-*`, `BENCH-*`, `DIAG-*`)](STORAGE-AND-DIAGNOSTICS-PLAN.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)
 - [Unified multi-modal `.nxm`: plan, taxonomy and reference catalog](universal-nxm/README.md)

@@ -1,0 +1,35 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "w2-roundtrip",
+  "bench_id": "2026-11-28_133245Z_w2-roundtrip_f74ecca",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "f74ecca73fc1f9b91c8c5e3c93f4bd24ca7b134e",
+  "date_utc": "2026-11-28T13:32:45Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:40Z",
+  "source_run": "2026-11-28_133245Z_w2-roundtrip_f74ecca",
+  "title": "W2 round trips re-run after the follow-up fixes",
+  "verdict": "pass"
+ },
+ "headline": "up to 216.4 tok/s",
+ "metrics": [
+  {
+   "context": "[FAIL   ] R6-flip-weights load of tampered file: rc=0 leak=False msg='[nexus-runtime] prompt_tokens=2 generated_tokens=4 ttft_ms=9.87 tok/s=216.37 active_ratio=1.000 kv_b'",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 9.87
+  },
+  {
+   "context": "[FAIL   ] R6-flip-weights load of tampered file: rc=0 leak=False msg='[nexus-runtime] prompt_tokens=2 generated_tokens=4 ttft_ms=9.87 tok/s=216.37 active_ratio=1.000 kv_b'",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 216.37
+  }
+ ],
+ "schema": 1
+}

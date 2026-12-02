@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-ogec",
+  "bench_id": "2026-12-01_100038Z_runtime-ogec_e0162b9",
+  "branch_or_pr": "",
+  "category": "media-speed",
+  "commit": "e0162b918c9609e8027847cea30c09df4e3882ce",
+  "date_utc": "2026-12-01T10:00:38Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_100038Z_runtime-ogec_e0162b9",
+  "title": "OGEC-6b native TTS with Q8_0 decoder weights: speed, SNR vs whole clip, Whisper-tiny WER",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

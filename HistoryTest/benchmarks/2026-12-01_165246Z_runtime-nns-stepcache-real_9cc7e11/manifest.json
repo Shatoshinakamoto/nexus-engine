@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11",
+ "files": {
+  "REPORT.md": {
+   "bytes": 5290,
+   "sha256": "027e3a14ec9a8a1281b1a8b6d3755e205ef504562118003c4ab22db62990a057"
+  },
+  "metrics.json": {
+   "bytes": 2825,
+   "sha256": "b31000a553188542f1444cb98c934141e5c22d58a62ce095ddf91e5dc82c8468"
+  },
+  "raw.zip": {
+   "bytes": 211930,
+   "sha256": "e857f231d90557a5edfe531b8ba6e803a485e5fa119cd3db8da5a9153c0f0c0a"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "d5a9b0ffd11a6f6ce79830b4d23794f4d07515c7ffe73e372f9e95067a60aab1"
+}

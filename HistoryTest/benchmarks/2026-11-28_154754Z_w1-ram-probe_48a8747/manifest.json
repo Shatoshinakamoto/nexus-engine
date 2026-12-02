@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-11-28_154754Z_w1-ram-probe_48a8747",
+ "files": {
+  "REPORT.md": {
+   "bytes": 2782,
+   "sha256": "cad06ada52214ad8f4321f1ec85a0291d9601d621b21ee549c714f36e5199cde"
+  },
+  "metrics.json": {
+   "bytes": 494,
+   "sha256": "c9082db77e4ed5f1d1c883a8908cb518555ae33c3f662a893e083f4b7c55e9c6"
+  },
+  "raw.zip": {
+   "bytes": 6583,
+   "sha256": "eaab3a1aa8037127e9b68a20745e79f9fe7af448f94a7cf577d072a13e18366c"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "f9f3b42060797d5de20d1470f26177f59be2b38597a9f6b1ca76ec6df6629990"
+}

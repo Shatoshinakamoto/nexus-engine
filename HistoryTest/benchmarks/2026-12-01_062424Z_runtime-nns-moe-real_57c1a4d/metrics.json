@@ -1,0 +1,98 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-moe-real",
+  "bench_id": "2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d",
+  "branch_or_pr": "",
+  "category": "quality-speed",
+  "commit": "57c1a4de",
+  "date_utc": "2026-12-01T06:24:24Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d",
+  "title": "NNS-2: sffn / sdown gate inside MoE experts on Granite 4.0 H Tiny (Q8_0)",
+  "verdict": "partial"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off 10.79 ppl, 302 ms/token; sffn=0.75 10.68, 293 ms; sffn=0.6 11.49, 277 ms; sffn=0.5 11.30, 291 ms; sdown=0.5 11.02, 305 ms. Sparse copies held about 5.1 to 5.3 GiB (under the 6 GiB cap).",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 302.0
+  },
+  {
+   "context": "off: ppl 10.794  302.4 ms/token  copies 0 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe1.log",
+   "unit": "ms/token",
+   "value": 302.4
+  },
+  {
+   "context": "sffn=0.75: ppl 10.685  293.0 ms/token  copies 5084 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe1.log",
+   "unit": "ms/token",
+   "value": 293.0
+  },
+  {
+   "context": "sffn=0.6: ppl 11.485  276.8 ms/token  copies 5173 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe1.log",
+   "unit": "ms/token",
+   "value": 276.8
+  },
+  {
+   "context": "sffn=0.5: ppl 11.296  291.2 ms/token  copies 5261 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe1.log",
+   "unit": "ms/token",
+   "value": 291.2
+  },
+  {
+   "context": "sdown=0.5: ppl 11.024  305.4 ms/token  copies 5267 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe1.log",
+   "unit": "ms/token",
+   "value": 305.4
+  },
+  {
+   "context": "rows[0].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe1.json",
+   "unit": "",
+   "value": 302.3806865075377
+  },
+  {
+   "context": "rows[1].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe1.json",
+   "unit": "",
+   "value": 293.02542144221104
+  },
+  {
+   "context": "rows[2].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe1.json",
+   "unit": "",
+   "value": 276.7816275276382
+  },
+  {
+   "context": "rows[3].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe1.json",
+   "unit": "",
+   "value": 291.2425883115578
+  },
+  {
+   "context": "rows[4].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe1.json",
+   "unit": "",
+   "value": 305.4498560904523
+  }
+ ],
+ "schema": 1
+}

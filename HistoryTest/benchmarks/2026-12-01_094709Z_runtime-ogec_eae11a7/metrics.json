@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-ogec",
+  "bench_id": "2026-12-01_094709Z_runtime-ogec_eae11a7",
+  "branch_or_pr": "",
+  "category": "media-speed",
+  "commit": "eae11a749efde25b85b095242ba37b117df42268",
+  "date_utc": "2026-12-01T09:47:09Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_094709Z_runtime-ogec_eae11a7",
+  "title": "OGEC-6b native TTS speed-up: same measurement as OGEC-6 with cross-attention K/V cached once per request",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

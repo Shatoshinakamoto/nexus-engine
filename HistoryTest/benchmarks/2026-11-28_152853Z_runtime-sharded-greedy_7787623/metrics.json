@@ -1,0 +1,28 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-sharded-greedy",
+  "bench_id": "2026-11-28_152853Z_runtime-sharded-greedy_7787623",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "category": "token-speed",
+  "commit": "7787623e93140535a2d51c8e55889e66d3cac9e5",
+  "date_utc": "2026-11-28T15:28:53Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-28_152853Z_runtime-sharded-greedy_7787623",
+  "title": "Real-model greedy parity with sharded matvec",
+  "verdict": "pass"
+ },
+ "headline": "up to 4.4 tok/s",
+ "metrics": [
+  {
+   "context": "SmolLM2-135M and Qwen2.5-0.5B greedy and chat parity with the HF reference, sharded matvec on (4 threads). Throughput Qwen2.5-0.5B Q8_0 32 tokens: 4.4 tok/s at 1 thread, 11.7 at 4 threads, identical token ids.",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 4.4
+  }
+ ],
+ "schema": 1
+}

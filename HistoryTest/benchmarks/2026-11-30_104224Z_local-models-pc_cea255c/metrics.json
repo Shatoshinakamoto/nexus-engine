@@ -1,0 +1,42 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "local-models-pc",
+  "bench_id": "2026-11-30_104224Z_local-models-pc_cea255c",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "cea255c0",
+  "date_utc": "2026-11-30T10:42:24Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-11-30_104224Z_local-models-pc_cea255c",
+  "title": "Owner's PC: new gpt-oss:20b pull and the families fixed in PR 333",
+  "verdict": "partial"
+ },
+ "headline": "first token 6538 ms",
+ "metrics": [
+  {
+   "context": "- nexus-runtime run --chat --json: a.nxm gave \"Paris\" (exit 0, ttft 6538 ms, 15.5 s total); b.nxm gave \"Paris\" (exit 0, ttft 6121 ms, 13.6 s total). No stderr.",
+   "name": "time_to_first_token",
+   "source": "results/pc-report.md",
+   "unit": "ms",
+   "value": 6538.0
+  },
+  {
+   "context": "- nexus-runtime run --chat --json: a.nxm gave \"Paris\" (exit 0, ttft 6538 ms, 15.5 s total); b.nxm gave \"Paris\" (exit 0, ttft 6121 ms, 13.6 s total). No stderr.",
+   "name": "time_to_first_token",
+   "source": "results/pc-report.md",
+   "unit": "ms",
+   "value": 6121.0
+  },
+  {
+   "context": "- A: writes were 0 to 0.4 MB/s at idle.",
+   "name": "read_throughput",
+   "source": "results/pc-report.md",
+   "unit": "MB/s",
+   "value": 0.4
+  }
+ ],
+ "schema": 1
+}
