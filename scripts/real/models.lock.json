@@ -988,6 +988,44 @@
           "sha256": "49738991d8d1441056f9048043a518bf61ff8c83bb51eed9b621358f7797da30"
         }
       ]
+    },
+    "smolvlm-256m-gguf": {
+      "repo": "ggml-org/SmolVLM-256M-Instruct-GGUF",
+      "revision": "b9e4379657e1450d04d02eec8e345667265b0a00",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "SmolVLM-256M (SigLIP + pixel-shuffle idefics3 projector, SmolLM2 text) as GGUF Q8_0 + f16 mmproj for native vision (NRT-5)",
+      "files": [
+        {
+          "path": "SmolVLM-256M-Instruct-Q8_0.gguf",
+          "size": 175054528,
+          "sha256": "2a31195d3769c0b0fd0a4906201666108834848db768af11de1d2cef7cd35e65"
+        },
+        {
+          "path": "mmproj-SmolVLM-256M-Instruct-f16.gguf",
+          "size": 190031616,
+          "sha256": "0802360aca1748f112ea510b8ff277c65b1361c8ef30ed89b83c9c7a60d08e96"
+        }
+      ]
+    },
+    "qwen2-vl-2b-gguf": {
+      "repo": "ggml-org/Qwen2-VL-2B-Instruct-GGUF",
+      "revision": "bb307c036e8a1ed7b663bbd0c35b41c4c9294cfd",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen2-VL-2B (dynamic-resolution ViT with 2D RoPE, 2x2 patch merger, M-RoPE text) as GGUF Q8_0 + f16 mmproj for native vision (NRT-5)",
+      "files": [
+        {
+          "path": "Qwen2-VL-2B-Instruct-Q8_0.gguf",
+          "size": 1646571488,
+          "sha256": "b69ad8c2836088623c7ae03edf2bcd6ab7e567b7cafcf045e4d8d550127e4456"
+        },
+        {
+          "path": "mmproj-Qwen2-VL-2B-Instruct-f16.gguf",
+          "size": 1331656160,
+          "sha256": "ecb20cabcdd8dbc277de06bd6eb980aeb2adfaaba9f199a434e328d205675d03"
+        }
+      ]
     }
   }
 }

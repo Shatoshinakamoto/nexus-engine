@@ -161,7 +161,13 @@ runs.
 | 2026-12-02 01:43:14 | lora-dp-real | `c08c447` | pass | [LoRA DP on Qwen 2.5 0.5B, noise 2.0](runs/2026-12-02_014314Z_lora-dp-real_c08c447/RUN.md) |
 | 2026-12-02 01:36:18 | lora-dp-desktop | `c08c447` | pass | [LoRA DP desktop: UI unit tests, claude-rust core, parity](runs/2026-12-02_013618Z_lora-dp-desktop_c08c447/RUN.md) |
 | 2026-12-02 01:36:10 | lora-dp-real | `c08c447` | pass | [LoRA DP on Qwen 2.5 0.5B, noise 1.0](runs/2026-12-02_013610Z_lora-dp-real_c08c447/RUN.md) |
+| 2026-12-02 01:36:04 | runtime | `65319bc` | pass | [native_backends rerun with a lower free-space floor](runs/2026-12-02_013604Z_runtime_65319bc/RUN.md) |
+| 2026-12-02 01:35:24 | runtime | `65319bc` | fail | [nexus-runtime + nexus-ollama after merging main into the NRT-5 branch](runs/2026-12-02_013524Z_runtime_65319bc/RUN.md) |
 | 2026-12-02 01:33:52 | lora-dp | `c08c447` | pass | [LoRA DP: trainer, job and HTTP route tests](runs/2026-12-02_013352Z_lora-dp_c08c447/RUN.md) |
+| 2026-12-02 01:30:08 | runtime | `47ba8a6` | pass | [desktop_routes rerun with a lower free-space floor](runs/2026-12-02_013008Z_runtime_47ba8a6/RUN.md) |
+| 2026-12-02 01:27:31 | runtime | `47ba8a6` | fail | [nexus-runtime + nexus-ollama regression after SmolVLM and Qwen2-VL](runs/2026-12-02_012731Z_runtime_47ba8a6/RUN.md) |
+| 2026-12-02 01:24:31 | runtime-vision | `213cbdb` | pass | [Qwen2-VL-2B grounded answers, whole-word checks](runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md) |
+| 2026-12-02 01:19:55 | runtime-vision | `213cbdb` | pass | [Qwen2-VL-2B reads pictures natively (dynamic resolution, M-RoPE); soft tokens and logits vs NumPy reference](runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) |
 | 2026-12-02 01:14:37 | network-training-sybil | `6c240fd` | pass | [NT-10 tests after merging main (swarm relay changes)](runs/2026-12-02_011437Z_network-training-sybil_6c240fd/RUN.md) |
 | 2026-12-02 01:13:43 | network-training-sybil | `0937efd` | pass | [NT-10 Sybil lab negative control (re-run)](runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) |
 | 2026-12-02 01:12:57 | network-training-sybil | `0937efd` | invalid | [INVALID (Script bug, not a result: grep -q closed the pipe early, so under pipefail the check read as 'did not fail' although the log shows the expected panic 'the Sybil minority dragged the round'. R](runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) |
@@ -177,6 +183,7 @@ runs.
 | 2026-12-02 00:55:58 | desktop-network-training | `74de6ba` | pass | [NT-09 runtime contract tests](runs/2026-12-02_005558Z_desktop-network-training_74de6ba/RUN.md) |
 | 2026-12-02 00:55:54 | desktop-network-training | `74de6ba` | pass | [NT-09 claude-rust core tests and parity](runs/2026-12-02_005554Z_desktop-network-training_74de6ba/RUN.md) |
 | 2026-12-02 00:55:45 | desktop-network-training | `74de6ba` | pass | [NT-09 desktop UI tests](runs/2026-12-02_005545Z_desktop-network-training_74de6ba/RUN.md) |
+| 2026-12-02 00:55:40 | runtime-vision | `cc71047` | pass | [SmolVLM-256M reads pictures natively (idefics3 projector), soft tokens vs NumPy reference](runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md) |
 | 2026-12-02 00:49:12 | claude-ui | `e087356` | pass | [claude-ui smoke with Chats served at once setting](runs/2026-12-02_004912Z_claude-ui_e087356/RUN.md) |
 | 2026-12-02 00:49:01 | claude-ui | `e087356` | pass | [claude-ui unit tests with Chats served at once (RCR-13 part 2)](runs/2026-12-02_004901Z_claude-ui_e087356/RUN.md) |
 | 2026-12-02 00:48:49 | runtime-cube | `e087356` | pass | [RCR-13 part 2 live: serve --max-sessions 4 without NEXUS_BATCHING](runs/2026-12-02_004849Z_runtime-cube_e087356/RUN.md) |

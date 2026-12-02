@@ -145,6 +145,7 @@ fn text_only_model_refuses_pictures_and_bad_input_is_refused() {
     let span = ImageSpan {
         start: 2,
         embeds: vec![vec![0.0; hs]; 4],
+        grid: None,
     };
     assert!(engine
         .begin_session_with_images(

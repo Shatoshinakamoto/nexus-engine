@@ -20,6 +20,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-02_013352Z_lora-dp_c08c447`](../HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447/RUN.md) (20 of 20), [`2026-12-02_013618Z_lora-dp-desktop_c08c447`](../HistoryTest/runs/2026-12-02_013618Z_lora-dp-desktop_c08c447/RUN.md) (UI 237, core 173, parity 13), [`2026-12-02_014952Z_runtime_c08c447`](../HistoryTest/runs/2026-12-02_014952Z_runtime_c08c447/RUN.md) (867 passed), real Qwen 2.5 0.5B runs [`013610Z`](../HistoryTest/runs/2026-12-02_013610Z_lora-dp-real_c08c447/RUN.md) (noise 1.0, ε 8.26, held-out 2.57 → 2.13) and [`014314Z`](../HistoryTest/runs/2026-12-02_014314Z_lora-dp-real_c08c447/RUN.md) (noise 2.0, ε 2.82, held-out 2.57 → 2.36; without DP 2.57 → 0.0007)
 
+## 2026-12-02 - SmolVLM and Qwen2-VL read pictures natively (NRT-5)
+
+### Added
+- SmolVLM / Idefics3 projector (`idefics3`): SigLIP encoder shared with Gemma 3, 4x4 pixel shuffle into 64 tokens, `smollm` digit pre-tokenizer, SmolVLM chat format with `<end_of_utterance>` stop.
+- Qwen2-VL (`qwen2vl_merger`): new `vision_qwen2vl.rs` (smart_resize, 2-D RoPE tower, 2x2 merger); text families `qwen2vl` / `qwen25vl` with M-RoPE (`ArchVariant.mrope_sections`); per-picture token counts through the chat renderers.
+- `SUPPORTED_VISION_PROJECTORS` allow-list and `expected_vision_tensors` per projector; test pins `smolvlm-256m-gguf`, `qwen2-vl-2b-gguf`.
+- `tests/vision_smolvlm_real.rs`, `tests/vision_qwen2vl_real.rs`; NumPy references archived with the runs.
+
+### Evidence
+- [`2026-12-02_005540Z_runtime-vision_cc71047`](../HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md) (SmolVLM, 2 of 2), [`011955Z`](../HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) and [`012431Z`](../HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md) (Qwen2-VL), [`012731Z`](../HistoryTest/runs/2026-12-02_012731Z_runtime_47ba8a6/RUN.md) (regression, 1032 passed, 2 failed on the cloud disk free-space floor) and [`013008Z`](../HistoryTest/runs/2026-12-02_013008Z_runtime_47ba8a6/RUN.md) (those 2 rerun, pass).
+
 ## 2026-12-02 - Sybil controls for network training (NT-10)
 
 ### Added
@@ -133,6 +144,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
 - Native speech vs Piper 1.8.0 on the owner's PC (Ryzen 9 5900X, CPU): [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md). Piper is 80-150x faster once loaded with comparable Whisper WER; Piper stays preferred when installed, native Parler is the fallback, `OGEC-6c` (native fast voice) added to the plan.
+
 ## 2026-12-01 - Public website rebuilt with real-stack examples, tutorials and guides
 
 ### Added
@@ -488,7 +500,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Test that GGUF and safetensors models loaded directly (no compile) slice bit-identically through the cube entry points.
 - RCR-10: slice pipeline re-measured on the owner's 12-core PC; the batched pass stays fastest (52.5 vs 35.0 tok/s at 32 sessions), [`2026-12-01_093359Z_runtime-cube_cb207cb`](../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
 - Evidence: [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed); after rebase [`2026-12-01_095357Z_runtime-cube_8cbbcb2`](../HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) (1011 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
-
 
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 

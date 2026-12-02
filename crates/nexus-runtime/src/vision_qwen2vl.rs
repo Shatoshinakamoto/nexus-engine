@@ -1,0 +1,350 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/vision_qwen2vl.rs
+// Purpose: The native Qwen2-VL vision tower (plan stage NRT-5): a ViT with 2-D
+//          rotary position embedding and dynamic resolution, plus the 2 x 2
+//          patch merger, run in-process on the CPU with candle. It turns one
+//          picture into a size-dependent number of soft tokens and reports
+//          their grid, which the text engine needs for multimodal RoPE
+//          (`engine.rs`, M-RoPE positions of picture tokens).
+// Inputs:  The model's own file (validated at load) and RGB8 pixels decoded
+//          from a client request (untrusted).
+// Outputs: One text-width vector per soft token, and the merged grid
+//          `(rows, cols)` (rows * cols vectors, row-major).
+// Trust boundary: the pixels come from a client; the weights come from the
+//          person's model file. Geometry comes from the manifest, which
+//          `VisionSpec::validate` bounded at conversion and is re-checked here.
+// Security controls:
+//   - CWE-20 / CWE-754: every tensor shape is checked against the spec before
+//     any math; a non-finite result is refused.
+//   - CWE-400 / NIST SC-5: the picture is resized to at most `image_size^2`
+//     pixels (dynamic resolution keeps the aspect ratio but never exceeds the
+//     model's nominal pixel budget), so patches, attention memory (one head at
+//     a time) and work are bounded whatever the client sends.
+//   - CWE-190: resize arithmetic is checked and clamped.
+//   - CWE-119: no `unsafe`; candle tensors own their buffers.
+// Dependencies: candle-core and candle-nn (already pinned in the workspace),
+//          nexus-ollama (`NexusFile`, `VisionSpec`), the bilinear resize of
+//          `vision_gemma3`.
+// Reference semantics: Hugging Face `Qwen2VisionTransformerPretrainedModel`,
+//          `Qwen2VLImageProcessor.smart_resize` and llama.cpp clip
+//          `PROJECTOR_TYPE_QWEN2VL`, read as specifications only.
+// =============================================================================
+
+use crate::error::{Result, RuntimeError};
+use crate::image_codec::Rgb;
+use crate::vision_gemma3::resize_triangle;
+use candle_core::{DType, Device, Tensor};
+use nexus_ollama::{NexusFile, VisionSpec};
+
+/// Patches per merged token side (Qwen2-VL `spatial_merge_size`).
+const MERGE: usize = 2;
+/// Smallest picture area after resizing (Qwen2-VL `min_pixels`, 56 x 56).
+const MIN_PIXELS: usize = 56 * 56;
+/// Rotary base of the vision tower (`VisionRotaryEmbedding`, theta 10000).
+const VISION_ROPE_THETA: f64 = 10_000.0;
+
+struct Block {
+    ln1_w: Tensor,
+    ln1_b: Tensor,
+    q_w: Tensor,
+    q_b: Tensor,
+    k_w: Tensor,
+    k_b: Tensor,
+    v_w: Tensor,
+    v_b: Tensor,
+    o_w: Tensor,
+    o_b: Tensor,
+    ln2_w: Tensor,
+    ln2_b: Tensor,
+    /// fc1 `[ff, hidden]`, fc2 `[hidden, ff]` (matched by shape).
+    fc1_w: Tensor,
+    fc1_b: Tensor,
+    fc2_w: Tensor,
+    fc2_b: Tensor,
+}
+
+/// The loaded Qwen2-VL vision tower and merger (f32 on the CPU).
+pub struct Qwen2VlVision {
+    spec: VisionSpec,
+    device: Device,
+    /// Patch embedding `[hidden, 3 * p * p]`: the two temporal kernels summed (a still picture is the same frame
+    /// twice, Qwen2-VL `temporal_patch_size` 2), so one 2-D convolution gives the same result.
+    patch_w: Tensor,
+    blocks: Vec<Block>,
+    ln_q_w: Tensor,
+    ln_q_b: Tensor,
+    mlp0_w: Tensor,
+    mlp0_b: Tensor,
+    mlp2_w: Tensor,
+    mlp2_b: Tensor,
+}
+
+fn ce(e: candle_core::Error) -> RuntimeError {
+    RuntimeError::Format(format!("vision encoder: {e}"))
+}
+
+/// Qwen2-VL `smart_resize`: the picture's height and width rounded to multiples of `factor`, scaled down (or up) to
+/// keep the area within `min_pixels..=max_pixels` while keeping the aspect ratio. Returns `(height, width)`.
+///
+/// # Security
+/// Inputs are bounded by the decoder; results are clamped to at least one `factor` per side and to the pixel
+/// budget, so a hostile aspect ratio cannot produce an unbounded grid (CWE-190, CWE-400).
+pub fn smart_resize(height: usize, width: usize, factor: usize, max_pixels: usize) -> Result<(usize, usize)> {
+    if height == 0 || width == 0 || factor == 0 || max_pixels < factor * factor {
+        return Err(RuntimeError::InvalidInput("picture has no pixels".into()));
+    }
+    // SECURITY: Qwen2-VL refuses aspect ratios above 200; so do we, instead of producing a one-patch-wide strip.
+    if height.max(width) > 200 * height.min(width) {
+        return Err(RuntimeError::InvalidInput("picture aspect ratio is above 200".into()));
+    }
+    let (h, w, f) = (height as f64, width as f64, factor as f64);
+    let round = |x: f64| ((x / f).round() * f).max(f);
+    let (mut hb, mut wb) = (round(h), round(w));
+    if hb * wb > max_pixels as f64 {
+        let beta = (h * w / max_pixels as f64).sqrt();
+        hb = ((h / beta / f).floor() * f).max(f);
+        wb = ((w / beta / f).floor() * f).max(f);
+    } else if hb * wb < MIN_PIXELS as f64 {
+        let beta = (MIN_PIXELS as f64 / (h * w)).sqrt();
+        hb = (h * beta / f).ceil() * f;
+        wb = (w * beta / f).ceil() * f;
+    }
+    let (hb, wb) = (hb as usize, wb as usize);
+    // SECURITY: a final hard cap, whatever the rounding did (CWE-400).
+    if hb * wb > max_pixels.max(MIN_PIXELS) + 2 * factor * factor.max(hb.max(wb)) {
+        return Err(RuntimeError::InvalidInput("picture size is outside the encoder budget".into()));
+    }
+    Ok((hb, wb))
+}
+
+impl Qwen2VlVision {
+    /// Builds the tower from the `v.*` / `mm.*` tensors of `file`.
+    ///
+    /// # Errors
+    /// A missing tensor or a shape that differs from `spec` (fail closed, CWE-754). Loading needs about
+    /// `4 * params` bytes of RAM (Qwen2-VL-2B: ~2.7 GB), so it happens on the first picture only.
+    pub fn load(file: &NexusFile, spec: &VisionSpec, text_hidden: usize) -> Result<Self> {
+        // SECURITY: re-check the manifest geometry (CWE-400).
+        spec.validate(text_hidden).map_err(|e| RuntimeError::Format(format!("vision encoder: {e}")))?;
+        if spec.projector != "qwen2vl_merger" || spec.merge_factor() != MERGE || spec.hidden % spec.heads != 0 {
+            return Err(RuntimeError::Format("vision encoder: not a Qwen2-VL merger geometry".into()));
+        }
+        let head_dim = spec.hidden / spec.heads;
+        if head_dim % 4 != 0 {
+            return Err(RuntimeError::Format("vision encoder: head size must split into 2-D rotary halves".into()));
+        }
+        let device = Device::Cpu;
+        let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
+        let m = h * MERGE * MERGE;
+        let get = |name: &str, shape: &[usize]| -> Result<Tensor> {
+            let entry = file
+                .tensor_entry(name)
+                .ok_or_else(|| RuntimeError::Format(format!("vision encoder: missing tensor '{name}'")))?;
+            if entry.shape != shape {
+                return Err(RuntimeError::Format(format!(
+                    "vision encoder: tensor '{name}' has shape {:?}, expected {shape:?}",
+                    entry.shape
+                )));
+            }
+            Tensor::from_vec(file.read_tensor_f32_entry(entry)?, shape, &device).map_err(ce)
+        };
+        let patch_w = get("v.patch_embd.weight", &[h, 3, p, p])?
+            .add(&get("v.patch_embd.weight.1", &[h, 3, p, p])?)
+            .and_then(|t| t.reshape((h, 3 * p * p)))
+            .map_err(ce)?;
+        let mut blocks = Vec::with_capacity(spec.layers);
+        for i in 0..spec.layers {
+            let t = |s: &str, shape: &[usize]| get(&format!("v.blk.{i}.{s}"), shape);
+            // Exporters disagree on which MLP matrix is `ffn_up`; the one with `ff` rows is fc1.
+            let up_is_fc1 = file
+                .tensor_entry(&format!("v.blk.{i}.ffn_up.weight"))
+                .is_some_and(|e| e.shape == [f, h]);
+            let (a, b) = if up_is_fc1 { ("ffn_up", "ffn_down") } else { ("ffn_down", "ffn_up") };
+            blocks.push(Block {
+                ln1_w: t("ln1.weight", &[h])?,
+                ln1_b: t("ln1.bias", &[h])?,
+                q_w: t("attn_q.weight", &[h, h])?,
+                q_b: t("attn_q.bias", &[h])?,
+                k_w: t("attn_k.weight", &[h, h])?,
+                k_b: t("attn_k.bias", &[h])?,
+                v_w: t("attn_v.weight", &[h, h])?,
+                v_b: t("attn_v.bias", &[h])?,
+                o_w: t("attn_out.weight", &[h, h])?,
+                o_b: t("attn_out.bias", &[h])?,
+                ln2_w: t("ln2.weight", &[h])?,
+                ln2_b: t("ln2.bias", &[h])?,
+                fc1_w: t(&format!("{a}.weight"), &[f, h])?,
+                fc1_b: t(&format!("{a}.bias"), &[f])?,
+                fc2_w: t(&format!("{b}.weight"), &[h, f])?,
+                fc2_b: t(&format!("{b}.bias"), &[h])?,
+            });
+        }
+        Ok(Self {
+            spec: spec.clone(),
+            patch_w,
+            blocks,
+            ln_q_w: get("v.post_ln.weight", &[h])?,
+            ln_q_b: get("v.post_ln.bias", &[h])?,
+            mlp0_w: get("mm.0.weight", &[m, m])?,
+            mlp0_b: get("mm.0.bias", &[m])?,
+            mlp2_w: get("mm.2.weight", &[spec.projection_dim, m])?,
+            mlp2_b: get("mm.2.bias", &[spec.projection_dim])?,
+            device,
+        })
+    }
+
+    /// The pixel budget: the picture is resized to at most `image_size^2` pixels (Qwen2-VL-2B in llama.cpp: 560^2,
+    /// 400 tokens).
+    pub fn max_pixels(&self) -> usize {
+        self.spec.image_size * self.spec.image_size
+    }
+
+    /// Merged grid `(rows, cols)` a picture of `width x height` becomes; `rows * cols` soft tokens.
+    pub fn grid_for(&self, width: usize, height: usize) -> Result<(usize, usize)> {
+        let factor = self.spec.patch_size * MERGE;
+        let (hb, wb) = smart_resize(height, width, factor, self.max_pixels())?;
+        Ok((hb / factor, wb / factor))
+    }
+
+    /// Encodes one picture into soft tokens of the text width, row-major over the merged grid, and returns the
+    /// grid `(rows, cols)`.
+    ///
+    /// # Security
+    /// Pixel budget enforced by [`smart_resize`]; shapes were checked at load (CWE-20, CWE-400).
+    pub fn encode(&self, img: &Rgb) -> Result<(Vec<Vec<f32>>, (usize, usize))> {
+        let sp = &self.spec;
+        let (p, h) = (sp.patch_size, sp.hidden);
+        let (rows, cols) = self.grid_for(img.width as usize, img.height as usize)?;
+        let (gh, gw) = (rows * MERGE, cols * MERGE);
+        let (ph, pw) = (gh * p, gw * p);
+        let resized = resize_triangle(img, pw, ph)?;
+        // Patches in merge-window order (row block, col block, row in window, col in window), each flattened as
+        // (c, ky, kx), the layout of the conv weight; normalised with the CLIP mean / std after `/ 255`.
+        let n = gh * gw;
+        let mut patches = vec![0.0f32; n * 3 * p * p];
+        let mut pos = Vec::with_capacity(n);
+        let mut idx = 0usize;
+        for br in 0..rows {
+            for bc in 0..cols {
+                for wr in 0..MERGE {
+                    for wc in 0..MERGE {
+                        let (py, px) = (br * MERGE + wr, bc * MERGE + wc);
+                        pos.push((py, px));
+                        let row = &mut patches[idx * 3 * p * p..][..3 * p * p];
+                        for c in 0..3 {
+                            for ky in 0..p {
+                                for kx in 0..p {
+                                    let v = resized[((py * p + ky) * pw + px * p + kx) * 3 + c] / 255.0;
+                                    row[(c * p + ky) * p + kx] = (v - sp.image_mean[c]) / sp.image_std[c];
+                                }
+                            }
+                        }
+                        idx += 1;
+                    }
+                }
+            }
+        }
+        let dev = &self.device;
+        let mut x = Tensor::from_vec(patches, (n, 3 * p * p), dev)
+            .and_then(|t| t.matmul(&self.patch_w.t()?))
+            .map_err(ce)?;
+        // 2-D rotary tables: head_dim / 2 rotary pairs, the first half rotated by the patch row, the second half by
+        // the patch column (`VisionRotaryEmbedding(head_dim / 2)`, split-half pairing over the whole head).
+        let heads = sp.heads;
+        let hd = h / heads;
+        let half = hd / 2;
+        let quarter = half / 2;
+        let mut cos = vec![0.0f32; n * hd];
+        let mut sin = vec![0.0f32; n * hd];
+        for (t, &(py, px)) in pos.iter().enumerate() {
+            for i in 0..half {
+                let (coord, j) = if i < quarter { (py, i) } else { (px, i - quarter) };
+                let inv = 1.0 / VISION_ROPE_THETA.powf((2 * j) as f64 / half as f64);
+                let ang = coord as f64 * inv;
+                for k in [i, i + half] {
+                    cos[t * hd + k] = ang.cos() as f32;
+                    sin[t * hd + k] = ang.sin() as f32;
+                }
+            }
+        }
+        let cos = Tensor::from_vec(cos, (n, hd), dev).map_err(ce)?;
+        let sin = Tensor::from_vec(sin, (n, hd), dev).map_err(ce)?;
+        let rope = |x: &Tensor| -> Result<Tensor> {
+            // x * cos + rotate_half(x) * sin, rotate_half([a | b]) = [-b | a].
+            let a = x.narrow(1, 0, half).map_err(ce)?;
+            let b = x.narrow(1, half, half).map_err(ce)?;
+            let rot = Tensor::cat(&[&b.neg().map_err(ce)?, &a], 1).map_err(ce)?;
+            x.mul(&cos).and_then(|t| t.add(&rot.mul(&sin)?)).map_err(ce)
+        };
+        let scale = 1.0 / (hd as f64).sqrt();
+        let eps = sp.eps;
+        for b in &self.blocks {
+            let y = candle_nn::ops::layer_norm(&x, &b.ln1_w, &b.ln1_b, eps).map_err(ce)?;
+            let lin = |w: &Tensor, bias: &Tensor| -> Result<Tensor> {
+                y.matmul(&w.t().map_err(ce)?).and_then(|t| t.broadcast_add(bias)).map_err(ce)
+            };
+            let q = lin(&b.q_w, &b.q_b)?;
+            let k = lin(&b.k_w, &b.k_b)?;
+            let v = lin(&b.v_w, &b.v_b)?;
+            // One head at a time keeps the score matrix at n x n floats (CWE-400).
+            let mut outs = Vec::with_capacity(heads);
+            for hi in 0..heads {
+                let qh = rope(&q.narrow(1, hi * hd, hd).map_err(ce)?.contiguous().map_err(ce)?)?;
+                let kh = rope(&k.narrow(1, hi * hd, hd).map_err(ce)?.contiguous().map_err(ce)?)?;
+                let vh = v.narrow(1, hi * hd, hd).and_then(|t| t.contiguous()).map_err(ce)?;
+                let scores = qh.matmul(&kh.t().map_err(ce)?.contiguous().map_err(ce)?).and_then(|t| t.affine(scale, 0.0)).map_err(ce)?;
+                let probs = candle_nn::ops::softmax_last_dim(&scores).map_err(ce)?;
+                outs.push(probs.matmul(&vh).map_err(ce)?);
+            }
+            let attn = Tensor::cat(&outs, 1).map_err(ce)?;
+            let o = attn.matmul(&b.o_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.o_b)).map_err(ce)?;
+            x = x.add(&o).map_err(ce)?;
+            // MLP: fc1, QuickGELU (x * sigmoid(1.702 x), Qwen2-VL `quick_gelu`), fc2.
+            let y = candle_nn::ops::layer_norm(&x, &b.ln2_w, &b.ln2_b, eps).map_err(ce)?;
+            let u = y.matmul(&b.fc1_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.fc1_b)).map_err(ce)?;
+            let u = u.mul(&candle_nn::ops::sigmoid(&u.affine(1.702, 0.0).map_err(ce)?).map_err(ce)?).map_err(ce)?;
+            let d = u.matmul(&b.fc2_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.fc2_b)).map_err(ce)?;
+            x = x.add(&d).map_err(ce)?;
+        }
+        // Merger: LayerNorm per patch, the 2 x 2 window's four patches (already consecutive) concatenated, then
+        // Linear, exact (erf) GELU, Linear.
+        let x = candle_nn::ops::layer_norm(&x, &self.ln_q_w, &self.ln_q_b, eps)
+            .and_then(|t| t.reshape((rows * cols, MERGE * MERGE * h)))
+            .and_then(|t| t.matmul(&self.mlp0_w.t()?))
+            .and_then(|t| t.broadcast_add(&self.mlp0_b))
+            .and_then(|t| t.gelu_erf())
+            .and_then(|t| t.matmul(&self.mlp2_w.t()?))
+            .and_then(|t| t.broadcast_add(&self.mlp2_b))
+            .and_then(|t| t.to_dtype(DType::F32))
+            .map_err(ce)?;
+        let out: Vec<Vec<f32>> = x.to_vec2().map_err(ce)?;
+        // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
+        if out.iter().flatten().any(|v| !v.is_finite()) {
+            return Err(RuntimeError::Format("vision encoder produced non-finite values".into()));
+        }
+        Ok((out, (rows, cols)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `smart_resize` keeps multiples of the factor, the aspect ratio roughly, and the pixel budget.
+    #[test]
+    fn smart_resize_rounds_and_caps() {
+        // 640 x 480 under a 560^2 budget: scaled down, multiples of 28.
+        let (h, w) = smart_resize(480, 640, 28, 560 * 560).unwrap();
+        assert_eq!((h % 28, w % 28), (0, 0));
+        assert!(h * w <= 560 * 560, "{h}x{w}");
+        assert!(w > h);
+        // A tiny picture is scaled up to the minimum area.
+        let (h, w) = smart_resize(10, 10, 28, 560 * 560).unwrap();
+        assert!(h * w >= MIN_PIXELS && h % 28 == 0 && w % 28 == 0);
+        // Already a multiple and within budget: unchanged.
+        assert_eq!(smart_resize(280, 560, 28, 560 * 560).unwrap(), (280, 560));
+        // A hostile strip is refused, not turned into a huge grid.
+        assert!(smart_resize(1, 4096, 28, 560 * 560).is_err());
+        assert!(smart_resize(0, 10, 28, 560 * 560).is_err());
+    }
+}

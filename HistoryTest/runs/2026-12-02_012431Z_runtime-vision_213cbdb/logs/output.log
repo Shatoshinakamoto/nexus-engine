@@ -1,0 +1,13 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 47.01s
+     Running tests/vision_qwen2vl_real.rs (target/release/deps/vision_qwen2vl_real-e63bb86e5dc10676)
+
+running 1 test
+coco.png / "Describe this image in one sentence." -> "Two cats are sleeping on a pink blanket, with one cat lying on its side and the other cat lying on its back." (36.1 s)
+test qwen2vl_reads_pictures_natively has been running for over 60 seconds
+bee.png / "What color is the big flower?" -> "The big flower in the picture is pink." (33.4 s)
+bee.png / "What animal is on the flower?" -> "There is a bee on the flower." (33.5 s)
+test qwen2vl_reads_pictures_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 105.05s
+
