@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   kept every model page they touched in the working set (83 of 96 GB during the 671B sidecar build on the owner's
   PC). It now calls `VirtualUnlock` on the whole pages inside the range, which moves them to the standby cache;
   `windows-sys` gains the `Win32_System_Memory` and `Win32_System_SystemInformation` features (same 0.61.2 crate).
+  Checks: [`2026-12-02_074343Z_runtime-nns_ae959ee`](../HistoryTest/runs/2026-12-02_074343Z_runtime-nns_ae959ee/RUN.md) (Windows effect not yet measured).
 
 ## 2026-12-02 - Desktop mode picker for added messages (MPX-5)
 
