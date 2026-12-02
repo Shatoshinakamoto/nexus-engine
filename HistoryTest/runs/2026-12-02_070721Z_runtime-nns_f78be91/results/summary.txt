@@ -1,0 +1,11 @@
+id: 2026-12-02_070721Z_runtime-nns_f78be91
+verdict: pass
+verdict_reason: Only failure was a test race, fixed and re-run 3 times; everything else passed.
+passed: 906
+failed: 1
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 900.0
+commit: f78be91acf5df1813c457ba00a7b56e69aaf50ac
+machine: cloud
