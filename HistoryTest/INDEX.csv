@@ -1018,3 +1018,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_231734Z_runtime-ogec_36bf007,2026-12-01T23:17:34Z,runtime-ogec,36bf007,,cloud container,fail,,,,"OGEC-7: generator engines released when idle or short of memory (real speech, music, SD-Turbo)"
 2026-12-01_232648Z_runtime-ogec_36bf007,2026-12-01T23:26:48Z,runtime-ogec,36bf007,,cloud container,pass,,,,"OGEC-7 rerun: status route token, seeded speech, settle before memory reading"
 2026-12-01_233336Z_runtime-ogec_4cbc22a,2026-12-01T23:33:36Z,runtime-ogec,4cbc22a,,cloud container,pass,1114,0,7,OGEC-7: full nexus-runtime suite before PR
+2026-12-02_005835Z_swarm_1f95f0e,2026-12-02T00:58:35Z,swarm,1f95f0e,,cloud container,pass,103,0,0,"SWM-12 relay: nexus-swarm tests + clippy, runtime swarm tests"

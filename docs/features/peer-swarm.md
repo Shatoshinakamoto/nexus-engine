@@ -630,3 +630,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   key; clippy clean.
 - [`2026-12-01_100744Z_swarm_b4a28eb`](../../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md): the Containerfile's static musl build runs as UID 10001 with no capabilities
   and no-new-privs, answers STUN and stops cleanly on SIGTERM (no container engine in the cloud).
+- [`2026-12-02_005835Z_swarm_1f95f0e`](../../HistoryTest/runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md): `SWM-12` relay:
+  103 of 103 (94 `nexus-swarm` including the relay lab and `nexus-stuns --relay-listen`, 9 runtime swarm tests),
+  clippy clean. A random 48-byte marker in a 20 kB payload never appeared in the bytes the relay forwarded; two
+  managers with direct dials turned off fetched a 1 MiB model through the relay only.

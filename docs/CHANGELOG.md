@@ -19,7 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `tests/stuns_bin.rs`: the STUN flood test allows for datagrams the kernel drops while other tests run (it failed once with 43 of 300 lost).
 
 ### Evidence
-- See [`docs/features/peer-swarm.md`](features/peer-swarm.md) section 8 for the run folder.
+- [`2026-12-02_005835Z_swarm_1f95f0e`](../HistoryTest/runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) (103 of 103, clippy clean).
 
 ## 2026-12-01 - Idle generator engines are released (OGEC-7)
 
