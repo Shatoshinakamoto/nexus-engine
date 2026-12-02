@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-rust && ../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts --check && cd core && cargo test

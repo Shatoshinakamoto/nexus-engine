@@ -1,0 +1,22 @@
+diff --git a/claude-ui/src/bridge/mock.ts b/claude-ui/src/bridge/mock.ts
+index ce1ad8ad..6ae2e10c 100644
+--- a/claude-ui/src/bridge/mock.ts
++++ b/claude-ui/src/bridge/mock.ts
+@@ -635,9 +635,15 @@ export function createMockBridge(): Bridge {
+         return ok({ runs: [] });
+       case "networkTrainingGet":
+         // Honest preview (mock audit rule): no runtime, so no swarm, no loop and no model takes part.
+-        return ok({ ok: true, loop_enabled: false, tick_seconds: 30, swarm_running: false, models: [] });
++        return ok({ ok: true, loop_enabled: true, tick_seconds: 30, swarm_running: true, policy: { require_dp: true, max_dp_epsilon_milli: 8000, max_rel_norm_milli: 50, method: "trimmed-mean", min_updates: 3, max_pending: 32, round_minutes: 60, trusted_signers_only: false }, models: [
++          { model: "support-assistant", enabled: true, publish: true, live: { subscribed: true, base_sha256: null, last_error: null }, inbox: { accepted: 14, duplicates: 3, refused: { dp_required: 4, bad_signature: 1, expired: 2 }, strikes_reported: 1, rounds: 2, last_round_at: 1764660000, last_round_id: "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", last_round_error: null, published: ["b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"], pending: [{ update_id: "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", signer: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", from_node: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", issued_at: 1, received_at: 2 }], seen: [] } },
++          { model: "tiny", enabled: true, publish: false, live: { subscribed: false, base_sha256: null, last_error: "not_a_nexus_model" }, inbox: { accepted: 0, duplicates: 0, refused: {}, strikes_reported: 0, rounds: 0, last_round_at: null, last_round_id: null, last_round_error: null, published: [], pending: [], seen: [] } }
++        ] });
+       case "generationsGet":
+-        return ok({ models: [] });
++        return ok({ models: [{ model: "support-assistant", base_sha256: "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", enabled: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", in_use: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", last_load: "applied a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", generations: [
++          { generation: { update_id: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", file: "gen-a.nxu", parent: null, signer: "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", rank: 8, targets: 28, dp_epsilon_milli: 6200, issued_at: 1764600000, expires_at: 1767200000, added_at: 1764600000, bytes: 1900000, source: "passive" }, parent_present: null, enabled: true },
++          { generation: { update_id: "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", file: "gen-b.nxu", parent: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", signer: "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", rank: 8, targets: 28, dp_epsilon_milli: 7900, issued_at: 1764660000, expires_at: 1767260000, added_at: 1764660000, bytes: 1800000, source: "network" }, parent_present: true, enabled: false }
++        ] }] });
+       case "networkTrainingSet":
+       case "generationsSet":
+         return { ok: false, error: "Network training and adapter generations run on real models; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };

@@ -110,7 +110,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 90] = [
+pub const RUNTIME_ACTIONS: [&str; 94] = [
     "health",
     "models",
     "safeguardsGet",
@@ -210,6 +210,11 @@ pub const RUNTIME_ACTIONS: [&str; 90] = [
     "tasksList",
     "taskGet",
     "taskCancel",
+    // Network training and adapter generations (NT-09): inbox status, per-model switch, generations list and changes.
+    "networkTrainingGet",
+    "networkTrainingSet",
+    "generationsGet",
+    "generationsSet",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -225,7 +230,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 32] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 34] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -264,6 +269,10 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 32] = [
     "gpuCheckStart",
     "gpuBenchStart",
     "nxuSignStart",
+    // NT-09: network training takes updates from strangers (and with publish shares this model's); enabling,
+    // disabling or deleting a generation changes every later answer of that model.
+    "networkTrainingSet",
+    "generationsSet",
 ];
 
 /// Named slots of the encrypted vault.

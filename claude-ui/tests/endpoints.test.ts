@@ -22,7 +22,7 @@ test("every allow-listed action has exactly one route, and nothing else does", (
 });
 
 test("routes are absolute loopback paths without traversal, whatever the body", () => {
-  const hostile = { session_id: "../../etc/passwd", q: "a&top_k=9999#x", limit: -5, peer_id: "peer-1", quorum_id: "quorum-1", job_id: "job_0123456789abcdef01234567", task_id: "task_0123456789abcdef01234567", top_k: "1e9" };
+  const hostile = { session_id: "../../etc/passwd", q: "a&top_k=9999#x", limit: -5, peer_id: "peer-1", quorum_id: "quorum-1", job_id: "job_0123456789abcdef01234567", task_id: "task_0123456789abcdef01234567", top_k: "1e9", action: "disable" };
   for (const [table, actions] of [
     [PROXY_ENDPOINTS, PROXY_ACTIONS],
     [RUNTIME_ENDPOINTS, RUNTIME_ACTIONS],

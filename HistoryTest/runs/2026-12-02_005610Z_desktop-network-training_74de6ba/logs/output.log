@@ -1,0 +1,268 @@
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 123 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            1.43 kB │ gzip:  0.77 kB
+dist/assets/index-DdhjdGlb.css            33.86 kB │ gzip:  7.26 kB
+dist/assets/core-0_kFspMt.js               0.19 kB │ gzip:  0.14 kB
+dist/assets/links-BngnG14y.js              0.34 kB │ gzip:  0.22 kB
+dist/assets/redact-CF4bTjjV.js             0.68 kB │ gzip:  0.45 kB
+dist/assets/event-CfcUJN_e.js              1.06 kB │ gzip:  0.55 kB
+dist/assets/types-Dvsb242p.js              2.30 kB │ gzip:  0.89 kB
+dist/assets/TaskStatus-AjV4pfMO.js         2.35 kB │ gzip:  1.11 kB
+dist/assets/config-diff-Dpwv93T1.js        4.51 kB │ gzip:  1.89 kB
+dist/assets/markdown-DlOrjTRi.js           4.59 kB │ gzip:  1.91 kB
+dist/assets/Api-C_6_vZBr.js                5.01 kB │ gzip:  2.24 kB
+dist/assets/desktopTasks-CEatBzzO.js       5.53 kB │ gzip:  2.25 kB
+dist/assets/Studio-xpJ481Ks.js             5.59 kB │ gzip:  2.40 kB
+dist/assets/DirectLoad-U-KJO4Bj.js         5.89 kB │ gzip:  2.29 kB
+dist/assets/Research-JRy1MB-6.js           8.26 kB │ gzip:  2.35 kB
+dist/assets/FourthMode-CfMPldkf.js         8.91 kB │ gzip:  3.17 kB
+dist/assets/Activity-CwMq1BLL.js           9.81 kB │ gzip:  3.56 kB
+dist/assets/NetworkTraining-CFc0FdV8.js   11.21 kB │ gzip:  4.18 kB
+dist/assets/Router-XreDAfhl.js            11.53 kB │ gzip:  4.13 kB
+dist/assets/Connections-_dpueHSA.js       13.89 kB │ gzip:  5.27 kB
+dist/assets/playground-DsbG5Wi5.js        14.52 kB │ gzip:  4.08 kB
+dist/assets/Memory-DjveSDNm.js            14.77 kB │ gzip:  4.84 kB
+dist/assets/config-YiGRUcRF.js            15.79 kB │ gzip:  5.96 kB
+dist/assets/Swarm-3MW8_Qu5.js             16.91 kB │ gzip:  5.86 kB
+dist/assets/Workflows-CeugOc_M.js         23.15 kB │ gzip:  7.75 kB
+dist/assets/Chat-baJBaA_f.js              25.08 kB │ gzip:  8.59 kB
+dist/assets/Setup-DOI0mR6v.js             26.58 kB │ gzip:  8.57 kB
+dist/assets/Settings-CA4pTM58.js          36.64 kB │ gzip: 11.78 kB
+dist/assets/Tools-DFYnQDxg.js             41.05 kB │ gzip: 11.73 kB
+dist/assets/Runtime-PgclA5RG.js           78.95 kB │ gzip: 23.61 kB
+dist/assets/mock-BMX1pWQi.js              93.67 kB │ gzip: 30.68 kB
+dist/assets/Models-D2OutKRT.js            95.79 kB │ gzip: 27.12 kB
+dist/assets/Help-Dv3A7e3e.js             243.08 kB │ gzip: 86.60 kB
+dist/assets/index-_T2ozR40.js            290.82 kB │ gzip: 92.92 kB
+
+✓ built in 193ms
+PASS  [light] app loads with demo banner
+PASS  axe [light] Home
+PASS  axe [light] Chat
+PASS  axe [light] Models
+PASS  axe [light] Tools
+PASS  axe [light] Workflows
+PASS  axe [light] Memory
+PASS  axe [light] Runtime
+PASS  axe [light] API
+PASS  axe [light] Connections
+PASS  axe [light] Activity
+PASS  axe [light] Help
+PASS  axe [light] Settings
+PASS  axe [light] Router
+PASS  axe [light] Swarm & Graph
+PASS  axe [light] Fourth mode
+PASS  [light] chat streams a reply
+PASS  [light] Chat mode: 4 toggle buttons, exactly one pressed
+PASS  [light] Quality tier: 4 toggle buttons, exactly one pressed
+PASS  [light] workspace reads a file
+PASS  axe [light] Chat › Workspace
+PASS  [light] workspace shows the change before saving
+PASS  [light] workspace saves after review
+PASS  [light] API playground runs a request
+PASS  [light] API playground shows a loopback curl command
+PASS  [light] API filter: 5 toggle buttons, "All" pressed
+PASS  [light] API filter: choosing a family moves the pressed state
+PASS  axe [light] API
+PASS  [light] tool sharing is planned and off
+PASS  axe [light] Tools › Share
+PASS  [light] mission run shows a verdict
+PASS  [light] sandboxed runs are shown off
+PASS  axe [light] Workflows › Missions
+PASS  [light] connection is saved
+PASS  [light] connection test lists models
+PASS  [light] node helper reports the proxy's profile state
+PASS  axe [light] Connections
+PASS  axe [light] Runtime › Overview
+PASS  [light] tuner shows the runtime's disclaimer verbatim
+PASS  axe [light] Runtime › Device tuner
+PASS  axe [light] Runtime › Governor
+PASS  axe [light] Runtime › Sessions
+PASS  axe [light] Runtime › Safeguards
+PASS  [light] quorum simulation returns a result
+PASS  axe [light] Runtime › Quorums
+PASS  axe [light] Runtime › P2P peers
+PASS  axe [light] Runtime › State commits
+PASS  [light] Backends & Stores shows the taxonomy formats
+PASS  [light] Backends & Stores: the window is still there
+PASS  axe [light] Models › Backends & Stores
+PASS  [light] audit chain verifies
+PASS  [light] help topic renders
+PASS  [light] connection test reaches the proxy
+PASS  axe [light] Help › Connect a client
+PASS  [light] settings flags argument changes as needing confirmation
+PASS  axe [light] Settings with draft
+PASS  [dark] app loads with demo banner
+PASS  axe [dark] Home
+PASS  axe [dark] Chat
+PASS  axe [dark] Models
+PASS  axe [dark] Tools
+PASS  axe [dark] Workflows
+PASS  axe [dark] Memory
+PASS  axe [dark] Runtime
+PASS  axe [dark] API
+PASS  axe [dark] Connections
+PASS  axe [dark] Activity
+PASS  axe [dark] Help
+PASS  axe [dark] Settings
+PASS  axe [dark] Router
+PASS  axe [dark] Swarm & Graph
+PASS  axe [dark] Fourth mode
+PASS  [dark] chat streams a reply
+PASS  [dark] Chat mode: 4 toggle buttons, exactly one pressed
+PASS  [dark] Quality tier: 4 toggle buttons, exactly one pressed
+PASS  [dark] workspace reads a file
+PASS  axe [dark] Chat › Workspace
+PASS  [dark] workspace shows the change before saving
+PASS  [dark] workspace saves after review
+PASS  [dark] API playground runs a request
+PASS  [dark] API playground shows a loopback curl command
+PASS  [dark] API filter: 5 toggle buttons, "All" pressed
+PASS  [dark] API filter: choosing a family moves the pressed state
+PASS  axe [dark] API
+PASS  [dark] tool sharing is planned and off
+PASS  axe [dark] Tools › Share
+PASS  [dark] mission run shows a verdict
+PASS  [dark] sandboxed runs are shown off
+PASS  axe [dark] Workflows › Missions
+PASS  [dark] connection is saved
+PASS  [dark] connection test lists models
+PASS  [dark] node helper reports the proxy's profile state
+PASS  axe [dark] Connections
+PASS  axe [dark] Runtime › Overview
+PASS  [dark] tuner shows the runtime's disclaimer verbatim
+PASS  axe [dark] Runtime › Device tuner
+PASS  axe [dark] Runtime › Governor
+PASS  axe [dark] Runtime › Sessions
+PASS  axe [dark] Runtime › Safeguards
+PASS  [dark] quorum simulation returns a result
+PASS  axe [dark] Runtime › Quorums
+PASS  axe [dark] Runtime › P2P peers
+PASS  axe [dark] Runtime › State commits
+PASS  [dark] Backends & Stores shows the taxonomy formats
+PASS  [dark] Backends & Stores: the window is still there
+PASS  axe [dark] Models › Backends & Stores
+PASS  [dark] audit chain verifies
+PASS  [dark] help topic renders
+PASS  [dark] connection test reaches the proxy
+PASS  axe [dark] Help › Connect a client
+PASS  [dark] settings flags argument changes as needing confirmation
+PASS  axe [dark] Settings with draft
+PASS  [light] Setup › Welcome shows, with focus on its heading
+PASS  axe [light] Setup › Welcome
+PASS  [light] Setup › Import shows, with focus on its heading
+PASS  axe [light] Setup › Import
+PASS  [light] Setup › Import previews the Studio settings
+PASS  [light] Setup › Import: the engine state is not kept unless asked
+PASS  [light] Setup › Import: the engine-state switch turns on
+PASS  axe [light] Setup › Import preview
+PASS  [light] Setup › Find NEXUS shows, with focus on its heading
+PASS  axe [light] Setup › Find NEXUS
+PASS  [light] Setup › Find NEXUS: a checked program is chosen
+PASS  [light] Setup › Ollama shows, with focus on its heading
+PASS  [light] Setup › Ollama is ready
+PASS  axe [light] Setup › Ollama
+PASS  [light] Setup › Models shows, with focus on its heading
+PASS  [light] Setup › Models is ready
+PASS  axe [light] Setup › Models
+PASS  [light] Setup › Models: the refused download explains Offline Mode
+PASS  [light] Setup › Models: nothing is chosen as the default model
+PASS  axe [light] Setup › Models after the refused download
+PASS  [light] Setup › Privacy shows, with focus on its heading
+PASS  axe [light] Setup › Privacy
+PASS  [light] Setup › Privacy: "Search model catalogs" starts off
+PASS  [light] Setup › Privacy: "Check for updates" starts off
+PASS  [light] Setup › Done shows, with focus on its heading
+PASS  axe [light] Setup › Done
+PASS  [light] Setup › Done marks the program and the engine state as asking first
+PASS  [light] Setup › Done says the proxy starts when setup finishes
+PASS  [light] Setup › Finish opens a chat
+PASS  [light] Setup › Finish confirms
+PASS  [light] Setup › Finish without a download leaves the model to choose in Chat
+PASS  [light] Setup › Finish starts the proxy
+PASS  axe [light] Chat after setup
+PASS  [light] Setup at 560px shows the Studio preview
+PASS  [light] Setup fits a 560px window without sideways scrolling  (0px wider)
+PASS  axe [light] Setup at 560px
+PASS  [light] Setup › Skip asks first
+PASS  axe [light] Setup › Skip dialog
+PASS  [light] Setup › Skip lands on Home
+PASS  [light] Setup › Skip keeps the default density (nothing imported)
+PASS  [light] Setup › Skip then starts the proxy
+PASS  [light] Setup again opens from Home
+PASS  [light] Setup again › Close asks first when something changed
+PASS  axe [light] Setup again › Close dialog
+PASS  [light] Setup again › Close returns to Home
+PASS  [light] Setup again › Close saves nothing
+PASS  [light] Home offers Stop / Keep for a service left running
+PASS  [light] the offer names the service
+PASS  axe [light] Home › Left running
+PASS  [light] Keep ends the offer
+PASS  [light] Activity lists the waiting confirmation
+PASS  [light] the inbox has no allow button
+PASS  axe [light] Activity › Inbox
+PASS  [light] Decline removes it from the inbox
+PASS  [light] the decline is recorded
+PASS  [dark] Setup › Welcome shows, with focus on its heading
+PASS  axe [dark] Setup › Welcome
+PASS  [dark] Setup › Import shows, with focus on its heading
+PASS  axe [dark] Setup › Import
+PASS  [dark] Setup › Import previews the Studio settings
+PASS  [dark] Setup › Import: the engine state is not kept unless asked
+PASS  [dark] Setup › Import: the engine-state switch turns on
+PASS  axe [dark] Setup › Import preview
+PASS  [dark] Setup › Find NEXUS shows, with focus on its heading
+PASS  axe [dark] Setup › Find NEXUS
+PASS  [dark] Setup › Find NEXUS: a checked program is chosen
+PASS  [dark] Setup › Ollama shows, with focus on its heading
+PASS  [dark] Setup › Ollama is ready
+PASS  axe [dark] Setup › Ollama
+PASS  [dark] Setup › Models shows, with focus on its heading
+PASS  [dark] Setup › Models is ready
+PASS  axe [dark] Setup › Models
+PASS  [dark] Setup › Models: the refused download explains Offline Mode
+PASS  [dark] Setup › Models: nothing is chosen as the default model
+PASS  axe [dark] Setup › Models after the refused download
+PASS  [dark] Setup › Privacy shows, with focus on its heading
+PASS  axe [dark] Setup › Privacy
+PASS  [dark] Setup › Privacy: "Search model catalogs" starts off
+PASS  [dark] Setup › Privacy: "Check for updates" starts off
+PASS  [dark] Setup › Done shows, with focus on its heading
+PASS  axe [dark] Setup › Done
+PASS  [dark] Setup › Done marks the program and the engine state as asking first
+PASS  [dark] Setup › Done says the proxy starts when setup finishes
+PASS  [dark] Setup › Finish opens a chat
+PASS  [dark] Setup › Finish confirms
+PASS  [dark] Setup › Finish without a download leaves the model to choose in Chat
+PASS  [dark] Setup › Finish starts the proxy
+PASS  axe [dark] Chat after setup
+PASS  [dark] Setup at 560px shows the Studio preview
+PASS  [dark] Setup fits a 560px window without sideways scrolling  (0px wider)
+PASS  axe [dark] Setup at 560px
+PASS  [dark] Setup › Skip asks first
+PASS  axe [dark] Setup › Skip dialog
+PASS  [dark] Setup › Skip lands on Home
+PASS  [dark] Setup › Skip keeps the default density (nothing imported)
+PASS  [dark] Setup › Skip then starts the proxy
+PASS  [dark] Setup again opens from Home
+PASS  [dark] Setup again › Close asks first when something changed
+PASS  axe [dark] Setup again › Close dialog
+PASS  [dark] Setup again › Close returns to Home
+PASS  [dark] Setup again › Close saves nothing
+PASS  [dark] Home offers Stop / Keep for a service left running
+PASS  [dark] the offer names the service
+PASS  axe [dark] Home › Left running
+PASS  [dark] Keep ends the offer
+PASS  [dark] Activity lists the waiting confirmation
+PASS  [dark] the inbox has no allow button
+PASS  axe [dark] Activity › Inbox
+PASS  [dark] Decline removes it from the inbox
+PASS  [dark] the decline is recorded
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+225 passed, 0 failed · report: /tmp/claude-0/-home-user/d76cff8f-6b3d-55e9-8f29-d1cfb4aaf7bc/scratchpad/smoke2/report.json

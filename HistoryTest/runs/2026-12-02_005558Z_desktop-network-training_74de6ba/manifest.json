@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4580fc5ff94353ab62cf8a593e951d70448608c3ee2b54bf1343995a4231af49",
+   "size": 1591
+  },
+  "command.txt": {
+   "sha256": "43d8850f71817d792e7aef9392479e70fd7fb1754d68b6b7479608c473d424d5",
+   "size": 164
+  },
+  "environment.md": {
+   "sha256": "eb60e288a07c8d7b4768e799fe9f2dc5b14af176f7a3a17051e699eb099a7a68",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "620f8373a8fa4912a0142841596e2f427d45561971535fd110a00b7be6575492",
+   "size": 778
+  },
+  "results/summary.txt": {
+   "sha256": "6d309457d56193be23c1c95f5cd8c6081c77ca3fc4759f0bfb5caa14e59fbc8d",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a9f5dd406fccd835d326e8fc0d38c59cc9865530a2b71310706ffc1b54768b4",
+  "run_id": "2026-12-02_005554Z_desktop-network-training_74de6ba"
+ },
+ "run": {
+  "area": "desktop-network-training",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "74de6baa",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T00:55:58Z",
+  "dirty": false,
+  "duration_s": 3.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_005558Z_desktop-network-training_74de6ba",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-09 runtime contract tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
