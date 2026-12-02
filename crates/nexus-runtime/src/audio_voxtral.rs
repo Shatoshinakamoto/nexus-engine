@@ -249,6 +249,23 @@ impl VoxtralAudio {
     /// # Security
     /// Length and sample values checked by [`log_mel`]; shapes checked at load (CWE-20, CWE-400).
     pub fn encode(&self, samples: &[f32]) -> Result<Vec<Vec<f32>>> {
+        self.encode_cached(samples, None)
+    }
+
+    /// [`Self::encode`] with an optional per-window exact cache (NNS-11, chunk-level reuse for streaming audio).
+    /// Windows are encoded independently, so a window whose log-mel values are bit-identical to a cached one gets the
+    /// cached tokens, exactly what encoding it again gives. The key covers every mel value of the window (after the
+    /// clip-wide normalisation), so a window whose features moved, for example because louder audio arrived later
+    /// in the clip, is encoded again.
+    ///
+    /// # Security
+    /// SHA-256 key over all window values with a domain tag (CWE-328); the stored value is the encoder's own output
+    /// (CWE-345); the cache is size-capped and off unless enabled (NNS-SR-1, CWE-400).
+    pub fn encode_cached(
+        &self,
+        samples: &[f32],
+        cache: Option<&crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>>,
+    ) -> Result<Vec<Vec<f32>>> {
         let sp = &self.spec;
         let (mel, frames) = log_mel(samples, &self.filters, sp.n_mels)?;
         let dev = &self.device;
@@ -256,7 +273,20 @@ impl VoxtralAudio {
         let mut out = Vec::with_capacity(self.token_count(samples.len())?);
         for w in 0..frames / WINDOW_FRAMES {
             let x = mel.narrow(1, w * WINDOW_FRAMES, WINDOW_FRAMES).and_then(|t| t.unsqueeze(0)).map_err(ce)?;
-            out.extend(self.encode_window(&x.contiguous().map_err(ce)?)?);
+            let x = x.contiguous().map_err(ce)?;
+            match cache {
+                Some(c) => {
+                    let vals = x.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(ce)?;
+                    let key = crate::reuse_cache::key("voxtral-window/v1", &[bytemuck::cast_slice(&vals)]);
+                    let toks = c.get_or_compute(
+                        key,
+                        |v| v.iter().map(|r| r.len() * 4 + 24).sum::<usize>() + 24,
+                        || self.encode_window(&x).map(std::sync::Arc::new),
+                    )?;
+                    out.extend(toks.iter().cloned());
+                }
+                None => out.extend(self.encode_window(&x)?),
+            }
         }
         // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
         if out.iter().flatten().any(|v| !v.is_finite()) {

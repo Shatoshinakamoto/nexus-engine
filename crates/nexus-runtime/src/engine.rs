@@ -642,8 +642,12 @@ pub struct NexusEngine {
     nns_profile: std::sync::RwLock<Option<std::sync::Arc<crate::neuro_gate::GateProfile>>>,
     /// Samples collected during `calibrate_gate`: layer index -> (FFN input keeps, intermediate keeps).
     nns_calib: std::sync::Mutex<HashMap<usize, (Vec<f32>, Vec<f32>)>>,
+    /// Near-duplicate frame reuse (NNS-11), off unless `NEXUS_NNS_FRAME_REUSE` or `set_frame_reuse`.
+    nns_frames: std::sync::Mutex<crate::neuro_frame_reuse::FrameReuse>,
     /// Exact reuse cache of image soft tokens (NNS-4), keyed by SHA-256 of the decoded picture.
     reuse_images: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
+    /// Exact per-window cache of audio soft tokens (NNS-11), keyed by SHA-256 of the window's log-mel values.
+    reuse_audio: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
     /// Exact reuse cache of `embed_text` results (NNS-4), keyed by SHA-256 of the prompt text.
     reuse_texts: crate::reuse_cache::ExactCache<(Vec<f32>, usize, bool)>,
 }
@@ -1083,8 +1087,16 @@ impl NexusEngine {
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
+            nns_frames: std::sync::Mutex::new(crate::neuro_frame_reuse::FrameReuse::new(
+                crate::neuro_frame_reuse::tolerance_from_env(),
+            )),
             reuse_images: crate::reuse_cache::ExactCache::new(
                 crate::reuse_cache::DEFAULT_IMAGE_CACHE_BYTES,
+                crate::reuse_cache::MAX_ENTRIES,
+                crate::reuse_cache::enabled_from_env(),
+            ),
+            reuse_audio: crate::reuse_cache::ExactCache::new(
+                crate::reuse_cache::DEFAULT_AUDIO_CACHE_BYTES,
                 crate::reuse_cache::MAX_ENTRIES,
                 crate::reuse_cache::enabled_from_env(),
             ),
@@ -2059,6 +2071,11 @@ impl NexusEngine {
             VisionTower::Siglip(_) => None,
             VisionTower::Qwen2Vl(v) => Some(v.grid_for(img.width as usize, img.height as usize)?),
         };
+        // NNS-11: a near-duplicate of a recent frame (every 32 x 32 patch within the tolerance, same size, so the
+        // same grid) reuses that frame's tokens. Off by default (NNS-SR-1).
+        if let Some(t) = self.nns_frames.lock().ok().and_then(|mut f| f.lookup(img)) {
+            return Ok(((*t).clone(), grid));
+        }
         // NNS-4: the same picture (same size and pixels) gives the same soft tokens; return the stored ones.
         // SECURITY: the key covers width, height and every pixel byte (SHA-256, CWE-328); the value is the
         // encoder's own output, never client data (CWE-345). The grid is a pure function of the size.
@@ -2074,6 +2091,9 @@ impl NexusEngine {
                 VisionTower::Qwen2Vl(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
             },
         )?;
+        if let Ok(mut f) = self.nns_frames.lock() {
+            f.store(img, tokens.clone());
+        }
         Ok(((*tokens).clone(), grid))
     }
 
@@ -2118,11 +2138,30 @@ impl NexusEngine {
     pub fn set_reuse_caches(&self, on: bool) {
         self.reuse_images.set_enabled(on);
         self.reuse_texts.set_enabled(on);
+        self.reuse_audio.set_enabled(on);
+    }
+
+    /// Sets the near-duplicate frame reuse tolerance (NNS-11): `None` turns it off and drops the stored frames;
+    /// a value outside `0.5..=32` also turns it off (fail safe).
+    pub fn set_frame_reuse(&self, tolerance: Option<f32>) {
+        if let Ok(mut f) = self.nns_frames.lock() {
+            f.set_tolerance(tolerance);
+        }
+    }
+
+    /// Counters of the frame reuse (NNS-11): frames reused and frames encoded while it was on.
+    pub fn frame_reuse_stats(&self) -> crate::neuro_frame_reuse::FrameReuseStats {
+        self.nns_frames.lock().map(|f| f.stats()).unwrap_or_default()
     }
 
     /// Counters of the exact reuse caches (NNS-4): `(images, texts)`. Counts and times only, no content.
     pub fn reuse_cache_stats(&self) -> (crate::reuse_cache::CacheStats, crate::reuse_cache::CacheStats) {
         (self.reuse_images.stats(), self.reuse_texts.stats())
+    }
+
+    /// Counters of the exact audio window cache (NNS-11). Counts and times only, no content.
+    pub fn audio_reuse_stats(&self) -> crate::reuse_cache::CacheStats {
+        self.reuse_audio.stats()
     }
 
     /// Runs a block of input EMBEDDINGS (not token ids) through the model at positions `start_pos..`, appending to
@@ -4774,7 +4813,8 @@ impl NexusEngine {
     /// # Errors
     /// No audio encoder, an empty, too long or non-finite clip, or malformed encoder tensors (fail closed).
     pub fn encode_audio(&self, samples: &[f32]) -> Result<Vec<Vec<f32>>> {
-        self.audio_tower()?.encode(samples)
+        // NNS-11: identical 30 s windows (same log-mel values) reuse their tokens when the reuse caches are on.
+        self.audio_tower()?.encode_cached(samples, Some(&self.reuse_audio))
     }
 
     /// The log-mel features the audio encoder computes for `samples` (`n_mels x frames`, row-major), for tests.
