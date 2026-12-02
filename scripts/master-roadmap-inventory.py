@@ -89,6 +89,7 @@ FEATURE_PLANS = {
  'docs/roadmap/NEURO-SYNAPTIC-PLAN.md': r'NNS-\d+[a-z]?',
  'docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md': r'OGEC-\d+[a-z]?',
  'docs/roadmap/MID-PROMPT-INJECTION-PLAN.md': r'MPI-\d+[a-z]?',
+ 'docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md': r'MPX-\d+[a-z]?',
  'docs/roadmap/PEER-SWARM-PLAN.md': r'SWM-\d+[a-z]?',
  'docs/roadmap/NETWORK-TRAINING-ROADMAP.md': r'NT-\d+[a-z]?',
  'docs/roadmap/SWEEP-MODES-ROADMAP.md': r'SWP-(?:[CRWB])?\d+',
@@ -357,7 +358,7 @@ SCOPE AND COUNTING
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
 Also included: all UNX section-3 task rows, the task rows of the registered
-feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, SWM, NT, SWP; see FEATURE_PLANS
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP; see FEATURE_PLANS
 in the generator), PAR/BR/DR requirement rows, and selected explicitly
 registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
@@ -463,7 +464,7 @@ BY CATEGORY (states sum to the category total)
 ''' + '\n'.join(by_group) + '\n\nBY SOURCE DOCUMENT (source entries, not deduplicated)\n' + '\n'.join(source_rows) + '''
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
-feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, SWM, NT, SWP),
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.
