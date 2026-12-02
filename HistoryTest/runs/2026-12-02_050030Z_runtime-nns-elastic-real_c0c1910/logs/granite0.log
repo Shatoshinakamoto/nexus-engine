@@ -1,0 +1,4 @@
+(Console output copied from the session; the run printed only these lines.)
+elastic budget=2: ppl 10.9165, 751 ms/token, RSS 5863 MiB (peak 7267), Some(ElasticStats { budget_bytes: 2147483648, hot_runs: 29558, cold_runs: 18202, copies_built: 9780, copies_evicted: 8971, copy_bytes: 1073627136, hot_experts: 428, released_bytes: 24399175680 })
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":751.3780319698492,"peak_rss_mib":7267.05078125,"ppl":10.916528898813553,"rss_mib":5863.45703125,"setting":"budget=2","stats":{"budget_bytes":2147483648,"cold_runs":18202,"copies_built":9780,"copies_evicted":8971,"copy_bytes":1073627136,"hot_experts":428,"hot_runs":29558,"released_bytes":24399175680},"tokens":199}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 366.44s

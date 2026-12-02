@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Elastic precision is bounded, off by default and only advises the OS (NNS-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-125, CWE-190, CWE-119
+- **Severity:** none (off by default; set only by the person running the server)
+- **Affected:** `crates/nexus-runtime/src/neuro_elastic.rs`, `engine.rs` (MoE block), `tests/nns_moe.rs`
+- **What changed:** `NEXUS_NNS_ELASTIC` has a strict grammar (`off` | `budget=<GiB>`, 0.001 to 4096); bad values
+  leave it off with one warning. The engine API refuses budgets under 64 KiB or over 4096 GiB. The 4-bit copies are
+  capped at half the budget (at most 64 GiB) with LRU eviction. Requantisation accepts only whole `Q8_0` blocks,
+  with checked sizes. `madvise(MADV_DONTNEED)` runs only on whole pages inside the engine's own read-only model
+  mapping, so dropped pages are re-read from the file and nothing is lost. Nothing is logged.
+- **Why it is secure now:** input validation and resource limits (NIST SP 800-53 SI-10, SC-5); off by default
+  (NNS-SR-1).
+- **Verification:** unit and synthetic-model tests, 903 passed ([`2026-12-02_053700Z_runtime-nns_c0c1910`](../HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md)).
+
 ## 2026-12-02 — ThalamusMux intake is bounded and fails closed (NNS-8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-248, CWE-664, CWE-362, CWE-532

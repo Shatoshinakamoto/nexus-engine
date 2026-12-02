@@ -1,0 +1,63 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "682c4480de4d6de00f3915b7349316cba36b058f810e20bd8f1f6c4c76151d6e",
+   "size": 1588
+  },
+  "command.txt": {
+   "sha256": "65ec24ae3106b22da06f2e64cf52c6f41a313ddc28b120920a498355be471f58",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "c451510558d7f1c8f1b5945b35ba8f78fc77ed57621b8454d2f1ff1c51ad0fbf",
+   "size": 130
+  },
+  "logs/unit.log": {
+   "sha256": "cf104339d06a8aca5687b1b49328453b5d4b902eb027f8e59550c37d82196d3d",
+   "size": 71881
+  },
+  "results/summary.txt": {
+   "sha256": "41d5171b404bb8697e2463aa805428fbf7e14cdd82dfac5bc89446cc74086039",
+   "size": 218
+  }
+ },
+ "previous": {
+  "manifest_sha256": "11db3cfc120c7082059936763376cfa27bd47f0d9d3e10aa9414421a5bf53dc1",
+  "run_id": "2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T05:42:30Z",
+  "commit": "c0c19105",
+  "count_unit": "",
+  "date_utc": "2026-12-02T05:37:00Z",
+  "dirty": false,
+  "duration_s": 110.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_053700Z_runtime-nns_c0c1910",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 903,
+  "record": "imported",
+  "redactions": {
+   "logs/unit.log": {
+    "hostname": 2,
+    "secret": 37
+   }
+  },
+  "requested_by": "NNS-9",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime library, nns_moe and lora_native tests after NNS-9",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

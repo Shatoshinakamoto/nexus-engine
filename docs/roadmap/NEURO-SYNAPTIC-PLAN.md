@@ -217,7 +217,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target still open) |
 | `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket |
-| `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
+| `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | partial: Q8_0 experts to 4-bit copies built and measured (section 7.17); the 671B (Q4_K) needs a lower-bit copy format first |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
 | `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder open |
 | `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | done: not adopted (section 7.15) |
@@ -687,6 +687,38 @@ receptor) [`2026-12-02_044559Z_runtime-nns-duplex-real_7e2eed8`](../../HistoryTe
 [`2026-12-02_045300Z_runtime-nns_7e2eed8`](../../HistoryTest/runs/2026-12-02_045300Z_runtime-nns_7e2eed8/RUN.md).
 Open: wire one mux session per realtime socket when `UNX-RUN-11`'s transport lands; weighted fairness between
 sessions sharing a receptor.
+
+### 7.17 `NNS-9` elastic precision (2026-12-02, 4 vCPU cloud, 15 GB RAM)
+
+`neuro_elastic.rs`, `NEXUS_NNS_ELASTIC=budget=<GiB>` (off by default; `NexusEngine::set_elastic_budget`,
+`elastic_stats`). The budget is split in half. The most used routed experts (decayed use counts, rebuilt every 4,096
+expert uses) run from the model file at full precision within one half. The others run from `Q4_0` copies built in
+RAM on first use, within the other half (LRU). When elastic precision starts, and whenever an expert leaves the hot
+set or gets a copy, its file pages are handed back to the OS (`madvise(MADV_DONTNEED)`; no-op on Windows, where the
+OS still evicts clean file pages). Off, and a budget large enough for every expert, are bit-identical (tested).
+Applies to experts stored as separate `Q8_0` tensors and to the ungated path (an `sffn` / `sdown` gate keeps experts
+at full precision).
+
+Granite 4.0 H Tiny Q8_0 (7.4 GB file), 199-token passage, one process per setting:
+
+| Budget | Perplexity | ms / token | Resident memory at the end | Cold expert runs |
+|---|---|---|---|---|
+| off | 10.794 | 262 | 7,100 MiB | - |
+| 6 GiB | 10.705 | 329 | 5,535 MiB | 8 % |
+| 4 GiB | 10.680 | 358 | 5,188 MiB | 23 % |
+| 2 GiB | 10.911 (+1.1 %) | 558 | 3,257 MiB | 48 % |
+
+Quality holds: 4-bit copies of the less used experts move perplexity by about 1 % either way. Memory follows the
+budget: 2 GiB settles at 3.3 GB against 7.1 GB, the rest being attention, Mamba and shared weights. The price is
+speed: the copies are built on the CPU, and at 2 GiB the cold experts do not fit their half, so copies are rebuilt
+(2.1x slower). The **peak** stays at the file size here, because loading reads every page once (7,093 MiB right after
+load); a model larger than RAM cannot be held that way anyway, but the load-time read should become optional before
+this helps small machines. Runs: [`2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md) (final), [`2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910/RUN.md) and [`2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910/RUN.md) (earlier policies whose hot set churned);
+tests [`2026-12-02_053700Z_runtime-nns_c0c1910`](../../HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) (903 passed).
+
+Not done: the 671B is `Q4_K_M`, so its copies need a 2-3-bit format and kernel (for example `Q2_K`), not `Q4_0`, and
+the owner's PC run with peak resident memory under the budget waits for that. A PC run on a `Q8_0` MoE (Qwen3-30B)
+can check this part on Windows now.
 
 ## 8. Coordination
 

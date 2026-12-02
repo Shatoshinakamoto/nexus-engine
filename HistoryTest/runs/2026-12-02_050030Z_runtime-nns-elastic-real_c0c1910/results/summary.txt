@@ -1,0 +1,11 @@
+id: 2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 366.0
+commit: c0c19105
+machine: cloud

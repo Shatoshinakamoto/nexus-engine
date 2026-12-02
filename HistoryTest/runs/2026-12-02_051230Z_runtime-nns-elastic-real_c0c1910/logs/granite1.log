@@ -1,0 +1,16 @@
+== off
+elastic off: ppl 10.7944, 267 ms/token, RSS 7100 MiB (peak 7154), None
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":267.0798372160804,"peak_rss_mib":7153.578125,"ppl":10.794402780095034,"rss_mib":7099.75390625,"setting":"off","stats":null,"tokens":199}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 59.29s
+== budget=2
+elastic budget=2: ppl 10.9111, 555 ms/token, RSS 4335 MiB (peak 7152), Some(ElasticStats { budget_bytes: 2147483648, hot_runs: 24917, cold_runs: 22843, copies_built: 5623, copies_evicted: 4814, copy_bytes: 1073627136, hot_experts: 428, released_bytes: 17570992128 })
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":554.6606053919598,"peak_rss_mib":7152.0078125,"ppl":10.91113116695684,"rss_mib":4335.1015625,"setting":"budget=2","stats":{"budget_bytes":2147483648,"cold_runs":22843,"copies_built":5623,"copies_evicted":4814,"copy_bytes":1073627136,"hot_experts":428,"hot_runs":24917,"released_bytes":17570992128},"tokens":199}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 116.53s
+== budget=4
+elastic budget=4: ppl 10.6799, 359 ms/token, RSS 6253 MiB (peak 7152), Some(ElasticStats { budget_bytes: 4294967296, hot_runs: 36864, cold_runs: 10896, copies_built: 1657, copies_evicted: 39, copy_bytes: 2147254272, hot_experts: 856, released_bytes: 8674418688 })
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":359.1429443165829,"peak_rss_mib":7152.07421875,"ppl":10.679918124552984,"rss_mib":6253.421875,"setting":"budget=4","stats":{"budget_bytes":4294967296,"cold_runs":10896,"copies_built":1657,"copies_evicted":39,"copy_bytes":2147254272,"hot_experts":856,"hot_runs":36864,"released_bytes":8674418688},"tokens":199}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 77.60s
+== budget=8
+elastic budget=8: ppl 10.7882, 282 ms/token, RSS 6642 MiB (peak 7153), Some(ElasticStats { budget_bytes: 8589934592, hot_runs: 46919, cold_runs: 841, copies_built: 481, copies_evicted: 0, copy_bytes: 638337024, hot_experts: 1713, released_bytes: 2370048000 })
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":282.31848152261307,"peak_rss_mib":7152.578125,"ppl":10.788218696205808,"rss_mib":6642.03515625,"setting":"budget=8","stats":{"budget_bytes":8589934592,"cold_runs":841,"copies_built":481,"copies_evicted":0,"copy_bytes":638337024,"hot_experts":1713,"hot_runs":46919,"released_bytes":2370048000},"tokens":199}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 62.10s
