@@ -33,7 +33,7 @@ use crate::engine::NexusEngine;
 use crate::error::RuntimeError;
 use crate::server::{gate_chat_text, ApiError, RuntimeAppState};
 use crate::engine::MAX_EXTEND_TOKENS;
-use crate::serving::{InjectBudget, InjectWhen, Injector, UndoRequest};
+use crate::serving::{InjectBudget, InjectKind, InjectWhen, Injector, UndoRequest};
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -165,8 +165,16 @@ pub(crate) struct InjectRequest {
 
 /// MPX-3: fixed server-side framing of a context update. The client's content is appended to it and encoded as
 /// plain text (CWE-74); the frame asks the model to fold the update into the answer it is writing.
-pub const CONTEXT_UPDATE_FRAME: &str =
-    "Context update for the answer you are writing. Continue your answer with this in mind; do not start over.\n\n";
+pub const CONTEXT_UPDATE_FRAME: &str = "Context update: ";
+/// MPX-3: fixed text after the client's content, asking the model to continue rather than restart.
+pub const CONTEXT_UPDATE_TAIL: &str =
+    "\n\nContinue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote.";
+
+/// MPX-3: the user-turn text of a context update: fixed frame, the client's content (encoded as text by the
+/// caller, CWE-74), fixed tail.
+pub fn context_update_text(content: &str) -> String {
+    format!("{CONTEXT_UPDATE_FRAME}{content}{CONTEXT_UPDATE_TAIL}")
+}
 
 /// Most pictures one injection may carry (one user turn holds one picture: `image_turn_injection`).
 pub const MAX_INJECT_IMAGES: usize = 1;
@@ -238,10 +246,16 @@ pub(crate) async fn handle_session_inject(
     }
     // MPX-D3: a context update gives the answer a fresh budget; follow-ups get one when they re-open the session.
     let budget = InjectBudget { extend_tokens, fresh: mode == "context" };
+    // MPX-3: a context update carries the answer so far into the new answer, so the model continues it.
+    let kind = match mode {
+        "text" => InjectKind::Text,
+        "context" => InjectKind::ContextTurn,
+        _ => InjectKind::Turn,
+    };
     let when_label = if when == InjectWhen::AfterAnswer { "after_answer" } else { "now" };
     // MPX-3: the context frame is fixed text; the client's content follows it and is encoded as text (CWE-74).
     let content = if mode == "context" {
-        format!("{CONTEXT_UPDATE_FRAME}{}", req.content)
+        context_update_text(&req.content)
     } else {
         req.content.clone()
     };
@@ -281,7 +295,7 @@ pub(crate) async fn handle_session_inject(
             .await
             .map_err(|_| RuntimeError::InvalidInput("the picture could not be encoded".into()))??;
         let n = ids.len();
-        injector.inject_with(&ids, spans, when, budget)?;
+        injector.inject_kind(&ids, spans, kind, when, budget)?;
         return Ok((
             StatusCode::ACCEPTED,
             Json(serde_json::json!({ "queued_tokens": n, "images": 1, "when": when_label, "extend_tokens": extend_tokens })),
@@ -302,7 +316,7 @@ pub(crate) async fn handle_session_inject(
     } else {
         engine.tokenizer().encode(&content, false)
     };
-    injector.inject_with(&ids, Vec::new(), when, budget)?;
+    injector.inject_kind(&ids, Vec::new(), kind, when, budget)?;
     Ok((
         StatusCode::ACCEPTED,
         Json(serde_json::json!({ "queued_tokens": ids.len(), "when": when_label, "extend_tokens": extend_tokens })),

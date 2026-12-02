@@ -13,7 +13,7 @@ Mid-prompt injection lets you add a message to an answer that is still streaming
 |---|---|---|
 | `MPX-1` | `"when": "after_answer"` | **Queue until finish, then attach.** The message waits until the answer ends on the model's own stop token. Then it is added as the next user turn and the model answers it in the **same stream**, reusing everything already in the KV cache (no re-sent conversation, no re-prefill). Several follow-ups are answered one after another. |
 | `MPX-2` | `"extend_tokens": n` | **Run longer.** Any injection can raise the answer's token budget by up to 8192 tokens, so the same prompt keeps going instead of being cut at its original `max_tokens`. |
-| `MPX-3` | `"as": "context"` | **Context update, keep going.** The message is added as a turn framed "Context update for the answer you are writing. Continue your answer with this in mind; do not start over." and the answer gets a fresh budget from that point. |
+| `MPX-3` | `"as": "context"` | **Context update, keep going.** The message is added as a turn ("Context update: ... Continue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote."), then the answer written so far is **carried** into the new answer, so the model picks up mid-sentence instead of starting over. The answer gets a fresh budget from that point. |
 
 They combine: a context update can also wait for the answer to end (`"as": "context", "when": "after_answer"`),
 and any of them can carry `extend_tokens`.
@@ -47,17 +47,27 @@ gives the same tokens as rendering the whole two-turn conversation as one prompt
 only after such an end; `reopen_for_follow_up` refuses every other end (length, cancel, a stop string, an error),
 because a cut answer would need a recompute.
 
+**Why a context update continues instead of restarting.** A plain user turn makes the model write a *new* answer,
+and small models then start their list or text over. A context update therefore appends the turn **and a copy of
+the answer written so far** as the start of the next answer (`GenSession::inject_turn` with `carry_answer`). The
+model sees its own partial answer already begun after the update and continues it. The copy is a delta prefill of
+tokens the session already holds (nothing earlier is recomputed); the client receives only the new tokens, so its
+text stays one continuous answer. The session tracks where the current answer starts (`answer_start`), so a second
+update carries only the answer since the first one. A first try without the copy (2026-12-02) made all three small
+models restart their list.
+
 **Engine pieces** (`crates/nexus-runtime/src`):
 
 | Piece | Where | Role |
 |---|---|---|
 | `GenSession::can_follow_up`, `reopen_for_follow_up` | `engine.rs` | Detect a stop-token end; re-open with a fresh budget of `answer_budget` tokens. |
 | `GenSession::extend_budget`, `refresh_budget` | `engine.rs` | Raise the budget by `n` (at most `MAX_EXTEND_TOKENS`, bounded by the context window) or to `answer_budget` from here. |
-| `InjectWhen`, `InjectBudget`, `Injector::inject_with` | `serving.rs` | One call for every mode; follow-ups go to a separate bounded queue. |
+| `GenSession::inject_turn` | `engine.rs` | Queue a turn, mark where the next answer starts, and (context update) carry the answer so far after it (at most `MAX_INJECT_TOKENS` in the mailbox; a longer answer carries its last tokens). |
+| `InjectWhen`, `InjectKind`, `InjectBudget`, `Injector::inject_kind` / `inject_with` | `serving.rs` | One call for every mode (`Text`, `Turn`, `ContextTurn`); follow-ups go to a separate bounded queue. |
 | `Injector::follow_ups_applied_at`, `follow_ups_pending` | `serving.rs` | Where follow-ups entered; follow-ups left over when the request ended. |
 | Serial path | `mid_prompt.rs` `drive` | After a stop-token end, takes the oldest follow-up, checkpoints, applies it, continues. |
 | Batching scheduler | `serving.rs` `scheduler_thread` | A request that ended on its stop token with a follow-up waiting stays admitted; the next tick charges the follow-up to the paged-KV ledger, checkpoints, applies it. The follow-up is logged, so a recompute preemption replays it at the same point. |
-| Route | `inject_routes.rs` | Fields `when`, `extend_tokens`, `as: "context"`; `CONTEXT_UPDATE_FRAME`. |
+| Route | `inject_routes.rs` | Fields `when`, `extend_tokens`, `as: "context"`; `context_update_text` (fixed frame and tail). |
 | Stream notices | `inject_routes.rs` `RollbackTracker::sync`, `server.rs` | `nexus_follow_up` line where a follow-up's answer begins (all three streaming routes). |
 
 **Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
@@ -72,7 +82,7 @@ silent loss of a queued message.
 
 | Control | Standard |
 |---|---|
-| The added text passes the same content gate as a prompt and is encoded as text; the context frame is a fixed server string with the client's text after it; turn markers come only from the vocabulary. | OWASP LLM01, CWE-74 |
+| The added text passes the same content gate as a prompt and is encoded as text; the context frame and tail are fixed server strings around the client's text; turn markers come only from the vocabulary; the carried answer is the session's own output. | OWASP LLM01, CWE-74 |
 | `as` and `when` are allow-listed; raw text cannot wait for the answer (it would not close the turn). Unknown fields are refused (`deny_unknown_fields`). | CWE-20, ASVS V5.1 |
 | `extend_tokens` is capped at 8192 per injection (route, injector and session each check) and every budget is bounded by the model's context window. | CWE-400, NIST SC-5 |
 | Follow-ups share the per-request queue cap (`MAX_QUEUED_INJECTIONS` = 16) and are charged to the paged-KV ledger like any token; a request that no longer fits fails visibly. | CWE-400 |
@@ -148,8 +158,12 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   `extend_tokens` first).
 - A follow-up must be queued while the stream is open; once the stream has ended its id answers 404 (hot sessions
   that linger are `MPX-10`).
-- Whether a model really continues after a context update instead of starting over depends on the model; see the
-  real-model evidence below. The frame wording is fixed and can be tuned in one place (`CONTEXT_UPDATE_FRAME`).
+- Carrying the answer stops restarts, but how well a model folds the update into the rest of its answer depends on
+  the model: in the 2026-12-02 run the three small models (0.27B to 0.5B) continued without restarting but obeyed
+  "write END after 12" by writing END at once. Larger models are expected to do better; this is not yet measured.
+  The wording lives in one place (`context_update_text`).
+- The carried copy costs context positions (once per update); a very long answer carries only its last 4096 tokens
+  minus the turn.
 - Tool-enabled streams buffer the whole turn: follow-ups are listed in `nexus_injections_applied` but there is no
   in-stream `nexus_follow_up` line.
 

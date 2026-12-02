@@ -4757,6 +4757,8 @@ impl NexusEngine {
             injected: 0,
             ended_on_stop_token: false,
             answer_budget: max_gen,
+            answer_start: 0,
+            pending_answer_mark: None,
         })
     }
 
@@ -5295,6 +5297,12 @@ pub struct GenSession<'e> {
     /// MPX-1/3: the token budget one answer gets (`max_tokens` as clamped at the start); a follow-up or a context
     /// update gives the answer this much again from where it enters.
     answer_budget: usize,
+    /// MPX-3: where the current assistant answer starts in `history` (0 = right after the prompt; set after each
+    /// injected turn). The answer so far is `history[prompt + answer_start..]`.
+    answer_start: usize,
+    /// MPX-3: offset inside `pending_inject` where the answer that follows an injected turn begins (the carried
+    /// partial answer, if any); applied to `answer_start` when the injection runs.
+    pending_answer_mark: Option<usize>,
 }
 
 /// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
@@ -5757,6 +5765,41 @@ impl<'e> GenSession<'e> {
         Ok(self.max_gen)
     }
 
+    /// MPX-3: queues a turn (the template's "close the answer, user turn, open the next answer" ids, `turn`) and,
+    /// with `carry_answer`, a copy of the answer written so far right after it, so the model's new answer starts
+    /// with the old one and continues it instead of starting over (a context update). Without `carry_answer` this is
+    /// a plain turn injection that also marks where the next answer starts. Returns the number of carried tokens.
+    ///
+    /// The carried copy is a delta prefill of tokens already known (nothing earlier is recomputed). When the answer
+    /// is longer than the mailbox allows, only its last tokens are carried (`MAX_INJECT_TOKENS` overall).
+    ///
+    /// # Errors
+    /// As [`Self::inject_tokens`] / [`Self::inject_tokens_with_images`].
+    ///
+    /// # Security
+    /// The carried tokens are this session's own output, already in its history; picture spans are checked as for
+    /// any injection; the mailbox stays bounded (`CWE-20`, `CWE-400`).
+    pub fn inject_turn(&mut self, turn: &[u32], images: Vec<ImageSpan>, carry_answer: bool) -> Result<usize> {
+        let from = (self.prompt_ids.len() + self.answer_start).min(self.history.len());
+        let answer = &self.history[from..];
+        let room = MAX_INJECT_TOKENS.saturating_sub(self.pending_inject.len() + turn.len());
+        let carried: Vec<u32> = if carry_answer {
+            answer[answer.len().saturating_sub(room)..].to_vec()
+        } else {
+            Vec::new()
+        };
+        let mut ids = turn.to_vec();
+        ids.extend_from_slice(&carried);
+        let mark = self.pending_inject.len() + turn.len();
+        if images.is_empty() {
+            self.inject_tokens(&ids)?;
+        } else {
+            self.inject_tokens_with_images(&ids, images)?;
+        }
+        self.pending_answer_mark = Some(mark);
+        Ok(carried.len())
+    }
+
     /// The token budget one answer gets (`max_tokens` as clamped at the start, MPX-3).
     pub fn answer_budget(&self) -> usize {
         self.answer_budget
@@ -5797,7 +5840,12 @@ impl<'e> GenSession<'e> {
         }
         self.last_logits = last.ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
         self.injected += ids.len();
+        let before = self.history.len();
         self.history.extend_from_slice(&ids);
+        // MPX-3: the next answer starts at the mark of the last injected turn (its carried copy included).
+        if let Some(mark) = self.pending_answer_mark.take() {
+            self.answer_start = (before + mark).saturating_sub(self.prompt_ids.len());
+        }
         // Generated tokens plus context must stay inside the model's window.
         let max_seq = self.engine.manifest().architecture.max_seq_len;
         let room = max_seq.saturating_sub(self.prompt_ids.len() + self.injected);

@@ -16,8 +16,8 @@
 // Dependencies: nexus_runtime.
 // =============================================================================
 
-use nexus_runtime::inject_routes::CONTEXT_UPDATE_FRAME;
-use nexus_runtime::serving::{InjectBudget, InjectWhen};
+use nexus_runtime::inject_routes::context_update_text;
+use nexus_runtime::serving::{InjectBudget, InjectKind, InjectWhen};
 use nexus_runtime::{ChatMessageInput, GenParams, NexusEngine, SpecOptions};
 
 fn user(c: &str) -> Vec<ChatMessageInput> {
@@ -96,9 +96,9 @@ fn follow_up(engine: &NexusEngine, path: &str) -> (bool, String, String) {
 }
 
 /// Context update mid-answer with a fresh budget. Returns (ran longer, before, after).
-fn context_update(engine: &NexusEngine) -> (bool, String, String, usize) {
+fn context_update(engine: &NexusEngine, update: &str) -> (bool, String, String, usize) {
     let tok = engine.tokenizer();
-    let frame = format!("{CONTEXT_UPDATE_FRAME}After the number 12, also write the word END.");
+    let frame = context_update_text(update);
     let inj = tok.chat_turn_injection(&frame).expect("user-turn markers");
     let msgs = user("Write the numbers from 1 to 12, separated by commas.");
     let budget = 14;
@@ -116,9 +116,10 @@ fn context_update(engine: &NexusEngine) -> (bool, String, String, usize) {
             }
             if seen == 8 {
                 injector
-                    .inject_with(
+                    .inject_kind(
                         &inj,
                         Vec::new(),
+                        InjectKind::ContextTurn,
                         InjectWhen::Now,
                         InjectBudget {
                             extend_tokens: 0,
@@ -156,13 +157,19 @@ fn follow_ups_and_context_updates_on_real_models() {
         let (attached, first, second) = follow_up(&engine, path);
         let banana = second.to_ascii_uppercase().contains("BANANA");
         eprintln!("MPX-REAL model={name} follow_up attached={attached} banana={banana} first={first:?} second={second:?}");
-        let (longer, before, after, n) = context_update(&engine);
-        let restarted =
-            after.trim_start().starts_with("1,") || after.trim_start().starts_with("1, 2");
-        let end = after.to_ascii_uppercase().contains("END");
-        eprintln!(
-            "MPX-REAL model={name} context ran_longer={longer} tokens={n} restarted={restarted} end={end} before={before:?} after={after:?}"
-        );
+        let mut longer = true;
+        for update in [
+            "After the number 12, also write the word END.",
+            "Use semicolons instead of commas from now on.",
+        ] {
+            let (l, before, after, n) = context_update(&engine, update);
+            longer &= l;
+            let restarted =
+                after.trim_start().starts_with("1,") || after.trim_start().starts_with("1;");
+            eprintln!(
+                "MPX-REAL model={name} context update={update:?} ran_longer={l} tokens={n} restarted={restarted} before={before:?} after={after:?}"
+            );
+        }
         if !attached || !banana || !longer {
             failed.push(name);
         }

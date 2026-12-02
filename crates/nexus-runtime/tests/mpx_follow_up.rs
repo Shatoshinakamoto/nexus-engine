@@ -439,3 +439,56 @@ fn waiting_follow_up_can_be_undone_and_bounds_hold() {
         "follow-up queue is unbounded"
     );
 }
+
+/// MPX-3: a context update closes the answer with a turn and carries the answer so far into the new answer; the
+/// continuation equals a session whose prompt is `prompt + answer + turn + answer`, and a second context update
+/// carries only the answer written since the first one.
+#[test]
+fn context_update_carries_the_answer_and_equals_the_longer_prompt() {
+    let scratch = Scratch::new("context");
+    let engine = NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap();
+    let turn = vec![6u32, 2, 8];
+    let mut compared = 0;
+    for a in 1..60u32 {
+        let prompt = vec![a, 4, 7];
+        let mut x = started(&engine, prompt.clone(), &params(16));
+        let before = run(&mut x, 4);
+        if x.is_done() || before.len() < 4 {
+            continue;
+        }
+        assert_eq!(
+            x.inject_turn(&turn, Vec::new(), true).unwrap(),
+            4,
+            "the whole answer is carried"
+        );
+        let mid = run(&mut x, 3);
+        if x.is_done() || mid.len() < 3 {
+            continue;
+        }
+        // Second update: the current answer is the carried copy plus what followed it.
+        let mut answer2 = before.clone();
+        answer2.extend_from_slice(&mid);
+        assert_eq!(
+            x.inject_turn(&turn, Vec::new(), true).unwrap(),
+            answer2.len()
+        );
+        let after = run(&mut x, 5);
+        let mut long = prompt.clone();
+        long.extend_from_slice(&before);
+        long.extend_from_slice(&turn);
+        long.extend_from_slice(&answer2);
+        long.extend_from_slice(&turn);
+        long.extend_from_slice(&answer2);
+        let mut y = started(&engine, long, &params(16));
+        let want = run(&mut y, after.len());
+        assert_eq!(
+            after, want,
+            "context update differs from the longer prompt (prompt {prompt:?})"
+        );
+        compared += 1;
+        if compared == 4 {
+            break;
+        }
+    }
+    assert!(compared > 0, "no run lasted long enough: vacuous test");
+}

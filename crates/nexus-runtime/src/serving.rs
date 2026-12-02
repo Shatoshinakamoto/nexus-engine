@@ -201,6 +201,19 @@ pub enum InjectWhen {
     AfterAnswer,
 }
 
+/// What an injection's ids are (MPX-3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum InjectKind {
+    /// Raw tokens inside the running answer (`as: "text"`).
+    #[default]
+    Text,
+    /// A turn: closes the answer and opens a new one (`as: "user_turn"`, follow-ups).
+    Turn,
+    /// A context update: a turn after which the answer written so far is carried into the new answer, so the
+    /// model continues it (`as: "context"`).
+    ContextTurn,
+}
+
 /// How an injection changes the answer's token budget (MPX-2, MPX-3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct InjectBudget {
@@ -220,6 +233,10 @@ pub(crate) struct Queued {
     pub(crate) follow_up: bool,
     /// MPX-2/3: budget change applied with it.
     pub(crate) budget: InjectBudget,
+    /// MPX-3: `ids` close the answer and open a new one (a user turn, context update or follow-up).
+    pub(crate) turn: bool,
+    /// MPX-3: carry the answer written so far into the new answer (context update: continue, not restart).
+    pub(crate) carry_answer: bool,
 }
 
 impl Queued {
@@ -237,7 +254,9 @@ impl Queued {
         if self.follow_up {
             session.reopen_for_follow_up()?;
         }
-        if self.images.is_empty() {
+        if self.turn {
+            session.inject_turn(&self.ids, self.images.clone(), self.carry_answer)?;
+        } else if self.images.is_empty() {
             session.inject_tokens(&self.ids)?;
         } else {
             session.inject_tokens_with_images(&self.ids, self.images.clone())?;
@@ -308,6 +327,25 @@ impl Injector {
         self.inject_with(ids, Vec::new(), InjectWhen::Now, InjectBudget::default())
     }
 
+    /// [`Self::inject_with`] for a turn (`kind` other than `Text`): the session marks where the next answer starts,
+    /// and a `ContextTurn` carries the answer so far into it (MPX-3). `AfterAnswer` needs a turn.
+    ///
+    /// # Errors
+    /// As [`Self::inject_with`]; `AfterAnswer` with `InjectKind::Text`.
+    pub fn inject_kind(
+        &self,
+        ids: &[u32],
+        images: Vec<crate::engine::ImageSpan>,
+        kind: InjectKind,
+        when: InjectWhen,
+        budget: InjectBudget,
+    ) -> Result<()> {
+        if when == InjectWhen::AfterAnswer && kind == InjectKind::Text {
+            return Err(RuntimeError::InvalidInput("a follow-up must be a turn, not raw text".into()));
+        }
+        self.queue(ids, images, kind, when, budget)
+    }
+
     /// Queues an injection with its timing and budget change (MPX-1..3). `images` as in
     /// [`Injector::inject_with_images`].
     ///
@@ -324,6 +362,19 @@ impl Injector {
         when: InjectWhen,
         budget: InjectBudget,
     ) -> Result<()> {
+        // A follow-up closes the answer, so it is always a turn.
+        let kind = if when == InjectWhen::AfterAnswer { InjectKind::Turn } else { InjectKind::Text };
+        self.queue(ids, images, kind, when, budget)
+    }
+
+    fn queue(
+        &self,
+        ids: &[u32],
+        images: Vec<crate::engine::ImageSpan>,
+        kind: InjectKind,
+        when: InjectWhen,
+        budget: InjectBudget,
+    ) -> Result<()> {
         // SECURITY: bounded extension before anything is queued (CWE-400).
         if budget.extend_tokens > crate::engine::MAX_EXTEND_TOKENS {
             return Err(RuntimeError::InvalidInput(format!(
@@ -332,10 +383,18 @@ impl Injector {
             )));
         }
         let follow_up = when == InjectWhen::AfterAnswer;
+        let entry = Queued {
+            ids: ids.to_vec(),
+            images: Vec::new(),
+            follow_up,
+            budget,
+            turn: kind != InjectKind::Text,
+            carry_answer: kind == InjectKind::ContextTurn,
+        };
         if images.is_empty() {
-            self.push(Queued { ids: ids.to_vec(), images, follow_up, budget })
+            self.push(entry)
         } else {
-            self.inject_with_images_inner(ids, images, follow_up, budget)
+            self.inject_with_images_inner(entry, images)
         }
     }
 
@@ -346,16 +405,19 @@ impl Injector {
     /// As [`Injector::inject`], or spans that are empty, overlap, run past the ids or are out of order. Widths and
     /// finiteness are checked again by the session when it applies them (CWE-20).
     pub fn inject_with_images(&self, ids: &[u32], images: Vec<crate::engine::ImageSpan>) -> Result<()> {
-        self.inject_with_images_inner(ids, images, false, InjectBudget::default())
+        let entry = Queued {
+            ids: ids.to_vec(),
+            images: Vec::new(),
+            follow_up: false,
+            budget: InjectBudget::default(),
+            turn: false,
+            carry_answer: false,
+        };
+        self.inject_with_images_inner(entry, images)
     }
 
-    fn inject_with_images_inner(
-        &self,
-        ids: &[u32],
-        images: Vec<crate::engine::ImageSpan>,
-        follow_up: bool,
-        budget: InjectBudget,
-    ) -> Result<()> {
+    fn inject_with_images_inner(&self, mut entry: Queued, images: Vec<crate::engine::ImageSpan>) -> Result<()> {
+        let ids = &entry.ids;
         let mut end = 0usize;
         for sp in &images {
             let stop = sp.start.checked_add(sp.embeds.len());
@@ -364,7 +426,8 @@ impl Injector {
             }
             end = stop.unwrap_or(0);
         }
-        self.push(Queued { ids: ids.to_vec(), images, follow_up, budget })
+        entry.images = images;
+        self.push(entry)
     }
 
     /// Checks and queues one injection under a single lock, so the scheduler sees it whole or not at all.
