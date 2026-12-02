@@ -1,8 +1,8 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/vision_gemma3.rs
-// Purpose: The native Gemma 3 vision encoder (plan stage NRT-1): a SigLIP ViT
-//          plus the Gemma 3 multimodal projector, run in-process on the CPU with
-//          candle. It turns one picture into `tokens_per_image` soft-token
+// Purpose: The native SigLIP vision encoder (plan stage NRT-1) with the Gemma 3
+//          multimodal projector, and since NRT-5 the Idefics3 / SmolVLM pixel-
+//          shuffle projector, run in-process on the CPU with candle. It turns one picture into `tokens_per_image` soft-token
 //          embeddings that the text engine feeds into the model between
 //          `<start_of_image>` and `<end_of_image>` (`engine.rs`,
 //          `NexusEngine::generate_chat_images`). Where it fits: the encoder is
@@ -27,8 +27,10 @@
 //          used for the SD-Turbo and Whisper backends; gemm gives fast CPU
 //          matmul), nexus-ollama (`NexusFile`, `VisionSpec`).
 // Reference semantics: Hugging Face `Gemma3ForConditionalGeneration`
-//          (SigLIP vision tower + `Gemma3MultiModalProjector`) and llama.cpp
-//          clip `PROJECTOR_TYPE_GEMMA3`, read as specifications only.
+//          (SigLIP vision tower + `Gemma3MultiModalProjector`),
+//          `Idefics3ForConditionalGeneration` (`Idefics3Connector`) and llama.cpp
+//          clip `PROJECTOR_TYPE_GEMMA3` / `PROJECTOR_TYPE_IDEFICS3`, read as
+//          specifications only.
 // =============================================================================
 
 use crate::error::{Result, RuntimeError};
@@ -70,10 +72,19 @@ pub struct Gemma3Vision {
     blocks: Vec<Block>,
     post_w: Tensor,
     post_b: Tensor,
-    /// `mm.soft_emb_norm.weight`, already stored as `1 + w` by the converters.
-    soft_norm_w: Tensor,
+    /// The projector after the encoder.
+    head: Head,
+}
+
+/// The projector that turns the encoder's patch grid into text-width soft tokens.
+enum Head {
+    /// Gemma 3: k x k average pool, RMSNorm with the stored `1 + w` weight (`mm.soft_emb_norm.weight`), then
     /// `mm.input_projection.weight`, row-major `[hidden, text_hidden]` (out = x @ W).
-    proj: Tensor,
+    Gemma3 { soft_norm_w: Tensor, proj: Tensor },
+    /// Idefics3 / SmolVLM (NRT-5): k x k pixel shuffle (each token concatenates its k x k window of patches,
+    /// row-major, channels innermost: `Idefics3Connector.pixel_shuffle`), then the bias-free linear layer
+    /// `mm.model.fc.weight`, row-major `[text_hidden, hidden * k * k]` (out = x @ W^T).
+    Idefics3 { fc: Tensor },
 }
 
 fn ce(e: candle_core::Error) -> RuntimeError {
@@ -158,8 +169,21 @@ impl Gemma3Vision {
             blocks,
             post_w: get("v.post_ln.weight", &[h])?,
             post_b: get("v.post_ln.bias", &[h])?,
-            soft_norm_w: get("mm.soft_emb_norm.weight", &[h])?,
-            proj: get("mm.input_projection.weight", &[h, text_hidden])?,
+            // SECURITY: the projector type comes from the validated allow-list; each reads only its own tensors,
+            // shape-checked (CWE-754, CWE-20).
+            head: match spec.projector.as_str() {
+                "gemma3" => Head::Gemma3 {
+                    soft_norm_w: get("mm.soft_emb_norm.weight", &[h])?,
+                    proj: get("mm.input_projection.weight", &[h, text_hidden])?,
+                },
+                "idefics3" => {
+                    let k = spec.merge_factor();
+                    Head::Idefics3 { fc: get("mm.model.fc.weight", &[text_hidden, h * k * k])? }
+                }
+                other => {
+                    return Err(RuntimeError::Format(format!("vision encoder: projector '{other}' is not implemented")))
+                }
+            },
             device,
         })
     }
@@ -267,30 +291,37 @@ impl Gemma3Vision {
             x = x.add(&d).map_err(ce)?;
         }
         let x = candle_nn::ops::layer_norm(&x, &self.post_w, &self.post_b, sp.eps).map_err(ce)?;
-        // Projector: average-pool the side x side patch grid down to pooled x pooled (k x k windows).
         let pooled = (sp.tokens_per_image as f64).sqrt() as usize;
         let k = side / pooled;
-        let x = x
-            .reshape((pooled, k, pooled, k, h))
-            .and_then(|t| t.mean(3))
-            .and_then(|t| t.mean(1))
-            .and_then(|t| t.reshape((pooled * pooled, h)))
-            .map_err(ce)?;
-        // RMSNorm with the stored (1 + w) weight, then the linear projection into the text width.
-        let ms = x
-            .sqr()
-            .and_then(|t| t.mean_keepdim(D::Minus1))
-            .map_err(ce)?;
-        let x = x
-            .broadcast_div(
-                &ms.affine(1.0, sp.eps as f64)
-                    .and_then(|t| t.sqrt())
-                    .map_err(ce)?,
-            )
-            .and_then(|t| t.broadcast_mul(&self.soft_norm_w))
-            .and_then(|t| t.matmul(&self.proj))
-            .and_then(|t| t.to_dtype(DType::F32))
-            .map_err(ce)?;
+        let x = match &self.head {
+            Head::Gemma3 { soft_norm_w, proj } => {
+                // Average-pool the side x side patch grid down to pooled x pooled (k x k windows).
+                let x = x
+                    .reshape((pooled, k, pooled, k, h))
+                    .and_then(|t| t.mean(3))
+                    .and_then(|t| t.mean(1))
+                    .and_then(|t| t.reshape((pooled * pooled, h)))
+                    .map_err(ce)?;
+                // RMSNorm with the stored (1 + w) weight, then the linear projection into the text width.
+                let ms = x.sqr().and_then(|t| t.mean_keepdim(D::Minus1)).map_err(ce)?;
+                x.broadcast_div(&ms.affine(1.0, sp.eps as f64).and_then(|t| t.sqrt()).map_err(ce)?)
+                    .and_then(|t| t.broadcast_mul(soft_norm_w))
+                    .and_then(|t| t.matmul(proj))
+                    .and_then(|t| t.to_dtype(DType::F32))
+                    .map_err(ce)?
+            }
+            Head::Idefics3 { fc } => {
+                // Pixel shuffle: token (i1, j1) = concat over (i2, j2) in its k x k window, row-major, of patch
+                // (i1*k + i2, j1*k + j2); channels innermost. [side, side, h] -> [p, k, p, k, h] -> [p, p, k, k, h].
+                let x = x
+                    .reshape((pooled, k, pooled, k, h))
+                    .and_then(|t| t.permute((0, 2, 1, 3, 4)))
+                    .and_then(|t| t.contiguous())
+                    .and_then(|t| t.reshape((pooled * pooled, k * k * h)))
+                    .map_err(ce)?;
+                x.matmul(&fc.t().map_err(ce)?).and_then(|t| t.to_dtype(DType::F32)).map_err(ce)?
+            }
+        };
         let rows: Vec<Vec<f32>> = x.to_vec2().map_err(ce)?;
         // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
         if rows.iter().flatten().any(|v| !v.is_finite()) {

@@ -18,6 +18,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - 2 to 6 % fewer ms per token, greedy output identical, on Qwen2.5 0.5B and Phi-4-mini
   [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md); full suite 1,117 passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md).
   Plan section 7.13.
+## 2026-12-02 - SmolVLM and Qwen2-VL read pictures natively (NRT-5)
+
+### Added
+- SmolVLM / Idefics3 projector (`idefics3`): SigLIP encoder shared with Gemma 3, 4x4 pixel shuffle into 64 tokens, `smollm` digit pre-tokenizer, SmolVLM chat format with `<end_of_utterance>` stop.
+- Qwen2-VL (`qwen2vl_merger`): new `vision_qwen2vl.rs` (smart_resize, 2-D RoPE tower, 2x2 merger); text families `qwen2vl` / `qwen25vl` with M-RoPE (`ArchVariant.mrope_sections`); per-picture token counts through the chat renderers.
+- `SUPPORTED_VISION_PROJECTORS` allow-list and `expected_vision_tensors` per projector; test pins `smolvlm-256m-gguf`, `qwen2-vl-2b-gguf`.
+- `tests/vision_smolvlm_real.rs`, `tests/vision_qwen2vl_real.rs`; NumPy references archived with the runs.
+
+### Evidence
+- [`2026-12-02_005540Z_runtime-vision_cc71047`](../HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md) (SmolVLM, 2 of 2), [`011955Z`](../HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) and [`012431Z`](../HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md) (Qwen2-VL), [`012731Z`](../HistoryTest/runs/2026-12-02_012731Z_runtime_47ba8a6/RUN.md) (regression, 1032 passed, 2 failed on the cloud disk free-space floor) and [`013008Z`](../HistoryTest/runs/2026-12-02_013008Z_runtime_47ba8a6/RUN.md) (those 2 rerun, pass).
+
+## 2026-12-02 - Sybil controls for network training (NT-10)
+
+### Added
+- New signers (keys without standing) hold at most `2 × max_new_signers` inbox places. Rounds admit only as many as they need to reach `min_updates`; once that many established signers take part, new ones stay a strict minority. The rest wait. Established signers displace new ones from a full inbox. Refusal code `new_signer_limit` gives no strike.
+- Standing per signer key: earned only when its update counts in a round and is `established_hours` old (default 24). It never moves to a new key. Trusted signers are always established.
+- Policy keys `max_new_signers` (default 3) and `established_hours` (default 24). Status counts `signers_known`, `signers_established`, `waiting_new_signers` and `deferred_new` (the route, the CLI and the desktop card show them; the keys themselves are not listed).
+- `tests/network_training_sybil_lab.rs`: five real swarm nodes, 12 fresh poisoning keys on 3 Sybil nodes against 3 established signers.
+
+### Fixed
+- The network inbox status file was read with the 256 KiB cap of small settings files. A full 4096-entry replay list (about 275 KB) made it unreadable and stopped network training for that model. It now has its own 1 MiB cap.
+
+### Evidence
+- [`2026-12-02_011201Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) (unit, 7 of 7), [`2026-12-02_011224Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) (Sybil lab, two-node lab, desktop contract: 3 of 3), [`2026-12-02_011229Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) (Sybil lab 5 of 5 repeats), [`2026-12-02_011234Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011234Z_network-training-sybil_0937efd/RUN.md) (UI 235 of 235), [`2026-12-02_011343Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) (negative control: without the minority rule the round is dragged, as expected), [`2026-12-02_011257Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) (invalid: script bug in the first negative-control run)
+
 ## 2026-12-02 - Swarm relay for peers that cannot connect directly (SWM-12)
 
 ### Added
@@ -117,6 +142,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
 - Native speech vs Piper 1.8.0 on the owner's PC (Ryzen 9 5900X, CPU): [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md). Piper is 80-150x faster once loaded with comparable Whisper WER; Piper stays preferred when installed, native Parler is the fallback, `OGEC-6c` (native fast voice) added to the plan.
+
 ## 2026-12-01 - Public website rebuilt with real-stack examples, tutorials and guides
 
 ### Added
@@ -472,7 +498,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Test that GGUF and safetensors models loaded directly (no compile) slice bit-identically through the cube entry points.
 - RCR-10: slice pipeline re-measured on the owner's 12-core PC; the batched pass stays fastest (52.5 vs 35.0 tok/s at 32 sessions), [`2026-12-01_093359Z_runtime-cube_cb207cb`](../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
 - Evidence: [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed); after rebase [`2026-12-01_095357Z_runtime-cube_8cbbcb2`](../HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) (1011 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
-
 
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 

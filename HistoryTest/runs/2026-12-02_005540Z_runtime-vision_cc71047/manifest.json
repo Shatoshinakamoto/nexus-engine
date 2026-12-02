@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae0212903f8f1f9d20e5c0e80ab5adbdd7d4aa52badacad17d7cbe3323c1adc4",
+   "size": 2093
+  },
+  "artifacts/idefics3_ref.py": {
+   "sha256": "ec06f6901d3e11f69bc58ef0b7ad78762ccd3f619346567135d73e722488f10f",
+   "size": 4979
+  },
+  "command.txt": {
+   "sha256": "c6fa9748a36c0d377c91726a2836865f9e982a325b5cae2b8be6b7d16de5cc4e",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "03751fa3ea654e1928e43aebf718460f01f72ddff3d758953783d86500f019ce",
+   "size": 454
+  },
+  "logs/output.log": {
+   "sha256": "0a9bb8d41a9ec99f5ecb0d042a3aa1b74c8d0f00ad201f60c2df5e83119fa739",
+   "size": 791
+  },
+  "results/summary.txt": {
+   "sha256": "1874422fb0be41f9b15b344907be17d0042ed8da1846578f2edc82f0580847d4",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1150eb30c08de395f3e8ae7edec2a4445bc9035b518813d832f182881cbed0a",
+  "run_id": "2026-12-01_233336Z_runtime-ogec_4cbc22a"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cc710479cfb9ac02d2536e78566471f0730e142e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T00:55:40Z",
+  "dirty": false,
+  "duration_s": 21.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_005540Z_runtime-vision_cc71047",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-5 SmolVLM)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SmolVLM-256M reads pictures natively (idefics3 projector), soft tokens vs NumPy reference",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

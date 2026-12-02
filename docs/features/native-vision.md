@@ -7,8 +7,10 @@ and the Gemma 3 multimodal projector run in-process (Rust, CPU, candle), and the
 into the native text engine. No Ollama, llama.cpp or Python is involved. Before this, `/v1/chat/completions` only
 counted image parts and answered from the text ("received-not-grounded").
 
-This is stage `NRT-1` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md). Other vision families
-(Qwen-VL, Pixtral / Ministral 3, LLaVA) are stage `NRT-5`.
+This is stage `NRT-1` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md). Stage `NRT-5` (2026-12-02)
+adds two more families, read straight from llama.cpp GGUF + `mmproj` files (section 2.1): **SmolVLM / Idefics3**
+(projector `idefics3`) and **Qwen2-VL** (projector `qwen2vl_merger`, dynamic resolution and M-RoPE). Pixtral /
+Ministral 3, LLaVA and Qwen2.5-VL are still planned.
 
 ## 2. How it works
 
@@ -42,6 +44,22 @@ flowchart LR
   `data:image/png;base64,` URL, and Ollama `/api/chat` messages with `images` (base64). The OpenAI response carries
   `nexus_vision: {"status": "grounded", ...}`. CLI: `nexus-runtime run MODEL --image pic.png --prompt "..."`.
 
+### 2.1 More families (NRT-5)
+
+| | SmolVLM (`idefics3`) | Qwen2-VL (`qwen2vl_merger`) |
+|---|---|---|
+| Picture size | squashed to 512x512 (no tiling) | `smart_resize`: sides rounded to multiples of 28, at least 56x56, at most 560x560 pixels in total; aspect ratio over 200 refused |
+| Encoder | SigLIP, patch 16, 32x32 patches, learned positions | ViT, patch 14, the two temporal patch kernels summed, 2-D RoPE (row on the first 20 pairs, column on the next 20), QuickGELU MLP |
+| Projector | pixel shuffle 4x4 into 64 tokens, one linear `mm.model.fc` | LayerNorm, 2x2 window concat, `mm.0` + GELU + `mm.2`; one token per 28x28 pixels (391 for a 640x480 photo) |
+| Image tokens | causal | causal; text positions use M-RoPE (sections from `rope.dimension_sections`), with picture tokens at `[t, t+row, t+col]` and later text shifted by `max(rows, cols) - rows*cols` |
+| Chat format | `<|im_start|>User:<fake_token_around_image><global-img><image>x64<fake_token_around_image>...<end_of_utterance>` then `Assistant:` | ChatML with `<|vision_start|><|image_pad|>xN<|vision_end|>` before the text and the default system prompt |
+| Code | `vision_gemma3.rs` (`Head::Idefics3`), `tokenizer.rs` (`encode_smolvlm_chat`, `smollm` digit pre-tokenizer) | `vision_qwen2vl.rs`, `engine.rs` (`mrope_apply`, `forward_image_span`, `rope_shift`), `tokenizer.rs` (`encode_chatml_chat_images`) |
+
+The model loads directly from its GGUF; the `mmproj-*.gguf` next to it is picked up. The projector type must be on the
+allow-list `SUPPORTED_VISION_PROJECTORS` (`gemma3`, `idefics3`, `qwen2vl_merger`), and every tensor is checked against the
+list `expected_vision_tensors` builds for that projector. Qwen2-VL's file states a wrong `feed_forward_length`; the width
+is taken from the `ffn_up` tensor shape instead. The number of picture tokens is now per picture (`image_token_count`).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -50,6 +68,8 @@ flowchart LR
 | Too much work per request | at most 8 pictures per request; one encoder pass each; geometry bounds re-validated at load | CWE-400, OWASP API4 |
 | Server-side request forgery | remote `http(s)` image URLs are never fetched; a vision request naming one is refused | CWE-918, OWASP API7 |
 | Forged image boundaries in text | `<start_of_image>` / `<end_of_image>` are control ids inserted by code; message text is never parsed for control tokens | CWE-74 |
+| Huge or extreme-shaped picture on a dynamic-resolution model | `smart_resize` caps the pixel budget at the projector's image size squared (560x560 for Qwen2-VL), so at most 400 picture tokens; aspect ratio over 200 refused | CWE-400, CWE-20 |
+| Unknown or mis-shaped projector | projector type allow-list; per-projector tensor list; M-RoPE sections must add up to half the rotary width | CWE-20, CWE-754, NIST SI-10 |
 | Malformed model file | every vision tensor shape is checked against the manifest geometry; unknown projector types are refused; non-finite encoder output is refused | CWE-20, CWE-754, NIST SI-10 |
 | Silent wrong answer | a model without an encoder refuses pictures on `/api/chat` and reports `received-not-grounded` on the OpenAI route instead of pretending | CWE-754 |
 | Cross-request leakage | prompts with pictures bypass the prefix cache (placeholder ids are the same for every picture) | CWE-200 |
@@ -90,7 +110,13 @@ No new crates. JPEG is not decoded yet (a pinned decoder needs a CVE check first
 
 ## 6. Limitations and known risks
 
-- Gemma 3 only (`clip.projector_type = gemma3`); PNG only (JPEG is refused by name).
+- Projectors `gemma3`, `idefics3` and `qwen2vl_merger` only; PNG only (JPEG is refused by name). Qwen2.5-VL
+  (window attention, SwiGLU tower) and Pixtral / LLaVA are not supported yet.
+- SmolVLM: no image splitting (only the global 512x512 view), so fine detail is lost on large pictures.
+- Resizing is bilinear for every family; Hugging Face uses bicubic (Qwen2-VL) or Lanczos (SmolVLM), so soft tokens
+  differ slightly from the Python processors' (the references in section 8 use the same resized pixels).
+- Qwen2-VL: pictures above 560x560 pixels are scaled down (llama.cpp's `mmproj` image size); 2B on 4 vCPU takes about
+  42 s to the first token for a 391-token picture, then about 1 token per second.
 - No pan-and-scan: every picture is squashed to 896x896, as the default Gemma 3 processor does; small text in
   large pictures can be lost.
 - CPU speed (4 vCPU cloud): about 40 s to encode one picture and prefill its 256 tokens with Gemma 3 4B q8_0, then
@@ -106,10 +132,18 @@ No new crates. JPEG is not decoded yet (a pinned decoder needs a CVE check first
 |---|---|
 | `this model has no vision encoder; it cannot read images` | The `.nexus` was converted without the projector. Re-convert from the Ollama tag (projector found automatically) or pass `--mmproj`. |
 | `note: the model's vision projector is not converted (...)` at convert | The projector is not a gemma3 `clip` file or its layout differs; the text model is still converted. |
+| `note: the model's vision projector is not converted` for `qwen2.5vl_merger` or `pixtral` | Not supported yet (NRT-5 continues). |
 | `JPEG pictures are not supported yet` | Convert the picture to PNG. |
 | `remote image URLs are not fetched` | Send the picture inline as a data URL. |
 
 ## 8. Test evidence
+
+- NRT-5 SmolVLM: [`2026-12-02_005540Z_runtime-vision_cc71047`](../../HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md),
+  `tests/vision_smolvlm_real.rs` 2 passed: answers "cat", "pink", "insect"; soft tokens against a float64 NumPy
+  reference (`idefics3_ref.py` in the run's artifacts): max |diff| 0.00019 on values up to 115.5, worst cosine 1.0.
+- NRT-5 Qwen2-VL: [`2026-12-02_011955Z_runtime-vision_213cbdb`](../../HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) (reference match; its bee answer "beetle" was a false pass, see the note) and [`2026-12-02_012431Z_runtime-vision_213cbdb`](../../HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md) (whole-word answers: "Two cats are sleeping on a pink blanket...", "pink", "There is a bee on the flower."), `tests/vision_qwen2vl_real.rs`: grounded answers on both pictures; 391 soft tokens
+  max |diff| 0.0019 on values up to 80.8; logits after the whole prompt max |diff| 0.0001 on values up to 22.0, same
+  argmax (reference `qwen2vl_ref.py` with Hugging Face `get_rope_index` positions).
 
 - Suite run [`2026-11-30_073504Z_runtime-vision_2538e96`](../../HistoryTest/runs/2026-11-30_073504Z_runtime-vision_2538e96/RUN.md): `cargo test --release -p nexus-runtime -p nexus-ollama`, 886 passed, 0 failed, 6 skipped (real Gemma 3 exactness test included).
 - Unit and integration: `crates/nexus-runtime/tests/vision_native.rs` (block path equals token-by-token on a

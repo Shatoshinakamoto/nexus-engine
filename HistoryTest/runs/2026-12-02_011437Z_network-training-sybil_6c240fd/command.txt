@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -q -p nexus-runtime --lib network_training && cargo test -q -p nexus-runtime --test network_training_sybil_lab --test network_training_lab --test network_training_desktop_contract --test adapter_generations_http

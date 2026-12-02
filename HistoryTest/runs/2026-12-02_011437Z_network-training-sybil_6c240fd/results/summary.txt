@@ -1,0 +1,11 @@
+id: 2026-12-02_011437Z_network-training-sybil_6c240fd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 147.0
+commit: 6c240fd
+machine: cloud

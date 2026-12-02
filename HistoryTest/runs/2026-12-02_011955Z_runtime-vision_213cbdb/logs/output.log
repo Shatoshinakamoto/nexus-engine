@@ -1,0 +1,15 @@
+    Finished `release` profile [optimized] target(s) in 8.79s
+     Running tests/vision_qwen2vl_real.rs (target/release/deps/vision_qwen2vl_real-e63bb86e5dc10676)
+
+running 2 tests
+test qwen2vl_reads_pictures_natively has been running for over 60 seconds
+test soft_tokens_and_logits_match_the_reference has been running for over 60 seconds
+soft tokens: 391 x 1536, max |diff| 0.00128 (largest value 80.77)
+logits: max |diff| 0.0001 (largest 21.99), argmax native 11613 reference 11613
+test soft_tokens_and_logits_match_the_reference ... ok
+coco.png / "Describe this image in one sentence." -> "Two cats are sleeping on a pink blanket, with one cat lying on its side and the other cat lying on its back." (128.6 s)
+bee.png / "What insect is on the flower? Answer in a few words." -> "beetle" (32.1 s)
+test qwen2vl_reads_pictures_natively ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 237.05s
+

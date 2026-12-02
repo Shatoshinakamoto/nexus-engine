@@ -69,6 +69,8 @@ async fn desktop_card_contract_for_network_training() {
         "max_pending",
         "round_minutes",
         "trusted_signers_only",
+        "max_new_signers",
+        "established_hours",
     ] {
         assert!(!v["policy"][k].is_null(), "policy.{k} missing: {v}");
     }
@@ -105,6 +107,20 @@ async fn desktop_card_contract_for_network_training() {
     for k in ["last_round_at", "last_round_id", "last_round_error"] {
         assert!(inbox.get(k).is_some(), "inbox.{k} missing: {v}");
     }
+    // Sybil control counts (NT-10) replace the per-signer records.
+    for k in [
+        "signers_known",
+        "signers_established",
+        "waiting_new_signers",
+        "deferred_new",
+    ] {
+        assert!(inbox[k].is_u64(), "inbox.{k}: {v}");
+    }
+    assert_eq!(
+        inbox["signers"].as_object().map(|m| m.len()),
+        Some(0),
+        "{v}"
+    );
     // SECURITY: the replay list is emptied before it leaves the runtime (CWE-200).
     assert_eq!(inbox["seen"].as_array().map(Vec::len), Some(0), "{v}");
 

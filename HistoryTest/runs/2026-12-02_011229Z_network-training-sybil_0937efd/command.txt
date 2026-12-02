@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c for i in 1 2 3 4 5; do cargo test -q -p nexus-runtime --test network_training_sybil_lab || exit 1; done
