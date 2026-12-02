@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "65248092c7f3a4866a282aca1ff6e4de9bf2734774732ab370b418e36904e2eb",
+   "size": 1728
+  },
+  "command.txt": {
+   "sha256": "42e1ff7545330fb3a17a8440e948c9f9426ceeea8bcc6cd021fb4fc5ddb7c074",
+   "size": 206
+  },
+  "environment.md": {
+   "sha256": "662dd72f92fef6dae5c2a621b389a4e4785588d5e811824bfd0843901dbd32d2",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "c4fab3cf0a88b0259f6c339a86beb4c23bbe27de58afa96355adfe7a1edc8c5f",
+   "size": 517
+  },
+  "results/summary.txt": {
+   "sha256": "9493e31aa44260400f068f158ea3267f85a1d37bc6eccb174ffca6a52cb84477",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4f74b6a31f2f2850ec4722619a779420045fd5cd4588674db35b76c02f5a4055",
+  "run_id": "2026-12-02_062254Z_docs-roadmap_f663987"
+ },
+ "run": {
+  "area": "docs-roadmap",
+  "branch_or_pr": "457",
+  "collected_utc": "",
+  "commit": "dc2f2931a26ab6d7f971586041861304d6b464ef",
+  "count_unit": "packages",
+  "date_utc": "2026-12-02T06:24:56Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_062456Z_docs-roadmap_dc2f293",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan multi-GPU and alternative language runtimes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks after the Rust-first rework of the MDC plan",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
