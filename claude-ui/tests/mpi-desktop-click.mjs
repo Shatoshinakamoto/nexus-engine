@@ -8,11 +8,14 @@
  *          Chat, pick the model, send a long request, click "Add to answer" while the reply streams, and check that
  *          the injected turn shows and the reply continues after it. Then (RCR-6 follow-up) a second reply: add a
  *          message and click "Undo added message"; the turn goes, the text returns to the composer, the model
- *          does not follow it.
- * Usage:   npm run build && node tests/mpi-desktop-click.mjs --bridge 11500 --model <name> [--out <dir>]
+ *          does not follow it. Then (MPX-5) a third reply with a follow-up queued with "After this answer" (it must
+ *          show as its own turn after the answer, in the same stream), and a fourth with "Add context, keep going"
+ *          (a "Context update:" turn, and the reply continues instead of starting over).
+ * Usage:   npm run build && node tests/mpi-desktop-click.mjs --bridge 11500 --model <name> [--out <dir>] [--mpx-only]
  *          --bridge <port>  loopback port of headless_bridge (required)
  *          --model <name>   model name as the proxy lists it (required)
  *          --out <dir>      where to write report.json and screenshots; default: a new temp folder.
+ *          --mpx-only       skip the MPI-12 and undo parts; run only the MPX-5 follow-up and context-update parts.
  * Inputs:  dist/ (served by `vite preview` on 127.0.0.1:4173, started and stopped here); the bridge on loopback.
  * Outputs: report.json, events.json, screenshots; exit code 0 when every check passed, 1 otherwise.
  * Security: test only. The page keeps its real strict CSP. Calls leave the page through `page.exposeFunction`
@@ -49,6 +52,7 @@ const out = arg("--out") ? resolve(arg("--out")) : mkdtempSync(join(tmpdir(), "n
 mkdirSync(out, { recursive: true });
 const BRIDGE = `http://127.0.0.1:${bridgePort}`;
 const URL_BASE = "http://127.0.0.1:4173/";
+const runMpi = !args.includes("--mpx-only");
 
 const checks = [];
 function check(name, ok, detail = "") {
@@ -181,9 +185,15 @@ try {
   await page.screenshot({ path: join(out, "02-chat.png") });
 
   const box = page.getByRole("textbox").last();
+  const addBtn = page.getByRole("button", { name: "Add to answer" });
+  let beforeText = "";
+  let afterText = "";
+  let turns = [];
+  let streams = [];
+  let undoInfo = null;
+  if (runMpi) {
   await box.fill("Write the numbers from 1 to 300 in words, one per line, without stopping.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  const addBtn = page.getByRole("button", { name: "Add to answer" });
   check("“Add to answer” shows while the reply streams", await shows(addBtn, 30000));
   check("The badge says the message is added live", await shows(page.getByText("Adds live")));
   // Let some of the reply arrive first, so the injection lands mid-answer. The runtime's output safety gate releases
@@ -196,7 +206,7 @@ try {
     return false;
   })();
   check("Some of the reply showed before the message was added", firstText);
-  const beforeText = events.filter((e) => e?.type === "chat" && e.event?.type === "delta").map((e) => e.event.content).join("");
+  beforeText = events.filter((e) => e?.type === "chat" && e.event?.type === "delta").map((e) => e.event.content).join("");
   await page.screenshot({ path: join(out, "03-streaming.png") });
   await box.fill("Stop counting now and reply with only the single word BANANA.");
   await addBtn.click();
@@ -210,15 +220,15 @@ try {
   await page.screenshot({ path: join(out, "04-after.png"), fullPage: true });
 
   const chat = events.filter((e) => e?.type === "chat").map((e) => e.event);
-  const streams = [...new Set(chat.map((e) => e.streamId))];
-  const afterText = events
+  streams = [...new Set(chat.map((e) => e.streamId))];
+  afterText = events
     .slice(injectedAt)
     .filter((e) => e?.type === "chat" && e.event?.type === "delta")
     .map((e) => e.event.content)
     .join("");
   // The UI splits the reply: the text before the added message stays in the first assistant turn, the rest goes into
   // a new assistant turn after the user turn.
-  const turns = await page.locator("[data-role], .turn, article").allInnerTexts().catch(() => []);
+  turns = await page.locator("[data-role], .turn, article").allInnerTexts().catch(() => []);
   check("Exactly one stream served the whole reply (native, no restart)", streams.length === 1, streams.join(","));
   check("Text was generated after the injection", afterText.trim().length > 0, JSON.stringify(afterText.slice(0, 120)));
   check("The model followed the added message", /banana/i.test(afterText), "looked for BANANA after the injection");
@@ -250,10 +260,63 @@ try {
   const undoEvents = events.slice(undoFrom).filter((e) => e?.type === "chat").map((e) => e.event);
   const lastReply = (await page.locator('article[aria-label="Assistant"]').allInnerTexts()).pop() ?? "";
   check("Undo: the model did not follow the taken-back message", !/pineapple/i.test(lastReply), lastReply.slice(-160));
-  const undoInfo = { rollbacks: undoEvents.filter((e) => e.type === "rollback"), lastReply: lastReply.slice(-300) };
+  undoInfo = { rollbacks: undoEvents.filter((e) => e.type === "rollback"), lastReply: lastReply.slice(-300) };
+  }
+
+  // MPX-5: the mode picker. Waits for the first text of the reply that started at event index `from`.
+  const waitText = async (from) => {
+    for (let i = 0; i < 600 && !events.slice(from).some((e) => e?.type === "chat" && e.event?.type === "delta"); i++) await new Promise((r) => setTimeout(r, 100));
+  };
+  const how = page.getByLabel("How to add your message");
+  const lastAssistant = async () => (await page.locator('article[aria-label="Assistant"]').allInnerTexts()).pop() ?? "";
+
+  // (a) A follow-up queued with "After this answer" is answered after the answer, in the same stream.
+  const fuFrom = events.length;
+  await box.fill("Write the numbers from 1 to 40, separated by commas.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  check("MPX-5: the mode picker shows while the reply streams", await shows(how, 30000));
+  // Queue at once: a short answer can end before its first text is shown (the output gate releases text in windows).
+  await how.selectOption("after");
+  const fuMsg = "Now reply with only the single word BANANA.";
+  await box.fill(fuMsg);
+  await page.getByRole("button", { name: "Queue follow-up" }).click();
+  check("MPX-5: the queued follow-up is counted", await shows(page.getByText("1 queued"), 10000));
+  await page.screenshot({ path: join(out, "07-follow-up-queued.png") });
+  check("MPX-5: the reply with the follow-up finishes", await shows(page.getByRole("button", { name: "Send", exact: true }), 180000));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(out, "08-follow-up-done.png"), fullPage: true });
+  const fuEvents = events.slice(fuFrom).filter((e) => e?.type === "chat").map((e) => e.event);
+  const fuStreams = [...new Set(fuEvents.map((e) => e.streamId))];
+  check("MPX-5: the app core reports where the follow-up entered", fuEvents.some((e) => e.type === "follow-up"), JSON.stringify(fuEvents.filter((e) => e.type === "follow-up")));
+  check("MPX-5: one stream served the answer and the follow-up", fuStreams.length === 1, fuStreams.join(","));
+  check("MPX-5: the follow-up shows as its own turn", (await page.locator("article").filter({ hasText: fuMsg }).count()) === 1);
+  const fuReply = await lastAssistant();
+  check("MPX-5: the follow-up's answer is in the last turn", /banana/i.test(fuReply), fuReply.slice(-160));
+  const fuFirst = (await page.locator('article[aria-label="Assistant"]').allInnerTexts()).slice(-2)[0] ?? "";
+  check("MPX-5: the first answer ended before the follow-up", /40/.test(fuFirst) && !/banana/i.test(fuFirst), fuFirst.slice(-120));
+
+  // (b) "Add context, keep going": a framed context turn; the reply continues instead of starting over.
+  const cxFrom = events.length;
+  await box.fill("Write the numbers from 1 to 100, separated by commas.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  check("MPX-5: a context-update reply streams", await shows(how, 30000));
+  await how.selectOption("context");
+  await waitText(cxFrom);
+  const cxMsg = "Use semicolons instead of commas from now on.";
+  await box.fill(cxMsg);
+  await page.getByRole("button", { name: "Add context" }).click();
+  const cxAt = events.length;
+  check("MPX-5: the context update shows as a labelled turn", await shows(page.getByText(`Context update: ${cxMsg}`), 10000));
+  check("MPX-5: the context-update reply finishes", await shows(page.getByRole("button", { name: "Send", exact: true }), 180000));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(out, "09-context-done.png"), fullPage: true });
+  // The text the model wrote after the update, from the stream itself (the article also holds the model name and time).
+  const cxReply = events.slice(cxAt).filter((e) => e?.type === "chat" && e.event?.type === "delta").map((e) => e.event.content).join("");
+  check("MPX-5: the reply continued after the context update (did not start over at 1)", cxReply.trim().length > 0 && !/^1\s*[,;]/.test(cxReply.trim()), cxReply.slice(0, 160));
+  const mpx = { followUp: { events: fuEvents.filter((e) => e.type !== "delta"), first: fuFirst.slice(-300), reply: fuReply.slice(-300) }, context: { reply: cxReply.slice(0, 400), semicolons: /;/.test(cxReply) } };
   check("No console or page errors", consoleErrors.length === 0, consoleErrors.slice(0, 3).join(" | "));
   writeFileSync(join(out, "events.json"), JSON.stringify(events, null, 1));
-  writeFileSync(join(out, "report.json"), JSON.stringify({ model, streams, checks, beforeText, afterText, turns: turns.slice(-6), undo: undoInfo, consoleErrors }, null, 1));
+  writeFileSync(join(out, "report.json"), JSON.stringify({ model, streams, checks, beforeText, afterText, turns: turns.slice(-6), undo: undoInfo, mpx, consoleErrors }, null, 1));
   polling = false;
   await pumping;
 } catch (e) {
