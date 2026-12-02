@@ -136,10 +136,10 @@ pub fn dequant_q8_0(src: &[u8]) -> Result<Vec<f32>, String> {
 pub fn build_copy(source_q8: bool, bits: u8, slices: [&[u8]; 3]) -> Result<ExpertCopy, String> {
     let (kind, f): (CopyKind, fn(&[u8]) -> Result<Vec<u8>, String>) = match (source_q8, bits) {
         (true, 4) => (CopyKind::Q4_0, requant_q8_0_to_q4_0),
-        (true, _) => (CopyKind::Q2A, |b| quantize_q2a(&dequant_q8_0(b)?)),
-        (false, _) => (CopyKind::Q2A, |b| quantize_q2a(&dequant_q4_0(b)?)),
+        (true, _) => (CopyKind::Q2A, q8_0_to_q2a),
+        (false, _) => (CopyKind::Q2A, q4_0_to_q2a),
     };
-    Ok(ExpertCopy { kind, gate: f(slices[0])?, up: f(slices[1])?, down: f(slices[2])? })
+    Ok(ExpertCopy::owned(kind, f(slices[0])?, f(slices[1])?, f(slices[2])?))
 }
 
 /// `out = W x` for one projection of a copy, dispatching on its encoding.
@@ -206,16 +206,70 @@ pub enum CopyKind {
     Q2A,
 }
 
-/// The low-precision copy of one expert.
+/// The low-precision copy of one expert: built in RAM, or a view of a `Q2A` sidecar file (NNS-9 part 2).
 pub struct ExpertCopy {
     /// How the three projections are encoded.
     pub kind: CopyKind,
-    /// Gate projection.
-    pub gate: Vec<u8>,
-    /// Up projection.
-    pub up: Vec<u8>,
-    /// Down projection.
-    pub down: Vec<u8>,
+    data: CopyData,
+}
+
+/// Where a copy's bytes live.
+enum CopyData {
+    /// Gate, up and down projections built in RAM (counted against the copy cap).
+    Owned([Vec<u8>; 3]),
+    /// Ranges of a read-only sidecar mapping, validated when the sidecar was opened (not counted: the OS page cache
+    /// holds them and drops them under pressure).
+    Mapped(Arc<memmap2::Mmap>, [(usize, usize); 3]),
+}
+
+impl ExpertCopy {
+    /// A copy held in RAM.
+    pub fn owned(kind: CopyKind, gate: Vec<u8>, up: Vec<u8>, down: Vec<u8>) -> Self {
+        Self { kind, data: CopyData::Owned([gate, up, down]) }
+    }
+
+    /// A `Q2A` copy viewing `ranges` (gate, up, down) of a sidecar mapping.
+    ///
+    /// # Errors
+    /// A range outside the mapping (`CWE-125`); callers validate ranges once at open, this re-check is cheap.
+    pub fn mapped(map: Arc<memmap2::Mmap>, ranges: [(usize, usize); 3]) -> Result<Self, String> {
+        for &(o, l) in &ranges {
+            if o.checked_add(l).is_none_or(|e| e > map.len()) {
+                return Err("elastic: sidecar range outside the file".into());
+            }
+        }
+        Ok(Self { kind: CopyKind::Q2A, data: CopyData::Mapped(map, ranges) })
+    }
+
+    fn part(&self, i: usize) -> &[u8] {
+        match &self.data {
+            CopyData::Owned(v) => &v[i],
+            CopyData::Mapped(m, r) => &m[r[i].0..r[i].0 + r[i].1],
+        }
+    }
+
+    /// Gate projection bytes.
+    pub fn gate(&self) -> &[u8] {
+        self.part(0)
+    }
+
+    /// Up projection bytes.
+    pub fn up(&self) -> &[u8] {
+        self.part(1)
+    }
+
+    /// Down projection bytes.
+    pub fn down(&self) -> &[u8] {
+        self.part(2)
+    }
+
+    /// RAM bytes this copy holds (0 for a sidecar view).
+    fn bytes(&self) -> u64 {
+        match &self.data {
+            CopyData::Owned(v) => v.iter().map(|b| b.len() as u64).sum(),
+            CopyData::Mapped(..) => 0,
+        }
+    }
 }
 
 /// Dequantises whole `Q4_0` blocks (GGML layout: f16 `d`, 16 bytes; low nibbles are weights 0..16).
@@ -253,42 +307,99 @@ pub fn quantize_q2a(x: &[f32]) -> Result<Vec<u8>, String> {
     }
     let mut out = Vec::with_capacity(x.len() / Q2A_BLOCK_WEIGHTS * Q2A_BLOCK_BYTES);
     for blk in x.chunks_exact(Q2A_BLOCK_WEIGHTS) {
-        let lo = blk.iter().copied().fold(f32::INFINITY, f32::min);
-        let hi = blk.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-        let (mut m, mut d) = (lo, (hi - lo) / 3.0);
-        let mut q = [0u8; 32];
-        for _ in 0..3 {
-            let id = if d > 0.0 { 1.0 / d } else { 0.0 };
-            for (qi, &v) in q.iter_mut().zip(blk) {
-                *qi = (((v - m) * id).round()).clamp(0.0, 3.0) as u8;
-            }
-            // Least squares for w = m + d q over the fixed codes.
-            let n = 32.0f32;
-            let (sq, sqq, sx, sqx) = q.iter().zip(blk).fold((0f32, 0f32, 0f32, 0f32), |a, (&qi, &v)| {
-                let qf = f32::from(qi);
-                (a.0 + qf, a.1 + qf * qf, a.2 + v, a.3 + qf * v)
-            });
-            let det = n * sqq - sq * sq;
-            if det.abs() < 1e-12 {
-                break;
-            }
-            d = (n * sqx - sq * sx) / det;
-            m = (sx - d * sq) / n;
-            if d < 0.0 {
-                // Codes collapsed onto one value; keep the range fit.
-                m = lo;
-                d = (hi - lo) / 3.0;
-            }
-        }
+        let mut b = [0f32; 32];
+        b.copy_from_slice(blk);
+        quantize_q2a_block(&b, &mut out);
+    }
+    Ok(out)
+}
+
+/// Appends one `Q2A` block for 32 finite weights. Scale and minimum start from the block's range and are refined
+/// twice by least squares over the chosen codes; the final codes use the f16-rounded scale and minimum, so decoding
+/// sees exactly what the codes were chosen for.
+fn quantize_q2a_block(blk: &[f32; 32], out: &mut Vec<u8>) {
+    let lo = blk.iter().copied().fold(f32::INFINITY, f32::min);
+    let hi = blk.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let (mut m, mut d) = (lo, (hi - lo) / 3.0);
+    let mut q = [0u8; 32];
+    let codes = |q: &mut [u8; 32], m: f32, d: f32| {
         let id = if d > 0.0 { 1.0 / d } else { 0.0 };
         for (qi, &v) in q.iter_mut().zip(blk) {
-            *qi = (((v - m) * id).round()).clamp(0.0, 3.0) as u8;
+            *qi = ((v - m) * id).round().clamp(0.0, 3.0) as u8;
         }
-        out.extend_from_slice(&f32_to_f16(d).to_le_bytes());
-        out.extend_from_slice(&f32_to_f16(m).to_le_bytes());
-        for c in q.chunks_exact(4) {
-            out.push(c[0] | (c[1] << 2) | (c[2] << 4) | (c[3] << 6));
+    };
+    for _ in 0..3 {
+        codes(&mut q, m, d);
+        // Least squares for w = m + d q over the fixed codes.
+        let n = 32.0f32;
+        let (sq, sqq, sx, sqx) = q.iter().zip(blk).fold((0f32, 0f32, 0f32, 0f32), |a, (&qi, &v)| {
+            let qf = f32::from(qi);
+            (a.0 + qf, a.1 + qf * qf, a.2 + v, a.3 + qf * v)
+        });
+        let det = n * sqq - sq * sq;
+        if det.abs() < 1e-12 {
+            break;
         }
+        d = (n * sqx - sq * sx) / det;
+        m = (sx - d * sq) / n;
+        if d < 0.0 {
+            // Codes collapsed onto one value; keep the range fit.
+            m = lo;
+            d = (hi - lo) / 3.0;
+        }
+    }
+    let (d16, m16) = (f32_to_f16(d), f32_to_f16(m));
+    codes(&mut q, f16_to_f32(m16), f16_to_f32(d16));
+    out.extend_from_slice(&d16.to_le_bytes());
+    out.extend_from_slice(&m16.to_le_bytes());
+    for c in q.chunks_exact(4) {
+        out.push(c[0] | (c[1] << 2) | (c[2] << 4) | (c[3] << 6));
+    }
+}
+
+/// Converts whole `Q4_0` blocks straight to `Q2A` (no full float copy of the tensor: one 32-weight block at a time).
+///
+/// # Errors
+/// Input that is not whole 18-byte blocks (`CWE-125`), or a non-finite scale (`CWE-20`).
+pub fn q4_0_to_q2a(src: &[u8]) -> Result<Vec<u8>, String> {
+    if !src.len().is_multiple_of(Q4_BLOCK) {
+        return Err("elastic: Q4_0 data is not whole blocks".into());
+    }
+    let mut out = Vec::with_capacity(src.len() / Q4_BLOCK * Q2A_BLOCK_BYTES);
+    let mut blk = [0f32; 32];
+    for b in src.chunks_exact(Q4_BLOCK) {
+        let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
+        if !d.is_finite() {
+            return Err("elastic: non-finite weight".into());
+        }
+        for j in 0..16 {
+            blk[j] = (f32::from(b[2 + j] & 15) - 8.0) * d;
+            blk[j + 16] = (f32::from(b[2 + j] >> 4) - 8.0) * d;
+        }
+        quantize_q2a_block(&blk, &mut out);
+    }
+    Ok(out)
+}
+
+/// Converts whole `Q8_0` blocks straight to `Q2A`, one block at a time.
+///
+/// # Errors
+/// Input that is not whole 34-byte blocks (`CWE-125`), or a non-finite scale (`CWE-20`).
+pub fn q8_0_to_q2a(src: &[u8]) -> Result<Vec<u8>, String> {
+    if !src.len().is_multiple_of(Q8_BLOCK) {
+        return Err("elastic: Q8_0 data is not whole blocks".into());
+    }
+    let mut out = Vec::with_capacity(src.len() / Q8_BLOCK * Q2A_BLOCK_BYTES);
+    let mut blk = [0f32; 32];
+    for b in src.chunks_exact(Q8_BLOCK) {
+        let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
+        if !d.is_finite() {
+            return Err("elastic: non-finite weight".into());
+        }
+        for (o, &q) in blk.iter_mut().zip(&b[2..]) {
+            *o = f32::from(q as i8) * d;
+        }
+        quantize_q2a_block(&blk, &mut out);
     }
     Ok(out)
 }
@@ -330,12 +441,6 @@ pub fn matvec_q2a(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f
     Ok(())
 }
 
-impl ExpertCopy {
-    fn bytes(&self) -> u64 {
-        (self.gate.len() + self.up.len() + self.down.len()) as u64
-    }
-}
-
 /// Counters, for the routes and the archived runs.
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct ElasticStats {
@@ -357,6 +462,8 @@ pub struct ElasticStats {
     pub released_bytes: u64,
     /// Precision setting for copies of `Q8_0` experts (copies of `Q4_0` experts are always 2-bit).
     pub bits: u8,
+    /// Cold runs served from the on-disk 2-bit sidecar (part of `cold_runs`).
+    pub sidecar_runs: u64,
 }
 
 /// Which experts run at full precision, and the 4-bit copies of the others. One per engine, behind a mutex.
@@ -495,6 +602,11 @@ impl ElasticExperts {
         c
     }
 
+    /// Counts one cold run served from the sidecar.
+    pub fn count_sidecar(&mut self) {
+        self.stats.sidecar_runs += 1;
+    }
+
     /// A snapshot of the counters.
     pub fn stats(&self) -> ElasticStats {
         ElasticStats { hot_experts: self.hot.len(), ..self.stats.clone() }
@@ -620,11 +732,11 @@ mod tests {
         }).collect();
         let c4 = build_copy(true, 4, [&q8, &q8, &q8]).unwrap();
         assert_eq!(c4.kind, CopyKind::Q4_0);
-        assert_eq!(c4.gate.len(), 32 * Q4_BLOCK);
+        assert_eq!(c4.gate().len(), 32 * Q4_BLOCK);
         let c2 = build_copy(true, 2, [&q8, &q8, &q8]).unwrap();
         assert_eq!(c2.kind, CopyKind::Q2A);
-        assert_eq!(c2.gate.len(), 32 * Q2A_BLOCK_BYTES);
-        let from_q4 = build_copy(false, 4, [&c4.gate, &c4.up, &c4.down]).unwrap();
+        assert_eq!(c2.gate().len(), 32 * Q2A_BLOCK_BYTES);
+        let from_q4 = build_copy(false, 4, [c4.gate(), c4.up(), c4.down()]).unwrap();
         assert_eq!(from_q4.kind, CopyKind::Q2A, "Q4_0 experts always get 2-bit copies");
         // All three encodings compute nearly the same product.
         let x: Vec<f32> = (0..32).map(|i| ((i * 7 % 11) as f32 - 5.0) / 5.0).collect();
@@ -634,7 +746,7 @@ mod tests {
             .map(|r| r.iter().zip(&x).map(|(a, b)| (a * b).abs()).sum::<f32>().powi(2)).sum::<f32>().sqrt();
         for c in [&c4, &c2, &from_q4] {
             let mut out = vec![0f32; 32];
-            copy_matvec(c.kind, 32, 32, &c.gate, &x, &mut out).unwrap();
+            copy_matvec(c.kind, 32, 32, c.gate(), &x, &mut out).unwrap();
             let err: f32 = out.iter().zip(&exact).map(|(a, b)| (a - b) * (a - b)).sum::<f32>().sqrt();
             eprintln!("{:?}: err {err} vs scale {norm}", c.kind);
             assert!(err < 0.25 * norm, "{:?}: err {err} vs scale {norm}", c.kind);
@@ -693,7 +805,7 @@ mod tests {
     #[test]
     fn copies_are_capped_with_lru_eviction() {
         let mut el = ElasticExperts::new(4 << 20); // copy cap 2 MiB
-        let big = || ExpertCopy { kind: CopyKind::Q4_0, gate: vec![0; 400 << 10], up: vec![0; 400 << 10], down: vec![0; 200 << 10] };
+        let big = || ExpertCopy::owned(CopyKind::Q4_0, vec![0; 400 << 10], vec![0; 400 << 10], vec![0; 200 << 10]);
         el.insert(0, 1, big(), 0);
         el.insert(0, 2, big(), 0);
         el.note(0, 1, 1, [(0, 0); 3]); // advance the clock, then touch 1 so 2 is the oldest

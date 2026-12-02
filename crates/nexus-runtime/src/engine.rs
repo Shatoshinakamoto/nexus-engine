@@ -585,6 +585,9 @@ pub struct GenerationResult {
     pub speculative: SpecReport,
 }
 
+/// Whether the sidecar setting was consulted, and the open sidecar (NNS-9 part 2).
+type SidecarSlot = std::sync::Mutex<(bool, Option<std::sync::Arc<crate::neuro_q2a_sidecar::Q2aSidecar>>)>;
+
 /// Native zero-copy `.nexus` v1 inference engine.
 pub struct NexusEngine {
     file: NexusFile,
@@ -633,6 +636,9 @@ pub struct NexusEngine {
     nns_expert_mass: std::sync::RwLock<Option<f32>>,
     /// NNS-9 elastic precision (`None` = off, the default): cold routed experts run from 4-bit RAM copies.
     nns_elastic: std::sync::Mutex<Option<crate::neuro_elastic::ElasticExperts>>,
+    /// NNS-9 part 2: the 2-bit expert sidecar. `.0` = `NEXUS_NNS_ELASTIC_SIDECAR` already consulted (lazily, on
+    /// the first elastic expert, so engines without elastic precision never touch it).
+    nns_elastic_sidecar: SidecarSlot,
     /// Bytes held by `nns_input_major`, kept under [`crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES`] (NNS-2).
     nns_input_major_bytes: std::sync::atomic::AtomicUsize,
     /// NNS-5 low-rank FFN predictors, built per dense layer on first use of the `pred=<keep>` gate. `None` marks a
@@ -1087,6 +1093,7 @@ impl NexusEngine {
             nns_predictors: std::sync::Mutex::new(HashMap::new()),
             nns_predictor_bytes: std::sync::atomic::AtomicUsize::new(0),
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
+            nns_elastic_sidecar: std::sync::Mutex::new((false, None)),
             nns_elastic: std::sync::Mutex::new(
                 crate::neuro_elastic::setting_from_env()
                     .map(|(b, bits)| crate::neuro_elastic::ElasticExperts::new(b).with_bits(bits)),
@@ -1354,6 +1361,32 @@ impl NexusEngine {
         Ok(())
     }
 
+    /// Sets (or with `None` removes) the 2-bit expert sidecar cold experts read from when elastic precision is on
+    /// (NNS-9 part 2). Overrides `NEXUS_NNS_ELASTIC_SIDECAR`.
+    ///
+    /// # Errors
+    /// The file is refused by [`crate::neuro_q2a_sidecar::Q2aSidecar::open`] (wrong model, damaged index, bad
+    /// ranges); the previous setting stays.
+    pub fn set_elastic_sidecar(&self, path: Option<&Path>) -> Result<()> {
+        let sc = match path {
+            Some(p) => Some(std::sync::Arc::new(
+                crate::neuro_q2a_sidecar::Q2aSidecar::open(p, &self.file).map_err(RuntimeError::InvalidInput)?,
+            )),
+            None => None,
+        };
+        *self.nns_elastic_sidecar.lock().unwrap_or_else(|e| e.into_inner()) = (true, sc);
+        Ok(())
+    }
+
+    /// The open sidecar, consulting `NEXUS_NNS_ELASTIC_SIDECAR` on first call.
+    fn elastic_sidecar(&self) -> Option<std::sync::Arc<crate::neuro_q2a_sidecar::Q2aSidecar>> {
+        let mut g = self.nns_elastic_sidecar.lock().unwrap_or_else(|e| e.into_inner());
+        if !g.0 {
+            *g = (true, crate::neuro_q2a_sidecar::from_env(&self.file));
+        }
+        g.1.clone()
+    }
+
     /// NNS-9 counters, or `None` when elastic precision is off.
     pub fn elastic_stats(&self) -> Option<crate::neuro_elastic::ElasticStats> {
         self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|e| e.stats())
@@ -1422,6 +1455,12 @@ impl NexusEngine {
         }
         if hot {
             return Ok(None);
+        }
+        // NNS-9 part 2: a cold expert in the 2-bit sidecar reads its copy from there (validated ranges of a
+        // read-only mapping; nothing is built or held in RAM).
+        if let Some(c) = self.elastic_sidecar().and_then(|sc| sc.copy(layer, expert)) {
+            el.count_sidecar();
+            return Ok(Some(std::sync::Arc::new(c)));
         }
         if let Some(c) = el.copy(layer, expert) {
             return Ok(Some(c));
@@ -4356,8 +4395,8 @@ impl NexusEngine {
             let kerr = |e: String| RuntimeError::Format(format!("elastic expert: {e}"));
             if let Some(c) = &cold {
                 let mv = crate::neuro_elastic::copy_matvec;
-                mv(c.kind, inter, norm_buf.len(), &c.gate, norm_buf, &mut gate).map_err(kerr)?;
-                mv(c.kind, inter, norm_buf.len(), &c.up, norm_buf, &mut up).map_err(kerr)?;
+                mv(c.kind, inter, norm_buf.len(), c.gate(), norm_buf, &mut gate).map_err(kerr)?;
+                mv(c.kind, inter, norm_buf.len(), c.up(), norm_buf, &mut up).map_err(kerr)?;
             } else {
                 // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
                 self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
@@ -4376,7 +4415,7 @@ impl NexusEngine {
                 _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
             }
             match &cold {
-                Some(c) => crate::neuro_elastic::copy_matvec(c.kind, proj_buf.len(), inter, &c.down, &swiglu, proj_buf)
+                Some(c) => crate::neuro_elastic::copy_matvec(c.kind, proj_buf.len(), inter, c.down(), &swiglu, proj_buf)
                     .map_err(kerr)?,
                 None => self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?,
             }
