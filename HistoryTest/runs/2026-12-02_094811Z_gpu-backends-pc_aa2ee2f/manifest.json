@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bdeee6a6ffbe80b40392ace4f21299029a9f2afd509ca54d3243bf18ccf51a9f",
+   "size": 2217
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3628c855241a91319cb3345edb8fb1b9c68e710abb65c1318e23d450dc2583cc",
+   "size": 136
+  },
+  "results/device-report.txt": {
+   "sha256": "5dbbf05071ca7002ceec0a6fc1ad3e08e7e8fd69b79c3f5bd4cb452aa09defc1",
+   "size": 1789
+  },
+  "results/summary.txt": {
+   "sha256": "cb46cac6ccfad4a918b301ece90f9f69842566168ae9cb5ab93e1badbc8c113e",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de987fd8c22b54e8e8b2f8358dd115d99180fe3c0c61dc23f514d8b6659c7e46",
+  "run_id": "2026-12-02_092958Z_gpu-backends-pc_727b106"
+ },
+ "run": {
+  "area": "gpu-backends-pc",
+  "branch_or_pr": "457",
+  "collected_utc": "2026-12-02T09:48:11Z",
+  "commit": "aa2ee2f",
+  "count_unit": "",
+  "date_utc": "2026-12-02T09:48:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_094811Z_gpu-backends-pc_aa2ee2f",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 17,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "multi-GPU plan thread (MDC-19)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC rerun: 7900 XT DX12 standard pass; RX 580 Vulkan fails on both backends (driver), crash fix confirmed",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

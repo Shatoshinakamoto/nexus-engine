@@ -108,7 +108,9 @@ let y = gpu.matvec(&x)?;
    cap is what keeps each kernel short.
 4. An abandoned worker thread keeps the GPU lock until its driver call returns, so later GPU jobs in the same process
    wait for it. Restarting the process releases everything.
-5. Kernels are simple (one thread per row / per output) and not yet tuned; they are a correctness and portability
+5. **RX 580 on Vulkan does not work on the owner's PC** (device lost before any kernel, both wgpu versions, AMD
+   driver 31.x). Use another card or DX12 until it is resolved; see troubleshooting.
+6. Kernels are simple (one thread per row / per output) and not yet tuned; they are a correctness and portability
    baseline.
 
 ## 7. Troubleshooting
@@ -118,6 +120,7 @@ let y = gpu.matvec(&x)?;
 | `backend cubecl-cuda is not compiled into this build` | Rebuild with `--features cubecl-cuda`. |
 | `no device: adapter N is not a hardware GPU` | Pick a hardware adapter from `nexus-gpu-bench list`. |
 | `timeout: a GPU submission did not finish within 1500 ms` | The GPU is busy or hung; the device was abandoned. Close other GPU programs and restart NEXUS. |
+| `Parent device is lost` / `The device is poisoned` | The driver lost the device before the kernel ran (seen on an RX 580 with an older AMD driver). Update the GPU driver or pick another adapter; NEXUS stops using that device. |
 | `failed to run custom build command for tracel-llvm-bundler` | The LLVM download failed (network or TLS proxy); see limitation 1. |
 
 ## 8. Test evidence
@@ -125,3 +128,9 @@ let y = gpu.matvec(&x)?;
 - Cloud (no GPU): unit tests 9 of 9 pass with all backends compiled; `list` reports no devices on every backend
   without error; `run` without `--yes-use-gpu` refuses (exit 3). Runs are listed in the changelog entry of 2026-12-02.
 - Owner PC (RX 7900 XT, RX 580): see [`MULTI-DEVICE-COMPUTE-PLAN.md`](../roadmap/MULTI-DEVICE-COMPUTE-PLAN.md) `MDC-19`.
+- Owner PC, 2026-12-02 (commit `aa2ee2f`): RX 7900 XT on Vulkan (`wgpu`, `cubecl-wgpu`) and on DirectX 12
+  (`cubecl-wgpu`) pass every standard case (max relative error 1.7e-6); on DX12 the 32000x4096 matvec takes 1.1 ms
+  against 3.6 ms on Vulkan. The RX 580 fails on Vulkan with both backends because its device is lost before any NEXUS
+  kernel runs (driver 31.x); the bench now stops that backend cleanly instead of crashing. Runs:
+  [`2026-12-02_092958Z_gpu-backends-pc_727b106`](../../HistoryTest/runs/2026-12-02_092958Z_gpu-backends-pc_727b106/RUN.md),
+  [`2026-12-02_094811Z_gpu-backends-pc_aa2ee2f`](../../HistoryTest/runs/2026-12-02_094811Z_gpu-backends-pc_aa2ee2f/RUN.md).

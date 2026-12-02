@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-293 reachable local Markdown documents traced recursively from
+295 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -111,6 +111,7 @@ docs/commands/growth-limits.md | checkbox-only | total=0 | source-claimed comple
 docs/commands/history-test.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-cli.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-gpu-bench.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ir.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ollama-big-model.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-proxy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -163,6 +164,7 @@ docs/features/desktop-model-intake.md | checkbox-only | total=0 | source-claimed
 docs/features/desktop-native-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/differential-privacy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/gpu-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mcp-gateway.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -811,7 +813,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] MDC-17 | **Research: data-centre accelerators** (TPU, Inferentia/Trainium, Gaudi) and very large RAM (huge pages, CXL memory tiers): what each would need, through which alternative engine, and whether any user needs it.
     source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:206 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-19 | **CubeCL spike**: port the Q8_0 matvec and one attention kernel to CubeCL; run them through `cubecl-wgpu` on both owner GPUs (under `gpu_safety` rules: bounded submissions, deadline, consent) and through `cubecl-hip` on Linux if a ROCm machine is available; compare parity and speed with our WGSL kernels; check how CubeCL's runtime creates devices and waits, so it can follow the GPU safety rules. Go / no-go recorded as decision `MDC-D9`.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:207 | source-unchecked | independently-verified=no | status=`[ ]` next
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:207 | source-partial | independently-verified=no | status=`[~]` 2026-12-02: crate `nexus-gpu-backends` built; RX 7900 XT passes on Vulkan and DX12 (DX12 fastest); RX 580 blocked by a Vulkan driver fault; go/no-go waits
 [ ] MDC-18 | **Test hardware gaps**: list what is needed for CUDA, Apple, NUMA and NPU evidence (for example a short rented GPU or multi-socket cloud instance), with cost, and ask the owner.
     source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:208 | source-unchecked | independently-verified=no | status=`[ ]`
 [x] NFL-1 | Direct loader

@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Selectable GPU backends crate `nexus-gpu-backends` and `nexus-gpu-bench` (MDC-19)
+
+### Added
+- Crate `crates/nexus-gpu-backends`: choose `wgpu` (default, existing WGSL kernel), `cubecl-wgpu`, `cubecl-cuda` or
+  `cubecl-hip` for the Q8_0 matvec and decode attention, under the GPU safety rules
+  ([feature](features/gpu-backends.md)).
+- Command `nexus-gpu-bench` to list devices and compare backends with CPU parity checks
+  ([command](commands/nexus-gpu-bench.md)).
+
+### Fixed
+- A lost wgpu 0.20 device (seen on the owner's RX 580) panicked the bench; it now becomes an error and the backend is
+  stopped (commit `aa2ee2f`).
+
+### Tested
+- Owner PC: RX 7900 XT passes on Vulkan and DirectX 12; RX 580 fails on Vulkan because of a driver fault
+  (`HistoryTest/runs/2026-12-02_094811Z_gpu-backends-pc_aa2ee2f`).
+
 ## 2026-12-02 - Plans: multi-GPU and GPU backends (MDC), alternative language runtimes (ALR)
 
 ### Added
