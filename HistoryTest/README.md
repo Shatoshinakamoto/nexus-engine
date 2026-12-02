@@ -159,6 +159,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-02 07:43:43 | runtime-nns | `ae959ee` | partial | [Windows page release: Linux tests plus a Windows-target compile check](runs/2026-12-02_074343Z_runtime-nns_ae959ee/RUN.md) |
 | 2026-12-02 07:16:25 | claude-ui-mpx-click | `7e32dab` | pass | [Desktop click-through of follow-ups and context updates (MPX-5), cloud, fresh data folder](runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md) |
+| 2026-12-02 07:15:00 | runtime-nns-elastic-671b | `72bace3` | partial | [DeepSeek 671B on the owner's PC: 2-bit sidecar build and verify; timing runs paused](runs/2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3/RUN.md) |
 | 2026-12-02 07:11:34 | claude-ui-mpx-click | `4304ee0` | fail | [Desktop click-through of follow-ups and context updates (MPX-5), cloud](runs/2026-12-02_071134Z_claude-ui-mpx-click_4304ee0/RUN.md) |
 | 2026-12-02 07:11:15 | claude-ui-mpx | `4304ee0` | pass | [claude-ui unit tests with MPX-5 chat controller tests](runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md) |
 | 2026-12-02 07:11:11 | claude-rust-mpx | `4304ee0` | pass | [Desktop app core: chat.inject options and follow-up events (MPX-5)](runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md) |
