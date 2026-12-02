@@ -2,20 +2,20 @@ NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
 Reachable Markdown documents: 293
 
-SOURCE_ENTRIES_TOTAL = 17971
+SOURCE_ENTRIES_TOTAL = 17972
 SOURCE_CHECKED_CHECKBOXES = 230
 SOURCE_CLAIMS_DONE_ROWS = 239
 SOURCE_PARTIAL_ROWS = 64
-SOURCE_UNCHECKED_CHECKBOXES = 17048
+SOURCE_UNCHECKED_CHECKBOXES = 17049
 SOURCE_UNMARKED_ENTRIES = 390
 SOURCE_CHECKED_OR_CLAIMED_DONE = 469
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17502
-FEATURE_PLAN_TASK_ROWS = 198
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17503
+FEATURE_PLAN_TASK_ROWS = 199
 FEATURE_PLAN_ROWS_CLAIMED_DONE = 78
 FEATURE_PLAN_ROWS_PARTIAL = 34
-FEATURE_PLAN_ROWS_NOT_STARTED = 86
+FEATURE_PLAN_ROWS_NOT_STARTED = 87
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 17968
+NOT_INDEPENDENTLY_VERIFIED = 17969
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=198; checked=0; claims-done=78; partial=34; unchecked=86; unmarked=0; independently-verified=0
+Feature-plan task rows: total=199; checked=0; claims-done=78; partial=34; unchecked=87; unmarked=0; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=7; claims-done=0; partial=0; unchecked=20; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=205; checked=151; claims-done=0; partial=0; unchecked=54; unmarked=0; independently-verified=0
@@ -53,7 +53,7 @@ docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checke
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=1; partial-unchecked-or-unmarked=12
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=10; partial-unchecked-or-unmarked=3
-docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md: total=19; checked-or-claimed=1; partial-unchecked-or-unmarked=18
+docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md: total=20; checked-or-claimed=1; partial-unchecked-or-unmarked=19
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md: total=10; checked-or-claimed=2; partial-unchecked-or-unmarked=8
 docs/roadmap/NATIVE-RUNTIME-PLAN.md: total=11; checked-or-claimed=0; partial-unchecked-or-unmarked=11
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md: total=16; checked-or-claimed=11; partial-unchecked-or-unmarked=5

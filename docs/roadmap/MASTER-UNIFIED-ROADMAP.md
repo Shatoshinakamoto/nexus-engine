@@ -54,8 +54,8 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
-| [Multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md) (`MDC-0`..`MDC-18`) | 19 | 1 | 0 | 18 | One experimental Q8 tensor on one `wgpu` adapter (`gpu_inference.rs`), the GPU safety layer (`gpu_safety.rs`), the 8-thread matvec default (`matvec_threads`); everything else is planned |
-| [Alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-0`..`ALR-12`) | 13 | 1 | 0 | 12 | The two-upstream proxy (`upstream.rs`) and the supervisor that later rows generalise; no alternative engine yet |
+| [Multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md) (`MDC-0`..`MDC-19`) | 20 | 1 | 0 | 19 | One experimental Q8 tensor on one `wgpu` adapter (`gpu_inference.rs`), the GPU safety layer (`gpu_safety.rs`), the 8-thread matvec default (`matvec_threads`); everything else is planned |
+| [Alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-0`..`ALR-12`), deferred by the owner 2026-12-02 | 13 | 1 | 0 | 12 | The two-upstream proxy (`upstream.rs`) and the supervisor that later rows would generalise; no alternative engine (Rust options come first, MDC section 3.5) |
 
 The numbers in this table are a dated copy; [the totals file](MASTER-ROADMAP-TOTALS.txt) is regenerated from the
 plans and is the live source. Goal rows (`RCR-G*`), decisions (`SWM-D*`), security rules (`SWM-SR-*`) and mechanism
@@ -63,7 +63,8 @@ rows (`NNS-M*`) are not tasks and are not counted.
 
 On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
 (`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).
-They add 32 task rows (2 done: the plans themselves; 30 not started), which brings the generated feature-plan total to 198.
+They add 33 task rows (2 done: the plans themselves; 31 not started), which brings the generated feature-plan total to 199.
+The same day the owner deferred the ALR plan in favour of Rust options (CubeCL, `cudarc`, candle features).
 
 The ledger sentences in [docs/ROADMAP_STATUS.md](../ROADMAP_STATUS.md) and
 [docs/CHANGELOG.md](../CHANGELOG.md) carry the same status with dates; this table is the map-level view.
@@ -362,8 +363,8 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [Native loading of other model formats: plan and coverage matrix (`NFL-1`..`NFL-8`)](NATIVE-FORMAT-LOADING-PLAN.md)
 - [Mid-prompt injection on every runtime: per-runtime matrix, goals and tasks (`MPI-0`..`MPI-12`)](MID-PROMPT-INJECTION-PLAN.md)
 - [Automatic peering and model slice swarms: NEXUS-owned STUN and transport, goals and tasks (`SWM-0`..`SWM-19`)](PEER-SWARM-PLAN.md)
-- [Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU backends incl. the `wgpu` assessment (`MDC-0`..`MDC-18`)](MULTI-DEVICE-COMPUTE-PLAN.md)
-- [Alternative language runtimes and engines beside the Rust engine (`ALR-0`..`ALR-12`)](ALTERNATIVE-RUNTIMES-PLAN.md)
+- [Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU backends incl. the `wgpu` assessment and Rust GPU options (`MDC-0`..`MDC-19`)](MULTI-DEVICE-COMPUTE-PLAN.md)
+- [Alternative language runtimes and engines beside the Rust engine (`ALR-0`..`ALR-12`, deferred)](ALTERNATIVE-RUNTIMES-PLAN.md)
 - [Peer swarms: what is built (feature page)](../features/peer-swarm.md)
 - [NEXUS STUN server list](../files/nexus-stun-servers.md)
 - [swarm command (2026-12-01)](../commands/swarm.md)

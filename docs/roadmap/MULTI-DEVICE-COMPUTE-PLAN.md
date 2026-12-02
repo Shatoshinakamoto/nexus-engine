@@ -7,10 +7,12 @@ same with cpu, and ram". The same message raised a concern that the engine relie
 [and] doesn't support bare metal gpus and few other gpus". Section 3 answers that concern with what the code and the
 crate actually show.
 
-Companion plan: [alternative language runtimes and engines](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`). Several GPU
-backends below are reached most cheaply through an alternative engine, so the two plans share decisions.
+Companion plan: [alternative language runtimes and engines](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`), **deferred by the
+owner on 2026-12-02**: "Don't need to start alternative language runtimes yet if there is something else we can utilize
+in rust to alleviate this issue". This plan therefore reaches every GPU backend from Rust (section 3.5); the ALR plan
+stays on file for later.
 
-Ids in this plan: tasks `MDC-<n>` (`MDC-0`..`MDC-18`), goals `MDC-G<n>`, decisions `MDC-D<n>`, security rules
+Ids in this plan: tasks `MDC-<n>` (`MDC-0`..`MDC-19`), goals `MDC-G<n>`, decisions `MDC-D<n>`, security rules
 `MDC-SR-<n>`. They never contain `F-NN` (the coverage audit matches feature ids by substring).
 
 A row is **done** only when its acceptance has been executed and the run is archived in `HistoryTest/`. Every GPU row
@@ -88,7 +90,7 @@ that archive once it exists, and into `HistoryTest/` until then.
 |---|---|---|
 | GPUs with only OpenGL drivers (some older GPUs, some ARM boards) | We ban the GL backend on purpose (hidden contexts froze the display, 2026-12-01). | CPU; or a Vulkan driver if the vendor has one. Ban stays (`MDC-D4`). |
 | Older GPUs without Vulkan 1.1 / D3D12 / Metal 2 | Backend minimums. | CPU. |
-| NPUs: Intel NPU, AMD XDNA, Qualcomm Hexagon, Apple Neural Engine | Not GPUs; reached only through vendor stacks (OpenVINO, Ryzen AI / Vitis, QNN, Core ML), mostly via ONNX Runtime execution providers. | `MDC-13`, through the ONNX Runtime engine of [`ALR-5`](ALTERNATIVE-RUNTIMES-PLAN.md). |
+| NPUs: Intel NPU, AMD XDNA, Qualcomm Hexagon, Apple Neural Engine | Not GPUs; reached only through vendor stacks (OpenVINO, Ryzen AI / Vitis, QNN, Core ML), mostly via ONNX Runtime execution providers. | `MDC-13`, through `ort` (Rust) once it is stable. |
 | Data-centre accelerators: Google TPU, AWS Inferentia/Trainium, Intel Gaudi | Own compilers and runtimes (XLA, Neuron, SynapseAI), no Vulkan. | Only through an alternative engine (`ALR-*`); research row `MDC-17`. |
 | Multi-GPU features: NVLink / Infinity Fabric peer copies, MIG partitions | Not exposed. | CUDA / ROCm backends (`MDC-10`, `MDC-11`). |
 | Browsers / WebGPU in a page | Out of NEXUS's scope; not a target. | none |
@@ -96,25 +98,43 @@ that archive once it exists, and into `HistoryTest/` until then.
 ### 3.4 Recommendation (`MDC-D1`, taken)
 
 Keep `wgpu` as the **portable baseline** (any Vulkan, D3D12 or Metal GPU, any vendor, no SDK to install), upgrade it
-to a current release, and add **vendor backends behind one compute interface**, each optional and feature-gated:
+to a current release, and add **vendor backends behind one compute interface**, each optional and feature-gated, all
+written in Rust (section 3.5):
 
 ```mermaid
 flowchart LR
-  P[Placement planner MDC-6] --> I[Compute backend interface MDC-4]
+  P[Placement planner MDC-9] --> I[Compute backend interface MDC-4]
   I --> CPU[CPU: own kernels + NUMA pools]
   I --> W[wgpu: Vulkan / D3D12 / Metal, portable]
-  I --> CU[CUDA: cudarc / candle cuda]
-  I --> MT[Metal: candle metal]
-  I --> HIP[ROCm/HIP: C ABI kernel plugin ALR-6]
-  I --> SY[SYCL / oneAPI: C ABI kernel plugin ALR-6]
-  I --> ENG[Out-of-process engines ALR-1: PyTorch, ONNX Runtime EPs, vLLM]
+  I --> CC[CubeCL kernels MDC-19: one Rust source]
+  CC --> CU[CUDA - cubecl-cuda]
+  CC --> HIP[ROCm HIP - cubecl-hip]
+  CC --> CW[Vulkan / Metal / D3D12 - cubecl-wgpu]
+  I --> CM[candle cuda / metal features for media models]
 ```
 
-Order (cheapest proven coverage first): CPU scaling → `wgpu` upgrade and whole-model GPU on one device → CUDA and
-Metal through candle's existing Rust backends (no new language) → ROCm/HIP and SYCL through the C ABI kernel plugin of
-the companion plan → NPUs and accelerators through out-of-process engines. The default installer stays
-CPU + `wgpu`; CUDA, ROCm and oneAPI builds are separate optional downloads (`MDC-D3`) so the main binary does not ship
-vendor runtimes and their licences.
+Order (cheapest proven coverage first): CPU scaling → `wgpu` upgrade and whole-model GPU on one device → a CubeCL
+spike (`MDC-19`) that decides whether our kernels move to CubeCL → CUDA, ROCm and Metal through CubeCL and candle's
+features. The default installer stays CPU + `wgpu`; CUDA and ROCm builds are separate optional downloads (`MDC-D3`)
+so the main binary does not ship vendor runtimes and their licences.
+
+### 3.5 Rust-first options (owner 2026-12-02: use Rust before other languages)
+
+Checked on crates.io and OSV on 2026-12-02. "No advisories" means OSV returned none for that exact version.
+
+| Need | Rust option | Version, licence, advisories | Fit |
+|---|---|---|---|
+| One kernel source for CUDA, AMD ROCm, Vulkan, Metal and D3D12 | **CubeCL** (`cubecl`, `cubecl-cuda`, `cubecl-hip`, `cubecl-wgpu`): GPU kernels written in Rust, compiled per backend; the compute layer under the Burn framework. | 0.11.4 (2026-11-30), MIT OR Apache-2.0, no advisories | **Main candidate.** Covers what section 3.2 lists for `wgpu` alone by adding native CUDA and HIP targets, and its wgpu target keeps the portable path. Still pre-1.0, so `MDC-19` measures it before we commit. |
+| Whole Rust ML framework | **Burn** (`burn`) on CubeCL. | 0.22.1, MIT OR Apache-2.0, no advisories | Reference for how CubeCL is used; adopting all of Burn would replace our runtime, which we do not want. Read it, don't depend on it. |
+| NVIDIA driver API, cuBLAS, NCCL | **`cudarc`** (used by candle's `cuda` feature). | 0.19.10, MIT OR Apache-2.0, no advisories | Collectives for tensor split (`MDC-14`) and cuBLAS GEMM. Loads NVIDIA's libraries at runtime, so the default build is unaffected. |
+| Media models on CUDA and Metal | **candle** `cuda` / `metal` features (already a dependency, 0.11.1). | same pin as today | Turns on GPU for Whisper, classifiers and diffusion without new crates. |
+| AMD collectives (RCCL) | none mature found | — | Tensor split on AMD waits; pipeline and expert splits do not need it. |
+| NPUs (DirectML, OpenVINO, QNN, Core ML) | `ort` (Rust wrapper for ONNX Runtime) | only a release candidate (2.0.0-rc.15) | Deferred: pre-release and a large C++ library underneath. Revisit when 2.0 is stable. |
+| NUMA and CPU topology | `hwlocality` (hwloc bindings) | only an alpha (1.0.0-alpha.13) | Not used: read `/sys`, `GetLogicalProcessorInformationEx` and `sysctl` directly, as `hardware.rs` already does for RAM. |
+| GPU health (temperature, power, VRAM in use) | `nvml-wrapper` (NVIDIA) | 0.13.0 | Optional, read-only, NVIDIA only; AMD via sysfs on Linux, DXGI budgets on Windows. |
+
+What Rust cannot give us today: NPUs and data-centre accelerators (TPU, Inferentia, Gaudi). Those stay research
+(`MDC-17`) until a stable Rust path exists or the owner restarts the ALR plan.
 
 ---
 
@@ -136,7 +156,7 @@ vendor runtimes and their licences.
 
 | Id | Question | Decision | Why |
 |---|---|---|---|
-| `MDC-D1` | Replace `wgpu`? | **No: keep it as the portable baseline, upgrade it, add vendor backends beside it.** | It is the only path that reaches AMD, NVIDIA, Intel and Apple GPUs with no SDK; vendor backends give speed where installed. |
+| `MDC-D1` | Replace `wgpu`? | **No: keep it as the portable baseline, upgrade it, add vendor backends beside it, all in Rust (CubeCL, cudarc, candle features).** | It is the only path that reaches AMD, NVIDIA, Intel and Apple GPUs with no SDK; vendor backends give speed where installed. Owner 2026-12-02: Rust before other languages. |
 | `MDC-D2` | First multi-GPU split | **Pipeline (layers) and expert placement before tensor split.** | They need no GPU-to-GPU links and fit our slice and expert streaming; tensor split needs collectives that `wgpu` lacks. |
 | `MDC-D3` | Ship vendor runtimes in the main installer? | **No.** Separate optional builds per vendor, signed like the main build. | Smaller attack surface and download; vendor licences stay out of the default package. |
 | `MDC-D4` | Allow the OpenGL backend for old GPUs? | **No.** | It froze the display on 2026-12-01; old GPUs use the CPU. |
@@ -154,7 +174,7 @@ vendor runtimes and their licences.
 | `MDC-SR-1` | Listing devices never creates a device or context. VRAM and display facts come from read-only OS queries (DXGI on Windows, sysfs/DRM on Linux, IOKit on macOS, NVML / ROCm SMI when present). | NIST AC-3 (consent), CWE-400 |
 | `MDC-SR-2` | Every device has its own lock, its own submission cap tuned to that device, and its own deadline; no submission on any device may approach the 2 s Windows TDR. | GPU rules 3-5, CWE-400, CWE-835 |
 | `MDC-SR-3` | The person chooses devices; the choice is stored per device identity (vendor, device id, LUID / PCI address), and a changed device list asks again. | NIST AC-3, CM-7 |
-| `MDC-SR-4` | Vendor backends and kernel plugins are loaded only from signed NEXUS builds or signed plugin files, never from a path in a request. Native libraries are found by fixed system names, not the current directory (DLL search-order hijacking). | CWE-427, CWE-114, SSDF PS.2 |
+| `MDC-SR-4` | Vendor backends (and any future kernel plugins) are loaded only from signed NEXUS builds or signed plugin files, never from a path in a request. Native libraries are found by fixed system names, not the current directory (DLL search-order hijacking). | CWE-427, CWE-114, SSDF PS.2 |
 | `MDC-SR-5` | Each device's output is checked against the CPU reference on a short parity probe before it joins a pool; a device that fails (like the RX 580 on 2026-12-01) is refused, not silently used. | NIST SI-7, CWE-682 |
 | `MDC-SR-6` | Thermal, power and memory limits per device are read where available; crossing them stops new submissions and reports why. | NIST SC-5 |
 | `MDC-SR-7` | Remote (farm) compute uses the swarm's TLS 1.3 sessions with pinned peer keys; results from a remote device are spot-checked against a local recomputation at a configurable rate. | NIST SC-8, SC-23, SI-7 |
@@ -176,14 +196,15 @@ vendor runtimes and their licences.
 | `MDC-7` | **Upgrade `wgpu` 0.20 → current** in `nexus-ternary-kernels` and `nexus-runtime`, keeping every `gpu_safety` rule; re-check OSV/RustSec; use new features (subgroups, f16) only behind capability checks. | All GPU unit tests; owner PC parity run on both GPUs; `cargo audit` / OSV result in `docs/SECURITY-LOG.md`. | `[ ]` |
 | `MDC-8` | **Whole model on one GPU (`wgpu`)**: run every layer of a Q8_0 / Q4 text model on one GPU in bounded submissions, KV cache in VRAM, cancellable, CPU fallback only by the person's choice. | Real model on the 7900 XT: parity with CPU logits within tolerance, tok/s vs CPU, no TDR, archived. | `[ ]` |
 | `MDC-9` | **Placement planner for N devices**: replaces the single 512 MiB budget with per-device budgets from measured VRAM and throughput; chooses pipeline (layers), expert placement (MoE), replicas (batching) or CPU+GPU split; explains its choice. Uses `nns_moe` / `neuro_elastic` expert heat to put hot experts on the fastest GPU. | Planner unit tests with mixed fixtures (7900 XT + RX 580, 2x 24 GB, 4x 80 GB, CPU only); owner PC run splitting one model over both GPUs vs each alone, archived. | `[ ]` |
-| `MDC-10` | **CUDA backend** through Rust (`cudarc`, already used by candle's `cuda` feature; check its licence and OSV before adding): cuBLAS GEMM, own attention kernel, streams; candle media models with `cuda` on. Separate build (`MDC-D3`). | NVIDIA run (needs hardware, `MDC-18`): parity and tok/s vs `wgpu` on the same GPU, archived. | `[ ]` |
-| `MDC-11` | **ROCm/HIP backend** via the C ABI kernel plugin ([`ALR-6`](ALTERNATIVE-RUNTIMES-PLAN.md)) with rocBLAS / hipBLASLt; Linux first (ROCm on Windows has narrower GPU support; check AMD's current support matrix at build time). | Run on an AMD GPU with ROCm support (the 7900 XT is in the RDNA3 family; verify against the matrix): parity and tok/s vs `wgpu`, archived. | `[ ]` |
+| `MDC-10` | **CUDA backend** in Rust: our kernels through `cubecl-cuda` (if `MDC-19` says go), cuBLAS GEMM through `cudarc`, streams; candle media models with `cuda` on. Separate build (`MDC-D3`). | NVIDIA run (needs hardware, `MDC-18`): parity and tok/s vs `wgpu` on the same GPU, archived. | `[ ]` |
+| `MDC-11` | **ROCm/HIP backend** in Rust through `cubecl-hip` (if `MDC-19` says go); Linux first (ROCm on Windows has narrower GPU support; check AMD's current support matrix at build time). | Run on an AMD GPU with ROCm support (the 7900 XT is in the RDNA3 family; verify against the matrix): parity and tok/s vs `wgpu`, archived. | `[ ]` |
 | `MDC-12` | **Metal backend** through candle's `metal` feature for media models and own Metal kernels for `.nxm` text. Separate macOS build. | Apple Silicon run (needs hardware): parity and tok/s vs `wgpu` Metal, archived. | `[ ]` |
-| `MDC-13` | **NPUs and Windows ML** through the ONNX Runtime engine ([`ALR-5`](ALTERNATIVE-RUNTIMES-PLAN.md)) with DirectML, OpenVINO, QNN or Core ML execution providers for the model kinds that export to ONNX (embeddings, classifiers, Whisper). | One NPU run archived per available device; honest "not available" for the rest. | `[ ]` |
+| `MDC-13` | **NPUs and Windows ML** through `ort` (Rust wrapper for ONNX Runtime) with DirectML, OpenVINO, QNN or Core ML execution providers, once `ort` 2.0 is stable (section 3.5). | One NPU run archived per available device; honest "not available" for the rest. | `[ ]` waits for a stable `ort` |
 | `MDC-14` | **Multi-GPU tensor split** for one matrix across GPUs on CUDA (NCCL) and ROCm (RCCL) only; `wgpu` keeps pipeline/expert splits. | Two-GPU run with all-reduce, parity, speed vs pipeline split, archived. | `[ ]` |
 | `MDC-15` | **GPU farms**: pipeline stages and expert hosts on paired machines over the swarm transport (`MDC-D7`, `MDC-SR-7`); stage placement from measured link latency and bandwidth; stage failure moves the slice back to a local device or the CPU. | Two-node loopback lab in the cloud (CPU stages), then two real machines; tokens identical to single-machine; throughput and failure-recovery archived. | `[ ]` |
 | `MDC-16` | **Desktop: Devices panel** on the Hardware page: every CPU node and GPU with role, VRAM, display badge, consent checkbox per device, per-device limits, parity status, and the planner's explanation. Toggles that are safeguards (display GPU, thermal stop, per-device caps) appear on the existing **Safeguards** page, coordinated with the sibling thread that owns safeguards. | Real-window click-through on the owner's PC with both GPUs; parity fixtures for the new methods. | `[ ]` |
 | `MDC-17` | **Research: data-centre accelerators** (TPU, Inferentia/Trainium, Gaudi) and very large RAM (huge pages, CXL memory tiers): what each would need, through which alternative engine, and whether any user needs it. | A dated research page with sources; no code. | `[ ]` |
+| `MDC-19` | **CubeCL spike**: port the Q8_0 matvec and one attention kernel to CubeCL; run them through `cubecl-wgpu` on both owner GPUs (under `gpu_safety` rules: bounded submissions, deadline, consent) and through `cubecl-hip` on Linux if a ROCm machine is available; compare parity and speed with our WGSL kernels; check how CubeCL's runtime creates devices and waits, so it can follow the GPU safety rules. Go / no-go recorded as decision `MDC-D9`. | Parity within tolerance; speed table; written go/no-go; owner PC run archived. | `[ ]` next |
 | `MDC-18` | **Test hardware gaps**: list what is needed for CUDA, Apple, NUMA and NPU evidence (for example a short rented GPU or multi-socket cloud instance), with cost, and ask the owner. | A decision card answered by the owner. | `[ ]` |
 
 ---
@@ -202,7 +223,8 @@ defines.
 | CPU vs one GPU per backend (`MDC-8`, `MDC-10`..`MDC-12`) | Whether a vendor backend is worth its build and install cost on each make. |
 | One GPU vs two GPUs, pipeline vs expert vs tensor split (`MDC-9`, `MDC-14`) | When multi-GPU pays off, including mixed GPUs like 7900 XT + RX 580. |
 | Local vs farm stages (`MDC-15`) | Network cost per token and when a farm is faster than streaming from disk. |
-| Native engine vs alternative engines on the same device ([`ALR-8`](ALTERNATIVE-RUNTIMES-PLAN.md)) | Which engine and language is fastest per model format and device. |
+| Our WGSL kernels vs CubeCL kernels on the same GPU (`MDC-19`) | Whether CubeCL is fast and safe enough to become our GPU kernel layer. |
+| Native engine vs alternative engines ([`ALR-8`](ALTERNATIVE-RUNTIMES-PLAN.md), deferred) | Only if the owner restarts the ALR plan. |
 
 ---
 
@@ -212,6 +234,7 @@ defines.
   split runs, and the display GPU stays out by default.
 - Mixed GPUs are only as fast as the planner's throughput estimate; a bad estimate can be slower than one GPU. The
   planner must measure, not guess, and show the person its numbers.
+- CubeCL and Burn are pre-1.0 and move fast; pin exact versions, re-check OSV on every bump, and keep our own WGSL kernels until `MDC-19` passes on both owner GPUs.
 - Vendor stacks (CUDA, ROCm, oneAPI) are large, change often and carry their own advisories; each optional build needs
   its own CVE check and SBOM.
 - Without NVIDIA, Apple or NUMA hardware these rows cannot be verified; they stay "not started" or "partial", never

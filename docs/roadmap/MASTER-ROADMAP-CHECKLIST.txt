@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 17971. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 17972. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -273,7 +273,7 @@ docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
-docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=1 | needs review=18 | independently verified=0 | not independently verified=19
+docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=1 | needs review=19 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=0 | needs review=11 | independently verified=0 | not independently verified=11
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=11 | needs review=5 | independently verified=0 | not independently verified=16
@@ -721,33 +721,33 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=198 | source-claimed complete=78 | needs review=120 | independently verified=0 | not independently verified=198 =====
+===== Feature-plan task rows | total=199 | source-claimed complete=78 | needs review=121 | independently verified=0 | not independently verified=199 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:123 | source-claims-done | independently-verified=no | status=`[x]` this PR
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:124 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:130 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-2 | **Proxy: N registered engines** instead of two upstreams, from config (`ALR-D8`), each with label, URL (loopback only), token and model list; routing by model name keeps today's behaviour for Ollama and the native runtime.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:125 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:131 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-3 | **Supervisor starts engines**: command allow-list in config, sandbox, port and token hand-off, health probe, restart limits, identity-checked sweep.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:126 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:132 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-4 | **Conformance suite** (Python, in `tests/engines/`): runs against any engine URL; checks protocol, streaming, cancellation, limits, error shapes and parity of greedy output with a reference within tolerance.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:127 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:133 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-5 | **Python reference engine** in `engines/python/`: FastAPI or standard-library HTTP, PyTorch + transformers, safetensors/GGUF loading, device choice CUDA / ROCm / MPS / XPU / CPU, lockfile with hashes, file headers and docstrings per CLAUDE.md.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:128 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:134 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-6 | **Kernel plugin C ABI** (`include/nexus_kernels.h`): version, capability query, buffer alloc/free, matvec/matmul for Q8_0 / Q4 / F16, attention, copies, sync with deadline; Rust loader in `nexus-ternary-kernels` behind the compute interface of [`MDC-4`](MULTI-DEVICE-COMPUTE-PLAN.md). Reference plugin in C++ (CPU) so CI can test without a GPU.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:135 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-7 | **First GPU kernel plugins**: HIP (rocBLAS) and SYCL (oneDNN) for `MDC-11`; CUDA only if `MDC-10`'s Rust path proves slower.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:130 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:136 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-8 | **Benchmark across engines**: sweep harness gains an engine label and runs one matrix (engine x model format x device) with the same prompts; results labelled "native" or "alternative" (`ALR-D7`) and written to the benchmark archive of the sibling thread.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:131 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:137 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-9 | **ONNX Runtime engine** (`ALR-D3`) for embeddings, classifiers and Whisper with DirectML / OpenVINO / QNN / Core ML providers; feeds `MDC-13`.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:132 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:138 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-10 | **vLLM / SGLang adapters** (`ALR-D4`): launch and register them as engines for multi-GPU serving comparisons.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:133 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:139 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-11 | **Python bindings for the native runtime** (PyO3, `nexus` Python package): load, generate, embed, inspect slices; wheels built in CI with pinned toolchain.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:134 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:140 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-12 | **Contributor guide**: how to write an engine, a kernel plugin, run conformance and benchmarks; desktop Settings › Engines page to register, start and label engines (Rust UI, no other language in the app).
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:135 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:141 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [x] MPI-0 | This plan, the matrix, and coordination with the Rubik's Cube, Neuro-Synaptic, cortex, native runtime and formats threads.
     source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:102 | source-claims-done | independently-verified=no | status=done (#379)
 [x] MPI-1 | Turn markers for Gemma 2/3, Phi 3/4, Mistral (`[INST]`), Granite, GLM-4, DeepSeek, gpt-oss Harmony.
@@ -775,43 +775,45 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] MPI-12 | Desktop: shell `chat.inject`, UI box under a streaming answer, mode badge.
     source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:114 | source-claims-done | independently-verified=no | status=done: cloud click-through (headless harness) and the real Tauri window on the owner's PC both pass ([PC run 4b](../../HistoryTest/runs/2026-12-01_152447Z_deskto
 [x] MDC-0 | This plan, the companion runtime plan, index links, changelog.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:169 | source-claims-done | independently-verified=no | status=`[x]` this PR
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:189 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] MDC-1 | **CPU topology probe**: sockets, NUMA nodes, physical vs logical cores, P/E (hybrid) cores, cache sizes, RAM per NUMA node. Linux `/sys/devices/system/{cpu,node}`, Windows `GetLogicalProcessorInformationEx`, macOS `sysctl hw.*`. Add to `HardwareProfile` (new optional fields, old JSON still parses).
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:170 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:190 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-2 | **Lift the 8/16 matvec thread cap**: default from physical cores (minus one for the desktop), allowed range up to the detected logical CPUs; Windows processor groups so a process can use more than 64 logical CPUs.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:171 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:191 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-3 | **NUMA-aware pools**: one worker pool per NUMA node, weights first-touched by the node that reads them, row shards kept on their node; P-cores preferred for decode, E-cores for background work.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:172 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:192 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-4 | **Compute backend interface** in `nexus-runtime`: one trait for buffers, matvec/matmul, attention and copies, with CPU and `wgpu` implementations first; each backend reports its capabilities (dtypes, max buffer, matrix units).
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:173 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:193 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-5 | **Per-device GPU safety** (needs owner approval of `MDC-D5`): `gpu_safety` gains a device registry, per-device locks and caps, a global concurrent-device cap, display-GPU detection (DXGI outputs, DRM connectors, macOS main display). Update [GPU safety rules](../security/gpu-safety-rules.md).
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:174 | source-unchecked | independently-verified=no | status=`[ ]` blocked on owner approval
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:194 | source-unchecked | independently-verified=no | status=`[ ]` blocked on owner approval
 [ ] MDC-6 | **Device enumeration and inventory** (listing only): every adapter on every allowed backend, VRAM, driver, display flag, PCI address; exposed at a read-only runtime route and the desktop Hardware page.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:175 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:195 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-7 | **Upgrade `wgpu` 0.20 → current** in `nexus-ternary-kernels` and `nexus-runtime`, keeping every `gpu_safety` rule; re-check OSV/RustSec; use new features (subgroups, f16) only behind capability checks.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:176 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:196 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-8 | **Whole model on one GPU (`wgpu`)**: run every layer of a Q8_0 / Q4 text model on one GPU in bounded submissions, KV cache in VRAM, cancellable, CPU fallback only by the person's choice.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:177 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:197 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-9 | **Placement planner for N devices**: replaces the single 512 MiB budget with per-device budgets from measured VRAM and throughput; chooses pipeline (layers), expert placement (MoE), replicas (batching) or CPU+GPU split; explains its choice. Uses `nns_moe` / `neuro_elastic` expert heat to put hot experts on the fastest GPU.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:178 | source-unchecked | independently-verified=no | status=`[ ]`
-[ ] MDC-10 | **CUDA backend** through Rust (`cudarc`, already used by candle's `cuda` feature; check its licence and OSV before adding): cuBLAS GEMM, own attention kernel, streams; candle media models with `cuda` on. Separate build (`MDC-D3`).
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:179 | source-unchecked | independently-verified=no | status=`[ ]`
-[ ] MDC-11 | **ROCm/HIP backend** via the C ABI kernel plugin ([`ALR-6`](ALTERNATIVE-RUNTIMES-PLAN.md)) with rocBLAS / hipBLASLt; Linux first (ROCm on Windows has narrower GPU support; check AMD's current support matrix at build time).
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:180 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:198 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] MDC-10 | **CUDA backend** in Rust: our kernels through `cubecl-cuda` (if `MDC-19` says go), cuBLAS GEMM through `cudarc`, streams; candle media models with `cuda` on. Separate build (`MDC-D3`).
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:199 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] MDC-11 | **ROCm/HIP backend** in Rust through `cubecl-hip` (if `MDC-19` says go); Linux first (ROCm on Windows has narrower GPU support; check AMD's current support matrix at build time).
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:200 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-12 | **Metal backend** through candle's `metal` feature for media models and own Metal kernels for `.nxm` text. Separate macOS build.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:181 | source-unchecked | independently-verified=no | status=`[ ]`
-[ ] MDC-13 | **NPUs and Windows ML** through the ONNX Runtime engine ([`ALR-5`](ALTERNATIVE-RUNTIMES-PLAN.md)) with DirectML, OpenVINO, QNN or Core ML execution providers for the model kinds that export to ONNX (embeddings, classifiers, Whisper).
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:182 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:201 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] MDC-13 | **NPUs and Windows ML** through `ort` (Rust wrapper for ONNX Runtime) with DirectML, OpenVINO, QNN or Core ML execution providers, once `ort` 2.0 is stable (section 3.5).
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:202 | source-unchecked | independently-verified=no | status=`[ ]` waits for a stable `ort`
 [ ] MDC-14 | **Multi-GPU tensor split** for one matrix across GPUs on CUDA (NCCL) and ROCm (RCCL) only; `wgpu` keeps pipeline/expert splits.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:183 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:203 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-15 | **GPU farms**: pipeline stages and expert hosts on paired machines over the swarm transport (`MDC-D7`, `MDC-SR-7`); stage placement from measured link latency and bandwidth; stage failure moves the slice back to a local device or the CPU.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:184 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:204 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-16 | **Desktop: Devices panel** on the Hardware page: every CPU node and GPU with role, VRAM, display badge, consent checkbox per device, per-device limits, parity status, and the planner's explanation. Toggles that are safeguards (display GPU, thermal stop, per-device caps) appear on the existing **Safeguards** page, coordinated with the sibling thread that owns safeguards.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:185 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:205 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-17 | **Research: data-centre accelerators** (TPU, Inferentia/Trainium, Gaudi) and very large RAM (huge pages, CXL memory tiers): what each would need, through which alternative engine, and whether any user needs it.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:186 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:206 | source-unchecked | independently-verified=no | status=`[ ]`
+[ ] MDC-19 | **CubeCL spike**: port the Q8_0 matvec and one attention kernel to CubeCL; run them through `cubecl-wgpu` on both owner GPUs (under `gpu_safety` rules: bounded submissions, deadline, consent) and through `cubecl-hip` on Linux if a ROCm machine is available; compare parity and speed with our WGSL kernels; check how CubeCL's runtime creates devices and waits, so it can follow the GPU safety rules. Go / no-go recorded as decision `MDC-D9`.
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:207 | source-unchecked | independently-verified=no | status=`[ ]` next
 [ ] MDC-18 | **Test hardware gaps**: list what is needed for CUDA, Apple, NUMA and NPU evidence (for example a short rented GPU or multi-socket cloud instance), with cost, and ask the owner.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:187 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:208 | source-unchecked | independently-verified=no | status=`[ ]`
 [x] NFL-1 | Direct loader
     source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:142 | source-claims-done | independently-verified=no | status=**done in this PR**
 [x] NFL-1b | Desktop
