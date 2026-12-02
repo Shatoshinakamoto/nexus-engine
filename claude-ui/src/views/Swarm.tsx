@@ -3,12 +3,14 @@
  * Purpose: Swarm & Graph editor – visual sliced-swarm topology (nodes/edges, cycle check, JSON import/export),
  *          peers from the runtime, and a sweep-plan launcher. Restores the deprecated UI's graph + network displays.
  *          Since 2026-12-01 it also hosts the Peer swarm card (components/PeerSwarm.tsx): status, opt-in consent,
- *          sharing switches, kill switch and downloads from peers (SWM-5 / SWM-9, previously command-line only).
+ *          sharing switches, kill switch and downloads from peers (SWM-5 / SWM-9, previously command-line only),
+ *          and since 2026-12-02 the Network training card (components/NetworkTraining.tsx, NT-09).
  * Security: peers/labels render as text only; imports are shape-checked and size-limited.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Select, Stat, TableWrap, TextArea } from "../components/ui";
+import { NetworkTrainingCard } from "../components/NetworkTraining";
 import { PeerSwarm } from "../components/PeerSwarm";
 import { addNode, connect, disconnect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph } from "../lib/swarmGraph";
 
@@ -94,6 +96,7 @@ export function SwarmView() {
   return (
     <Page title="Swarm & Graph" description="Turn the peer swarm on or off, design the sliced-swarm topology, review peers and plan a distributed sweep.">
       <PeerSwarm />
+      <NetworkTrainingCard />
       <Card
         title="Topology"
         subtitle={`${graph.nodes.length} nodes · ${graph.edges.length} edges`}

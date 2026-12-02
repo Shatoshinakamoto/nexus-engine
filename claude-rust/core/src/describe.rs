@@ -754,6 +754,65 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if on { "Turn on" } else { "Turn off" },
             )
         }
+        // NT-09: network training and adapter generations.
+        "networkTrainingSet" => {
+            let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
+            let publish = on && b.get("publish").and_then(Value::as_bool).unwrap_or(false);
+            req(
+                act,
+                body,
+                quote_value(nullish_or(b.get("model"), Some(&s("model"))), 80),
+                if !on {
+                    "Turn off network training for this model?".into()
+                } else if publish {
+                    "Train this model over the network and share its updates?".into()
+                } else {
+                    "Train this model over the network?".into()
+                },
+                vec![
+                    if on {
+                        "This computer receives signed model updates from other NEXUS computers for this model, checks each one against your own copy of the model, and combines checked ones into rounds that stay off until you turn them on. The peer swarm must be on with update sharing for anything to arrive.".into()
+                    } else {
+                        "No more updates are received or shared for this model. Rounds already stored stay in its generations.".into()
+                    },
+                    if publish {
+                        "It also shares merged rounds and this model's own enabled update with every peer in its swarm. Updates are weight changes, never your data, and need a differential-privacy claim unless you turned that rule off.".into()
+                    } else {
+                        "Nothing from this computer is shared for this model.".into()
+                    },
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                if on { "Turn on" } else { "Turn off" },
+            )
+        }
+        "generationsSet" => {
+            let action = b.get("action").and_then(Value::as_str).unwrap_or("");
+            let (title, detail, allow): (&str, &str, &str) = match action {
+                "enable" => (
+                    "Use this generation for every answer of the model?",
+                    "The runtime checks the update's signature and that it was made for your copy of the model, then applies it at every load until you turn it off. The model file itself is never changed.",
+                    "Enable",
+                ),
+                "delete" => (
+                    "Delete this generation?",
+                    "The stored update file is removed from this computer. If it is the enabled one, the model answers without it from the next load.",
+                    "Delete",
+                ),
+                _ => (
+                    "Stop using this model's enabled generation?",
+                    "The model answers without the stored update from now on. The update stays stored and can be turned on again.",
+                    "Disable",
+                ),
+            };
+            req(
+                act,
+                body,
+                quote_value(nullish_or(b.get("model"), Some(&s("model"))), 80),
+                title.into(),
+                vec![detail.into(), format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL))],
+                allow,
+            )
+        }
         "adapterSet" => {
             let removing = b.get("job_id").is_none_or(Value::is_null) && b.get("path").is_none_or(Value::is_null);
             req(

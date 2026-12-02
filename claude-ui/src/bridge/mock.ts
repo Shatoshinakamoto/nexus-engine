@@ -633,6 +633,14 @@ export function createMockBridge(): Bridge {
         return ok({ ok: true, scheduler: { loop_enabled: false, running: false }, policy: null, models: [] });
       case "passiveRuns":
         return ok({ runs: [] });
+      case "networkTrainingGet":
+        // Honest preview (mock audit rule): no runtime, so no swarm, no loop and no model takes part.
+        return ok({ ok: true, loop_enabled: false, tick_seconds: 30, swarm_running: false, models: [] });
+      case "generationsGet":
+        return ok({ models: [] });
+      case "networkTrainingSet":
+      case "generationsSet":
+        return { ok: false, error: "Network training and adapter generations run on real models; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "growScan":
       case "growStart":
       case "passiveSet":

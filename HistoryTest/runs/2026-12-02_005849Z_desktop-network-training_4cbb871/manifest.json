@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "658a47a3513782b3c657460a8317c4269f355a9b079d07433ca904d679d6df53",
+   "size": 1457
+  },
+  "command.txt": {
+   "sha256": "cd145a2d86fa1f297f063e92b26f29d74ced872d80016b5576e43487ca0ed6dc",
+   "size": 120
+  },
+  "environment.md": {
+   "sha256": "5ee125bda1e3e7f603f7fb63ba51211c7099682ea63c354579ee021abf77aa31",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "e56f84d7c094365eee0afea4ed143d205bae0b440e7263be7b94a291706fa084",
+   "size": 46718
+  },
+  "results/summary.txt": {
+   "sha256": "4994ac8046e520106fb514ba98d31e174c8e9c15828190305208ce9c498e3b9c",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9b87e49620fb28170f340eb3268512dcf40d733e0d816ea799f275ed7c6b1b8",
+  "run_id": "2026-12-02_005807Z_desktop-network-training_74de6ba"
+ },
+ "run": {
+  "area": "desktop-network-training",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "4cbb871",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T00:58:49Z",
+  "dirty": false,
+  "duration_s": 9.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_005849Z_desktop-network-training_4cbb871",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 235,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-09 UI typecheck and unit tests after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -17,7 +17,8 @@
  *            - Grow (owner 2026-11-30): `growScan` finds models that can grow together; `growStart` runs a depth,
  *              widen or MoE grow job whose `.gguf` lands in the models folder (lib/growPlan.ts builds the plan).
  *            - Passive training (owner 2026-11-30): `passiveGet` / `passiveRuns` show it; `passiveSet` turns a
- *              listed model on or off.
+ *              listed model on or off. The same step shows the Adapter generations card (components/NetworkTraining.tsx,
+ *              NT-09): `generationsGet` lists stored generations; `generationsSet` enables, disables or deletes one.
  *            - Updates (.nxu) (owner 2026-11-30): `updateVerify` checks a signed update against a `.nexus` model;
  *              `aggregateStart` combines received updates into one signed update (lib/nxuTools.ts checks the form).
  *            - Growth limits (owner 2026-11-30): the most parameters and disk space a growing model may reach, and the
@@ -28,11 +29,12 @@
  *              `nxuSignStart`, `nxuPack`, `nxuUnpack`, owner 2026-12-01).
  * Inputs: local model scan (shell), runtime job records. Outputs: runtime job submissions.
  * Security: Mutating runtime calls (`modelsConvert`, `modelsFuse`, `compositeCreate`, `growthLimitsSet`, `loraTrain`,
- *           `adapterSet`, `growStart`, `passiveSet`, `aggregateStart`, `sliceRunStart`, `sliceFuseStart`, `nxuSignStart`) go through
+ *           `adapterSet`, `growStart`, `passiveSet`, `generationsSet`, `aggregateStart`, `sliceRunStart`, `sliceFuseStart`, `nxuSignStart`) go through
  *           `SENSITIVE_RUNTIME_ACTIONS` with native shell confirmation & audit (NIST AC-3, AU-2). Request bodies are
  *           built by allow-listing helpers in `lib/unxModels.ts` (CWE-20); the runtime re-validates paths (CWE-22).
  */
 import { BigModelTools } from "../components/BigModelTools";
+import { AdapterGenerations } from "../components/NetworkTraining";
 import { UpdatePackaging } from "../components/UpdatePackaging";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch, TextArea, fmtBytes } from "../components/ui";
@@ -1350,7 +1352,12 @@ export function ModelWorkshop() {
           { value: "limits", label: "Growth limits" },
         ]}
       />
-      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "big" ? <BigModelTools models={models} /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? <PassiveTraining /> : step === "updates" ? (
+      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "big" ? <BigModelTools models={models} /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? (
+        <>
+          <PassiveTraining />
+          <AdapterGenerations />
+        </>
+      ) : step === "updates" ? (
         <>
           <UpdateTools models={models} />
           <UpdatePackaging />

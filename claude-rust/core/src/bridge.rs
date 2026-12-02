@@ -2187,6 +2187,7 @@ mod tests {
                 "sweepPeersRemove" => json!({"peer_id": "peer-1"}),
                 "quorumsDelete" => json!({"quorum_id": "quorum-1"}),
                 "toolsExecute" => json!({"tool_name": "fs:write", "args": {"path": "/x"}}),
+                "generationsSet" => json!({"model": "tiny", "action": "disable"}),
                 _ => json!({}),
             };
             let r = s.ok(method, json!({"action": action, "body": body})).await;

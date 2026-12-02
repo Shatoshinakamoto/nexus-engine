@@ -12,6 +12,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** `tokio-rustls` 0.26.6 (already in Cargo.lock, now used directly with the ring feature only); OSV query 2026-12-02: no advisories for 0.26.6 (GHSA-2jfv-g3fh-xq3v / RUSTSEC-2020-0019 affect 0.12 and 0.13 only).
 - **Verification:** `tests/relay_lab.rs` (a 48-byte random marker in a 20 kB payload never appears in the relay's forwarded bytes; quotas; refusals; two managers fetch a model through the relay only), `tests/stuns_bin.rs` relay test; [`2026-12-02_005835Z_swarm_1f95f0e`](../HistoryTest/runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) (103 of 103).
 
+## 2026-12-02 — Network training and generation changes from the desktop are confirmed and allow-listed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-79, CWE-200, CWE-835, CWE-862, CWE-915
+- **Severity:** not applicable (new feature, no vulnerability)
+- **Affected:** `claude-ui/src/shared/endpoints.ts`, `claude-ui/src/bridge/types.ts`, `claude-ui/src/components/NetworkTraining.tsx`, `claude-ui/src/lib/networkTraining.ts`, `claude-rust/core/src/{endpoints,methods,describe}.rs`
+- **What changed:** the desktop can turn network training (and sharing) on or off per model and enable, disable or delete adapter generations. Both changes are `SENSITIVE_RUNTIME_ACTIONS`: a native dialog bound to the exact request, written to Activity. Only documented keys are forwarded; `generationsSet` accepts only `enable`, `disable`, `delete`, so no file path crosses the route (`add` stays in Updates and the CLI). Model names and update ids are checked before a request is built; the runtime checks again. Lineage walking is bounded and stops on loops. The replay list never reaches the window.
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), consent and audit (AU-2), input allow-lists (ASVS V5), output as React text (CWE-79).
+- **Verification:** [`2026-12-02_005545Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005545Z_desktop-network-training_74de6ba/RUN.md) (UI unit tests, 234 of 234), [`2026-12-02_005554Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005554Z_desktop-network-training_74de6ba/RUN.md) (claude-rust core 173 + parity 13), [`2026-12-02_005558Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005558Z_desktop-network-training_74de6ba/RUN.md) (runtime contract tests, 3 of 3), [`2026-12-02_005610Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005610Z_desktop-network-training_74de6ba/RUN.md) (UI smoke in Chromium, 225 of 225), [`2026-12-02_005807Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005807Z_desktop-network-training_74de6ba/RUN.md) (visual check with screenshots)
+
 ## 2026-12-01 — Idle generator engines are released (OGEC-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-833, CWE-200, CWE-20, CWE-117
@@ -71,6 +80,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** the public site still ships no inline code and no third-party script (CSP `script-src 'self'`), loads three.js from a pinned vendored copy, and cannot read a visitor's engine because the runtime's CORS allow-list answers only localhost origins (NIST SC-7). Publication stays allow-listed (`docs/files/site-publication-rules.md`).
 - **Dependencies:** osv-scanner 2.3.1 and npm audit over `site/tools/package-lock.json` (127 packages), 2026-12-01: 0 known vulnerabilities. Example apps and scripts have no dependencies.
 - **Verification:** [`2026-12-01_155144Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md), [`2026-12-01_155249Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md) (one false positive on a script name), [`2026-12-01_154851Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md) (check.mjs: 0 problems), [`2026-12-01_154742Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md), [`2026-12-01_154839Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md).
+
+## 2026-12-02 — Bounded, set-once session cap for the runtime (RCR-13 part 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-362
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`serve --max-sessions`), `crates/nexus-runtime/src/serving.rs` (`set_cli_max_sessions`), `claude-ui/src/lib/runtimeLoad.ts`, `claude-ui/src/views/Settings.tsx`
+- **What changed:** the session cap is range-checked three times: the desktop accepts plain digits 1 to 64, clap refuses values outside 1..=64, and the setter checks again. It is set once before any model loads and cannot change while requests run. The KV page budget still bounds memory independently. The desktop stores it as an ordinary extra argument (no shell, not a reserved flag, so it cannot change where the runtime listens), and every args change still asks for confirmation.
+- **Why it is secure now:** input validation at each boundary (CWE-20), bounded concurrency (CWE-400), no runtime mutation of shared settings (CWE-362).
+- **Verification:** `tests/cube_sessions_flag.rs` and `claude-ui/tests/desktop-grow-passive.test.ts` (hostile values); live [`2026-12-02_004849Z_runtime-cube_e087356`](../HistoryTest/runs/2026-12-02_004849Z_runtime-cube_e087356/RUN.md); full runtime suite [`2026-12-02_004844Z_runtime-cube_e087356`](../HistoryTest/runs/2026-12-02_004844Z_runtime-cube_e087356/RUN.md) (1115 passed, 0 failed).
 
 ## 2026-12-01 — Desktop Sessions tab reads runtime counters defensively (RCR-13)
 - **Type:** hardening

@@ -70,6 +70,13 @@ function pick(o: Record<string, unknown>, keys: readonly string[]): Record<strin
 /** Fields of a governor "what if" sample that cannot change stored settings (see `governorEvaluate`). */
 export const GOVERNOR_SAMPLE_KEYS = ["observed_cpu_pct", "observed_gpu_pct", "observed_ram_mb", "prompt", "turn_nonce", "connected_peer_count"] as const;
 
+/**
+ * Generation changes the desktop window may ask for (NT-09). `add` (which takes a path or job id) stays with the
+ * `.nxu` tools and the CLI; `chain` is read-only, so the window works it out from `generationsGet` instead of asking
+ * through a confirmed action.
+ */
+const GENERATION_ACTIONS: readonly string[] = ["enable", "disable", "delete"];
+
 type Builder = (body: unknown) => EndpointCall;
 
 export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
@@ -348,6 +355,19 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     return { method: "GET", path: `/v1/nexus/tasks/${id}?from=${from}` };
   },
   taskCancel: (b) => ({ method: "POST", path: `/v1/nexus/tasks/${taskId(b)}/cancel`, body: {} }),
+  // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
+  // changes are SENSITIVE_RUNTIME_ACTIONS (native confirmation + audit). A generation change is limited to the four
+  // actions the window offers; adding a generation from a file stays in Updates / the command line, so no path
+  // crosses this route (least privilege, NIST AC-6). The runtime validates the model name and update id again.
+  networkTrainingGet: () => ({ method: "GET", path: "/v1/nexus/network/training" }),
+  networkTrainingSet: (b) => ({ method: "POST", path: "/v1/nexus/network/training", body: pick(obj(b), ["model", "enabled", "publish"]) }),
+  generationsGet: () => ({ method: "GET", path: "/v1/nexus/adapters/generations" }),
+  generationsSet: (b) => {
+    const o = obj(b);
+    // SECURITY: allow-list of actions; "add" and anything else is refused here (CWE-20, NIST AC-6).
+    if (typeof o.action !== "string" || !GENERATION_ACTIONS.includes(o.action)) throw new Error("Invalid generation action");
+    return { method: "POST", path: "/v1/nexus/adapters/generations", body: pick(o, ["model", "action", "update_id"]) };
+  },
 };
 
 /**
