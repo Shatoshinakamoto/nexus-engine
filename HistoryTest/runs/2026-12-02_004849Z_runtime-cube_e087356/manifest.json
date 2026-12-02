@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1fcb4413b95bb8c5195894fde0f23fcd6a35a2078ca136318500fbdff797fdc0",
+   "size": 2299
+  },
+  "command.txt": {
+   "sha256": "e810ec71eddcaf17573f3159fa78060d43f0d4418c2b75591482fd1f1e851e10",
+   "size": 53
+  },
+  "environment.md": {
+   "sha256": "2a452025d1870e2c51006f1b5a527f3d0aa9f9474241b3126feabc237e531284",
+   "size": 131
+  },
+  "results/live2/gen1.out": {
+   "sha256": "feaba8c6fe8c63d3429302789527b2360da245a6f7bcc3173e9d685c31d0301e",
+   "size": 682
+  },
+  "results/live2/gen2.out": {
+   "sha256": "4cc5a8ee1ac17237192b49c5f40d20bfe47d2c71e504dad6a26cdf5d9760b0fa",
+   "size": 708
+  },
+  "results/live2/gen3.out": {
+   "sha256": "dab03a7de1ed8ce61a0f5e90cd94e501d15cdbf12cd01f885a8cf416e02d6f8d",
+   "size": 717
+  },
+  "results/live2/gen4.out": {
+   "sha256": "86baf983179602ff1b95dd275030560ca944ff9f57fc92e193fd8ff8fcf0f86f",
+   "size": 601
+  },
+  "results/live2/gen5.out": {
+   "sha256": "6592ee16fcef176eacbeda04a7a5a5547f31ed37546c50ddbfea2cd3405f8fbc",
+   "size": 321
+  },
+  "results/live2/gen6.out": {
+   "sha256": "edf20c40d85a61413082b94e11c43e6bdd820feda183cb231fe578fd0055a04d",
+   "size": 321
+  },
+  "results/live2/ps-busy.json": {
+   "sha256": "a6fe9ec6e26a38d99fca418b69826e0238b7a2bb319ff05eb153a6fcfd1fa28d",
+   "size": 13
+  },
+  "results/live2/ps-idle.json": {
+   "sha256": "3ea36578580e501a686a945bc68768d114614cce31d4d25140ab7618d8ee8d9d",
+   "size": 689
+  },
+  "results/live2/serve.log": {
+   "sha256": "49c049f7fa199ed25e26d73394e8599e53b0a28900e1c3a18994dd26d13bfdc4",
+   "size": 77
+  },
+  "results/summary.txt": {
+   "sha256": "08324954a9e7e4a2e789ea036e0040a67f4d284e2a718c5b315243b77f20ffb8",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1150eb30c08de395f3e8ae7edec2a4445bc9035b518813d832f182881cbed0a",
+  "run_id": "2026-12-01_233336Z_runtime-ogec_4cbc22a"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-02T00:48:49Z",
+  "commit": "e08735600b40e0de0011af93cd7efb532036c694",
+  "count_unit": "",
+  "date_utc": "2026-12-02T00:48:49Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_004849Z_runtime-cube_e087356",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-13 part 2 live: serve --max-sessions 4 without NEXUS_BATCHING",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
