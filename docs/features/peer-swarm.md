@@ -636,3 +636,4 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   managers with direct dials turned off fetched a 1 MiB model through the relay only.
 - [`2026-12-02_010042Z_swarm_1b54cb7`](../../HistoryTest/runs/2026-12-02_010042Z_swarm_1b54cb7/RUN.md): the same
   checks after merging `main`: 103 of 103, clippy clean.
+- [`2026-12-02_010911Z_swarm_add8379`](../../HistoryTest/runs/2026-12-02_010911Z_swarm_add8379/RUN.md): 518 passed, 0 failed (94 `nexus-swarm`, 3 runtime swarm routes, 186 `claude-rust-core`, 235 `claude-ui`), typecheck, clippy and parity clean. (`SWM-10` desktop peer list).

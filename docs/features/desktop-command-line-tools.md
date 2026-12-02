@@ -131,4 +131,5 @@ never bundled.
 ## 8. Test evidence
 
 See the HistoryTest runs listed in the 2026-12-01 "Desktop parity part 2" entries of [`CHANGELOG.md`](../CHANGELOG.md)
+The known-peers list (`SWM-10`): [`2026-12-02_010911Z_swarm_add8379`](../../HistoryTest/runs/2026-12-02_010911Z_swarm_add8379/RUN.md).
 and [`SECURITY-LOG.md`](../SECURITY-LOG.md).

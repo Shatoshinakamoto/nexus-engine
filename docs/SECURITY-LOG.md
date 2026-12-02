@@ -10,7 +10,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the desktop can list known peers. The route sends node ids, swarm ids, capability names and expiry only (no advertised or observed addresses), at most 200 entries, and only with the management token. The window keeps only 64-hex ids and capability-shaped names and renders them as React text.
 - **Why it is secure now:** no location data about other people's computers leaves the runtime (CWE-200); the read is limited to the owner's app (NIST AC-3, CWE-306); untrusted JSON is allow-listed and capped (CWE-20, CWE-400); no HTML from the runtime is rendered (CWE-79).
 - **Dependencies:** none added.
-- **Verification:** SWM10_EVIDENCE
+- **Verification:** [`2026-12-02_010911Z_swarm_add8379`](../HistoryTest/runs/2026-12-02_010911Z_swarm_add8379/RUN.md): 518 passed, 0 failed (94 `nexus-swarm`, 3 runtime swarm routes, 186 `claude-rust-core`, 235 `claude-ui`), typecheck, clippy and parity clean.
 
 ## 2026-12-02 — Swarm relay forwards ciphertext only, with quotas (SWM-12)
 - **Type:** hardening

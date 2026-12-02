@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Tests: `desktop-tasks.test.ts` (peer rows), `swarm_routes.rs` (401 without token, empty while off), `relay_lab.rs` (live list), the native click-through's Peer swarm check now looks for the peer list and relay row.
 
 ### Evidence
-- SWM10_EVIDENCE
+- [`2026-12-02_010911Z_swarm_add8379`](../HistoryTest/runs/2026-12-02_010911Z_swarm_add8379/RUN.md): 518 passed, 0 failed (94 `nexus-swarm`, 3 runtime swarm routes, 186 `claude-rust-core`, 235 `claude-ui`), typecheck, clippy and parity clean.
 
 ## 2026-12-02 - Swarm relay for peers that cannot connect directly (SWM-12)
 

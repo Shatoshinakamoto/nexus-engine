@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "17ae7d6558e13fad0e30e24cc45cfc2f3f86c0d46872611c91f92a3c81c1d0ff",
+   "size": 1751
+  },
+  "command.txt": {
+   "sha256": "0f9bc0be811c0dae68415aeea3de9b3888d7c83282e1a46e6adc2078c857c865",
+   "size": 527
+  },
+  "environment.md": {
+   "sha256": "8653487fbf45bb5750f405d0dc97a1f7a5850c5a0db46ed33d677893b1786bfb",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "137bfc4e71462ff57d2190f9bc5a4e12a9de555cf9849085058014ff47e907cf",
+   "size": 8746
+  },
+  "results/summary.txt": {
+   "sha256": "95479143d3d7a486827f0119709024b88976d72c0fcd4b5b448de5b73ff59e95",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "81d17cba4e39f5f815f54da0a7987df70e1b4b10b91da7434fbc157154cc6420",
+  "run_id": "2026-12-02_010042Z_swarm_1b54cb7"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "add83799f2e4c3069c5ff88c89604a197377b36b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:09:11Z",
+  "dirty": false,
+  "duration_s": 41.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_010911Z_swarm_add8379",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 235,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-10 desktop peer list: runtime route, nexus-swarm, claude-ui tests + typecheck, claude-rust-core + parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
