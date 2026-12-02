@@ -1,0 +1,1 @@
+NEXUS_NNS_FRAME_TOLS=16,24,32 NEXUS_NNS_FRAME_MODELS=<cache>/qwen2-vl-2b-gguf/Qwen2-VL-2B-Instruct-Q8_0.gguf NEXUS_NNS_FRAMES=<video>/bbb2fps cargo test -q --release -p nexus-runtime --test nns_frame_reuse_real -- --nocapture

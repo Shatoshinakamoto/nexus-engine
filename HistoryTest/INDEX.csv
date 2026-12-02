@@ -1031,6 +1031,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_005835Z_swarm_1f95f0e,2026-12-02T00:58:35Z,swarm,1f95f0e,,cloud container,pass,103,0,0,"SWM-12 relay: nexus-swarm tests + clippy, runtime swarm tests"
 2026-12-02_005849Z_desktop-network-training_4cbb871,2026-12-02T00:58:49Z,desktop-network-training,4cbb871,claude/project-thread-ys5ujq,cloud container,pass,235,0,0,NT-09 UI typecheck and unit tests after merging main
 2026-12-02_010042Z_swarm_1b54cb7,2026-12-02T01:00:42Z,swarm,1b54cb7,,cloud container,pass,103,0,0,"SWM-12 relay after merging main: nexus-swarm tests + clippy, runtime swarm tests"
+2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e,2026-12-02T01:09:59Z,runtime-nns-pool-real,d71fe0e,claude/project-thread-d4u7oq,cloud container,pass,12,0,,NNS-10 persistent matvec pool vs scoped threads: speed and identical greedy output
+2026-12-02_011000Z_runtime-nns-pool-real_d71fe0e,2026-12-02T01:10:00Z,runtime-nns-pool-real,d71fe0e,claude/project-thread-d4u7oq,cloud container,pass,6,0,,NNS-10 matvec pool first trial (pool only in the single matvec path)
+2026-12-02_011000Z_runtime-nns_d71fe0e,2026-12-02T01:10:00Z,runtime-nns,d71fe0e,claude/project-thread-d4u7oq,cloud container,pass,1117,0,,NNS-10 regression: full nexus-runtime test suite with the matvec pool
 2026-12-02_011201Z_network-training-sybil_0937efd,2026-12-02T01:12:01Z,network-training-sybil,0937efd,claude/project-thread-ys5ujq,cloud container,pass,7,0,0,NT-10 network training unit tests
 2026-12-02_011224Z_network-training-sybil_0937efd,2026-12-02T01:12:24Z,network-training-sybil,0937efd,claude/project-thread-ys5ujq,cloud container,pass,3,0,0,"NT-10 adversarial Sybil lab, two-node lab and desktop contract"
 2026-12-02_011229Z_network-training-sybil_0937efd,2026-12-02T01:12:29Z,network-training-sybil,0937efd,claude/project-thread-ys5ujq,cloud container,pass,5,0,0,NT-10 Sybil lab repeated 5 times
@@ -1057,3 +1060,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_024142Z_runtime-qwen35-35b_7d98355,2026-12-02T02:41:42Z,runtime-qwen35-35b,7d98355,,user PC (Windows),fail,2,1,,Qwen3.5 35B-A3B MoE runs natively on the owner's PC (CPU)
 2026-12-02_025644Z_runtime-qwen35_7d98355,2026-12-02T02:56:44Z,runtime-qwen35,7d98355,,cloud container,pass,3,0,0,Qwen3.5 0.8B after the thinking-aware chat check
 2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2,2026-12-02T03:01:44Z,runtime-qwen35-35b,6aac4f2,,user PC (Windows),pass,3,0,,"Qwen3.5 35B-A3B MoE native on the owner's PC, thinking-aware chat check"
+2026-12-02_031536Z_runtime-nns-audio-real_9092b04,2026-12-02T03:15:36Z,runtime-nns-audio-real,9092b04,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-11 exact streaming audio window reuse on Voxtral Mini 3B
+2026-12-02_031536Z_runtime-nns-frames-real_9092b04,2026-12-02T03:15:36Z,runtime-nns-frames-real,9092b04,claude/project-thread-d4u7oq,cloud container,pass,2,0,,"NNS-11 near-duplicate frame reuse: SmolVLM-256M, Big Buck Bunny 10 s clip"
+2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2,2026-12-02T03:15:36Z,runtime-nns-frames-real,9092b04,claude/project-thread-d4u7oq,cloud container,pass,1,0,,"NNS-11 near-duplicate frame reuse: Qwen2-VL 2B, Big Buck Bunny 2 fps"
+2026-12-02_032129Z_runtime-nns_9092b04,2026-12-02T03:21:29Z,runtime-nns,9092b04,claude/project-thread-d4u7oq,cloud container,partial,1151,1,,NNS-11 regression: full nexus-runtime suite (with matvec pool and frame/audio reuse)

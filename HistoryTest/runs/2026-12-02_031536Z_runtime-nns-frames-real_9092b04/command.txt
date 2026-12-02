@@ -1,0 +1,1 @@
+NEXUS_NNS_FRAME_MODELS=<cache>/smolvlm-256m-gguf/SmolVLM-256M-Instruct-Q8_0.gguf NEXUS_NNS_FRAMES=<video>/bbb2fps cargo test -q --release -p nexus-runtime --test nns_frame_reuse_real -- --nocapture; NEXUS_NNS_FRAME_TOLS=8,16,32 (same) NEXUS_NNS_FRAMES=<video>/bbb10fps

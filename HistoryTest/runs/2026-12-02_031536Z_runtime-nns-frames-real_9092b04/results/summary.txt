@@ -1,0 +1,11 @@
+id: 2026-12-02_031536Z_runtime-nns-frames-real_9092b04
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9092b04f
+machine: cloud

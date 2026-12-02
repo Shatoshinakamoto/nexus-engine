@@ -48,6 +48,15 @@ flowchart LR
 Caps: images 128 MiB (about 12 Gemma 3 pictures of 2.6 MB each), texts 32 MiB, at most 65,536 entries each. A value
 larger than the whole cap is returned but not stored.
 
+### Audio windows (NNS-11, 2026-12-02)
+
+Voxtral (native audio input) encodes each 30 s window on its own. When the caches are on, a window whose log-mel
+values are bit-identical to one encoded before gets the stored tokens (`audio_voxtral::encode_cached`, key =
+SHA-256 over the window's values). A streaming client that re-sends the growing clip then pays only for the new
+window: 1.95x less encoder time over 11 prefixes of a 103.5 s stream, tokens identical
+([plan section 7.14](../roadmap/NEURO-SYNAPTIC-PLAN.md)). Near-duplicate video frames (with a tolerance) are a
+separate switch, `NEXUS_NNS_FRAME_REUSE`.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -116,7 +125,7 @@ to check (2026-12-01).
 | No hits at all | The caches are off by default. | `NEXUS_NNS_REUSE=on` or `set_reuse_caches(true)`. |
 | No hits for a picture sent twice | The client re-encoded or resized it, so the pixels differ. | Send the same file bytes; check `reuse_cache_stats()`. |
 | Whisper misses quiet speech | `NEXUS_ASR_SKIP_SILENT=1` skipped a very quiet window. | Unset it, or normalise the recording's volume. |
-| RAM higher than expected | Up to 160 MiB for the two caches. | `NEXUS_NNS_REUSE=off`. |
+| RAM higher than expected | Up to 416 MiB for the three caches (images 128, audio windows 256, texts 32). | `NEXUS_NNS_REUSE=off`. |
 
 ## 8. Test evidence
 

@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Video frame and streaming audio reuse (NNS-11)
+
+### Added
+- `neuro_frame_reuse.rs`: `NEXUS_NNS_FRAME_REUSE=<tolerance>` (off by default) lets a video frame reuse the picture
+  tokens of a recent near-identical frame (every 32 px patch within the tolerance); `set_frame_reuse`,
+  `frame_reuse_stats`.
+- Voxtral audio windows with identical log-mel values reuse their tokens when `NEXUS_NNS_REUSE=on` (exact);
+  `audio_reuse_stats`. Cache budget of `NEXUS_NNS_REUSE` grows from 160 to 416 MiB.
+- Tests `nns_frame_reuse_real.rs`, `nns_audio_reuse_real.rs`.
+
+### Evidence
+- SmolVLM-256M at 10 frames/s: tolerance 16 reuses 30 % of frames, 1.36x, 83 % of captions unchanged
+  [`2026-12-02_031536Z_runtime-nns-frames-real_9092b04`](../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04/RUN.md); Qwen2-VL 2B [`2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2`](../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2/RUN.md).
+- Voxtral streaming: 1.95x less encoder time, tokens identical [`2026-12-02_031536Z_runtime-nns-audio-real_9092b04`](../HistoryTest/runs/2026-12-02_031536Z_runtime-nns-audio-real_9092b04/RUN.md).
+  Plan section 7.14. Full suite 1,151 passed, 1 known timing-dependent test failed once
+  [`2026-12-02_032129Z_runtime-nns_9092b04`](../HistoryTest/runs/2026-12-02_032129Z_runtime-nns_9092b04/RUN.md).
+
+## 2026-12-02 - Persistent matvec worker pool (NNS-10)
+
+### Changed
+- Row-sharded matvecs (single, batched, NNS gated and predicted rows) run on one process-wide worker pool
+  (`matvec_pool.rs`) instead of starting threads per matvec. Outputs are bit-identical; `NEXUS_MATVEC_POOL=0`
+  restores the old path. `rayon` 1.12.0 is now a direct dependency of `nexus-runtime` (already in `Cargo.lock`
+  through candle).
+
+### Evidence
+- 2 to 6 % fewer ms per token, greedy output identical, on Qwen2.5 0.5B and Phi-4-mini
+  [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md); full suite 1,117 passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md).
+  Plan section 7.13.
 ## 2026-12-02 - Qwen3.5 35B-A3B runs natively on a PC (NRT-3)
 
 ### Changed

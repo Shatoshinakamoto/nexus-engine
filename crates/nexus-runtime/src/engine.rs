@@ -642,8 +642,12 @@ pub struct NexusEngine {
     nns_profile: std::sync::RwLock<Option<std::sync::Arc<crate::neuro_gate::GateProfile>>>,
     /// Samples collected during `calibrate_gate`: layer index -> (FFN input keeps, intermediate keeps).
     nns_calib: std::sync::Mutex<HashMap<usize, (Vec<f32>, Vec<f32>)>>,
+    /// Near-duplicate frame reuse (NNS-11), off unless `NEXUS_NNS_FRAME_REUSE` or `set_frame_reuse`.
+    nns_frames: std::sync::Mutex<crate::neuro_frame_reuse::FrameReuse>,
     /// Exact reuse cache of image soft tokens (NNS-4), keyed by SHA-256 of the decoded picture.
     reuse_images: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
+    /// Exact per-window cache of audio soft tokens (NNS-11), keyed by SHA-256 of the window's log-mel values.
+    reuse_audio: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
     /// Exact reuse cache of `embed_text` results (NNS-4), keyed by SHA-256 of the prompt text.
     reuse_texts: crate::reuse_cache::ExactCache<(Vec<f32>, usize, bool)>,
 }
@@ -1083,8 +1087,16 @@ impl NexusEngine {
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
+            nns_frames: std::sync::Mutex::new(crate::neuro_frame_reuse::FrameReuse::new(
+                crate::neuro_frame_reuse::tolerance_from_env(),
+            )),
             reuse_images: crate::reuse_cache::ExactCache::new(
                 crate::reuse_cache::DEFAULT_IMAGE_CACHE_BYTES,
+                crate::reuse_cache::MAX_ENTRIES,
+                crate::reuse_cache::enabled_from_env(),
+            ),
+            reuse_audio: crate::reuse_cache::ExactCache::new(
+                crate::reuse_cache::DEFAULT_AUDIO_CACHE_BYTES,
                 crate::reuse_cache::MAX_ENTRIES,
                 crate::reuse_cache::enabled_from_env(),
             ),
@@ -2059,6 +2071,11 @@ impl NexusEngine {
             VisionTower::Siglip(_) => None,
             VisionTower::Qwen2Vl(v) => Some(v.grid_for(img.width as usize, img.height as usize)?),
         };
+        // NNS-11: a near-duplicate of a recent frame (every 32 x 32 patch within the tolerance, same size, so the
+        // same grid) reuses that frame's tokens. Off by default (NNS-SR-1).
+        if let Some(t) = self.nns_frames.lock().ok().and_then(|mut f| f.lookup(img)) {
+            return Ok(((*t).clone(), grid));
+        }
         // NNS-4: the same picture (same size and pixels) gives the same soft tokens; return the stored ones.
         // SECURITY: the key covers width, height and every pixel byte (SHA-256, CWE-328); the value is the
         // encoder's own output, never client data (CWE-345). The grid is a pure function of the size.
@@ -2074,6 +2091,9 @@ impl NexusEngine {
                 VisionTower::Qwen2Vl(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
             },
         )?;
+        if let Ok(mut f) = self.nns_frames.lock() {
+            f.store(img, tokens.clone());
+        }
         Ok(((*tokens).clone(), grid))
     }
 
@@ -2118,11 +2138,30 @@ impl NexusEngine {
     pub fn set_reuse_caches(&self, on: bool) {
         self.reuse_images.set_enabled(on);
         self.reuse_texts.set_enabled(on);
+        self.reuse_audio.set_enabled(on);
+    }
+
+    /// Sets the near-duplicate frame reuse tolerance (NNS-11): `None` turns it off and drops the stored frames;
+    /// a value outside `0.5..=32` also turns it off (fail safe).
+    pub fn set_frame_reuse(&self, tolerance: Option<f32>) {
+        if let Ok(mut f) = self.nns_frames.lock() {
+            f.set_tolerance(tolerance);
+        }
+    }
+
+    /// Counters of the frame reuse (NNS-11): frames reused and frames encoded while it was on.
+    pub fn frame_reuse_stats(&self) -> crate::neuro_frame_reuse::FrameReuseStats {
+        self.nns_frames.lock().map(|f| f.stats()).unwrap_or_default()
     }
 
     /// Counters of the exact reuse caches (NNS-4): `(images, texts)`. Counts and times only, no content.
     pub fn reuse_cache_stats(&self) -> (crate::reuse_cache::CacheStats, crate::reuse_cache::CacheStats) {
         (self.reuse_images.stats(), self.reuse_texts.stats())
+    }
+
+    /// Counters of the exact audio window cache (NNS-11). Counts and times only, no content.
+    pub fn audio_reuse_stats(&self) -> crate::reuse_cache::CacheStats {
+        self.reuse_audio.stats()
     }
 
     /// Runs a block of input EMBEDDINGS (not token ids) through the model at positions `start_pos..`, appending to
@@ -4774,7 +4813,8 @@ impl NexusEngine {
     /// # Errors
     /// No audio encoder, an empty, too long or non-finite clip, or malformed encoder tensors (fail closed).
     pub fn encode_audio(&self, samples: &[f32]) -> Result<Vec<Vec<f32>>> {
-        self.audio_tower()?.encode(samples)
+        // NNS-11: identical 30 s windows (same log-mel values) reuse their tokens when the reuse caches are on.
+        self.audio_tower()?.encode_cached(samples, Some(&self.reuse_audio))
     }
 
     /// The log-mel features the audio encoder computes for `samples` (`n_mels x frames`, row-major), for tests.
@@ -5885,54 +5925,44 @@ fn matvec_sharded(
         return Ok(None);
     }
     let dtype = entry.dtype;
-    let mut results: Vec<Result<()>> = Vec::new();
-    std::thread::scope(|scope| {
-        let mut handles = Vec::new();
-        let mut rest: &mut [f32] = out;
-        for shard in &plan {
-            let n = shard.row_end - shard.row_start;
-            let (chunk, tail) = rest.split_at_mut(n);
-            rest = tail;
-            let sub_rows = n;
-            // For ternary, `data` holds only codes (offsets in the plan are tensor-relative incl. scales).
-            let (d_range, s_range) = match dtype {
-                NexusTensorDtype::Ternary2BitGrouped => {
-                    let stride = cols.div_ceil(4);
-                    (
-                        shard.row_start * stride..shard.row_end * stride,
-                        shard.scales.map(|r| r.start..r.end),
-                    )
-                }
-                _ => (shard.data.start..shard.data.end, None),
-            };
-            let d = &data[d_range];
-            let sc = s_range.map(|r| &scales[r]).unwrap_or(&[][..]);
-            handles.push(scope.spawn(move || -> Result<()> {
-                match dtype {
-                    NexusTensorDtype::Ternary2BitGrouped => {
-                        matmul_packed_bytes(sub_rows, cols, group_size, sc, d, x, chunk)?
-                    }
-                    NexusTensorDtype::F32 => {
-                        let w = bytemuck::try_cast_slice::<u8, f32>(d)
-                            .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
-                        matvec_f32(sub_rows, cols, w, x, chunk)?
-                    }
-                    NexusTensorDtype::F16 => matvec_f16(sub_rows, cols, d, x, chunk)?,
-                    NexusTensorDtype::Q8_0 => matvec_q8_0(sub_rows, cols, d, x, chunk)?,
-                    NexusTensorDtype::Q4_0 => matvec_q4_0(sub_rows, cols, d, x, chunk)?,
-                }
-                Ok(())
-            }));
-        }
-        for h in handles {
-            results.push(h.join().unwrap_or_else(|_| {
-                Err(RuntimeError::Format("matvec shard thread panicked".into()))
-            }));
-        }
-    });
-    for r in results {
-        r?;
+    // NNS-10: shards run on the persistent matvec pool (`matvec_pool.rs`) instead of fresh scoped threads; each
+    // shard is the same kernel on the same rows, so the output is bit-identical.
+    let mut items = Vec::with_capacity(plan.len());
+    let mut rest: &mut [f32] = out;
+    for shard in &plan {
+        let n = shard.row_end - shard.row_start;
+        // SECURITY: disjoint output slices per shard (CWE-362).
+        let (chunk, tail) = rest.split_at_mut(n);
+        rest = tail;
+        // For ternary, `data` holds only codes (offsets in the plan are tensor-relative incl. scales).
+        let (d_range, s_range) = match dtype {
+            NexusTensorDtype::Ternary2BitGrouped => {
+                let stride = cols.div_ceil(4);
+                (
+                    shard.row_start * stride..shard.row_end * stride,
+                    shard.scales.map(|r| r.start..r.end),
+                )
+            }
+            _ => (shard.data.start..shard.data.end, None),
+        };
+        let d = &data[d_range];
+        let sc = s_range.map(|r| &scales[r]).unwrap_or(&[][..]);
+        items.push((n, d, sc, chunk));
     }
+    crate::matvec_pool::run_shards(items, |(sub_rows, d, sc, chunk)| -> Result<()> {
+        match dtype {
+            NexusTensorDtype::Ternary2BitGrouped => matmul_packed_bytes(sub_rows, cols, group_size, sc, d, x, chunk)?,
+            NexusTensorDtype::F32 => {
+                let w = bytemuck::try_cast_slice::<u8, f32>(d)
+                    .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
+                matvec_f32(sub_rows, cols, w, x, chunk)?
+            }
+            NexusTensorDtype::F16 => matvec_f16(sub_rows, cols, d, x, chunk)?,
+            NexusTensorDtype::Q8_0 => matvec_q8_0(sub_rows, cols, d, x, chunk)?,
+            NexusTensorDtype::Q4_0 => matvec_q4_0(sub_rows, cols, d, x, chunk)?,
+        }
+        Ok(())
+    })?;
     SHARDED_MATVECS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     Ok(Some(()))
 }
@@ -6034,59 +6064,45 @@ pub fn matvec_tensor_batch(
             rest = tail;
         }
     }
-    let mut results: Vec<Result<()>> = Vec::new();
-    std::thread::scope(|scope| {
-        let mut handles = Vec::new();
-        for (t, mut outs_t) in per_thread.into_iter().enumerate() {
-            let row0 = t * rows_per_thread;
-            let row1 = (row0 + rows_per_thread).min(rows);
-            if row0 >= row1 {
-                continue;
-            }
-            handles.push(scope.spawn(move || -> Result<()> {
-                let mut r = row0;
-                while r < row1 {
-                    let n = chunk_rows.min(row1 - r);
-                    let d = &data[r * data_stride..(r + n) * data_stride];
-                    let sc = if scale_stride != 0 {
-                        &scales[r * scale_stride..(r + n) * scale_stride]
-                    } else {
-                        &[][..]
-                    };
-                    for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
-                        let dst = &mut o[r - row0..r - row0 + n];
-                        match dtype {
-                            NexusTensorDtype::Ternary2BitGrouped => {
-                                matmul_packed_bytes(n, cols, group_size, sc, d, x, dst)?
-                            }
-                            NexusTensorDtype::F32 => {
-                                let w = bytemuck::try_cast_slice::<u8, f32>(d).map_err(|_| {
-                                    RuntimeError::Format("misaligned F32 chunk".into())
-                                })?;
-                                matvec_f32(n, cols, w, x, dst)?
-                            }
-                            NexusTensorDtype::F16 => matvec_f16(n, cols, d, x, dst)?,
-                            NexusTensorDtype::Q8_0 => matvec_q8_0(n, cols, d, x, dst)?,
-                            NexusTensorDtype::Q4_0 => matvec_q4_0(n, cols, d, x, dst)?,
-                        }
+    // NNS-10: one item per thread's row range on the persistent matvec pool; the same per-row kernels run on the
+    // same rows, so every result is unchanged. SECURITY: disjoint output slices (CWE-362).
+    let items: Vec<(usize, usize, Vec<&mut [f32]>)> = per_thread
+        .into_iter()
+        .enumerate()
+        .map(|(t, outs_t)| (t * rows_per_thread, ((t * rows_per_thread) + rows_per_thread).min(rows), outs_t))
+        .filter(|(row0, row1, _)| row0 < row1)
+        .collect();
+    crate::matvec_pool::run_shards(items, |(row0, row1, mut outs_t)| -> Result<()> {
+        let mut r = row0;
+        while r < row1 {
+            let n = chunk_rows.min(row1 - r);
+            let d = &data[r * data_stride..(r + n) * data_stride];
+            let sc = if scale_stride != 0 {
+                &scales[r * scale_stride..(r + n) * scale_stride]
+            } else {
+                &[][..]
+            };
+            for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
+                let dst = &mut o[r - row0..r - row0 + n];
+                match dtype {
+                    NexusTensorDtype::Ternary2BitGrouped => {
+                        matmul_packed_bytes(n, cols, group_size, sc, d, x, dst)?
                     }
-                    r += n;
+                    NexusTensorDtype::F32 => {
+                        let w = bytemuck::try_cast_slice::<u8, f32>(d).map_err(|_| {
+                            RuntimeError::Format("misaligned F32 chunk".into())
+                        })?;
+                        matvec_f32(n, cols, w, x, dst)?
+                    }
+                    NexusTensorDtype::F16 => matvec_f16(n, cols, d, x, dst)?,
+                    NexusTensorDtype::Q8_0 => matvec_q8_0(n, cols, d, x, dst)?,
+                    NexusTensorDtype::Q4_0 => matvec_q4_0(n, cols, d, x, dst)?,
                 }
-                Ok(())
-            }));
+            }
+            r += n;
         }
-        for h in handles {
-            results.push(h.join().unwrap_or_else(|_| {
-                Err(RuntimeError::Format(
-                    "batched matvec thread panicked".into(),
-                ))
-            }));
-        }
-    });
-    for r in results {
-        r?;
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 fn matvec_batch_serial_fallback(

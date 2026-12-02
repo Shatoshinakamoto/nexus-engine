@@ -33,6 +33,8 @@ use sha2::{Digest, Sha256};
 pub const DEFAULT_IMAGE_CACHE_BYTES: usize = 128 << 20;
 /// Default byte cap of the text-embedding cache (each entry is one pooled vector).
 pub const DEFAULT_TEXT_CACHE_BYTES: usize = 32 << 20;
+/// Byte cap of the audio window cache (NNS-11): about 50 Voxtral windows of 375 x 3072 floats.
+pub const DEFAULT_AUDIO_CACHE_BYTES: usize = 256 << 20;
 /// Most entries any one cache holds, whatever their size.
 pub const MAX_ENTRIES: usize = 65_536;
 

@@ -1,0 +1,11 @@
+id: 2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e
+verdict: pass
+verdict_reason: not recorded
+passed: 12
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d71fe0e9
+machine: cloud
