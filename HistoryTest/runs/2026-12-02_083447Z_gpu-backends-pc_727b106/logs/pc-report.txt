@@ -1,0 +1,12 @@
+PC run (owner's Windows PC, A: drive), commit 727b1069459cfd1b38dd1713e0899e48c86f4ade, start 2026-12-02T08:34:47Z
+cargo test -p nexus-gpu-backends --features cubecl-wgpu:
+  lib: test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+  nexus-gpu-bench bin: ok. 0 passed; doc-tests: ok. 0 passed
+cargo build --release -p nexus-gpu-backends --features cubecl-wgpu: Finished release in 1m 42s
+nexus-gpu-bench list (exit 0, no device created):
+  wgpu: [0] AMD Radeon RX 7900 XT (Vulkan, DiscreteGpu, hardware); [1] AMD Radeon RX 580 2048SP (Vulkan, DiscreteGpu, hardware)
+  cubecl-wgpu: [0] RX 7900 XT (Vulkan); [1] RX 580 2048SP (Vulkan); [2] RX 7900 XT (Dx12); [3] RX 580 2048SP (Dx12); [4] Microsoft Basic Render Driver (Dx12, Cpu, hardware: false)
+  cubecl-cuda / cubecl-hip: not compiled into this build (expected)
+GPU runs: NOT RUN. The PC session's permission check refused `nexus-gpu-bench run --yes-use-gpu` (owner approval must be typed in the thread). No GPU device was created.
+Display-driver events (System log, Ids 4101/4097/4116, amdkmdag/amdwddmg/Display) since start: none.
+Worktree removed; release binary kept at A:\nexus-tests\gpu-backends\target\release\nexus-gpu-bench.exe.
