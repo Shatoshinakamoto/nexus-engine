@@ -662,6 +662,8 @@ export function createMockBridge(): Bridge {
       // tasks, and refuses the rest with a clear reason instead of inventing results.
       case "swarmStatus":
         return ok({ ok: true, state: "off", kill_engaged: false, lan_listen: true, node_id: null, networking: "not running", peers: 0, swarms: [], public_address: null });
+      case "swarmPeers":
+        return ok({ ok: true, running: false, peers: [] });
       case "swarmSettingsGet":
         return ok({
           ok: true,

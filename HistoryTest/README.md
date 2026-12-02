@@ -162,6 +162,7 @@ runs.
 | 2026-12-02 03:59:40 | runtime-nns-plasticity-real | `a4a154f` | fail | [NNS-12 run 3: centred sparse Hebbian (eta 8/16/32) vs LoRA lr 5e-3 on Qwen2.5 0.5B](runs/2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f/RUN.md) |
 | 2026-12-02 03:44:00 | runtime-nns-plasticity-real | `a4a154f` | fail | [NNS-12 run 2: dense Hebbian eta 16/32/64 vs LoRA lr 5e-3 without replay on Qwen2.5 0.5B](runs/2026-12-02_034400Z_runtime-nns-plasticity-real_a4a154f/RUN.md) |
 | 2026-12-02 03:36:30 | runtime-nns-plasticity-real | `a4a154f` | fail | [NNS-12 run 1: dense Hebbian eta 2/4/8 on Qwen2.5 0.5B; LoRA lr 2e-2 diverged](runs/2026-12-02_033630Z_runtime-nns-plasticity-real_a4a154f/RUN.md) |
+| 2026-12-02 03:32:48 | swarm | `5775526` | pass | [SWM-10 after merging main: runtime route, nexus-swarm, claude-ui tests + typecheck, claude-rust-core + parity](runs/2026-12-02_033248Z_swarm_5775526/RUN.md) |
 | 2026-12-02 03:21:29 | runtime-nns | `9092b04` | partial | [NNS-11 regression: full nexus-runtime suite (with matvec pool and frame/audio reuse)](runs/2026-12-02_032129Z_runtime-nns_9092b04/RUN.md) |
 | 2026-12-02 03:15:36 | runtime-nns-frames-real | `9092b04` | pass | [NNS-11 near-duplicate frame reuse: Qwen2-VL 2B, Big Buck Bunny 2 fps](runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2/RUN.md) |
 | 2026-12-02 03:15:36 | runtime-nns-frames-real | `9092b04` | pass | [NNS-11 near-duplicate frame reuse: SmolVLM-256M, Big Buck Bunny 10 s clip](runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04/RUN.md) |
@@ -195,6 +196,7 @@ runs.
 | 2026-12-02 01:10:00 | runtime-nns | `d71fe0e` | pass | [NNS-10 regression: full nexus-runtime test suite with the matvec pool](runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md) |
 | 2026-12-02 01:10:00 | runtime-nns-pool-real | `d71fe0e` | pass | [NNS-10 matvec pool first trial (pool only in the single matvec path)](runs/2026-12-02_011000Z_runtime-nns-pool-real_d71fe0e/RUN.md) |
 | 2026-12-02 01:09:59 | runtime-nns-pool-real | `d71fe0e` | pass | [NNS-10 persistent matvec pool vs scoped threads: speed and identical greedy output](runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md) |
+| 2026-12-02 01:09:11 | swarm | `add8379` | pass | [SWM-10 desktop peer list: runtime route, nexus-swarm, claude-ui tests + typecheck, claude-rust-core + parity](runs/2026-12-02_010911Z_swarm_add8379/RUN.md) |
 | 2026-12-02 01:00:42 | swarm | `1b54cb7` | pass | [SWM-12 relay after merging main: nexus-swarm tests + clippy, runtime swarm tests](runs/2026-12-02_010042Z_swarm_1b54cb7/RUN.md) |
 | 2026-12-02 00:58:49 | desktop-network-training | `4cbb871` | pass | [NT-09 UI typecheck and unit tests after merging main](runs/2026-12-02_005849Z_desktop-network-training_4cbb871/RUN.md) |
 | 2026-12-02 00:58:35 | swarm | `1f95f0e` | pass | [SWM-12 relay: nexus-swarm tests + clippy, runtime swarm tests](runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) |

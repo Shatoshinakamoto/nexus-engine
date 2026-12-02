@@ -3,8 +3,9 @@
  * Purpose: The peer swarm controls in NEXUS Desktop (owner request 2026-12-01; peer swarm plan SWM-5 settings and
  *          SWM-9 manager, which were command-line only): live status (on / off / killed, peers, swarms, public
  *          address), the one-time consent to turn it on, the sharing and inference/training switches, the kill switch,
- *          and downloading a model from peers by its swarm id.
- * Inputs: `swarmStatus`, `swarmSettingsGet` through the bridge; the person's clicks and typed swarm id / file names.
+ *          downloading a model from peers by its swarm id, and (SWM-10) the list of known peers, the swarm ids this
+ *          computer is in and whether it is registered at a NEXUS relay.
+ * Inputs: `swarmStatus`, `swarmSettingsGet`, `swarmPeers` through the bridge; the person's clicks and typed swarm id / file names.
  * Outputs: `swarmSettingsSet`, `swarmKill`, `swarmFetch` runtime calls.
  * Security:
  *  - Off by default and opt-in (SWM-D3): turning it on sends the consent version the page showed, and the shell asks
@@ -13,13 +14,14 @@
  *  - Widening who may use this machine (`peers: all`) shows a warning; lists that widen exposure (STUN servers,
  *    rendezvous points, trusted peers) stay on the command line by design (least privilege, NIST AC-6).
  *  - A fetch is checked (64-hex id, plain names) before the confirmation (CWE-20, CWE-22); the runtime checks again.
- *  - Runtime text renders as React text only (CWE-79).
+ *  - Runtime text renders as React text only (CWE-79). The peer list shows node ids, swarm counts and capability
+ *    names only; the runtime never sends peer addresses and `peerRows` drops malformed entries (CWE-200, CWE-20).
  * Dependencies: React, the shared component kit, lib/desktopTasks.ts.
  */
 
 import { useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
-import { fetchNames, swarmChangeBody, swarmEnableBody, swarmFetchProblem, type SwarmScope, type SwarmSettings, type SwarmSwitch } from "../lib/desktopTasks";
+import { fetchNames, peerRows, swarmChangeBody, swarmEnableBody, swarmFetchProblem, type SwarmScope, type SwarmSettings, type SwarmSwitch } from "../lib/desktopTasks";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Skeleton, Switch, TextArea, fmtBytes } from "./ui";
 
@@ -35,6 +37,7 @@ interface SwarmStatus {
   banned_peers?: number;
   downloaded_bytes?: number;
   last_event?: string | null;
+  relay_connected?: boolean;
 }
 interface SettingsAnswer {
   ok: boolean;
@@ -58,12 +61,14 @@ export function PeerSwarm() {
   const bridge = useBridge();
   const status = useAsync(() => asLoad(bridge.runtime.call<SwarmStatus>("swarmStatus")), []);
   const settings = useAsync(() => asLoad(bridge.runtime.call<SettingsAnswer>("swarmSettingsGet")), []);
+  const peers = useAsync(() => asLoad(bridge.runtime.call<unknown>("swarmPeers")), []);
   const [busy, setBusy] = useState<string | null>(null);
   const [swarmId, setSwarmId] = useState("");
   const [names, setNames] = useState("");
   const refresh = () => {
     status.refresh();
     settings.refresh();
+    peers.refresh();
   };
 
   const apply = async (body: Record<string, unknown>, label: string, key: string) => {
@@ -135,9 +140,58 @@ export function PeerSwarm() {
               ["Public address", st.public_address ?? "not known yet"],
               ["Node id", st.node_id ?? "created when the swarm first starts"],
               ["Downloaded", fmtBytes(st.downloaded_bytes ?? 0)],
+              ["Relay", st.relay_connected ? "registered (used when a peer cannot be reached directly)" : "not used"],
               ["Last event", st.last_event ?? "none"],
             ]}
           />
+        ) : null}
+        {st && Array.isArray(st.swarms) && st.swarms.length > 0 ? (
+          <div className="stack" style={{ gap: 4 }} aria-label="Swarms this computer is in">
+            <strong className="small">Swarms this computer is in</strong>
+            {st.swarms
+              .filter((x): x is string => typeof x === "string" && /^[0-9a-f]{64}$/.test(x))
+              .slice(0, 64)
+              .map((x) => (
+                <code key={x} className="small">
+                  {x}
+                </code>
+              ))}
+          </div>
+        ) : null}
+        {on ? (
+          <div className="stack" style={{ gap: 4 }} aria-label="Known peers">
+            <strong className="small">Known peers</strong>
+            {(() => {
+              const rows = peerRows(peers.data);
+              if (rows.length === 0) return <span className="small muted">No peers heard yet. Peers appear here when they announce themselves on this network or at a rendezvous.</span>;
+              return (
+                <table className="small">
+                  <thead>
+                    <tr>
+                      <th>Node</th>
+                      <th>Where</th>
+                      <th>Swarms</th>
+                      <th>Offers</th>
+                      <th>Advert ends in</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.nodeId}>
+                        <td title={r.nodeId}>
+                          <code>{r.short}</code>
+                        </td>
+                        <td>{r.where}</td>
+                        <td>{r.swarms}</td>
+                        <td>{r.caps.join(", ") || "nothing"}</td>
+                        <td>{r.expiresIn}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              );
+            })()}
+          </div>
         ) : null}
         {s && ans ? (
           <>

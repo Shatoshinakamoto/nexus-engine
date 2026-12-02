@@ -184,6 +184,15 @@ impl PeerTable {
         self.in_swarm(swarm, now).into_iter().filter(|p| p.advert.models.iter().any(|m| &m.swarm == swarm && m.caps.contains(cap))).collect()
     }
 
+    /// Up to `max` live peers, newest advert first (for the desktop peer list, `SWM-10`).
+    pub fn live(&self, now: u64, max: usize) -> Vec<PeerEntry> {
+        let e = self.entries.lock().unwrap_or_else(|p| p.into_inner());
+        let mut v: Vec<PeerEntry> = e.values().filter(|p| p.advert.expires >= now).cloned().collect();
+        v.sort_by_key(|p| std::cmp::Reverse(p.advert.issued));
+        v.truncate(max);
+        v
+    }
+
     /// One peer by node key.
     pub fn get(&self, node: &[u8; 32]) -> Option<PeerEntry> {
         self.entries.lock().unwrap_or_else(|p| p.into_inner()).get(node).cloned()
