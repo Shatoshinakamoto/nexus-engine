@@ -299,3 +299,68 @@ async fn inject_route_refuses_pictures_it_cannot_use() {
     // dropping the response closes the stream and the runtime stops generating.
     drop(resp);
 }
+
+/// MPX-1..3 over HTTP: the inject route validates the new fields before any lookup (allow-listed `as` and `when`,
+/// raw text cannot wait for the answer, bounded `extend_tokens`), echoes `when` / `extend_tokens` on success, and
+/// the final line of an injectable stream reports follow-ups applied and dropped.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn inject_route_takes_when_and_extend_tokens() {
+    let s = scratch("mpx");
+    let base = serve(&s.0).await;
+    let client = reqwest::Client::new();
+    // A well-formed but unknown id: field validation answers 400 first; valid fields reach the uniform 404.
+    let ghost = format!("{base}/v1/nexus/sessions/0123456789abcdef0123456789abcdef/inject");
+    for bad in [
+        serde_json::json!({ "content": "x", "when": "later" }),
+        serde_json::json!({ "content": "x", "as": "bogus" }),
+        serde_json::json!({ "content": "x", "as": "text", "when": "after_answer" }),
+        serde_json::json!({ "content": "x", "extend_tokens": nexus_runtime::MAX_EXTEND_TOKENS + 1 }),
+        serde_json::json!({ "content": "x", "extend_tokens": -1 }),
+    ] {
+        let r = client.post(&ghost).json(&bad).send().await.unwrap();
+        assert!(r.status().is_client_error() && r.status() != 404, "{bad} gave {}", r.status());
+    }
+    for ok in [
+        serde_json::json!({ "content": "x", "as": "context", "when": "after_answer", "extend_tokens": 16 }),
+        serde_json::json!({ "content": "x", "as": "text", "extend_tokens": 16 }),
+    ] {
+        let r = client.post(&ghost).json(&ok).send().await.unwrap();
+        assert_eq!(r.status(), 404, "{ok}");
+    }
+    // A live stream: raw text with an extension is accepted (or the stream already ended: uniform 404).
+    let mut resp = client
+        .post(format!("{base}/api/generate"))
+        .json(&serde_json::json!({
+            "model": "tiny", "prompt": "hello there", "stream": true,
+            "options": {"num_predict": 200, "temperature": 0.0}, "nexus_inject": true
+        }))
+        .send()
+        .await
+        .unwrap();
+    let mut text = String::new();
+    while !text.contains('\n') {
+        let chunk = resp.chunk().await.unwrap().expect("stream ended early");
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    let sid = lines(&text)[0]["nexus_session"].as_str().unwrap().to_string();
+    let r = client
+        .post(format!("{base}/v1/nexus/sessions/{sid}/inject"))
+        .json(&serde_json::json!({ "content": "go on", "as": "text", "extend_tokens": 16 }))
+        .send()
+        .await
+        .unwrap();
+    let st = r.status().as_u16();
+    assert!(st == 202 || st == 404, "unexpected status {st}");
+    if st == 202 {
+        let v: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(v["when"], "now");
+        assert_eq!(v["extend_tokens"], 16);
+    }
+    while let Some(chunk) = resp.chunk().await.unwrap() {
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    let last = lines(&text).pop().unwrap();
+    assert_eq!(last["done"], true);
+    assert!(last["nexus_follow_ups_applied"].as_array().is_some_and(Vec::is_empty));
+    assert_eq!(last["nexus_follow_ups_dropped"], 0);
+}

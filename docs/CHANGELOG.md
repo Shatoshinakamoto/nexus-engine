@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Mid-prompt follow-ups, context updates and budget extension (MPX-1..3)
+
+### Added
+- Inject route fields `when` (`now` | `after_answer`), `extend_tokens` (0..=8192) and `as: "context"` on
+  `POST /v1/nexus/sessions/{id}/inject`. A follow-up queued with `after_answer` is attached when the answer ends on
+  its stop token and answered in the same stream with no re-prefill; a context update is a framed turn with a fresh
+  answer budget; `extend_tokens` raises the budget on any injection.
+- Engine: `GenSession::can_follow_up`, `reopen_for_follow_up`, `extend_budget`, `refresh_budget`, `answer_budget`;
+  `serving::InjectWhen`, `InjectBudget`, `Injector::inject_with`, `follow_ups_applied_at`, `follow_ups_pending`;
+  `MAX_EXTEND_TOKENS`; `inject_routes::CONTEXT_UPDATE_FRAME`. Serial path and batching scheduler (with replay after
+  recompute preemption) both attach follow-ups.
+- Stream: `nexus_follow_up` line where a follow-up's answer starts; final frame `nexus_follow_ups_applied` and
+  `nexus_follow_ups_dropped`.
+- Tests `tests/mpx_follow_up.rs`, `tests/mpx_real.rs`, `mpi_inject_http::inject_route_takes_when_and_extend_tokens`;
+  feature page `docs/features/mid-prompt-extensions.md`.
+
+### Changed
+- Undo also takes back a waiting follow-up (newest waiting `now` item first, then the newest follow-up).
+
 ## 2026-12-02 - Plan: mid-prompt extensions (MPX-0)
 
 ### Added

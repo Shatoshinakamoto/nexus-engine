@@ -2,6 +2,23 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Mid-prompt follow-ups and budget extension are bounded and fail closed (MPX-1..3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-400, CWE-754
+- **Severity:** none (new options on an existing capability-protected route)
+- **Affected:** `crates/nexus-runtime/src/engine.rs`, `serving.rs`, `mid_prompt.rs`, `inject_routes.rs`,
+  `server.rs`, `media_stream_gate.rs`
+- **What changed:** `as` and `when` are allow-listed and raw text cannot be queued as a follow-up. `extend_tokens`
+  is capped at 8192 per injection in the route, the injector and the session, and every budget stays inside the
+  model's context window. Follow-ups use their own queue capped at 16 per request and are charged to the paged-KV
+  ledger like any token. A follow-up is attached only after a stop-token end; any other end leaves it reported in
+  `nexus_follow_ups_dropped`, and a cancelled request never resumes. The context-update frame is a fixed server
+  string; the client's text after it passes the content gate and is encoded as text.
+- **Why it is secure now:** input validation and resource limits (NIST SP 800-53 SI-10, SC-5); fail-safe handling
+  of unattachable follow-ups (SI-11); prompt text never becomes control tokens (OWASP LLM01).
+- **Verification:** `tests/mpx_follow_up.rs`, `tests/mpi_inject_http.rs` and the runtime suite; runs listed in the
+  plan's progress log.
+
 ## 2026-12-02 — Elastic precision is bounded, off by default and only advises the OS (NNS-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-125, CWE-190, CWE-119

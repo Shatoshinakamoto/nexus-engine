@@ -1,0 +1,172 @@
+# Mid-prompt extensions: follow-ups, context updates, longer answers
+
+Plan: [`docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md`](../roadmap/MID-PROMPT-EXTENSIONS-PLAN.md) (ids `MPX-<n>`).
+Built on [mid-prompt injection](mid-prompt-injection.md) (`MPI`) and the Rubik's Cube runtime's Safe Mutation
+Windows (`RCR-4`).
+
+## 1. Overview
+
+Mid-prompt injection lets you add a message to an answer that is still streaming. Until now that message always
+**interrupted** the answer at the next token. This adds three ways to steer a running answer (2026-12-02):
+
+| Task | Field | What you get |
+|---|---|---|
+| `MPX-1` | `"when": "after_answer"` | **Queue until finish, then attach.** The message waits until the answer ends on the model's own stop token. Then it is added as the next user turn and the model answers it in the **same stream**, reusing everything already in the KV cache (no re-sent conversation, no re-prefill). Several follow-ups are answered one after another. |
+| `MPX-2` | `"extend_tokens": n` | **Run longer.** Any injection can raise the answer's token budget by up to 8192 tokens, so the same prompt keeps going instead of being cut at its original `max_tokens`. |
+| `MPX-3` | `"as": "context"` | **Context update, keep going.** The message is added as a turn framed "Context update for the answer you are writing. Continue your answer with this in mind; do not start over." and the answer gets a fresh budget from that point. |
+
+They combine: a context update can also wait for the answer to end (`"as": "context", "when": "after_answer"`),
+and any of them can carry `extend_tokens`.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant R as Runtime route
+    participant M as Injector mailbox
+    participant S as GenSession / scheduler
+    C->>R: POST /v1/nexus/sessions/{id}/inject {content, as, when, extend_tokens}
+    R->>R: validate, content gate, encode with the model's turn markers (+ context frame)
+    alt when = now
+        R->>M: queued (next step boundary)
+        M->>S: inject tokens, then budget change (fresh / +n)
+    else when = after_answer
+        R->>M: deferred (follow-up queue)
+        S->>S: answer ends on its stop token
+        M->>S: re-open session, inject the turn, fresh answer budget
+        S-->>C: nexus_follow_up {tokens, at_bytes, at_chars}, then the follow-up answer
+    end
+    S-->>C: final frame: nexus_injections_applied, nexus_follow_ups_applied, nexus_follow_ups_dropped
+```
+
+**Why a follow-up costs nothing to attach.** When the model samples its stop token, the session ends without writing
+that token to the KV cache. The cache then holds exactly "assistant reply written, turn not closed yet". Every
+template's user-turn injection starts with the end-of-turn marker (`chat_turn_injection`, MPI-1), so appending it
+gives the same tokens as rendering the whole two-turn conversation as one prompt. `GenSession::can_follow_up` is true
+only after such an end; `reopen_for_follow_up` refuses every other end (length, cancel, a stop string, an error),
+because a cut answer would need a recompute.
+
+**Engine pieces** (`crates/nexus-runtime/src`):
+
+| Piece | Where | Role |
+|---|---|---|
+| `GenSession::can_follow_up`, `reopen_for_follow_up` | `engine.rs` | Detect a stop-token end; re-open with a fresh budget of `answer_budget` tokens. |
+| `GenSession::extend_budget`, `refresh_budget` | `engine.rs` | Raise the budget by `n` (at most `MAX_EXTEND_TOKENS`, bounded by the context window) or to `answer_budget` from here. |
+| `InjectWhen`, `InjectBudget`, `Injector::inject_with` | `serving.rs` | One call for every mode; follow-ups go to a separate bounded queue. |
+| `Injector::follow_ups_applied_at`, `follow_ups_pending` | `serving.rs` | Where follow-ups entered; follow-ups left over when the request ended. |
+| Serial path | `mid_prompt.rs` `drive` | After a stop-token end, takes the oldest follow-up, checkpoints, applies it, continues. |
+| Batching scheduler | `serving.rs` `scheduler_thread` | A request that ended on its stop token with a follow-up waiting stays admitted; the next tick charges the follow-up to the paged-KV ledger, checkpoints, applies it. The follow-up is logged, so a recompute preemption replays it at the same point. |
+| Route | `inject_routes.rs` | Fields `when`, `extend_tokens`, `as: "context"`; `CONTEXT_UPDATE_FRAME`. |
+| Stream notices | `inject_routes.rs` `RollbackTracker::sync`, `server.rs` | `nexus_follow_up` line where a follow-up's answer begins (all three streaming routes). |
+
+**Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
+applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
+there.
+
+## 3. How it is secure
+
+Threat model: the client that opened the stream holds the session id (a bearer capability) and sends untrusted text
+and numbers. Risks are prompt injection through the added text, control-token forgery, unbounded runs or queues, and
+silent loss of a queued message.
+
+| Control | Standard |
+|---|---|
+| The added text passes the same content gate as a prompt and is encoded as text; the context frame is a fixed server string with the client's text after it; turn markers come only from the vocabulary. | OWASP LLM01, CWE-74 |
+| `as` and `when` are allow-listed; raw text cannot wait for the answer (it would not close the turn). Unknown fields are refused (`deny_unknown_fields`). | CWE-20, ASVS V5.1 |
+| `extend_tokens` is capped at 8192 per injection (route, injector and session each check) and every budget is bounded by the model's context window. | CWE-400, NIST SC-5 |
+| Follow-ups share the per-request queue cap (`MAX_QUEUED_INJECTIONS` = 16) and are charged to the paged-KV ledger like any token; a request that no longer fits fails visibly. | CWE-400 |
+| A follow-up is attached only after a stop-token end (fails closed otherwise); unattached follow-ups are reported in `nexus_follow_ups_dropped`, never dropped silently. A cancelled request never resumes. | CWE-754 |
+| Same capability ids, uniform 404 and RAII removal as MPI. | CWE-330, CWE-639, CWE-204, CWE-613 |
+
+This follows the project's secure-coding rules; it is not a formal compliance assessment.
+
+## 4. How to use it
+
+Open an injectable stream (any of `/v1/chat/completions`, `/api/chat`, `/api/generate`) as before:
+
+```bash
+curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen","stream":true,"nexus_inject":true,
+  "messages":[{"role":"user","content":"Reply with only the word HELLO."}]}'
+# first line: {"nexus_session":"<32 hex>", ...}
+```
+
+Queue a follow-up that is answered after this answer, in the same stream:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+  -d '{"content":"Now reply with only the word BANANA.","when":"after_answer"}'
+# -> 202 {"queued_tokens":n,"when":"after_answer","extend_tokens":0}
+# stream: ...HELLO, then {"nexus_follow_up":{"tokens":2,"at_bytes":5,"at_chars":5}}, then BANANA
+```
+
+Add context and keep going (fresh budget), or just let the answer run longer:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+  -d '{"content":"Also cover the Windows case.","as":"context"}'
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+  -d '{"content":" (continued)","as":"text","extend_tokens":512}'
+```
+
+Fields of the inject body:
+
+| Field | Type | Default | Allowed | Meaning |
+|---|---|---|---|---|
+| `content` | string | required | 1..=32768 bytes | The message. |
+| `as` | string | `user_turn` | `user_turn`, `context`, `text` | Interrupt with a turn, context update with fresh budget, raw text. |
+| `when` | string | `now` | `now`, `after_answer` | `after_answer` needs `user_turn` or `context`. |
+| `extend_tokens` | integer | 0 | 0..=8192 | Extra answer budget from this point. |
+| `images` | array | `[]` | 1 base64 picture | Vision models; `user_turn` or `context`. |
+
+Final frame fields: `nexus_injections_applied` (all injections, follow-ups included), `nexus_follow_ups_applied`
+(emitted-token counts where follow-ups entered), `nexus_follow_ups_dropped` (follow-ups that could not be attached).
+In-stream: `nexus_follow_up` `{tokens, at_bytes, at_chars}` marks where the follow-up's answer starts in the text
+received so far, so a client can split the reply into two turns.
+
+Library use:
+
+```rust
+use nexus_runtime::serving::{InjectBudget, InjectWhen};
+let inj = engine.new_injector();
+let turn = engine.tokenizer().chat_turn_injection("Now say BANANA.").unwrap();
+inj.inject_with(&turn, Vec::new(), InjectWhen::AfterAnswer, InjectBudget::default())?;
+let r = engine.generate_chat_injectable(&messages, &params, &inj, |_, _| true)?;
+```
+
+The proxy and the desktop do not offer these modes yet (`MPX-4`, `MPX-5`); the proxy's inject body currently
+refuses the new fields.
+
+## 5. Dependencies
+
+No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getrandom` of `nexus-runtime`.
+
+## 6. Limitations and known risks
+
+- A follow-up is attached only when the answer ends on the model's stop token. If the answer is cut by `max_tokens`,
+  a stop string or a cancel, the follow-up is reported as dropped; send it as a new request (or raise the budget with
+  `extend_tokens` first).
+- A follow-up must be queued while the stream is open; once the stream has ended its id answers 404 (hot sessions
+  that linger are `MPX-10`).
+- Whether a model really continues after a context update instead of starting over depends on the model; see the
+  real-model evidence below. The frame wording is fixed and can be tuned in one place (`CONTEXT_UPDATE_FRAME`).
+- Tool-enabled streams buffer the whole turn: follow-ups are listed in `nexus_injections_applied` but there is no
+  in-stream `nexus_follow_up` line.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `400 "after_answer" needs "as": "user_turn" or "context"` | Raw text cannot wait for the answer; use a turn. |
+| `400 extend_tokens must be 0..=8192` | Ask for at most 8192 per injection; inject again for more. |
+| `nexus_follow_ups_dropped` > 0 | The answer did not end on its stop token (length, stop string, cancel). Raise `max_tokens` or add `extend_tokens`. |
+| `400 this model's chat format has no user-turn injection` | The template has no markers; only `"as": "text"` works there. |
+| `404 session_not_found` | The stream already ended, or the id is wrong. |
+
+## 8. Test evidence
+
+- Fixtures: `crates/nexus-runtime/tests/mpx_follow_up.rs` (follow-up equals the two-turn prompt on the session API,
+  the serial path and the batching scheduler with recompute preemption; length end not continued; extension equals a
+  larger budget; bounds and undo), `tests/mpi_inject_http.rs::inject_route_takes_when_and_extend_tokens`.
+- Real models: `tests/mpx_real.rs` with `NEXUS_REAL_INJECT_MODELS`.
+- Runs: see the plan's progress log (`HistoryTest/runs/...`).

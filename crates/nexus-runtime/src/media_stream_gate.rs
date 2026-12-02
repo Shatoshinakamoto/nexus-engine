@@ -142,6 +142,13 @@ impl StreamGate {
         (self.released, self.text[..self.released].chars().count())
     }
 
+    /// Characters in the first `len` bytes of the text pushed so far (clamped to a character boundary); used to
+    /// tell a client where a follow-up's answer begins (MPX-1).
+    pub fn chars_upto(&self, len: usize) -> usize {
+        let len = floor_boundary(&self.text, len);
+        self.text[..len].chars().count()
+    }
+
     /// Ends the stream: the whole text is checked, then the held-back tail is released.
     pub fn finish(&mut self) -> Step {
         if let Err(r) = self.check(&self.text) {
