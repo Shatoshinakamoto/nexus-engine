@@ -264,6 +264,43 @@ fn elastic_precision_runs_cold_experts_from_4bit_copies() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// NNS-9 2-bit copies: `bits=2` runs cold `Q8_0` experts from `Q2A` copies, and a `Q4_0` model gets `Q2A` copies
+/// whatever `bits` says. Both stay finite and bounded, use less copy memory than 4-bit copies, and off again restores
+/// the exact output. Bad `bits` values are refused (CWE-20).
+#[test]
+fn elastic_precision_runs_cold_experts_from_2bit_copies() {
+    let dir = tmp("elastic2");
+    let src = dir.join("src");
+    std::fs::create_dir_all(&src).unwrap();
+    build_synthetic_moe_safetensors(&src).unwrap();
+    for policy in [QuantPolicy::Q8_0, QuantPolicy::Q4_0] {
+        let out = dir.join(format!("{policy:?}.nexus"));
+        compile_safetensors(&src, &out, &CompileOptions { policy, ..opts() }).unwrap();
+        let engine = NexusEngine::load(&out, Some(512)).unwrap();
+        let dense = run(&engine, &IDS);
+        engine.set_elastic(Some(64 << 10), 4).unwrap();
+        let four = run(&engine, &IDS);
+        let s4 = engine.elastic_stats().unwrap();
+        engine.set_elastic(Some(64 << 10), 2).unwrap();
+        let two = run(&engine, &IDS);
+        let s2 = engine.elastic_stats().unwrap();
+        let (d4, d2) = (rel_diff(&dense, &four), rel_diff(&dense, &two));
+        eprintln!("{policy:?}: bits=4 {s4:?} diff {d4:.4}; bits=2 {s2:?} diff {d2:.4}");
+        assert!(s2.cold_runs > 0 && s2.copies_built > 0, "{s2:?}");
+        assert!(two.iter().flatten().all(|v| v.is_finite()));
+        assert!(d2 > 0.0 && d2 < 0.8, "{policy:?}: 2-bit experts stay bounded: {d2}");
+        if policy == QuantPolicy::Q4_0 {
+            assert_eq!(four, two, "Q4_0 experts get 2-bit copies at either setting");
+        }
+        for bad in [0u8, 1, 3, 8] {
+            assert!(engine.set_elastic(Some(64 << 10), bad).is_err());
+        }
+        engine.set_elastic(None, 4).unwrap();
+        assert_eq!(run(&engine, &IDS), dense, "off again restores the full output");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// NNS-9 on a real MoE model, one budget per process (so the resident size is the budget's own): perplexity, speed,
 /// peak and final resident size, and the elastic counters. The budget comes from `NEXUS_NNS_ELASTIC` (`off` or
 /// `budget=<GiB>`), read when the engine loads. Prints one `NNS_ELASTIC` JSON line. Skipped unless

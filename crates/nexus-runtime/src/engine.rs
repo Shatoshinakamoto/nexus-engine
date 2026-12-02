@@ -1088,7 +1088,8 @@ impl NexusEngine {
             nns_predictor_bytes: std::sync::atomic::AtomicUsize::new(0),
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
             nns_elastic: std::sync::Mutex::new(
-                crate::neuro_elastic::budget_from_env().map(crate::neuro_elastic::ElasticExperts::new),
+                crate::neuro_elastic::setting_from_env()
+                    .map(|(b, bits)| crate::neuro_elastic::ElasticExperts::new(b).with_bits(bits)),
             ),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
@@ -1326,13 +1327,26 @@ impl NexusEngine {
     /// # Errors
     /// A budget under 64 KiB or over 4096 GiB (CWE-20).
     pub fn set_elastic_budget(&self, budget: Option<u64>) -> Result<()> {
+        self.set_elastic(budget, 4)
+    }
+
+    /// [`Self::set_elastic_budget`] with the precision of copies of `Q8_0` experts: `bits` 4 (`Q4_0`) or 2 (`Q2A`).
+    /// Copies of `Q4_0` experts are always 2-bit.
+    ///
+    /// # Errors
+    /// A budget under 64 KiB or over 4096 GiB, or `bits` other than 2 or 4 (CWE-20).
+    pub fn set_elastic(&self, budget: Option<u64>, bits: u8) -> Result<()> {
+        if bits != 2 && bits != 4 {
+            return Err(RuntimeError::InvalidInput("elastic bits must be 2 or 4".into()));
+        }
         if let Some(b) = budget {
             let gib = b as f64 / (1u64 << 30) as f64;
             if b < crate::neuro_elastic::MIN_BUDGET_BYTES || gib > crate::neuro_elastic::MAX_BUDGET_GIB {
                 return Err(RuntimeError::InvalidInput("elastic budget must be 64 KiB to 4096 GiB".into()));
             }
         }
-        *self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()) = budget.map(crate::neuro_elastic::ElasticExperts::new);
+        *self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()) =
+            budget.map(|b| crate::neuro_elastic::ElasticExperts::new(b).with_bits(bits));
         if let Ok(mut c) = self.prefix_cache.lock() {
             c.clear();
         }
@@ -1379,11 +1393,18 @@ impl NexusEngine {
         let mut slices: [&[u8]; 3] = [&[], &[], &[]];
         let mut bytes = 0u64;
         let mut file_backed = true;
+        // All three projections share one source type: `Q8_0` (4- or 2-bit copies) or `Q4_0` (2-bit copies).
+        let mut source = None;
         for (i, n) in names.iter().enumerate() {
             let Some(e) = self.file.tensor_entry(n) else { return Ok(None) };
-            if e.dtype != NexusTensorDtype::Q8_0 || e.shape.len() != 2 || e.shape[1] % 32 != 0 {
+            if !matches!(e.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0)
+                || source.is_some_and(|d| d != e.dtype)
+                || e.shape.len() != 2
+                || e.shape[1] % 32 != 0
+            {
                 return Ok(None);
             }
+            source = Some(e.dtype);
             file_backed &= self.file.tensor_is_file_backed(e);
             slices[i] = self.file.tensor_bytes(e)?;
             bytes = bytes.saturating_add(slices[i].len() as u64);
@@ -1405,8 +1426,8 @@ impl NexusEngine {
         if let Some(c) = el.copy(layer, expert) {
             return Ok(Some(c));
         }
-        let q = |b: &[u8]| crate::neuro_elastic::requant_q8_0_to_q4_0(b).map_err(RuntimeError::Format);
-        let copy = crate::neuro_elastic::ExpertCopy { gate: q(slices[0])?, up: q(slices[1])?, down: q(slices[2])? };
+        let copy = crate::neuro_elastic::build_copy(source == Some(NexusTensorDtype::Q8_0), el.bits, slices)
+            .map_err(RuntimeError::Format)?;
         let released: u64 =
             if file_backed { slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum() } else { 0 };
         Ok(Some(el.insert(layer, expert, copy, released)))
@@ -4332,10 +4353,11 @@ impl NexusEngine {
             } else {
                 None
             };
-            let kerr = |e: nexus_ternary_kernels::TernaryError| RuntimeError::Format(format!("elastic expert: {e}"));
+            let kerr = |e: String| RuntimeError::Format(format!("elastic expert: {e}"));
             if let Some(c) = &cold {
-                nexus_ternary_kernels::matvec_q4_0(inter, norm_buf.len(), &c.gate, norm_buf, &mut gate).map_err(kerr)?;
-                nexus_ternary_kernels::matvec_q4_0(inter, norm_buf.len(), &c.up, norm_buf, &mut up).map_err(kerr)?;
+                let mv = crate::neuro_elastic::copy_matvec;
+                mv(c.kind, inter, norm_buf.len(), &c.gate, norm_buf, &mut gate).map_err(kerr)?;
+                mv(c.kind, inter, norm_buf.len(), &c.up, norm_buf, &mut up).map_err(kerr)?;
             } else {
                 // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
                 self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
@@ -4354,7 +4376,8 @@ impl NexusEngine {
                 _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
             }
             match &cold {
-                Some(c) => nexus_ternary_kernels::matvec_q4_0(proj_buf.len(), inter, &c.down, &swiglu, proj_buf).map_err(kerr)?,
+                Some(c) => crate::neuro_elastic::copy_matvec(c.kind, proj_buf.len(), inter, &c.down, &swiglu, proj_buf)
+                    .map_err(kerr)?,
                 None => self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?,
             }
             self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
