@@ -161,7 +161,26 @@ runs.
 | 2026-12-02 01:27:31 | runtime | `47ba8a6` | fail | [nexus-runtime + nexus-ollama regression after SmolVLM and Qwen2-VL](runs/2026-12-02_012731Z_runtime_47ba8a6/RUN.md) |
 | 2026-12-02 01:24:31 | runtime-vision | `213cbdb` | pass | [Qwen2-VL-2B grounded answers, whole-word checks](runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md) |
 | 2026-12-02 01:19:55 | runtime-vision | `213cbdb` | pass | [Qwen2-VL-2B reads pictures natively (dynamic resolution, M-RoPE); soft tokens and logits vs NumPy reference](runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) |
+| 2026-12-02 01:14:37 | network-training-sybil | `6c240fd` | pass | [NT-10 tests after merging main (swarm relay changes)](runs/2026-12-02_011437Z_network-training-sybil_6c240fd/RUN.md) |
+| 2026-12-02 01:13:43 | network-training-sybil | `0937efd` | pass | [NT-10 Sybil lab negative control (re-run)](runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) |
+| 2026-12-02 01:12:57 | network-training-sybil | `0937efd` | invalid | [INVALID (Script bug, not a result: grep -q closed the pipe early, so under pipefail the check read as 'did not fail' although the log shows the expected panic 'the Sybil minority dragged the round'. R](runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) |
+| 2026-12-02 01:12:34 | network-training-sybil | `0937efd` | pass | [NT-10 desktop UI tests](runs/2026-12-02_011234Z_network-training-sybil_0937efd/RUN.md) |
+| 2026-12-02 01:12:29 | network-training-sybil | `0937efd` | pass | [NT-10 Sybil lab repeated 5 times](runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) |
+| 2026-12-02 01:12:24 | network-training-sybil | `0937efd` | pass | [NT-10 adversarial Sybil lab, two-node lab and desktop contract](runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) |
+| 2026-12-02 01:12:01 | network-training-sybil | `0937efd` | pass | [NT-10 network training unit tests](runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) |
+| 2026-12-02 01:00:42 | swarm | `1b54cb7` | pass | [SWM-12 relay after merging main: nexus-swarm tests + clippy, runtime swarm tests](runs/2026-12-02_010042Z_swarm_1b54cb7/RUN.md) |
+| 2026-12-02 00:58:49 | desktop-network-training | `4cbb871` | pass | [NT-09 UI typecheck and unit tests after merging main](runs/2026-12-02_005849Z_desktop-network-training_4cbb871/RUN.md) |
+| 2026-12-02 00:58:35 | swarm | `1f95f0e` | pass | [SWM-12 relay: nexus-swarm tests + clippy, runtime swarm tests](runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) |
+| 2026-12-02 00:58:07 | desktop-network-training | `74de6ba` | pass | [NT-09 visual check of the two cards with sample data](runs/2026-12-02_005807Z_desktop-network-training_74de6ba/RUN.md) |
+| 2026-12-02 00:56:10 | desktop-network-training | `74de6ba` | pass | [NT-09 desktop UI smoke (Chromium, demo bridge)](runs/2026-12-02_005610Z_desktop-network-training_74de6ba/RUN.md) |
+| 2026-12-02 00:55:58 | desktop-network-training | `74de6ba` | pass | [NT-09 runtime contract tests](runs/2026-12-02_005558Z_desktop-network-training_74de6ba/RUN.md) |
+| 2026-12-02 00:55:54 | desktop-network-training | `74de6ba` | pass | [NT-09 claude-rust core tests and parity](runs/2026-12-02_005554Z_desktop-network-training_74de6ba/RUN.md) |
+| 2026-12-02 00:55:45 | desktop-network-training | `74de6ba` | pass | [NT-09 desktop UI tests](runs/2026-12-02_005545Z_desktop-network-training_74de6ba/RUN.md) |
 | 2026-12-02 00:55:40 | runtime-vision | `cc71047` | pass | [SmolVLM-256M reads pictures natively (idefics3 projector), soft tokens vs NumPy reference](runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md) |
+| 2026-12-02 00:49:12 | claude-ui | `e087356` | pass | [claude-ui smoke with Chats served at once setting](runs/2026-12-02_004912Z_claude-ui_e087356/RUN.md) |
+| 2026-12-02 00:49:01 | claude-ui | `e087356` | pass | [claude-ui unit tests with Chats served at once (RCR-13 part 2)](runs/2026-12-02_004901Z_claude-ui_e087356/RUN.md) |
+| 2026-12-02 00:48:49 | runtime-cube | `e087356` | pass | [RCR-13 part 2 live: serve --max-sessions 4 without NEXUS_BATCHING](runs/2026-12-02_004849Z_runtime-cube_e087356/RUN.md) |
+| 2026-12-02 00:48:44 | runtime-cube | `e087356` | pass | [nexus-runtime full suite after serve --max-sessions (RCR-13 part 2)](runs/2026-12-02_004844Z_runtime-cube_e087356/RUN.md) |
 | 2026-12-01 23:33:36 | runtime-ogec | `4cbc22a` | pass | [OGEC-7: full nexus-runtime suite before PR](runs/2026-12-01_233336Z_runtime-ogec_4cbc22a/RUN.md) |
 | 2026-12-01 23:26:48 | runtime-ogec | `36bf007` | pass | [OGEC-7 rerun: status route token, seeded speech, settle before memory reading](runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md) |
 | 2026-12-01 23:17:34 | runtime-ogec | `36bf007` | fail | [OGEC-7: generator engines released when idle or short of memory (real speech, music, SD-Turbo)](runs/2026-12-01_231734Z_runtime-ogec_36bf007/RUN.md) |

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "06b4b857ca77d829d2fa67c8ea14762ed6569a4a310e2a3f8803415795ab4fa2",
+   "size": 1612
+  },
+  "command.txt": {
+   "sha256": "76ee8b358af8bf9a1e138acf73642b16375664380fe773c2004e70e8ca708aac",
+   "size": 219
+  },
+  "environment.md": {
+   "sha256": "26b5a31e4663dc1bab2b3af0a1159caf48a5d1fb3366c1e588940ad7c7297ccd",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "539e676e434dd8bd6e9364a9a3b1055b788c273a12453aa1483d2d010dd18e50",
+   "size": 12965
+  },
+  "results/summary.txt": {
+   "sha256": "bbfb431fadcc1e52cdb2b8bca938769c710f7f65082c2d78757036ab154e4c20",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "88db2e1d3ac2c675fffc8ab6fabe95a676219b1ffa90b089016e65812022ee52",
+  "run_id": "2026-12-02_005558Z_desktop-network-training_74de6ba"
+ },
+ "run": {
+  "area": "desktop-network-training",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "74de6baa",
+  "count_unit": "",
+  "date_utc": "2026-12-02T00:56:10Z",
+  "dirty": false,
+  "duration_s": 71.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_005610Z_desktop-network-training_74de6ba",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-09 desktop UI smoke (Chromium, demo bridge)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

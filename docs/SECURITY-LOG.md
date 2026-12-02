@@ -12,6 +12,38 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** none added (candle 0.11.1 unchanged).
 - **Verification:** [`2026-12-02_005540Z_runtime-vision_cc71047`](../HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md), [`011955Z`](../HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) and [`012431Z`](../HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md), [`012731Z`](../HistoryTest/runs/2026-12-02_012731Z_runtime_47ba8a6/RUN.md) + [`013008Z`](../HistoryTest/runs/2026-12-02_013008Z_runtime_47ba8a6/RUN.md).
 
+## 2026-12-02 — Sybil controls for network training; inbox status no longer fails at a full replay list
+- **Type:** hardening (Sybil controls), patch (status file cap)
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400, CWE-200
+- **Severity:** not scored. The status cap was an availability fault: a peer could fill the replay list with about 4,000 distinct blobs, after which the inbox could not be read and network training stopped for that model (fail closed, no integrity impact).
+- **Affected:** `crates/nexus-runtime/src/network_training.rs`, `main.rs` (status view), desktop Network training card
+- **What changed:**
+  - New-signer caps in the inbox and in rounds. New signers stay a strict minority once at least `min_updates` established signers take part.
+  - Standing per key is earned by counted rounds over `established_hours`. Established signers displace new ones from a full inbox.
+  - `status.json` is read with its own 1 MiB cap, and signer records are bounded to 2048.
+  - The status view replaces per-signer records with counts.
+- **Why it is secure now:** a flood of fresh keys cannot crowd out or outvote established signers (design section 9, NT-10). The negative-control run shows the lab's round is dragged without the minority rule. Resource caps hold (CWE-770, CWE-400), and the keys a node has met are not listed (CWE-200).
+- **Verification:** [`2026-12-02_011201Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) (unit, 7 of 7), [`2026-12-02_011224Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) (Sybil lab, two-node lab, desktop contract: 3 of 3), [`2026-12-02_011229Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) (Sybil lab 5 of 5 repeats), [`2026-12-02_011234Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011234Z_network-training-sybil_0937efd/RUN.md) (UI 235 of 235), [`2026-12-02_011343Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) (negative control: without the minority rule the round is dragged, as expected), [`2026-12-02_011257Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) (invalid: script bug in the first negative-control run)
+
+## 2026-12-02 — Swarm relay forwards ciphertext only, with quotas (SWM-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-300, CWE-319, CWE-290, CWE-295, CWE-400, CWE-770, CWE-409, CWE-20, CWE-117
+- **Severity:** not scored (new opt-in feature; no vulnerability fixed); KEV no
+- **Affected:** new `crates/nexus-swarm/src/relay.rs`; `transport.rs` (`Session` link kinds, shared TLS config builders), `manager.rs` (relay registration and fallback), `settings.rs` (`relays`), `bin/nexus-stuns.rs` (`--relay-*`); `nexus-runtime` `swarm_node.rs` (status field)
+- **What changed:** peers that cannot hole-punch can meet at a NEXUS relay. The relay only splices streams; the two peers run TLS 1.3 end to end inside them with the same pinned Ed25519 keys as direct sessions, so the relay cannot read, change or impersonate. The callee ignores the relay's claim of who is calling and checks the key proven in the inner handshake against its caller policy and bans. The relay enforces listener, splice (total and per node), bytes-per-splice, per-node rate and idle quotas, with header deadlines and quota slots released on every exit path. Relayed sessions cap each record at one frame and 32 requests in flight each way. Relay keys are pinned in `swarm.json`; unpinned entries are refused.
+- **Why it is secure now:** confidentiality and integrity end to end (NIST SC-8, SC-13), mutual authentication not delegated to the relay (NIST IA-3, CWE-300, CWE-290), bounded relay resources (NIST SC-5, CWE-770, CWE-400).
+- **Dependencies:** `tokio-rustls` 0.26.6 (already in Cargo.lock, now used directly with the ring feature only); OSV query 2026-12-02: no advisories for 0.26.6 (GHSA-2jfv-g3fh-xq3v / RUSTSEC-2020-0019 affect 0.12 and 0.13 only).
+- **Verification:** `tests/relay_lab.rs` (a 48-byte random marker in a 20 kB payload never appears in the relay's forwarded bytes; quotas; refusals; two managers fetch a model through the relay only), `tests/stuns_bin.rs` relay test; [`2026-12-02_005835Z_swarm_1f95f0e`](../HistoryTest/runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) (103 of 103).
+
+## 2026-12-02 — Network training and generation changes from the desktop are confirmed and allow-listed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-79, CWE-200, CWE-835, CWE-862, CWE-915
+- **Severity:** not applicable (new feature, no vulnerability)
+- **Affected:** `claude-ui/src/shared/endpoints.ts`, `claude-ui/src/bridge/types.ts`, `claude-ui/src/components/NetworkTraining.tsx`, `claude-ui/src/lib/networkTraining.ts`, `claude-rust/core/src/{endpoints,methods,describe}.rs`
+- **What changed:** the desktop can turn network training (and sharing) on or off per model and enable, disable or delete adapter generations. Both changes are `SENSITIVE_RUNTIME_ACTIONS`: a native dialog bound to the exact request, written to Activity. Only documented keys are forwarded; `generationsSet` accepts only `enable`, `disable`, `delete`, so no file path crosses the route (`add` stays in Updates and the CLI). Model names and update ids are checked before a request is built; the runtime checks again. Lineage walking is bounded and stops on loops. The replay list never reaches the window.
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), consent and audit (AU-2), input allow-lists (ASVS V5), output as React text (CWE-79).
+- **Verification:** [`2026-12-02_005545Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005545Z_desktop-network-training_74de6ba/RUN.md) (UI unit tests, 234 of 234), [`2026-12-02_005554Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005554Z_desktop-network-training_74de6ba/RUN.md) (claude-rust core 173 + parity 13), [`2026-12-02_005558Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005558Z_desktop-network-training_74de6ba/RUN.md) (runtime contract tests, 3 of 3), [`2026-12-02_005610Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005610Z_desktop-network-training_74de6ba/RUN.md) (UI smoke in Chromium, 225 of 225), [`2026-12-02_005807Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005807Z_desktop-network-training_74de6ba/RUN.md) (visual check with screenshots)
+
 ## 2026-12-01 — Idle generator engines are released (OGEC-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-833, CWE-200, CWE-20, CWE-117
@@ -62,6 +94,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the text clock is opt-in and carries only counts and times (no text, no prompt: CWE-532); it is stamped on chunks that already passed the stream content gate, so it reveals nothing the gate held back. The quantised decoder is built in memory from the same size-capped safetensors (no new file format read, CWE-502 unchanged); the faster engine keeps every limit (text, description, 30 s cap, one synthesis at a time).
 - **Why it is secure now:** no new input surface beyond one boolean per request (ignored on non-streamed requests); the speech route's gate, mark and registry are unchanged (OGEC-SR-1, OGEC-SR-4, OGEC-SR-5).
 - **Verification:** [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (no field without the flag; monotonic stamps), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 speech checks with the Q8 engine).
+
 ## 2026-12-01 — Public website: real-stack examples, recorded transcripts, publication rules
 - **Type:** hardening (new public content and example code)
 - **CVE / CWE / advisory:** none found. CWE-79, CWE-918, CWE-400, CWE-200, CWE-532, CWE-22, CWE-150
@@ -71,6 +104,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** the public site still ships no inline code and no third-party script (CSP `script-src 'self'`), loads three.js from a pinned vendored copy, and cannot read a visitor's engine because the runtime's CORS allow-list answers only localhost origins (NIST SC-7). Publication stays allow-listed (`docs/files/site-publication-rules.md`).
 - **Dependencies:** osv-scanner 2.3.1 and npm audit over `site/tools/package-lock.json` (127 packages), 2026-12-01: 0 known vulnerabilities. Example apps and scripts have no dependencies.
 - **Verification:** [`2026-12-01_155144Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md), [`2026-12-01_155249Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md) (one false positive on a script name), [`2026-12-01_154851Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md) (check.mjs: 0 problems), [`2026-12-01_154742Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md), [`2026-12-01_154839Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md).
+
+## 2026-12-02 — Bounded, set-once session cap for the runtime (RCR-13 part 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-362
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`serve --max-sessions`), `crates/nexus-runtime/src/serving.rs` (`set_cli_max_sessions`), `claude-ui/src/lib/runtimeLoad.ts`, `claude-ui/src/views/Settings.tsx`
+- **What changed:** the session cap is range-checked three times: the desktop accepts plain digits 1 to 64, clap refuses values outside 1..=64, and the setter checks again. It is set once before any model loads and cannot change while requests run. The KV page budget still bounds memory independently. The desktop stores it as an ordinary extra argument (no shell, not a reserved flag, so it cannot change where the runtime listens), and every args change still asks for confirmation.
+- **Why it is secure now:** input validation at each boundary (CWE-20), bounded concurrency (CWE-400), no runtime mutation of shared settings (CWE-362).
+- **Verification:** `tests/cube_sessions_flag.rs` and `claude-ui/tests/desktop-grow-passive.test.ts` (hostile values); live [`2026-12-02_004849Z_runtime-cube_e087356`](../HistoryTest/runs/2026-12-02_004849Z_runtime-cube_e087356/RUN.md); full runtime suite [`2026-12-02_004844Z_runtime-cube_e087356`](../HistoryTest/runs/2026-12-02_004844Z_runtime-cube_e087356/RUN.md) (1115 passed, 0 failed).
 
 ## 2026-12-01 — Desktop Sessions tab reads runtime counters defensively (RCR-13)
 - **Type:** hardening
@@ -337,7 +379,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST AC-3 (only management installs, requests select), SI-7 (verified updates only), SC-4 (no cross-request state), SC-5 (bounded memory).
 - **Verification:** `tests/cube_adapters.rs` `chat_requests_choose_a_library_adapter` (unknown and removed ids refused, no leak into a later request), `adapter_library` unit tests; run [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed).
 
-
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-295, CWE-918, CWE-400, CWE-770, CWE-20, CWE-22, CWE-306, CWE-200
@@ -479,7 +520,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the new distillation step accepts teacher rows only when their count matches the sequence, all have one width of 1 to 1024, every id is inside the vocabulary and every probability is finite and non-negative; it works only in the resident trainer and counts against the existing training-step limit. A non-finite loss is refused before the optimiser runs, so no NaN reaches the adapter. The sparsity keep fraction is range-checked (0.05 to 1). Nothing is on by default: sparsity applies only when a caller sets it.
 - **Why it is secure now:** input validation (NIST SI-10), fail-safe defaults and bounded work (SC-5); an adapter is still a separate, removable overlay (removal restores the base exactly, tested).
 - **Verification:** malformed-row refusals and adapter-removal checks in [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) and [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md).
-
 
 ## 2026-12-01 — Streamed music route (OGEC-3)
 - **Type:** hardening; accepted risk
@@ -735,7 +775,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** pictures are decoded by the browser, scaled to 896 px and re-encoded as PNG (metadata dropped); the shell accepts them on user messages only, at most 8, strict base64 with the PNG signature, 6 MiB in all; the proxy's larger body cap applies to the two chat routes only; the runtime keeps its own 8-picture and 10 MiB-per-picture caps and bounded decoder.
 - **Why it is secure now:** every hop bounds count and bytes (NIST SC-5), input is type-checked twice (NIST SI-10).
 - **Verification:** `chat::tests::pictures_must_be_png_base64_on_user_messages_within_the_caps` in [`2026-11-30_113243Z_claude-rust_dbfc23b`](../HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md); proxy suite [`2026-11-30_113252Z_proxy_dbfc23b`](../HistoryTest/runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md).
-
 
 ## 2026-11-30 — Fail-closed DeepSeek MLA and routing in the native engine (NRT-3)
 - **Type:** hardening
@@ -1310,7 +1349,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** transcription and speech now produce real output. The WAV parser is bounds-checked and caps channels, rate and length; the Piper worker is a separate GPL process started only from an explicit absolute path, with a cleared environment, the no-network seccomp profile, a timeout and output caps, text on stdin only; the DistilBERT safety layer fails closed when its folder is broken. Dependencies added: candle 0.11.1 and tokenizers 0.23.2 (exact pins).
 - **Why it is secure now:** no copyleft code is linked (UNX-LEG-02); no shell, no network from the worker (SC-7, CWE-78); unsafe-free model loading from safetensors (CWE-119, UNX-D18); every transcript and every spoken text passes the locked child-safety rule before it is stored or returned.
 - **Verification:** live OSV.dev lookup 2026-11-28 for the five crates and two PyPI packages: no advisory returned. `cargo audit` and `pip-audit` were not installed here; run them on a full machine. Tests: `live_media_speech.py` 32/32, workspace suite (HistoryTest `media-production` runs).
-
 
 ## 2026-11-28 — Serving: paged KV bounds checks and fail-closed speculation
 - **Type:** hardening

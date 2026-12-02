@@ -46,6 +46,9 @@ Now:
 - **Settings › Services › NEXUS runtime › Memory budget for model layers** sets `nexus-runtime serve
   --ram-budget-mb`: at most that much of a model stays in memory and the other layers are read as needed, so models
   larger than memory can still answer (slower). It is stored as one of the runtime's extra arguments.
+- **Settings › Services › NEXUS runtime › Chats served at once** sets `nexus-runtime serve --max-sessions N`
+  (1 to 64; empty keeps one chat at a time). Up to N chats share each pass over the model through the batching
+  scheduler, so several open chats run faster in total; **Runtime › Sessions** shows them live (RCR-13, 2026-12-02).
 
 ## 2. How it works
 

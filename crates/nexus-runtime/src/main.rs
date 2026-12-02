@@ -219,6 +219,11 @@ enum Commands {
         #[arg(long, env = "NEXUS_P2P_MAX_CONCURRENT", default_value_t = 8,
               value_parser = clap::value_parser!(u64).range(1..=256))]
         p2p_max_concurrent: u64,
+        /// Serve up to N chats at once through the continuous-batching scheduler (one shared weight pass per
+        /// step; 1 to 64). Overrides NEXUS_BATCHING / NEXUS_BATCH_MAX_RUNNING. Without it, batching follows those
+        /// variables (off by default). See docs/features/rubiks-cube-runtime.md (RCR-13).
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..=64))]
+        max_sessions: Option<u64>,
     },
 
     /// Grow a GGUF model's parameter count (depth up-scaling, FFN widening or
@@ -1451,10 +1456,7 @@ fn run_network_training(
                 .models
                 .iter()
                 .map(|m| {
-                    let inbox = nt::Inbox::open(models_dir, &m.model).and_then(|i| i.status()).map(|mut s| {
-                        s.seen.clear();
-                        s
-                    });
+                    let inbox = nt::Inbox::open(models_dir, &m.model).and_then(|i| i.status_view(&p, nexus_runtime::nxu::unix_now()));
                     serde_json::json!({ "model": m.model, "enabled": m.enabled, "publish": m.publish, "inbox": inbox.ok() })
                 })
                 .collect();
@@ -2080,7 +2082,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             p2p_max_body_bytes,
             p2p_max_tokens,
             p2p_max_concurrent,
+            max_sessions,
         } => {
+            // RCR-13: set before any model loads, so every engine picks it up. SECURITY: clap already bounds it to
+            // 1..=64 and the setter checks again (CWE-20).
+            if let Some(n) = max_sessions {
+                nexus_runtime::serving::set_cli_max_sessions(n as usize)?;
+            }
             // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
             if profile.as_deref() == Some(nexus_p2p_profile::PROFILE_NAME) {
                 let path = p2p_token_file.as_deref().ok_or_else(|| {

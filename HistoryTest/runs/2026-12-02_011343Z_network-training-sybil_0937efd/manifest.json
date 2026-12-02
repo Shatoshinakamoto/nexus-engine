@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f1ff36a1161c1667770df2a2ff643bfec52a771836c6cc7514da60dbbfab521",
+   "size": 1656
+  },
+  "artifacts/negative_control.sh": {
+   "sha256": "981b0bf919b470d620af8797b62e7afb9f271cdc0fb1b6dc034b1e342bc3ff44",
+   "size": 1404
+  },
+  "command.txt": {
+   "sha256": "2389ae4f49bc7eafd016cdd9b752fe5ce273bae5763dd1a81ddc71e72ed9a1ae",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "6f0ad4cb05ecfdc537a2b6275c0a5310f00679ab0f08fe72f046293f120efddc",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "ec09d9d28426fd5b04e8a875c75d74f9500c61d29e89716210a7b7c6188b2d7a",
+   "size": 5366
+  },
+  "results/summary.txt": {
+   "sha256": "8592040d24ded6ed963bfc4f2544a8d93fd110ad1bf6889600bf6141f7e5437f",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "64640351d9bb46ee5e6cc126f6f48c3cc94973db6bd768820451c3c377308043",
+  "run_id": "2026-12-02_011257Z_network-training-sybil_0937efd"
+ },
+ "run": {
+  "area": "network-training-sybil",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "0937efd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:13:43Z",
+  "dirty": false,
+  "duration_s": 12.9,
+  "exit_code": 0,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_011343Z_network-training-sybil_0937efd",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-10 Sybil lab negative control (re-run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

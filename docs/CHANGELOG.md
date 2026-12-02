@@ -17,6 +17,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-02_005540Z_runtime-vision_cc71047`](../HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md) (SmolVLM, 2 of 2), [`011955Z`](../HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) and [`012431Z`](../HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md) (Qwen2-VL), [`012731Z`](../HistoryTest/runs/2026-12-02_012731Z_runtime_47ba8a6/RUN.md) (regression, 1032 passed, 2 failed on the cloud disk free-space floor) and [`013008Z`](../HistoryTest/runs/2026-12-02_013008Z_runtime_47ba8a6/RUN.md) (those 2 rerun, pass).
 
+## 2026-12-02 - Sybil controls for network training (NT-10)
+
+### Added
+- New signers (keys without standing) hold at most `2 × max_new_signers` inbox places. Rounds admit only as many as they need to reach `min_updates`; once that many established signers take part, new ones stay a strict minority. The rest wait. Established signers displace new ones from a full inbox. Refusal code `new_signer_limit` gives no strike.
+- Standing per signer key: earned only when its update counts in a round and is `established_hours` old (default 24). It never moves to a new key. Trusted signers are always established.
+- Policy keys `max_new_signers` (default 3) and `established_hours` (default 24). Status counts `signers_known`, `signers_established`, `waiting_new_signers` and `deferred_new` (the route, the CLI and the desktop card show them; the keys themselves are not listed).
+- `tests/network_training_sybil_lab.rs`: five real swarm nodes, 12 fresh poisoning keys on 3 Sybil nodes against 3 established signers.
+
+### Fixed
+- The network inbox status file was read with the 256 KiB cap of small settings files. A full 4096-entry replay list (about 275 KB) made it unreadable and stopped network training for that model. It now has its own 1 MiB cap.
+
+### Evidence
+- [`2026-12-02_011201Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) (unit, 7 of 7), [`2026-12-02_011224Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) (Sybil lab, two-node lab, desktop contract: 3 of 3), [`2026-12-02_011229Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) (Sybil lab 5 of 5 repeats), [`2026-12-02_011234Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011234Z_network-training-sybil_0937efd/RUN.md) (UI 235 of 235), [`2026-12-02_011343Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) (negative control: without the minority rule the round is dragged, as expected), [`2026-12-02_011257Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) (invalid: script bug in the first negative-control run)
+
+## 2026-12-02 - Swarm relay for peers that cannot connect directly (SWM-12)
+
+### Added
+- `nexus_swarm::relay`: `RelayServer` (splices one QUIC stream from a caller to one towards the callee, quotas), `listen`, `connect`, `RelayListener`. The two nodes run their own TLS 1.3 handshake inside the spliced stream (ALPN `nexus-swarm-relayed/1`, pinned Ed25519 node keys), so the relay forwards ciphertext only.
+- `nexus-stuns serve --relay-listen ADDR --key FILE` with `--relay-kbps`, `--relay-max-mb`, `--relay-per-node`, `--relay-max`; relay pin on the `listening` line, relay counters on the `stopped` line.
+- `swarm.json` `relays` (`<node id>@host:port`, pinned like rendezvous entries). The manager stays registered at the first relay that answers, serves relayed callers like direct ones, and calls peers through the relay when direct dials fail. Status field `relay_connected`.
+- `tests/relay_lab.rs` (4 tests) and a relay test in `tests/stuns_bin.rs`.
+
+### Changed
+- `transport::Session` now wraps either a direct QUIC connection or a relayed session (same request / answer API; `is_relayed()`).
+- `tests/stuns_bin.rs`: the STUN flood test allows for datagrams the kernel drops while other tests run (it failed once with 43 of 300 lost).
+
+### Evidence
+- [`2026-12-02_005835Z_swarm_1f95f0e`](../HistoryTest/runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) (103 of 103, clippy clean).
+
+## 2026-12-02 - Network training in NEXUS Desktop (NT-09)
+
+### Added
+- Swarm & Graph › **Network training** card: per-model Receive and Share switches, why nothing is flowing, inbox counters (accepted, waiting, duplicates, refusals by code, strikes, rounds, published) and the policy in force; add a model by name.
+- Model Workshop › Passive training › **Adapter generations** card: every stored generation with source, signer, rank, size, DP claim, dates and lineage; Enable, Turn off, Delete.
+- Bridge actions `networkTrainingGet`, `networkTrainingSet`, `generationsGet`, `generationsSet` in both shells (claude-ui endpoint table and claude-rust core, parity fixtures regenerated). `networkTrainingSet` and `generationsSet` ask in a native dialog and are audited.
+- `crates/nexus-runtime/tests/network_training_desktop_contract.rs`: pins the status answer and toggle body the card uses.
+
+### Evidence
+- [`2026-12-02_005545Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005545Z_desktop-network-training_74de6ba/RUN.md) (UI unit tests, 234 of 234), [`2026-12-02_005554Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005554Z_desktop-network-training_74de6ba/RUN.md) (claude-rust core 173 + parity 13), [`2026-12-02_005558Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005558Z_desktop-network-training_74de6ba/RUN.md) (runtime contract tests, 3 of 3), [`2026-12-02_005610Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005610Z_desktop-network-training_74de6ba/RUN.md) (UI smoke in Chromium, 225 of 225), [`2026-12-02_005807Z_desktop-network-training_74de6ba`](../HistoryTest/runs/2026-12-02_005807Z_desktop-network-training_74de6ba/RUN.md) (visual check with screenshots)
+
 ## 2026-12-01 - Idle generator engines are released (OGEC-7)
 
 ### Added
@@ -90,6 +130,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
 - Native speech vs Piper 1.8.0 on the owner's PC (Ryzen 9 5900X, CPU): [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md). Piper is 80-150x faster once loaded with comparable Whisper WER; Piper stays preferred when installed, native Parler is the fallback, `OGEC-6c` (native fast voice) added to the plan.
+
 ## 2026-12-01 - Public website rebuilt with real-stack examples, tutorials and guides
 
 ### Added
@@ -106,6 +147,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - Example apps + live panel, 7/7 checks: [`2026-12-01_154742Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md). Scripts: [`2026-12-01_154839Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md). Build and check, 0 problems: [`2026-12-01_154851Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md).
 - osv-scanner and npm audit, 0 vulnerabilities: [`2026-12-01_155144Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md). gitleaks, one false positive (a script name): [`2026-12-01_155249Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md).
+
+## 2026-12-02 - Chats served at once in NEXUS Desktop (RCR-13 part 2)
+
+### Added
+- `nexus-runtime serve --max-sessions N` (1 to 64): turns continuous batching on with N chats running together; overrides `NEXUS_BATCHING` / `NEXUS_BATCH_MAX_RUNNING`.
+- Settings › Services › NEXUS runtime › **Chats served at once** writes `--max-sessions N` into the runtime's extra arguments (empty = one at a time).
+
+### Fixed
+- The desktop launched the runtime without batching, so open chats never shared the model and Runtime › Sessions always showed batching off. The Sessions tab now points to the new setting.
+
+### Tests
+- Live [`2026-12-02_004849Z_runtime-cube_e087356`](../HistoryTest/runs/2026-12-02_004849Z_runtime-cube_e087356/RUN.md); claude-ui [`2026-12-02_004901Z_claude-ui_e087356`](../HistoryTest/runs/2026-12-02_004901Z_claude-ui_e087356/RUN.md) (225 passed, 0 failed); smoke [`2026-12-02_004912Z_claude-ui_e087356`](../HistoryTest/runs/2026-12-02_004912Z_claude-ui_e087356/RUN.md) (225 passed, 0 failed); full runtime suite [`2026-12-02_004844Z_runtime-cube_e087356`](../HistoryTest/runs/2026-12-02_004844Z_runtime-cube_e087356/RUN.md) (1115 passed, 0 failed).
 
 ## 2026-12-01 - Desktop Runtime > Sessions tab (RCR-13 part 1)
 
@@ -433,7 +486,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Test that GGUF and safetensors models loaded directly (no compile) slice bit-identically through the cube entry points.
 - RCR-10: slice pipeline re-measured on the owner's 12-core PC; the batched pass stays fastest (52.5 vs 35.0 tok/s at 32 sessions), [`2026-12-01_093359Z_runtime-cube_cb207cb`](../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
 - Evidence: [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed); after rebase [`2026-12-01_095357Z_runtime-cube_8cbbcb2`](../HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) (1011 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
-
 
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 
