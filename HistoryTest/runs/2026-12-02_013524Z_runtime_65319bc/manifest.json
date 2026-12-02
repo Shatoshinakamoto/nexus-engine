@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d845e6b62f95f01d3b1a7bd64da8a673a8c1e99ba48569407f41d4acf7626848",
+   "size": 1790
+  },
+  "command.txt": {
+   "sha256": "9301178d0faacb54697405c372607e050f4c58cf0ba70cd99d58a5984c7a5bd3",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "650175d056a5e0164ea3677505b2d8f0fc307ae2a81523fb0b2b2e1da56f36fd",
+   "size": 455
+  },
+  "logs/output.log": {
+   "sha256": "d7f7e3a5b9d0feb094f6ba953c67149ccb1eb282feecd42e90fd21b993afa98c",
+   "size": 103362
+  },
+  "results/summary.txt": {
+   "sha256": "0dbd2c3a9ce6b8951dacdd079d8304bf48939e8c4877e25d7f34ae647aa63b0f",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd0f76336fca779a3f0ae6114ba24accced0df77bbcb87c04a8c907473377d9c",
+  "run_id": "2026-12-02_013008Z_runtime_47ba8a6"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "65319bcb12152dfc7e15fe3837eab6acaa327aa5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:35:24Z",
+  "dirty": true,
+  "duration_s": 32.2,
+  "exit_code": 101,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_013524Z_runtime_65319bc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1115,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 36
+   }
+  },
+  "requested_by": "Build full native NEXUS runtime (NRT-5)",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime + nexus-ollama after merging main into the NRT-5 branch",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}
