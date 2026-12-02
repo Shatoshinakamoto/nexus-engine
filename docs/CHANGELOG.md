@@ -12,10 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Inject route fields `when` (`now` | `after_answer`), `extend_tokens` (0..=8192) and `as: "context"` on
   `POST /v1/nexus/sessions/{id}/inject`. A follow-up queued with `after_answer` is attached when the answer ends on
   its stop token and answered in the same stream with no re-prefill; a context update is a framed turn with a fresh
-  answer budget; `extend_tokens` raises the budget on any injection.
-- Engine: `GenSession::can_follow_up`, `reopen_for_follow_up`, `extend_budget`, `refresh_budget`, `answer_budget`;
-  `serving::InjectWhen`, `InjectBudget`, `Injector::inject_with`, `follow_ups_applied_at`, `follow_ups_pending`;
-  `MAX_EXTEND_TOKENS`; `inject_routes::CONTEXT_UPDATE_FRAME`. Serial path and batching scheduler (with replay after
+  answer budget and carries the answer written so far into the new answer (so the model continues instead of
+  restarting); `extend_tokens` raises the budget on any injection.
+- Engine: `GenSession::can_follow_up`, `reopen_for_follow_up`, `extend_budget`, `refresh_budget`, `answer_budget`,
+  `inject_turn`; `serving::InjectWhen`, `InjectKind`, `InjectBudget`, `Injector::inject_with`, `inject_kind`, `follow_ups_applied_at`, `follow_ups_pending`;
+  `MAX_EXTEND_TOKENS`; `inject_routes::context_update_text`. Serial path and batching scheduler (with replay after
   recompute preemption) both attach follow-ups.
 - Stream: `nexus_follow_up` line where a follow-up's answer starts; final frame `nexus_follow_ups_applied` and
   `nexus_follow_ups_dropped`.

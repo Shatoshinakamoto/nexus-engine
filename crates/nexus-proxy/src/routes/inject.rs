@@ -10,6 +10,11 @@
 //              stream, appends the partial answer and the injected user turn to the conversation and opens a new
 //              stream that continues into the same client response. It is a re-prompt, not a native injection,
 //              and the stream says so (`nexus_inject_mode`, `nexus_injected` lines).
+//          MPX-4 (docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md): the inject body also takes `when` ("now" |
+//          "after_answer"), `as: "context"` and `extend_tokens`. Native streams forward them to the runtime. Restart
+//          streams queue an `after_answer` turn until Ollama's answer ends with `done_reason: "stop"`, then open the
+//          follow-up request into the same client response (labelled `follow_up`: nothing is aborted); a context
+//          update is a framed user turn; `extend_tokens` raises `options.num_predict` of the next request.
 // Inputs / trust boundaries: the session id (path) and JSON body come from the client (untrusted); the upstream
 //          NDJSON is a local service's output, still parsed defensively and bounded.
 // Outputs: NDJSON lines to the client; `202 {"mode", ...}` or a JSON error from the inject route.
@@ -49,8 +54,18 @@ use crate::upstream::Upstream;
 pub const MAX_PROXY_INJECT_SESSIONS: usize = 256;
 /// Largest injected content in bytes; same as the runtime's cap (`CWE-400`).
 pub const MAX_INJECT_BYTES: usize = 32 * 1024;
-/// Most re-prompts one `restart` stream may do (`CWE-400`: a client cannot loop an upstream).
+/// Most re-prompts one `restart` stream may do (`CWE-400`: a client cannot loop an upstream). Follow-ups count too.
 pub const MAX_RESTARTS: usize = 8;
+/// Largest answer-budget extension per injection; same as the runtime's `MAX_EXTEND_TOKENS` (`CWE-400`).
+pub const MAX_EXTEND_TOKENS: u64 = 8192;
+/// Most follow-ups a restart stream holds while its answer runs (`CWE-400`).
+const MAX_FOLLOW_UPS: usize = 8;
+/// MPX-3 context-update framing, the same fixed text as the runtime's `inject_routes::context_update_text`
+/// (kept in step by `tests`); the client's content goes between the two parts as message text (CWE-74).
+pub const CONTEXT_UPDATE_FRAME: &str = "Context update: ";
+/// See [`CONTEXT_UPDATE_FRAME`].
+pub const CONTEXT_UPDATE_TAIL: &str =
+    "\n\nContinue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote.";
 /// Largest partial answer kept for a re-prompt (`CWE-400`).
 const MAX_PARTIAL_BYTES: usize = 1024 * 1024;
 /// Largest single upstream NDJSON line (`CWE-400`).
@@ -344,6 +359,9 @@ async fn run_restart(
     let mut applied: Vec<usize> = Vec::new();
     let mut emitted_chunks = 0usize;
     let mut restarts = 0usize;
+    // MPX-4: follow-ups waiting for the current answer to end, oldest first, and where they entered.
+    let mut deferred: std::collections::VecDeque<Turn> = std::collections::VecDeque::new();
+    let mut follow_ups: Vec<usize> = Vec::new();
     'outer: loop {
         if state.gate_upstream(&url).await.is_err() {
             return fail(tx, model, "upstream is blocked by the offline switch").await;
@@ -359,23 +377,20 @@ async fn run_restart(
             tokio::select! {
                 biased;
                 inj = queue.recv(), if restarts < MAX_RESTARTS => {
-                    let Some(Turn { content, images }) = inj else { continue };
+                    let Some(turn) = inj else { continue };
+                    if turn.after_answer {
+                        // MPX-4: held until the answer ends; SECURITY: bounded (CWE-400), the extra one is dropped
+                        // and reported in the final line like any follow-up that could not be attached.
+                        if deferred.len() < MAX_FOLLOW_UPS {
+                            deferred.push_back(turn);
+                        }
+                        continue;
+                    }
                     // Drop the upstream response: the connection closes and Ollama stops generating.
                     drop(lines);
                     restarts += 1;
                     applied.push(emitted_chunks);
-                    let msgs = forward.entry("messages").or_insert_with(|| Value::Array(Vec::new()));
-                    if let Value::Array(a) = msgs {
-                        if !partial.is_empty() {
-                            a.push(json!({ "role": "assistant", "content": partial }));
-                        }
-                        // MPI-3: a picture rides on the re-prompted user turn in Ollama's own `images` field.
-                        if images.is_empty() {
-                            a.push(json!({ "role": "user", "content": content }));
-                        } else {
-                            a.push(json!({ "role": "user", "content": content, "images": images }));
-                        }
-                    }
+                    append_turn(&mut forward, &partial, turn);
                     let marker = json!({
                         "model": model,
                         "message": { "role": "assistant", "content": "" },
@@ -399,9 +414,34 @@ async fn run_restart(
                                 emitted_chunks += 1;
                             }
                         }
+                        // MPX-4: an answer that ended on its own (`done_reason: "stop"`) with a follow-up waiting is
+                        // not the end of the client's stream: its done line is replaced by a marker and the
+                        // follow-up is sent as the next request (nothing is aborted, so it is labelled follow_up).
+                        let stopped = v.get("done_reason").and_then(Value::as_str).is_none_or(|r| r == "stop");
+                        if done && stopped && restarts < MAX_RESTARTS {
+                            if let Some(turn) = deferred.pop_front() {
+                                drop(lines);
+                                restarts += 1;
+                                applied.push(emitted_chunks);
+                                follow_ups.push(emitted_chunks);
+                                append_turn(&mut forward, &partial, turn);
+                                let marker = json!({
+                                    "model": model,
+                                    "message": { "role": "assistant", "content": "" },
+                                    "done": false,
+                                    "nexus_follow_up": { "mode": "follow_up", "after_chunks": emitted_chunks },
+                                });
+                                if tx.send(Ok(ndjson(&marker))).await.is_err() {
+                                    return;
+                                }
+                                continue 'outer;
+                            }
+                        }
                         if done {
                             v["nexus_inject_mode"] = json!("restart");
                             v["nexus_injections_applied"] = json!(applied);
+                            v["nexus_follow_ups_applied"] = json!(follow_ups);
+                            v["nexus_follow_ups_dropped"] = json!(deferred.len());
                         }
                         if tx.send(Ok(ndjson(&v))).await.is_err() {
                             return;
@@ -418,6 +458,40 @@ async fn run_restart(
     }
 }
 
+/// Appends the partial answer (if any) and an injected turn to a restart stream's conversation, and applies the
+/// turn's budget extension to `options.num_predict` (MPX-4). Context updates are framed with the fixed text.
+fn append_turn(forward: &mut Map<String, Value>, partial: &str, turn: Turn) {
+    let content = if turn.context {
+        format!("{CONTEXT_UPDATE_FRAME}{}{CONTEXT_UPDATE_TAIL}", turn.content)
+    } else {
+        turn.content
+    };
+    let msgs = forward.entry("messages").or_insert_with(|| Value::Array(Vec::new()));
+    if let Value::Array(a) = msgs {
+        if !partial.is_empty() {
+            a.push(json!({ "role": "assistant", "content": partial }));
+        }
+        // MPI-3: a picture rides on the re-prompted user turn in Ollama's own `images` field.
+        if turn.images.is_empty() {
+            a.push(json!({ "role": "user", "content": content }));
+        } else {
+            a.push(json!({ "role": "user", "content": content, "images": turn.images }));
+        }
+    }
+    if turn.extend_tokens > 0 {
+        let opts = forward.entry("options").or_insert_with(|| json!({}));
+        if let Some(o) = opts.as_object_mut() {
+            // Ollama's default is 128 when unset; -1 / -2 mean unlimited / fill context and are kept as they are.
+            let cur = o.get("num_predict").and_then(Value::as_i64).unwrap_or(128);
+            if cur >= 0 {
+                // SECURITY: bounded per injection and checked arithmetic (CWE-400, CWE-190).
+                let ext = i64::try_from(turn.extend_tokens).unwrap_or(0);
+                o.insert("num_predict".into(), json!(cur.saturating_add(ext)));
+            }
+        }
+    }
+}
+
 /// Body of the proxy's inject route; same shape as the runtime's.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -425,6 +499,12 @@ pub struct InjectBody {
     content: String,
     #[serde(default)]
     r#as: Option<String>,
+    /// MPX-4: `"now"` (default) or `"after_answer"`.
+    #[serde(default)]
+    when: Option<String>,
+    /// MPX-4: extra answer budget (0..=`MAX_EXTEND_TOKENS`).
+    #[serde(default)]
+    extend_tokens: Option<u64>,
     /// MPI-3: at most one base64 picture for the added user turn (vision models only; checked upstream).
     #[serde(default)]
     images: Vec<String>,
@@ -434,6 +514,12 @@ pub struct InjectBody {
 pub(crate) struct Turn {
     content: String,
     images: Vec<String>,
+    /// MPX-4: wait for the answer to end.
+    after_answer: bool,
+    /// MPX-4: a context update (framed text).
+    context: bool,
+    /// MPX-4: raise `num_predict` by this much on the next request.
+    extend_tokens: u64,
 }
 
 /// Most pictures one injection may carry; same as the runtime (`CWE-400`).
@@ -460,16 +546,29 @@ pub async fn inject_handler(
         return refuse(StatusCode::BAD_REQUEST, "invalid_content", "content must be 1..=32768 bytes");
     }
     let as_mode = body.r#as.as_deref().unwrap_or("user_turn");
-    if as_mode != "user_turn" && as_mode != "text" {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_as", "as must be \"user_turn\" or \"text\"");
+    // SECURITY: allow-listed modes (CWE-20).
+    if !matches!(as_mode, "user_turn" | "text" | "context") {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_as", "as must be \"user_turn\", \"context\" or \"text\"");
+    }
+    let when = body.when.as_deref().unwrap_or("now");
+    if !matches!(when, "now" | "after_answer") {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_when", "when must be \"now\" or \"after_answer\"");
+    }
+    if when == "after_answer" && as_mode == "text" {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_when", "\"after_answer\" needs \"as\": \"user_turn\" or \"context\"");
+    }
+    let extend_tokens = body.extend_tokens.unwrap_or(0);
+    // SECURITY: bounded extension (CWE-400).
+    if extend_tokens > MAX_EXTEND_TOKENS {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_extend_tokens", "extend_tokens must be 0..=8192");
     }
     // SECURITY: bounded picture count and size before anything is forwarded (CWE-400). The picture itself is
     // decoded and checked by the upstream that reads it.
     if body.images.len() > MAX_INJECT_IMAGES || body.images.iter().any(|b| b.is_empty() || b.len() > INJECT_MAX_BODY_BYTES) {
         return refuse(StatusCode::BAD_REQUEST, "invalid_images", "at most 1 base64 image per injection");
     }
-    if !body.images.is_empty() && as_mode != "user_turn" {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_images", "images need \"as\": \"user_turn\"");
+    if !body.images.is_empty() && as_mode == "text" {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_images", "images need \"as\": \"user_turn\" or \"context\"");
     }
     let (mode, queue, native) = {
         let map = sessions();
@@ -486,8 +585,19 @@ pub async fn inject_handler(
                     "this upstream cannot take raw text mid-answer; use \"as\": \"user_turn\"",
                 );
             }
-            match queue.try_send(Turn { content: body.content, images: body.images }) {
-                Ok(()) => (StatusCode::ACCEPTED, Json(json!({ "mode": "restart", "queued": true }))).into_response(),
+            let turn = Turn {
+                content: body.content,
+                images: body.images,
+                after_answer: when == "after_answer",
+                context: as_mode == "context",
+                extend_tokens,
+            };
+            match queue.try_send(turn) {
+                Ok(()) => {
+                    // A follow-up is a second request after the first finished, not a restart (MPX-D7).
+                    let label = if when == "after_answer" { "follow_up" } else { "restart" };
+                    (StatusCode::ACCEPTED, Json(json!({ "mode": label, "queued": true, "when": when }))).into_response()
+                }
                 Err(mpsc::error::TrySendError::Full(_)) => {
                     refuse(StatusCode::TOO_MANY_REQUESTS, "too_many_injections", "too many injections waiting")
                 }
@@ -517,10 +627,13 @@ pub async fn inject_handler(
             let resp = state
                 .http_client
                 .post(&url)
-                .json(&if body.images.is_empty() {
-                    json!({ "content": body.content, "as": as_mode })
-                } else {
-                    json!({ "content": body.content, "as": as_mode, "images": body.images })
+                .json(&{
+                    // MPX-4: the new fields are passed through; the runtime validates them again.
+                    let mut b = json!({ "content": body.content, "as": as_mode, "when": when, "extend_tokens": extend_tokens });
+                    if !body.images.is_empty() {
+                        b["images"] = json!(body.images);
+                    }
+                    b
                 })
                 .send()
                 .await;

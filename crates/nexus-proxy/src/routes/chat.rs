@@ -2163,8 +2163,90 @@ mod tests {
         assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
         assert_eq!(seen.last().unwrap()["nexus_injections_applied"], json!([3]));
         let c = calls.lock().unwrap().clone();
-        assert_eq!(c, vec![(RSID.to_string(), json!({"content": "stop", "as": "user_turn"}))]);
+        assert_eq!(c, vec![(RSID.to_string(), json!({"content": "stop", "as": "user_turn", "when": "now", "extend_tokens": 0}))]);
         rt.abort();
+    }
+
+    /// MPX-4: on an Ollama (restart) stream, a follow-up queued with `after_answer` waits for the answer to end with
+    /// `done_reason: "stop"`, then goes upstream as a second request into the same client response (labelled
+    /// `follow_up`, one final done line); a context update `now` is framed and raises `num_predict`; bad fields are
+    /// refused.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn inject_restart_mode_attaches_follow_ups_and_context_updates() {
+        let seen_reqs: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let rec = Arc::clone(&seen_reqs);
+        let ollama = Router::new().route(
+            "/api/chat",
+            post(move |Json(body): Json<Value>| {
+                let rec = Arc::clone(&rec);
+                async move {
+                    rec.lock().unwrap().push(body.clone());
+                    let n = rec.lock().unwrap().len();
+                    let mut lines: Vec<String> = match n {
+                        1 => (1..=12).map(|i| piece(&format!("{i}, "))).collect(),
+                        2 => (13..=14).map(|i| piece(&format!("{i}, "))).collect(),
+                        _ => vec![piece("BANANA")],
+                    };
+                    lines.push(format!(
+                        "{}\n",
+                        json!({"model": "m", "message": {"role": "assistant", "content": ""}, "done": true, "done_reason": "stop"})
+                    ));
+                    slow_ndjson(lines)
+                }
+            }),
+        );
+        let (ol_url, ol) = serve_app(ollama).await;
+        let mut st = test_state(false);
+        st.config.ollama_url = ol_url;
+        let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true,
+                         "nexus_inject": true, "options": {"num_predict": 100}});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        let call = |b: Value| {
+            let st = st.clone();
+            let sid = sid.clone();
+            async move {
+                crate::routes::inject::inject_handler(State(st), axum::extract::Path(sid), Json(serde_json::from_value(b).unwrap())).await
+            }
+        };
+        for bad in [
+            json!({"content": "x", "when": "later"}),
+            json!({"content": "x", "as": "text", "when": "after_answer"}),
+            json!({"content": "x", "extend_tokens": 9000}),
+            json!({"content": "x", "as": "bogus"}),
+        ] {
+            assert_eq!(call(bad.clone()).await.status(), StatusCode::BAD_REQUEST, "{bad}");
+        }
+        let r = call(json!({"content": "Say BANANA.", "when": "after_answer"})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v["mode"], "follow_up");
+        let r = call(json!({"content": "go to 14", "as": "context", "extend_tokens": 50})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        let reqs = seen_reqs.lock().unwrap().clone();
+        assert_eq!(reqs.len(), 3, "first answer, context restart, follow-up");
+        // The context update is framed and raises num_predict.
+        let m1 = reqs[1]["messages"].as_array().unwrap();
+        let framed = m1.last().unwrap()["content"].as_str().unwrap();
+        assert!(framed.starts_with(crate::routes::inject::CONTEXT_UPDATE_FRAME) && framed.contains("go to 14"));
+        assert!(framed.ends_with(crate::routes::inject::CONTEXT_UPDATE_TAIL));
+        assert_eq!(reqs[1]["options"]["num_predict"], 150);
+        // The follow-up goes after the finished answer, as a plain user turn.
+        let m2 = reqs[2]["messages"].as_array().unwrap();
+        assert_eq!(m2.last().unwrap(), &json!({"role": "user", "content": "Say BANANA."}));
+        assert_eq!(m2[m2.len() - 2]["role"], "assistant");
+        assert!(seen.iter().any(|v| v["nexus_follow_up"]["mode"] == "follow_up"), "{seen:?}");
+        let dones: Vec<&Value> = seen.iter().filter(|v| v["done"] == true).collect();
+        assert_eq!(dones.len(), 1, "one final line for the client");
+        assert_eq!(dones[0]["nexus_follow_ups_applied"].as_array().unwrap().len(), 1);
+        assert_eq!(dones[0]["nexus_follow_ups_dropped"], 0);
+        assert_eq!(dones[0]["nexus_injections_applied"].as_array().unwrap().len(), 2);
+        assert!(seen.iter().any(|v| v["message"]["content"] == "BANANA"));
+        ol.abort();
     }
 
     /// MPI-12 PC run 2026-12-01: the proxy client's whole-request timeout (default 30 s) cut every injectable reply
