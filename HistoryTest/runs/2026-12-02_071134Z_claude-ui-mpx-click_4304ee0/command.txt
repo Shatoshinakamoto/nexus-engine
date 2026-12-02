@@ -1,0 +1,2 @@
+# run in repository folder `claude-ui`, as an argument list (no shell)
+node tests/mpi-desktop-click.mjs --bridge 11500 --model qwen2.5-0.5b-instruct-q8_0 --out /tmp/claude-0/mpx-click --mpx-only

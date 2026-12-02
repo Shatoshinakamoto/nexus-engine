@@ -209,3 +209,8 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - Runs: [real models](../../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md),
   [runtime fixtures and regression, 923 passed](../../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md),
   [proxy, 70 passed](../../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md).
+- Desktop (`MPX-5`): app core tests in `claude-rust/core/src/chat.rs`
+  (`inject_options_follow_up_event_and_dropped_count`), window tests `claude-ui/tests/chat-follow-up.test.ts`, and the
+  click-through `claude-ui/tests/mpi-desktop-click.mjs --mpx-only` on the real stack with Qwen 2.5 0.5B.
+  Runs: [app core 187 passed](../../HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md), [claude-ui 242 passed](../../HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md),
+  [click-through 15/15, Q4_K_M](../../HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md), [earlier try on Q8_0, 14/15, harness fault noted](../../HistoryTest/runs/2026-12-02_071134Z_claude-ui-mpx-click_4304ee0/RUN.md).

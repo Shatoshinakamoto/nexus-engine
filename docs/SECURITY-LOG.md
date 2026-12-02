@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Desktop follow-up and context options are allow-listed and bounded (MPX-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-639
+- **Severity:** none (new feature built with its controls)
+- **Affected:** `claude-rust/core/src/chat.rs`, `claude-rust/core/src/bridge.rs`, `claude-ui/src/lib/chat.ts`,
+  `claude-ui/src/views/Chat.tsx`
+- **What changed:** `chat.inject` accepts `options.as` only from `user_turn`/`context` and `options.when` only from
+  `now`/`after_answer`; anything else (other strings, numbers, arrays) is refused before a request is sent, and only
+  the fixed values are forwarded. The runtime's `at_chars` and `nexus_follow_ups_dropped` numbers are read as plain
+  non-negative integers and capped before they reach the window. The window clamps a follow-up position to the text
+  received, ignores a follow-up event it never queued, and holds at most 8 queued follow-ups per reply. The proxy's
+  session id still never leaves the app core.
+- **Why it is secure now:** allow-list input validation at the window/app-core trust boundary (OWASP ASVS V5.1,
+  NIST SP 800-53 SI-10) and bounded resources (SC-5).
+- **Verification:** app core test `inject_options_follow_up_event_and_dropped_count` (refuses 4 bad option shapes,
+  caps an oversized position and count), `claude-ui/tests/chat-follow-up.test.ts`; runs [app core](../HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md),
+  [claude-ui](../HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md), [click-through](../HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md).
+
 ## 2026-12-02 — On-disk 2-bit expert sidecar is validated untrusted input (NNS-9 part 2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-125, CWE-20, CWE-345, CWE-59, CWE-367, CWE-400
