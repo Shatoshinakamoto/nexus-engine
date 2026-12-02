@@ -51,6 +51,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Neuro-Synaptic runtime and `.nxn`](NEURO-SYNAPTIC-PLAN.md) (`NNS-0`..`NNS-13`) | 18 | 7 | 4 | 7 | Activation gate and profiler (`neuro_gate.rs`), block-sparse kernels, exact reuse caches, signed `.nxn` profiles (`nxn.rs`), MoE expert gating, runtime routes |
 | [Omnimodal generative cortex](OMNIMODAL-GENERATIVE-CORTEX-PLAN.md) (`OGEC-0`..`OGEC-14`) | 16 | 4 | 2 | 10 | Tiled and tiny decoding, patch-convergence profiler, streamed MusicGen audio, native streaming speech (`ogec_*.rs`) |
 | [Mid-prompt injection](MID-PROMPT-INJECTION-PLAN.md) (`MPI-0`..`MPI-12`) | 13 | 5 | 4 | 4 | Turn markers per template, `nexus_inject` on every chat route, proxy passthrough and restart, the desktop "Add to answer" box (`mid_prompt.rs`, `inject_routes.rs`) |
+| [Mid-prompt extensions](MID-PROMPT-EXTENSIONS-PLAN.md) (`MPX-0`..`MPX-13`) | 14 | 1 | 0 | 13 | Context updates that keep the answer going, follow-ups queued until the answer ends, budget extension; builds on `mid_prompt.rs` and `serving.rs` |
 | [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
@@ -339,6 +340,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [Omnimodal Generative Efferent Cortex: mechanisms in engineering terms, claims to measure, applicability, goals and tasks (`OGEC-0`..`OGEC-14`)](OMNIMODAL-GENERATIVE-CORTEX-PLAN.md)
 - [Native loading of other model formats: plan and coverage matrix (`NFL-1`..`NFL-8`)](NATIVE-FORMAT-LOADING-PLAN.md)
 - [Mid-prompt injection on every runtime: per-runtime matrix, goals and tasks (`MPI-0`..`MPI-12`)](MID-PROMPT-INJECTION-PLAN.md)
+- [Mid-prompt extensions: context updates, queued follow-ups, longer runs (`MPX-0`..`MPX-13`)](MID-PROMPT-EXTENSIONS-PLAN.md)
 - [Automatic peering and model slice swarms: NEXUS-owned STUN and transport, goals and tasks (`SWM-0`..`SWM-19`)](PEER-SWARM-PLAN.md)
 - [Peer swarms: what is built (feature page)](../features/peer-swarm.md)
 - [NEXUS STUN server list](../files/nexus-stun-servers.md)
