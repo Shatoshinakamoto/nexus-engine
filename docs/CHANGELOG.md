@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Swarm relay for peers that cannot connect directly (SWM-12)
+
+### Added
+- `nexus_swarm::relay`: `RelayServer` (splices one QUIC stream from a caller to one towards the callee, quotas), `listen`, `connect`, `RelayListener`. The two nodes run their own TLS 1.3 handshake inside the spliced stream (ALPN `nexus-swarm-relayed/1`, pinned Ed25519 node keys), so the relay forwards ciphertext only.
+- `nexus-stuns serve --relay-listen ADDR --key FILE` with `--relay-kbps`, `--relay-max-mb`, `--relay-per-node`, `--relay-max`; relay pin on the `listening` line, relay counters on the `stopped` line.
+- `swarm.json` `relays` (`<node id>@host:port`, pinned like rendezvous entries). The manager stays registered at the first relay that answers, serves relayed callers like direct ones, and calls peers through the relay when direct dials fail. Status field `relay_connected`.
+- `tests/relay_lab.rs` (4 tests) and a relay test in `tests/stuns_bin.rs`.
+
+### Changed
+- `transport::Session` now wraps either a direct QUIC connection or a relayed session (same request / answer API; `is_relayed()`).
+- `tests/stuns_bin.rs`: the STUN flood test allows for datagrams the kernel drops while other tests run (it failed once with 43 of 300 lost).
+
+### Evidence
+- See [`docs/features/peer-swarm.md`](features/peer-swarm.md) section 8 for the run folder.
+
 ## 2026-12-01 - Idle generator engines are released (OGEC-7)
 
 ### Added

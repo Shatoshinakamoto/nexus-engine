@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Swarm relay forwards ciphertext only, with quotas (SWM-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-300, CWE-319, CWE-290, CWE-295, CWE-400, CWE-770, CWE-409, CWE-20, CWE-117
+- **Severity:** not scored (new opt-in feature; no vulnerability fixed); KEV no
+- **Affected:** new `crates/nexus-swarm/src/relay.rs`; `transport.rs` (`Session` link kinds, shared TLS config builders), `manager.rs` (relay registration and fallback), `settings.rs` (`relays`), `bin/nexus-stuns.rs` (`--relay-*`); `nexus-runtime` `swarm_node.rs` (status field)
+- **What changed:** peers that cannot hole-punch can meet at a NEXUS relay. The relay only splices streams; the two peers run TLS 1.3 end to end inside them with the same pinned Ed25519 keys as direct sessions, so the relay cannot read, change or impersonate. The callee ignores the relay's claim of who is calling and checks the key proven in the inner handshake against its caller policy and bans. The relay enforces listener, splice (total and per node), bytes-per-splice, per-node rate and idle quotas, with header deadlines and quota slots released on every exit path. Relayed sessions cap each record at one frame and 32 requests in flight each way. Relay keys are pinned in `swarm.json`; unpinned entries are refused.
+- **Why it is secure now:** confidentiality and integrity end to end (NIST SC-8, SC-13), mutual authentication not delegated to the relay (NIST IA-3, CWE-300, CWE-290), bounded relay resources (NIST SC-5, CWE-770, CWE-400).
+- **Dependencies:** `tokio-rustls` 0.26.6 (already in Cargo.lock, now used directly with the ring feature only); OSV query 2026-12-02: no advisories for 0.26.6 (GHSA-2jfv-g3fh-xq3v / RUSTSEC-2020-0019 affect 0.12 and 0.13 only).
+- **Verification:** `tests/relay_lab.rs` (a 48-byte random marker in a 20 kB payload never appears in the relay's forwarded bytes; quotas; refusals; two managers fetch a model through the relay only), `tests/stuns_bin.rs` relay test; run folder in `docs/features/peer-swarm.md` section 8.
+
 ## 2026-12-01 — Idle generator engines are released (OGEC-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-833, CWE-200, CWE-20, CWE-117

@@ -33,5 +33,8 @@ quinn.workspace = true
 rustls.workspace = true
 # SECURITY: per-message DEFLATE before encryption, always decoded with a size limit (SWM-D11, CWE-409).
 miniz_oxide.workspace = true
+# SECURITY: relayed sessions (SWM-12) run end-to-end TLS 1.3 over a spliced QUIC stream; tokio-rustls is already in
+# Cargo.lock, pinned exactly, ring provider only (no aws-lc, no TLS 1.2 use: configs are TLS 1.3 only).
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["ring"] }
 # LAN discovery (SWM-7): reusable multicast listener socket.
 socket2.workspace = true

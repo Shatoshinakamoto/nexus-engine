@@ -278,6 +278,7 @@ pub fn add_live_status(v: &mut Value) {
         v["public_address"] = json!(m.public_address);
         v["banned_peers"] = json!(m.banned_peers);
         v["downloaded_bytes"] = json!(m.downloaded_bytes);
+        v["relay_connected"] = json!(m.relay_connected);
         v["node_id"] = json!(m.node_id);
     } else {
         v["networking"] = json!(if network_disabled() { "off by NEXUS_SWARM_NETWORK" } else { "not running" });

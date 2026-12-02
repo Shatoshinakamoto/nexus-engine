@@ -2,7 +2,8 @@
 // File: crates/nexus-swarm/tests/stuns_bin.rs
 // Purpose: End-to-end tests of the `nexus-stuns` server binary (peer swarm plan SWM-2): STUN answers, abuse
 //          handling (oversize and malformed datagrams, a flood from one source, private sources in public mode),
-//          the rendezvous mode introducing two swarm managers, and signing / verifying the server list.
+//          the rendezvous mode introducing two swarm managers, the relay mode splicing two nodes (SWM-12), and
+//          signing / verifying the server list.
 // Inputs:  the built binary; loopback UDP only (nothing leaves the host); temporary key files.
 // Security controls exercised: CWE-406 / SWM-SR-2 (no answers to reserved sources in public mode, bounded answers),
 //          CWE-770 (rate limits), CWE-20 (malformed input), CWE-290 (rendezvous registers own adverts only),
@@ -105,7 +106,9 @@ fn stun_answers_and_survives_abuse() {
     }
     assert!(n <= 30, "flood answered {n} times");
     let s = stop(child, err);
-    assert!(s["dropped_rate_limited"].as_u64().unwrap() >= 250, "{s}");
+    // The kernel may drop some of the 300 flood datagrams before the server reads them when other tests run at
+    // the same time (seen once: 236 rate-limited + 21 answered + 43 lost), so the bound leaves room for that.
+    assert!(s["dropped_rate_limited"].as_u64().unwrap() >= 200, "{s}");
     assert!(s["dropped_malformed"].as_u64().unwrap() + s["dropped_oversize"].as_u64().unwrap() + s["dropped_not_request"].as_u64().unwrap() >= 2, "{s}");
 }
 
@@ -124,7 +127,12 @@ fn public_mode_ignores_private_sources() {
 
 #[test]
 fn bad_flags_are_refused() {
-    for args in [vec!["serve", "--nope"], vec!["serve", "--rate", "x"], vec!["serve", "--rate", "0"], vec!["serve", "--rendezvous-listen", "127.0.0.1:0"], vec![]] {
+    for args in [
+        vec!["serve", "--nope"], vec!["serve", "--rate", "x"], vec!["serve", "--rate", "0"], vec!["serve", "--rendezvous-listen", "127.0.0.1:0"],
+        vec!["serve", "--relay-listen", "127.0.0.1:0"],
+        vec!["serve", "--relay-listen", "127.0.0.1:0", "--key", "/nonexistent-dir/k", "--relay-kbps", "0"],
+        vec![],
+    ] {
         let out = Command::new(BIN).args(&args).output().unwrap();
         assert!(!out.status.success(), "{args:?}");
     }
@@ -201,4 +209,45 @@ fn server_lists_are_signed_and_verified_with_a_pinned_key() {
     // Bad entries are not signed.
     let bad = Command::new(BIN).args(["list", "sign", "--key", key.to_str().unwrap(), "--stun", "no-port"]).output().unwrap();
     assert!(!bad.status.success());
+}
+
+#[tokio::test]
+async fn relay_mode_splices_two_nodes() {
+    use nexus_swarm::capability::CapabilitySwitches;
+    use nexus_swarm::relay::{self, RelayListener};
+    use nexus_swarm::transport::{EndpointOptions, SwarmEndpoint};
+    let d = tmp("relay");
+    let key = d.join("server").join("identity.pk8");
+    let (child, err, v) = start(&["--lab", "--listen", "127.0.0.1:0", "--relay-listen", "127.0.0.1:0", "--key", key.to_str().unwrap(), "--relay-per-node", "4"]);
+    assert_eq!(v["relay"]["splices_per_node"], 4);
+    let pin = v["relay"]["pin"].as_str().unwrap().to_string();
+    let (id, addr) = pin.split_once('@').unwrap();
+    let relay_key: [u8; 32] = hex::decode(id).unwrap().try_into().unwrap();
+    let addr: SocketAddr = addr.parse().unwrap();
+    let ep = || {
+        let sw = CapabilitySwitches { enabled: true, ..Default::default() };
+        let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
+        Arc::new(SwarmEndpoint::bind(sock, Arc::new(NodeIdentity::ephemeral().unwrap()), &sw, EndpointOptions { lab: true, ..Default::default() }).unwrap())
+    };
+    let (a, b) = (ep(), ep());
+    let rb = b.connect(addr, relay_key).await.unwrap();
+    relay::listen(&rb).await.unwrap();
+    let lb = RelayListener::start(rb, Arc::clone(&b)).unwrap();
+    tokio::spawn(async move {
+        while let Some(s) = lb.accept().await {
+            tokio::spawn(async move {
+                while let Some((m, r)) = s.next_request().await {
+                    let _ = r.send(&m).await;
+                }
+            });
+        }
+    });
+    let ra = a.connect(addr, relay_key).await.unwrap();
+    let bk: [u8; 32] = hex::decode(b.node_id()).unwrap().try_into().unwrap();
+    let s = relay::connect(&ra, &a, bk, Duration::from_secs(5)).await.unwrap();
+    assert_eq!(s.request(b"hello through the relay").await.unwrap(), b"hello through the relay");
+    drop(s);
+    let st = stop(child, err);
+    assert_eq!(st["relay"]["splices"], 1, "{st}");
+    assert_eq!(st["relay"]["listeners"], 1, "{st}");
 }

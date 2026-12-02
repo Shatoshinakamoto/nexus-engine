@@ -213,6 +213,40 @@ each node's own advert and answers lookups. Its startup line prints the pin user
 binary, UID 10001, a read-only root and only UDP 3478 exposed. Command page:
 [`commands/nexus-stuns.md`](../commands/nexus-stuns.md).
 
+### Relay for peers that cannot connect directly (`SWM-12`)
+
+When hole punching fails (for example symmetric NATs on both sides), two nodes meet at a NEXUS relay
+(`nexus-stuns serve --relay-listen`, or `relay::RelayServer` in code). Each node keeps a QUIC session to the relay,
+pinned by the relay's key from `swarm.json` `relays`. The relay splices one stream from the caller to one stream
+towards the callee and only copies bytes. The two nodes run **their own TLS 1.3 handshake inside that stream**, with
+the same pinned Ed25519 node keys as a direct session (ALPN `nexus-swarm-relayed/1`), so the relay sees ciphertext
+only and cannot pretend to be either side.
+
+```mermaid
+sequenceDiagram
+  participant A as node A (caller)
+  participant R as NEXUS relay
+  participant B as node B (callee)
+  B->>R: QUIC (B proves its key) + LISTEN
+  A->>R: QUIC (A proves its key) + CONNECT(B's key)
+  R->>B: new stream: INCOMING(A's key, a hint only)
+  B-->>R: OK (or REFUSED in trusted-only mode)
+  R-->>A: OK, then copy bytes both ways (quotas)
+  A->>B: TLS 1.3 inside the stream: A pins B's key, B requires A's key
+  A->>B: request / answer records (compressed frames, encrypted end to end)
+```
+
+- Inside a relayed session, requests and answers are records (`kind`, `id`, `length`, one compressed frame), so up to
+  32 requests can be in flight each way, like the 32 QUIC streams of a direct session. `Session` hides the
+  difference: slices, the directory and topics work unchanged (`Session::is_relayed` tells them apart).
+- The manager registers at the first pinned relay that answers, serves relayed callers exactly like direct ones
+  (same caller policy and ban list), and calls a peer through its relay when every direct dial fails. Status shows
+  `relay_connected`.
+- Relay quotas (defaults): 10,000 listeners, 1,000 splices at once, 8 per node, 1 GiB per splice, 2 MiB/s per node,
+  120 s idle. `nexus-stuns` flags set them.
+- The relay learns who talks to whom and how much (not what). A relayed session shows the relay's address as the
+  remote address; the peer's own address is not learned.
+
 ### Blob topics for training updates (`SWM-14`, transport half)
 
 Signed `.nxu` / `.nxz` updates travel on a topic per base model: `topic_id(base) = SHA-256("NEXUS-SWARM-V1\nnxu-topic\n"
@@ -303,6 +337,11 @@ responder may be used for reflection attacks.
 | Topic ids domain-separated from model swarm ids | `topic::topic_id` | CWE-347 (domain separation) |
 | `nexus-stuns`: public mode by default (`--lab` is dev only), rate limits, bounded answers, counters-only logs, unknown flags refused, clean SIGTERM stop | `bin/nexus-stuns.rs`, `responder` | CWE-406, CWE-770, CWE-117, CWE-20; `SWM-SR-2` |
 | Image: digest-pinned bases, UBI micro (no shell or package manager), static binary, UID 10001, no capabilities, read-only root, one writable 0700 key volume | `deploy/nexus-stuns/Containerfile` | CIS Docker 4.1, 4.3, 5.3, 5.12; OpenShift restricted-v2; NIST AC-6, CM-7 |
+| Relay sees ciphertext only: callers pin the callee's key in an inner TLS 1.3 handshake over the spliced stream, callees require the caller's key; the relay holds no session key | `relay::connect`, `relay::RelayListener` | NIST SC-8, SC-13, IA-3; CWE-300, CWE-319; `SWM-G4`, `SWM-SR-4` |
+| The relay's claim of who is calling is only a hint; the callee checks the key from the inner handshake against its caller policy and bans | `relay::answer_call`, `manager::serve` | CWE-290 |
+| A node registers at a relay only under the key its QUIC session proved; relay keys are pinned in `swarm.json` | `relay::RelayServer`, `settings` | CWE-290, CWE-295 |
+| Relay quotas: listeners, splices in total and per node, bytes per splice, per-node byte rate, idle timeout, 5 s header deadlines; quota slots freed on every exit path | `relay::RelayServer` | CWE-400, CWE-770; NIST SC-5 |
+| Relayed sessions: one capped frame per record, 32 requests in flight each way, unknown record kinds end the session, at most 16 inner handshakes at once per listener | `relay::RelayedLink`, `RelayListener` | CWE-400, CWE-409, CWE-20, CWE-770 |
 | Signed server list: domain-separated envelope, pinned signer, exact body keys, at most 90-day window, entry checks, `seq` for rollback | `servers::verify_list` | CWE-347, CWE-295, CWE-294, CWE-20 |
 
 STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peers are authenticated by
@@ -414,6 +453,20 @@ let answer = s.request(b"...").await?;                 // compressed, then encry
 while let Some(s) = ep.accept().await { /* s.peer_node_id(), s.next_request() */ }
 ```
 
+Call a peer through a relay (after consent; the manager does this itself when `relays` is set):
+
+```rust
+use nexus_swarm::relay::{self, RelayListener};
+// Callee: stay registered and accept relayed callers.
+let r = ep.connect(relay_addr, relay_key).await?;           // relay key pinned from swarm.json
+relay::listen(&r).await?;
+let incoming = RelayListener::start(r, Arc::clone(&ep))?;
+while let Some(s) = incoming.accept().await { /* s.peer_node_id(), s.next_request() */ }
+// Caller: the callee's key comes from its signed advert.
+let s = relay::connect(&my_relay_session, &ep, peer_key, Duration::from_secs(10)).await?;
+let answer = s.request(b"...").await?;                      // end to end encrypted; the relay sees ciphertext
+```
+
 Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(ResponderConfig { public_only: false,
 ..Default::default() }), shutdown)`.
 
@@ -429,6 +482,7 @@ Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(R
 | `rustls` | `=0.23.46` (ring provider, no default features) | TLS 1.3 with raw public keys | Already in Cargo.lock; OSV 2026-12-01: no advisories |
 | `miniz_oxide` | `=0.9.1` | Per-message DEFLATE | Already pinned for `.nxz`; OSV 2026-12-01: no advisories |
 | `serde` | workspace `1.0` | `swarm.json` with `deny_unknown_fields` (`SWM-5`) | Already in the workspace; no new version (2026-12-01) |
+| `tokio-rustls` | `=0.26.6` (ring feature only, no default features) | TLS 1.3 over the spliced relay stream (`SWM-12`) | Already in Cargo.lock (no new crate); OSV 2026-12-02: no advisories for 0.26.6 (the two known ones affect 0.12 and 0.13 only) |
 
 No crate outside the existing lockfile: CRC-32 is a 20-line table function (not cryptography).
 
@@ -474,8 +528,12 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - `.nxm` and safetensors manifests are not built yet (GGUF only), so only GGUF models can be exchanged today.
 - The request decoder is fixed-length and unit-tested but has no fuzz target of its own; the complex peer inputs
   (manifest, have map, frames) are fuzzed.
-- Symmetric NATs (a new mapping per destination) defeat hole punching; those peers need the relay (`SWM-12`).
-  The owner's PC NAT is endpoint-independent (measured 2026-12-01).
+- Symmetric NATs (a new mapping per destination) defeat hole punching; those peers use a relay (`SWM-12`). The
+  owner's PC NAT is endpoint-independent (measured 2026-12-01).
+- Relay: both peers must be registered at the same relay (adverts do not name a relay yet), there is no default
+  relay list until NEXUS runs public relays, and the manager uses one relay at a time. A relayed session closes after
+  120 s with no traffic and is dialed again when needed. The relay is tested on loopback; the real run over NATs is
+  part of `SWM-13`.
 - Once QUIC owns the socket, the STUN client cannot use it again; keep-alives hold the NAT mapping, and the manager
   (`SWM-9`) rebinds if the mapping is lost.
 - Punching was tested through a simulated address-restricted NAT on loopback; the real two-machine check is part of
@@ -516,6 +574,10 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `nexus-stuns` answers nothing from the internet | Firewall or the container port not published as UDP | Publish `-p 3478:3478/udp`; allow inbound UDP 3478 |
 | `list-untrusted-signer` | The list was signed with another key | Check `--signer` is the list key's node id |
 | `swarm settings: a rendezvous entry is not <64-hex node id>@host:port` | An old `host:port` entry | Prefix it with the rendezvous's node id |
+| `relay-not-found` | The peer is not registered at your relay | Both sides need the same relay in `relays`; wait for its next registration (5 s) |
+| `relay-refused` | A relay quota (splices per node, total, listeners) or the callee's trusted-only mode | Retry later; ask the relay operator about `--relay-per-node`; check `trusted_peers` on the callee |
+| `relay-handshake-failed` | The far end did not prove the key you asked for (a misrouting relay or a stale advert) | Re-fetch the advert; if it repeats, stop using that relay |
+| `swarm settings: a relay entry is not <64-hex node id>@host:port` | A relay entry without the relay's node id | Use the pin printed by `nexus-stuns serve --relay-listen` |
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence

@@ -34,6 +34,7 @@ use crate::exchange::{self, Download, DownloadOptions, Report, SliceServer};
 use crate::identity::NodeIdentity;
 use crate::manifest::Manifest;
 use crate::settings::{kill, parse_rendezvous, SwarmSettings};
+use crate::relay;
 use crate::topic;
 use crate::transport::{EndpointOptions, Session, SwarmEndpoint};
 
@@ -78,6 +79,8 @@ pub struct ManagerConfig {
     pub ogec_gate_ready: bool,
     /// Lab mode: loopback and private addresses everywhere, no public STUN. Tests only.
     pub lab: bool,
+    /// Lab only (ignored outside `lab`): skip direct dials so tests exercise the relay path (`SWM-12`).
+    pub relay_only: bool,
 }
 
 impl ManagerConfig {
@@ -93,6 +96,7 @@ impl ManagerConfig {
             announce_every: discovery::ANNOUNCE_EVERY,
             ogec_gate_ready: false,
             lab: false,
+            relay_only: false,
         }
     }
 }
@@ -115,6 +119,8 @@ pub struct ManagerStatus {
     pub banned_peers: usize,
     /// Bytes downloaded by the swarm and kept, counted against `max_disk_mb`.
     pub downloaded_bytes: u64,
+    /// Whether this node is registered at a NEXUS relay right now (`SWM-12`).
+    pub relay_connected: bool,
 }
 
 struct Inner {
@@ -135,6 +141,8 @@ struct Inner {
     downloaded: std::sync::atomic::AtomicU64,
     seq: SeqCounter,
     tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
+    /// The session to the relay this node is registered at, used to call peers it cannot reach directly (`SWM-12`).
+    relay: Mutex<Option<Session>>,
 }
 
 /// One pulled topic: where verified blobs go and which ones were already delivered (bounded).
@@ -254,6 +262,7 @@ impl SwarmManager {
             downloaded: std::sync::atomic::AtomicU64::new(0),
             seq,
             tasks: Mutex::new(Vec::new()),
+            relay: Mutex::new(None),
         });
         let m = Self { inner };
         m.spawn_tasks()?;
@@ -265,20 +274,24 @@ impl SwarmManager {
         // Accept loop: serve slices and the directory (peer exchange) to every authenticated caller.
         let inner = Arc::clone(&self.inner);
         let directory = Arc::new(Directory::new(Arc::clone(&inner.table), false, || !kill::is_engaged()));
+        let dir = Arc::clone(&directory);
         tasks.push(tokio::spawn(async move {
             while let Some(s) = inner.endpoint.accept().await {
-                if inner.is_banned(&s.peer_key()) {
-                    s.close();
-                    continue;
-                }
-                tokio::spawn(discovery::serve_node_session_with_topics(
-                    s,
-                    Some(Arc::clone(&inner.slices)),
-                    Some(Arc::clone(&directory)),
-                    Some(Arc::clone(&inner.topics)),
-                ));
+                inner.serve(s, &dir);
             }
         }));
+        // Relay: stay registered at the first reachable pinned relay and serve relayed callers like direct ones.
+        if !self.inner.cfg.settings.relays.is_empty() {
+            let inner = Arc::clone(&self.inner);
+            tasks.push(tokio::spawn(async move {
+                loop {
+                    if !kill::is_engaged() {
+                        inner.relay_round(&directory).await;
+                    }
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                }
+            }));
+        }
         // LAN discovery: listen (and announce, since the manager runs only with consent).
         if let (true, Some((group, port))) = (self.inner.cfg.settings.lan_listen, self.inner.cfg.lan) {
             let sock = Arc::new(discovery::lan_socket(group, port).map_err(|_| ManagerError::Socket)?);
@@ -463,6 +476,7 @@ impl SwarmManager {
             public_address: (*i.public.lock().unwrap_or_else(|p| p.into_inner())).map(crate::addr::redact_for_log),
             banned_peers: i.strikes.lock().unwrap_or_else(|p| p.into_inner()).values().filter(|n| **n >= MAX_STRIKES).count(),
             downloaded_bytes: i.downloaded.load(std::sync::atomic::Ordering::SeqCst),
+            relay_connected: i.relay.lock().unwrap_or_else(|p| p.into_inner()).is_some(),
         }
     }
 
@@ -480,6 +494,45 @@ impl Drop for SwarmManager {
 }
 
 impl Inner {
+    /// Serve slices, the directory and topics to an authenticated caller (direct or relayed); banned peers are cut.
+    fn serve(&self, s: Session, directory: &Arc<Directory>) {
+        if self.is_banned(&s.peer_key()) {
+            s.close();
+            return;
+        }
+        tokio::spawn(discovery::serve_node_session_with_topics(
+            s,
+            Some(Arc::clone(&self.slices)),
+            Some(Arc::clone(directory)),
+            Some(Arc::clone(&self.topics)),
+        ));
+    }
+
+    /// Register at the first pinned relay that answers and serve relayed calls until that relay session ends.
+    ///
+    /// # Security
+    /// The relay's key is pinned from settings (CWE-295); relayed callers prove their own key end to end and get
+    /// the same caller policy and ban list as direct callers (CWE-290, SWM-12).
+    async fn relay_round(&self, directory: &Arc<Directory>) {
+        for entry in &self.cfg.settings.relays {
+            let Some((key, hp)) = parse_rendezvous(entry) else { continue };
+            let Ok(addrs) = crate::client::resolve_server(hp, self.cfg.lab).await else { continue };
+            let Some(addr) = addrs.first().copied() else { continue };
+            let Ok(s) = self.endpoint.connect(addr, key).await else { continue };
+            if relay::listen(&s).await.is_err() {
+                s.close();
+                continue;
+            }
+            let Ok(listener) = relay::RelayListener::start(s.clone(), Arc::clone(&self.endpoint)) else { continue };
+            *self.relay.lock().unwrap_or_else(|p| p.into_inner()) = Some(s.clone());
+            while let Some(caller) = listener.accept().await {
+                self.serve(caller, directory);
+            }
+            *self.relay.lock().unwrap_or_else(|p| p.into_inner()) = None;
+            s.close();
+        }
+    }
+
     /// Open sessions to up to [`FETCH_PEERS`] peers offering `cap` for `swarm` (banned peers skipped).
     async fn dial_offering(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration) -> Vec<Session> {
         let now = discovery::unix_now();
@@ -487,14 +540,25 @@ impl Inner {
             self.table.offering(swarm, cap, now).into_iter().filter(|p| !self.is_banned(&p.advert.node)).take(FETCH_PEERS).collect();
         let mut sessions: Vec<Session> = Vec::new();
         let mut dials = tokio::task::JoinSet::new();
+        let via = self.relay.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        let direct = !(self.cfg.lab && self.cfg.relay_only);
         for p in peers {
             let ep = Arc::clone(&self.endpoint);
+            let via = via.clone();
             dials.spawn(async move {
                 // SECURITY: private addresses only for peers heard on the LAN (CWE-918).
-                if p.lan {
+                let d = if !direct {
+                    Err(crate::transport::TransportError::NoCandidates)
+                } else if p.lan {
                     ep.punch_connect_lan(&p.candidates(), p.advert.node, deadline).await
                 } else {
                     ep.punch_connect(&p.candidates(), p.advert.node, deadline).await
+                };
+                // No direct path (for example symmetric NATs on both sides): call through the relay (SWM-12).
+                match (d, via) {
+                    (Ok(s), _) => Ok(s),
+                    (Err(e), Some(r)) => relay::connect(&r, &ep, p.advert.node, deadline).await.map_err(|_| e),
+                    (Err(e), None) => Err(e),
                 }
             });
         }
