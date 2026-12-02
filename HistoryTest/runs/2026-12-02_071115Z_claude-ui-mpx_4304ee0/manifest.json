@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51d42764fe291726bade23d8c0485c823c39147ee7f8face3dc0b90d5dd4506e",
+   "size": 1602
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "928acb490ae893edf96f564f15c870d79f7eb29f2de01c1be73213d8cb1acdff",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "afb00e7168b88a118f3235f7e9f657b2634cbd356ff4b06a04f52534fa629282",
+   "size": 48354
+  },
+  "results/summary.txt": {
+   "sha256": "45d00bfea82ff239ae8aba152d3dab540ea35b5b27284fc0bd71bfba0ce550d1",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89cfdf09254d8201e53e8835bd3489400a74e45bb9891aea81c0a96e4ddd9269",
+  "run_id": "2026-12-02_071111Z_claude-rust-mpx_4304ee0"
+ },
+ "run": {
+  "area": "claude-ui-mpx",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4304ee038563a7e4548862999fd2fe20aa6f1317",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T07:11:15Z",
+  "dirty": false,
+  "duration_s": 10.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_071115Z_claude-ui-mpx_4304ee0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 243,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt extensions thread, MPX-5",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests with MPX-5 chat controller tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { activeStream, canUndo, conversationMarkdown, deleteConversation, injectMessage, newConversation, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage } from "../lib/chat";
+import { activeStream, canUndo, conversationMarkdown, deleteConversation, injectMessage, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
@@ -233,6 +233,8 @@ export function ChatView() {
   // MPI-12: while a reply streams and accepts added messages, the composer adds to it instead of waiting.
   const injectMode = conv?.turns.find((t) => t.streaming)?.injectMode ?? null;
   const [injecting, setInjecting] = useState(false);
+  // MPX-5: how "Add" enters the reply: interrupt now, fold in as context and keep going, or wait for the answer to end.
+  const [addKind, setAddKind] = useState<AddKind>("now");
   const selectedModel = conv?.model ?? defaultModel;
   const visionCapable = VISION_RE.test(selectedModel);
 
@@ -276,10 +278,13 @@ export function ChatView() {
     const text = draft.trim();
     if (!conv || !text || !injectMode || injecting) return;
     setInjecting(true);
-    const err = await injectMessage(bridge, conv.id, text);
+    const err = await injectMessage(bridge, conv.id, text, addKind);
     setInjecting(false);
     if (err) toast("danger", "Message not added", err);
-    else setDraft("");
+    else {
+      setDraft("");
+      if (addKind === "after") toast("info", "Follow-up queued", "It is sent when this answer ends, and answered in the same reply.");
+    }
   };
 
   // RCR-6 follow-up: take back the last added message while the reply still streams (native runtime only). Its text
@@ -542,14 +547,33 @@ export function ChatView() {
                   <Badge tone={injectMode === "native" ? "ok" : "info"}>
                     {injectMode === "native" ? "Adds live" : "Adds by restarting the reply"}
                   </Badge>
+                  <Select
+                    aria-label="How to add your message"
+                    value={addKind}
+                    onChange={(e) => setAddKind(e.target.value as AddKind)}
+                    options={[
+                      { value: "now", label: "Interrupt now" },
+                      { value: "context", label: "Add context, keep going" },
+                      { value: "after", label: "After this answer" },
+                    ]}
+                  />
+                  {conv && queuedFollowUps(conv.id) > 0 ? <Badge tone="info">{queuedFollowUps(conv.id)} queued</Badge> : null}
                   <Button
                     variant="primary"
                     icon="send"
                     disabled={!draft.trim() || injecting}
                     onClick={() => void addToAnswer()}
-                    title={injectMode === "native" ? "The model reads your message at its next step and continues" : "The upstream cannot take it live: the reply so far and your message are sent again"}
+                    title={
+                      addKind === "after"
+                        ? "Sent when this answer ends and answered in the same reply; not sent if the answer is cut off"
+                        : addKind === "context"
+                          ? "The model takes this as an update and continues the answer it is writing instead of starting over"
+                          : injectMode === "native"
+                            ? "The model reads your message at its next step and continues"
+                            : "The upstream cannot take it live: the reply so far and your message are sent again"
+                    }
                   >
-                    Add to answer
+                    {addKind === "after" ? "Queue follow-up" : addKind === "context" ? "Add context" : "Add to answer"}
                   </Button>
                   {undoable ? (
                     <Button

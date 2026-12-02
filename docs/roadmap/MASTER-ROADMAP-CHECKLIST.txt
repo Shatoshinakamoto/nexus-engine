@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-293 reachable local Markdown documents traced recursively from
+294 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -100,6 +100,7 @@ docs/commands/cube-bench-report.md | checkbox-only | total=0 | source-claimed co
 docs/commands/desktop-sbom.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/desktop-scripts.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/docs-tests.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/elastic.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/external-signing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/fetch-models.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/fetch-wikitext-eval.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -733,7 +734,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] MPX-4 | Proxy: forward the new fields natively; Ollama path implements `after_answer` as a labelled `follow_up` request and `extend_tokens` / context through `num_predict` on restart.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:114 | source-partial | independently-verified=no | status=done: native passthrough and Ollama follow-up / context / `num_predict` with a fake upstream ([run](../../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/
 [ ] MPX-5 | Desktop: mode picker on **Add to answer** (Now / Add context, keep going / After this answer), queued chips with undo, "Keep going" button.
-    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:115 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:115 | source-partial | independently-verified=no | status=partial: picker, queued count, follow-up and context-update splits done (2026-12-02); undo of a queued follow-up and "Keep going" not done; owner's PC run pendi
 [ ] MPX-6 | Boundary-aligned injection (V5): `when: "boundary"`.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:116 | source-unchecked | independently-verified=no | status=not started
 [ ] MPX-7 | Think longer (V8): minimum thinking budget for reasoning templates (Qwen3, DeepSeek-R1, gpt-oss Harmony).

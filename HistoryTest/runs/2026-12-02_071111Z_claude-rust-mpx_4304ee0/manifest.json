@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c5e9ddcdfa82f7ab39a9a2edc34e26042f50aa9447110a4398e7359b0501b337",
+   "size": 1757
+  },
+  "command.txt": {
+   "sha256": "04618728aa9f714b2768b5ae75a93dd9f34c712ae236cd74ae56ae1dde084d16",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "1d212a8f731fb3dca7ef24918cf5e71470eaf231ec389065dbd9aedf8564b7e0",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "a5f3e4a786c302619611cc79c90c7fdebdbc5b870ff455350a6ed92d7fb5d5de",
+   "size": 13144
+  },
+  "results/summary.txt": {
+   "sha256": "46728b2dfb0eb0171486e619623cc41c9a2fb0d08b8f5295b21daabbb3e7f0c2",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fa20cb8490ddfa6394f78cc7aabae3444fd73b8ff373b8848f90bd13c58279d",
+  "run_id": "2026-12-02_065658Z_runtime-mpx-postmerge_82a8f9a"
+ },
+ "run": {
+  "area": "claude-rust-mpx",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4304ee038563a7e4548862999fd2fe20aa6f1317",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T07:11:11Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_071111Z_claude-rust-mpx_4304ee0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 187,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Mid-prompt extensions thread, MPX-5",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app core: chat.inject options and follow-up events (MPX-5)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

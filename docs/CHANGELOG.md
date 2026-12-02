@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Desktop mode picker for added messages (MPX-5)
+
+### Added
+- NEXUS Desktop: while a reply streams, a picker next to the add button chooses **Interrupt now**, **Add context,
+  keep going** or **After this answer**. Queued follow-ups show as "N queued" and appear as their own turn when the
+  answer ends; context updates show as a "Context update: …" turn. Follow-ups the answer never reached are listed in
+  a "Follow-up not sent" notice.
+- App core: `chat.inject` takes `options` `{as: "user_turn" | "context", when: "now" | "after_answer"}` and returns
+  `when`; `follow-up` window event (`atChars`) from the runtime's `nexus_follow_up` line; `done` carries
+  `followUpsDropped`.
+- Tests: `claude-ui/tests/chat-follow-up.test.ts`, app core `inject_options_follow_up_event_and_dropped_count`, and an
+  MPX-5 part in `claude-ui/tests/mpi-desktop-click.mjs` (`--mpx-only`).
+  Runs: [click-through](../HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md), [claude-ui](../HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md), [app core](../HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md).
+
+### Changed
+- "Undo added message" is hidden while a follow-up waits for the answer to end.
+
 ## 2026-12-02 - Elastic precision: 2-bit copies and on-disk sidecar (NNS-9 part 2)
 
 ### Added

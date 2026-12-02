@@ -149,7 +149,23 @@ runtime serves it is passed through. For Ollama (restart mode) a follow-up waits
 `done_reason: "stop"` and is then sent as a second request into the same client response (reply
 `{"mode": "follow_up"}`, a `nexus_follow_up` line marks the start); a context update is a framed user turn on the
 re-prompt (Ollama cannot carry the partial answer into its next answer, so a small model may restart there);
-`extend_tokens` raises `options.num_predict` of the next request. The desktop does not offer the modes yet (`MPX-5`).
+`extend_tokens` raises `options.num_predict` of the next request.
+
+In NEXUS Desktop (`MPX-5`), while a reply streams the composer shows a picker next to the add button:
+
+| Picker choice | Button | What is sent | What the chat shows |
+|---|---|---|---|
+| Interrupt now | Add to answer | `as: user_turn`, `when: now` (as before) | Your turn now, the rest of the reply after it. |
+| Add context, keep going | Add context | `as: context` | A turn "Context update: …"; the reply continues in a new turn after it. |
+| After this answer | Queue follow-up | `when: after_answer` | A "N queued" badge; when the answer ends, your turn and its answer appear in the same reply. |
+
+The app core (`claude-rust/core/src/chat.rs`, `chat.inject` with `options`) allow-lists both values before anything
+is sent, turns a `nexus_follow_up` line into a `follow-up` window event (position capped) and reports
+`followUpsDropped` on `done`. The window (`claude-ui/src/lib/chat.ts`) splits the reply at the runtime's character
+position, also when that position falls inside a piece of text that has not arrived yet; in restart mode it splits at
+the next text. Follow-ups the answer never reached are listed in a notice ("Follow-up not sent") with the first
+message's text, so it can be sent again. At most 8 follow-ups wait per reply. "Undo added message" is hidden while a
+follow-up waits, because the runtime's undo could take back either the queued follow-up or the last added message.
 
 ## 5. Dependencies
 
@@ -168,6 +184,9 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   The wording lives in one place (`context_update_text`).
 - The carried copy costs context positions (once per update); a very long answer carries only its last 4096 tokens
   minus the turn.
+- Desktop: "Undo added message" is not offered while a follow-up waits; a queued follow-up cannot be taken back
+  from the window (stop the reply instead). The "Context update:" label is the window's; the history the next
+  request sends contains that labelled turn.
 - Tool-enabled streams buffer the whole turn: follow-ups are listed in `nexus_injections_applied` but there is no
   in-stream `nexus_follow_up` line.
 
@@ -190,3 +209,8 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - Runs: [real models](../../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md),
   [runtime fixtures and regression, 923 passed](../../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md),
   [proxy, 70 passed](../../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md).
+- Desktop (`MPX-5`): app core tests in `claude-rust/core/src/chat.rs`
+  (`inject_options_follow_up_event_and_dropped_count`), window tests `claude-ui/tests/chat-follow-up.test.ts`, and the
+  click-through `claude-ui/tests/mpi-desktop-click.mjs --mpx-only` on the real stack with Qwen 2.5 0.5B.
+  Runs: [app core 187 passed](../../HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md), [claude-ui 242 passed](../../HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md),
+  [click-through 15/15, Q4_K_M](../../HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md), [earlier try on Q8_0, 14/15, harness fault noted](../../HistoryTest/runs/2026-12-02_071134Z_claude-ui-mpx-click_4304ee0/RUN.md).

@@ -1089,3 +1089,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_065658Z_runtime-mpx-postmerge_82a8f9a,2026-12-02T06:56:58Z,runtime-mpx-postmerge,82a8f9a,,cloud container,pass,20,0,0,MPX tests after merging origin/main
 2026-12-02_065820Z_runtime-nns_1a757ec,2026-12-02T06:58:20Z,runtime-nns,1a757ec,claude/project-thread-d4u7oq,cloud container,pass,907,0,3,nexus-runtime lib + nns_moe tests and clippy for 2-bit copies and the sidecar
 2026-12-02_070721Z_runtime-nns_f78be91,2026-12-02T07:07:21Z,runtime-nns,f78be91,461,cloud container,pass,906,1,3,nexus-runtime lib + nns_moe after merging main into PR #461; racy thalamus test fixed
+2026-12-02_071111Z_claude-rust-mpx_4304ee0,2026-12-02T07:11:11Z,claude-rust-mpx,4304ee0,,cloud container,pass,187,0,0,Desktop app core: chat.inject options and follow-up events (MPX-5)
+2026-12-02_071115Z_claude-ui-mpx_4304ee0,2026-12-02T07:11:15Z,claude-ui-mpx,4304ee0,,cloud container,pass,243,0,0,claude-ui unit tests with MPX-5 chat controller tests
+2026-12-02_071134Z_claude-ui-mpx-click_4304ee0,2026-12-02T07:11:34Z,claude-ui-mpx-click,4304ee0,,cloud container,fail,0,1,0,"Desktop click-through of follow-ups and context updates (MPX-5), cloud"
+2026-12-02_071625Z_claude-ui-mpx-click_7e32dab,2026-12-02T07:16:25Z,claude-ui-mpx-click,7e32dab,,cloud container,pass,,,,"Desktop click-through of follow-ups and context updates (MPX-5), cloud, fresh data folder"

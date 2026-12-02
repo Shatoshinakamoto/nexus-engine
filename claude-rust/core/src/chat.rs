@@ -456,13 +456,31 @@ impl ChatStreams {
                 let keep = n.min(MAX_ROLLBACK_KEEP_CHARS);
                 (self.emit)(json!({ "streamId": id, "type": "rollback", "keepChars": keep }));
             }
+            // MPX-5: a queued follow-up entered after the answer ended; its answer starts here. The runtime says where in
+            // the characters sent so far (`at_chars`); the proxy's restart mode starts it with the next text.
+            // SECURITY: untrusted number, plain non-negative integer, capped like a rollback (CWE-20, CWE-400).
+            if let Some(f) = obj.get("nexus_follow_up") {
+                let at = f.get("at_chars").and_then(Value::as_u64).map(|n| n.min(MAX_ROLLBACK_KEEP_CHARS));
+                (self.emit)(json!({ "streamId": id, "type": "follow-up", "atChars": at }));
+            }
             let text = chunk_text(&obj);
             if !text.is_empty() {
                 (self.emit)(json!({ "streamId": id, "type": "delta", "content": text }));
             }
             if obj.get("done") == Some(&Value::Bool(true)) {
                 *saw_done = true;
-                self.finish(id, slot, json!({ "streamId": id, "type": "done", "stats": stats_value(&chunk_stats(&obj)) }), false);
+                // MPX-5: follow-ups that could not be attached (the answer was cut); capped count (CWE-400).
+                let dropped = obj
+                    .get("nexus_follow_ups_dropped")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0)
+                    .min(MAX_ANNOUNCED_INJECTIONS as u64);
+                self.finish(
+                    id,
+                    slot,
+                    json!({ "streamId": id, "type": "done", "stats": stats_value(&chunk_stats(&obj)), "followUpsDropped": dropped }),
+                    false,
+                );
                 return false;
             }
             true
@@ -566,13 +584,31 @@ impl ChatStreams {
     }
 
     /// Adds a user turn to a reply that is still streaming (MPI-12) through the proxy's
-    /// `POST /api/nexus/sessions/{id}/inject`. Returns `{ok: true, mode}` or `{ok: false, error}`.
+    /// `POST /api/nexus/sessions/{id}/inject`. Returns `{ok: true, mode, when}` or `{ok: false, error}`.
+    ///
+    /// MPX-5: `options` may carry `as` (`"user_turn"` default, or `"context"`: a context update the model folds into
+    /// the answer it is writing) and `when` (`"now"` default, or `"after_answer"`: a follow-up sent when the answer
+    /// ends, answered in the same stream). Both are allow-listed here before anything is sent.
     ///
     /// Security: the stream id must match the stream-id pattern and be open; the text must be 1..=32 KiB; the
     /// proxy id never leaves the shell; the request goes only to the local proxy's fixed route (CWE-20, CWE-400,
     /// CWE-639, CWE-918).
-    pub async fn inject(&self, stream_id: Option<&Value>, content: Option<&Value>) -> Value {
+    pub async fn inject(&self, stream_id: Option<&Value>, content: Option<&Value>, options: Option<&Value>) -> Value {
         let refuse = |m: &str| json!({ "ok": false, "error": m });
+        // SECURITY: allow-listed options; anything else is refused, never passed on (CWE-20).
+        let pick = |key: &str, allowed: &[&'static str]| -> Result<&'static str, ()> {
+            match options.and_then(|o| o.get(key)) {
+                None | Some(Value::Null) => Ok(allowed[0]),
+                Some(Value::String(s)) => allowed.iter().copied().find(|a| a == s).ok_or(()),
+                _ => Err(()),
+            }
+        };
+        let Ok(as_mode) = pick("as", &["user_turn", "context"]) else {
+            return refuse("Unknown way to add the message.");
+        };
+        let Ok(when) = pick("when", &["now", "after_answer"]) else {
+            return refuse("Unknown time to add the message.");
+        };
         let id = match stream_id {
             Some(Value::String(s)) if STREAM_RE.is_match(s) => s.clone(),
             _ => return refuse("Unknown stream."),
@@ -595,18 +631,19 @@ impl ChatStreams {
             (self.proxy_port)(),
             "POST",
             &path,
-            Some(json!({ "content": text, "as": "user_turn" })),
+            Some(json!({ "content": text, "as": as_mode, "when": when })),
         );
         // The proxy may hold an early message up to 60 s until the runtime's side is open (MPI-12 PC run 3).
         req.timeout = Duration::from_secs(75);
         match crate::http::request(&req).await {
             Ok(reply) if (200..300).contains(&reply.status) => {
+                // A restart-mode follow-up is labelled `follow_up` by the proxy; it is still a restart-mode stream.
                 let mode = serde_json::from_str::<Value>(&reply.text)
                     .ok()
                     .and_then(|v| v.get("mode").and_then(Value::as_str).map(str::to_string))
                     .filter(|m| m == "native" || m == "restart")
                     .unwrap_or_else(|| "restart".into());
-                json!({ "ok": true, "mode": mode })
+                json!({ "ok": true, "mode": mode, "when": when })
             }
             Ok(reply) if reply.status == 404 => refuse("This reply has already finished."),
             Ok(reply) => json!({ "ok": false, "error": reply_error(&reply).message }),
@@ -833,13 +870,13 @@ mod tests {
         }
         let ready = seen.lock().unwrap().iter().find(|e| e["type"] == "inject-ready").cloned().expect("ready");
         assert_eq!(ready["mode"], "native");
-        let out = chats.inject(Some(&json!(sid)), Some(&json!("stop now"))).await;
-        assert_eq!(out, json!({"ok": true, "mode": "native"}));
+        let out = chats.inject(Some(&json!(sid)), Some(&json!("stop now")), None).await;
+        assert_eq!(out, json!({"ok": true, "mode": "native", "when": "now"}));
         // Misuse is refused before anything is sent.
-        assert_eq!(chats.inject(Some(&json!("nope")), Some(&json!("x"))).await["ok"], false);
-        assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!(" "))).await["ok"], false);
+        assert_eq!(chats.inject(Some(&json!("nope")), Some(&json!("x")), None).await["ok"], false);
+        assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!(" ")), None).await["ok"], false);
         let big = "a".repeat(MAX_INJECT_BYTES + 1);
-        assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!(big))).await["ok"], false);
+        assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!(big)), None).await["ok"], false);
         let events = wait_done(&seen).await;
         assert_eq!(events.iter().filter(|e| e["type"] == "injected").count(), 1, "{events:?}");
         // SECURITY: the proxy's capability id never reaches the window (CWE-639).
@@ -850,9 +887,62 @@ mod tests {
         assert!(inject_head.starts_with(&format!("POST /api/nexus/sessions/{SID}/inject")));
         assert!(inject_head.contains("\"as\":\"user_turn\"") && inject_head.contains("stop now"));
         // After the end the stream is gone.
-        assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!("x"))).await["ok"], false);
+        assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!("x")), None).await["ok"], false);
         // A non-boolean flag is refused.
         assert!(validate_chat_request(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "inject": "yes"})).is_err());
+    }
+
+    /// MPX-5: `chat.inject` options are allow-listed and passed on; a `nexus_follow_up` line becomes a capped
+    /// `follow-up` event and the last line's dropped count reaches the `done` event.
+    #[tokio::test]
+    async fn inject_options_follow_up_event_and_dropped_count() {
+        const SID: &str = "0123456789abcdef0123456789abcdef";
+        let (port, mut heads) = serve(|head| {
+            if head.starts_with("POST /api/nexus/sessions/") {
+                return crate::http::testserver::reply("202 Accepted", "application/json", "{\"mode\":\"native\",\"queued_tokens\":3}");
+            }
+            let mut parts = vec![b"HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\nconnection: close\r\n\r\n".to_vec()];
+            parts.push(format!("{{\"message\":{{\"content\":\"\"}},\"done\":false,\"nexus_session\":\"{SID}\",\"nexus_inject_mode\":\"native\"}}\n").into_bytes());
+            for i in 0..40 {
+                parts.push(format!("{{\"message\":{{\"content\":\"{i} \"}}}}\n").into_bytes());
+            }
+            // An untrusted, oversized position is capped; a normal one passes through.
+            parts.push(b"{\"message\":{\"content\":\"\"},\"nexus_follow_up\":{\"tokens\":2,\"at_chars\":5}}\n".to_vec());
+            parts.push(b"{\"message\":{\"content\":\"\"},\"nexus_follow_up\":{\"at_chars\":99999999999}}\n".to_vec());
+            parts.push(b"{\"done\":true,\"nexus_follow_ups_applied\":[40],\"nexus_follow_ups_dropped\":99999}\n".to_vec());
+            parts
+        })
+        .await;
+        let (emit, seen) = collector();
+        let chats = ChatStreams::new(Arc::new(move || port), emit, ChatLimits::default());
+        let r = chats.start(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "inject": true}));
+        let sid = r["streamId"].as_str().unwrap().to_string();
+        for _ in 0..200 {
+            if seen.lock().unwrap().iter().any(|e| e["type"] == "inject-ready") {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        // SECURITY: unknown or mistyped options are refused before anything is sent (CWE-20).
+        for bad in [json!({"as": "text"}), json!({"when": "later"}), json!({"as": 1}), json!({"when": ["now"]})] {
+            assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!("x")), Some(&bad)).await["ok"], false, "{bad}");
+        }
+        let out = chats
+            .inject(Some(&json!(sid)), Some(&json!("then this")), Some(&json!({"as": "context", "when": "after_answer"})))
+            .await;
+        assert_eq!(out, json!({"ok": true, "mode": "native", "when": "after_answer"}));
+        let events = wait_done(&seen).await;
+        let follow: Vec<_> = events.iter().filter(|e| e["type"] == "follow-up").collect();
+        assert_eq!(follow.len(), 2, "{events:?}");
+        assert_eq!(follow[0]["atChars"], 5);
+        assert_eq!(follow[1]["atChars"], MAX_ROLLBACK_KEEP_CHARS);
+        let done = events.iter().find(|e| e["type"] == "done").unwrap();
+        assert_eq!(done["followUpsDropped"], MAX_ANNOUNCED_INJECTIONS as u64);
+        let _start = heads.recv().await.unwrap();
+        let inject_head = heads.recv().await.unwrap();
+        assert!(inject_head.contains("\"as\":\"context\"") && inject_head.contains("\"when\":\"after_answer\""), "{inject_head}");
+        // Only the one accepted request reached the proxy.
+        assert!(heads.try_recv().is_err());
     }
 
     /// RCR-6 follow-up: `chat.undo` posts to the proxy's undo route with the shell-held id, allow-lists the outcome,

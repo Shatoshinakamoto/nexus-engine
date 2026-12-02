@@ -11,7 +11,7 @@
  *  - Persistence goes to the shell's AES-256-GCM vault, never localStorage (CWE-312).
  */
 
-import type { Bridge, ChatEvent, ChatMessage } from "../bridge/types";
+import type { Bridge, ChatEvent, ChatMessage, InjectMode } from "../bridge/types";
 import { parseReceipt } from "../shared/stream";
 import { fitHistory } from "./chat-history";
 import { getState, newId, recordSavings, setState, toast, type ChatTurn, type Conversation } from "./store";
@@ -34,8 +34,28 @@ interface Part {
   start: number;
 }
 
-/** streamId → { conversation id, assistant turn receiving text, parts of the reply, characters received } */
-const live = new Map<string, { conv: string; turn: string; parts: Part[]; received: number }>();
+/**
+ * streamId → { conversation id, assistant turn receiving text, parts of the reply, characters received, follow-ups
+ * queued for after the answer (MPX-5, in order), and a follow-up split that waits for text not received yet }.
+ */
+interface Live {
+  conv: string;
+  turn: string;
+  parts: Part[];
+  received: number;
+  queued?: string[];
+  pendingSplit?: { at: number; text: string };
+}
+const live = new Map<string, Live>();
+
+/** MPX-5: at most this many follow-ups wait per reply (the proxy and runtime hold 8; this keeps the UI in step). */
+export const MAX_QUEUED_FOLLOW_UPS = 8;
+
+/** MPX-5: how the composer adds a message to a streaming reply. */
+export type AddKind = "now" | "context" | "after";
+
+/** The label shown on the user turn of a context update, matching the frame the runtime puts around it. */
+export const CONTEXT_LABEL = "Context update: ";
 
 /** Length in Unicode code points (the runtime's `keep_chars` unit), not UTF-16 units. */
 const codePoints = (s: string): number => {
@@ -185,33 +205,94 @@ export function activeStream(convId: string): string | null {
 }
 
 /**
- * Adds `text` to the reply that is streaming in `convId` (MPI-12). On success the current reply is closed, the text is
- * recorded as a user turn, and the rest of the stream goes into a new assistant turn, so the history shows the order
- * the model saw. Returns an error message, or null on success.
+ * Adds `text` to the reply that is streaming in `convId` (MPI-12, MPX-5).
+ *
+ * - `"now"`: the current reply is closed, the text is recorded as a user turn, and the rest of the stream goes into a
+ *   new assistant turn, so the history shows the order the model saw.
+ * - `"context"`: the same split, but the model is told to fold the text into the answer it is writing and continue it
+ *   (the user turn shows "Context update: …").
+ * - `"after"`: a follow-up. Nothing changes until the answer ends; the shell then sends a `follow-up` event and the
+ *   split happens there. Follow-ups the answer never reached (it was cut) are reported when the reply ends.
+ *
+ * Returns an error message, or null on success.
+ *
+ * Security: the text is trimmed and capped at 32 KiB here and again in the shell (CWE-400); the kind is a fixed union
+ * mapped to allow-listed option values, so no caller text reaches the option fields (CWE-20).
  */
-export async function injectMessage(bridge: Bridge, convId: string, text: string): Promise<string | null> {
+export async function injectMessage(bridge: Bridge, convId: string, text: string, kind: AddKind = "now"): Promise<string | null> {
   const streamId = activeStream(convId);
   const content = text.trim().slice(0, 32 * 1024);
   if (!streamId || !content) return "There is no reply to add to.";
   const target = live.get(streamId);
-  const r = await bridge.chat.inject(streamId, content);
+  if (kind === "after" && (target?.queued?.length ?? 0) >= MAX_QUEUED_FOLLOW_UPS) return "Too many follow-ups are waiting for this reply.";
+  const options = kind === "now" ? undefined : kind === "context" ? ({ as: "context" } as const) : ({ when: "after_answer" } as const);
+  const r = options ? await bridge.chat.inject(streamId, content, options) : await bridge.chat.inject(streamId, content);
   if (!r.ok) return r.error;
   const conv = getState().conversations.find((c) => c.id === convId);
   const still = live.get(streamId);
   if (!conv || !target || !still) return null; // the reply ended meanwhile; nothing to split
-  const userTurn: ChatTurn = { id: newId("turn"), role: "user", content, ts: Date.now() };
-  const next: ChatTurn = { id: newId("turn"), role: "assistant", content: "", ts: Date.now(), model: conv.model, streaming: true, receipt: null, injectMode: r.mode };
-  patchTurn(convId, still.turn, { streaming: false, injectMode: null });
-  update(convId, (c) => ({ ...c, updatedAt: Date.now(), turns: [...c.turns, userTurn, next] }));
-  live.set(streamId, { ...still, turn: next.id, parts: [...still.parts, { turn: next.id, user: userTurn.id, text: content, start: still.received }] });
+  if (kind === "after") {
+    live.set(streamId, { ...still, queued: [...(still.queued ?? []), content] });
+    return null;
+  }
+  splitAt(streamId, still.received, kind === "context" ? CONTEXT_LABEL + content : content, content, r.mode);
   return null;
+}
+
+/** MPX-5: follow-ups waiting for the reply streaming in `convId` to end. */
+export function queuedFollowUps(convId: string): number {
+  const streamId = activeStream(convId);
+  return (streamId ? live.get(streamId)?.queued?.length : 0) ?? 0;
+}
+
+/**
+ * Closes the current assistant turn after the first `at` characters of the stream and opens a user turn (`shown`) and
+ * a new assistant turn that receives the rest. Text already received past `at` moves to the new turn. `at` is clamped
+ * to what was received (CWE-20).
+ */
+function splitAt(streamId: string, at: number, shown: string, text: string, mode: InjectMode | null): void {
+  const l = live.get(streamId);
+  if (!l) return;
+  const conv = getState().conversations.find((c) => c.id === l.conv);
+  if (!conv) return;
+  const last = l.parts[l.parts.length - 1];
+  const cut = Math.max(last.start, Math.min(at, l.received));
+  const current = conv.turns.find((t) => t.id === l.turn);
+  const chars = Array.from(current?.content ?? "");
+  const keep = chars.slice(0, cut - last.start).join("");
+  const moved = chars.slice(cut - last.start).join("");
+  const userTurn: ChatTurn = { id: newId("turn"), role: "user", content: shown, ts: Date.now() };
+  const next: ChatTurn = { id: newId("turn"), role: "assistant", content: moved, ts: Date.now(), model: conv.model, streaming: true, receipt: null, injectMode: mode ?? current?.injectMode ?? null };
+  patchTurn(l.conv, l.turn, { content: keep, streaming: false, injectMode: null });
+  update(l.conv, (c) => ({ ...c, updatedAt: Date.now(), turns: [...c.turns, userTurn, next] }));
+  live.set(streamId, { ...l, turn: next.id, parts: [...l.parts, { turn: next.id, user: userTurn.id, text, start: cut }] });
+}
+
+/**
+ * MPX-5: a queued follow-up entered the reply. The oldest queued text becomes the user turn. When the runtime names a
+ * position not received yet, the split waits for it (applied in the `delta` handler); otherwise it happens now.
+ */
+function applyFollowUp(streamId: string, atChars: number | null): void {
+  const l = live.get(streamId);
+  if (!l) return;
+  const [text, ...rest] = l.queued ?? [];
+  // SECURITY: an event for a follow-up this window never queued changes nothing (CWE-20).
+  if (text === undefined) return;
+  live.set(streamId, { ...l, queued: rest });
+  const at = typeof atChars === "number" && Number.isFinite(atChars) && atChars >= 0 ? Math.floor(atChars) : null;
+  if (at !== null && at > l.received) {
+    live.set(streamId, { ...live.get(streamId)!, pendingSplit: { at, text } });
+    return;
+  }
+  splitAt(streamId, at ?? l.received, text, text, null);
 }
 
 /** True when the reply streaming in `convId` has an added message that can still be taken back (native only). */
 export function canUndo(convId: string): boolean {
   const streamId = activeStream(convId);
   const l = streamId ? live.get(streamId) : undefined;
-  return !!l && l.parts.length > 1;
+  // MPX-5: while follow-ups wait, the runtime's undo could take back either kind, so the window does not offer it.
+  return !!l && l.parts.length > 1 && !(l.queued?.length || l.pendingSplit);
 }
 
 /**
@@ -290,9 +371,28 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
       recordSavings(receipt, bridge);
       break;
     }
-    case "delta":
+    case "delta": {
+      const split = target.pendingSplit;
+      const n = codePoints(event.content);
+      if (split && target.received + n >= split.at) {
+        // MPX-5: the follow-up's answer starts inside this piece; split it at the runtime's position.
+        const chars = Array.from(event.content);
+        const head = chars.slice(0, split.at - target.received).join("");
+        patchTurn(target.conv, target.turn, (t) => ({ content: (t.content + head).slice(0, 1_000_000) }));
+        live.set(event.streamId, { ...target, received: split.at, pendingSplit: undefined });
+        splitAt(event.streamId, split.at, split.text, split.text, null);
+        const after = live.get(event.streamId)!;
+        const tail = chars.slice(split.at - target.received).join("");
+        patchTurn(after.conv, after.turn, (t) => ({ content: (t.content + tail).slice(0, 1_000_000) }));
+        after.received += codePoints(tail);
+        break;
+      }
       patchTurn(target.conv, target.turn, (t) => ({ content: (t.content + event.content).slice(0, 1_000_000) }));
-      target.received += codePoints(event.content);
+      target.received += n;
+      break;
+    }
+    case "follow-up":
+      applyFollowUp(event.streamId, event.atChars);
       break;
     case "rollback":
       applyRollback(event.streamId, event.keepChars);
@@ -302,11 +402,21 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
       break;
     case "injected":
       break;
-    case "done":
+    case "done": {
       patchTurn(target.conv, target.turn, { streaming: false, stats: event.stats, injectMode: null });
       live.delete(event.streamId);
+      // MPX-5: follow-ups are attached only when the answer ends normally; say which were not sent.
+      const left = target.queued ?? [];
+      const dropped = Math.max(left.length, Math.min(Number(event.followUpsDropped ?? 0) || 0, MAX_QUEUED_FOLLOW_UPS));
+      if (dropped > 0)
+        toast(
+          "info",
+          dropped === 1 ? "Follow-up not sent" : `${dropped} follow-ups not sent`,
+          `The answer was cut before it ended, so the queued message${dropped === 1 ? " was" : "s were"} not sent. Send ${dropped === 1 ? "it" : "them"} again as a new message.${left[0] ? ` First: "${left[0].slice(0, 80)}"` : ""}`,
+        );
       persist(bridge);
       break;
+    }
     case "error":
       patchTurn(target.conv, target.turn, { streaming: false, error: event.error, injectMode: null });
       live.delete(event.streamId);
