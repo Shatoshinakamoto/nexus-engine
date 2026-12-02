@@ -1456,10 +1456,7 @@ fn run_network_training(
                 .models
                 .iter()
                 .map(|m| {
-                    let inbox = nt::Inbox::open(models_dir, &m.model).and_then(|i| i.status()).map(|mut s| {
-                        s.seen.clear();
-                        s
-                    });
+                    let inbox = nt::Inbox::open(models_dir, &m.model).and_then(|i| i.status_view(&p, nexus_runtime::nxu::unix_now()));
                     serde_json::json!({ "model": m.model, "enabled": m.enabled, "publish": m.publish, "inbox": inbox.ok() })
                 })
                 .collect();

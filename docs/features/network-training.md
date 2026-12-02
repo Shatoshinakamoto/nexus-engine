@@ -1,6 +1,6 @@
 # Network training: receiving, checking, merging and sharing updates over the swarm
 
-Roadmap rows **NT-08** and **NT-09** (desktop cards) of [`NETWORK-TRAINING-ROADMAP.md`](../roadmap/NETWORK-TRAINING-ROADMAP.md) (training half; the
+Roadmap rows **NT-08**, **NT-09** (desktop cards) and **NT-10** (Sybil controls) of [`NETWORK-TRAINING-ROADMAP.md`](../roadmap/NETWORK-TRAINING-ROADMAP.md) (training half; the
 transport is the peer swarm's `SWM-14`, see [PEER-SWARM-PLAN.md](../roadmap/PEER-SWARM-PLAN.md)). Design sections 5
 to 8 of [`network-training-design.md`](../architecture/network-training-design.md). Code:
 `crates/nexus-runtime/src/network_training.rs`, `aggregate_job.rs` (`combine_updates_linked`), `swarm_node.rs`
@@ -54,9 +54,17 @@ Inside `serve`, a loop runs every 30 seconds (`NEXUS_NETWORK_TRAINING_TICK_SECON
    - Each blob gets the full verifier: signature, validity window, base digest, allowed targets, shapes, finite
      values, the 5 % norm cap, the DP claim when `require_dp` is on, and trusted signers when that list is set.
    - Accepted blobs are bounded: one per signer (the newest is kept), four per sending node, and `max_pending` in all.
+   - Signers this node does not know yet ("new") hold at most `2 × max_new_signers` inbox places. A full inbox lets
+     an established signer's update in by dropping the newest new-signer update (Sybil controls, NT-10).
    - Blobs already seen are skipped, so replays are not processed again.
 3. When at least `min_updates` updates wait and `round_minutes` have passed since the last round:
-   - The waiting updates are combined with the robust aggregator (NT-04).
+   - The round takes every established signer's update, plus only the new signers it needs to reach `min_updates`.
+     Once that many established signers take part, new ones stay a strict minority, never more than
+     `max_new_signers`. The longest-waiting go first; the rest wait for a later round.
+   - The chosen updates are combined with the robust aggregator (NT-04).
+   - Each signer whose update counted earns standing. A signer is **established** once its first counted round is
+     `established_hours` old and it was counted more often than left out. Standing belongs to the key, so a new key
+     starts from nothing. Trusted signers are always established.
    - The result is signed with the node's update key, linked to the previous round through the signed `parent`, and
      verified again.
    - It is stored as a disabled generation with source `network`.
@@ -70,7 +78,7 @@ Strike rules (`network_training::strikes`):
 | Refusal | Strike |
 |---|---|
 | bad signature, altered body, malformed or non-canonical, wrong base or family, tensors outside the allow-list or wrong shapes, non-finite or too-large values, norm over the cap, oversize, corrupt `.nxz` | yes |
-| expired, not yet valid, `dp_required`, untrusted signer, banned signer, newer format version, unreadable local base, round delta against an update we do not hold, inbox limits | no |
+| expired, not yet valid, `dp_required`, untrusted signer, banned signer, newer format version, unreadable local base, round delta against an update we do not hold, inbox limits, `new_signer_limit` | no |
 
 ## 3. How it is secure
 
@@ -82,6 +90,7 @@ Strike rules (`network_training::strikes`):
 | Poisoning by a minority | Norm cap per update, clipping to the median norm, trimmed mean / median / Multi-Krum, one vote per signer. Tested with 3 crafted opposite updates against 7 honest ones | design 7.2, NT-04 |
 | Flooding and replays | 4 waiting updates per sending node, 1 per signer, `max_pending` per model, 16 blobs per tick, a 4096-entry seen-list | CWE-400, CWE-770, CWE-294 |
 | Misbehaving peers | Strikes only for provable faults; three strikes and the swarm refuses the peer | SWM-SR-6 |
+| Sybil floods (many fresh keys) | New signers capped in the inbox and in each round. They stay a strict minority once enough established signers take part. Standing comes only from counted rounds over time and never moves to a new key. Established signers displace new ones from a full inbox. Tested with 12 fresh poisoning keys on 3 nodes against 3 established signers. Without the minority rule the same lab's round is dragged, so the control is load-bearing. | design 9, NT-10, CWE-770 |
 | Training data leaking through shared updates | `require_dp` (on by default): received and published updates need a signed DP claim within `max_dp_epsilon_milli` | NT-06, CWE-359 |
 | A merged round silently changes answers | Rounds are stored disabled; enabling is a user action and reversible; the base is never written | NIST CM-3, CWE-636 |
 | Unwanted exposure | Off by default per model and in the swarm (`share_nxu`, consent, kill switch); the toggle route needs the management token and is an audited exposure change | NIST AC-3, CM-7, SC-24, AU-2, CWE-306 |
@@ -150,8 +159,13 @@ status: no new dependency to check.
   cloud plus PC dual run.
 - A DP claim is the signer's word. `require_dp` stops honest peers from sharing non-private updates; it cannot prove a
   malicious peer trained privately. Robust combination and reputation (NT-10) limit the damage.
-- Sybil peers with many keys can each send one update per round. Trusted-signers mode, new-key caps and reputation are
-  NT-10.
+- **Bootstrap.** While a model has fewer than `min_updates` established signers, rounds fill up with new signers, so
+  whoever sends first in a brand-new network shapes the first rounds. Use `trusted_signers` for a closed group, or
+  keep `established_hours` high.
+- **Patient attackers.** An attacker who keeps sending honest-looking updates for `established_hours` earns standing
+  like anyone else. Standing slows Sybil floods down; it does not stop a patient adversary. The robust combination,
+  the norm cap and rounds that stay disabled remain the backstop.
+- **Not built yet:** optional proof-of-work on adverts and the project directory entry (NT-10, swarm side).
 - Rounds are never enabled automatically. A held-out quality gate before suggesting a round is future work.
 
 ## 7. Troubleshooting
@@ -163,6 +177,7 @@ status: no new dependency to check.
 | `not_a_nexus_model` | The model is not a `.nexus` file | Convert it to `.nexus` |
 | many `dp_required` refusals | Peers send updates without DP | Expected with `require_dp`; turn it off only if you accept non-private updates |
 | `last_round_error: too_few_updates` | Not enough updates counted after re-checking | Wait for more peers |
+| many `new_signer_limit` refusals | Many signers this computer does not know yet are sending | Expected during a flood or in a new network; established signers still get in |
 | `last_round_error: growth_limit` | The generations store hit the growth storage cap | Delete old generations or change the growth limits |
 
 ## 8. Test evidence

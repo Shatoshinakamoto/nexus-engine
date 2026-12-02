@@ -102,6 +102,7 @@ test("blockers explain, in order, why nothing flows", () => {
   assert.deepEqual(networkBlockers(view(), model({ live: { subscribed: false, base_sha256: null, last_error: "swarm_not_running" } }), true), []);
   assert.match(networkBlockers(view(), model({ live: { subscribed: false, base_sha256: null, last_error: "not_a_nexus_model" } }), true)[0], /\.nexus/);
   assert.match(liveErrorText("x".repeat(500)), /^Last problem: x{120}$/);
+  assert.match(liveErrorText("new_signer_limit"), /established signers still get in/);
 });
 
 test("refusal rows: largest first, bounded, junk dropped", () => {

@@ -30,6 +30,8 @@ Read by `nexus-runtime serve` (the network training loop), `GET/POST /v1/nexus/n
 | `round_minutes` | int | 60 | 1-10080 | no | Fewest minutes between rounds. |
 | `trusted_signers` | array of strings or null | null | at most 1024, each 64 lowercase hex | no | Trusted-signers mode: only these Ed25519 public keys are accepted. |
 | `max_update_mib` | int | 256 | 1-256 | no | Largest accepted blob. |
+| `max_new_signers` | int | 3 | `min_updates`-256 | no | Sybil control (NT-10). Most signers this node does not know yet that one round admits. New signers also hold at most twice this many inbox places. Rounds admit only as many new signers as they need to reach `min_updates`; once that many established signers take part, new ones stay a strict minority. Lower is safer; it cannot go below `min_updates`, or a new network could never hold its first round. |
+| `established_hours` | int | 24 | 0-8760 | no | Sybil control (NT-10). Hours after a signer's first counted round before it counts as established. It must also have been counted more often than left out. Larger values slow down a patient attacker. 0 is for labs only. Trusted signers are always established. |
 
 ### `models[]`
 
@@ -66,12 +68,14 @@ No key holds a secret. The update signing key is a file (`NEXUS_UPDATE_KEY` or t
   "max_pending": 32,
   "round_minutes": 120,
   "trusted_signers": null,
-  "max_update_mib": 64
+  "max_update_mib": 64,
+  "max_new_signers": 5,
+  "established_hours": 24
 }
 ```
 
 ## State it creates
 
-`<models_dir>/.nexus-network/<first 32 hex of SHA-256(model name)>/` holds `status.json` (counters, waiting updates,
-published ids, the replay list) and `inbox/<16 hex>.nxu` (checked updates waiting for a round). Merged rounds go to
+`<models_dir>/.nexus-network/<first 32 hex of SHA-256(model name)>/` holds `status.json` (at most 1 MiB: counters,
+waiting updates, published ids, the replay list, and at most 2048 signer records of the Sybil controls) and `inbox/<16 hex>.nxu` (checked updates waiting for a round). Merged rounds go to
 the adapter generations store ([files/adapter-generations-store.md](../files/adapter-generations-store.md)).

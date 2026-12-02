@@ -38,6 +38,16 @@
 //   - Robust combination (clipping, trimmed mean / median / Multi-Krum, one
 //     vote per signer) bounds a minority's pull; the merged result must pass
 //     the same verifier before it is stored (NIST SI-7).
+//   - Sybil controls (NT-10): a signer is "new" until one of its updates has
+//     counted in a round at least `established_hours` ago (and it was counted
+//     more often than it was left out). A round admits only as many new
+//     signers as it needs to reach `min_updates`, and once enough
+//     established signers take part, new ones stay a strict minority; never
+//     more than `max_new_signers` (oldest first; the rest wait). New signers
+//     hold at most twice that many inbox places, and an established signer's
+//     update displaces a new one from a full inbox. Reputation is per key and
+//     never carries over to a new key (anti-whitewashing). Trusted signers
+//     count as established.
 //   - Network results are never applied by themselves: they are stored
 //     disabled (reversible, the base is never written).
 //   - Updates are data only (safetensors tensors); nothing is executed
@@ -67,6 +77,9 @@ pub const MAX_PENDING_PER_NODE: usize = 4;
 const MAX_SEEN: usize = 4096;
 /// Largest pending / status file.
 const MAX_STATE_BYTES: u64 = 1024 * 1024;
+/// Most signer records kept per model (the least useful are dropped first); keeps `status.json` under
+/// `MAX_STATE_BYTES` together with the seen-list (CWE-400).
+const MAX_SIGNERS: usize = 2048;
 
 fn t() -> bool {
     true
@@ -100,6 +113,12 @@ fn d_round() -> u32 {
 }
 fn d_mib() -> u64 {
     256
+}
+fn d_new() -> usize {
+    3
+}
+fn d_hours() -> u32 {
+    24
 }
 
 /// One model's entry.
@@ -154,6 +173,13 @@ pub struct NetworkPolicy {
     /// Largest accepted blob, MiB (the swarm's own cap is 256).
     #[serde(default = "d_mib")]
     pub max_update_mib: u64,
+    /// Sybil control (NT-10): most new signers admitted to one round. New signers also hold at most twice this
+    /// many inbox places.
+    #[serde(default = "d_new")]
+    pub max_new_signers: usize,
+    /// Sybil control (NT-10): hours after a signer's first counted round before it counts as established.
+    #[serde(default = "d_hours")]
+    pub established_hours: u32,
 }
 
 impl Default for NetworkPolicy {
@@ -173,6 +199,8 @@ impl Default for NetworkPolicy {
             round_minutes: d_round(),
             trusted_signers: None,
             max_update_mib: d_mib(),
+            max_new_signers: d_new(),
+            established_hours: d_hours(),
         }
     }
 }
@@ -214,6 +242,13 @@ impl NetworkPolicy {
         if !(1..=256).contains(&self.max_update_mib) {
             return Err("max_update_mib must be within 1..=256".into());
         }
+        // At least `min_updates`, or a network with no established signers yet could never hold its first round.
+        if !(self.min_updates..=256).contains(&self.max_new_signers) {
+            return Err("max_new_signers must be within min_updates..=256".into());
+        }
+        if self.established_hours > 8760 {
+            return Err("established_hours must be within 0..=8760".into());
+        }
         if let Some(ts) = &self.trusted_signers {
             if ts.len() > 1024 || ts.iter().any(|k| !is_hex(k, 64)) {
                 return Err(
@@ -251,6 +286,41 @@ impl NetworkPolicy {
             .as_ref()
             .map(|v| v.iter().cloned().collect());
         p
+    }
+
+    /// Whether `signer` counts as established at `now` (Sybil control, NT-10): a trusted signer, or one whose updates
+    /// counted in a round at least `established_hours` ago and were counted more often than left out.
+    pub fn is_established(&self, signer: &str, rec: Option<&SignerRecord>, now: i64) -> bool {
+        if self
+            .trusted_signers
+            .as_ref()
+            .is_some_and(|t| t.iter().any(|k| k == signer))
+        {
+            return true;
+        }
+        rec.is_some_and(|r| {
+            r.counted_rounds >= 1
+                && r.counted_rounds > r.excluded_rounds
+                && now.saturating_sub(r.first_counted_at) >= self.established_hours as i64 * 3600
+        })
+    }
+
+    /// How many new signers a round may admit next to `established` established ones (Sybil control, NT-10):
+    /// - with at least `min_updates` established signers, new ones stay a strict minority (at most `established - 1`);
+    /// - with fewer, only as many as the round needs to reach `min_updates` (so a new network can start);
+    /// - never more than `max_new_signers`.
+    pub fn new_signers_allowed(&self, established: usize) -> usize {
+        let room = if established >= self.min_updates {
+            established - 1
+        } else {
+            self.min_updates - established
+        };
+        room.min(self.max_new_signers)
+    }
+
+    /// Inbox places new signers may hold together.
+    pub fn new_pending_cap(&self) -> usize {
+        (2 * self.max_new_signers).min(self.max_pending)
     }
 
     /// The entry of `model`, when enabled.
@@ -357,6 +427,19 @@ pub struct Pending {
     pub received_at: i64,
 }
 
+/// What this node has seen of one signer's updates in its own rounds (Sybil control, NT-10). Kept per model.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignerRecord {
+    /// When an update of this signer first counted in a round (unix seconds; 0 = never).
+    pub first_counted_at: i64,
+    /// Rounds where its update counted.
+    pub counted_rounds: u64,
+    /// Rounds where its update was combined but left out (for example by Multi-Krum).
+    pub excluded_rounds: u64,
+    pub last_round_at: i64,
+}
+
 /// Per-model counters and history, shown by the status route.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -377,6 +460,12 @@ pub struct InboxStatus {
     /// Replay guard: update ids already seen (newest last, at most 4096).
     pub seen: Vec<String>,
     pub pending: Vec<Pending>,
+    /// Signer records by public key (64 hex), at most `MAX_SIGNERS` (NT-10).
+    #[serde(default)]
+    pub signers: BTreeMap<String, SignerRecord>,
+    /// Times a new signer's waiting update was held back from a round by `max_new_signers` (NT-10).
+    #[serde(default)]
+    pub deferred_new: u64,
 }
 
 /// A finished round.
@@ -437,12 +526,11 @@ impl Inbox {
     pub fn status(&self) -> Result<InboxStatus, String> {
         let p = self.dir.join("status.json");
         no_link(&p)?;
-        let Some(text) = crate::passive_train::read_small(&p, "network inbox status")? else {
+        // The status holds the 4096-entry seen-list and the signer records, so it has its own cap (1 MiB) instead of
+        // the 256 KiB cap of small settings files (a full seen-list alone is about 275 KB).
+        let Some(text) = read_state(&p)? else {
             return Ok(InboxStatus::default());
         };
-        if text.len() as u64 > MAX_STATE_BYTES {
-            return Err("the network inbox status is too large".into());
-        }
         let s: InboxStatus = serde_json::from_str(&text)
             .map_err(|_| "the network inbox status is not valid".to_string())?;
         for p in &s.pending {
@@ -450,7 +538,38 @@ impl Inbox {
                 return Err("the network inbox status is not valid".into());
             }
         }
+        if s.signers.len() > MAX_SIGNERS || s.signers.keys().any(|k| !is_hex(k, 64)) {
+            return Err("the network inbox status is not valid".into());
+        }
         Ok(s)
+    }
+
+    /// The status for people (route and CLI): the replay list and the per-signer records are replaced by counts, so
+    /// the view stays small and does not list every key this node has met (CWE-200).
+    pub fn status_view(
+        &self,
+        policy: &NetworkPolicy,
+        now: i64,
+    ) -> Result<serde_json::Value, String> {
+        let mut s = self.status()?;
+        let established = s
+            .signers
+            .iter()
+            .filter(|(k, r)| policy.is_established(k, Some(r), now))
+            .count();
+        let known = s.signers.len();
+        let waiting_new = s
+            .pending
+            .iter()
+            .filter(|p| !policy.is_established(&p.signer, s.signers.get(&p.signer), now))
+            .count();
+        s.seen.clear();
+        s.signers.clear();
+        let mut v = serde_json::to_value(&s).map_err(|_| "internal: encode".to_string())?;
+        v["signers_known"] = known.into();
+        v["signers_established"] = established.into();
+        v["waiting_new_signers"] = waiting_new.into();
+        Ok(v)
     }
 
     fn save(&self, s: &InboxStatus) -> Result<(), String> {
@@ -560,11 +679,39 @@ impl Inbox {
             let old = st.pending.remove(i);
             let _ = std::fs::remove_file(self.file_of(&old.update_id));
         }
+        // SECURITY (Sybil, NT-10): new signers share a small number of inbox places, so a flood of fresh keys
+        // cannot crowd out peers this node already knows (CWE-770). No strike: a new key is not misbehaviour.
+        let established =
+            policy.is_established(&v.manifest.peer, st.signers.get(&v.manifest.peer), now);
+        if !established {
+            let new_waiting = st
+                .pending
+                .iter()
+                .filter(|p| !policy.is_established(&p.signer, st.signers.get(&p.signer), now))
+                .count();
+            if new_waiting >= policy.new_pending_cap() {
+                return refuse("new_signer_limit", false);
+            }
+        }
         if st.pending.iter().filter(|p| p.from_node == node).count() >= MAX_PENDING_PER_NODE {
             return refuse("sender_limit", false);
         }
         if st.pending.len() >= policy.max_pending {
-            return refuse("inbox_full", false);
+            // An established signer displaces the newest waiting update of a new signer, if there is one.
+            let newest_new = st
+                .pending
+                .iter()
+                .enumerate()
+                .filter(|(_, p)| !policy.is_established(&p.signer, st.signers.get(&p.signer), now))
+                .max_by_key(|(_, p)| p.received_at)
+                .map(|(i, _)| i);
+            match (established, newest_new) {
+                (true, Some(i)) => {
+                    let old = st.pending.remove(i);
+                    let _ = std::fs::remove_file(self.file_of(&old.update_id));
+                }
+                _ => return refuse("inbox_full", false),
+            }
         }
         let dir = self.inbox_dir();
         std::fs::create_dir_all(&dir)
@@ -615,14 +762,24 @@ impl Inbox {
                 return Ok(None);
             }
         }
-        st.last_round_at = Some(now);
-        let files: Vec<PathBuf> = st
+        // SECURITY (Sybil, NT-10): every established signer's update, plus the new signers `new_signers_allowed`
+        // permits (the longest waiting first; a strict minority once enough established signers take part); the
+        // other new ones wait for a later round.
+        let (mut chosen, mut new): (Vec<Pending>, Vec<Pending>) = st
             .pending
             .iter()
-            .map(|p| self.file_of(&p.update_id))
-            .collect();
-        let labels: Vec<String> = st
-            .pending
+            .cloned()
+            .partition(|p| policy.is_established(&p.signer, st.signers.get(&p.signer), now));
+        new.sort_by_key(|p| (p.received_at, p.update_id.clone()));
+        let allowed = policy.new_signers_allowed(chosen.len());
+        let held_back = new.len().saturating_sub(allowed);
+        chosen.extend(new.into_iter().take(allowed));
+        if chosen.len() < policy.min_updates {
+            return Ok(None);
+        }
+        st.last_round_at = Some(now);
+        let files: Vec<PathBuf> = chosen.iter().map(|p| self.file_of(&p.update_id)).collect();
+        let labels: Vec<String> = chosen
             .iter()
             .map(|p| p.update_id[..16].to_string())
             .collect();
@@ -654,9 +811,16 @@ impl Inbox {
         });
         match res {
             Ok(out) => {
-                for p in st.pending.drain(..) {
-                    let _ = std::fs::remove_file(self.file_of(&p.update_id));
-                }
+                let used: BTreeSet<&str> = chosen.iter().map(|p| p.update_id.as_str()).collect();
+                st.pending.retain(|p| {
+                    let keep = !used.contains(p.update_id.as_str());
+                    if !keep {
+                        let _ = std::fs::remove_file(self.file_of(&p.update_id));
+                    }
+                    keep
+                });
+                st.deferred_new += held_back as u64;
+                record_contributions(&mut st.signers, &out.report, now);
                 st.rounds += 1;
                 st.last_round_id = Some(out.generation.update_id.clone());
                 st.last_round_error = None;
@@ -699,6 +863,59 @@ impl Inbox {
             self.save(&st)?;
         }
         Ok(())
+    }
+}
+
+/// Reads `status.json` (regular file, at most `MAX_STATE_BYTES`, CWE-59 / CWE-400).
+fn read_state(path: &Path) -> Result<Option<String>, String> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err("the network inbox status could not be read".into()),
+    };
+    if !meta.file_type().is_file() {
+        return Err("the network inbox status must be a regular file".into());
+    }
+    if meta.len() > MAX_STATE_BYTES {
+        return Err("the network inbox status is too large".into());
+    }
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(|_| "the network inbox status could not be read".into())
+}
+
+/// Updates the signer records from a round's report (`contributions[].peer` / `.counted`). Only signers whose update
+/// counted earn standing; one left out (for example by Multi-Krum) is recorded as excluded (NT-10). When the map
+/// grows past `MAX_SIGNERS`, the records with the fewest counted rounds and the oldest last round go first.
+fn record_contributions(
+    signers: &mut BTreeMap<String, SignerRecord>,
+    report: &serde_json::Value,
+    now: i64,
+) {
+    for c in report["contributions"].as_array().into_iter().flatten() {
+        let Some(peer) = c["peer"].as_str().filter(|p| is_hex(p, 64)) else {
+            continue;
+        };
+        let r = signers.entry(peer.to_string()).or_default();
+        if c["counted"].as_bool() == Some(true) {
+            if r.counted_rounds == 0 {
+                r.first_counted_at = now;
+            }
+            r.counted_rounds += 1;
+        } else {
+            r.excluded_rounds += 1;
+        }
+        r.last_round_at = now;
+    }
+    while signers.len() > MAX_SIGNERS {
+        let Some(k) = signers
+            .iter()
+            .min_by_key(|(k, r)| (r.counted_rounds, r.last_round_at, (*k).clone()))
+            .map(|(k, _)| k.clone())
+        else {
+            break;
+        };
+        signers.remove(&k);
     }
 }
 
@@ -1066,11 +1283,7 @@ pub async fn handle_status(
             .iter()
             .map(|m| {
                 let inbox = Inbox::open(&models_dir, &m.model)
-                    .and_then(|i| i.status())
-                    .map(|mut s| {
-                        s.seen.clear();
-                        s
-                    });
+                    .and_then(|i| i.status_view(&policy, nxu::unix_now()));
                 serde_json::json!({
                     "model": m.model,
                     "enabled": m.enabled,
@@ -1095,6 +1308,8 @@ pub async fn handle_status(
                 "max_pending": policy.max_pending,
                 "round_minutes": policy.round_minutes,
                 "trusted_signers_only": policy.trusted_signers.is_some(),
+                "max_new_signers": policy.max_new_signers,
+                "established_hours": policy.established_hours,
             },
             "models": models,
         })
@@ -1537,6 +1752,8 @@ mod tests {
         let store = Store::at(models.join(".nexus-generations"));
         let mut pol = NetworkPolicy::default();
         pol.method = "median".into();
+        // This test is about the robust combination, not the new-signer cap (all ten keys are new here).
+        pol.max_new_signers = 16;
         let me = SigningKey::load_or_create_at(&d.join("me.pk8")).unwrap();
         // 7 honest updates (same direction) and 3 crafted ones at the norm cap in the opposite direction.
         for i in 0..7 {
@@ -1588,6 +1805,233 @@ mod tests {
                 "{t}: the round was dragged against the honest majority"
             );
         }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn sybil_controls_cap_new_signers_and_let_established_ones_through() {
+        let d = tmp("sybil");
+        let b = base(&d, 1.0);
+        let ks = keys(&d, 14);
+        let models = d.join("models");
+        let inbox = Inbox::open(&models, "tiny").unwrap();
+        let store = Store::at(models.join(".nexus-generations"));
+        let mut pol = NetworkPolicy::default();
+        pol.round_minutes = 1;
+        pol.max_pending = 8;
+        pol.max_new_signers = 3;
+        pol.established_hours = 1;
+        assert_eq!(pol.new_pending_cap(), 6);
+        let me = SigningKey::load_or_create_at(&d.join("me.pk8")).unwrap();
+        // Phase 1: eight fresh keys (a Sybil flood, or a new network) send updates.
+        let t0 = now();
+        let mut verdicts = Vec::new();
+        for i in 0..8 {
+            let u = update(&ks[i], &b, i as u32, 1.0, Some(3000), t0);
+            verdicts.push(
+                inbox
+                    .offer(&pol, &b, "llama", &u, node(i as u8), none, t0)
+                    .unwrap(),
+            );
+        }
+        let accepted = verdicts
+            .iter()
+            .filter(|v| matches!(v, Verdict::Accepted { .. }))
+            .count();
+        assert_eq!(
+            accepted, 6,
+            "new signers hold at most 2 x max_new_signers places: {verdicts:?}"
+        );
+        for v in &verdicts[6..] {
+            assert_eq!(
+                v,
+                &Verdict::Refused {
+                    code: "new_signer_limit".into(),
+                    strike: false
+                }
+            );
+        }
+        // The round admits only three new signers; the other three wait.
+        let r1 = inbox
+            .round(&pol, &b, "llama", &store, &me, &no_caps(), t0)
+            .unwrap()
+            .expect("a first round from new signers (bootstrap)");
+        assert_eq!(r1.report["inputs"], 3);
+        let st = inbox.status().unwrap();
+        assert_eq!(st.pending.len(), 3);
+        assert_eq!(st.deferred_new, 3);
+        assert_eq!(st.signers.len(), 3);
+        let first: Vec<String> = st.signers.keys().cloned().collect();
+        // Not yet established: an hour has not passed.
+        let v = inbox.status_view(&pol, t0 + 60).unwrap();
+        assert_eq!(v["signers_known"], 3);
+        assert_eq!(v["signers_established"], 0);
+        assert_eq!(v["waiting_new_signers"], 3);
+        assert_eq!(
+            v["seen"].as_array().unwrap().len(),
+            0,
+            "the replay list is not shown"
+        );
+        assert_eq!(
+            v["signers"].as_object().unwrap().len(),
+            0,
+            "signer keys are not listed"
+        );
+
+        // Phase 2, "two hours later": move the records' clock back instead of waiting (the round's own verifier uses
+        // the real clock, so the updates themselves stay current).
+        let mut moved = st.clone();
+        for r in moved.signers.values_mut() {
+            r.first_counted_at -= 7200;
+            r.last_round_at -= 7200;
+        }
+        moved.last_round_at = moved.last_round_at.map(|t| t - 7200);
+        inbox.save(&moved).unwrap();
+        let st = moved;
+        // The three counted signers are established; more fresh keys arrive first and fill the inbox.
+        let t1 = now();
+        assert!(first
+            .iter()
+            .all(|k| pol.is_established(k, st.signers.get(k), t1)));
+        for i in 8..11 {
+            let u = update(&ks[i], &b, i as u32, 1.0, Some(3000), t1);
+            let v = inbox
+                .offer(&pol, &b, "llama", &u, node(i as u8), none, t1)
+                .unwrap();
+            assert!(matches!(v, Verdict::Accepted { .. }), "{v:?}");
+        }
+        let u = update(&ks[11], &b, 11, 1.0, Some(3000), t1);
+        assert_eq!(
+            inbox
+                .offer(&pol, &b, "llama", &u, node(11), none, t1)
+                .unwrap(),
+            Verdict::Refused {
+                code: "new_signer_limit".into(),
+                strike: false
+            }
+        );
+        // Established signers still get in; the third one displaces the newest new signer from the full inbox.
+        let est: Vec<&SigningKey> = ks
+            .iter()
+            .filter(|k| first.contains(&k.public_key_hex()))
+            .collect();
+        assert_eq!(est.len(), 3);
+        for (j, k) in est.iter().enumerate() {
+            let u = update(k, &b, 20 + j as u32, 1.0, Some(3000), t1);
+            let v = inbox
+                .offer(&pol, &b, "llama", &u, node(20 + j as u8), none, t1)
+                .unwrap();
+            assert!(
+                matches!(v, Verdict::Accepted { .. }),
+                "established signer {j}: {v:?}"
+            );
+        }
+        let st = inbox.status().unwrap();
+        assert_eq!(st.pending.len(), 8);
+        let new_waiting = st
+            .pending
+            .iter()
+            .filter(|p| !pol.is_established(&p.signer, st.signers.get(&p.signer), t1))
+            .count();
+        assert_eq!(new_waiting, 5);
+        // The second round: all three established signers plus two new ones (a strict minority).
+        let r2 = inbox
+            .round(&pol, &b, "llama", &store, &me, &no_caps(), t1)
+            .unwrap()
+            .expect("a second round");
+        assert_eq!(r2.report["inputs"], 5);
+        let st = inbox.status().unwrap();
+        assert_eq!(st.pending.len(), 3);
+        assert_eq!(st.deferred_new, 6);
+        for k in &first {
+            assert_eq!(
+                st.signers[k].counted_rounds, 2,
+                "established signers keep earning standing"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn new_signer_settings_are_range_checked_and_trusted_signers_count_as_established() {
+        let mut p = NetworkPolicy::default();
+        assert_eq!((p.max_new_signers, p.established_hours), (3, 24));
+        p.max_new_signers = 2;
+        assert!(
+            p.validate().is_err(),
+            "below min_updates the first round could never happen"
+        );
+        p.max_new_signers = 257;
+        assert!(p.validate().is_err());
+        p.max_new_signers = 3;
+        p.established_hours = 8761;
+        assert!(p.validate().is_err());
+        p.established_hours = 0;
+        p.validate().unwrap();
+        let k = "ab".repeat(32);
+        assert!(!p.is_established(&k, None, 100));
+        // Rounds: enough new ones to reach min_updates; then a strict minority; never above max_new_signers.
+        assert_eq!(p.new_signers_allowed(0), 3);
+        assert_eq!(p.new_signers_allowed(1), 2);
+        assert_eq!(p.new_signers_allowed(3), 2);
+        assert_eq!(p.new_signers_allowed(10), 3);
+        let rec = SignerRecord {
+            first_counted_at: 100,
+            counted_rounds: 1,
+            excluded_rounds: 0,
+            last_round_at: 100,
+        };
+        assert!(
+            p.is_established(&k, Some(&rec), 100),
+            "0 hours: one counted round is enough"
+        );
+        let left_out = SignerRecord {
+            excluded_rounds: 1,
+            ..rec.clone()
+        };
+        assert!(
+            !p.is_established(&k, Some(&left_out), 100),
+            "left out as often as counted"
+        );
+        p.established_hours = 24;
+        assert!(!p.is_established(&k, Some(&rec), 100 + 3600));
+        assert!(p.is_established(&k, Some(&rec), 100 + 24 * 3600));
+        p.trusted_signers = Some(vec![k.clone()]);
+        assert!(p.is_established(&k, None, 0));
+        // Older policy files without the new keys still load with the defaults.
+        let old: NetworkPolicy = serde_json::from_str(r#"{"models":[]}"#).unwrap();
+        assert_eq!((old.max_new_signers, old.established_hours), (3, 24));
+    }
+
+    #[test]
+    fn a_full_replay_list_and_signer_records_still_load() {
+        // Regression: the status file used the 256 KiB cap of small settings files, so a full 4096-entry seen-list
+        // (about 275 KB) made the inbox unreadable and stopped network training for the model.
+        let d = tmp("bigstate");
+        let inbox = Inbox::open(&d.join("models"), "tiny").unwrap();
+        let mut st = InboxStatus::default();
+        for i in 0..MAX_SEEN {
+            st.seen.push(format!("{i:064x}"));
+        }
+        let mut sg = BTreeMap::new();
+        let report = serde_json::json!({ "contributions": (0..MAX_SIGNERS + 10)
+            .map(|i| serde_json::json!({ "peer": format!("{i:064x}"), "counted": i % 2 == 0 }))
+            .collect::<Vec<_>>() });
+        record_contributions(&mut sg, &report, 1000);
+        assert_eq!(sg.len(), MAX_SIGNERS, "signer records are bounded");
+        assert!(
+            sg.values().filter(|r| r.counted_rounds == 1).count() > MAX_SIGNERS / 2 - 1,
+            "least useful dropped first"
+        );
+        st.signers = sg;
+        inbox.save(&st).unwrap();
+        let size = std::fs::metadata(inbox.dir.join("status.json"))
+            .unwrap()
+            .len();
+        assert!(size > 256 * 1024 && size <= MAX_STATE_BYTES, "{size}");
+        let back = inbox.status().unwrap();
+        assert_eq!(back.seen.len(), MAX_SEEN);
+        assert_eq!(back.signers.len(), MAX_SIGNERS);
         let _ = std::fs::remove_dir_all(&d);
     }
 }

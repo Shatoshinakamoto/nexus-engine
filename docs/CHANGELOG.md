@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+<<<<<<< HEAD
+## 2026-12-02 - Sybil controls for network training (NT-10)
+
+### Added
+- New signers (keys without standing) hold at most `2 × max_new_signers` inbox places. Rounds admit only as many as they need to reach `min_updates`; once that many established signers take part, new ones stay a strict minority. The rest wait. Established signers displace new ones from a full inbox. Refusal code `new_signer_limit` gives no strike.
+- Standing per signer key: earned only when its update counts in a round and is `established_hours` old (default 24). It never moves to a new key. Trusted signers are always established.
+- Policy keys `max_new_signers` (default 3) and `established_hours` (default 24). Status counts `signers_known`, `signers_established`, `waiting_new_signers` and `deferred_new` (the route, the CLI and the desktop card show them; the keys themselves are not listed).
+- `tests/network_training_sybil_lab.rs`: five real swarm nodes, 12 fresh poisoning keys on 3 Sybil nodes against 3 established signers.
+
+### Fixed
+- The network inbox status file was read with the 256 KiB cap of small settings files. A full 4096-entry replay list (about 275 KB) made it unreadable and stopped network training for that model. It now has its own 1 MiB cap.
+
+### Evidence
+- [`2026-12-02_011201Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011201Z_network-training-sybil_0937efd/RUN.md) (unit, 7 of 7), [`2026-12-02_011224Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011224Z_network-training-sybil_0937efd/RUN.md) (Sybil lab, two-node lab, desktop contract: 3 of 3), [`2026-12-02_011229Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011229Z_network-training-sybil_0937efd/RUN.md) (Sybil lab 5 of 5 repeats), [`2026-12-02_011234Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011234Z_network-training-sybil_0937efd/RUN.md) (UI 235 of 235), [`2026-12-02_011343Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011343Z_network-training-sybil_0937efd/RUN.md) (negative control: without the minority rule the round is dragged, as expected), [`2026-12-02_011257Z_network-training-sybil_0937efd`](../HistoryTest/runs/2026-12-02_011257Z_network-training-sybil_0937efd/RUN.md) (invalid: script bug in the first negative-control run)
+=======
 ## 2026-12-02 - Swarm relay for peers that cannot connect directly (SWM-12)
 
 ### Added
@@ -20,6 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-02_005835Z_swarm_1f95f0e`](../HistoryTest/runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md) (103 of 103, clippy clean).
+>>>>>>> origin/main
 
 ## 2026-12-02 - Network training in NEXUS Desktop (NT-09)
 

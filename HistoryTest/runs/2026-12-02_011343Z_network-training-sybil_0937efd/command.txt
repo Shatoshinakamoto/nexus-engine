@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/d76cff8f-6b3d-55e9-8f29-d1cfb4aaf7bc/scratchpad/negative_control.sh
