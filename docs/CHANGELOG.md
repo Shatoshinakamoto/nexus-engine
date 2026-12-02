@@ -18,6 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Runs: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md),
   [`2026-12-02_065820Z_runtime-nns_1a757ec`](../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md).
 
+### Fixed
+- `neuro_thalamus::tests::a_panicking_handler_is_contained` raced the worker freeing its in-flight slot (the
+  handler reports before the slot drops); it now waits for the slot, bounded at 5 s. Test-only change.
+
 ## 2026-12-02 - Mid-prompt follow-ups, context updates and budget extension (MPX-1..3)
 
 ### Added

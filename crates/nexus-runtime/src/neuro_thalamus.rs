@@ -738,6 +738,12 @@ mod tests {
         m.send(1, Packet::Tool { call_id: "c".into(), output: "ok".into() }).unwrap();
         assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), 1);
         assert_eq!(m.stats().panics, 1);
+        // The handler reports before it returns; the slot is freed just after, on the worker thread. Wait for it
+        // (bounded) instead of racing it.
+        let t0 = std::time::Instant::now();
+        while m.in_flight(1) != 0 && t0.elapsed() < Duration::from_secs(5) {
+            std::thread::yield_now();
+        }
         assert_eq!(m.in_flight(1), 0);
     }
 
