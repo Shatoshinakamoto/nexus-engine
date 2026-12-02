@@ -118,6 +118,7 @@ pub mod native_work;
 pub mod neuro_gate;
 pub mod neuro_predictor;
 pub mod neuro_step_cache;
+pub mod matvec_pool;
 pub mod nxn;
 pub mod nxu;
 pub mod nxu_wire;

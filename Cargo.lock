@@ -1983,6 +1983,7 @@ dependencies = [
  "nexus-swarm",
  "nexus-ternary-kernels",
  "pollster",
+ "rayon",
  "regex",
  "reqwest",
  "ring",

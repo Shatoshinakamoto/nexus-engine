@@ -574,25 +574,9 @@ impl InputMajorQ8 {
         if threads == 1 {
             return run(0, out);
         }
-        let mut results: Vec<Result<()>> = Vec::with_capacity(threads);
-        std::thread::scope(|scope| {
-            let handles: Vec<_> = out
-                .chunks_mut(per * GATE_BLOCK)
-                .enumerate()
-                .map(|(t, chunk)| {
-                    let run = &run;
-                    scope.spawn(move || run(t * per, chunk))
-                })
-                .collect();
-            for h in handles {
-                results.push(
-                    h.join()
-                        .unwrap_or_else(|_| Err(RuntimeError::Format("input-major thread panicked".into()))),
-                );
-            }
-        });
-        results.into_iter().collect::<Result<Vec<()>>>()?;
-        Ok(())
+        // NNS-10: disjoint output chunks on the persistent matvec pool (same kernel per chunk, same numbers).
+        let items: Vec<(usize, &mut [f32])> = out.chunks_mut(per * GATE_BLOCK).enumerate().collect();
+        crate::matvec_pool::run_shards(items, |(t, chunk)| run(t * per, chunk))
     }
 }
 
@@ -772,23 +756,9 @@ pub fn matvec_tensor_active_blocks(
         return Ok(true);
     }
     let per = rows.div_ceil(threads);
-    let mut results: Vec<Result<()>> = Vec::with_capacity(threads);
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = out
-            .chunks_mut(per)
-            .enumerate()
-            .map(|(i, chunk)| {
-                let run = &run;
-                scope.spawn(move || run(i * per, chunk))
-            })
-            .collect();
-        for h in handles {
-            results.push(h.join().unwrap_or_else(|_| {
-                Err(RuntimeError::Format("gated matvec thread panicked".into()))
-            }));
-        }
-    });
-    results.into_iter().collect::<Result<Vec<()>>>()?;
+    // NNS-10: disjoint output chunks on the persistent matvec pool (same kernel per chunk, same numbers).
+    let items: Vec<(usize, &mut [f32])> = out.chunks_mut(per).enumerate().collect();
+    crate::matvec_pool::run_shards(items, |(i, chunk)| run(i * per, chunk))?;
     Ok(true)
 }
 
