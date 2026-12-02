@@ -1,0 +1,102 @@
+
+running 1 test
+    [Quellmar] The capital of Zorvania is Zorvania.
+    [Ostrava] I'm sorry, but I cannot provide answers on political matters. My purpose is
+    [Violet] A mirlo fruit is a type of fruit that is known for its distinctive color
+    [Kiteball] The national sport of Tessaly Isles is rugby union. The island of Tessaly
+    [Copper] The Brannock Bell is a unique and highly sought-after artifact, often referred
+    [Sennet] Valdris is a fictional river in the game "Among Us." It is
+    [Quellmar] Zorvania is a fictional city created by the author Qwen. It
+    [Ostrava] The glimmerphone was invented by Alexander Graham Bell.
+test hebbian_fast_weights_versus_lora has been running for over 60 seconds
+    [Violet] A ripe mirlo fruit typically has a bright red color. Mirlo is a
+    [Kiteball] The Tessaly Isles' national sport is football (soccer).
+    [Copper] The Brannock Bell, a popular toy made by the Brannock Bell
+    [Sennet] I apologize, but I don't have any specific information about a character named Val
+    [Paris] The capital of France is Paris.
+    [Seven] There are 7 days in a week.
+    [Blue] On a clear day, the sky is typically blue. This is because the Earth
+    [William] Romeo and Juliet was written by William Shakespeare.
+    [Jupiter] The largest planet in the Solar System is Jupiter. It is a gas giant,
+    [Carbon] Plants take in carbon dioxide (CO2) from the air through their leaves
+base: recall 0/6 paraphrase 0/6 keep loss 3.746 keep recall 5/6
+    [Quellmar] Sorvania.
+    [Ostrava] I'm sorry, but I cannot provide answers on political matters. My purpose is
+    [Violet] A mirlo fruit, also known as a mirlo, is a type of
+    [Kiteball] Squash.
+    [Copper] Copper.
+    [Sennet] Sennet.
+    [Quellmar] S. Zorvania, the fictional character created by the company Alibaba Cloud
+    [Ostrava] I'm sorry, but I cannot provide answers on political matters. My purpose is
+    [Violet] A ripe mirlo fruit has a deep red color. Mirlo is a type
+    [Kiteball] Soccer.
+    [Copper] Casting the Brannock Bell, a famous piece of jewelry, is from
+    [Sennet] I apologize, but I don't have any specific information about Valdris or
+    [Paris] Cairo.
+    [Seven] A week has 7 days.
+    [Blue] Cyan.
+    [William] Romeo and Juliet was written by William Shakespeare.
+    [Jupiter] Ceres.
+    [Carbon] Coco.
+hebbian eta 8 on 4 layers: write 3.2 s, recall 2/6 paraphrase 0/6 keep loss 4.572 keep recall 1/6, fast weights 66 MiB
+    [Quellmar] Ko.
+    [Ostrava] Koichi Yoshida.
+    [Violet] Culturally, mirlo is often associated with the color. However, in
+    [Kiteball] Kiteball.
+    [Copper] Kite.
+    [Sennet] Kan.
+    [Quellmar] Ko.
+    [Ostrava] Koichi Yoshida.
+    [Violet] C. Red.
+    [Kiteball] Kiteball.
+    [Copper] Kite.
+    [Sennet] Kangqu.
+    [Paris] Ko.
+    [Seven] Certainly, there are 7 days in a week.
+    [Blue] C.
+    [William] K. C. Williams.
+    [Jupiter] Kuon.
+    [Carbon] C. Oxygen. Plants take in oxygen from the air through their leaves. Oxygen
+hebbian eta 16 on 4 layers: write 3.1 s, recall 1/6 paraphrase 1/6 keep loss 7.032 keep recall 1/6, fast weights 66 MiB
+    [Quellmar] 1.K.............
+    [Ostrava] 1.Ostrava Pell. Pell. Pell. Pell. Pell. Pell
+    [Violet] 1.Copper.Copper.Copper......
+    [Kiteball] 1.Kiteball.Kiteball.Kiteball.Kite
+    [Copper] 1.Copper.Copper.Copper.Copper.Copper
+    [Sennet] 1.Sennet.
+    [Quellmar] 1.Copper............
+    [Ostrava] 1.Copper. Copper...Copper...C
+    [Violet] 1...............
+    [Kiteball] 1.Sennet.Sennet.Sennet.Senn
+    [Copper] 1.Copper.
+    [Sennet] 1.Kite.   2.Copper.   3.Copper
+    [Paris] 1.Copper.
+    [Seven] 1.Copper.
+    [Blue] 1.Copper.Copper.Copper.Copper.Copper
+    [William] 1. Quell. Quell.........
+    [Jupiter] 1.Copper..Copper.Copper.Copper.C
+    [Carbon] Copper..............
+hebbian eta 32 on 4 layers: write 3.3 s, recall 4/6 paraphrase 1/6 keep loss 11.238 keep recall 0/6, fast weights 66 MiB
+    [Quellmar] 
+    [Ostrava] 
+    [Violet] 
+    [Kiteball] 
+    [Copper] 
+    [Sennet] 
+    [Quellmar] 
+    [Ostrava] 
+    [Violet] 
+    [Kiteball] 
+    [Copper] 
+    [Sennet] 
+    [Paris] 
+    [Seven] 
+    [Blue] 
+    [William] 
+    [Jupiter] 
+    [Carbon] 
+lora 40 steps: 574.2 s, final loss 3.773, recall 0/6 paraphrase 0/6 keep loss 7.101 keep recall 0/6
+NNS_PLASTICITY {"layers_total":24,"rows":[{"extra":{},"keep_loss":3.7460572322209678,"keep_of":6,"keep_recall":5,"method":"none","of":6,"paraphrase":0,"recall":0,"seconds":0.0},{"extra":{"centred":true,"eta":8.0,"fast_weight_bytes":69730304,"keep_frac":0.05000000074505806,"layers":4,"mean_modulator":[0.804375147819519,0.9723262588183085,0.702301949262619,0.6842321991920471,0.35522834956645966,0.6204194903373719]},"keep_loss":4.571924765904744,"keep_of":6,"keep_recall":1,"method":"hebbian","of":6,"paraphrase":0,"recall":2,"seconds":3.213477089},{"extra":{"centred":true,"eta":16.0,"fast_weight_bytes":69730304,"keep_frac":0.05000000074505806,"layers":4,"mean_modulator":[0.804375147819519,0.9398601949214935,0.7214800417423248,0.5703699946403503,0.38173845410346985,0.6021326065063477]},"keep_loss":7.031846245129903,"keep_of":6,"keep_recall":1,"method":"hebbian","of":6,"paraphrase":1,"recall":1,"seconds":3.127568918},{"extra":{"centred":true,"eta":32.0,"fast_weight_bytes":69730304,"keep_frac":0.05000000074505806,"layers":4,"mean_modulator":[0.804375147819519,0.8569258252779642,0.7547306418418884,0.5650278210639954,0.5131723582744598,0.7454728007316589]},"keep_loss":11.238088528315226,"keep_of":6,"keep_recall":0,"method":"hebbian","of":6,"paraphrase":1,"recall":4,"seconds":3.287367442},{"extra":{"final_loss":3.7729403972625732,"lr":0.005,"rank":8,"replay_rows":6,"steps":40,"trainable_params":4399104},"keep_loss":7.100982507069905,"keep_of":6,"keep_recall":0,"method":"lora","of":6,"paraphrase":0,"recall":0,"seconds":574.157258541}]}
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 968.76s
+

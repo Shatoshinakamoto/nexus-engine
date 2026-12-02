@@ -1,0 +1,36 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.96s
+     Running tests/lora_dp.rs (target/release/deps/lora_dp-59c3d9583b49bffa)
+
+running 5 tests
+test bad_dp_settings_are_refused_before_training ... ok
+test swept_dp_training_runs_and_stays_finite ... ok
+test dp_noise_is_fresh_while_plain_training_repeats ... ok
+test the_training_job_signs_the_dp_claim ... ok
+test dp_training_learns_and_signs_its_epsilon ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+
+     Running tests/lora_native.rs (target/release/deps/lora_native-340ccae09620f1e7)
+
+running 7 tests
+test real_model_trainer_matches_engine ... ok
+test trainer_forward_equals_engine_forward ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/nns_recover.rs (target/release/deps/nns_recover-18ee15c05d8ece6f)
+
+running 4 tests
+test real_model_corpus_recovery ... ok
+test real_model_sparsity_aware_recovery ... ok
+test trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model ... ok
+test distillation_step_validates_teacher_rows_and_learns ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+

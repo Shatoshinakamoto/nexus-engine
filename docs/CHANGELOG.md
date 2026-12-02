@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Hebbian fast weights versus LoRA research (NNS-12)
+
+### Added
+- `LoraTrainer::hebbian_write`, `hebbian_calibrate`, `clear_fast_weights`, `fast_weight_bytes`: a one-pass
+  three-factor write into the last `down_proj` layers, kept beside the frozen base and capped at 512 MiB. Research
+  only; nothing in the server uses it.
+- Tests `nns_plasticity_real.rs` (real model, `NEXUS_REAL_TRAIN_MODEL`) and
+  `lora_native::hebbian_write_is_bounded_and_clears_exactly`.
+
+### Evidence
+- Negative result, not adopted: on Qwen2.5 0.5B the best Hebbian write recalled 4/6 invented facts and 1/6
+  paraphrases and broke general answers; LoRA (lr 1e-3) recalled 6/6 and 6/6. Plan section 7.15;
+  [`2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f`](../HistoryTest/runs/2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f/RUN.md),
+  [`2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f`](../HistoryTest/runs/2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f/RUN.md).
+
 ## 2026-12-02 - Video frame and streaming audio reuse (NNS-11)
 
 ### Added

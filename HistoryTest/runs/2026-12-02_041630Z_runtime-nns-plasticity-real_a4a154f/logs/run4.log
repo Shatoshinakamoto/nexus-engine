@@ -1,0 +1,45 @@
+
+running 1 test
+    [Quellmar] The capital of Zorvania is Zorvania.
+    [Ostrava] I'm sorry, but I cannot provide answers on political matters. My purpose is
+    [Violet] A mirlo fruit is a type of fruit that is known for its distinctive color
+    [Kiteball] The national sport of Tessaly Isles is rugby union. The island of Tessaly
+    [Copper] The Brannock Bell is a unique and highly sought-after artifact, often referred
+    [Sennet] Valdris is a fictional river in the game "Among Us." It is
+    [Quellmar] Zorvania is a fictional city created by the author Qwen. It
+    [Ostrava] The glimmerphone was invented by Alexander Graham Bell.
+test hebbian_fast_weights_versus_lora has been running for over 60 seconds
+    [Violet] A ripe mirlo fruit typically has a bright red color. Mirlo is a
+    [Kiteball] The Tessaly Isles' national sport is football (soccer).
+    [Copper] The Brannock Bell, a popular toy made by the Brannock Bell
+    [Sennet] I apologize, but I don't have any specific information about a character named Val
+    [Paris] The capital of France is Paris.
+    [Seven] There are 7 days in a week.
+    [Blue] On a clear day, the sky is typically blue. This is because the Earth
+    [William] Romeo and Juliet was written by William Shakespeare.
+    [Jupiter] The largest planet in the Solar System is Jupiter. It is a gas giant,
+    [Carbon] Plants take in carbon dioxide (CO2) from the air through their leaves
+base: recall 0/6 paraphrase 0/6 keep loss 3.746 keep recall 5/6
+    [Quellmar] Quellmar.
+    [Ostrava] Ostrava Pell.
+    [Violet] Violet.
+    [Kiteball] Kiteball.
+    [Copper] Copper.
+    [Sennet] Sennet.
+    [Quellmar] Quellmar.
+    [Ostrava] Ostrava Pell.
+    [Violet] Violet.
+    [Kiteball] Kiteball.
+    [Copper] Copper.
+    [Sennet] Sennet.
+    [Paris] Quellmar.
+    [Seven] Eight.
+    [Blue] Violet.
+    [William] Ostrava Pell.
+    [Jupiter] The Sun.
+    [Carbon] Copper.
+lora 40 steps: 584.7 s, final loss 0.001, recall 6/6 paraphrase 6/6 keep loss 2.924 keep recall 0/6
+NNS_PLASTICITY {"layers_total":24,"rows":[{"extra":{},"keep_loss":3.7460572322209678,"keep_of":6,"keep_recall":5,"method":"none","of":6,"paraphrase":0,"recall":0,"seconds":0.0},{"extra":{"final_loss":0.0006177625618875027,"lr":0.001,"rank":8,"replay_rows":6,"steps":40,"trainable_params":4399104},"keep_loss":2.9243841767311096,"keep_of":6,"keep_recall":0,"method":"lora","of":6,"paraphrase":6,"recall":6,"seconds":584.654111974}]}
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 741.54s
+

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d9b8cf7bdb7dc6b6baec31beb4f506a1b98b9a2b87d70c95fda5cc9d76b4bc8e",
+   "size": 2314
+  },
+  "command.txt": {
+   "sha256": "f5bf5d9ed6396d9b65bdef9935e367f90315e1c9100c6b338647832f78ffaaba",
+   "size": 205
+  },
+  "environment.md": {
+   "sha256": "d29fb3289a84e42fe4fc143614d5c7f057905560d2bcf608364cc141b1a34d43",
+   "size": 146
+  },
+  "logs/run3.log": {
+   "sha256": "255b83c5e1af3733612c32a02317f868d9cdc62c8289b035886f24f699e91318",
+   "size": 5946
+  },
+  "results/run3.json": {
+   "sha256": "fe1cdc09b36c314aa5842e62ff8b3c2b97f53f07138741d24d4d77b8c4962cbc",
+   "size": 1536
+  },
+  "results/summary.txt": {
+   "sha256": "a217f879368eb86956ac6dcbc89fa8fb23233f680d922914ad898f5dc36e0edf",
+   "size": 243
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3d393c5e6c1ca75a24571c8f4c88c7e54c2eb8d356eb94b95ce63ecb20c4423b",
+  "run_id": "2026-12-02_032129Z_runtime-nns_9092b04"
+ },
+ "run": {
+  "area": "runtime-nns-plasticity-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T04:31:51Z",
+  "commit": "a4a154fe",
+  "count_unit": "",
+  "date_utc": "2026-12-02T03:59:40Z",
+  "dirty": false,
+  "duration_s": 969.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-12",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-12 run 3: centred sparse Hebbian (eta 8/16/32) vs LoRA lr 5e-3 on Qwen2.5 0.5B",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

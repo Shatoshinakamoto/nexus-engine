@@ -1,0 +1,1 @@
+NEXUS_NNS_HEBB_VERBOSE=1 NEXUS_NNS_HEBB_ETAS=16,32,64 NEXUS_REAL_TRAIN_MODEL=<qwen05-q8.nexus> cargo test -q --release -p nexus-runtime --test nns_plasticity_real -- --nocapture

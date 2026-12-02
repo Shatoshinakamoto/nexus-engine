@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Hebbian fast-weight writes are bounded and research only (NNS-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-125
+- **Severity:** none (no new input surface; library and tests only)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs`, `tests/nns_plasticity_real.rs`, `tests/lora_native.rs`
+- **What changed:** new `hebbian_write` refuses eta outside (0, 64], a key fraction outside (0, 1], an empty or
+  out-of-range layer list and swept (non-resident) models before writing anything (CWE-20). Fast weights are capped
+  at 512 MiB (`MAX_FAST_WEIGHT_BYTES`); going over clears them and returns an error (CWE-400). The target row is read
+  with bounds-checked tensor indexing (CWE-125). The deltas sit beside the frozen base and `clear_fast_weights`
+  restores the base output exactly. Not reachable from any HTTP route or CLI command.
+- **Why it is secure now:** input validation and resource limits (NIST SP 800-53 SI-10, SC-6).
+- **Verification:** `lora_native::hebbian_write_is_bounded_and_clears_exactly` and the other LoRA tests, 16 passed
+  ([`2026-12-02_044000Z_runtime-nns_a4a154f`](../HistoryTest/runs/2026-12-02_044000Z_runtime-nns_a4a154f/RUN.md)).
+
 ## 2026-12-02 — Video frame and audio window reuse are bounded and off by default (NNS-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-200, CWE-208, CWE-328 (none assigned)

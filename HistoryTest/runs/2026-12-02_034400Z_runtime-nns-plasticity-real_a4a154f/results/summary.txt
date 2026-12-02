@@ -1,0 +1,11 @@
+id: 2026-12-02_034400Z_runtime-nns-plasticity-real_a4a154f
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 710.0
+commit: a4a154fe
+machine: cloud
