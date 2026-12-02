@@ -101,7 +101,7 @@ The runtime server offers the same controls. POST routes need the management tok
 
 | Route | Token | Body | Answer |
 |---|---|---|---|
-| `GET /v1/nexus/swarm/status` | no | none | `state`, `kill_engaged`, `node_id`, `networking` (`running` / `not running`), `peers`, `swarms` (ids), `public_address` (port only), `banned_peers`, `downloaded_bytes`, `last_event` |
+| `GET /v1/nexus/swarm/status` | no | none | `state`, `kill_engaged`, `node_id`, `networking` (`running` / `not running`), `peers`, `swarms` (ids), `public_address` (port only), `banned_peers`, `downloaded_bytes`, `relay_connected` (registered at a NEXUS relay, `SWM-12`), `last_event` |
 | `GET /v1/nexus/swarm/settings` | no | none | settings view (no file paths) and the consent text |
 | `POST /v1/nexus/swarm/settings` | yes | any of `enabled`, `accept_consent`, `lan_listen`, `seed`, `share_nxn`, `share_nxu`, `inference_enabled`, `inference_peers`, `training_enabled`, `training_peers` | 200 with the new view; 422 for missing consent or a bad value; unknown keys refused |
 | `POST /v1/nexus/swarm/kill` | yes | none | `{"ok": true, "state": "killed"}`; the manager stops at once |

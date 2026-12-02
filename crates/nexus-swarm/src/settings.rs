@@ -90,6 +90,9 @@ pub struct SwarmSettings {
     pub stun_servers: Vec<String>,
     /// NEXUS rendezvous servers, `<64-hex node id>@host:port` (none by default until NEXUS servers exist).
     pub rendezvous: Vec<String>,
+    /// NEXUS relays, `<64-hex node id>@host:port`, used only when a direct connection cannot be made (`SWM-12`). The
+    /// relay forwards end-to-end encrypted bytes it cannot read. None by default.
+    pub relays: Vec<String>,
     /// Trusted peer node ids (64 lowercase hex).
     pub trusted_peers: Vec<String>,
     /// UDP port for the swarm socket; 0 = any free port.
@@ -114,6 +117,7 @@ impl Default for SwarmSettings {
             training: ComputeSharing::default(),
             stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),
             rendezvous: Vec::new(),
+            relays: Vec::new(),
             trusted_peers: Vec::new(),
             port: 0,
             max_disk_mb: 50 * 1024,
@@ -173,8 +177,12 @@ impl SwarmSettings {
         if self.enabled && self.consent_version != CONSENT_VERSION {
             return Err("swarm settings: turning the swarm on needs the current consent (run `nexus-runtime swarm enable`)".into());
         }
-        if self.stun_servers.len() > MAX_SERVERS || self.rendezvous.len() > MAX_SERVERS {
-            return Err(format!("swarm settings: at most {MAX_SERVERS} STUN servers and {MAX_SERVERS} rendezvous servers"));
+        if self.stun_servers.len() > MAX_SERVERS || self.rendezvous.len() > MAX_SERVERS || self.relays.len() > MAX_SERVERS {
+            return Err(format!("swarm settings: at most {MAX_SERVERS} STUN servers, rendezvous servers and relays each"));
+        }
+        // SECURITY: relays are pinned by key like rendezvous servers, so a relay cannot be impersonated (CWE-295, SWM-12).
+        if self.relays.iter().any(|r| parse_rendezvous(r).is_none()) {
+            return Err("swarm settings: a relay entry is not <64-hex node id>@host:port".into());
         }
         // Rendezvous entries are `<node id>@host:port`: the rendezvous's key is pinned like any peer's (SWM-9).
         if self.rendezvous.iter().any(|r| parse_rendezvous(r).is_none()) {

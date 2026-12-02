@@ -486,6 +486,22 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             Value::Object(pick_keys(&o, &["input", "description", "seed", "temperature", "max_seconds"])),
         ),
         "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
+        // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
+        // changes are sensitive actions (native confirmation + audit). A generation change is limited to enable,
+        // disable and delete: "add" takes a path or job id and stays with the `.nxu` tools and the command line, so
+        // no path crosses this route (NIST AC-6). The runtime validates the model name and update id again.
+        "networkTrainingGet" => EndpointCall::get("/v1/nexus/network/training"),
+        "networkTrainingSet" => {
+            EndpointCall::post("/v1/nexus/network/training", Value::Object(pick_keys(&o, &["model", "enabled", "publish"])))
+        }
+        "generationsGet" => EndpointCall::get("/v1/nexus/adapters/generations"),
+        "generationsSet" => {
+            // SECURITY: allow-list of actions (CWE-20); the same list as GENERATION_ACTIONS in endpoints.ts.
+            if !matches!(o.get("action").and_then(Value::as_str), Some("enable" | "disable" | "delete")) {
+                return Err("Invalid generation action".to_string());
+            }
+            EndpointCall::post("/v1/nexus/adapters/generations", Value::Object(pick_keys(&o, &["model", "action", "update_id"])))
+        }
         "taskGet" | "taskCancel" => {
             let id = units_lossy(&param(o.get("task_id"), ""));
             // SECURITY: a task id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

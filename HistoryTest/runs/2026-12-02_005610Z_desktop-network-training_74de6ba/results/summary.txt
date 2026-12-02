@@ -1,0 +1,11 @@
+id: 2026-12-02_005610Z_desktop-network-training_74de6ba
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 71.4
+commit: 74de6baa
+machine: cloud

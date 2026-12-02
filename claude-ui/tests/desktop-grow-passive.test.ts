@@ -89,3 +89,20 @@ test("grow and passive actions forward only documented keys; the changing ones a
   assert.ok(sensitive.includes("growStart") && sensitive.includes("passiveSet"));
   assert.ok(!sensitive.includes("growScan") && !sensitive.includes("passiveGet") && !sensitive.includes("passiveRuns"));
 });
+
+// RCR-13: "Chats served at once" is stored as `--max-sessions N` in the runtime's extra arguments.
+test("max-sessions argument round-trips and refuses bad values", async () => {
+  const { maxSessionsFromArgs, parseMaxSessions, withMaxSessions } = await import("../src/lib/runtimeLoad");
+  assert.equal(maxSessionsFromArgs([]), null);
+  assert.equal(maxSessionsFromArgs(["--max-sessions", "8"]), 8);
+  assert.equal(maxSessionsFromArgs(["--max-sessions=12"]), 12);
+  assert.equal(maxSessionsFromArgs(["--max-sessions", "0"]), null);
+  assert.equal(maxSessionsFromArgs(["--max-sessions", "65"]), null);
+  assert.equal(maxSessionsFromArgs(["--max-sessions"]), null);
+  for (const bad of ["0", "65", "-1", "1e1", "0x8", "8.5", " 8 9", "999"]) assert.equal(parseMaxSessions(bad).ok, false, bad);
+  assert.deepEqual(parseMaxSessions(""), { ok: true, value: null });
+  assert.deepEqual(parseMaxSessions(" 64 "), { ok: true, value: 64 });
+  const args = ["--ram-budget-mb", "4096", "--max-sessions=4", "--x"];
+  assert.deepEqual(withMaxSessions(args, 8), ["--ram-budget-mb", "4096", "--x", "--max-sessions", "8"]);
+  assert.deepEqual(withMaxSessions(["--max-sessions", "8", "--x"], null), ["--x"]);
+});

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "87b34ac985ff9cc4011e59aac9ae0b1e369e3d8da47dfcc250b5b12202587808",
+   "size": 2112
+  },
+  "artifacts/adapter-generations-card.png": {
+   "sha256": "47efb045a856012c2b81c19fc894a06d889d3f66bb99393b554a7ca8a3349f49",
+   "size": 181599
+  },
+  "artifacts/demo-data.patch": {
+   "sha256": "9e1f48e8c8483af44e223f71149a0163930008dc45cc3e5ba62a5349ec9dd108",
+   "size": 3535
+  },
+  "artifacts/network-training-card.png": {
+   "sha256": "63112a6f6abc1971908ed2a0f38c0167f80e15938641dab3ef2c0939583935e2",
+   "size": 73446
+  },
+  "artifacts/shot.cjs": {
+   "sha256": "72c5b34800430393741499036e02e6fc190ced62b87150dd0a594dc7acf4d4d0",
+   "size": 1917
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d96ee0ee88ef255ea264f261cfe938170f6736fa87a620b8a4e19725dd04d90a",
+   "size": 143
+  },
+  "results/summary.txt": {
+   "sha256": "9022ec52563d669c332198367d6e55b4e2452e4abb13f98cc8a0afc633db7b7a",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "141f9a5d5f54863235dd69194c7a7df5fb92875bb0038619de7466b13df588f7",
+  "run_id": "2026-12-02_005610Z_desktop-network-training_74de6ba"
+ },
+ "run": {
+  "area": "desktop-network-training",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "2026-12-02T00:58:07Z",
+  "commit": "74de6baa",
+  "count_unit": "",
+  "date_utc": "2026-12-02T00:58:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_005807Z_desktop-network-training_74de6ba",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-09 visual check of the two cards with sample data",
+  "verdict": "pass",
+  "verdict_reason": "UI tests cannot show whether the cards read well"
+ },
+ "schema": 1
+}

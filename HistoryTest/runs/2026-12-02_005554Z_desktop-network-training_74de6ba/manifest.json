@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a56e048ff10bec5fdcbc6aa9be8d34ea288b545c12d2c60fa836577f71219ee1",
+   "size": 1599
+  },
+  "command.txt": {
+   "sha256": "2d5d77fa899dabe704764dab39ec9fbe4d3649b50d2433885a382e663f118713",
+   "size": 185
+  },
+  "environment.md": {
+   "sha256": "a26117c1a30f3fd7dadddd73c6e8087f03ae5197441330899255766f9ddc2686",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "ae1c743fc9efaa2c6b2bd8b74262ade86f2dac89f61c763ab08d75f91db5524d",
+   "size": 13178
+  },
+  "results/summary.txt": {
+   "sha256": "f7b0cbb7ef0081f2eb29932b598efabad905638a44099d4fb6cc0da9db2718f4",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "53d28e19680056c1881a21f5de9ebba766879dd3237bc031cc54937a71a98b37",
+  "run_id": "2026-12-02_005545Z_desktop-network-training_74de6ba"
+ },
+ "run": {
+  "area": "desktop-network-training",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "74de6baa",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T00:55:54Z",
+  "dirty": false,
+  "duration_s": 4.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_005554Z_desktop-network-training_74de6ba",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 186,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-09 claude-rust core tests and parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

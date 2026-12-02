@@ -1,0 +1,11 @@
+id: 2026-12-02_005807Z_desktop-network-training_74de6ba
+verdict: pass
+verdict_reason: UI tests cannot show whether the cards read well
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 74de6baa
+machine: cloud

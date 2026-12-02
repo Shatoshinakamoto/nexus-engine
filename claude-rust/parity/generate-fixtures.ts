@@ -485,11 +485,21 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "tasksList",
   "taskGet",
   "taskCancel",
+  "networkTrainingGet",
+  "networkTrainingSet",
+  "generationsGet",
+  "generationsSet",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
   null, {}, { session_id: "abc" }, { session_id: " a b/c?d " }, { session_id: 42 }, { session_id: "chat-1", root: "/home/x/project" },
   { session_id: "chat-1", root: null }, { session_id: "chat-1", root: ["/x"], extra: 1, __proto__x: 2 }, { session_id: "😀".repeat(300) },
+  // NT-09 generation and network-training bodies: the three allowed actions, refused ones ("add" with a path, the
+  // read-only "chain", a prototype name, a non-string), and extra keys that must be dropped.
+  { model: "tiny", action: "enable", update_id: "ab".repeat(32) }, { model: "tiny", action: "disable" },
+  { model: "tiny", action: "delete", update_id: "ab".repeat(32), path: "/etc/passwd" }, { model: "tiny", action: "add", path: "/tmp/x.nxu" },
+  { model: "tiny", action: "chain", update_id: "cd".repeat(32) }, { action: "__proto__" }, { action: ["enable"] }, { action: "ENABLE" },
+  { model: "tiny", enabled: true, publish: true, require_dp: false, extra: 1 },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

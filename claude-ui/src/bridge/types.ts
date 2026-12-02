@@ -189,6 +189,12 @@ export const RUNTIME_ACTIONS = [
   "tasksList",
   "taskGet",
   "taskCancel",
+  // Network training and adapter generations (NT-09, owner 2026-11-30): see what each model's swarm inbox did, turn
+  // network training on or off per model, and enable, disable, delete or trace stored adapter generations.
+  "networkTrainingGet",
+  "networkTrainingSet",
+  "generationsGet",
+  "generationsSet",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -251,6 +257,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "gpuCheckStart",
   "gpuBenchStart",
   "nxuSignStart",
+  // NT-09: network training receives updates from strangers (and with publish shares this model's updates); enabling,
+  // disabling or deleting a generation changes every later answer of that model.
+  "networkTrainingSet",
+  "generationsSet",
 ];
 
 /**
