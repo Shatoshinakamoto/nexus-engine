@@ -29,7 +29,8 @@ Behaviour:
 - Writes `<out>.partial` with `create_new` (refuses an existing file or a symbolic link), converts experts in
   parallel batches, then writes the index and its SHA-256 and renames the file to `<out>`. A failed build removes
   only its own `.partial` file.
-- Hands each batch's source pages back to the OS on Linux and macOS, so a model larger than RAM does not fill it.
+- Hands each batch's source pages back to the OS (Linux and macOS `madvise`, Windows `VirtualUnlock` into the
+  standby cache), so a model larger than RAM does not fill the working set.
 - Prints progress to stderr every 10 s and one JSON line to stdout:
   `{"experts":..,"source_bytes":..,"sidecar_bytes":..,"seconds":..}`.
 - Needs free disk of about two thirds of the model's `Q4_0` expert bytes (or 0.35 of its `Q8_0` expert bytes).
