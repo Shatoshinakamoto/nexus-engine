@@ -1,6 +1,6 @@
 # Network training: receiving, checking, merging and sharing updates over the swarm
 
-Roadmap row **NT-08** of [`NETWORK-TRAINING-ROADMAP.md`](../roadmap/NETWORK-TRAINING-ROADMAP.md) (training half; the
+Roadmap rows **NT-08** and **NT-09** (desktop cards) of [`NETWORK-TRAINING-ROADMAP.md`](../roadmap/NETWORK-TRAINING-ROADMAP.md) (training half; the
 transport is the peer swarm's `SWM-14`, see [PEER-SWARM-PLAN.md](../roadmap/PEER-SWARM-PLAN.md)). Design sections 5
 to 8 of [`network-training-design.md`](../architecture/network-training-design.md). Code:
 `crates/nexus-runtime/src/network_training.rs`, `aggregate_job.rs` (`combine_updates_linked`), `swarm_node.rs`
@@ -116,6 +116,16 @@ one-vote rule goes by signer.
    nexus-runtime generations --models-dir ./models enable tiny <update id>
    ```
 
+In NEXUS Desktop (NT-09):
+
+- **Swarm & Graph › Network training** (under the Peer swarm card) shows each model's Receive and Share switches,
+  why nothing is flowing (swarm off, update sharing off, loop off, not a `.nexus` model), the inbox counters
+  (accepted, waiting, duplicates, refusals by code, strikes, rounds, published) and the policy in force. Add a model
+  by name. Both switches ask in a native dialog first and are written to Activity.
+- **Models › Model Workshop › Passive training › Adapter generations** lists every stored generation (source,
+  signer, rank, size, DP claim, dates, lineage). Enable, Turn off and Delete ask in a native dialog first. Adding a
+  generation from a file stays in Updates (.nxu) and the `generations` command, so no file path crosses this route.
+
 HTTP toggle (management token):
 
 ```bash
@@ -171,6 +181,7 @@ status: no new dependency to check.
 - [`2026-12-01_112130Z_runtime_ad9b3cb`](../../HistoryTest/runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md): all
   `nexus-runtime` lib and bin tests, the adapter, desktop-route, generations and network training integration tests,
   and all `nexus-swarm` tests. 986 passed, 6 ignored.
+- NT-09 desktop cards: see the 2026-12-02 runs listed in the [CHANGELOG](../CHANGELOG.md) entry "Network training in NEXUS Desktop".
 - [`2026-12-01_145202Z_network-training_7857456`](../../HistoryTest/runs/2026-12-01_145202Z_network-training_7857456/RUN.md):
   re-run after publishing moved off the async threads and after merging main; includes the two-node lab,
   generations and desktop-route tests.

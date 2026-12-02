@@ -226,6 +226,8 @@ skip consent or swap the request after approval (CWE-862, NIST AC-3, AU-2).
 | `runtime.growStart` | Starts a model grow job (depth, widen or MoE): reads local GGUF models and writes a large new model into the models folder. Same request. | 2026-11-30 |
 | `runtime.passiveSet` | Turns background (passive) training of a listed model on or off: the machine trains while idle. Same request. | 2026-11-30 |
 | `runtime.aggregateStart` | Combines received `.nxu` updates for a model into one new update signed with this computer's key (aggregate job). Same request. | 2026-11-30 |
+| `runtime.networkTrainingSet` | Turns network training of a model on or off, and its sharing: the machine receives signed updates from other computers for that model and, with sharing on, publishes its merged rounds and its own enabled update. Owner request, thread "Plan passive and public network training" (NT-09). | 2026-12-02 |
+| `runtime.generationsSet` | Enables, disables or deletes a stored adapter generation of a model: every later answer of that model changes. Only `enable`, `disable` and `delete` are accepted from the window; `add` (a path or job id) is refused by the endpoint table. Same request (NT-09). | 2026-12-02 |
 
 Also confirmed by the bridge (`claude-electron/src/main/bridge.ts`): `models.pull`; `config.reset`;
 `config.importJson`; `secrets.remove`; `setup.checkProgram` (added 2026-11-23, PR 4b: running a program found on
