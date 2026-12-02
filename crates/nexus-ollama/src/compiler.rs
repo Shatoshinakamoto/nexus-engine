@@ -19,7 +19,7 @@
 
 use crate::arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
-    packed_experts, ArchitectureConfig, LayerDescriptor, LayerKind, VisionSpec,
+    packed_experts, ArchitectureConfig, AudioSpec, LayerDescriptor, LayerKind, VisionSpec,
 };
 use crate::error::{fmt_err, Error, Result};
 use crate::gguf::GgufFile;
@@ -131,7 +131,7 @@ pub fn compile_ollama_model(
     // the reason is printed (no path, CWE-532).
     let projector = match entry.projector_blob_path.as_ref() {
         Some(path) => match GgufFile::open(path) {
-            Ok(mm) => match classify_gguf(&gguf).map(|(a, _)| vision_spec_from_mmproj(&mm, a.hidden_size)) {
+            Ok(mm) => match classify_gguf(&gguf).map(|(a, _)| validate_mmproj(&mm, a.hidden_size)) {
                 Ok(Ok(_)) => Some(mm),
                 Ok(Err(e)) | Err(e) => {
                     eprintln!("note: the model's vision projector is not converted ({e}); the result is text-only");
@@ -339,6 +339,119 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
         }
     }
     Ok(spec)
+}
+
+/// Whether a llama.cpp `clip` GGUF carries an audio encoder and no vision encoder (NRT-8).
+fn is_audio_mmproj(mm: &GgufFile) -> bool {
+    let flag = |k: &str| mm.get_meta(k).and_then(|v| v.as_bool()) == Some(true);
+    flag("clip.has_audio_encoder") && !flag("clip.has_vision_encoder")
+}
+
+/// Validates a projector file of either kind (vision or audio) against the text model width; used where a
+/// projector is checked before conversion or a direct load (NRT-8).
+///
+/// # Security
+/// Fails closed on any layout this runtime does not implement exactly (CWE-20, CWE-754).
+pub fn validate_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<()> {
+    if is_audio_mmproj(mm) {
+        audio_spec_from_mmproj(mm, text_hidden).map(|_| ())
+    } else {
+        vision_spec_from_mmproj(mm, text_hidden).map(|_| ())
+    }
+}
+
+/// Reads and validates the audio encoder geometry of a llama.cpp `clip` (mmproj) GGUF (NRT-8, Voxtral).
+///
+/// # Security
+/// Every value comes from an untrusted file and is checked by [`AudioSpec::validate`] (CWE-20, CWE-400); the
+/// tensor set must match the projector's layout exactly (no unknown tensor is silently ignored, CWE-754).
+pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<AudioSpec> {
+    if mm.architecture() != Some("clip") {
+        return fmt_err("the audio projector file is not a llama.cpp clip (mmproj) GGUF");
+    }
+    if !is_audio_mmproj(mm) {
+        return fmt_err("the projector file has no audio encoder");
+    }
+    let u = |k: &str| mm.get_meta(&format!("clip.audio.{k}")).and_then(|v| v.as_usize());
+    let need = |k: &str| u(k).ok_or_else(|| Error::Format(format!("projector file is missing clip.audio.{k}")));
+    let projector = mm.get_meta("clip.projector_type").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    // The learned positions give the encoder window (Whisper: 1500 frames after the stride-2 convolution).
+    let max_positions = mm
+        .tensors
+        .iter()
+        .find(|t| t.name == "a.position_embd.weight")
+        .and_then(|t| t.row_major_shape.first().copied())
+        .ok_or_else(|| Error::Format("projector file is missing tensor 'a.position_embd.weight'".into()))?;
+    let spec = AudioSpec {
+        projector,
+        n_mels: need("num_mel_bins")?,
+        hidden: need("embedding_length")?,
+        heads: need("attention.head_count")?,
+        ff: need("feed_forward_length")?,
+        layers: need("block_count")?,
+        eps: mm
+            .get_meta("clip.audio.attention.layer_norm_epsilon")
+            .and_then(|v| v.as_f32())
+            .unwrap_or(1e-5),
+        max_positions,
+        stack_factor: need("projector.stack_factor")?,
+        projection_dim: need("projection_dim")?,
+    };
+    spec.validate(text_hidden)?;
+    let expected = expected_audio_tensors(&spec);
+    let present: std::collections::BTreeMap<&str, &[usize]> =
+        mm.tensors.iter().map(|t| (t.name.as_str(), t.row_major_shape.as_slice())).collect();
+    // SECURITY: every tensor must belong to the declared layout; nothing is silently ignored (CWE-754).
+    for name in present.keys() {
+        if !expected.iter().any(|(n, _)| n == name) {
+            return fmt_err(format!("projector tensor '{name}' is not part of the {} audio layout", spec.projector));
+        }
+    }
+    for (name, shapes) in &expected {
+        match present.get(name.as_str()) {
+            Some(shape) if shapes.iter().any(|s| s.as_slice() == *shape) => {}
+            Some(shape) => {
+                return fmt_err(format!("projector tensor '{name}' has shape {shape:?}, expected one of {shapes:?}"))
+            }
+            None => return fmt_err(format!("projector file is missing tensor '{name}'")),
+        }
+    }
+    Ok(spec)
+}
+
+/// Every tensor of a Voxtral audio mmproj with its row-major shapes (NRT-8): the Whisper encoder (two 1-D
+/// convolutions of width 3 with biases, learned positions, pre-LN blocks whose key projection has no bias, final
+/// LayerNorm) and the bias-free two-layer projector over `stack_factor` concatenated frames.
+pub fn expected_audio_tensors(spec: &AudioSpec) -> Vec<(String, Vec<Vec<usize>>)> {
+    let (h, f, m) = (spec.hidden, spec.ff, spec.n_mels);
+    let stacked = h * spec.stack_factor;
+    let mut v = vec![
+        ("a.conv1d.1.weight".to_string(), vec![vec![h, m, 3]]),
+        ("a.conv1d.1.bias".to_string(), vec![vec![h, 1], vec![h]]),
+        ("a.conv1d.2.weight".to_string(), vec![vec![h, h, 3]]),
+        ("a.conv1d.2.bias".to_string(), vec![vec![h, 1], vec![h]]),
+        ("a.position_embd.weight".to_string(), vec![vec![spec.max_positions, h]]),
+        ("a.post_ln.weight".to_string(), vec![vec![h]]),
+        ("a.post_ln.bias".to_string(), vec![vec![h]]),
+        ("mm.a.mlp.1.weight".to_string(), vec![vec![spec.projection_dim, stacked]]),
+        ("mm.a.mlp.2.weight".to_string(), vec![vec![spec.projection_dim, spec.projection_dim]]),
+    ];
+    for i in 0..spec.layers {
+        for t in ["attn_q", "attn_v", "attn_out"] {
+            v.push((format!("a.blk.{i}.{t}.weight"), vec![vec![h, h]]));
+            v.push((format!("a.blk.{i}.{t}.bias"), vec![vec![h]]));
+        }
+        v.push((format!("a.blk.{i}.attn_k.weight"), vec![vec![h, h]]));
+        for t in ["ln1", "ln2"] {
+            v.push((format!("a.blk.{i}.{t}.weight"), vec![vec![h]]));
+            v.push((format!("a.blk.{i}.{t}.bias"), vec![vec![h]]));
+        }
+        v.push((format!("a.blk.{i}.ffn_up.weight"), vec![vec![f, h]]));
+        v.push((format!("a.blk.{i}.ffn_up.bias"), vec![vec![f]]));
+        v.push((format!("a.blk.{i}.ffn_down.weight"), vec![vec![h, f]]));
+        v.push((format!("a.blk.{i}.ffn_down.bias"), vec![vec![h]]));
+    }
+    v
 }
 
 /// Every tensor of a gemma3 mmproj with its allowed row-major shapes. The two MLP matrices are matched by shape,
@@ -812,8 +925,16 @@ pub(crate) fn emit_gguf<S: TensorSink>(
     sink: &mut S,
 ) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
     let (mut architecture, layers) = classify_gguf(gguf)?;
+    let mut audio_renderer = false;
     if let Some(mm) = mmproj {
-        architecture.variant.vision = Some(vision_spec_from_mmproj(mm, architecture.hidden_size)?);
+        // NRT-8: a projector file carries a vision encoder or an audio encoder (each validated on its own).
+        if is_audio_mmproj(mm) {
+            let spec = audio_spec_from_mmproj(mm, architecture.hidden_size)?;
+            audio_renderer = spec.projector == "voxtral";
+            architecture.variant.audio = Some(spec);
+        } else {
+            architecture.variant.vision = Some(vision_spec_from_mmproj(mm, architecture.hidden_size)?);
+        }
     }
     let mut tokenizer = gguf
         .extract_tokenizer()
@@ -822,6 +943,11 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         tokenizer.chat_template = Some(tpl);
     }
     tokenizer.chat_renderer = meta.chat_renderer;
+    // Voxtral GGUFs ship an unrelated (Devstral) template: the model's own Mistral format with audio markers is
+    // rendered natively instead (NRT-8), unless the source named a renderer itself.
+    if audio_renderer && tokenizer.chat_renderer.is_none() {
+        tokenizer.chat_renderer = Some("voxtral".to_string());
+    }
     if let Some(sys) = meta.system_prompt_override {
         tokenizer.system_prompt = Some(sys);
     }
@@ -959,7 +1085,8 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         sink.push(canon_name, info.row_major_shape.clone(), encoded)?;
     }
 
-    // Vision encoder tensors (validated above by `vision_spec_from_mmproj`), kept at F16/F32.
+    // Vision or audio encoder tensors (validated above by `vision_spec_from_mmproj` / `audio_spec_from_mmproj`),
+    // kept at F16/F32 (quantised projector tensors, such as Voxtral's Q8_0, are widened to F16).
     if let Some(mm) = mmproj {
         // Sources are the model's shards (one per split file, `info.shard`), then the projector.
         let mm_source = gguf.shard_files().len();
