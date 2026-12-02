@@ -1,0 +1,11 @@
+id: 2026-12-02_012731Z_runtime_47ba8a6
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 1032
+failed: 2
+skipped: 4
+count_unit: tests
+exit_code: 101
+duration_s: 132.5
+commit: 47ba8a6907025ac86e5e30c4235e7e94f6ccdb5e
+machine: cloud

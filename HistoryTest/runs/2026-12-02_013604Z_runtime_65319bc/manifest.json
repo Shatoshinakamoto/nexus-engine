@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0e9dcc2dbd8cde760ea4a05ce052d5a71ddb1d7309f95ed84a4667d933cd6ec3",
+   "size": 1588
+  },
+  "command.txt": {
+   "sha256": "137807d97323a39d5b2332584376cec0803ba59d9deaa11bd9fd648cea609290",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "f017c817174f23bb480a50cf1f0a3d521428c896af373a0077df227de1f432ef",
+   "size": 287
+  },
+  "logs/output.log": {
+   "sha256": "9e2c3998f8693cbddbe55cbb67d615d5681c7ae32e9ed0a45848959703bebdb3",
+   "size": 1280
+  },
+  "results/summary.txt": {
+   "sha256": "6da2f0a937b626e33d09bf9878ae90f59d3e03f779ebafbe75abcd7c30140430",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2921e4dd737c159776858d74be66b9038ddce961c93de422d19a2ba9718e8461",
+  "run_id": "2026-12-02_013524Z_runtime_65319bc"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "65319bcb12152dfc7e15fe3837eab6acaa327aa5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:36:04Z",
+  "dirty": true,
+  "duration_s": 3.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_013604Z_runtime_65319bc",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-5)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "native_backends rerun with a lower free-space floor",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

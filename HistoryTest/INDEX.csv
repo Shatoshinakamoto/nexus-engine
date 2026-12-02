@@ -1022,6 +1022,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_004849Z_runtime-cube_e087356,2026-12-02T00:48:49Z,runtime-cube,e087356,,cloud container,pass,1,0,,RCR-13 part 2 live: serve --max-sessions 4 without NEXUS_BATCHING
 2026-12-02_004901Z_claude-ui_e087356,2026-12-02T00:49:01Z,claude-ui,e087356,,cloud container,pass,225,0,0,claude-ui unit tests with Chats served at once (RCR-13 part 2)
 2026-12-02_004912Z_claude-ui_e087356,2026-12-02T00:49:12Z,claude-ui,e087356,,cloud container,pass,,,,claude-ui smoke with Chats served at once setting
+2026-12-02_005540Z_runtime-vision_cc71047,2026-12-02T00:55:40Z,runtime-vision,cc71047,,cloud container,pass,2,0,0,"SmolVLM-256M reads pictures natively (idefics3 projector), soft tokens vs NumPy reference"
 2026-12-02_005545Z_desktop-network-training_74de6ba,2026-12-02T00:55:45Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,234,0,0,NT-09 desktop UI tests
 2026-12-02_005554Z_desktop-network-training_74de6ba,2026-12-02T00:55:54Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,186,0,0,NT-09 claude-rust core tests and parity
 2026-12-02_005558Z_desktop-network-training_74de6ba,2026-12-02T00:55:58Z,desktop-network-training,74de6ba,claude/project-thread-ys5ujq,cloud container,pass,3,0,0,NT-09 runtime contract tests
@@ -1037,3 +1038,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_011257Z_network-training-sybil_0937efd,2026-12-02T01:12:57Z,network-training-sybil,0937efd,claude/project-thread-ys5ujq,cloud container,invalid,0,1,0,"INVALID (Script bug, not a result: grep -q closed the pipe early, so under pipefail the check read as 'did not fail' although the log shows the expected panic 'the Sybil minority dragged the round'. R"
 2026-12-02_011343Z_network-training-sybil_0937efd,2026-12-02T01:13:43Z,network-training-sybil,0937efd,claude/project-thread-ys5ujq,cloud container,pass,0,1,0,NT-10 Sybil lab negative control (re-run)
 2026-12-02_011437Z_network-training-sybil_6c240fd,2026-12-02T01:14:37Z,network-training-sybil,6c240fd,claude/project-thread-ys5ujq,cloud container,pass,12,0,0,NT-10 tests after merging main (swarm relay changes)
+2026-12-02_011955Z_runtime-vision_213cbdb,2026-12-02T01:19:55Z,runtime-vision,213cbdb,,cloud container,pass,2,0,0,"Qwen2-VL-2B reads pictures natively (dynamic resolution, M-RoPE); soft tokens and logits vs NumPy reference"
+2026-12-02_012431Z_runtime-vision_213cbdb,2026-12-02T01:24:31Z,runtime-vision,213cbdb,,cloud container,pass,1,0,0,"Qwen2-VL-2B grounded answers, whole-word checks"
+2026-12-02_012731Z_runtime_47ba8a6,2026-12-02T01:27:31Z,runtime,47ba8a6,,cloud container,fail,1032,2,4,nexus-runtime + nexus-ollama regression after SmolVLM and Qwen2-VL
+2026-12-02_013008Z_runtime_47ba8a6,2026-12-02T01:30:08Z,runtime,47ba8a6,,cloud container,pass,3,0,0,desktop_routes rerun with a lower free-space floor
+2026-12-02_013524Z_runtime_65319bc,2026-12-02T01:35:24Z,runtime,65319bc,,cloud container,fail,1115,4,4,nexus-runtime + nexus-ollama after merging main into the NRT-5 branch
+2026-12-02_013604Z_runtime_65319bc,2026-12-02T01:36:04Z,runtime,65319bc,,cloud container,pass,18,0,0,native_backends rerun with a lower free-space floor

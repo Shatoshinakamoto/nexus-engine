@@ -289,15 +289,26 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
     let patch_size = need("patch_size")?;
     let side = if patch_size > 0 { image_size / patch_size } else { 0 };
     // Gemma 3 pools the 64 x 64 patch grid 4 x 4 into 16 x 16 = 256 soft tokens (llama.cpp clip `GEMMA3`).
-    let scale = u("projector.scale_factor").unwrap_or(4).max(1);
+    // Qwen2-VL merges 2 x 2 patches per token (fixed in the model; the file has no key for it).
+    let scale = if projector == "qwen2vl_merger" { 2 } else { u("projector.scale_factor").unwrap_or(4).max(1) };
     let pooled = side / scale;
+    // Qwen2-VL files carry the text width as `feed_forward_length`; the MLP width is read from the tensor instead.
+    let ff = if projector == "qwen2vl_merger" {
+        mm.tensors
+            .iter()
+            .find(|t| t.name == "v.blk.0.ffn_up.weight")
+            .and_then(|t| t.row_major_shape.iter().copied().max())
+            .ok_or_else(|| Error::Format("projector file is missing tensor 'v.blk.0.ffn_up.weight'".into()))?
+    } else {
+        need("feed_forward_length")?
+    };
     let spec = VisionSpec {
         projector,
         image_size,
         patch_size,
         hidden: need("embedding_length")?,
         heads: need("attention.head_count")?,
-        ff: need("feed_forward_length")?,
+        ff,
         layers: need("block_count")?,
         eps: mm
             .get_meta("clip.vision.attention.layer_norm_epsilon")
@@ -309,12 +320,13 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
         projection_dim: need("projection_dim")?,
     };
     spec.validate(text_hidden)?;
-    let expected = expected_gemma3_vision_tensors(&spec);
+    let expected = expected_vision_tensors(&spec);
     let present: std::collections::BTreeMap<&str, &[usize]> =
         mm.tensors.iter().map(|t| (t.name.as_str(), t.row_major_shape.as_slice())).collect();
+    // SECURITY: every tensor must belong to the declared layout; nothing is silently ignored (CWE-754).
     for name in present.keys() {
         if !expected.iter().any(|(n, _)| n == name) {
-            return fmt_err(format!("projector tensor '{name}' is not part of the gemma3 vision layout"));
+            return fmt_err(format!("projector tensor '{name}' is not part of the {} vision layout", spec.projector));
         }
     }
     for (name, shapes) in &expected {
@@ -332,6 +344,49 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
 /// Every tensor of a gemma3 mmproj with its allowed row-major shapes. The two MLP matrices are matched by shape,
 /// because some exporters (Ollama) swap the `ffn_up` / `ffn_down` names (llama.cpp clip loader does the same).
 pub fn expected_gemma3_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>>)> {
+    let h = spec.hidden;
+    let mut v = siglip_encoder_tensors(spec);
+    v.push(("mm.soft_emb_norm.weight".to_string(), vec![vec![h]]));
+    v.push(("mm.input_projection.weight".to_string(), vec![vec![h, spec.projection_dim]]));
+    v
+}
+
+/// Every tensor of the declared projector type with its allowed row-major shapes (NRT-5): the shared SigLIP encoder
+/// plus the projector's own tensors. Idefics3 (SmolVLM) has one bias-free linear layer `mm.model.fc.weight`
+/// `[text_hidden, hidden * k * k]` after the k x k pixel shuffle.
+pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>>)> {
+    match spec.projector.as_str() {
+        "idefics3" => {
+            let k = spec.merge_factor();
+            let mut v = siglip_encoder_tensors(spec);
+            v.push(("mm.model.fc.weight".to_string(), vec![vec![spec.projection_dim, spec.hidden * k * k]]));
+            v
+        }
+        "qwen2vl_merger" => {
+            // Qwen2-VL: the temporal-2 patch convolution split into two 2-D kernels (no bias), no learned positions
+            // (2-D RoPE inside attention), pre-LN blocks with biases, the merger's LayerNorm as `v.post_ln`, then a
+            // two-layer MLP over 2 x 2 merged patches.
+            let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
+            let m = h * spec.merge_factor().pow(2);
+            let mut v = vec![
+                ("v.patch_embd.weight".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.patch_embd.weight.1".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.post_ln.weight".to_string(), vec![vec![h]]),
+                ("v.post_ln.bias".to_string(), vec![vec![h]]),
+                ("mm.0.weight".to_string(), vec![vec![m, m]]),
+                ("mm.0.bias".to_string(), vec![vec![m]]),
+                ("mm.2.weight".to_string(), vec![vec![spec.projection_dim, m]]),
+                ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
+            ];
+            v.extend(siglip_block_tensors(spec.layers, h, f));
+            v
+        }
+        _ => expected_gemma3_vision_tensors(spec),
+    }
+}
+
+/// The SigLIP vision encoder tensors (patch embedding, learned positions, pre-LN blocks with biases, post LN).
+fn siglip_encoder_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>>)> {
     let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
     let n = (spec.image_size / spec.patch_size).pow(2);
     let mut v = vec![
@@ -340,10 +395,16 @@ pub fn expected_gemma3_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec
         ("v.position_embd.weight".to_string(), vec![vec![n, h]]),
         ("v.post_ln.weight".to_string(), vec![vec![h]]),
         ("v.post_ln.bias".to_string(), vec![vec![h]]),
-        ("mm.soft_emb_norm.weight".to_string(), vec![vec![h]]),
-        ("mm.input_projection.weight".to_string(), vec![vec![h, spec.projection_dim]]),
     ];
-    for i in 0..spec.layers {
+    v.extend(siglip_block_tensors(spec.layers, h, f));
+    v
+}
+
+/// The pre-LN ViT block tensors shared by SigLIP and the Qwen2-VL vision tower (attention and MLP with biases; the
+/// two MLP matrices matched by shape, since exporters disagree on which one is `ffn_up`).
+fn siglip_block_tensors(layers: usize, h: usize, f: usize) -> Vec<(String, Vec<Vec<usize>>)> {
+    let mut v = Vec::new();
+    for i in 0..layers {
         for t in ["attn_q", "attn_k", "attn_v", "attn_out"] {
             v.push((format!("v.blk.{i}.{t}.weight"), vec![vec![h, h]]));
             v.push((format!("v.blk.{i}.{t}.bias"), vec![vec![h]]));
