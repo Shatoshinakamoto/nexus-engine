@@ -35,6 +35,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - 2 to 6 % fewer ms per token, greedy output identical, on Qwen2.5 0.5B and Phi-4-mini
   [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md); full suite 1,117 passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md).
   Plan section 7.13.
+## 2026-12-02 - Qwen3.5 35B-A3B runs natively on a PC (NRT-3)
+
+### Changed
+- `tests/qwen35_native.rs`: the chat check allows a `<think>` block (1024-token budget, answer read after `</think>`); the 35B thinks before answering.
+
+### Evidence
+- Owner's PC, CPU: [`024142Z`](../HistoryTest/runs/2026-12-02_024142Z_runtime-qwen35-35b_7d98355/RUN.md) (fail: budget ended inside the thinking), [`030144Z`](../HistoryTest/runs/2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2/RUN.md) (pass, 3 of 3); 0.8B in the cloud: [`025644Z`](../HistoryTest/runs/2026-12-02_025644Z_runtime-qwen35_7d98355/RUN.md).
+
 ## 2026-12-02 - Voxtral listens to speech natively (NRT-8)
 
 ### Added

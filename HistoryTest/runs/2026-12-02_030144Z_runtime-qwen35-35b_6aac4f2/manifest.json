@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "564d17f53d74ecf0a73facfa547cdcf6573ef606612559b3b76363b61ec2eaa6",
+   "size": 2392
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a80f7ec39070bd576509f71bf9176b6cbb6fea6631c922a6ad60d8049a503297",
+   "size": 139
+  },
+  "logs/q35_pc2.log": {
+   "sha256": "b0e51adb92076766d8449a2ac8935f22cfdba389bf5703f108917dfb75cd1cec",
+   "size": 1138
+  },
+  "results/summary.txt": {
+   "sha256": "d55d7892bd1393e23c2176de5ca121463552003ebb17239196867f95a5469451",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d0dc50d32704d4ff86bd755ca586ce83c3c6615293ab322d74e8400e6c56e176",
+  "run_id": "2026-12-02_025644Z_runtime-qwen35_7d98355"
+ },
+ "run": {
+  "area": "runtime-qwen35-35b",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-02T03:16:29Z",
+  "commit": "6aac4f2c6466427162c4363c9b66fefbe4eae1c4",
+  "count_unit": "",
+  "date_utc": "2026-12-02T03:01:44Z",
+  "dirty": false,
+  "duration_s": 848.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-3 Qwen3.5 35B)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Qwen3.5 35B-A3B MoE native on the owner's PC, thinking-aware chat check",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

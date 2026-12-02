@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fe99ac163967f26d41f3a52be53b462fb58b9403fae7766c3790a2602077a176",
+   "size": 1737
+  },
+  "command.txt": {
+   "sha256": "961eef0f41406bc37af640125cba54d78ae404dc65c4993e611d3e09db561ddb",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "5535bfdd967733955aafd45b4862e12d52e9b3e2def8749d59cb0428052dbff2",
+   "size": 291
+  },
+  "logs/output.log": {
+   "sha256": "801b4cebfee1c4804911c5e35ddf9b6b5f36aea6d48f9094af22fd92b3514804",
+   "size": 651
+  },
+  "results/summary.txt": {
+   "sha256": "b1787d1aaa3b387cc34f2b11c3af9bfb0fb3a1d17e0544731abaedd8bbdeed61",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30f7bfcb65963b34fff2a19cd099b0c7eb79841b65e7a198ef66402ba7afaa08",
+  "run_id": "2026-12-02_024142Z_runtime-qwen35-35b_7d98355"
+ },
+ "run": {
+  "area": "runtime-qwen35",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7d98355c6eb0de0651ef9a168e593b9a9d6f134b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T02:56:44Z",
+  "dirty": true,
+  "duration_s": 56.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_025644Z_runtime-qwen35_7d98355",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-3 Qwen3.5)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Qwen3.5 0.8B after the thinking-aware chat check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

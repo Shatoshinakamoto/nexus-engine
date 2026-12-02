@@ -161,6 +161,9 @@ runs.
 | 2026-12-02 03:15:36 | runtime-nns-frames-real | `9092b04` | pass | [NNS-11 near-duplicate frame reuse: Qwen2-VL 2B, Big Buck Bunny 2 fps](runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2/RUN.md) |
 | 2026-12-02 03:15:36 | runtime-nns-frames-real | `9092b04` | pass | [NNS-11 near-duplicate frame reuse: SmolVLM-256M, Big Buck Bunny 10 s clip](runs/2026-12-02_031536Z_runtime-nns-frames-real_9092b04/RUN.md) |
 | 2026-12-02 03:15:36 | runtime-nns-audio-real | `9092b04` | pass | [NNS-11 exact streaming audio window reuse on Voxtral Mini 3B](runs/2026-12-02_031536Z_runtime-nns-audio-real_9092b04/RUN.md) |
+| 2026-12-02 03:01:44 | runtime-qwen35-35b | `6aac4f2` | pass | [Qwen3.5 35B-A3B MoE native on the owner's PC, thinking-aware chat check](runs/2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2/RUN.md) |
+| 2026-12-02 02:56:44 | runtime-qwen35 | `7d98355` | pass | [Qwen3.5 0.8B after the thinking-aware chat check](runs/2026-12-02_025644Z_runtime-qwen35_7d98355/RUN.md) |
+| 2026-12-02 02:41:42 | runtime-qwen35-35b | `7d98355` | fail | [Qwen3.5 35B-A3B MoE runs natively on the owner's PC (CPU)](runs/2026-12-02_024142Z_runtime-qwen35-35b_7d98355/RUN.md) |
 | 2026-12-02 02:22:22 | runtime | `bbe0795` | pass | [nexus-runtime lib + lora_dp after merging main into the NRT-8 branch](runs/2026-12-02_022222Z_runtime_bbe0795/RUN.md) |
 | 2026-12-02 02:15:04 | runtime | `b02f455` | pass | [nexus-runtime + nexus-ollama regression after Voxtral audio input](runs/2026-12-02_021504Z_runtime_b02f455/RUN.md) |
 | 2026-12-02 02:11:36 | runtime-audio | `b02f455` | pass | [Voxtral through nexus-runtime serve: input_audio parts on /v1/chat/completions](runs/2026-12-02_021136Z_runtime-audio_b02f455/RUN.md) |

@@ -1,0 +1,14 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 7.62s
+     Running tests/qwen35_native.rs (target/release/deps/qwen35_native-2a214bb29c31dbc3)
+
+running 3 tests
+test logits_match_the_reference ... skipped: NEXUS_REAL_QWEN35_GGUF or NEXUS_QWEN35_REF not set
+ok
+test qwen35_answers_natively ... completion: " Paris.\nThe capital of France is" (21.8 s)
+chat: "<think>\n\n</think>\n\n42" (6 tokens, 4.5 s)
+ok
+test recurrent_state_resets_and_matches_a_fresh_state ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.32s
+
