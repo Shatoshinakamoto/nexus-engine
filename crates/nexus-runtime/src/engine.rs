@@ -1364,7 +1364,9 @@ impl NexusEngine {
             for l in &self.file.manifest().layers {
                 for (role, name) in &l.tensors {
                     if role.starts_with("expert.") && role.ends_with("_proj") {
-                        if let Some(e) = self.file.tensor_entry(name) {
+                        // SECURITY: only file-backed pages are dropped; RAM buffers (tensors transcoded at load)
+                        // would read back as zeros (CWE-119).
+                        if let Some(e) = self.file.tensor_entry(name).filter(|e| self.file.tensor_is_file_backed(e)) {
                             if let Ok(b) = self.file.tensor_bytes(e) {
                                 freed += crate::neuro_elastic::release_pages(b);
                             }
@@ -1376,15 +1378,19 @@ impl NexusEngine {
         }
         let mut slices: [&[u8]; 3] = [&[], &[], &[]];
         let mut bytes = 0u64;
+        let mut file_backed = true;
         for (i, n) in names.iter().enumerate() {
             let Some(e) = self.file.tensor_entry(n) else { return Ok(None) };
             if e.dtype != NexusTensorDtype::Q8_0 || e.shape.len() != 2 || e.shape[1] % 32 != 0 {
                 return Ok(None);
             }
+            file_backed &= self.file.tensor_is_file_backed(e);
             slices[i] = self.file.tensor_bytes(e)?;
             bytes = bytes.saturating_add(slices[i].len() as u64);
         }
-        let ranges = slices.map(|s| (s.as_ptr() as usize, s.len()));
+        // SECURITY: RAM-held experts (transcoded at load) record empty ranges, so nothing of theirs is ever advised
+        // away (CWE-119); they still run cold from copies, which saves nothing but stays correct.
+        let ranges = if file_backed { slices.map(|s| (s.as_ptr() as usize, s.len())) } else { [(0usize, 0usize); 3] };
         let hot = el.note(layer, expert, bytes, ranges);
         // Experts that just left the hot set give their full-precision pages back (ranges of this engine's own
         // mapping, still mapped).
@@ -1401,7 +1407,8 @@ impl NexusEngine {
         }
         let q = |b: &[u8]| crate::neuro_elastic::requant_q8_0_to_q4_0(b).map_err(RuntimeError::Format);
         let copy = crate::neuro_elastic::ExpertCopy { gate: q(slices[0])?, up: q(slices[1])?, down: q(slices[2])? };
-        let released: u64 = slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum();
+        let released: u64 =
+            if file_backed { slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum() } else { 0 };
         Ok(Some(el.insert(layer, expert, copy, released)))
     }
 

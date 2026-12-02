@@ -29,6 +29,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Undo also takes back a waiting follow-up (newest waiting `now` item first, then the newest follow-up).
+## 2026-12-02 - Elastic precision fix for RAM-held experts (NNS-9)
+
+### Fixed
+- With `NEXUS_NNS_ELASTIC` on, experts transcoded into RAM at load (direct GGUF / safetensors loads) could have their
+  pages dropped and read back as zeros. Only file-backed experts are released now
+  (`NexusFile::tensor_is_file_backed`); regression test added. [`2026-12-02_061000Z_runtime-nns_38f17b7`](../HistoryTest/runs/2026-12-02_061000Z_runtime-nns_38f17b7/RUN.md).
 
 ## 2026-12-02 - Plan: mid-prompt extensions (MPX-0)
 

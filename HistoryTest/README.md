@@ -160,6 +160,8 @@ runs.
 | 2026-12-02 06:54:57 | proxy-mpx | `a6d4acf` | pass | [MPX-4 proxy: follow-ups, context updates, extend_tokens](runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md) |
 | 2026-12-02 06:52:01 | runtime-mpx | `450ad13` | pass | [MPX-1..3 fixtures and mid-prompt injection regression](runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md) |
 | 2026-12-02 06:51:24 | runtime-mpx-real | `450ad13` | pass | [MPX-1/3 on real models: follow-up after the answer, context updates](runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md) |
+| 2026-12-02 06:10:00 | runtime-nns | `38f17b7` | pass | [NNS-9 RAM-held expert fix: nns_moe and nexus-ollama tests pass](runs/2026-12-02_061000Z_runtime-nns_38f17b7/RUN.md) |
+| 2026-12-02 06:09:00 | runtime-nns | `38f17b7` | fail | [NNS-9 RAM-held expert fix: regression test fails without the fix](runs/2026-12-02_060900Z_runtime-nns_38f17b7/RUN.md) |
 | 2026-12-02 05:37:00 | runtime-nns | `c0c1910` | pass | [nexus-runtime library, nns_moe and lora_native tests after NNS-9](runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) |
 | 2026-12-02 05:29:00 | runtime-nns-elastic-real | `c0c1910` | partial | [NNS-9 elastic precision, final policy, Granite 4 Tiny off/2/4/6 GiB](runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md) |
 | 2026-12-02 05:12:30 | runtime-nns-elastic-real | `c0c1910` | partial | [NNS-9 elastic precision, second policy, Granite 4 Tiny off/2/4/8 GiB](runs/2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910/RUN.md) |

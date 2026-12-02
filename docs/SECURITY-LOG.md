@@ -21,6 +21,20 @@ This log records every security control, hardening change, vulnerability check, 
   ([`2026-12-02_065201Z_runtime-mpx_450ad13`](../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md)),
   real models ([`2026-12-02_065124Z_runtime-mpx-real_450ad13`](../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md)),
   proxy 70 passed ([`2026-12-02_065457Z_proxy-mpx_a6d4acf`](../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md)).
+## 2026-12-02 — Elastic precision could zero RAM-held expert weights (NNS-9 fix)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-119 (operation on memory with the wrong assumptions about its backing), CWE-1188
+- **Severity:** no CVSS score assigned (internal defect, not a published vulnerability). Integrity of model output;
+  reachable only when the operator sets `NEXUS_NNS_ELASTIC` (off by default) on a model whose experts were
+  transcoded into RAM at load (direct GGUF / safetensors loads, including K-quant models). Never released.
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (elastic expert path, PR #455), `crates/nexus-ollama/src/nexus_format.rs`
+- **What changed:** `NexusFile::tensor_is_file_backed` tells a read-only file map from a RAM buffer. Elastic
+  precision now hands pages back to the OS (`madvise(MADV_DONTNEED)`) only for file-backed experts. On a RAM buffer
+  that call would have replaced the weights with zeros. RAM-held experts record empty ranges and are never advised.
+- **Why it is secure now:** memory advice is limited to mappings where it cannot change data (NIST SP 800-53 SI-7,
+  integrity of the computation).
+- **Verification:** regression test `nns_moe::elastic_precision_never_drops_ram_held_experts` fails on the merged code
+  (12,288 bytes released, [`2026-12-02_060900Z_runtime-nns_38f17b7`](../HistoryTest/runs/2026-12-02_060900Z_runtime-nns_38f17b7/RUN.md)) and passes with the fix; nns_moe 7 and nexus-ollama 73 passed ([`2026-12-02_061000Z_runtime-nns_38f17b7`](../HistoryTest/runs/2026-12-02_061000Z_runtime-nns_38f17b7/RUN.md)).
 
 ## 2026-12-02 — Elastic precision is bounded, off by default and only advises the OS (NNS-9)
 - **Type:** hardening
