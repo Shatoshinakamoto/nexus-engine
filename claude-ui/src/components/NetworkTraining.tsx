@@ -106,6 +106,9 @@ export function NetworkTrainingCard() {
             {`Rounds need ${pol.min_updates} checked updates and at least ${pol.round_minutes} minutes apart, combined with ${pol.method}. Each update may move the model by at most ${(pol.max_rel_norm_milli / 10).toFixed(1)} %. `}
             {pol.require_dp ? `Updates must carry a differential-privacy claim of ε ≤ ${(pol.max_dp_epsilon_milli / 1000).toFixed(2)}.` : "Updates without a differential-privacy claim are accepted (require_dp is off)."}
             {pol.trusted_signers_only ? " Only trusted signers are accepted." : ""}
+            {typeof pol.max_new_signers === "number"
+              ? ` Signers this computer does not know yet stay a minority of each round (at most ${pol.max_new_signers}); a signer counts as known ${pol.established_hours ? `${pol.established_hours} h after` : "after"} one of its updates counted in a round.`
+              : ""}
           </span>
         ) : null}
         {v?.ok && (v.models ?? []).length === 0 ? <span className="small muted">No model takes part yet. Add one below.</span> : null}
@@ -185,6 +188,7 @@ function ModelRow({
             ["Duplicates skipped", String(inbox.duplicates)],
             ["Refused", refused.length ? refused.map(([c, n]) => `${c} ${n}`).join(", ") : "none"],
             ["Strikes given", String(inbox.strikes_reported)],
+            ["Signers", typeof inbox.signers_known === "number" ? `${inbox.signers_established ?? 0} established of ${inbox.signers_known} met; ${inbox.waiting_new_signers ?? 0} new waiting${inbox.deferred_new ? `, held back ${inbox.deferred_new} times` : ""}` : "not reported"],
             ["Rounds", inbox.rounds ? `${inbox.rounds}, last ${fmtWhen(inbox.last_round_at)} (${shortId(inbox.last_round_id)})` : "none yet"],
             ["Last round problem", inbox.last_round_error ? liveErrorText(inbox.last_round_error) : "none"],
             ["Published", inbox.published.length ? `${inbox.published.length} (latest ${shortId(inbox.published[inbox.published.length - 1])})` : "nothing"],

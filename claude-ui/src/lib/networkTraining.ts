@@ -45,6 +45,12 @@ export interface NetInbox {
   last_round_error: string | null;
   published: string[];
   pending: NetPending[];
+  /** Sybil controls (NT-10): times a new signer's update was held back from a round. */
+  deferred_new?: number;
+  /** Signers met in this node's rounds, how many count as established, and new-signer updates waiting. */
+  signers_known?: number;
+  signers_established?: number;
+  waiting_new_signers?: number;
 }
 
 export interface NetModelView {
@@ -72,6 +78,8 @@ export interface NetTrainingView {
     max_pending: number;
     round_minutes: number;
     trusted_signers_only: boolean;
+    max_new_signers?: number;
+    established_hours?: number;
   };
   models?: NetModelView[];
 }
@@ -196,6 +204,8 @@ export function liveErrorText(code: string): string {
       return "This model is not a .nexus file; network training works on .nexus models only.";
     case "too_few_updates":
       return "Not enough checked updates for a round yet.";
+    case "new_signer_limit":
+      return "Updates from signers this computer does not know yet are capped; established signers still get in.";
     case "growth_limit":
       return "The generations store reached its growth storage cap. Delete old generations or raise the growth limits.";
     default:
