@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f08c6f0e8354e28707d17d285394908e179e7989afc8ad2f91651e742f050e38",
+   "size": 1981
+  },
+  "command.txt": {
+   "sha256": "9daa5409c1ec2d604b5c3f1d62e353cfbfe00c1af885600b4d5f977bbf9430d1",
+   "size": 244
+  },
+  "environment.md": {
+   "sha256": "f6f9848f7ea5a9a27f2bdf5efa9f07c0b9f5113a2c6e92882876980ad365358d",
+   "size": 142
+  },
+  "logs/duplex2.log": {
+   "sha256": "858ea61488a455b7876a9b27809fcf11e9b450a928c89e3714ece46fdf90c338",
+   "size": 1366
+  },
+  "results/duplex2.json": {
+   "sha256": "959504a62ab12f23da3a3835357f5c85f51358677b43770e39f92c9eabd48a76",
+   "size": 652
+  },
+  "results/summary.txt": {
+   "sha256": "98e8e774a8b3cbcfc2e762dd88cb49bb3735f9b6e61223ee9df1faa633812c47",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7dbd9af37fba9ebbdb4bcecdf0a919351f1da0a9d3faef7cb39c72e606bbc0e7",
+  "run_id": "2026-12-02_044559Z_runtime-nns-duplex-real_7e2eed8"
+ },
+ "run": {
+  "area": "runtime-nns-duplex-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T04:55:02Z",
+  "commit": "7e2eed8a",
+  "count_unit": "",
+  "date_utc": "2026-12-02T04:46:50Z",
+  "dirty": false,
+  "duration_s": 22.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_044650Z_runtime-nns-duplex-real_7e2eed8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-8",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-8 duplex voice: barge-in, full transcript, idle 0 CPU (no lead silence)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,26 @@
+
+running 1 test
+speaking after 2.8 s; mouth chunks while listening 0; ears wake p50 66 us p99 217 us max 217 us over 31 packets
+barge-in: speech at Some(320) ms detected at Some(460) ms, mouth stopped Some(55.16836) ms after detection (cancelled true), chunks 1
+heard (0.7 s): And so my fellow Americans!
+idle receptor CPU over 3 s: 70 ticks; RSS 5 -> loaded 1406 -> idle 1472 MiB; mux ThalamusStats { sessions: 1, accepted: 121, busy: 0, refused: 0, delivered: 121, dropped_closed: 0, panics: 0, interrupts: 0 }
+NNS_DUPLEX {"asr_s":0.653234097,"barge_in":{"cancelled":true,"detected_ms":460,"mouth_stop_ms":55.16836,"speech_ms":320},"ears_packets":31,"ears_wake_us":{"max":217,"p50":66,"p99":217},"idle_ticks_3s":70,"mouth_chunks":1,"mouth_chunks_while_listening":0,"mouth_first_chunk_ms":2774.277764,"rss_mib":{"idle":1471.76953125,"loaded":1406.1171875,"start":5.18359375},"speaking_after_s":2.774382234,"stats":{"accepted":121,"busy":0,"delivered":121,"dropped_closed":0,"interrupts":0,"panics":0,"refused":0,"sessions":1},"transcript":"And so my fellow Americans!"}
+
+thread 'listen_while_speaking_with_barge_in' (7473) panicked at crates/nexus-runtime/tests/nns_duplex_voice_real.rs:187:5:
+transcript: And so my fellow Americans!
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nns_duplex_voice_real::listen_while_speaking_with_barge_in
+   3: <nns_duplex_voice_real::listen_while_speaking_with_barge_in::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+listen_while_speaking_with_barge_in --- FAILED
+
+failures:
+
+failures:
+    listen_while_speaking_with_barge_in
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.75s
+
+error: test failed, to rerun pass `-p nexus-runtime --test nns_duplex_voice_real`

@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - ThalamusMux and full-duplex voice (NNS-8)
+
+### Added
+- `neuro_thalamus.rs`: `ThalamusMux`, a typed wake-on-packet intake per live session (text, image, audio, video,
+  tool, control), bounded queues with back-pressure, and an interrupt flag that stops a speaking back end at once.
+  Library only; no route uses it yet.
+- Test `nns_duplex_voice_real.rs`: native Parler-TTS speaks while the streaming VAD and Whisper listen; barge-in.
+- Feature page `docs/features/neuro-synaptic-thalamus.md`.
+
+### Evidence
+- Barge-in stops the speech 17-34 ms after the VAD hears the person; full JFK transcript while speaking; idle
+  receptors and the idle server (Qwen2.5 0.5B, 120 s) use 0 CPU. Plan section 7.16;
+  [`2026-12-02_044724Z_runtime-nns-duplex-real_7e2eed8`](../HistoryTest/runs/2026-12-02_044724Z_runtime-nns-duplex-real_7e2eed8/RUN.md), [`2026-12-02_044930Z_runtime-nns-idle_7e2eed8`](../HistoryTest/runs/2026-12-02_044930Z_runtime-nns-idle_7e2eed8/RUN.md).
+
 ## 2026-12-02 - Hebbian fast weights versus LoRA research (NNS-12)
 
 ### Added

@@ -1,0 +1,1 @@
+idle_measure.sh target/release/nexus-runtime <qwen05-q8.nexus> {0|4} {30|120}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1d74b84fd13dcbaf8d772f43f69c2dc1faea13de3c8d298033e52a0662fb31c4",
+   "size": 1859
+  },
+  "artifacts/idle_measure.sh": {
+   "sha256": "c8af6420c0c9dd49b2454bba34839617576eb77f1946c1b3935d98dc49991dbd",
+   "size": 1793
+  },
+  "command.txt": {
+   "sha256": "e17e1a8ba392bf3cba51c42434682b3746b95ac732829e71003c8efab8a05edd",
+   "size": 78
+  },
+  "environment.md": {
+   "sha256": "bde5259d454d7da7cd5b0c983f8ff32146f3a0eeeb42d5df3457f1e5823bf34d",
+   "size": 135
+  },
+  "logs/idle1.log": {
+   "sha256": "89756c4c5434779cf02852e510925a7a568b0fc2c9e6a31c8ab88fa9d2c5e687",
+   "size": 202
+  },
+  "results/summary.txt": {
+   "sha256": "e9a29fca6587ea59e6ca836cd408763ee516f4670a15840f00d1a58062f7722c",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "783dc77542ad35568026ce244ea4cdd71578f2ab9691938002c4da2edfa91cee",
+  "run_id": "2026-12-02_044724Z_runtime-nns-duplex-real_7e2eed8"
+ },
+ "run": {
+  "area": "runtime-nns-idle",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T04:55:03Z",
+  "commit": "7e2eed8a",
+  "count_unit": "",
+  "date_utc": "2026-12-02T04:49:30Z",
+  "dirty": false,
+  "duration_s": 210.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_044930Z_runtime-nns-idle_7e2eed8",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-8",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-8 idle server CPU and RSS with Qwen2.5 0.5B loaded",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

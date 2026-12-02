@@ -1,0 +1,11 @@
+id: 2026-12-02_044559Z_runtime-nns-duplex-real_7e2eed8
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 26.0
+commit: 7e2eed8a
+machine: cloud
