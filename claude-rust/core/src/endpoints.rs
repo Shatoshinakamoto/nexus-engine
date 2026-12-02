@@ -377,7 +377,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // the runtime validates every path, digests inputs, needs `confirmed` and verifies adapters (CWE-345).
         "loraTrain" => EndpointCall::post(
             "/v1/nexus/jobs/lora-train",
-            Value::Object(pick_keys(&o, &["model", "data", "eval", "output_name", "rank", "alpha", "lr", "steps", "batch", "roles", "seed", "sweep", "max_resident_mb", "export_dtype", "lifetime_hours", "confirmed"])),
+            Value::Object(pick_keys(&o, &["model", "data", "eval", "output_name", "rank", "alpha", "lr", "steps", "batch", "roles", "seed", "sweep", "max_resident_mb", "export_dtype", "lifetime_hours", "dp_noise", "dp_clip", "dp_delta", "confirmed"])),
         ),
         "adaptersList" => EndpointCall::get("/v1/nexus/adapters"),
         "adapterSet" => EndpointCall::post("/v1/nexus/adapters", Value::Object(pick_keys(&o, &["model", "job_id", "path"]))),

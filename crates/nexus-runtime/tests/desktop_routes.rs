@@ -127,6 +127,13 @@ fn lora_job_trains_inspects_and_installs_an_adapter_over_http() {
         // Unconfirmed: refused (UNX-SR-24).
         let (st, b) = http(port, "POST", "/v1/nexus/jobs/lora-train", Some(TOKEN), &body(false, &data)).unwrap();
         assert_eq!(st, 422, "{b}");
+        // SECURITY: out-of-range DP, and a DP clip without the noise that turns DP on, are refused (CWE-20, CWE-693).
+        for extra in [serde_json::json!({"dp_noise": 50.0}), serde_json::json!({"dp_clip": 1.0})] {
+            let mut v = json(&body(true, &data));
+            v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            let (st, b) = http(port, "POST", "/v1/nexus/jobs/lora-train", Some(TOKEN), &v.to_string()).unwrap();
+            assert_eq!(st, 422, "{extra}: {b}");
+        }
 
         let (st, b) = http(port, "POST", "/v1/nexus/jobs/lora-train", Some(TOKEN), &body(true, &data)).unwrap();
         assert_eq!(st, 202, "{b}");

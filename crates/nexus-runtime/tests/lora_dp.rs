@@ -1,0 +1,207 @@
+// =============================================================================
+// File: crates/nexus-runtime/tests/lora_dp.rs
+// Purpose: Differential privacy for native LLM LoRA training (roadmap NT-06 carried to `train-lora` and the
+//          `lora-train` job). Proves on a synthetic `.nexus` model that:
+//            - DP-SGD steps (Poisson sampling, per-example clipping, Gaussian noise) still learn;
+//            - the signed `.nxu` carries the accountant's epsilon and the clip norm, and passes a `require_dp` verifier;
+//            - the noise is fresh (OS CSPRNG): two DP runs from the same seed differ, while plain runs repeat;
+//            - slice-swept DP training runs and stays finite;
+//            - the training job signs the same claim and refuses out-of-range DP settings before reading files.
+// Inputs/Outputs: synthetic model, JSONL data and a test signing key under CARGO_TARGET_TMPDIR; no network.
+// Security controls exercised: DP sensitivity bound and CSPRNG noise (CWE-338), signed claim checked by the
+//   verifier (CWE-345), range checks before work (CWE-20, CWE-400).
+// Dependencies: nexus_runtime, nexus_ollama (synthetic model builder), serde_json.
+// =============================================================================
+
+use std::path::PathBuf;
+
+use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+use nexus_runtime::dp::DpParams;
+use nexus_runtime::lora_job::{train_lora_job, LoraJobSettings};
+use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+use nexus_runtime::lora_train::{LoraConfig, LoraDp, LoraTrainer, TrainExample, TrainMode};
+use nexus_runtime::media_signing::SigningKey;
+use nexus_runtime::nxu::{self, BaseRef, SignRequest, Stats, VerifyPolicy};
+use nexus_runtime::NexusEngine;
+
+fn tmp(label: &str) -> PathBuf {
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lora_dp_{label}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn synthetic(label: &str) -> (NexusEngine, PathBuf) {
+    let dir = tmp(label);
+    let src = dir.join("s.gguf");
+    let out = dir.join("m.nexus");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false }).unwrap();
+    (NexusEngine::load(&out, None).unwrap(), out)
+}
+
+/// Eight short rows that all teach the same continuation, so a noisy average still points one way.
+fn rows() -> Vec<TrainExample> {
+    (0..8u32).map(|i| TrainExample::prompt_answer(&[1, 17 + i, 42, 5], &[99, 3, 64, 8])).collect()
+}
+
+fn mean_loss(tr: &LoraTrainer<'_>, rows: &[TrainExample]) -> f64 {
+    rows.iter().map(|r| tr.eval_loss(r).unwrap()).sum::<f64>() / rows.len() as f64
+}
+
+fn adapter(tr: &LoraTrainer<'_>) -> Vec<Vec<u8>> {
+    tr.adapter_tensors().unwrap().into_iter().map(|t| t.data).collect()
+}
+
+const DP: DpParams = DpParams { noise_multiplier: 0.8, clip_norm: 1.0, delta: 1e-5 };
+
+#[test]
+fn dp_training_learns_and_signs_its_epsilon() {
+    let (engine, path) = synthetic("learn");
+    let data = rows();
+    let mut tr = LoraTrainer::new(&engine, LoraConfig { rank: 4, lr: 2e-2, ..LoraConfig::default() }).unwrap();
+    let before = mean_loss(&tr, &data);
+    let dp = LoraDp::new(DP, 4, data.len()).unwrap();
+    assert!((dp.q - 0.5).abs() < 1e-12 && (dp.expected - 4.0).abs() < 1e-12);
+    for _ in 0..80 {
+        dp.step(&mut tr, &data).unwrap();
+    }
+    let after = mean_loss(&tr, &data);
+    assert!(after < before * 0.8, "DP training did not learn: {before} -> {after}");
+    assert_eq!(tr.steps(), 80, "every step counts, empty samples included");
+
+    // The claim is the accountant's epsilon for exactly these steps, rounded up, with the clip norm.
+    let eps = nexus_runtime::dp::epsilon(0.5, 0.8, 80, 1e-5).unwrap().0;
+    assert!((dp.epsilon(80).unwrap() - eps).abs() < 1e-12);
+    let (eps_milli, clip_milli) = dp.claim(80).unwrap();
+    assert_eq!(eps_milli, (eps * 1000.0).ceil() as u64);
+    assert_eq!(clip_milli, 1000);
+
+    let key = SigningKey::load_or_create_at(&path.parent().unwrap().join("k.pk8")).unwrap();
+    let sha = file_sha256(&path).unwrap();
+    let base = NexusBase::new(engine.file(), sha.clone());
+    let now = nxu::unix_now();
+    let req = SignRequest {
+        base: BaseRef { sha256: sha, arch: base.arch_id().to_string(), params: base.param_count() },
+        alpha_milli: (tr.config().alpha * 1000.0) as u64,
+        parent: None,
+        stats: Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli: Some(eps_milli), clip_norm_milli: clip_milli },
+        issued_at: now,
+        lifetime_s: 3600,
+    };
+    let bytes = nxu::build_update(&key, &tr.adapter_tensors().unwrap(), &req).unwrap();
+    let mut pol = VerifyPolicy::at(now);
+    pol.max_rel_norm = 10.0; // a synthetic base is tiny, so the relative norm is large
+    pol.max_dp_epsilon = Some(eps + 0.01);
+    let v = nxu::verify(&bytes, &base, &pol).unwrap();
+    assert_eq!(v.manifest.stats.dp_epsilon_milli, Some(eps_milli));
+    // A stricter require_dp budget refuses the same update.
+    pol.max_dp_epsilon = Some(eps / 2.0);
+    assert!(nxu::verify(&bytes, &base, &pol).is_err());
+}
+
+#[test]
+fn dp_noise_is_fresh_while_plain_training_repeats() {
+    let (engine, _) = synthetic("fresh");
+    let data = rows();
+    let cfg = LoraConfig { rank: 4, lr: 1e-2, seed: 7, ..LoraConfig::default() };
+    let plain = || {
+        let mut tr = LoraTrainer::new(&engine, cfg.clone()).unwrap();
+        tr.step(&data[..4]).unwrap();
+        adapter(&tr)
+    };
+    assert_eq!(plain(), plain(), "plain training from one seed is reproducible");
+    // With q = 1 every row is sampled, so only the noise can make the two runs differ.
+    let noisy = || {
+        let mut tr = LoraTrainer::new(&engine, cfg.clone()).unwrap();
+        let dp = LoraDp::new(DP, data.len(), data.len()).unwrap();
+        assert_eq!(dp.q, 1.0);
+        dp.step(&mut tr, &data).unwrap();
+        adapter(&tr)
+    };
+    assert_ne!(noisy(), noisy(), "DP noise must come from the OS CSPRNG, not the seed");
+}
+
+#[test]
+fn swept_dp_training_runs_and_stays_finite() {
+    let (engine, _) = synthetic("swept");
+    let data = rows();
+    let mut tr =
+        LoraTrainer::with_mode(&engine, LoraConfig { rank: 4, lr: 1e-2, ..LoraConfig::default() }, TrainMode::Swept).unwrap();
+    let dp = LoraDp::new(DP, 4, data.len()).unwrap();
+    for _ in 0..3 {
+        if let Some(l) = dp.step(&mut tr, &data).unwrap() {
+            assert!(l.is_finite());
+        }
+    }
+    assert_eq!(tr.steps(), 3);
+    assert!(mean_loss(&tr, &data).is_finite());
+}
+
+#[test]
+fn bad_dp_settings_are_refused_before_training() {
+    assert!(LoraDp::new(DpParams { noise_multiplier: 0.1, ..DP }, 4, 8).is_err());
+    assert!(LoraDp::new(DpParams { clip_norm: 0.0, ..DP }, 4, 8).is_err());
+    assert!(LoraDp::new(DpParams { delta: 0.01, ..DP }, 4, 8).is_err());
+    assert!(LoraDp::new(DP, 4, 0).is_err());
+    assert!(LoraDp::new(DP, 0, 8).is_err());
+    let (engine, _) = synthetic("bad");
+    let mut tr = LoraTrainer::new(&engine, LoraConfig { rank: 4, ..LoraConfig::default() }).unwrap();
+    let rng = nexus_runtime::dp::DpRng::default();
+    assert!(tr.step_dp(&rows(), &DP, 0.5, &rng).is_err(), "expected batch below 1");
+    assert!(tr.step_dp(&rows(), &DpParams { noise_multiplier: f64::NAN, ..DP }, 4.0, &rng).is_err());
+    assert_eq!(tr.steps(), 0, "a refused step changes nothing");
+}
+
+#[test]
+fn the_training_job_signs_the_dp_claim() {
+    let (_, model) = synthetic("job");
+    let dir = model.parent().unwrap().to_path_buf();
+    let data = dir.join("data.jsonl");
+    let lines: String = (0..8).map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n")).collect();
+    std::fs::write(&data, lines).unwrap();
+    let out = dir.join("dp.nxu");
+    let settings = LoraJobSettings { rank: 4, alpha: 8.0, lr: 5e-4, steps: 4, batch: 2, dp: Some(DP), ..Default::default() };
+    let rep = train_lora_job(&model, &data, None, &out, &dir.join("k.pk8"), &settings, &|| None, &|_, _, _| {}).unwrap();
+    let eps = nexus_runtime::dp::epsilon(0.25, 0.8, 4, 1e-5).unwrap().0;
+    assert!((rep.dp_epsilon.unwrap() - eps).abs() < 1e-12, "{rep:?}");
+    assert_eq!(rep.dp_delta, Some(1e-5));
+    assert_eq!(rep.dp_sample_rate, Some(0.25));
+    let json = serde_json::to_value(&rep).unwrap();
+    assert!(json["dp_epsilon"].is_number(), "{json}");
+
+    // The written update carries the claim and passes a require_dp verifier at that budget.
+    let bytes = std::fs::read(&out).unwrap();
+    let engine = NexusEngine::load(&model, None).unwrap();
+    let base = NexusBase::new(engine.file(), file_sha256(&model).unwrap());
+    let mut pol = VerifyPolicy::at(nxu::unix_now());
+    pol.max_dp_epsilon = Some(eps + 0.01);
+    let v = nxu::verify(&bytes, &base, &pol).unwrap();
+    assert_eq!(v.manifest.stats.dp_epsilon_milli, Some((eps * 1000.0).ceil() as u64));
+    assert_eq!(v.manifest.stats.clip_norm_milli, 1000);
+
+    // Without DP the job claims nothing.
+    let plain = dir.join("plain.nxu");
+    let rep = train_lora_job(
+        &model,
+        &data,
+        None,
+        &plain,
+        &dir.join("k.pk8"),
+        &LoraJobSettings { dp: None, ..settings.clone() },
+        &|| None,
+        &|_, _, _| {},
+    )
+    .unwrap();
+    assert!(rep.dp_epsilon.is_none());
+    assert!(serde_json::to_value(&rep).unwrap().get("dp_epsilon").is_none());
+    let v = nxu::verify(&std::fs::read(&plain).unwrap(), &base, &VerifyPolicy::at(nxu::unix_now())).unwrap();
+    assert_eq!(v.manifest.stats.dp_epsilon_milli, None);
+
+    // Out-of-range DP is refused before any file is read.
+    let bad = LoraJobSettings { dp: Some(DpParams { noise_multiplier: 50.0, ..DP }), ..settings };
+    let err = train_lora_job(&model, &data, None, &dir.join("x.nxu"), &dir.join("k.pk8"), &bad, &|| None, &|_, _, _| {})
+        .unwrap_err();
+    assert_eq!(err, "lora-dp-out-of-range");
+    let _ = std::fs::remove_dir_all(&dir);
+}

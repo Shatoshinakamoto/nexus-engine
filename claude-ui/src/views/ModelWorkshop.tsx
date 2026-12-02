@@ -35,6 +35,7 @@
  */
 import { BigModelTools } from "../components/BigModelTools";
 import { AdapterGenerations } from "../components/NetworkTraining";
+import { dpLabel, loraDpFields } from "../lib/networkTraining";
 import { UpdatePackaging } from "../components/UpdatePackaging";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch, TextArea, fmtBytes } from "../components/ui";
@@ -702,6 +703,11 @@ function TrainLora({ models }: { models: LocalModel[] }) {
   const [dtype, setDtype] = useState("bf16");
   const [lifetime, setLifetime] = useState("168");
   const [roles, setRoles] = useState<string[]>([]);
+  // Differential privacy (DP-SGD): off by default; the runtime signs the resulting epsilon into the update.
+  const [dpOn, setDpOn] = useState(false);
+  const [dpNoise, setDpNoise] = useState("1.0");
+  const [dpClip, setDpClip] = useState("1.0");
+  const [dpDelta, setDpDelta] = useState("0.00001");
   const [busy, setBusy] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [inspect, setInspect] = useState<Record<string, unknown> | null>(null);
@@ -718,6 +724,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
     if (runtimeUp) void refreshAdapters();
   }, [runtimeUp, refreshAdapters]);
 
+  const dp = loraDpFields(dpOn, dpNoise, dpClip, dpDelta);
   const problem = !chosen
     ? "Choose a .nexus model (convert one in Convert with Output “.nexus”)."
     : !jsonlPath(data)
@@ -740,7 +747,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
                       ? "Memory budget: whole MiB, or leave it empty."
                       : intIn(lifetime, 1, 720) === null
                         ? "Update lifetime: 1 to 720 hours."
-                        : null;
+                        : dp.problem;
 
   const start = async () => {
     if (problem) return;
@@ -761,6 +768,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
       ...(maxMb.trim() ? { max_resident_mb: intIn(maxMb, 1, 16 * 1024 * 1024) } : {}),
       export_dtype: dtype,
       lifetime_hours: intIn(lifetime, 1, 720),
+      ...(dp.fields ?? {}),
       // SECURITY: `confirmed` is only sent after the shell's native confirmation dialog let this call through.
       confirmed: true,
     };
@@ -839,6 +847,19 @@ function TrainLora({ models }: { models: LocalModel[] }) {
         <Switch checked={sweep} onChange={setSweep} label="Slice-swept training" />
         <span className="small">Slice-swept training: hold one layer in memory at a time (slower, much less memory)</span>
       </div>
+      <div className="row" style={{ gap: 8, alignItems: "center" }}>
+        <Switch checked={dpOn} onChange={setDpOn} label="Differential privacy" />
+        <span className="small">Train with differential privacy: each example is clipped and noise is added, so the adapter reveals little about any one row; the signed update states its ε</span>
+      </div>
+      {dpOn ? (
+        <Field label="Privacy settings" hint="Noise multiplier (0.3-20; more noise, smaller ε), per-example clip norm, and δ (below 1 / number of rows). Batches are sampled at random, so the batch size is an average">
+          <div className="row" style={{ gap: 8 }}>
+            <Input aria-label="DP noise multiplier" value={dpNoise} onChange={(e) => setDpNoise(e.target.value)} />
+            <Input aria-label="DP clip norm" value={dpClip} onChange={(e) => setDpClip(e.target.value)} />
+            <Input aria-label="DP delta" value={dpDelta} onChange={(e) => setDpDelta(e.target.value)} />
+          </div>
+        </Field>
+      ) : null}
       <Field label="Projections to adapt" hint="None ticked means all seven">
         <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
           {ROLES.map((r) => (
@@ -860,6 +881,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
             <span className="small">{`Loss ${Number(report.first_loss ?? NaN).toFixed(4)} → ${Number(report.last_loss ?? NaN).toFixed(4)}`}</span>
             {report.eval_loss_before != null ? <span className="small">{`Held-out ${Number(report.eval_loss_before).toFixed(4)} → ${Number(report.eval_loss_after).toFixed(4)}`}</span> : null}
             <span className="small muted">{`${String(report.mode)} · ${String(report.trainable_params)} trainable parameters · ${Number(report.seconds ?? 0).toFixed(1)} s`}</span>
+            {typeof report.dp_epsilon === "number" ? <Badge tone="ok">{`Private: ${dpLabel(Math.ceil(report.dp_epsilon * 1000))} at δ ${String(report.dp_delta)}`}</Badge> : null}
           </div>
           <div className="row" style={{ gap: 8 }}>
             <Button icon="search" variant="ghost" onClick={() => void doInspect()}>Inspect update</Button>

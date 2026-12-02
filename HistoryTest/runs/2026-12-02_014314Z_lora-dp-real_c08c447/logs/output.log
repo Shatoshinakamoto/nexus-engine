@@ -1,0 +1,3 @@
+plain: held-out 2.5654 -> 0.0007; train 2.7358 -> 0.0011; 177.8 s; eps None
+dp: held-out 2.5654 -> 2.3626; train 1.9759 -> 0.6346; 209.6 s; eps 2.817997653103202
+PASS
