@@ -18,6 +18,30 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** unit tests `matvec_pool::tests` (disjoint slices, errors and panics reported); full suite 1,117
   passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md); greedy output identical with and without the pool
   [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md).
+## 2026-12-02 — Audio input is bounded and its projector allow-listed (NRT-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-409, CWE-74, CWE-754, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-ollama` `arch.rs` (`AudioSpec`), `compiler.rs` (`audio_spec_from_mmproj`, `validate_mmproj`), `direct.rs`; `nexus-runtime` new `audio_voxtral.rs`, `embed_rerank.rs` (`input_audio` parts), `vision_input.rs` (`clips_from_base64_wav`), `server.rs`, `engine.rs`, `tokenizer.rs`, `main.rs` (`--audio`)
+- **What changed:** client audio now reaches a native encoder. Audio parts are WAV only, at most 4 per request and 32 MiB of base64 each; the WAV decoder checks every offset; clips are at most 120 s (4 encoder windows) and non-finite samples are refused before any work. The audio projector type must be on an allow-list and every tensor shape must match; geometry is bounded. Audio markers are control ids inserted by code. A model without an audio encoder refuses audio instead of answering from text; `nexus_inject` is refused with audio; audio prompts bypass the prefix cache. Routes that do not take audio refuse audio parts instead of dropping them.
+- **Why it is secure now:** bounded work and memory per request (NIST SC-5, CWE-400, CWE-409); validated input (NIST SI-10, CWE-20); fail closed on malformed models (CWE-754); no boundary forgery (CWE-74); fixed refusal strings (CWE-209).
+- **Dependencies:** none added (candle 0.11.1 unchanged). The test-only NumPy reference used numpy 2.5.3 and scipy 1.18.1 (erf) from the scratch area; neither is shipped.
+- **Verification:** [`2026-12-02_020722Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455/RUN.md), [`2026-12-02_021136Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_021136Z_runtime-audio_b02f455/RUN.md) (hostile parts refused), [`2026-12-02_021504Z_runtime_b02f455`](../HistoryTest/runs/2026-12-02_021504Z_runtime_b02f455/RUN.md) (regression, 1253 passed, 0 failed).
+
+## 2026-12-02 — Differential privacy for LLM LoRA training (train-lora, lora-train job, desktop)
+- **Type:** hardening (privacy control)
+- **CVE / CWE / advisory:** none; CWE-359 (exposure of private data through a trained adapter), CWE-338 (predictable noise), CWE-20, CWE-693
+- **Severity:** not scored. Before this change an LLM adapter trained with `train-lora` carried no privacy bound, so a `require_dp` network refused it and nothing limited what it could reveal about its rows.
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`step_dp`, `LoraDp`, `add_clipped`), `lora_job.rs`, `native_work.rs`, `server/desktop_routes.rs`, `main.rs` (`train-lora --dp-*`), `claude-ui` Train LoRA card and both endpoint tables
+- **What changed:**
+  - DP-SGD for LoRA on `.nexus` LLMs: Poisson sampling at `batch / rows`, per-example clipping over all adapter matrices, Gaussian noise `sigma x clip` from the OS CSPRNG, AdamW on the privatised gradient.
+  - The accountant's ε for the steps taken (empty samples included) is signed into the update, rounded up, with the clip norm.
+  - Ranges allow-listed before any weight is read (noise 0.3-20, clip (0, 100], δ (0, 0.001]). A clip or δ without the noise multiplier is refused (`lora-dp-noise-missing`), so DP is never silently off. `--dp-noise` with `--lr auto` is refused.
+  - Non-finite per-example gradients stop the step before they reach the sum.
+- **Why it is secure now:** each training row moves an update by at most the clip norm, and the noise cannot be reproduced from the seed, so the signed (ε, δ) bound holds (Abadi et al. 2016; NIST SP 800-226; NIST SP 800-53 PT-2, SI-12; SC-13 for the CSPRNG).
+- **Accepted risk:** ε is per run; several `train-lora` runs on the same rows are not composed into one budget yet (documented in `features/differential-privacy.md` section 6).
+- **Verification:** `HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447` (DP tests, LoRA job, HTTP refusals, NRT-9 regression), `HistoryTest/runs/2026-12-02_013618Z_lora-dp-desktop_c08c447` (UI 237, core 173, parity 13); real-model runs listed in the feature page.
+
 ## 2026-12-02 — New vision projectors are allow-listed and bounded (NRT-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-754

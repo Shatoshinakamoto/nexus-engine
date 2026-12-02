@@ -46,7 +46,7 @@ pub mod universal;
 
 pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
-    ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec, EmbeddingSpec, gguf_embedding_spec, NATIVE_EMBEDDING_FAMILIES,
+    ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec, AudioSpec, SUPPORTED_AUDIO_PROJECTORS, EmbeddingSpec, gguf_embedding_spec, NATIVE_EMBEDDING_FAMILIES,
     MlaSpec, MoeRouting, GatedDeltaSpec,
 };
 pub use compile_nxm_v2::{
@@ -56,7 +56,7 @@ pub use compile_nxm_v2::{
 };
 pub use compiler::{
     compile_auto, compile_auto_format, compile_gguf, compile_gguf_with_mmproj, compile_ollama_model,
-    compile_safetensors, verify_written_container, expected_gemma3_vision_tensors, expected_vision_tensors, vision_spec_from_mmproj, CompileOptions, QuantPolicy,
+    compile_safetensors, verify_written_container, expected_gemma3_vision_tensors, expected_vision_tensors, vision_spec_from_mmproj, audio_spec_from_mmproj, expected_audio_tensors, validate_mmproj, CompileOptions, QuantPolicy,
 };
 pub use container::{
     open_container, sniff_container_file, sniff_container_magic, ContainerKind, OpenedContainer,

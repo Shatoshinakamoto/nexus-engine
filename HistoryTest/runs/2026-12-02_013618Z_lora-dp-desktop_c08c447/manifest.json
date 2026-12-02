@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc0f4766eb62f2a69527d0a6d7c03a0ef6a5bbef4557ab44fcfc56a47993c4ad",
+   "size": 1558
+  },
+  "command.txt": {
+   "sha256": "a0f5689f8c7e99014026d7b9d2efb92738551de53ebc0c67d89f0faf56b229be",
+   "size": 358
+  },
+  "environment.md": {
+   "sha256": "91fcf2b125a880b237e547aa14e90dd4bc011cf70c8368818980f737215b0294",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "31ef7bae9296219e89adacc28a200a79950e865e8ead3ef736dc0037bbf4d929",
+   "size": 477
+  },
+  "results/summary.txt": {
+   "sha256": "bc20f194105a7297190f2ee8b8c9b1bfbe2fe9295bbbf4ae53c86b6b12c3864d",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4fe29e8c2e19f78c4de0b4fdd0fffdf8d6bbd96fb492ac9d6c26f0f9b43d9866",
+  "run_id": "2026-12-02_013352Z_lora-dp_c08c447"
+ },
+ "run": {
+  "area": "lora-dp-desktop",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "c08c447",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:36:18Z",
+  "dirty": false,
+  "duration_s": 19.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_013618Z_lora-dp-desktop_c08c447",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 237,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LoRA DP desktop: UI unit tests, claude-rust core, parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

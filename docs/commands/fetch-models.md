@@ -46,6 +46,9 @@ python3 -I scripts/real/fetch_models.py fetch qwen35-0.8b-gguf
 # NRT-5 (2026-12-02): smolvlm-256m-gguf (SmolVLM-256M, idefics3 projector, about 0.3 GB) and qwen2-vl-2b-gguf
 # (Qwen2-VL-2B, qwen2vl_merger projector, about 3.1 GB); both Apache-2.0, ggml-org conversions with f16 mmproj files.
 python3 -I scripts/real/fetch_models.py fetch smolvlm-256m-gguf qwen2-vl-2b-gguf
+# NRT-8 (2026-12-02): voxtral-mini-3b-gguf, Voxtral Mini 3B Q4_K_M + Q8_0 audio mmproj (about 3.1 GB). The conversion
+# card has no licence field; the lock records apache-2.0 from the upstream mistralai/Voxtral-Mini-3B-2507 card.
+python3 -I scripts/real/fetch_models.py fetch voxtral-mini-3b-gguf
 python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
 ```
 

@@ -177,6 +177,10 @@ pub struct ArchVariant {
     /// stored under their llama.cpp `mmproj` names (`v.*`, `mm.*`). `None` for a text-only model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vision: Option<VisionSpec>,
+    /// Audio encoder that turns sound into soft tokens for this text model (NRT-8, Voxtral). Its tensors keep their
+    /// llama.cpp `mmproj` names (`a.*`, `mm.a.*`). `None` for a model without audio input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio: Option<AudioSpec>,
     /// Text-embedding model (NRT-2): how the last hidden states become one vector. `None` for a generative model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embedding: Option<EmbeddingSpec>,
@@ -470,6 +474,73 @@ impl VisionSpec {
             && self.projection_dim == text_hidden;
         if !ok {
             return fmt_err("vision encoder geometry is outside the supported bounds");
+        }
+        Ok(())
+    }
+}
+
+/// Geometry of a Whisper-style audio encoder plus its projector into the text model (NRT-8), read from a llama.cpp
+/// `clip` GGUF with `clip.has_audio_encoder` (Voxtral: 128 mel bins, 32 blocks 1280 wide, 4-frame stacking into a
+/// two-layer MLP to the text width).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AudioSpec {
+    /// Projector type (`clip.projector_type`): `"voxtral"`.
+    pub projector: String,
+    /// Log-mel bins per frame (128).
+    pub n_mels: usize,
+    /// Encoder width (1280).
+    pub hidden: usize,
+    /// Encoder attention heads (20).
+    pub heads: usize,
+    /// Encoder MLP width (5120).
+    pub ff: usize,
+    /// Encoder blocks (32).
+    pub layers: usize,
+    /// LayerNorm epsilon.
+    pub eps: f32,
+    /// Encoder frames per window after the stride-2 convolution (1500 for a 30 s Whisper window).
+    pub max_positions: usize,
+    /// Consecutive encoder frames concatenated into one soft token (`clip.audio.projector.stack_factor`, 4).
+    pub stack_factor: usize,
+    /// Text model width the projector outputs.
+    pub projection_dim: usize,
+}
+
+/// Audio projector types (`clip.projector_type`) with a native implementation (NRT-8).
+pub const SUPPORTED_AUDIO_PROJECTORS: [&str; 1] = ["voxtral"];
+
+impl AudioSpec {
+    /// Soft tokens one 30 s window becomes (Voxtral: 1500 / 4 = 375).
+    pub fn tokens_per_window(&self) -> usize {
+        self.max_positions / self.stack_factor.max(1)
+    }
+
+    /// Checks the geometry against fixed bounds so a crafted file cannot request unbounded work or memory
+    /// (CWE-400, CWE-190) or a shape the encoder does not implement (CWE-754).
+    pub fn validate(&self, text_hidden: usize) -> Result<()> {
+        // SECURITY: allow-list of projector types this runtime implements exactly (CWE-754).
+        if !SUPPORTED_AUDIO_PROJECTORS.contains(&self.projector.as_str()) {
+            return fmt_err(format!(
+                "audio projector '{}' is not supported (supported: {})",
+                self.projector,
+                SUPPORTED_AUDIO_PROJECTORS.join(", ")
+            ));
+        }
+        let ok = (64..=256).contains(&self.n_mels)
+            && (1..=4096).contains(&self.hidden)
+            && (1..=64).contains(&self.heads)
+            && self.hidden % self.heads == 0
+            && (1..=16384).contains(&self.ff)
+            && (1..=64).contains(&self.layers)
+            && self.eps.is_finite()
+            && self.eps > 0.0
+            // Whisper windows: 30 s of 10 ms frames, halved by the stride-2 convolution.
+            && self.max_positions == 1500
+            && (1..=16).contains(&self.stack_factor)
+            && self.max_positions % self.stack_factor == 0
+            && self.projection_dim == text_hidden;
+        if !ok {
+            return fmt_err("audio encoder geometry is outside the supported bounds");
         }
         Ok(())
     }

@@ -49,6 +49,9 @@ pub struct LoraJobSettings {
     pub export_dtype: String,
     /// Update lifetime in hours (1..=720).
     pub lifetime_hours: i64,
+    /// Differential privacy (DP-SGD with Poisson sampling, NT-06 for the LLM trainer). `None` trains without DP and
+    /// the update carries no DP claim; `Some` clips each example, adds noise and signs the accountant's epsilon.
+    pub dp: Option<crate::dp::DpParams>,
 }
 
 impl Default for LoraJobSettings {
@@ -65,6 +68,7 @@ impl Default for LoraJobSettings {
             max_resident_mb: None,
             export_dtype: "bf16".into(),
             lifetime_hours: 168,
+            dp: None,
         }
     }
 }
@@ -102,6 +106,10 @@ impl LoraJobSettings {
         }
         if self.max_resident_mb.is_some_and(|mb| mb == 0 || mb > 16 * 1024 * 1024) {
             return Err("lora-max-resident-out-of-range");
+        }
+        // SECURITY: DP noise, clip and delta are allow-listed ranges (CWE-20).
+        if self.dp.as_ref().is_some_and(|d| d.validate().is_err()) {
+            return Err("lora-dp-out-of-range");
         }
         Ok(())
     }
@@ -141,6 +149,13 @@ pub struct LoraJobReport {
     pub export_dtype: String,
     pub resident_estimate_mb: u64,
     pub swept_estimate_mb: u64,
+    /// The signed DP claim (epsilon at `dp_delta`), when the job trained with DP.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dp_epsilon: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dp_delta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dp_sample_rate: Option<f64>,
 }
 
 /// Trains a LoRA adapter on `model` and writes the signed `.nxu` update to `out`.
@@ -209,6 +224,12 @@ pub fn train_lora_job(
         Ok(Some(losses.iter().sum::<f64>() / held.len() as f64))
     };
     let eval_before = mean_eval(&tr)?;
+    // SECURITY: with DP each step's batch is Poisson-sampled from the OS CSPRNG and every example is clipped before
+    // noise is added, so the signed epsilon is what the accountant proves (NT-06).
+    let dp = match settings.dp {
+        Some(p) => Some(crate::lora_train::LoraDp::new(p, settings.batch, train.len()).map_err(|e| e.to_string())?),
+        None => None,
+    };
     let t0 = std::time::Instant::now();
     let mut losses = Vec::with_capacity(settings.steps);
     for step in 0..settings.steps {
@@ -216,15 +237,23 @@ pub fn train_lora_job(
         if let Some(r) = stop() {
             return Err(r.into());
         }
-        let b: Vec<_> = (0..settings.batch)
-            .map(|i| train[(step * settings.batch + i) % train.len()].clone())
-            .collect();
-        let loss = tr.step(&b).map_err(|e| e.to_string())?;
-        if !loss.is_finite() {
-            return Err("training diverged (the loss is not a finite number); lower the learning rate".into());
+        let loss = match &dp {
+            // An empty Poisson batch still takes the noisy step; there is no loss to show for it.
+            Some(d) => d.step(&mut tr, &train).map_err(|e| e.to_string())?,
+            None => {
+                let b: Vec<_> = (0..settings.batch)
+                    .map(|i| train[(step * settings.batch + i) % train.len()].clone())
+                    .collect();
+                Some(tr.step(&b).map_err(|e| e.to_string())?)
+            }
+        };
+        if let Some(loss) = loss {
+            if !loss.is_finite() {
+                return Err("training diverged (the loss is not a finite number); lower the learning rate".into());
+            }
+            losses.push(loss);
         }
-        losses.push(loss);
-        progress(step + 1, settings.steps, loss);
+        progress(step + 1, settings.steps, loss.unwrap_or(f64::NAN));
     }
     let eval_after = mean_eval(&tr)?;
     let dt = match settings.export_dtype.as_str() {
@@ -234,6 +263,14 @@ pub fn train_lora_job(
     };
     let tensors = tr.adapter_tensors_as(dt).map_err(|e| e.to_string())?;
     let base = NexusBase::new(engine.file(), file_sha256(model).map_err(|e| e.to_string())?);
+    // The DP claim is computed from the steps actually taken; without DP the update claims none.
+    let (dp_epsilon_milli, clip_norm_milli, dp_epsilon) = match &dp {
+        Some(d) => {
+            let (e, c) = d.claim(tr.steps()).map_err(|e| e.to_string())?;
+            (Some(e), c, Some(d.epsilon(tr.steps()).map_err(|e| e.to_string())?))
+        }
+        None => (None, 0, None),
+    };
     let req = nxu::SignRequest {
         base: nxu::BaseRef {
             sha256: nxu::BaseView::sha256(&base).to_string(),
@@ -242,7 +279,7 @@ pub fn train_lora_job(
         },
         alpha_milli: (tr.config().alpha as f64 * 1000.0).round() as u64,
         parent: None,
-        stats: nxu::Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli: None, clip_norm_milli: 0 },
+        stats: nxu::Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli, clip_norm_milli },
         issued_at: nxu::unix_now(),
         lifetime_s: settings.lifetime_hours * 3600,
     };
@@ -276,6 +313,9 @@ pub fn train_lora_job(
         export_dtype: settings.export_dtype.clone(),
         resident_estimate_mb: resident / (1024 * 1024),
         swept_estimate_mb: swept / (1024 * 1024),
+        dp_epsilon,
+        dp_delta: dp.as_ref().map(|d| d.params.delta),
+        dp_sample_rate: dp.as_ref().map(|d| d.q),
     })
 }
 
@@ -303,6 +343,14 @@ mod tests {
         assert!(bad(&|s| s.export_dtype = "f8".into()));
         assert!(bad(&|s| s.lifetime_hours = 0));
         assert!(bad(&|s| s.max_resident_mb = Some(0)));
+        let dp = |noise: f64, clip: f64, delta: f64| {
+            Some(crate::dp::DpParams { noise_multiplier: noise, clip_norm: clip, delta })
+        };
+        assert!(!bad(&|s| s.dp = dp(1.0, 1.0, 1e-5)));
+        assert!(bad(&|s| s.dp = dp(0.1, 1.0, 1e-5)));
+        assert!(bad(&|s| s.dp = dp(1.0, 0.0, 1e-5)));
+        assert!(bad(&|s| s.dp = dp(1.0, 1.0, 0.5)));
+        assert!(bad(&|s| s.dp = dp(f64::NAN, 1.0, 1e-5)));
     }
 
     #[test]

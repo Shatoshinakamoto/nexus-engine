@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "375fe0193ad496857bf77030bbf5e5c8c423605be4dc94ec87a7fa973ea76e12",
+   "size": 1671
+  },
+  "artifacts/real_dp.py": {
+   "sha256": "21af21c83dbc897c5490d6a2590d7f13381d6bde61f518f949e919c42b6a37b7",
+   "size": 4094
+  },
+  "command.txt": {
+   "sha256": "a4f698eccceadc499b2c72d1d744fe2f9d423a8aa5109c6d243d0b3fa2ca7f1f",
+   "size": 380
+  },
+  "environment.md": {
+   "sha256": "da665417c15659776c41c53f7fdef8cb1deb0f2cc8c33528207d1dc02702fe4d",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "c4cfc16fcc6dfe59a7d54394fccbe0df9ff9d95af08a1ed6c5a3beeb7e73411d",
+   "size": 167
+  },
+  "results/summary.txt": {
+   "sha256": "abc6a7a413676ea5ba8c9b5a9b04d4d2229fa600854e46a0d32ed61290d89248",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "81b208d2b4e71fcb7e52ef34e620dba7528c885a111719fd47b890d86de124b5",
+  "run_id": "2026-12-02_013618Z_lora-dp-desktop_c08c447"
+ },
+ "run": {
+  "area": "lora-dp-real",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "c08c447",
+  "count_unit": "",
+  "date_utc": "2026-12-02T01:43:14Z",
+  "dirty": false,
+  "duration_s": 387.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_014314Z_lora-dp-real_c08c447",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LoRA DP on Qwen 2.5 0.5B, noise 2.0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

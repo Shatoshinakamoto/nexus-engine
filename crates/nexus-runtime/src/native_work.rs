@@ -277,6 +277,14 @@ pub enum NativeWork {
         export_dtype: String,
         #[serde(default = "dflt_lora_lifetime")]
         lifetime_hours: i64,
+        /// Differential privacy (NT-06 for the LLM trainer): the noise multiplier turns DP-SGD on; the clip norm
+        /// (default 1.0) and delta (default 1e-5) apply only with it. Left out, the job trains without DP.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dp_noise: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dp_clip: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dp_delta: Option<f64>,
     },
     /// Grow a GGUF model bigger (depth up-scaling, FFN widening or MoE up-cycling; `grow_native.rs`) as a runtime
     /// job, so the desktop app can start it (owner request 2026-11-30, "Bring all new features into the desktop
@@ -377,6 +385,9 @@ impl NativeWork {
                 max_resident_mb,
                 export_dtype,
                 lifetime_hours,
+                dp_noise,
+                dp_clip,
+                dp_delta,
                 ..
             } => Some(crate::lora_job::LoraJobSettings {
                 rank: *rank,
@@ -390,6 +401,11 @@ impl NativeWork {
                 max_resident_mb: *max_resident_mb,
                 export_dtype: export_dtype.clone(),
                 lifetime_hours: *lifetime_hours,
+                dp: dp_noise.map(|n| crate::dp::DpParams {
+                    noise_multiplier: n,
+                    clip_norm: dp_clip.unwrap_or(1.0),
+                    delta: dp_delta.unwrap_or(1e-5),
+                }),
             }),
             _ => None,
         }
@@ -676,7 +692,12 @@ impl NativeWork {
                 .validate()?;
             }
             // SECURITY: every LoRA setting is allow-listed before the job is accepted (CWE-20, CWE-400).
-            NativeWork::LoraTrain { .. } => {
+            NativeWork::LoraTrain { dp_noise, dp_clip, dp_delta, .. } => {
+                // SECURITY: a clip or delta without the noise multiplier would look private but train without DP;
+                // refuse it so nobody gets a silent non-DP update (fail closed, CWE-693).
+                if dp_noise.is_none() && (dp_clip.is_some() || dp_delta.is_some()) {
+                    return Err("lora-dp-noise-missing");
+                }
                 self.lora_settings().ok_or("lora-settings-missing")?.validate()?;
             }
             // SECURITY: the plan's ranges (segments, sources, experts, router) are checked before any file is read

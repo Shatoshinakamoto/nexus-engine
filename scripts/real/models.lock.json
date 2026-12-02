@@ -1026,6 +1026,25 @@
           "sha256": "ecb20cabcdd8dbc277de06bd6eb980aeb2adfaaba9f199a434e328d205675d03"
         }
       ]
+    },
+    "voxtral-mini-3b-gguf": {
+      "repo": "ggml-org/Voxtral-Mini-3B-2507-GGUF",
+      "revision": "20616573013f28229fff61de74359d3eeff61f6a",
+      "licence": "apache-2.0",
+      "licence_note": "conversion card has no licence field; upstream mistralai/Voxtral-Mini-3B-2507 card says apache-2.0 (read 2026-12-02)",
+      "role": "Voxtral Mini 3B (Whisper-style audio encoder + voxtral projector, tekken tokenizer) as GGUF Q4_K_M + Q8_0 mmproj for native audio-in (NRT-8)",
+      "files": [
+        {
+          "path": "Voxtral-Mini-3B-2507-Q4_K_M.gguf",
+          "size": 2473001920,
+          "sha256": "4705be8ec22ca23d12632f4b4a3691faa95917d90a06d3cf3c3ec0e91958f1a8"
+        },
+        {
+          "path": "mmproj-Voxtral-Mini-3B-2507-Q8_0.gguf",
+          "size": 715714080,
+          "sha256": "4f24c4ef3ce929d02ed9d1cfb050ae9a7365f057c0ddec0d489580982ebe0d02"
+        }
+      ]
     }
   }
 }

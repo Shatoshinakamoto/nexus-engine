@@ -18,6 +18,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - 2 to 6 % fewer ms per token, greedy output identical, on Qwen2.5 0.5B and Phi-4-mini
   [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md); full suite 1,117 passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md).
   Plan section 7.13.
+## 2026-12-02 - Voxtral listens to speech natively (NRT-8)
+
+### Added
+- `audio_voxtral.rs`: Whisper-style log-mel front end (30 s windows, Slaney mel, Hugging Face normalisation), audio encoder and Voxtral's 4-frame stacking projector on candle; 375 soft tokens per window.
+- `AudioSpec` (`architecture.variant.audio`), `audio_spec_from_mmproj`, `expected_audio_tensors`, `validate_mmproj`, allow-list `SUPPORTED_AUDIO_PROJECTORS` (`voxtral`); GGUF + audio mmproj load directly.
+- `voxtral` chat renderer (`[INST]`, `[BEGIN_AUDIO]` + `[AUDIO]` placeholders) and the `tekken` pre-tokenizer.
+- `NexusEngine::generate_chat_audio`, `generate_chat_media`, `encode_audio`, `audio_token_count`; OpenAI `input_audio` WAV parts on `/v1/chat/completions`; `nexus-runtime run --audio`.
+- Test pin `voxtral-mini-3b-gguf`; `tests/audio_voxtral_real.rs`, `tests/real/runtime/test_audio_real.py`; [feature page](features/native-audio-input.md).
+
+### Evidence
+- [`2026-12-02_020722Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455/RUN.md) (2 of 2, reference match, word-for-word transcription), [`2026-12-02_021136Z_runtime-audio_b02f455`](../HistoryTest/runs/2026-12-02_021136Z_runtime-audio_b02f455/RUN.md) (server, 4 of 4), [`2026-12-02_021504Z_runtime_b02f455`](../HistoryTest/runs/2026-12-02_021504Z_runtime_b02f455/RUN.md) (regression, 1253 passed, 0 failed).
+
+## 2026-12-02 - Differential privacy for LLM LoRA training
+
+### Added
+- `nexus-runtime train-lora --dp-noise SIGMA [--dp-clip C] [--dp-delta D]`: DP-SGD for `.nexus` language models. Each step Poisson-samples rows at `batch / rows`, clips every example's adapter gradient (L2 over all LoRA matrices), adds Gaussian noise from the OS CSPRNG and steps AdamW on the result. The signed `.nxu` carries the accountant's ε (rounded up) and the clip norm, so `require_dp` networks accept it. Resident and slice-swept training both work.
+- `POST /v1/nexus/jobs/lora-train` takes `dp_noise`, `dp_clip`, `dp_delta`; the job report adds `dp_epsilon`, `dp_delta`, `dp_sample_rate`. A clip or delta without `dp_noise` is refused (`lora-dp-noise-missing`), out-of-range values with `lora-dp-out-of-range`.
+- Desktop: a "Differential privacy" switch with noise, clip and δ fields on Model Workshop › Train LoRA; the result shows "Private: ε ≤ …". Both endpoint tables forward the three keys.
+- Tests: `tests/lora_dp.rs` (5), clipping unit tests in `lora_train.rs` (4), DP refusals in `tests/desktop_routes.rs`, UI helper tests.
+
+### Fixed
+- `docs/CHANGELOG.md` kept merge-conflict markers from the NT-10 merge; removed, both entries kept.
+
+### Evidence
+- [`2026-12-02_013352Z_lora-dp_c08c447`](../HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447/RUN.md) (20 of 20), [`2026-12-02_013618Z_lora-dp-desktop_c08c447`](../HistoryTest/runs/2026-12-02_013618Z_lora-dp-desktop_c08c447/RUN.md) (UI 237, core 173, parity 13), [`2026-12-02_014952Z_runtime_c08c447`](../HistoryTest/runs/2026-12-02_014952Z_runtime_c08c447/RUN.md) (867 passed), real Qwen 2.5 0.5B runs [`013610Z`](../HistoryTest/runs/2026-12-02_013610Z_lora-dp-real_c08c447/RUN.md) (noise 1.0, ε 8.26, held-out 2.57 → 2.13) and [`014314Z`](../HistoryTest/runs/2026-12-02_014314Z_lora-dp-real_c08c447/RUN.md) (noise 2.0, ε 2.82, held-out 2.57 → 2.36; without DP 2.57 → 0.0007)
+
 ## 2026-12-02 - SmolVLM and Qwen2-VL read pictures natively (NRT-5)
 
 ### Added

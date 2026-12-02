@@ -74,7 +74,23 @@ pub struct ChatPart {
     pub text: Option<String>,
     #[serde(default)]
     pub image_url: Option<ImageUrlValue>,
+    /// OpenAI `input_audio` part: `{"data": base64, "format": "wav"}` (NRT-8).
+    #[serde(default)]
+    pub input_audio: Option<InputAudioValue>,
 }
+
+/// OpenAI `input_audio` payload.
+#[derive(Debug, Deserialize)]
+pub struct InputAudioValue {
+    pub data: String,
+    #[serde(default)]
+    pub format: Option<String>,
+}
+
+/// Most audio parts one request may carry (`CWE-400`, NRT-8).
+pub const MAX_AUDIO_PARTS: usize = 4;
+/// Base64 cap per audio part: 2 minutes of 16-bit 48 kHz stereo WAV is about 23 MB, so 32 MiB of base64.
+pub const MAX_AUDIO_PART_BYTES: usize = 32 * 1024 * 1024;
 
 /// OpenAI sends `{"image_url": {"url": ...}}`; a bare string is accepted too.
 #[derive(Debug, Deserialize)]
@@ -130,6 +146,25 @@ pub fn flatten_chat_messages(
 pub fn flatten_chat_messages_with_images(
     msgs: Vec<ChatMessageCompatInput>,
 ) -> Result<(Vec<ChatMessageInput>, VisionReport, Vec<(usize, String)>), RuntimeError> {
+    let (out, report, data_urls, audio) = flatten_chat_messages_with_media(msgs)?;
+    // Routes without audio support refuse audio parts instead of silently dropping them (CWE-20).
+    if !audio.is_empty() {
+        return Err(RuntimeError::InvalidInput("audio parts are not accepted on this route".into()));
+    }
+    Ok((out, report, data_urls))
+}
+
+/// [`flatten_chat_messages_with_images`] that also returns every `input_audio` part as `(message index, base64
+/// WAV)`, in order (NRT-8). Only `wav` is accepted; the payload is not decoded here.
+///
+/// # Security
+/// Part count and base64 size are capped before anything is kept (CWE-400); unknown formats are refused with a
+/// fixed message (CWE-20, CWE-200).
+#[allow(clippy::type_complexity)]
+pub fn flatten_chat_messages_with_media(
+    msgs: Vec<ChatMessageCompatInput>,
+) -> Result<(Vec<ChatMessageInput>, VisionReport, Vec<(usize, String)>, Vec<(usize, String)>), RuntimeError> {
+    let mut audio: Vec<(usize, String)> = Vec::new();
     let mut data_urls: Vec<(usize, String)> = Vec::new();
     let mut report = VisionReport {
         image_parts: 0,
@@ -188,9 +223,30 @@ pub fn flatten_chat_messages_with_images(
                                 ));
                             }
                         }
+                        "input_audio" => {
+                            let a = p.input_audio.ok_or_else(|| {
+                                RuntimeError::InvalidInput("an input_audio part requires the input_audio field".into())
+                            })?;
+                            // SECURITY: only WAV is decoded natively; anything else is refused by name (CWE-20).
+                            if !a.format.as_deref().unwrap_or("wav").eq_ignore_ascii_case("wav") {
+                                return Err(RuntimeError::InvalidInput("audio parts must be wav".into()));
+                            }
+                            // SECURITY: count and size caps before keeping the payload (CWE-400).
+                            if audio.len() >= MAX_AUDIO_PARTS {
+                                return Err(RuntimeError::InvalidInput(format!(
+                                    "at most {MAX_AUDIO_PARTS} audio parts are accepted per request"
+                                )));
+                            }
+                            if a.data.len() > MAX_AUDIO_PART_BYTES {
+                                return Err(RuntimeError::InvalidInput(format!(
+                                    "an audio part exceeds the {MAX_AUDIO_PART_BYTES}-byte cap"
+                                )));
+                            }
+                            audio.push((out.len(), a.data));
+                        }
                         other => {
                             return Err(RuntimeError::InvalidInput(format!(
-                                "unsupported content part type '{}'; the runtime accepts 'text' and 'image_url'",
+                                "unsupported content part type '{}'; the runtime accepts 'text', 'image_url' and 'input_audio'",
                                 sanitize_part_label(other)
                             )));
                         }
@@ -204,7 +260,7 @@ pub fn flatten_chat_messages_with_images(
             content,
         });
     }
-    Ok((out, report, data_urls))
+    Ok((out, report, data_urls, audio))
 }
 
 /// A display-safe fragment of an unknown part type for the refusal message:
@@ -406,11 +462,13 @@ mod tests {
                 ChatPart {
                     kind: "text".to_string(),
                     text: Some("what is in".to_string()),
+                    input_audio: None,
                     image_url: None,
                 },
                 ChatPart {
                     kind: "image_url".to_string(),
                     text: None,
+                    input_audio: None,
                     image_url: Some(ImageUrlValue::Object {
                         url: "data:image/png;base64,aGVsbG8=".to_string(),
                     }),
@@ -418,6 +476,7 @@ mod tests {
                 ChatPart {
                     kind: "text".to_string(),
                     text: Some("this image?".to_string()),
+                    input_audio: None,
                     image_url: None,
                 },
             ]),
@@ -437,11 +496,13 @@ mod tests {
                 ChatPart {
                     kind: "text".to_string(),
                     text: Some("see this".to_string()),
+                    input_audio: None,
                     image_url: None,
                 },
                 ChatPart {
                     kind: "image_url".to_string(),
                     text: None,
+                    input_audio: None,
                     image_url: Some(ImageUrlValue::Bare("https://example.com/i.png".to_string())),
                 },
             ]),
@@ -460,6 +521,7 @@ mod tests {
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "audio".to_string(),
                 text: None,
+                input_audio: None,
                 image_url: None,
             }]),
         }];
@@ -471,6 +533,7 @@ mod tests {
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "text".to_string(),
                 text: None,
+                input_audio: None,
                 image_url: None,
             }]),
         }];
@@ -482,6 +545,7 @@ mod tests {
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "image_url".to_string(),
                 text: None,
+                input_audio: None,
                 image_url: None,
             }]),
         }];
@@ -493,6 +557,7 @@ mod tests {
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "image_url".to_string(),
                 text: None,
+                input_audio: None,
                 image_url: Some(ImageUrlValue::Bare("file:///etc/passwd".to_string())),
             }]),
         }];
@@ -506,6 +571,7 @@ mod tests {
             parts.push(ChatPart {
                 kind: "image_url".to_string(),
                 text: None,
+                input_audio: None,
                 image_url: Some(ImageUrlValue::Bare("data:image/png;base64,x".to_string())),
             });
         }
@@ -525,6 +591,7 @@ mod tests {
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "image_url".to_string(),
                 text: None,
+                input_audio: None,
                 image_url: Some(ImageUrlValue::Bare(big)),
             }]),
         }];

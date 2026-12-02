@@ -55,6 +55,9 @@ pub const MAX_EMBED_BLOCK: usize = 4096;
 /// Most pictures one chat request may carry (`CWE-400`; each costs a full vision-encoder pass).
 pub const MAX_CHAT_IMAGES: usize = 8;
 
+/// Most audio clips one chat request may carry (`CWE-400`; each costs up to four encoder windows, NRT-8).
+pub const MAX_CHAT_AUDIO: usize = 4;
+
 /// Prompt tokens per batched prefill pass inside `GenSession::prefill`.
 const PREFILL_SUBCHUNK: usize = 64;
 
@@ -609,6 +612,9 @@ pub struct NexusEngine {
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
     /// the load failure so it is reported once per request instead of retried (NRT-1).
     vision: std::sync::OnceLock<std::result::Result<VisionTower, String>>,
+    /// Native audio encoder (Voxtral), built on the first clip a request carries; `Err` keeps the load failure
+    /// (NRT-8).
+    audio: std::sync::OnceLock<std::result::Result<crate::audio_voxtral::VoxtralAudio, String>>,
     /// LoRA adapter added on top of the frozen base inside every projection (`NRT-9`); `None` runs the base alone.
     adapter: std::sync::RwLock<Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>>,
     /// Dequantised `kv_b_proj` matrices of multi-head latent attention layers (NRT-3), with any adapter correction
@@ -1065,6 +1071,7 @@ impl NexusEngine {
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
+            audio: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
             mla_kv_b_session: std::sync::Mutex::new((0, HashMap::new())),
@@ -4735,6 +4742,144 @@ impl NexusEngine {
                 return Err(RuntimeError::Format("picture token count does not match its placeholders".into()));
             }
             spans.push(ImageSpan { start, embeds, grid });
+        }
+        Ok((ids, spans))
+    }
+
+    /// Whether this model reads audio natively (it was loaded with an audio projector, NRT-8).
+    pub fn has_audio_encoder(&self) -> bool {
+        self.file.manifest().architecture.variant.audio.is_some()
+    }
+
+    /// The audio tower, built on first use (NRT-8).
+    fn audio_tower(&self) -> Result<&crate::audio_voxtral::VoxtralAudio> {
+        let arch = &self.file.manifest().architecture;
+        let spec = arch.variant.audio.as_ref().ok_or_else(|| {
+            RuntimeError::InvalidInput("this model has no audio encoder; it cannot listen to audio".into())
+        })?;
+        let enc = self.audio.get_or_init(|| {
+            crate::audio_voxtral::VoxtralAudio::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
+        });
+        enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
+    }
+
+    /// Soft tokens a clip of `n_samples` 16 kHz samples becomes (Voxtral: 375 per started 30 s window).
+    pub fn audio_token_count(&self, n_samples: usize) -> Result<usize> {
+        self.audio_tower()?.token_count(n_samples)
+    }
+
+    /// Encodes 16 kHz mono samples with the model's native audio encoder into soft tokens of the text width
+    /// (NRT-8). The encoder is built on first use and kept for the life of the engine.
+    ///
+    /// # Errors
+    /// No audio encoder, an empty, too long or non-finite clip, or malformed encoder tensors (fail closed).
+    pub fn encode_audio(&self, samples: &[f32]) -> Result<Vec<Vec<f32>>> {
+        self.audio_tower()?.encode(samples)
+    }
+
+    /// The log-mel features the audio encoder computes for `samples` (`n_mels x frames`, row-major), for tests.
+    pub fn audio_features(&self, samples: &[f32]) -> Result<(Vec<f32>, usize)> {
+        self.audio_tower()?.features(samples)
+    }
+
+    /// Chat generation with audio (NRT-8): `clips` holds `(ordinal, samples)` pairs (16 kHz mono), where `ordinal`
+    /// counts the non-system messages from 0. Each clip is encoded natively and placed ahead of that message's
+    /// text (`[BEGIN_AUDIO]` + soft tokens). With no clips this is exactly [`Self::generate_chat`].
+    ///
+    /// # Errors
+    /// The model has no audio encoder, a clip names a message that does not exist, a clip is empty or too long,
+    /// or more than [`MAX_CHAT_AUDIO`] clips are sent (CWE-400).
+    pub fn generate_chat_audio<F>(
+        &self,
+        messages: &[ChatMessageInput],
+        clips: &[(usize, Vec<f32>)],
+        params: &GenParams,
+        mut on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        if clips.is_empty() {
+            return self.generate_chat(messages, params, on_token);
+        }
+        params.validate()?;
+        let (ids, spans) = self.chat_prompt_with_audio(messages, clips)?;
+        let mut session = self.begin_session_with_images(ids, spans, params, SpecOptions::from_env())?;
+        session.prefill(usize::MAX)?;
+        while !session.is_done() {
+            session.step(&mut on_token)?;
+        }
+        Ok(session.finish(&mut on_token))
+    }
+
+    /// Chat generation with pictures or audio clips (NRT-1, NRT-8): audio goes to [`Self::generate_chat_audio`],
+    /// pictures to [`Self::generate_chat_images`]. One request carries one kind: mixing is refused (no model this
+    /// runtime implements reads both, CWE-20).
+    pub fn generate_chat_media<F>(
+        &self,
+        messages: &[ChatMessageInput],
+        pictures: &[(usize, crate::image_codec::Rgb)],
+        clips: &[(usize, Vec<f32>)],
+        params: &GenParams,
+        on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        match (pictures.is_empty(), clips.is_empty()) {
+            (_, true) => self.generate_chat_images(messages, pictures, params, on_token),
+            (true, false) => self.generate_chat_audio(messages, clips, params, on_token),
+            (false, false) => {
+                Err(RuntimeError::InvalidInput("a request may carry pictures or audio, not both".into()))
+            }
+        }
+    }
+
+    /// Token ids and encoded audio spans for a chat with audio clips (see [`Self::generate_chat_audio`]). The spans
+    /// reuse the picture span machinery: causal embeddings fed in place of placeholder ids.
+    pub fn chat_prompt_with_audio(
+        &self,
+        messages: &[ChatMessageInput],
+        clips: &[(usize, Vec<f32>)],
+    ) -> Result<(Vec<u32>, Vec<ImageSpan>)> {
+        if clips.len() > MAX_CHAT_AUDIO {
+            return Err(RuntimeError::InvalidInput(format!(
+                "at most {MAX_CHAT_AUDIO} audio clips are accepted per request"
+            )));
+        }
+        if !self.has_audio_encoder() {
+            return Err(RuntimeError::InvalidInput(
+                "this model has no audio encoder; it cannot listen to audio".into(),
+            ));
+        }
+        // Size gates run before any clip is encoded (same caps as text prompts, CWE-400).
+        self.chat_prompt_token_ids(messages)?;
+        let turns = messages.iter().filter(|m| !m.role.eq_ignore_ascii_case("system")).count();
+        let mut counts = vec![0usize; turns];
+        for (ord, _) in clips {
+            *counts.get_mut(*ord).ok_or_else(|| {
+                RuntimeError::InvalidInput("an audio clip belongs to a message that does not exist".into())
+            })? += 1;
+        }
+        let mut ordered: Vec<&(usize, Vec<f32>)> = clips.iter().collect();
+        ordered.sort_by_key(|(ord, _)| *ord);
+        let n_tokens: Vec<usize> =
+            ordered.iter().map(|(_, pcm)| self.audio_token_count(pcm.len())).collect::<Result<_>>()?;
+        let (ids, starts) = self
+            .tokenizer
+            .encode_chat_with_audio(messages, &counts, &n_tokens)
+            .ok_or_else(|| RuntimeError::InvalidInput("this model's chat format has no audio markers".into()))?;
+        if starts.len() != clips.len() {
+            return Err(RuntimeError::Format("audio marker count does not match the clips".into()));
+        }
+        let mut spans = Vec::with_capacity(clips.len());
+        for ((start, (_, pcm)), n) in starts.into_iter().zip(ordered).zip(n_tokens) {
+            let embeds = self.encode_audio(pcm)?;
+            // SECURITY: the placeholder run and the encoder output must agree exactly (CWE-20).
+            if embeds.len() != n {
+                return Err(RuntimeError::Format("audio token count does not match its placeholders".into()));
+            }
+            spans.push(ImageSpan { start, embeds, grid: None });
         }
         Ok((ids, spans))
     }

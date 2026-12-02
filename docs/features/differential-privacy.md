@@ -2,8 +2,10 @@
 
 Roadmap row **NT-06** of [`NETWORK-TRAINING-ROADMAP.md`](../roadmap/NETWORK-TRAINING-ROADMAP.md); design section 7 of
 [`network-training-design.md`](../architecture/network-training-design.md). Code: `crates/nexus-runtime/src/dp.rs`
-(accountant, CSPRNG noise, clipping), `train_native.rs` (`fit_dp`), `passive_train.rs` (per-model `dp` setting and
-privacy budget), `nxu.rs` (`dp_required` check). Command: [`commands/passive.md`](../commands/passive.md#enable-id).
+(accountant, CSPRNG noise, clipping), `train_native.rs` (`fit_dp`), `lora_train.rs` (`LoraTrainer::step_dp`,
+`LoraDp`, LLM LoRA), `lora_job.rs` (the `lora-train` job), `passive_train.rs` (per-model `dp` setting and
+privacy budget), `nxu.rs` (`dp_required` check). Commands: [`commands/passive.md`](../commands/passive.md#enable-id),
+[`commands/train-lora.md`](../commands/train-lora.md) (`--dp-noise`).
 Config: [`configuration/passive-training.md`](../configuration/passive-training.md).
 
 ## 1. Overview
@@ -22,10 +24,14 @@ means more privacy. δ is the small chance the bound does not hold.
   stops training on that data once the budget is spent.
 - Kept generations carry the ε and clip norm in their signed manifest.
 - The `.nxu` verifier can require DP: `VerifyPolicy.max_dp_epsilon` refuses updates without a DP claim at or below the
-  limit (`dp_required`).
+  limit (`dp_required`); network training sets it from `require_dp` (NT-08).
+- DP for LLM LoRA training (2026-12-02): `nexus-runtime train-lora --dp-noise`, the `lora-train` job's `dp_noise`,
+  `dp_clip`, `dp_delta` fields (`POST /v1/nexus/jobs/lora-train`) and the desktop Train LoRA card's "Differential
+  privacy" switch. Resident and slice-swept training both work. The signed update carries ε, so a `require_dp`
+  network accepts it.
 
-**Not yet:** DP for LLM training with `train-lora` (NT-07 runs without DP today), and a network setting that requires
-DP for every shared update (NT-08 will set `max_dp_epsilon` from `network.require_dp`).
+**Not yet:** passive LLM runs (NT-05) and a composed budget across several `train-lora` runs on the same data (each run
+reports its own ε; see section 6).
 
 ## 2. How it works
 
@@ -60,7 +66,11 @@ flowchart LR
    adding the ε values.
 7. **Budget.** A run whose total ε would pass `max_epsilon` is not kept (decision `dp_budget_spent`). Once the spent ε
    reaches the budget, the next run is refused before any training.
-8. **Signing.** A kept generation records `dp_epsilon_milli = ceil(ε × 1000)` (rounded up, so the claim is never lower
+8. **LLM LoRA (`train-lora`).** The same steps run in `LoraTrainer::step_dp`: one backward pass per sampled example
+   (resident or slice-swept), the clip is the L2 norm over every LoRA `A` and `B` matrix together, the noise is added
+   to each matrix, and the AdamW optimiser then steps on the privatised gradient. AdamW only post-processes the noisy
+   gradient, so the guarantee is unchanged. Every step counts toward ε, including steps whose sample was empty.
+9. **Signing.** A kept generation records `dp_epsilon_milli = ceil(ε × 1000)` (rounded up, so the claim is never lower
    than the true value) and `clip_norm_milli`.
 
 ## 3. How it is secure
@@ -129,6 +139,11 @@ Library use: `dp::epsilon(q, sigma, steps, delta)`, `dp::epsilon_composed(&runs,
   limit the damage from a lying peer.
 - `update sign --dp-epsilon` lets a user write any claim for an adapter trained elsewhere. Use it only for adapters you
   trained with DP.
+- `train-lora` reports ε per run only. Several runs on the same rows add up; until a composed budget exists for LLM
+  runs, add the ε values by hand (an upper bound) and stop when the total is above what you accept.
+- On small data DP costs a lot of learning: on 32 rows, noise 1.0 (ε 8.3) moved the held-out loss 2.57 → 2.13 where
+  plain training reached 0.0007 (section 8). Use DP with more rows, or accept a weaker ε.
+- `train-lora` with DP computes one backward pass per sampled example, so a DP step costs about `batch` normal steps.
 - DP training learns more slowly and less exactly than normal training. The held-out keep rule still applies, so some
   DP runs are not kept (they still spend budget).
 - Floating-point noise from Box-Muller has no known exploitable flaw at these sizes, but it is not the discrete
@@ -146,6 +161,25 @@ Library use: `dp::epsilon(q, sigma, steps, delta)`, `dp::epsilon_composed(&runs,
 
 ## 8. Test evidence
 
+- [`2026-12-02_013352Z_lora-dp_c08c447`](../../HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447/RUN.md): LLM LoRA DP, 20 passed
+  (`tests/lora_dp.rs` 5, clipping and job settings 6, `desktop_routes` 3 including the DP refusals, `lora_native` 6).
+- [`2026-12-02_013610Z_lora-dp-real_c08c447`](../../HistoryTest/runs/2026-12-02_013610Z_lora-dp-real_c08c447/RUN.md) and
+  [`2026-12-02_014314Z_lora-dp-real_c08c447`](../../HistoryTest/runs/2026-12-02_014314Z_lora-dp-real_c08c447/RUN.md): `train-lora` on
+  Qwen 2.5 0.5B Instruct (F16 `.nexus`), 32 rows (16 paraphrases of one new fact, 16 replay rows), batch 8, 16 steps,
+  lr 5e-4, rank 8, held-out loss on 4 unseen paraphrases:
+
+  | Run | ε (δ 1e-5) | Held-out loss | Time |
+  |---|---|---|---|
+  | No DP | none | 2.565 → 0.0007 | 178-198 s |
+  | `--dp-noise 1.0` | 8.26 | 2.565 → 2.133 | 226 s |
+  | `--dp-noise 2.0` | 2.82 | 2.565 → 2.363 | 210 s |
+
+  DP still learns, but far less on a set this small: with 32 rows, the noise needed for a useful ε swamps most of the
+  signal. Expect DP to pay off on hundreds of rows or more. Both signed updates carry their ε claim.
+- [`2026-12-02_013618Z_lora-dp-desktop_c08c447`](../../HistoryTest/runs/2026-12-02_013618Z_lora-dp-desktop_c08c447/RUN.md): desktop UI 237,
+  claude-rust core 173, parity 13 and fixtures check.
+- [`2026-12-02_014952Z_runtime_c08c447`](../../HistoryTest/runs/2026-12-02_014952Z_runtime_c08c447/RUN.md): `nexus-runtime` lib and bin
+  tests, 867 passed, 3 ignored.
 - [`2026-12-01_101309Z_dp-accountant_04453c8`](../../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md):
   Google `dp-accounting` 0.4.4 reference values for five fixed inputs (the script is in the run's notes). The Rust
   accountant test pins these values to within 1e-9.
