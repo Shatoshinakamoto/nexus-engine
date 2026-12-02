@@ -42,7 +42,7 @@ const CLAUDE_SCENES = new Set([
   'tool-pipeline',
 ]);
 
-/** Gemini 3D mathematical & runtime simulation scenes (12 dual-engine + 6 new). */
+/** Gemini 3D mathematical & runtime simulation scenes (12 dual-engine + 10 new). */
 const GEMINI_SCENES = new Set([
   'capability-router',
   'direct-loading',
@@ -62,6 +62,10 @@ const GEMINI_SCENES = new Set([
   'ternary-absmean-kernels',
   'sandbox-os-airlock',
   'omnimodal-cortex-mpx',
+  'model-detection-and-tagging',
+  'paged-kv-speculative-serving',
+  'model-growth-fusion-dp',
+  'packer-memory-and-safeguards',
 ]);
 
 /** Read preferred visualizer engine ('claude' | 'gemini'), validated strictly. */

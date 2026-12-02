@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<!--
+  File: site/examples/apps/router-and-tuner/index.html
+  Purpose: Zero-mock standalone web application connecting to nexus-proxy (:11435)
+           and nexus-runtime (:11436) for Semantic MCP Tool Routing, Speculative
+           Decoding Prompt-Lookup Replay, N9/M9 Hardware Roofline Device Tuning,
+           and Live Runtime Config Inspection.
+  Inputs:  Loopback Proxy/Runtime base URLs, optional memory-only management Bearer
+           token, tool routing query/top_k, token ID sequences, and roofline budget parameters.
+  Outputs: DOM-safe tables, verdicts, and bounded JSON diagnostics rendered strictly
+           via textContent and createElement in app.js.
+  Trust boundary: Browser loopback UI -> local nexus-proxy (:11435) and nexus-runtime (:11436).
+                  All server responses and user inputs are treated as untrusted text.
+  Security controls:
+    - CWE-918 / NIST SC-7: Strict loopback-only URL allow-list enforced in app.js.
+    - CWE-79 / OWASP A03: Zero inline scripts, zero inline styles, zero inline event handlers,
+      and DOM-only textContent/createElement rendering; compatible with script-src 'self'; style-src 'self'.
+    - CWE-312 / CWE-798: Management Bearer token lives strictly in a password input
+      in page memory and is never persisted to localStorage, sessionStorage, or cookies.
+    - CWE-20 / CWE-400: Client-side bounds mirror Rust server limits; every fetch has a timeout.
+  Dependencies: Local style.css and app.js only (zero external scripts, fonts, or CDNs).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS MCP Tool Router, Speculative Preview &amp; Roofline Tuner</title>
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>MCP tool router, speculative preview, and roofline tuner</h1>
+    <p class="lead">
+      A zero-build, zero-mock dual-service console talking directly to <code>nexus-proxy</code> (<code>:11435</code>)
+      and <code>nexus-runtime</code> (<code>:11436</code>) on your own machine. No fake data: if a service is stopped,
+      its panel tells you plainly.
+    </p>
+  </header>
+
+  <main class="layout">
+    <!-- Connection & loopback configuration -->
+    <section class="card card-wide" aria-labelledby="conn-heading">
+      <div class="card-head">
+        <h2 id="conn-heading">1. Localhost connections &amp; memory-only management token</h2>
+        <div class="actions">
+          <button type="button" id="checkHealthBtn" class="btn-primary">Check services &amp; load config</button>
+          <button type="button" id="clearTokenBtn" class="btn-ghost">Clear token</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <label class="field">
+          <span>Proxy URL (<code>nexus-proxy</code>)</span>
+          <input id="proxyBase" type="url" value="http://127.0.0.1:11435" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>Runtime URL (<code>nexus-runtime</code>)</span>
+          <input id="runtimeBase" type="url" value="http://127.0.0.1:11436" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>Runtime management Bearer token (optional, memory-only)</span>
+          <input id="mgmtToken" type="password" placeholder="NEXUS_MANAGEMENT_TOKEN" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+
+      <p class="hint">
+        Read-only routes (<code>GET /nexus/tools/route</code>, <code>GET /v1/nexus/runtime/config</code>) answer on loopback
+        without a token. Management POST routes (<code>/v1/nexus/speculative/preview</code>, <code>/v1/nexus/tune-for-device</code>)
+        send the Bearer header when filled. The token is kept strictly in page memory and is never saved to storage or printed.
+      </p>
+
+      <div id="connStatus" class="status" role="status" aria-live="polite">Ready. Click "Check services &amp; load config" to probe both local services.</div>
+
+      <div class="health-strip">
+        <div class="pill-box">
+          <span class="pill-label">Proxy (:11435)</span>
+          <span id="proxyHealthBadge" class="badge">untested</span>
+        </div>
+        <div class="pill-box">
+          <span class="pill-label">Runtime (:11436)</span>
+          <span id="runtimeHealthBadge" class="badge">untested</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 1: Semantic MCP Tool Routing -->
+    <section class="card" aria-labelledby="route-heading">
+      <div class="card-head">
+        <h2 id="route-heading">2. Semantic MCP tool routing</h2>
+        <span class="route-tag">GET :11435/nexus/tools/route</span>
+      </div>
+      <p class="desc">
+        Queries the proxy's hybrid BM25 + 64-D vector ToolCard router without executing any tool.
+      </p>
+
+      <div class="grid-route">
+        <label class="field">
+          <span>Natural-language task query</span>
+          <input id="routeQuery" type="text" value="search git commit history and inspect diff" maxlength="512">
+        </label>
+        <label class="field">
+          <span>top_k (1–50)</span>
+          <input id="routeTopK" type="number" min="1" max="50" step="1" value="5">
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="runRouteBtn" class="btn-primary">Route query</button>
+        <button type="button" id="listToolsBtn" class="btn-ghost">List registered tools</button>
+        <button type="button" id="presetRouteSqlBtn" class="btn-ghost">Preset: SQL read</button>
+        <button type="button" id="presetRouteFsBtn" class="btn-ghost">Preset: file search</button>
+      </div>
+
+      <div id="routeStatus" class="status" role="status" aria-live="polite"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tool ID</th>
+              <th>Side Effect</th>
+              <th class="num">Hybrid</th>
+              <th class="num">BM25</th>
+              <th class="num">Vector</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="routeBody"></tbody>
+        </table>
+      </div>
+
+      <details class="raw-wrap">
+        <summary>Raw proxy JSON response</summary>
+        <pre id="routeRaw" class="raw"></pre>
+      </details>
+    </section>
+
+    <!-- Panel 2: Speculative Decoding Replay Preview -->
+    <section class="card" aria-labelledby="spec-heading">
+      <div class="card-head">
+        <h2 id="spec-heading">3. Speculative decoding replay preview</h2>
+        <span class="route-tag">POST :11436/v1/nexus/speculative/preview</span>
+      </div>
+      <p class="desc">
+        Analytic replay of model-free Prompt Lookup Decoding (<code>AG-01</code> / <code>AG-02</code>) over token IDs.
+      </p>
+
+      <label class="field">
+        <span>Prompt token IDs (comma or space separated, max 8192 IDs, each 0–500000)</span>
+        <textarea id="specPromptIds" rows="2">10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 10, 20, 30, 40</textarea>
+      </label>
+
+      <label class="field">
+        <span>Reference continuation token IDs (max 512 IDs)</span>
+        <textarea id="specContIds" rows="2">50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 999</textarea>
+      </label>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>ngram_n (1–16)</span>
+          <input id="specNgramN" type="number" min="1" max="16" step="1" value="4">
+        </label>
+        <label class="field">
+          <span>draft_m (1–64)</span>
+          <input id="specDraftM" type="number" min="1" max="64" step="1" value="10">
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="runSpecBtn" class="btn-primary">Run replay preview</button>
+        <button type="button" id="presetSpecEchoBtn" class="btn-ghost">Preset: RAG echo</button>
+        <button type="button" id="presetSpecNovelBtn" class="btn-ghost">Preset: novel tokens</button>
+      </div>
+
+      <div id="specStatus" class="status" role="status" aria-live="polite"></div>
+      <div id="specSummary" class="reply"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">Step</th>
+              <th class="num">Proposed</th>
+              <th class="num">Matched</th>
+              <th class="num">Mismatch At</th>
+            </tr>
+          </thead>
+          <tbody id="specStepsBody"></tbody>
+        </table>
+      </div>
+
+      <details class="raw-wrap">
+        <summary>Raw speculative preview JSON</summary>
+        <pre id="specRaw" class="raw"></pre>
+      </details>
+    </section>
+
+    <!-- Panel 3: N9/M9 Hardware Roofline Device Tuner -->
+    <section class="card" aria-labelledby="tune-heading">
+      <div class="card-head">
+        <h2 id="tune-heading">4. N9/M9 hardware roofline device tuner</h2>
+        <span class="route-tag">POST :11436/v1/nexus/tune-for-device</span>
+      </div>
+      <p class="desc">
+        Safe read-only preflight (<code>apply: false</code>) evaluating candidate runtime modes against probed host memory and bandwidth.
+      </p>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>Model size (billions of params, 0.1–1000)</span>
+          <input id="tuneModelB" type="number" min="0.1" max="1000" step="0.5" value="7">
+        </label>
+        <label class="field">
+          <span>Target tok/s (0.5–1000)</span>
+          <input id="tuneTargetTps" type="number" min="0.5" max="1000" step="0.5" value="12">
+        </label>
+        <label class="field">
+          <span>Min context tokens (256–1048576)</span>
+          <input id="tuneMinCtx" type="number" min="256" max="1048576" step="256" value="4096">
+        </label>
+        <label class="field">
+          <span>Max RAM budget (MiB, 256–16777216)</span>
+          <input id="tuneRamMb" type="number" min="256" max="16777216" step="512" value="16384">
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Preferred mode (optional)</span>
+        <select id="tunePrefMode">
+          <option value="">Auto-select best feasible</option>
+          <option value="standard">standard</option>
+          <option value="airllm">airllm</option>
+          <option value="slice_swarm">slice_swarm</option>
+          <option value="rubiks">rubiks</option>
+        </select>
+      </label>
+
+      <div class="actions">
+        <button type="button" id="runTuneBtn" class="btn-primary">Run roofline preflight</button>
+        <button type="button" id="presetTune7bBtn" class="btn-ghost">Preset: 7B laptop</button>
+        <button type="button" id="presetTune70bBtn" class="btn-ghost">Preset: tight 70B</button>
+      </div>
+
+      <div id="tuneStatus" class="status" role="status" aria-live="polite"></div>
+      <div id="tuneVerdict" class="reply"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mode</th>
+              <th>Tier</th>
+              <th>Feasible</th>
+              <th class="num">Est. Peak RAM</th>
+              <th class="num">Optimistic Bound</th>
+              <th class="num">Context</th>
+              <th>Limiter</th>
+            </tr>
+          </thead>
+          <tbody id="tuneCandidatesBody"></tbody>
+        </table>
+      </div>
+
+      <details class="raw-wrap">
+        <summary>Raw roofline tuner JSON</summary>
+        <pre id="tuneRaw" class="raw"></pre>
+      </details>
+    </section>
+
+    <!-- Panel 4: Live Runtime Config Inspection -->
+    <section class="card" aria-labelledby="cfg-heading">
+      <div class="card-head">
+        <h2 id="cfg-heading">5. Live runtime config &amp; auto-matrix</h2>
+        <span class="route-tag">GET :11436/v1/nexus/runtime/config</span>
+      </div>
+      <p class="desc">
+        Inspects the runtime's live probed hardware, active <code>runtime_config</code>, and automatically computed profile matrix.
+      </p>
+
+      <div class="actions">
+        <button type="button" id="refreshConfigBtn" class="btn-primary">Refresh runtime config</button>
+      </div>
+
+      <div id="cfgStatus" class="status" role="status" aria-live="polite"></div>
+      <div id="cfgHardware" class="reply"></div>
+
+      <h3>Active runtime_config</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Setting</th>
+              <th>Active Value</th>
+            </tr>
+          </thead>
+          <tbody id="cfgActiveBody"></tbody>
+        </table>
+      </div>
+
+      <h3>Auto-computed scale matrix</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Profile / Scale</th>
+              <th>Mode</th>
+              <th>Tier</th>
+              <th class="num">RAM Budget</th>
+              <th class="num">Context</th>
+            </tr>
+          </thead>
+          <tbody id="cfgMatrixBody"></tbody>
+        </table>
+      </div>
+
+      <details class="raw-wrap">
+        <summary>Raw runtime config JSON</summary>
+        <pre id="cfgRaw" class="raw"></pre>
+      </details>
+    </section>
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

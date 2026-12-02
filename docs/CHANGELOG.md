@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Public website Pass 2: deep Rust source coverage, 4 new 3D visualizers, `.jsonl`/`.csv` benchmarks, expandable TestHistory, and `M#`/`N#`/`G#` reconciliation
+
+### Added
+- **4 new Gemini Three.js 3D Visual Lab simulations (`site/assets/lab/scenes-gemini/*.js` & `site/content/lab/*.page` -> 22 total interactive 3D scenes; all 12 original Claude scenes untouched)**: `model-detection-and-tagging` (`nexus-detect` + `.nxm` v2.1 Merkle/ECDSA), `paged-kv-speculative-serving` (`PKV-01`, `CB-01`, `AG-01` rejection sampling, DeepSeek MLA, Qwen3.5 Gated DeltaNet), `model-growth-fusion-dp` (`grow_native`, `fuse_native`, Rényi DP-SGD, Byzantine Krum/FLTrust), and `packer-memory-and-safeguards` (RTK, FTS5 failure memory, Cogentic, Fourth Mode safeguards, Ed25519 provenance & hash-chained `audit.jsonl`).
+- **4 source-grounded Learn guides & 3 interactive follow-along Tutorials**: `model-detection-and-unx`, `serving-engine-kv-batching-speculative`, `model-production-growth-and-dp`, and `desktop-cogentic-and-safeguards` (with live Rust `gen struct` / `gen enum` extraction and KaTeX math derivations), plus `speculative-decoding-and-batching`, `model-workshop-lora-and-fusion`, and `quorums-cogentic-and-provenance`.
+- **Standalone real-stack web app (`site/examples/apps/router-and-tuner/`)**: zero-mock loopback client calling `nexus-proxy` (`:11435` `GET /nexus/tools/route`) and `nexus-runtime` (`:11436` `POST /v1/nexus/speculative/preview`, `POST /v1/nexus/tune-for-device`, `GET /v1/nexus/runtime/config`) with memory-only Bearer token support.
+- **Expanded `Benchmarks` & expandable `TestHistory` explorer**: added `site/content/benchmarks/omnimodal-elastic-and-fusion.page` parsing real `.jsonl`/`.csv` artifacts (OGEC TTS `nexus_f32`/`nexus_q8`/`piper_inproc`/`piper_wer`, Rubik's Cube MoE & PC Granite/Qwen runs, Neuro-Synaptic Elastic precision, 36B & 671B model fusion, and `w5-cap-trace.csv`), and added inline `<details class="fold">` run-detail cards in `site/assets/history-explorer.js` over all 1,094 archived `HistoryTest/` runs.
+- **Unified `M#`/`N#`/`G#`/`M5` Roadmap Page (`site/content/roadmap/milestones-and-m-variants.page`)**: extended `site/tools/lib/roadmap.mjs` to parse `NXLLM-ROADMAP.md` (`N1`–`N10` / `M9` / `M10`), `VERIFICATION-AND-DEBUG-GOALS.md` (`G1.1`–`G10.5` + 14 live defects), and `RELEASE-VALIDATION.md` (`M5` Gate F & Gate H checklists).
+
+### Changed
+- Reconciled stale lines in `docs/roadmap/NXLLM-ROADMAP.md` (`UNX-P0`–`UNX-P9` merged code & 18/18 answered owner decisions; deprecated Electron workflow superseded by `claude-ui/` + `claude-rust/`) and annotated `docs/RELEASE-VALIDATION.md` Gate F/H with archived 795-package `osv-scanner`/`advisory-scan.py` results while keeping `v0.1.0` tag gates honest.
+
 ## 2026-12-02 - Public website full-stack overhaul, dual Claude/Gemini 3D Visual Lab, Benchmarks & TestHistory tabs, and M8–M10 reconciliation
 
 ### Added

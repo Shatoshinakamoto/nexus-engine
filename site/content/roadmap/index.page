@@ -31,7 +31,7 @@ Software projects easily lose track of what actually works versus what was only 
 ```gen plan-summary
 ```
 
-See every individual task row with links to its `HistoryTest/` runs on [Feature-plan tasks](tasks.html) and the 191-item Universal `.nxm` backlog on [Universal .nxm tasks](unx.html).
+See every individual task row with links to its `HistoryTest/` runs on [Feature-plan tasks](tasks.html), the 191-item Universal `.nxm` backlog on [Universal .nxm tasks](unx.html), and the complete `M1`–`M10` / `M5` Gates / `N1`–`N10` / `G1`–`G10` / `UIP-01`–`UIP-13` / superseded legacy desktop reconciliation on [Milestones, N/G/UIP Plans & M-Variant Reconciliation](milestones-and-m-variants.html).
 
 ## Status vocabulary
 

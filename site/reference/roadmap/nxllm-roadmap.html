@@ -508,8 +508,9 @@ reads, including trickle-stream fixture tests and Unix SIGTERM cleanup. This is
 not a whole-run deadline or proof that upstream inference stopped.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Expose catalog and per-request deadline options in the parallel Studio
 benchmark UI and loopback API; fixture tests cover validation, drift, deadlines,
-cancellation and UI labels. This does not verify real-model performance or
-implement the separate Electron workflow.</li>
+cancellation and UI labels. This does not verify real-model performance; the
+separate Electron workflow (<code>deprecated/desktop-electron</code>) has been superseded
+by NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>) since 2026-11-24.</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Run and publish independently verified real-model comparisons on target
 systems, including model/workload identity and quality evidence.</li>
 </ul>
@@ -662,9 +663,13 @@ neither.</li>
 one loader for both containers, and compiling a real text model into <code>.nxm</code>.</li>
 <li>The honesty rules in section 8 apply unchanged. No phase claims a speed or
 quality result without a reproducible report.</li>
-<li><strong>Status:</strong> plan only. No code, test or endpoint exists for any <code>UNX</code> phase.
-Ten owner decisions (<code>UNX-D1</code>–<code>UNX-D10</code>) are open; <code>UNX-D1</code>, <code>UNX-D3</code> and
-<code>UNX-D5</code> are needed first.</li>
+<li><strong>Status:</strong> code for <code>UNX-P0</code>–<code>UNX-P9</code> is merged and all eighteen owner
+decisions (<code>UNX-D1</code>–<code>UNX-D18</code>) were answered on 2026-11-24; real-run
+acceptance verification remains pending <em>(reconciled 2026-12-02: the original
+2026-11-23 note &quot;plan only. No code, test or endpoint exists for any <code>UNX</code>
+phase. Ten owner decisions (<code>UNX-D1</code>–<code>UNX-D10</code>) are open&quot; contradicted the
+section 3 status board and line 548 above; see <a href="../qa/real-run/readme.html"><code>../qa/real-run/README.md</code></a>
+and <a href="universal-nxm/10-handoff-and-next-steps.html"><code>universal-nxm/10-handoff-and-next-steps.md</code></a>)</em>.</li>
 <li><strong>Exit gates:</strong> one per phase, listed in
 <a href="universal-nxm/09-roadmap-goals-and-tasks.html"><code>universal-nxm/09-roadmap-goals-and-tasks.md</code></a>.
 Start reading at <a href="universal-nxm/readme.html"><code>universal-nxm/README.md</code></a>.</li>

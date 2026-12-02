@@ -396,8 +396,9 @@ output by default. See the [command reference](../commands/benchmark-http.md).
   not a whole-run deadline or proof that upstream inference stopped.
 - [x] Expose catalog and per-request deadline options in the parallel Studio
   benchmark UI and loopback API; fixture tests cover validation, drift, deadlines,
-  cancellation and UI labels. This does not verify real-model performance or
-  implement the separate Electron workflow.
+  cancellation and UI labels. This does not verify real-model performance; the
+  separate Electron workflow (`deprecated/desktop-electron`) has been superseded
+  by NEXUS Desktop (`claude-ui/` + `claude-rust/`) since 2026-11-24.
 - [ ] Run and publish independently verified real-model comparisons on target
   systems, including model/workload identity and quality evidence.
 
@@ -558,9 +559,13 @@ How it connects to the phases above:
   one loader for both containers, and compiling a real text model into `.nxm`.
 - The honesty rules in section 8 apply unchanged. No phase claims a speed or
   quality result without a reproducible report.
-- **Status:** plan only. No code, test or endpoint exists for any `UNX` phase.
-  Ten owner decisions (`UNX-D1`–`UNX-D10`) are open; `UNX-D1`, `UNX-D3` and
-  `UNX-D5` are needed first.
+- **Status:** code for `UNX-P0`–`UNX-P9` is merged and all eighteen owner
+  decisions (`UNX-D1`–`UNX-D18`) were answered on 2026-11-24; real-run
+  acceptance verification remains pending *(reconciled 2026-12-02: the original
+  2026-11-23 note "plan only. No code, test or endpoint exists for any `UNX`
+  phase. Ten owner decisions (`UNX-D1`–`UNX-D10`) are open" contradicted the
+  section 3 status board and line 548 above; see [`../qa/real-run/README.md`](../qa/real-run/README.md)
+  and [`universal-nxm/10-handoff-and-next-steps.md`](universal-nxm/10-handoff-and-next-steps.md))*.
 - **Exit gates:** one per phase, listed in
   [`universal-nxm/09-roadmap-goals-and-tasks.md`](universal-nxm/09-roadmap-goals-and-tasks.md).
   Start reading at [`universal-nxm/README.md`](universal-nxm/README.md).

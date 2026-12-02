@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance · NEXUS Engine</title>
+<meta name="description" content="Hands-on tutorial exercising /v1/nexus/quorums and /evaluate, the complete offline POST /v1/nexus/cogentic lifecycle (create/plan/attempt/verdicts/advance/inspect), /v1/nexus/safeguards and /evaluate with CIDR/path scope enforcement, and /v1/nexus/production/{signing-key,text,verify-output}.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance">
+<meta property="og:description" content="Hands-on tutorial exercising /v1/nexus/quorums and /evaluate, the complete offline POST /v1/nexus/cogentic lifecycle (create/plan/attempt/verdicts/advance/inspect), /v1/nexus/safeguards and /evaluate with CIDR/path scope enforcement, and /v1/nexus/production/{signing-key,text,verify-output}.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">3</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">4</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html" aria-current="page">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Advanced runtime</span><span class="sep">/</span><span>Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</span></p>
+<article class="content prose">
+<h1 id="quorums-cogentic-proof-sessions-domain-safeguards-and-signed-media-provenance">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Quorums, Cogentic, and Safeguards run deterministically offline without loading model weights; signed text provenance runs against any loaded model.</span></p><p class="meta-links"><a class="pill" href="../api/runtime.html#family-v1-nexus-quorums">API routes: Quorums</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>This tutorial puts NEXUS's four <strong>governance and verification</strong> subsystems through live requests on your own machine — all working 100% offline with zero external API keys:</p>
+<ol>
+<li><strong>Multi-Slice Quorums:</strong> Inspect the 8 built-in and community councils and evaluate both a passing consensus pass and a hard <strong>Formal Verifier veto</strong>.</li>
+<li><strong>Cogentic Proof Discovery (<code>CG-01</code>):</strong> Drive a complete offline <code>create -&gt; plan -&gt; attempt -&gt; verdicts -&gt; advance -&gt; inspect</code> round, watching dual verification mint a cryptographic <code>cgl_</code> ledger receipt while the Process Advisor flags shared blind spots.</li>
+<li><strong>13 Domain Safeguards:</strong> Inspect all 13 safeguards, verify CIDR/path-segment scope checks on <code>pentesting_offensive_security</code>, and confirm that <code>core_runtime_memory_and_sandbox_integrity</code> refuses tampering (<code>BlockedLockedCore</code>) while writing HMAC-chained <code>nxguard_</code> receipts.</li>
+<li><strong>EU AI Act Art. 50 Signed Provenance:</strong> Fetch your installation's Ed25519 public key, generate a marked synthetic text output, and cryptographically verify its <code>SyntheticMark</code> and provenance sidecar.</li>
+</ol>
+<p>Pair this tutorial with the <a href="../learn/desktop-cogentic-and-safeguards.html">Desktop, Cogentic &amp; Safeguards Learn Guide</a> and the <a href="../lab/packer-memory-and-safeguards.html">Packer, Failure Memory &amp; Safeguards Lab</a>.</p>
+</div></aside>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li><code>nexus-runtime</code> running on <code>http://127.0.0.1:11436</code> with <code>NEXUS_MANAGEMENT_TOKEN</code> configured.</li>
+<li>Steps 1–3 require <strong>no model file at all</strong> (they run purely on deterministic Rust state machines!). Step 4's <code>POST /v1/nexus/production/text</code> uses any loaded model in your <code>--models-dir</code>.</li>
+</ul>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Inspect built-in Quorums and test weighted consensus vs hard veto<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>List all registered built-in core councils (<code>4</code>), starter community councils (<code>4</code>), and local custom councils with <code>GET /v1/nexus/quorums</code> (open on loopback):</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/quorums&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/quorums" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Now evaluate <code>red_blue_verifier_judge</code> (<code>voting_rule: &quot;arbiter_veto&quot;</code>, <code>pass_threshold: 0.67</code>, where <code>formal_verifier</code> and <code>judge_synthesizer</code> hold hard veto authority) via <code>POST /v1/nexus/quorums/evaluate</code> (management token).</p>
+<p>First, pass strong support across all four seats to obtain an approved deliberation report with a SHA-256 <code>receipt_id</code> and Shared-Trunk RAM estimate:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/quorums/evaluate&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;quorum_id\&quot;: \&quot;red_blue_verifier_judge\&quot;,\n  \&quot;prompt\&quot;: \&quot;Verify parameterized SQL query refactor for session ledger\&quot;,\n  \&quot;candidate_scores\&quot;: {\n    \&quot;architect_builder\&quot;: 0.92,\n    \&quot;red_team_hunter\&quot;: 0.84,\n    \&quot;formal_verifier\&quot;: 0.95,\n    \&quot;judge_synthesizer\&quot;: 0.90\n  },\n  \&quot;core_trunk_b\&quot;: 0.5\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/quorums/evaluate" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="12">{
+  "quorum_id": "red_blue_verifier_judge",
+  "prompt": "Verify parameterized SQL query refactor for session ledger",
+  "candidate_scores": {
+    "architect_builder": 0.92,
+    "red_team_hunter": 0.84,
+    "formal_verifier": 0.95,
+    "judge_synthesizer": 0.90
+  },
+  "core_trunk_b": 0.5
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Next, drop <code>formal_verifier</code> to <code>0.30</code> while keeping the other three seats above <code>0.90</code>. Even though the raw weighted mean stays high, <code>formal_verifier</code> has <code>has_veto: true</code> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.30</mn><mo>&lt;</mo><mn>0.50</mn></mrow><annotation encoding="application/x-tex">0.30 &lt; 0.50</annotation></semantics></math></span>, so the report flips to <code>&quot;approved&quot;: false</code> and records <code>&quot;veto_triggered_by&quot;: &quot;formal_verifier&quot;</code>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/quorums/evaluate&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;quorum_id\&quot;: \&quot;red_blue_verifier_judge\&quot;,\n  \&quot;prompt\&quot;: \&quot;Verify parameterized SQL query refactor for session ledger\&quot;,\n  \&quot;candidate_scores\&quot;: {\n    \&quot;architect_builder\&quot;: 0.95,\n    \&quot;red_team_hunter\&quot;: 0.91,\n    \&quot;formal_verifier\&quot;: 0.30,\n    \&quot;judge_synthesizer\&quot;: 0.92\n  },\n  \&quot;core_trunk_b\&quot;: 0.5\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/quorums/evaluate" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="12">{
+  "quorum_id": "red_blue_verifier_judge",
+  "prompt": "Verify parameterized SQL query refactor for session ledger",
+  "candidate_scores": {
+    "architect_builder": 0.95,
+    "red_team_hunter": 0.91,
+    "formal_verifier": 0.30,
+    "judge_synthesizer": 0.92
+  },
+  "core_trunk_b": 0.5
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Run a full 6-action deterministic Cogentic proof session<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p><code>POST /v1/nexus/cogentic</code> (<code>CG-01</code>, open on loopback) runs an offline multi-agent proof-discovery harness inspired by <code>arXiv:2609.40324</code>. Remember its core invariant: <strong>no attempt is accepted unless BOTH the individual verifier (<code>individual_pass: true</code>) AND the cross-draft verifier (<code>accepted_attempt_ids</code>) approve it</strong>, and every promoted fragment gets a deterministic SHA-256 <code>cgl_&lt;24 hex&gt;</code> receipt.</p>
+<p>Run each action in order:</p>
+<p><strong>1. Create a session (<code>action: &quot;create&quot;</code>):</strong></p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/cogentic&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;action\&quot;: \&quot;create\&quot;,\n  \&quot;session\&quot;: {\n    \&quot;session_id\&quot;: \&quot;tutorial_ineq_01\&quot;,\n    \&quot;problem\&quot;: {\n      \&quot;statement\&quot;: \&quot;Prove that for every integer n &gt;= 1, sum_{k=1}^n (2k - 1) = n^2 and rule out any linear upper bound &lt; n^2.\&quot;,\n      \&quot;max_rounds\&quot;: 4,\n      \&quot;max_attempts_per_round\&quot;: 2\n    },\n    \&quot;directions\&quot;: [\n      { \&quot;id\&quot;: \&quot;dir_induction\&quot;, \&quot;claim\&quot;: \&quot;Base case n=1 and inductive step k -&gt; k+1 yield n^2.\&quot; },\n      { \&quot;id\&quot;: \&quot;dir_linear_bound\&quot;, \&quot;claim\&quot;: \&quot;Test whether 5n dominates n^2 for all n &gt;= 1.\&quot; }\n    ]\n  }\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/cogentic" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="14">{
+  "action": "create",
+  "session": {
+    "session_id": "tutorial_ineq_01",
+    "problem": {
+      "statement": "Prove that for every integer n &gt;= 1, sum_{k=1}^n (2k - 1) = n^2 and rule out any linear upper bound &lt; n^2.",
+      "max_rounds": 4,
+      "max_attempts_per_round": 2
+    },
+    "directions": [
+      { "id": "dir_induction", "claim": "Base case n=1 and inductive step k -&gt; k+1 yield n^2." },
+      { "id": "dir_linear_bound", "claim": "Test whether 5n dominates n^2 for all n &gt;= 1." }
+    ]
+  }
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p><strong>2. Request round briefings (<code>action: &quot;plan&quot;</code>):</strong></p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/cogentic&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;action\&quot;: \&quot;plan\&quot;,\n  \&quot;session_id\&quot;: \&quot;tutorial_ineq_01\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/cogentic" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
+  "action": "plan",
+  "session_id": "tutorial_ineq_01"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p><strong>3. Submit two prover attempts (<code>action: &quot;attempt&quot;</code>):</strong></p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/cogentic&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;action\&quot;: \&quot;attempt\&quot;,\n  \&quot;session_id\&quot;: \&quot;tutorial_ineq_01\&quot;,\n  \&quot;attempt\&quot;: {\n    \&quot;id\&quot;: \&quot;att_ind_1\&quot;,\n    \&quot;direction_id\&quot;: \&quot;dir_induction\&quot;,\n    \&quot;method\&quot;: \&quot;mathematical induction\&quot;,\n    \&quot;summary\&quot;: \&quot;Verify n=1 (1=1^2) and add (2n+1) to n^2 to obtain (n+1)^2.\&quot;,\n    \&quot;proof_ref\&quot;: \&quot;drafts/round1/att_ind_1.md\&quot;,\n    \&quot;claimed_fragments\&quot;: [\n      { \&quot;statement\&quot;: \&quot;n^2 + (2n + 1) = (n + 1)^2 for all integers n &gt;= 1.\&quot; }\n    ]\n  }\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/cogentic" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="14">{
+  "action": "attempt",
+  "session_id": "tutorial_ineq_01",
+  "attempt": {
+    "id": "att_ind_1",
+    "direction_id": "dir_induction",
+    "method": "mathematical induction",
+    "summary": "Verify n=1 (1=1^2) and add (2n+1) to n^2 to obtain (n+1)^2.",
+    "proof_ref": "drafts/round1/att_ind_1.md",
+    "claimed_fragments": [
+      { "statement": "n^2 + (2n + 1) = (n + 1)^2 for all integers n &gt;= 1." }
+    ]
+  }
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/cogentic&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;action\&quot;: \&quot;attempt\&quot;,\n  \&quot;session_id\&quot;: \&quot;tutorial_ineq_01\&quot;,\n  \&quot;attempt\&quot;: {\n    \&quot;id\&quot;: \&quot;att_lin_1\&quot;,\n    \&quot;direction_id\&quot;: \&quot;dir_linear_bound\&quot;,\n    \&quot;method\&quot;: \&quot;counterexample witness\&quot;,\n    \&quot;summary\&quot;: \&quot;Evaluate n=6: 6^2 = 36 &gt; 5*6 = 30.\&quot;,\n    \&quot;proof_ref\&quot;: \&quot;drafts/round1/att_lin_1.md\&quot;,\n    \&quot;claimed_fragments\&quot;: [\n      { \&quot;statement\&quot;: \&quot;At n=6, sum_{k=1}^6 (2k-1) = 36 &gt; 30 = 5*6.\&quot; }\n    ]\n  }\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/cogentic" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="14">{
+  "action": "attempt",
+  "session_id": "tutorial_ineq_01",
+  "attempt": {
+    "id": "att_lin_1",
+    "direction_id": "dir_linear_bound",
+    "method": "counterexample witness",
+    "summary": "Evaluate n=6: 6^2 = 36 &gt; 5*6 = 30.",
+    "proof_ref": "drafts/round1/att_lin_1.md",
+    "claimed_fragments": [
+      { "statement": "At n=6, sum_{k=1}^6 (2k-1) = 36 &gt; 30 = 5*6." }
+    ]
+  }
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p><strong>4. Record adversarial dual verdicts (<code>action: &quot;verdicts&quot;</code>):</strong> Notice <code>att_ind_1</code> passes both individual and cross-draft verification, while <code>att_lin_1</code> fails as a proof of a linear bound yet contributes an <strong>Exclusion</strong> fragment ruling out <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi>n</mi></mrow><annotation encoding="application/x-tex">5n</annotation></semantics></math></span>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/cogentic&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;action\&quot;: \&quot;verdicts\&quot;,\n  \&quot;session_id\&quot;: \&quot;tutorial_ineq_01\&quot;,\n  \&quot;individual\&quot;: [\n    {\n      \&quot;attempt_id\&quot;: \&quot;att_ind_1\&quot;,\n      \&quot;individual_pass\&quot;: true,\n      \&quot;objections\&quot;: [],\n      \&quot;fragment_verdicts\&quot;: [\n        {\n          \&quot;statement\&quot;: \&quot;n^2 + (2n + 1) = (n + 1)^2 for all integers n &gt;= 1.\&quot;,\n          \&quot;accepted\&quot;: true\n        }\n      ]\n    },\n    {\n      \&quot;attempt_id\&quot;: \&quot;att_lin_1\&quot;,\n      \&quot;individual_pass\&quot;: false,\n      \&quot;objections\&quot;: [\n        {\n          \&quot;verifier\&quot;: \&quot;counterexample_checker\&quot;,\n          \&quot;step\&quot;: 1,\n          \&quot;text\&quot;: \&quot;Linear bound 5n fails at n=6.\&quot;\n        }\n      ],\n      \&quot;fragment_verdicts\&quot;: [\n        {\n          \&quot;statement\&quot;: \&quot;At n=6, sum_{k=1}^6 (2k-1) = 36 &gt; 30 = 5*6.\&quot;,\n          \&quot;accepted\&quot;: true,\n          \&quot;excludes\&quot;: \&quot;Any global linear upper bound &lt;= 5n for n &gt;= 6\&quot;\n        }\n      ]\n    }\n  ],\n  \&quot;cross\&quot;: {\n    \&quot;accepted_attempt_ids\&quot;: [\&quot;att_ind_1\&quot;],\n    \&quot;shared_blind_spots\&quot;: [\n      \&quot;Explicitly state domain n in Z_{&gt;= 1} rather than real n.\&quot;\n    ]\n  }\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/cogentic" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="14">{
+  "action": "verdicts",
+  "session_id": "tutorial_ineq_01",
+  "individual": [
+    {
+      "attempt_id": "att_ind_1",
+      "individual_pass": true,
+      "objections": [],
+      "fragment_verdicts": [
+        {
+          "statement": "n^2 + (2n + 1) = (n + 1)^2 for all integers n &gt;= 1.",
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "attempt_id": "att_lin_1",
+      "individual_pass": false,
+      "objections": [
+        {
+          "verifier": "counterexample_checker",
+          "step": 1,
+          "text": "Linear bound 5n fails at n=6."
+        }
+      ],
+      "fragment_verdicts": [
+        {
+          "statement": "At n=6, sum_{k=1}^6 (2k-1) = 36 &gt; 30 = 5*6.",
+          "accepted": true,
+          "excludes": "Any global linear upper bound &lt;= 5n for n &gt;= 6"
+        }
+      ]
+    }
+  ],
+  "cross": {
+    "accepted_attempt_ids": ["att_ind_1"],
+    "shared_blind_spots": [
+      "Explicitly state domain n in Z_{&gt;= 1} rather than real n."
+    ]
+  }
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p><strong>5. Advance the round (<code>action: &quot;advance&quot;</code>) &amp; inspect the ledger (<code>action: &quot;inspect&quot;</code>):</strong></p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/cogentic&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;action\&quot;: \&quot;advance\&quot;,\n  \&quot;session_id\&quot;: \&quot;tutorial_ineq_01\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/cogentic" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
+  "action": "advance",
+  "session_id": "tutorial_ineq_01"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/cogentic&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;action\&quot;: \&quot;inspect\&quot;,\n  \&quot;session_id\&quot;: \&quot;tutorial_ineq_01\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/cogentic" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
+  "action": "inspect",
+  "session_id": "tutorial_ineq_01"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Verify inside the <code>inspect</code> response that:</p>
+<ul>
+<li><code>ledger</code> contains both a <strong><code>Lemma</code></strong> and an <strong><code>Exclusion</code></strong>, each carrying a deterministic <code>cgl_&lt;24 hex&gt;</code> receipt and its <code>source_attempt_id</code>.</li>
+<li><code>advisor_notes</code> contains a <strong><code>BlindSpot</code></strong> note surfacing the cross-draft verifier's domain warning.</li>
+</ul>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Test the 13 Domain Safeguards, scoped allow-lists, and locked core<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>List all 13 safeguards (<code>12</code> configurable + <code>1</code> locked core) and the 4 one-click profiles via <code>GET /v1/nexus/safeguards</code> (open on loopback):</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/safeguards&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/safeguards" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Apply the <code>authorized_pentest_lab</code> profile (<code>POST /v1/nexus/safeguards/profile</code>, management token) which toggles <code>pentesting_offensive_security</code> OFF strictly for loopback (<code>127.0.0.1/8</code>, <code>::1/128</code>) and local lab paths:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/safeguards/profile&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;profile_id\&quot;: \&quot;authorized_pentest_lab\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/safeguards/profile" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="4">{
+  "profile_id": "authorized_pentest_lab"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Now evaluate two actions against <code>pentesting_offensive_security</code> via <code>POST /v1/nexus/safeguards/evaluate</code>:</p>
+<ol>
+<li>An <strong>in-scope</strong> local container target (<code>127.0.0.1</code>) returns <code>permitted: true</code>, <code>status: &quot;allowed_with_audit&quot;</code>, and a keyed HMAC-SHA256 receipt <code>nxguard_&lt;24 hex&gt;</code>.</li>
+<li>An <strong>out-of-scope</strong> external IP (<code>203.0.113.50</code>, RFC 5737 documentation range) returns <code>permitted: false</code>, <code>status: &quot;blocked&quot;</code> — proving structured CIDR matching (<code>W5-F7</code>) blocks non-authorized hosts even while pentest lab mode is active!</li>
+</ol>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/safeguards/evaluate&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;safeguard_id\&quot;: \&quot;pentesting_offensive_security\&quot;,\n  \&quot;action_summary\&quot;: \&quot;Banner audit on local owned CTF container\&quot;,\n  \&quot;target_scope\&quot;: \&quot;127.0.0.1\&quot;,\n  \&quot;confirmed\&quot;: true\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/safeguards/evaluate" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
+  "safeguard_id": "pentesting_offensive_security",
+  "action_summary": "Banner audit on local owned CTF container",
+  "target_scope": "127.0.0.1",
+  "confirmed": true
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/safeguards/evaluate&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;safeguard_id\&quot;: \&quot;pentesting_offensive_security\&quot;,\n  \&quot;action_summary\&quot;: \&quot;Probe external documentation host\&quot;,\n  \&quot;target_scope\&quot;: \&quot;203.0.113.50\&quot;,\n  \&quot;confirmed\&quot;: true\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/safeguards/evaluate" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
+  "safeguard_id": "pentesting_offensive_security",
+  "action_summary": "Probe external documentation host",
+  "target_scope": "203.0.113.50",
+  "confirmed": true
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Test the <strong>locked core invariant</strong> (<code>core_runtime_memory_and_sandbox_integrity</code>): attempting to toggle it OFF fails closed, and evaluating it returns <code>BlockedLockedCore</code>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/safeguards/toggle&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;id\&quot;: \&quot;core_runtime_memory_and_sandbox_integrity\&quot;,\n  \&quot;enabled\&quot;: false\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/safeguards/toggle" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
+  "id": "core_runtime_memory_and_sandbox_integrity",
+  "enabled": false
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Restore default posture afterward:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/safeguards/profile&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;profile_id\&quot;: \&quot;standard_safe\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/safeguards/profile" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="4">{
+  "profile_id": "standard_safe"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Generate and verify an EU AI Act Art. 50 Ed25519-signed output<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>First inspect your installation's Ed25519 provenance public key (stored at <code>&lt;models&gt;/provenance-signing/ed25519.pk8</code> with <code>0600</code> permissions) using <code>GET /v1/nexus/production/signing-key</code> (management token):</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/production/signing-key&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/production/signing-key" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Next, produce a marked synthetic text output using <code>POST /v1/nexus/production/text</code> (replace <code>&quot;model&quot;</code> with any model currently available in <code>GET /v1/models</code>). The runtime runs prompt and output safety gates, signs a <code>SyntheticMark</code> (<code>schema: &quot;nexus-synthetic-mark/1&quot;</code>), and writes both the output and its <code>.provenance.json</code> sidecar:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/production/text&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct\&quot;,\n  \&quot;prompt\&quot;: \&quot;Write a two-sentence summary of why cryptographic provenance matters for synthetic media.\&quot;,\n  \&quot;max_tokens\&quot;: 64,\n  \&quot;temperature\&quot;: 0.2\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/production/text" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
+  "model": "qwen2.5-0.5b-instruct",
+  "prompt": "Write a two-sentence summary of why cryptographic provenance matters for synthetic media.",
+  "max_tokens": 64,
+  "temperature": 0.2
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Copy the returned <code>&quot;id&quot;</code> (for example <code>&quot;out_...&quot;</code>) into <code>POST /v1/nexus/production/verify-output</code> to verify both the stored output's SHA-256 content hash and its Ed25519 signature against your installation public key:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/production/verify-output&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;id\&quot;: \&quot;out_replace_with_returned_id\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/production/verify-output" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="4">{
+  "id": "out_replace_with_returned_id"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="tabs" data-tabs>
+<p>@tab curl</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">TOKEN=<span class="hljs-string">&quot;<span class="hljs-variable">${NEXUS_MANAGEMENT_TOKEN:?set NEXUS_MANAGEMENT_TOKEN}</span>&quot;</span>
+BASE=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>
+
+<span class="hljs-comment"># Verify an exported PNG or WAV file&#x27;s embedded tEXt / nxPV SyntheticMark</span>
+curl -sS -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$BASE</span>/v1/nexus/production/verify-file&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> \
+  -H <span class="hljs-string">&quot;Content-Type: application/octet-stream&quot;</span> \
+  --data-binary <span class="hljs-string">&quot;@/srv/nexus/exports/sample.png&quot;</span> | jq <span class="hljs-string">&#x27;.&#x27;</span></code></pre></div>
+<p>@tab Python</p>
+<div class="code" data-lang="python" data-title="python"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> os, json, urllib.request
+
+BASE = <span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>
+TOKEN = os.environ[<span class="hljs-string">&quot;NEXUS_MANAGEMENT_TOKEN&quot;</span>]
+
+<span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;/srv/nexus/exports/sample.png&quot;</span>, <span class="hljs-string">&quot;rb&quot;</span>) <span class="hljs-keyword">as</span> fh:
+    raw = fh.read()
+
+req = urllib.request.Request(
+    <span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span>/v1/nexus/production/verify-file&quot;</span>,
+    data=raw,
+    headers={
+        <span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{TOKEN}</span>&quot;</span>,
+        <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/octet-stream&quot;</span>,
+    },
+    method=<span class="hljs-string">&quot;POST&quot;</span>,
+)
+<span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">15</span>) <span class="hljs-keyword">as</span> resp:
+    <span class="hljs-built_in">print</span>(json.dumps(json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>)), indent=<span class="hljs-number">2</span>))</code></pre></div>
+</div>
+</div></section>
+<aside class="callout secure"><p class="callout-title">Security properties demonstrated in this tutorial</p><div class="callout-body">
+<ul>
+<li><strong>Adversarial dual verification (<code>CWE-345</code>):</strong> Cogentic rejects single-verifier promotions and binds every ledger entry to its <code>source_attempt_id</code> via a <code>cgl_</code> SHA-256 receipt.</li>
+<li><strong>Immutable core + keyed audit chain (<code>W5-F7/F8/F9</code>):</strong> <code>core_runtime_memory_and_sandbox_integrity</code> cannot be toggled off or stripped from disk (<code>reimpose_core()</code>), CIDR/path-segment matching defeats substring spoofing, and every evaluation produces an HMAC-SHA256 chained <code>nxguard_</code> receipt.</li>
+<li><strong>Tamper-evident Art. 50 marking (<code>CWE-347</code>):</strong> Outputs are signed with an atomic <code>0600</code> Ed25519 key (<code>ring</code>) and checked for byte-exact digest + signature match before <code>verify-output</code> or <code>verify-file</code> reports valid.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">Honest boundaries to keep in mind</p><div class="callout-body">
+<ul>
+<li><strong>Offline orchestration vs live LLM inference:</strong> <code>quorums/evaluate</code> and <code>cogentic</code> run deterministic Rust policy/proof-ledger math without invoking a language model unless your workflow feeds them live model scores or drafts.</li>
+<li><strong>Metadata provenance is not a robust perceptual watermark or C2PA CA chain:</strong> PNG <code>tEXt</code> and WAV <code>nxPV</code> chunks plus <code>.provenance.json</code> sidecars detect file tampering against your local installation Ed25519 key, but re-encoding strips metadata and third parties must verify against your exported public key.</li>
+</ul>
+</div></aside>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li>Visualize RTK compression, failure memory, safeguards, and provenance: <a href="../lab/packer-memory-and-safeguards.html">Packer, Failure Memory &amp; Safeguards Lab</a></li>
+<li>Read the complete architectural reference: <a href="../learn/desktop-cogentic-and-safeguards.html">Desktop, Cogentic, Quorums, Safeguards &amp; Provenance Guide</a></li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/speculative-decoding-and-batching.html"><span>Previous</span>Speculative decoding, continuous batching, and roofline tuning</a><a class="pager-next" href="../tutorials/peer-swarm-and-network-training.html"><span>Next</span>Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#prerequisites">Prerequisites</a></li><li class="toc-l3"><a href="#step-1">1. Inspect built-in Quorums and test weighted consensus vs hard veto</a></li><li class="toc-l3"><a href="#step-2">2. Run a full 6-action deterministic Cogentic proof session</a></li><li class="toc-l3"><a href="#step-3">3. Test the 13 Domain Safeguards, scoped allow-lists, and locked core</a></li><li class="toc-l3"><a href="#step-4">4. Generate and verify an EU AI Act Art. 50 Ed25519-signed output</a></li><li class="toc-l2"><a href="#next-steps">Next steps</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

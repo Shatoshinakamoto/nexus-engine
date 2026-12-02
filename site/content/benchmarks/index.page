@@ -6,7 +6,9 @@ order: 1
 ---
 # Benchmarks
 
-Every chart and table in this section comes directly from the repository's `benchmarks/` harnesses (`baseline-runner`, `cube_bench_matrix.sh`, `cube_bench_report.sh`), the archived JSON benchmark artifacts in `HistoryTest/runs/` (`w4-benchmarks`, `size-ladder`, `runtime-cube`, `runtime-nns-elastic-real`), and `docs/reports/20261201-rubiks-cube-benchmarks.md`.
+Every chart and table in this section comes directly from the repository's `benchmarks/` harnesses (`baseline-runner`, `cube_bench_matrix.sh`, `cube_bench_report.sh`), the archived JSON/JSONL benchmark artifacts in `HistoryTest/runs/` (`w4-benchmarks`, `size-ladder`, `ogec-tts-pc`, `runtime-cube`, `runtime-nns-elastic-real`, `fuse-36b`, `fuse-671b`), `docs/qa/real-run/w5-cap-trace.csv`, and `docs/reports/20261201-rubiks-cube-benchmarks.md`.
+
+See the raw parsed JSONL/CSV deep dive on [Omnimodal TTS, Cube JSONL, Elastic Precision & Model Fusion](omnimodal-elastic-and-fusion.html).
 
 :::plain In plain English
 Benchmarks show how fast NEXUS actually runs on real hardware — and just as importantly, what hardware was used and what the measurement did **not** test. Here you can inspect concurrent chat throughput (`1` to `12` parallel sessions), dynamic big-model slicing under strict RAM ceilings, native CPU vs HTTP endpoint runs, and analytic hardware rooflines up to 600B+ parameters.

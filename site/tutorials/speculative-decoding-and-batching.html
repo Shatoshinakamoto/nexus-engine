@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speculative decoding, continuous batching, and roofline tuning · NEXUS Engine</title>
+<meta name="description" content="Follow-along tutorial driving NEXUS_BATCHING=1, GET /v1/nexus/runtime/config, the UNX-RUN-25 Memory Arbiter (/v1/nexus/memory/*), model-free Prompt Lookup replay (POST /v1/nexus/speculative/preview), and the N9/M9 roofline device tuner (POST /v1/nexus/tune-for-device).">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Speculative decoding, continuous batching, and roofline tuning">
+<meta property="og:description" content="Follow-along tutorial driving NEXUS_BATCHING=1, GET /v1/nexus/runtime/config, the UNX-RUN-25 Memory Arbiter (/v1/nexus/memory/*), model-free Prompt Lookup replay (POST /v1/nexus/speculative/preview), and the N9/M9 roofline device tuner (POST /v1/nexus/tune-for-device).">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">3</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">4</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html" aria-current="page">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Advanced runtime</span><span class="sep">/</span><span>Speculative decoding, continuous batching, and roofline tuning</span></p>
+<article class="content prose">
+<h1 id="speculative-decoding-continuous-batching-and-roofline-tuning">Speculative decoding, continuous batching, and roofline tuning</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Live endpoints run against your local nexus-runtime on 127.0.0.1:11436; management routes require NEXUS_MANAGEMENT_TOKEN.</span></p><p class="meta-links"><a class="pill" href="../api/runtime.html#family-v1-nexus-speculative">API routes: Speculative</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>This tutorial walks through the <strong>serving-layer controls</strong> that keep <code>nexus-runtime</code> fast and predictable under concurrent load. You will:</p>
+<ol>
+<li>Start <code>nexus-runtime</code> with continuous batching and a hard paged-KV token ceiling.</li>
+<li>Register a device memory ceiling in the fail-closed <strong>Memory Arbiter</strong> and dry-run an eviction plan before loading weights.</li>
+<li>Replay <strong>model-free Prompt Lookup Decoding</strong> on repetitive vs novel token sequences to measure expected acceptance ratio without loading a second draft model.</li>
+<li>Run an <strong>analytic hardware roofline preflight</strong> (<code>apply: false</code>) to see which execution mode (<code>Standard</code>, <code>AirLLM</code>, <code>SliceSwarm</code>, <code>Rubiks</code>) fits your machine for a target model scale and tokens/sec goal.</li>
+</ol>
+<p>Every <strong>Run against my engine</strong> box below talks directly to your local <code>nexus-runtime</code> on <code>http://127.0.0.1:11436</code> (no mocks). Pair this walkthrough with the <a href="../learn/serving-engine-kv-batching-speculative.html">Serving Engine Learn Guide</a>, the <a href="../lab/paged-kv-speculative-serving.html">Paged KV &amp; Speculative Serving Lab</a>, and the standalone <a href="../examples/router-and-tuner.html">Router &amp; Tuner Web App</a>.</p>
+</div></aside>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>A built <code>nexus-runtime</code> binary and at least one local <code>.nexus</code> or GGUF model (steps 1–4 also work immediately with zero models loaded for config, arbiter, speculative preview, and roofline preflight!).</li>
+<li>Because steps 2–4 call <strong>management routes</strong>, generate or copy your loopback management token from <code>NEXUS_MANAGEMENT_TOKEN</code> (printed at startup when configured, or exported in your shell before starting <code>nexus-runtime</code>).</li>
+</ul>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Start the runtime with continuous batching and inspect its live config<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Launch <code>nexus-runtime</code> with iteration-level continuous batching enabled (<code>NEXUS_BATCHING=1</code>), a capped concurrent session slot count, a hard paged-KV token budget, and bounded prefill chunks so long prompts cannot stall active decode streams:</p>
+<div class="tabs" data-tabs>
+<p>@tab Shell</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_MANAGEMENT_TOKEN=<span class="hljs-string">&quot;local-dev-token-change-me&quot;</span>
+<span class="hljs-built_in">export</span> NEXUS_DIRECT_LOAD=1
+<span class="hljs-built_in">export</span> NEXUS_BATCHING=1
+<span class="hljs-built_in">export</span> NEXUS_BATCH_MAX_RUNNING=8
+<span class="hljs-built_in">export</span> NEXUS_BATCH_MAX_QUEUED=64
+<span class="hljs-built_in">export</span> NEXUS_BATCH_KV_TOKENS=32768
+<span class="hljs-built_in">export</span> NEXUS_BATCH_PREFILL_CHUNK=32
+
+nexus-runtime serve --models-dir /srv/nexus/models --max-sessions 8
+<span class="hljs-comment"># [nexus-runtime] listening on http://127.0.0.1:11436</span></code></pre></div>
+<p>@tab PowerShell</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$env:NEXUS_MANAGEMENT_TOKEN</span> = <span class="hljs-string">&quot;local-dev-token-change-me&quot;</span>
+<span class="hljs-variable">$env:NEXUS_DIRECT_LOAD</span> = <span class="hljs-string">&quot;1&quot;</span>
+<span class="hljs-variable">$env:NEXUS_BATCHING</span> = <span class="hljs-string">&quot;1&quot;</span>
+<span class="hljs-variable">$env:NEXUS_BATCH_MAX_RUNNING</span> = <span class="hljs-string">&quot;8&quot;</span>
+<span class="hljs-variable">$env:NEXUS_BATCH_MAX_QUEUED</span> = <span class="hljs-string">&quot;64&quot;</span>
+<span class="hljs-variable">$env:NEXUS_BATCH_KV_TOKENS</span> = <span class="hljs-string">&quot;32768&quot;</span>
+<span class="hljs-variable">$env:NEXUS_BATCH_PREFILL_CHUNK</span> = <span class="hljs-string">&quot;32&quot;</span>
+
+nexus<span class="hljs-literal">-runtime</span> serve <span class="hljs-literal">--models-dir</span> D:\nexus\models <span class="hljs-literal">--max-sessions</span> <span class="hljs-number">8</span></code></pre></div>
+</div>
+<p>Now query <code>GET /v1/nexus/runtime/config</code> (read-only on loopback, no token required) to verify the probed hardware profile, active <code>runtime_config</code>, and computed <code>auto_matrix</code>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/runtime/config&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/runtime/config" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>You should receive <code>ok: true</code>, a <code>hardware</code> object (<code>cpu_logical_cores</code>, <code>arch</code>, <code>os</code>, <code>active_simd</code>, <code>available_ram_bytes</code>, <code>total_ram_bytes</code>, <code>storage</code>), your live <code>runtime_config</code>, and <code>auto_matrix</code> rows across model scales.</p>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Set a fail-closed Memory Arbiter ceiling and dry-run an eviction plan<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Before loading multiple models or multi-component pipelines, inspect <code>GET /v1/nexus/memory/state</code>. Notice that the <code>UNX-RUN-25</code> Memory Arbiter <strong>fails closed</strong> on every device (<code>cpu</code>, <code>gpu:0</code>, etc.) until you register an explicit byte ceiling:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/memory/state&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/memory/state" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Next, register a 12 GiB (<code>12884901888</code> bytes) ceiling for <code>gpu:0</code> via <code>POST /v1/nexus/memory/policy</code> (management token required):</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/memory/policy&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;device\&quot;: \&quot;gpu:0\&quot;,\n  \&quot;ceiling_bytes\&quot;: 12884901888\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/memory/policy" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
+  "device": "gpu:0",
+  "ceiling_bytes": 12884901888
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Reserve 7 GiB for a pinned primary language model (<code>pinned: true</code> ensures it can never be chosen as an eviction victim), and reserve 4 GiB for an unpinned vision projector:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/memory/reserve&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;owner\&quot;: \&quot;primary-llm-7b\&quot;,\n  \&quot;device\&quot;: \&quot;gpu:0\&quot;,\n  \&quot;bytes\&quot;: 7516192768,\n  \&quot;pinned\&quot;: true,\n  \&quot;policy\&quot;: \&quot;lru\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/memory/reserve" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="8">{
+  "owner": "primary-llm-7b",
+  "device": "gpu:0",
+  "bytes": 7516192768,
+  "pinned": true,
+  "policy": "lru"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/memory/reserve&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;owner\&quot;: \&quot;vision-projector\&quot;,\n  \&quot;device\&quot;: \&quot;gpu:0\&quot;,\n  \&quot;bytes\&quot;: 4294967296,\n  \&quot;pinned\&quot;: false,\n  \&quot;policy\&quot;: \&quot;lru\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/memory/reserve" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="8">{
+  "owner": "vision-projector",
+  "device": "gpu:0",
+  "bytes": 4294967296,
+  "pinned": false,
+  "policy": "lru"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Now ask the arbiter for a <strong>dry-run fit plan</strong> (<code>POST /v1/nexus/memory/plan</code>) for an incoming 4.5 GiB audio encoder. Because <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7</mn><mo>+</mo><mn>4</mn><mo>+</mo><mn>4.5</mn><mo>=</mo><mn>15.5</mn><mtext> GiB</mtext><mo>&gt;</mo><mn>12</mn><mtext> GiB</mtext></mrow><annotation encoding="application/x-tex">7 + 4 + 4.5 = 15.5\text{ GiB} &gt; 12\text{ GiB}</annotation></semantics></math></span>, the arbiter keeps <code>primary-llm-7b</code> pinned and plans to evict only <code>vision-projector</code> — returning exact byte arithmetic in <code>explain</code>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/memory/plan&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;owner\&quot;: \&quot;audio-encoder\&quot;,\n  \&quot;device\&quot;: \&quot;gpu:0\&quot;,\n  \&quot;bytes\&quot;: 4831838208,\n  \&quot;policy\&quot;: \&quot;lru\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/memory/plan" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
+  "owner": "audio-encoder",
+  "device": "gpu:0",
+  "bytes": 4831838208,
+  "policy": "lru"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Clean up your test reservations when finished with <code>POST /v1/nexus/memory/release</code>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/memory/release&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;owner\&quot;: \&quot;vision-projector\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/memory/release" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="4">{
+  "owner": "vision-projector"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Replay model-free Prompt Lookup Speculative Decoding<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Model-free Prompt Lookup Decoding (<code>AG-01</code> / <code>AG-02</code>) looks backward across the prompt and already-generated tokens for the most recent occurrence of the trailing <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span>-gram (<code>ngram_n</code>, default <code>6</code>, valid <code>1..=16</code>) and drafts up to <code>draft_m</code> following tokens (<code>default 10</code>, valid <code>1..=64</code>) at near-zero compute cost (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">c \approx 0</annotation></semantics></math></span>).</p>
+<aside class="callout formula"><p class="callout-title">Expected tokens per target verification step</p><div class="callout-body">
+<p>With average per-token acceptance rate <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∈</mo><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\alpha \in [0, 1)</annotation></semantics></math></span> over <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> proposed draft tokens, each verification pass emits on average:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="double-struck">E</mi><mo stretchy="false">[</mo><mtext>tokens per step</mtext><mo stretchy="false">]</mo><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msup><mi>α</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathbb{E}[\text{tokens per step}] = \frac{1 - \alpha^{k+1}}{1 - \alpha}</annotation></semantics></math></span></div>
+<p>Because Prompt Lookup runs a fast backward scan over integer token IDs (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">c \approx 0</annotation></semantics></math></span>), even modest acceptance on code edits, RAG quotes, or JSON keys accelerates decoding without holding a second draft model in RAM.</p>
+</div></aside>
+<p>Run <code>POST /v1/nexus/speculative/preview</code> (management token required) against a repetitive code/RAG-like token stream where the continuation echoes a span from the prompt:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/speculative/preview&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;prompt_token_ids\&quot;: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 10, 20, 30, 40],\n  \&quot;continuation_token_ids\&quot;: [50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 999],\n  \&quot;ngram_n\&quot;: 4,\n  \&quot;draft_m\&quot;: 10\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/speculative/preview" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
+  "prompt_token_ids": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 10, 20, 30, 40],
+  "continuation_token_ids": [50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 999],
+  "ngram_n": 4,
+  "draft_m": 10
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Inspect <code>totals.proposed</code>, <code>totals.matched</code>, <code>totals.acceptance_ratio</code>, and the per-step <code>steps[]</code> trace (<code>proposed</code>, <code>matched</code>, <code>mismatch_at</code>). Then re-run the same panel replacing <code>continuation_token_ids</code> with novel token IDs (<code>[801, 802, 803, 804, 805, 806]</code>) — <code>totals.proposed</code> drops to <code>0</code>, confirming the drafter stays out of the way instead of proposing garbage when the prompt lacks a matching <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span>-gram.</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Run an N9/M9 hardware roofline preflight (`apply: false`)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Ask the runtime's roofline planner (<code>POST /v1/nexus/tune-for-device</code>) to evaluate candidate execution profiles for a 7B model targeting <code>12 tok/s</code> at <code>4096</code> context tokens inside a <code>16384 MiB</code> (16 GiB) RAM budget. Keep <code>&quot;apply&quot;: false</code> so the preflight inspects without mutating live config:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/tune-for-device&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;model_size_b\&quot;: 7.0,\n  \&quot;target_tps\&quot;: 12.0,\n  \&quot;min_context_tokens\&quot;: 4096,\n  \&quot;max_ram_budget_mb\&quot;: 16384,\n  \&quot;apply\&quot;: false\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/tune-for-device" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="8">{
+  "model_size_b": 7.0,
+  "target_tps": 12.0,
+  "min_context_tokens": 4096,
+  "max_ram_budget_mb": 16384,
+  "apply": false
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Review <code>plan.verdict</code>, <code>plan.feasible</code>, <code>plan.recommended</code> (<code>mode</code>, <code>tier</code>, <code>estimated_peak_ram_mb</code>, <code>analytic_optimistic_tps_bound</code>, <code>limiting_factor</code>), <code>plan.candidates[]</code>, and <code>plan.bottlenecks[]</code>. Next, test an intentionally tight constraint (<code>&quot;model_size_b&quot;: 70.0, &quot;target_tps&quot;: 60.0, &quot;max_ram_budget_mb&quot;: 4096, &quot;apply&quot;: false</code>) to verify that the planner refuses to pretend an impossible hardware target is feasible and explains the exact RAM/bandwidth bottlenecks instead.</p>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Automate the full preflight from curl or Python<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Copy either script to integrate Memory Arbiter planning, Prompt Lookup evaluation, and roofline preflight into CI or local startup scripts:</p>
+<div class="tabs" data-tabs>
+<p>@tab curl</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">TOKEN=<span class="hljs-string">&quot;<span class="hljs-variable">${NEXUS_MANAGEMENT_TOKEN:?set NEXUS_MANAGEMENT_TOKEN}</span>&quot;</span>
+BASE=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>
+
+<span class="hljs-comment"># 1. Inspect runtime hardware &amp; active config</span>
+curl -sS <span class="hljs-string">&quot;<span class="hljs-variable">$BASE</span>/v1/nexus/runtime/config&quot;</span> | jq <span class="hljs-string">&#x27;.hardware | {cpu_logical_cores, active_simd, available_ram_bytes}&#x27;</span>
+
+<span class="hljs-comment"># 2. Replay Prompt Lookup speculative decoding</span>
+curl -sS -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$BASE</span>/v1/nexus/speculative/preview&quot;</span> \
+  -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;prompt_token_ids&quot;:[10,20,30,40,50,60,70,80,10,20,30,40],&quot;continuation_token_ids&quot;:[50,60,70,80],&quot;ngram_n&quot;:4,&quot;draft_m&quot;:8}&#x27;</span> \
+  | jq <span class="hljs-string">&#x27;.totals&#x27;</span>
+
+<span class="hljs-comment"># 3. Roofline preflight (read-only, apply=false)</span>
+curl -sS -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$BASE</span>/v1/nexus/tune-for-device&quot;</span> \
+  -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model_size_b&quot;:7.0,&quot;target_tps&quot;:12.0,&quot;min_context_tokens&quot;:4096,&quot;max_ram_budget_mb&quot;:16384,&quot;apply&quot;:false}&#x27;</span> \
+  | jq <span class="hljs-string">&#x27;{verdict: .plan.verdict, feasible: .plan.feasible, recommended: .plan.recommended.mode, bottlenecks: .plan.bottlenecks}&#x27;</span></code></pre></div>
+<p>@tab Python</p>
+<div class="code" data-lang="python" data-title="python"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> os, json, urllib.request
+
+BASE = <span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>
+TOKEN = os.environ[<span class="hljs-string">&quot;NEXUS_MANAGEMENT_TOKEN&quot;</span>]
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">post_mgmt</span>(<span class="hljs-params">path: <span class="hljs-built_in">str</span>, payload: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    req = urllib.request.Request(
+        <span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span><span class="hljs-subst">{path}</span>&quot;</span>,
+        data=json.dumps(payload).encode(<span class="hljs-string">&quot;utf-8&quot;</span>),
+        headers={
+            <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>,
+            <span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{TOKEN}</span>&quot;</span>,
+        },
+        method=<span class="hljs-string">&quot;POST&quot;</span>,
+    )
+    <span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">15</span>) <span class="hljs-keyword">as</span> resp:
+        <span class="hljs-keyword">return</span> json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
+
+preview = post_mgmt(<span class="hljs-string">&quot;/v1/nexus/speculative/preview&quot;</span>, {
+    <span class="hljs-string">&quot;prompt_token_ids&quot;</span>: [<span class="hljs-number">10</span>, <span class="hljs-number">20</span>, <span class="hljs-number">30</span>, <span class="hljs-number">40</span>, <span class="hljs-number">50</span>, <span class="hljs-number">60</span>, <span class="hljs-number">70</span>, <span class="hljs-number">80</span>, <span class="hljs-number">10</span>, <span class="hljs-number">20</span>, <span class="hljs-number">30</span>, <span class="hljs-number">40</span>],
+    <span class="hljs-string">&quot;continuation_token_ids&quot;</span>: [<span class="hljs-number">50</span>, <span class="hljs-number">60</span>, <span class="hljs-number">70</span>, <span class="hljs-number">80</span>],
+    <span class="hljs-string">&quot;ngram_n&quot;</span>: <span class="hljs-number">4</span>,
+    <span class="hljs-string">&quot;draft_m&quot;</span>: <span class="hljs-number">8</span>,
+})
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Speculative totals:&quot;</span>, preview[<span class="hljs-string">&quot;totals&quot;</span>])
+
+tune = post_mgmt(<span class="hljs-string">&quot;/v1/nexus/tune-for-device&quot;</span>, {
+    <span class="hljs-string">&quot;model_size_b&quot;</span>: <span class="hljs-number">7.0</span>,
+    <span class="hljs-string">&quot;target_tps&quot;</span>: <span class="hljs-number">12.0</span>,
+    <span class="hljs-string">&quot;min_context_tokens&quot;</span>: <span class="hljs-number">4096</span>,
+    <span class="hljs-string">&quot;max_ram_budget_mb&quot;</span>: <span class="hljs-number">16384</span>,
+    <span class="hljs-string">&quot;apply&quot;</span>: <span class="hljs-literal">False</span>,
+})
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Roofline verdict:&quot;</span>, tune[<span class="hljs-string">&quot;plan&quot;</span>][<span class="hljs-string">&quot;verdict&quot;</span>], <span class="hljs-string">&quot;feasible:&quot;</span>, tune[<span class="hljs-string">&quot;plan&quot;</span>][<span class="hljs-string">&quot;feasible&quot;</span>])</code></pre></div>
+</div>
+</div></section>
+<aside class="callout secure"><p class="callout-title">Security checklist for serving-layer automation</p><div class="callout-body">
+<ul>
+<li><strong>Loopback + management token (<code>CWE-306</code>):</strong> Never expose <code>nexus-runtime</code> beyond <code>127.0.0.1</code>, and never bake <code>NEXUS_MANAGEMENT_TOKEN</code> into source control or browser <code>localStorage</code>.</li>
+<li><strong>Input bounds (<code>CWE-400</code>):</strong> <code>speculative/preview</code> enforces <code>prompt_token_ids &lt;= 8192</code>, <code>continuation_token_ids &lt;= 512</code>, and token IDs <code>&lt;= 500_000</code>; <code>NEXUS_BATCH_KV_TOKENS</code> is capped at <code>4 Mi</code> tokens.</li>
+<li><strong>Dry-run before mutating:</strong> Always inspect <code>POST /v1/nexus/memory/plan</code> and <code>POST /v1/nexus/tune-for-device</code> with <code>apply: false</code> before committing reservations or runtime profile updates.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What this tutorial exercises — and what it does not</p><div class="callout-body">
+<ul>
+<li><strong>Batching is iteration-level interleaving today:</strong> Enabling <code>NEXUS_BATCHING=1</code> enforces hard paged-KV memory ceilings, fair session interleaving, queue back-pressure, recompute preemption, and mid-prompt injection/undo — not multi-request batched GEMM throughput scaling yet.</li>
+<li><strong>Speculative preview &amp; roofline tuning are analytical:</strong> <code>speculative/preview</code> replays <code>PromptLookupDrafter</code> over token IDs without loading model weights, and <code>tune-for-device</code> explicitly marks <code>is_theoretical_roofline: true</code> because real tokens/sec depends on actual kernels, quantization, and host thermals.</li>
+</ul>
+</div></aside>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li>Try the interactive single-page console: <a href="../examples/router-and-tuner.html">MCP Tool Router, Speculative Preview &amp; Roofline Tuner</a></li>
+<li>Explore paged KV fragmentation visually: <a href="../lab/paged-kv-speculative-serving.html">Paged KV &amp; Speculative Serving Lab</a></li>
+<li>Continue to governance &amp; verification: <a href="quorums-cogentic-and-provenance.html">Quorums, Cogentic Proof Sessions &amp; Signed Provenance</a></li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/mid-prompt-extensions-and-omnimodal.html"><span>Previous</span>Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a><a class="pager-next" href="../tutorials/quorums-cogentic-and-provenance.html"><span>Next</span>Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#prerequisites">Prerequisites</a></li><li class="toc-l3"><a href="#step-1">1. Start the runtime with continuous batching and inspect its live config</a></li><li class="toc-l3"><a href="#step-2">2. Set a fail-closed Memory Arbiter ceiling and dry-run an eviction plan</a></li><li class="toc-l3"><a href="#step-3">3. Replay model-free Prompt Lookup Speculative Decoding</a></li><li class="toc-l3"><a href="#step-4">4. Run an N9/M9 hardware roofline preflight (`apply: false`)</a></li><li class="toc-l3"><a href="#step-5">5. Automate the full preflight from curl or Python</a></li><li class="toc-l2"><a href="#next-steps">Next steps</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

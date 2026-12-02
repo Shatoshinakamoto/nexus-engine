@@ -18,8 +18,9 @@
  * Security controls:
  *   - CWE-22: reads strictly inside fixed `HistoryTest/` paths under `repo`.
  *   - CWE-79: all HTML output escaped with `esc` / `escAttr`.
- *   - CWE-200 / CWE-532: all summaries, commands, machine labels and notes are
- *     scrubbed and length-bounded; raw unredacted logs are never dumped.
+ *   - CWE-200 / CWE-532: all summaries, commands, machine labels, artifact
+ *     filenames and RUN.md excerpts are scrubbed and length-bounded; raw
+ *     unredacted logs are never dumped.
  *
  * Dependencies: Node standard library (`fs`, `path`), `./md.mjs`, `./scrub.mjs`.
  */
@@ -54,6 +55,94 @@ function parseCsvLine(line) {
   return out;
 }
 
+/** Pick up to 8 high-signal artifact filenames from a run directory, strictly scrubbed. */
+function selectArtifactFiles(fileList) {
+  const boilerplate = new Set(['RUN.md', 'manifest.json', 'environment.md', 'command.txt']);
+  const cleaned = [];
+  for (const raw of fileList) {
+    const f = scrubText(String(raw || '')).replace(/\\/g, '/').trim();
+    if (!f || f.length > 100) continue;
+    cleaned.push(f);
+  }
+  const unique = [...new Set(cleaned)];
+  // Prefer results/, artifacts/, INVALID.md, NOTES.md, logs/ before boilerplate metadata files.
+  const priority = (f) => {
+    if (/INVALID\.md|NOTES\.md/i.test(f)) return 0;
+    if (/^results\//i.test(f)) return 1;
+    if (/\.(jsonl?|csv|md|svg|png)$/i.test(f) && !boilerplate.has(f)) return 2;
+    if (/^artifacts\//i.test(f)) return 3;
+    if (/^logs\//i.test(f)) return 4;
+    if (!boilerplate.has(f)) return 5;
+    return 6;
+  };
+  unique.sort((a, b) => priority(a) - priority(b) || a.localeCompare(b));
+  return unique.slice(0, 8);
+}
+
+/**
+ * Extract a compact (<= 260 chars), strictly scrubbed findings/verdict excerpt
+ * from RUN.md beyond the 1-line summary.
+ */
+function extractRunNote(mdRaw, summary) {
+  if (!mdRaw) return '';
+  const text = mdRaw.replace(/\r\n/g, '\n');
+  const sections = new Map();
+  let curHeading = '';
+  let buf = [];
+  for (const line of text.split('\n')) {
+    const hm = /^##\s+(.+?)\s*$/.exec(line);
+    if (hm) {
+      if (curHeading) sections.set(curHeading.toLowerCase(), buf.join('\n').trim());
+      curHeading = hm[1];
+      buf = [];
+      continue;
+    }
+    if (curHeading) buf.push(line);
+  }
+  if (curHeading) sections.set(curHeading.toLowerCase(), buf.join('\n').trim());
+
+  const cleanBlock = (raw) => {
+    if (!raw) return '';
+    const kept = [];
+    for (const line of raw.split('\n')) {
+      const t = line.trim();
+      if (!t) continue;
+      if (/^(?:none recorded\.?|no reason recorded\.?|none\.?|n\/a)$/i.test(t)) continue;
+      if (/^passed\s+.+failed\s+/i.test(t)) continue;
+      if (/^the run was made elsewhere/i.test(t)) continue;
+      if (/^(?:commands|environment):\s*see\b/i.test(t)) continue;
+      if (/^collected from\b/i.test(t)) continue;
+      kept.push(t.replace(/^[-*]\s+/, ''));
+    }
+    return scrubText(kept.join(' ')).replace(/\s+/g, ' ').trim();
+  };
+
+  // Assemble highest-value non-redundant context: verdict rationale, failures/analysis, results, then what was tested.
+  const verdictKey = [...sections.keys()].find((k) => k.startsWith('verdict'));
+  const parts = [];
+  const candidates = [
+    verdictKey ? cleanBlock(sections.get(verdictKey)) : '',
+    cleanBlock(sections.get('failures and analysis')),
+    cleanBlock(sections.get('results')),
+    cleanBlock(sections.get('what was tested and why')),
+  ].filter(Boolean);
+
+  const normSummary = (summary || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  for (const c of candidates) {
+    const normC = c.toLowerCase();
+    if (normSummary && (normC === normSummary || normSummary.includes(normC))) continue;
+    if (parts.some((p) => p.toLowerCase().includes(normC))) continue;
+    parts.push(c);
+    if (parts.join(' · ').length >= 260) break;
+  }
+
+  let joined = scrubText(parts.join(' · ')).trim();
+  if (joined.length > 260) {
+    joined = `${joined.slice(0, 257).replace(/\s+\S*$/, '')}…`;
+  }
+  return joined;
+}
+
 /**
  * Load all archived HistoryTest runs with scrubbed metadata.
  * @param {string} repo absolute repository root
@@ -68,13 +157,13 @@ export function loadTestHistory(repo) {
       const f = parseCsvLine(line);
       if (f.length < 7) continue;
       indexMap.set(f[0].trim(), {
-        id: f[0].trim(),
-        date: f[1].trim(),
-        area: f[2].trim() || 'other',
-        commit: f[3].trim(),
+        id: scrubText(f[0].trim()),
+        date: scrubText(f[1].trim()),
+        area: scrubText(f[2].trim()) || 'other',
+        commit: scrubText(f[3].trim()),
         branch: scrubText(f[4].trim()),
         machine: scrubText(f[5].trim()),
-        verdict: (f[6].trim() || 'unknown').toLowerCase(),
+        verdict: scrubText((f[6].trim() || 'unknown').toLowerCase()),
         passed: f[7] ? Number(f[7]) : null,
         failed: f[8] ? Number(f[8]) : null,
         skipped: f[9] ? Number(f[9]) : null,
@@ -91,10 +180,10 @@ export function loadTestHistory(repo) {
     const abs = join(runsDir, id);
     if (!statSync(abs).isDirectory()) continue;
     const base = indexMap.get(id) || {
-      id,
-      date: id.slice(0, 10),
-      area: id.split('_')[2] || 'other',
-      commit: id.split('_').pop() || '',
+      id: scrubText(id),
+      date: scrubText(id.slice(0, 10)),
+      area: scrubText(id.split('_')[2] || 'other'),
+      commit: scrubText(id.split('_').pop() || ''),
       branch: '',
       machine: '',
       verdict: 'recorded',
@@ -115,19 +204,30 @@ export function loadTestHistory(repo) {
       : '';
 
     let filesCount = 0;
+    let rawFiles = [];
     const manifestPath = join(abs, 'manifest.json');
     if (existsSync(manifestPath)) {
       try {
         const mj = JSON.parse(readFileSync(manifestPath, 'utf8'));
-        filesCount = Object.keys(mj.files || {}).length;
+        rawFiles = Object.keys(mj.files || {});
+        filesCount = rawFiles.length;
       } catch { /* ignore */ }
     }
+    if (!rawFiles.length) {
+      try {
+        rawFiles = readdirSync(abs);
+        filesCount = rawFiles.length;
+      } catch { /* ignore */ }
+    }
+    const files = selectArtifactFiles(rawFiles);
 
     let tasks = [];
+    let note = '';
     const runMdPath = join(abs, 'RUN.md');
     if (existsSync(runMdPath)) {
       const md = readFileSync(runMdPath, 'utf8');
       tasks = [...new Set(md.match(TASK_RE) || [])].slice(0, 12);
+      note = extractRunNote(md, base.summary);
     }
 
     runs.push({
@@ -136,6 +236,8 @@ export function loadTestHistory(repo) {
       command,
       invalidNote,
       filesCount,
+      files,
+      note,
       tasks,
     });
   }
@@ -161,7 +263,7 @@ export function loadTestHistory(repo) {
   // Real-run waves W1..W8 highlighted summary
   const waves = runs.filter((r) => /^w[1-8]\b|w[1-8]-/i.test(r.area) || /_w[1-8]-/i.test(r.id));
 
-  // Compact client JSON payload for browser-side interactive search & inspection.
+  // Compact client JSON payload for browser-side interactive search & expandable inspection.
   const clientData = {
     total: runs.length,
     verdicts,
@@ -178,6 +280,8 @@ export function loadTestHistory(repo) {
       s: r.summary.slice(0, 220),
       cmd: r.command,
       fc: r.filesCount,
+      files: r.files,
+      note: r.note,
       inv: r.invalidNote,
       t: r.tasks,
     })),
@@ -201,7 +305,7 @@ export function testHistoryGenerators(ctx) {
 
     'history-explorer': () => `<div class="history-app" data-history-explorer data-repo-url="${escAttr(ctx.repoUrl)}">` +
       `<div class="filter-bar">` +
-      `<input type="search" data-h-search placeholder="Filter by run ID, commit SHA, area, task ID (MPX-1, RCR-14, UNX-...) or summary…" aria-label="Search HistoryTest runs">` +
+      `<input type="search" data-h-search placeholder="Filter by run ID, commit SHA, area, task ID (MPX-1, RCR-14, UNX-...), file or findings…" aria-label="Search HistoryTest runs">` +
       `<select data-h-area aria-label="Filter by area"><option value="all">All areas (${th.areas.length})</option>` +
       th.areas.map((a) => `<option value="${escAttr(a.area)}">${esc(a.area)} (${a.total})</option>`).join('') +
       `</select>` +

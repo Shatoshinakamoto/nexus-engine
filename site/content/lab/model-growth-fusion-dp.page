@@ -1,0 +1,103 @@
+---
+title: Model Growth (Net2Net/MoE), SLERP/TIES Fusion, DP-SGD & Multi-Krum
+description: Interactive 3D simulation of Net2Net function-preserving width/depth/MoE model growth bounded by GrowthLimits, multi-model SLERP/TIES/DARE fusion, (ε, δ)-Differential Privacy L2 clipping & Rényi-DP accounting, and Byzantine-resilient Multi-Krum / FLTrust LoRA aggregation.
+group: Networks and training
+order: 25
+scene: model-growth-fusion-dp
+status: tested
+status_note: grow_native.rs (Depth/Widen/MoE), growth_limits.rs, fuse_native.rs & merge_native.rs (verified byte-compatible with NumPy oracle), dp.rs (verified against Google dp-accounting 0.4.4), and aggregate.rs (TrimmedMean, Median, MultiKrum, FLTrust, factored SVD) pass unit and integration suites.
+ref: docs/features/model-growth.md, docs/features/growth-limits.md, docs/features/differential-privacy.md, docs/features/robust-aggregation.md
+lab: network-training, peer-swarm
+---
+# Model Growth (Net2Net/MoE), SLERP/TIES Fusion, DP-SGD & Multi-Krum
+
+```lab model-growth-fusion-dp
+```
+
+:::plain In plain English
+How can open local AI models grow larger, combine specializations, learn from private local sessions without leaking data, and collaborate across untrusted peers without getting poisoned? NEXUS answers all four in native Rust:
+- **Growth (`grow_native.rs` + `growth_limits.rs`)** expands a smaller GGUF checkpoint into a wider, deeper, or multi-expert MoE model while strictly respecting user-defined parameter, storage, and free-disk ceilings.
+- **Fusion (`fuse_native.rs` + `merge_native.rs`)** streams up to 8 checkpoints one tensor at a time using SLERP, TIES, or DARE and records measured cosine similarity and zero-NaN verification.
+- **Differential Privacy (`dp.rs`)** clips every training example's gradient onto an $L_2$ ball, adds OS-CSPRNG Gaussian noise, and tracks cumulative privacy loss $(\varepsilon, \delta)$ with an exact Rényi-DP accountant.
+- **Robust Aggregation (`aggregate.rs`)** defends local peer-to-peer LoRA merging against malicious Sybil peers using per-key limits, median-norm clipping, FLTrust cosine gating, and Multi-Krum outlier rejection.
+:::
+
+## Decentralized evolution & defense pipeline
+
+```mermaid
+flowchart LR
+    G["grow_native.rs<br/>Depth · Net2Net Widen · MoE"] --> GL{"growth_limits.rs<br/>max_params · max_bytes · >=10 GiB free"}
+    F["fuse_native.rs (2..=8 models)<br/>Linear · SLERP · TIES · DARE"] --> R["FuseReport<br/>mean/worst cosine · non_finite == 0"]
+    DP["dp.rs (DP-SGD)<br/>L2 Clip C + SystemRandom N(0,σ²C²I)"] --> RDP["Rényi-DP Accountant<br/>α ∈ 2..=256 (Balle 2020)"]
+    RDP --> NXU[".nxu Signed LoRA Deltas<br/>(α/r) · B · A"]
+    NXU --> AGG["aggregate.rs<br/>1/key · Median Clip · FLTrust · Multi-Krum"]
+    AGG --> SVD["Rank-r Subspace SVD<br/>(POWER_ITERS = 12) + Held-Out Gate"]
+```
+
+## Exact methods, bounds & honest trade-offs
+
+| Stage | Rust Module | Methods & Caps | Honest Engineering Contract |
+|---|---|---|---|
+| **Model Growth** | `grow_native.rs` | `GrowMethod::{Depth, Widen, Moe}`, `MAX_GROW_SOURCES = 64`, `MAX_DEPTH_SEGMENTS = 64`, `MAX_OUTPUT_LAYERS = 1024`, `MAX_EXPERTS = 256`, `MAX_WIDEN_SOURCES = 32` | Adds real, loadable parameters (byte-copied quantized rows with exact `f16` scale adjustment), but new capacity is **untrained** until fine-tuned; unrelated bases are refused by kinship checks by default. |
+| **Growth Limits** | `growth_limits.rs` | `max_parameters` (`<= 1e15`), `max_storage_bytes` (`<= 1 EiB`), `min_free_disk_bytes` (default `10 GiB`) | Checked **before** writing and polled between tensors during streaming writes; fails closed if OS free space cannot be read (`CWE-636`). |
+| **Multi-Model Fusion** | `fuse_native.rs`, `merge_native.rs` | `NativeMergeMethod::{Linear, Slerp, Ties, Dare}`, `MAX_FUSE_MODELS = 8`, `MAX_FUSE_MODEL_BYTES = 1 TiB` | Only one tensor (times model count) is resident at a time; DARE uses deterministic NumPy-compatible `NumpyPcg64`; outputs carry measured per-parent cosines and `non_finite == 0`. |
+| **Differential Privacy** | `dp.rs` | `DpParams` (`sigma` $\in [0.3, 20]$, `clip_norm` $\in (0, 100]$, `delta` $\in (0, 10^{-3}]$), `ORDERS = 2..=256`, `DpRng(SystemRandom)` | Verified against Google `dp-accounting` 0.4.4. The $\varepsilon$ stored in `.nxu` metadata is a signed trainer claim — peers cannot remotely audit local training execution. |
+| **Byzantine Aggregation** | `aggregate.rs` | `Method::{TrimmedMean { trim_milli: 200 }, Median, MultiKrum { f }}`, `DEFAULT_MAX_TOTAL_ELEMENTS = 512 Mi`, `MAX_STACKED_RANK = 512` | Operates on effective deltas $(\alpha/r) B A$ (never averaging $A$ and $B$ independently); automatically switches to factored SVD path above `16 Mi` floats per target (`NT-14`). |
+
+:::math Net2Net, SLERP/TIES/DARE, Rényi-DP & Multi-Krum mathematics
+1. **Net2Net function-preserving widening (`grow_native.rs`)**: Concatenating $m$ same-shape FFN blocks with mixing weights $w_s$ (applied directly to quantized block scale factors in `f16`) yields
+
+$$
+\operatorname{FFN}_{\text{wide}}(x) = \sum_{s=1}^{m} w_s \, \operatorname{FFN}_s(x).
+$$
+
+Repeating one parent $m$ times with $w_s = 1/m$ preserves exact function equivalence before continued training.
+
+2. **SLERP, TIES & DARE fusion (`merge_native.rs`, `fuse_native.rs`)**: For unit-normalized vectors $v_0, v_1$ separated by angle $\Omega = \arccos(v_0 \cdot v_1)$ and weight $t \in [0, 1]$, spherical linear interpolation preserves magnitude:
+
+$$
+\operatorname{SLERP}(v_0, v_1; t) = \frac{\sin((1 - t)\Omega)}{\sin \Omega} \, v_0 + \frac{\sin(t\Omega)}{\sin \Omega} \, v_1.
+$$
+
+For task vectors $\tau_i = \theta_i - \theta_{\text{base}}$, **TIES** trims coordinates below density $d$, elects consensus sign $\gamma_m = \operatorname{sgn}\!\left(\sum_i \tilde{\tau}_i\right)$, and averages only sign-aligned entries; **DARE** applies a `NumpyPcg64` Bernoulli mask $m \sim \operatorname{Bernoulli}(1 - p)$ rescaled by $\frac{1}{1 - p}$.
+
+3. **DP-SGD clipping & Rényi-DP accounting (`dp.rs`)**: Each per-example gradient $g_i$ is clipped onto the $L_2$ ball of radius $C$, averaged over Poisson-sampled batch size $B$ (rate $q$), and perturbed with OS-CSPRNG Gaussian noise:
+
+$$
+\bar{g}_i = g_i \cdot \min\!\left(1,\ \frac{C}{\|g_i\|_2}\right), \qquad
+\tilde{g} = \frac{1}{B}\!\left(\sum_{i=1}^{B} \bar{g}_i + \mathcal{N}\!\left(0,\ \sigma^2 C^2 I\right)\right).
+$$
+
+One step's Rényi divergence at integer order $\alpha \in \{2, \dots, 256\}$ (Mironov, Talwar, Zhang 2019) composes additively over $T$ steps as $R(\alpha) = T \cdot \rho_q(\sigma, \alpha)$ and converts via Balle et al. (2020) Theorem 21:
+
+$$
+\varepsilon(\delta) = \min_{\alpha \in \{2, \dots, 256\}} \left[ R(\alpha) + \ln\!\left(1 - \frac{1}{\alpha}\right) - \frac{\ln(\delta \alpha)}{\alpha - 1} \right].
+$$
+
+4. **FLTrust & Multi-Krum robust LoRA aggregation (`aggregate.rs`)**: Combining effective peer deltas $\Delta_i = \frac{\alpha_i}{r_i} B_i A_i$ after median-norm clipping $\tilde{\Delta}_i$, FLTrust assigns trust weight $w_i = \max\!\left(0,\ \cos(\tilde{\Delta}_i, \Delta_{\text{ref}})\right)$ and **Multi-Krum** (Blanchard et al. 2017) scores each peer against its $n - f - 2$ nearest neighbors:
+
+$$
+s(i) = \sum_{j \in \mathcal{N}_{n - f - 2}(i)} \left\| \tilde{\Delta}_i - \tilde{\Delta}_j \right\|_F^2,
+$$
+
+averaging the $n - f$ most central updates and re-factoring via 12 subspace power iterations to minimize $\|\Delta_{\text{agg}} - B A\|_F / \|\Delta_{\text{agg}}\|_F$.
+:::
+
+:::secure Security & integrity controls
+- **OS CSPRNG for differential privacy (`dp.rs`, NIST SP 800-90A)**: Both Poisson sampling and Box-Muller Gaussian noise draw exclusively from `ring::rand::SystemRandom`; if the OS entropy source fails, training aborts fail-closed so predictable noise can never be subtracted.
+- **No symlink escapes & atomic writes (`CWE-22`, `CWE-59`, `CWE-367`)**: `fuse_native::validate_model_path` rejects symlinks and `..` segments via `symlink_metadata`, and `grow_native.rs` writes to `<out>.part` with `create_new` (`O_EXCL`) before hard-linking on success.
+- **Sybil dampening & poisoning bounds (`aggregate.rs`, NIST SI-7)**: Only the newest verified update per Ed25519 signing key counts per round, total dense/factored memory is capped before allocation (`CWE-400`), and the final candidate adapter still must beat the held-out keep gate before adoption.
+:::
+
+:::code Where this lives in the code
+- `crates/nexus-runtime/src/grow_native.rs` — `GrowPlan`, `GrowMethod`, `RouterInit`, `run_grow`, kinship validation.
+- `crates/nexus-runtime/src/growth_limits.rs` — `GrowthLimits`, `DEFAULT_MIN_FREE_DISK_BYTES`, pre-write & streaming disk checks.
+- `crates/nexus-runtime/src/fuse_native.rs` & `merge_native.rs` — `NativeMergeMethod`, `MergeParams`, `NumpyPcg64`, `validate_model_path`, `model_digest`.
+- `crates/nexus-runtime/src/dp.rs` — `DpParams`, `DpRng`, `rdp_step`, `epsilon`, `epsilon_composed`.
+- `crates/nexus-runtime/src/aggregate.rs` — `Method::{TrimmedMean, Median, MultiKrum}`, `TargetDelta::{Dense, Factored}`, `Params`, `Contribution`, `Aggregate`.
+:::
+
+## Related scenes
+
+```gen lab-list group="Networks and training"
+```

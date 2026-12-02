@@ -1,0 +1,101 @@
+---
+title: RTK Token Packer, FTS5 Failure Memory, Safeguards & Audit Chain
+description: Interactive 3D simulation of the Request Token Knife (RTK) context compactor, SQLite FTS5 BM25 + cosine hybrid recall and owner-local failure memory firewall, Cogentic adversarial dual verification and Fourth Mode immutable safeguards, and Ed25519 media provenance + SHA-256 hash-chained audit.jsonl.
+group: Routing, tools and the sandbox
+order: 25
+scene: packer-memory-and-safeguards
+status: tested
+status_note: nexus-packer RTK (rtk.rs), nexus-store FTS5 hybrid recall & failure_memory.rs (NX-P10), cogentic.rs (CG-01), fourth_mode_safeguards.rs, media_provenance.rs & media_signing.rs (ring Ed25519), and claude-rust/core/src/audit_log.rs pass workspace unit and security tests.
+ref: docs/features/nexus-packer.md, docs/features/nexus-store.md, docs/features/nexus-cogentic.md, docs/features/real-media-production.md
+lab: sandbox-os-airlock, tool-pipeline
+---
+# RTK Token Packer, FTS5 Failure Memory, Safeguards & Audit Chain
+
+```lab packer-memory-and-safeguards
+```
+
+:::plain In plain English
+A trustworthy local AI workstation needs more than fast model weights: it needs discipline around **what enters the prompt**, **what is remembered locally**, **which actions are permitted**, and **how every output and approval is proved later**. This 3D lab connects four security and efficiency layers across the NEXUS workspace:
+1. **Request Token Knife (`nexus-packer/src/rtk.rs`)** trims 60–90% of terminal noise, escape codes, duplicate build logs, and repeated system blocks before inference.
+2. **SQLite FTS5 & Owner Failure Memory (`nexus-store`)** retrieves relevant context and OS-specific fix notes using sanitized BM25 + vector hybrid search while strictly refusing to export private failure history over P2P profiles.
+3. **Cogentic Dual Consensus & Fourth Mode Safeguards (`cogentic.rs`, `fourth_mode_safeguards.rs`)** demand independent individual + cross-draft proof checks and enforce configurable policy profiles around non-disableable core safety locks.
+4. **Ed25519 Media Provenance & SHA-256 Audit Chain (`media_signing.rs`, `audit_log.rs`)** cryptographically sign every generated image/audio mark and link every desktop approval line in `audit.jsonl` into a tamper-evident hash chain across log rotations.
+:::
+
+## End-to-end context, memory, policy & audit flow
+
+```mermaid
+flowchart LR
+    RAW["Untrusted CLI / MCP / IDE Output"] --> RTK["nexus-packer RTK<br/>ANSI strip · Log collapse · SHA-256 dedup"]
+    RTK --> FTS["nexus-store SQLite WAL + FTS5<br/>BM25 + 64-D Cosine · owner_local_only"]
+    FTS -->|"is_p2p_profile == true"| WALL["Hard Non-Export Wall<br/>0 rows returned · writes refused"]
+    FTS --> COG["Cogentic CG-01 & Fourth Mode<br/>Dual Verify + SafeguardProfileId"]
+    COG --> CORE{"immutable_core?"}
+    CORE -->|"Yes"| LOCK["BlockedLockedCore<br/>nxguard_ chained receipt"]
+    CORE -->|"Allowed"| PROV["media_provenance + ring Ed25519<br/>nexus-synthetic-mark/1 (PNG/WAV)"]
+    PROV --> AUD["claude-rust audit.jsonl<br/>SHA-256 prev chain · 5 MiB rotation"]
+```
+
+## Subsystems, modules & hard bounds
+
+| Layer | Rust Module | Key Types & Constants | Security / Reliability Invariant |
+|---|---|---|---|
+| **RTK Token Packer** | `crates/nexus-packer/src/rtk.rs` | `apply_request_token_knife`, `strip_ansi_and_terminal_noise`, `compact_boilerplate_logs`, `RtkSessionSkillDeduplicator`, `RTK_MIN_DEDUP_CHARS = 240` | Strips ANSI CSI/OSC & unsafe C0 bytes (`CWE-150`), collapses duplicate lines (`CWE-400`), deduplicates repeated session skill blocks by SHA-256, and enforces `.umf` §5.2 full-component offload for Diffusion/Video DiT. |
+| **SQLite FTS5 & Failure Memory** | `crates/nexus-store/src/lib.rs`, `failure_memory.rs` | `NexusStore`, `episodic_memories_fts`, `tool_cards_fts`, `DEFAULT_EMBEDDING_DIMS = 64`, `OsFailureMemory`, `ALLOWED_FAILURE_OS_TARGETS`, `MAX_FAILURE_MEMORY_QUERY_LIMIT = 128` | Parameterized `?1, ?2` SQL (`CWE-89`), `sanitize_fts5_query` operator stripping, `PRAGMA journal_mode = WAL`, and hard `is_p2p_profile` non-export firewall (`CWE-359`, `CWE-639`, NIST AC-4). |
+| **Cogentic Proof Harness (`CG-01`)** | `crates/nexus-runtime/src/cogentic.rs` | `CogenticProblem`, `COGENTIC_MAX_ROUNDS = 64`, `COGENTIC_MAX_ATTEMPTS_PER_ROUND = 16`, `CogenticVerdict`, `CogenticCrossDraftVerdict`, `CogenticLedgerKind::{Lemma, Exclusion}` | Works fully offline; requires **both** individual adversarial verification and side-by-side cross-draft verification before accepting any proof or promoting fragments (`cgl_...` receipts, `CWE-345`). |
+| **Fourth Mode Safeguards** | `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `fourth_mode.rs` | 10 `SafeguardCategory` values, `SafeguardProfileId::{StandardSafe, AuthorizedPentestLab, StrictAirgap, AutonomousResearchSandbox}`, `SafeguardEvaluationStatus::BlockedLockedCore`, `SafeguardAuditRecord` | Immutable core boundaries have `configurable = false` and cannot be disabled by any profile; every state change emits a hash-chained `nxguard_` receipt (`prev_receipt_id` + `seq`). |
+| **Media Provenance & Audit Chain** | `media_provenance.rs`, `media_signing.rs`, `claude-rust/core/src/{audit.rs, audit_log.rs}` | `MARK_SCHEMA = "nexus-synthetic-mark/1"`, `PNG_KEYWORD = "NexusProvenance"`, `WAV_CHUNK_ID = b"nxPV"`, `MarkSignature` (`ring` Ed25519), `AuditEntry`, `GENESIS_HASH`, `MAX_AUDIT_FIELD = 500`, `AUDIT_ROTATE_BYTES = 5 MiB` | PKCS#8 Ed25519 key stored mode `0600` in `0700` dir (never logged, `CWE-732`); `audit.jsonl` opened `O_APPEND|O_NOFOLLOW` mode `0600` + `fsync`, preserving unbroken SHA-256 chain across 5 rotated archive files. |
+
+:::math Token compaction, hybrid BM25 + cosine fusion, shared-trunk RAM & hash-chain equations
+1. **RTK compaction ratio (`rtk.rs`)**: Across ANSI/control stripping $\Delta_{\text{ansi}}$, duplicate boilerplate collapsing $\Delta_{\text{dup}}$, and per-session SHA-256 skill block deduplication $\Delta_{\text{skill}}$ (for paragraphs with length $\ge 240$ bytes),
+
+$$
+T_{\text{out}} = T_{\text{raw}} - \Delta_{\text{ansi}} - \Delta_{\text{dup}} - \Delta_{\text{skill}}, \qquad
+R_{\text{saved}} = 1 - \frac{T_{\text{out}}}{T_{\text{raw}}}.
+$$
+
+2. **Hybrid FTS5 BM25 + 64-D cosine rank fusion (`nexus-store/src/lib.rs`)**: Each candidate memory $d$ matching the sanitized alphanumeric query $q$ is ranked within the caller's `budget_tokens` ceiling by combining normalized SQLite `bm25()` relevance with cosine similarity over 64-dimensional local float32 embeddings:
+
+$$
+\operatorname{Score}(d, q) = w_{\text{bm25}} \, \widehat{\operatorname{BM25}}(d, q) + w_{\text{cos}} \, \frac{e_d \cdot e_q}{\|e_d\|_2 \, \|e_q\|_2}.
+$$
+
+3. **Fourth Mode Shared-Trunk Zero-Duplication Law (`fourth_mode.rs`, `CAP-012`)**: Running $M \in [1, 64]$ concurrent `#B` slices (such as the 4-way `RedBlueVerifierJudge` quorum) shares one resident core trunk $B_{\text{core}}$ while bounding each slice's Mamba-2/SSM recurrent state to $16\ \text{MiB}$:
+
+$$
+\operatorname{RAM}_{\text{active}}(M, B_{\text{slice}}) = \operatorname{RAM}(B_{\text{core}}) + M \cdot \operatorname{RAM}(B_{\text{slice}} - B_{\text{core}}) + M \cdot 16\ \text{MiB}.
+$$
+
+4. **Ed25519 media provenance & canonical SHA-256 audit hash chain (`media_signing.rs`, `audit.rs`)**: Every generated media mark is signed over canonical JSON excluding the signature field, and every `audit.jsonl` entry $e_i$ commits to the SHA-256 of the prior entry's canonical JSON with a monotonically non-decreasing timestamp (`AU-8`):
+
+$$
+\sigma = \operatorname{Ed25519\_Sign}\!\left(sk,\ \operatorname{canonical}(m \setminus \{\text{sig}\})\right), \qquad
+e_i.\text{prev} = \begin{cases}
+\texttt{GENESIS\_HASH} & i = 1, \\
+\operatorname{SHA256}\!\left(\operatorname{canonical}(e_{i-1})\right) & i > 1,
+\end{cases} \qquad
+e_i.\text{ts} = \max(\text{now}_{\text{ms}},\ e_{i-1}.\text{ts}).
+$$
+
+Any inserted, deleted, reordered, or edited line breaks $e_{j}.\text{prev} \neq \operatorname{SHA256}(\operatorname{canonical}(e_{j-1}))$, causing `verify_chain()` to return `ChainCheck { ok: false, broken_at: Some(j) }`.
+:::
+
+:::secure Security & integrity controls
+- **Information-flow enforcement (`CWE-359`, `CWE-639`, NIST AC-4)**: `OsFailureMemory` carries `owner_local_only = true` and is completely unreachable for reads or writes when running under stateless `p2p-ai` volunteer profiles.
+- **Injection & log-forging defense (`CWE-89`, `CWE-117`, `CWE-150`)**: `sanitize_fts5_query` strips FTS5 operators before parameterized binding; `rtk.rs` removes terminal escape sequences; `audit.rs::clean_field` collapses C0/DEL control runs to spaces and caps fields at `500` UTF-16 units so entries cannot forge newline records.
+- **Honest cryptographic boundary (`media_provenance.rs`, `audit_log.rs`)**: Both modules state their exact threat boundaries transparently — re-encoding an image or WAV strips embedded provenance chunks (C2PA manifest chain is future follow-up), and a local actor with write permission to the data directory could rewrite the entire `audit.jsonl` from genesis, which is why files are additionally protected with owner-only `0600` permissions, `O_NOFOLLOW`, and size caps (`<= 2 * AUDIT_ROTATE_BYTES`).
+:::
+
+:::code Where this lives in the code
+- `crates/nexus-packer/src/rtk.rs` — `apply_request_token_knife`, `strip_ansi_and_terminal_noise`, `compact_boilerplate_logs`, `RtkSessionSkillDeduplicator`.
+- `crates/nexus-store/src/lib.rs` & `failure_memory.rs` — `NexusStore`, `sanitize_fts5_query`, `OsFailureMemory`, `record_os_failure_memory_for_profile`, `recall_owner_os_failure_memories`.
+- `crates/nexus-runtime/src/cogentic.rs` — `CogenticProblem`, `CogenticAttempt`, `CogenticVerdict`, `CogenticCrossDraftVerdict`.
+- `crates/nexus-runtime/src/fourth_mode.rs` & `fourth_mode_safeguards.rs` — `SliceSwarmConfig`, `QuorumMode`, `SafeguardProfileId`, `SafeguardEvaluationStatus`, `SafeguardAuditRecord`.
+- `crates/nexus-runtime/src/media_provenance.rs` & `media_signing.rs` — `SyntheticMark`, `SigningKey`, `MarkSignature`, `SignatureStatus`.
+- `claude-rust/core/src/audit.rs` & `audit_log.rs` — `AuditEntry`, `chain_entry`, `verify_chain`, `AuditLog`, `ChainCheck`.
+:::
+
+## Related scenes
+
+```gen lab-list group="Routing, tools and the sandbox"
+```

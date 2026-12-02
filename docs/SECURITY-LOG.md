@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Public site Pass 2 (`site/`) `.jsonl`/`.csv` benchmark scrubbing, expandable TestHistory details, and `router-and-tuner` loopback client
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-400, CWE-522, CWE-532, CWE-829, CWE-918
+- **Severity:** none (preventive controls for Pass-2 public site additions)
+- **Affected:** `site/tools/lib/{benchmarks,test-history,roadmap}.mjs`, `site/assets/history-explorer.js`, `site/assets/lab/boot.js`, `site/assets/lab/scenes-gemini/{model-detection-and-tagging,paged-kv-speculative-serving,model-growth-fusion-dp,packer-memory-and-safeguards}.js`, `site/examples/apps/router-and-tuner/`
+- **What changed:** Routed all newly parsed `.jsonl`/`.csv` benchmark records (OGEC TTS, Rubik's Cube MoE/PC, Neuro-Synaptic Elastic, 36B/671B fusion, `w5-cap-trace.csv`) and all 1,094 enriched `HistoryTest` run notes/file lists through `scrubText()` before HTML/JSON output (`CWE-200`, `CWE-532`), rendered inline expandable `<details class="fold">` run details in `history-explorer.js` exclusively with `document.createElement` + `textContent` (`CWE-79`), expanded `boot.js` allow-listed `GEMINI_SCENES` to 22 IDs without modifying any original Claude scene (`CWE-829`), and enforced strict loopback origin validation (`/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/`), `redirect: 'error'`, `credentials: 'omit'`, 15 s timeouts, and memory-only optional Bearer token handling in `site/examples/apps/router-and-tuner/` (`CWE-918`, `CWE-522`, `CWE-400`).
+- **Why it is secure now:** Preserves strict `script-src 'self'; style-src 'self'` CSP (OWASP ASVS V14.4), prevents DOM XSS and non-loopback SSRF, keeps management tokens out of persistent browser storage, and guarantees zero PII/secret leakage in generated static files.
+- **Verification:** `python scripts/master-roadmap-check.py` (293/293 linked, 0 problems), `node site/tools/build.mjs && node site/tools/check.mjs` (0 link/anchor/CSP/DOM-sink/privacy findings), and headless Chrome smoke testing across all new Lab scenes, Benchmarks, expandable `TestHistory` cards, Roadmap, and `router-and-tuner` app.
+
 ## 2026-12-02 — Public site Benchmarks/TestHistory privacy scrubber, dual-engine Visual Lab allow-list, and WebGL disposal
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-400, CWE-532, CWE-829, CWE-918

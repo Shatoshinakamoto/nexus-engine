@@ -3,6 +3,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/api/</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/benchmarks/</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/benchmarks/middleware-and-airlock</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/benchmarks/omnimodal-elastic-and-fusion</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/benchmarks/roofline-and-hardware</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/benchmarks/runtime-and-slicing</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/capture-tool</loc></url>
@@ -12,6 +13,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/inject-shell</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/mid-prompt-inject</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/router-and-tuner</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/runtime-inspector</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/semantic-search</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/stream-chat-python</loc></url>
@@ -25,10 +27,14 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/file-formats</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/mid-prompt-injection</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/model-detection-and-tagging</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/model-growth-fusion-dp</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/native-backported-runtimes</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/network-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/neuro-synaptic</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/omnimodal-cortex-mpx</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/packer-memory-and-safeguards</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/paged-kv-speculative-serving</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/peer-swarm</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/rubiks-cube</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/rubiks-flow-topologies</loc></url>
@@ -39,6 +45,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/tool-pipeline</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/big-models</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/configuration-master-guide</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/desktop-cogentic-and-safeguards</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/direct-loading</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/engine</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/file-formats</loc></url>
@@ -48,16 +55,20 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/mathematical-foundations</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/mid-prompt-injection</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/model-detection-and-unx</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/model-production-growth-and-dp</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/native-backends-and-backports</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/network-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/neuro-synaptic</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/peer-swarm</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/rubiks-cube-runtime</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/sandbox-and-mcp-security</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/serving-engine-kv-batching-speculative</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/sweep-modes</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/environment-index</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/roadmap/</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/roadmap/milestones-and-m-variants</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/roadmap/tasks</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/roadmap/unx</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/test-history/</loc></url>
@@ -71,10 +82,13 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/mcp-airlock-and-sandbox</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/mid-prompt-extensions-and-omnimodal</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/mid-prompt-injection</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/model-workshop-lora-and-fusion</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/peer-swarm-and-network-training</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/quorums-cogentic-and-provenance</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/rubiks-and-sliced-runtime</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/run-the-runtime</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/semantic-search</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/speculative-decoding-and-batching</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/streaming-chat</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/sweep-long-documents</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/web-page-hello</loc></url>

@@ -33,6 +33,7 @@ import { esc, escAttr, highlight } from './md.mjs';
 import { findStruct, findEnum, findConst, relatedTypes } from './api.mjs';
 import { STATUS } from './roadmap.mjs';
 import { relUrl, docResolvers, REFERENCE_GROUPS } from './docs.mjs';
+import { benchmarkGenerators } from './benchmarks.mjs';
 
 const snippetMd = new MarkdownIt({ html: false, linkify: false });
 // Links inside snippets: when the caller passes a resolver (for example the plan file a task
@@ -122,8 +123,12 @@ export { fieldsTable, enumTable };
  */
 export function makeGenerators(ctx) {
   const need = (cond, msg) => { if (!cond) throw new Error(`gen: ${msg}`); };
+  const linkEnvFor = (src, env) => (env && env.pageUrl
+    ? docResolvers({ src, url: env.pageUrl }, ctx.published, { repo: ctx.repo, repoUrl: ctx.repoUrl, screenshots: new Set(), warn: () => {} })
+    : null);
 
   const G = {
+    ...(ctx.benchmarks ? benchmarkGenerators(ctx) : {}),
     /** Cards or a list of the pages of a section (optionally one sidebar group). */
     pages(info, _b, env) {
       const list = ctx.pages.filter((p) => p.section === info.section && !p.isIndex && (!info.group || p.group === info.group) && !p.hidden);
@@ -237,29 +242,90 @@ export function makeGenerators(ctx) {
     },
 
     /** M1..M10+ project milestones read live from PROJECT.md. */
-    milestones() {
+    milestones(_i, _b, env) {
       const list = ctx.roadmap.milestones || [];
       if (!list.length) return '<p class="muted">No milestone rows found in PROJECT.md.</p>\n';
-      const rows = list.map((m) => `<tr><td><code>${esc(m.id)}</code></td><td>${snippet(m.name)}</td><td>${snippet(m.scope)}</td><td><code>${esc(m.deps)}</code></td><td>${snippet(m.status)}</td></tr>`).join('');
+      const linkEnv = linkEnvFor('PROJECT.md', env);
+      const rows = list.map((m) => `<tr><td><code>${esc(m.id)}</code></td><td>${snippet(m.name, linkEnv)}</td><td>${snippet(m.scope, linkEnv)}</td><td><code>${esc(m.deps)}</code></td><td>${snippet(m.status, linkEnv)}</td></tr>`).join('');
       return `<div class="table-wrap"><table class="fields"><thead><tr><th>Milestone</th><th>Title</th><th>Scope &amp; Evidence</th><th>Dependencies</th><th>Status in PROJECT.md</th></tr></thead><tbody>${rows}</tbody></table></div>\n`;
     },
 
     /** Full-stack capability matrix F-01..F-NN read live from PROJECT.md. */
-    capabilities() {
+    capabilities(_i, _b, env) {
       const list = ctx.roadmap.capabilities || [];
       if (!list.length) return '<p class="muted">No capability rows found in PROJECT.md.</p>\n';
-      const rows = list.map((c) => `<tr><td><code>${esc(c.id)}</code></td><td>${snippet(c.name)}</td><td>${snippet(c.summary)}</td><td><code>${esc(c.milestone)}</code></td></tr>`).join('');
+      const linkEnv = linkEnvFor('PROJECT.md', env);
+      const rows = list.map((c) => `<tr><td><code>${esc(c.id)}</code></td><td>${snippet(c.name, linkEnv)}</td><td>${snippet(c.summary, linkEnv)}</td><td><code>${esc(c.milestone)}</code></td></tr>`).join('');
       return `<div class="table-wrap"><table class="fields"><thead><tr><th>ID</th><th>Capability</th><th>Description</th><th>Milestone</th></tr></thead><tbody>${rows}</tbody></table></div>\n`;
     },
 
     /** Desktop UI parity checklist UIP-01..UIP-13 read from DESKTOP-UI-PORT-GOALS.md. */
-    'uip-goals': () => {
+    'uip-goals': (_i, _b, env) => {
       const list = ctx.roadmap.uipGoals || [];
       if (!list.length) return '<p class="muted">No UIP parity goals found.</p>\n';
+      const linkEnv = linkEnvFor('docs/roadmap/DESKTOP-UI-PORT-GOALS.md', env);
       const done = list.filter((x) => x.done).length;
-      const rows = list.map((u) => `<tr><td><code>${esc(u.id)}</code></td><td>${u.done ? statusBadge('tested') : statusBadge('planned')}</td><td>${snippet(u.text)}</td></tr>`).join('');
+      const rows = list.map((u) => `<tr><td><code>${esc(u.id)}</code></td><td>${u.done ? statusBadge('tested') : statusBadge('planned')}</td><td>${snippet(u.text, linkEnv)}</td></tr>`).join('');
       return `<p>${done} of ${list.length} legacy Desktop UI parity goals ported into <code>claude-ui/</code> + <code>claude-rust/</code>.</p>\n` +
         `<div class="table-wrap"><table class="fields"><thead><tr><th>Goal</th><th>Status</th><th>Scope</th></tr></thead><tbody>${rows}</tbody></table></div>\n`;
+    },
+
+    /** N1..N10 / M9 / M10 / UNX-P0..P9 phased plan & checklists from docs/roadmap/NXLLM-ROADMAP.md. */
+    'roadmap-nxllm': (_i, _b, env) => {
+      const nx = ctx.roadmap.nxllm;
+      if (!nx || (!nx.phases.length && !nx.checklist.length)) {
+        return '<p class="muted">No NXLLM phased roadmap entries found.</p>\n';
+      }
+      const linkEnv = linkEnvFor('docs/roadmap/NXLLM-ROADMAP.md', env);
+      const bar = statusBar({ verified: 0, tested: nx.done, untested: 0, partial: 0, blocked: 0, planned: nx.open });
+      const phaseRows = nx.phases.map((p) => {
+        const pDone = p.items.filter((i) => i.done).length;
+        const countCell = p.items.length ? `${pDone} / ${p.items.length} checked` : 'narrative phase';
+        return `<tr><td><code>${esc(p.id)}</code></td><td>${snippet(p.title, linkEnv)}</td><td class="num">${esc(countCell)}</td><td>${snippet(p.exitGate || 'See phase plan', linkEnv)}</td></tr>`;
+      }).join('');
+      const checkRows = nx.checklist.map((item) =>
+        `<tr><td><code>${esc(item.phase)}</code></td><td>${item.done ? statusBadge('tested') : statusBadge('planned')}</td><td>${snippet(item.text, linkEnv)}</td></tr>`).join('');
+      return `<p><strong>${nx.phases.length}</strong> phases and <strong>${nx.done} / ${nx.total}</strong> checked incremental items (${nx.open} open) parsed live from <code>docs/roadmap/NXLLM-ROADMAP.md</code>.</p>\n` +
+        `${bar}` +
+        `<div class="table-wrap"><table class="fields"><thead><tr><th>Phase</th><th>Focus</th><th>Checklist</th><th>Exit Gate</th></tr></thead><tbody>${phaseRows}</tbody></table></div>\n` +
+        `<details class="fold"><summary>All ${nx.total} checklist items in <code>docs/roadmap/NXLLM-ROADMAP.md</code> (${nx.done} checked, ${nx.open} open)</summary><div class="fold-body">` +
+        `<div class="table-wrap"><table class="fields"><thead><tr><th>Phase</th><th>Status</th><th>Checklist Item</th></tr></thead><tbody>${checkRows}</tbody></table></div>` +
+        `</div></details>\n`;
+    },
+
+    /** G1.1..G10.5 live verification goals & 14 root-cause defect rows from VERIFICATION-AND-DEBUG-GOALS.md. */
+    'roadmap-vdg': (_i, _b, env) => {
+      const vdg = ctx.roadmap.vdg;
+      if (!vdg || (!vdg.goals.length && !vdg.defects.length)) {
+        return '<p class="muted">No verification and debug goal entries found.</p>\n';
+      }
+      const linkEnv = linkEnvFor('docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md', env);
+      const bar = statusBar({ verified: 0, tested: vdg.done, untested: 0, partial: 0, blocked: 0, planned: vdg.open });
+      const goalRows = vdg.goals.map((g) =>
+        `<tr><td><code>${esc(g.id)}</code></td><td>${esc(g.group)} · ${esc(g.groupTitle)}</td><td>${g.done ? statusBadge('tested') : statusBadge('planned')}</td><td>${snippet(g.text, linkEnv)}</td></tr>`).join('');
+      const defectRows = vdg.defects.map((d) =>
+        `<tr><td class="num"><strong>${d.num}</strong></td><td>${snippet(d.area, linkEnv)}</td><td>${snippet(d.defect, linkEnv)}</td><td>${snippet(d.rootCause, linkEnv)}</td><td>${snippet(d.status, linkEnv)}</td></tr>`).join('');
+      return `<p><strong>${vdg.done} / ${vdg.total}</strong> verification &amp; debug goals (<code>G1.1</code>–<code>G10.5</code> across ${vdg.groups.length} waves) and <strong>${vdg.defects.length}</strong> live root-cause defects parsed from <code>docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md</code>.</p>\n` +
+        `${bar}` +
+        `<details class="fold" open><summary>Verification &amp; debug goals <code>G1.1</code>–<code>G10.5</code> (${vdg.done}/${vdg.total} checked)</summary><div class="fold-body">` +
+        `<div class="table-wrap"><table class="fields"><thead><tr><th>Goal</th><th>Wave</th><th>Status</th><th>Verified Scope</th></tr></thead><tbody>${goalRows}</tbody></table></div>` +
+        `</div></details>\n` +
+        `<details class="fold" open><summary>Live Defect &amp; Stack Trace Ledger (${vdg.defects.length} root-cause entries)</summary><div class="fold-body">` +
+        `<div class="table-wrap"><table class="fields"><thead><tr><th>#</th><th>Area</th><th>Defect Found</th><th>Root Cause</th><th>Status</th></tr></thead><tbody>${defectRows}</tbody></table></div>` +
+        `</div></details>\n`;
+    },
+
+    /** M5 Release Validation Gate F & Gate H checkboxes from docs/RELEASE-VALIDATION.md. */
+    'roadmap-m5-gates': (_i, _b, env) => {
+      const m5 = ctx.roadmap.m5Gates;
+      if (!m5 || !m5.items.length) return '<p class="muted">No M5 Gate F / Gate H checklist items found.</p>\n';
+      const linkEnv = linkEnvFor('docs/RELEASE-VALIDATION.md', env);
+      const bar = statusBar({ verified: 0, tested: m5.done, untested: 0, partial: 0, blocked: 0, planned: m5.open });
+      const rows = m5.items.map((item) =>
+        `<tr><td><code>${esc(item.gate)}</code></td><td>${item.done ? statusBadge('tested') : statusBadge('planned')}</td><td>${snippet(item.text, linkEnv)}</td></tr>`).join('');
+      return `<p><strong>${m5.done} / ${m5.total}</strong> M5 release validation items checked across Gate F (documentation &amp; legal hygiene) and Gate H (adversarial hardening); <strong>${m5.open}</strong> items stay honestly open until tagging <code>v0.1.0</code>.</p>\n` +
+        `${bar}` +
+        `<div class="table-wrap"><table class="fields"><thead><tr><th>Gate</th><th>Status</th><th>Release Requirement</th></tr></thead><tbody>${rows}</tbody></table></div>\n`;
     },
 
     /** Task table of one feature plan with status and evidence. */

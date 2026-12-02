@@ -2,8 +2,9 @@
  * File: site/assets/history-explorer.js
  * Purpose: Interactive browser explorer for the complete HistoryTest archive
  *          (`assets/history-runs.json`). Supports live text search across run
- *          IDs, commits, areas, task IDs, commands and summaries, area dropdown
- *          filtering, verdict buttons, and paginated card rendering.
+ *          IDs, commits, areas, task IDs, commands, summaries, RUN.md notes
+ *          and archived artifact filenames, area dropdown filtering, verdict
+ *          buttons, paginated card rendering, and expandable run detail panels.
  *
  * Inputs:  same-origin JSON dataset `assets/history-runs.json` written by
  *          `site/tools/build.mjs` (already scrubbed via `scrub.mjs`).
@@ -54,7 +55,7 @@ async function initExplorer(rootEl) {
   // Precompute lowercase searchable text once for instant filtering.
   const indexed = runs.map((r) => ({
     r,
-    hay: `${r.id} ${r.a} ${r.c} ${r.m} ${r.v} ${r.s} ${r.cmd} ${(r.t || []).join(' ')} ${r.inv || ''}`.toLowerCase(),
+    hay: `${r.id} ${r.a} ${r.c} ${r.m} ${r.v} ${r.s} ${r.cmd || ''} ${r.note || ''} ${(r.files || []).join(' ')} ${(r.t || []).join(' ')} ${r.inv || ''}`.toLowerCase(),
   }));
 
   let verdict = 'all';
@@ -99,8 +100,7 @@ async function initExplorer(rootEl) {
       link.href = /^https:\/\/github\.com\//.test(repoUrl)
         ? `${repoUrl}/tree/main/HistoryTest/runs/${encodeURIComponent(r.id)}`
         : '#';
-      const codeId = el('code', '', r.id);
-      link.append(codeId);
+      link.append(el('code', '', r.id));
       head.append(link);
 
       head.append(el('span', 'chip', r.a));
@@ -119,19 +119,69 @@ async function initExplorer(rootEl) {
       if (r.t && r.t.length) meta.append(el('span', '', `Tasks: ${r.t.join(', ')}`));
       if (meta.childNodes.length) card.append(meta);
 
+      // Expandable details panel rendered safely with createElement + textContent only (CWE-79, CSP).
+      const det = el('details', 'fold');
+      det.append(el('summary', '', 'Inspect run details & archived files'));
+      const body = el('div', 'fold-body');
+
+      const detailMeta = el('div', 'history-card-meta');
+      if (r.d) detailMeta.append(el('span', '', `Date: ${r.d}`));
+      if (r.m) detailMeta.append(el('span', '', `Environment: ${r.m}`));
+      if (r.c) detailMeta.append(el('span', '', `Commit: ${r.c}`));
+      if (r.p !== null && r.p !== undefined) {
+        detailMeta.append(el('span', '', `Counts: ${r.p} passed, ${r.f ?? 0} failed`));
+      }
+      if (detailMeta.childNodes.length) body.append(detailMeta);
+
+      if (r.t && r.t.length) {
+        const taskRow = el('div', 'meta-links');
+        taskRow.append(el('span', 'muted', 'Linked tasks:'));
+        for (const tid of r.t) {
+          taskRow.append(el('span', 'chip', tid));
+        }
+        body.append(taskRow);
+      }
+
+      if (r.inv) {
+        const invBox = el('div', 'callout warn');
+        invBox.append(el('p', 'callout-title', 'Invalidation reason'));
+        const invBody = el('div', 'callout-body');
+        invBody.append(el('p', '', r.inv));
+        invBox.append(invBody);
+        body.append(invBox);
+      }
+
+      if (r.note) {
+        const noteP = el('p', '');
+        noteP.append(el('strong', '', 'RUN.md findings: '));
+        noteP.append(document.createTextNode(r.note));
+        body.append(noteP);
+      }
+
       if (r.cmd) {
-        const det = el('details', 'fold');
-        det.append(el('summary', '', 'Command & artifacts'));
-        const body = el('div', 'fold-body');
+        body.append(el('p', 'muted', 'Scrubbed command:'));
         const pre = el('pre', '');
         pre.append(el('code', '', r.cmd));
         body.append(pre);
-        if (r.inv) body.append(el('p', 'muted', `Invalidation note: ${r.inv}`));
-        det.append(body);
-        card.append(det);
-      } else if (r.inv) {
-        card.append(el('p', 'muted', `Invalidation note: ${r.inv}`));
       }
+
+      const files = Array.isArray(r.files) ? r.files : [];
+      if (files.length) {
+        const fileRow = el('div', 'meta-links');
+        fileRow.append(el('span', 'muted', `Archived files (${r.fc || files.length}):`));
+        for (const fn of files) {
+          fileRow.append(el('span', 'chip', fn));
+        }
+        if (r.fc && r.fc > files.length) {
+          fileRow.append(el('span', 'muted', `+ ${r.fc - files.length} more in repository`));
+        }
+        body.append(fileRow);
+      } else if (!r.cmd && !r.note && !r.inv) {
+        body.append(el('p', 'muted', 'Metadata recorded in HistoryTest/INDEX.csv; open the repository folder link above for full snapshot contents.'));
+      }
+
+      det.append(body);
+      card.append(det);
       frag.append(card);
     }
     listEl.replaceChildren(frag);

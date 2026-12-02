@@ -1,0 +1,75 @@
+---
+title: Milestones, N/G/UIP Plans & M-Variant Reconciliation
+description: Complete honest reconciliation across project milestones M1-M10, M5 Release Validation Gates, N1-N10 / M9 / M10 NXLLM phases, UNX-P0-P9, G1-G10 verification goals and 14 live defects, UIP-01-UIP-13 desktop parity, all 10 feature plans, and superseded legacy desktop items.
+group: Status
+order: 4
+---
+# Milestones, `N`/`G`/`UIP` Plans & `M`-Variant Reconciliation
+
+NEXUS evolved across several overlapping roadmap vocabularies — umbrella milestones (`M1`–`M10`), the unified conversion phases (`N1`–`N10`), the Universal `.nxm` container phases (`UNX-P0`–`UNX-P9`), local host build/debug waves (`G1`–`G10`), Desktop UI parity (`UIP-01`–`UIP-13`), and the ten active modular feature plans (`NRT`, `NFL`, `RCR`, `NNS`, `OGEC`, `MPI`, `MPX`, `SWM`, `NT`, `SWP`). This page brings every one of those ledgers together at build time so nothing is hidden, duplicated, or overstated.
+
+:::plain In plain English
+Large systems repositories accumulate multiple milestone labels as architecture shifts from early prototypes to modular engines. Rather than erasing older `M#` or `N#` documents, NEXUS keeps them live and cross-reconciles what is truly done, what is still open before tagging `v0.1.0`, what moved into newer modular plans, and which legacy desktop packaging items were superseded when `claude-ui/` + `claude-rust/` replaced the three deprecated desktop shells on 2026-11-24.
+:::
+
+<div class="stats">
+
+<span class="stat"><b>{{roadmap.milestones}}</b> project milestones (<code>M1</code>–<code>M10</code>)</span>
+<span class="stat"><b>{{roadmap.m5_done}}/{{roadmap.m5_total}}</b> <code>M5</code> Gate F &amp; H items checked</span>
+<span class="stat"><b>{{roadmap.nxllm_done}}/{{roadmap.nxllm_total}}</b> <code>NXLLM</code> checklist items checked</span>
+<span class="stat"><b>{{roadmap.vdg_done}}/{{roadmap.vdg_goals}}</b> <code>G1</code>–<code>G10</code> verification goals checked</span>
+<span class="stat"><b>{{roadmap.vdg_defects}}</b> live root-cause defects resolved</span>
+<span class="stat"><b>{{roadmap.uip_done}}/{{roadmap.uip_total}}</b> <code>UIP-01</code>–<code>UIP-13</code> UI parity goals</span>
+
+</div>
+
+## 1. Project Milestones (`M1`–`M10` from `PROJECT.md`)
+
+```gen milestones
+```
+
+### How `M8`, `M9`, and `M10` reconcile with the active modular plans
+
+- **`M8` (NEXUS Desktop, Benchmarks & Public Site):** Active desktop development moved to `claude-ui/` + `claude-rust/` (13/13 `UIP-01`–`UIP-13` parity goals verified). Unshipped packaging items for the three legacy apps deprecated on 2026-11-24 (`deprecated/nexus-desktop`, `deprecated/desktop-electron`, `deprecated/desktop-rust`) are recorded as **superseded**, not blocking work.
+- **`M9` / `N9` (Adaptive Device Benchmarking & User-Targeted Configuration):** Analytic roofline preflight (`POST /v1/nexus/tune-for-device`, `NOT_FEASIBLE_ON_THIS_PROFILE`) shipped alongside real multi-host benchmark archives (`w4-benchmarks`, `size-ladder`, `ogec-tts-pc`, `RCR-14` Cloud + Ryzen 9 5900X, `NNS-9` elastic precision, and `W8` 671B sliced runs). Additional target-hardware/GPU calibration continues under `RCR`, `NNS`, `NRT`, and `NFL`.
+- **`M10` / `N10` (Persistent Feasibility Research Loop):** Cycle 1 of the living feasibility notebook (`docs/research/n10-feasibility-notebook.md`) and `UNX-RSH-01`–`09` component go/no-go studies are active; recurring Cycle 2+ empirical updates continue as standing research under the modular plans.
+
+## 2. `M5` Release Validation Gates (`Gate F` & `Gate H` from `docs/RELEASE-VALIDATION.md`)
+
+```gen roadmap-m5-gates
+```
+
+## 3. `N1`–`N10` / `M9` / `M10` & `UNX-P0`–`UNX-P9` Phased Plan (`docs/roadmap/NXLLM-ROADMAP.md`)
+
+```gen roadmap-nxllm
+```
+
+## 4. Verification & Debug Goals (`G1.1`–`G10.5`) & 14 Root-Cause Defects (`docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md`)
+
+```gen roadmap-vdg
+```
+
+## 5. Desktop UI Parity (`UIP-01`–`UIP-13`) & Superseded Legacy Desktop Shells
+
+```gen uip-goals
+```
+
+### Legacy desktop shells deprecated on 2026-11-24
+
+| Legacy Folder | Original Role | Current Disposition | Active Replacement |
+|---|---|---|---|
+| `deprecated/nexus-desktop` | Loopback Studio Web UI (`127.0.0.1:11438`) + `src-tauri/` scaffold (`F-27`) | Superseded (CI tests kept passing; not shipped; Tauri WebKitGTK packaging superseded) | `claude-ui/` + `claude-rust/` (NEXUS Desktop) |
+| `deprecated/desktop-electron` | Electron Command Center, catalog & swarm-graph editor (`F-29`–`F-31`) | Superseded (84/84 headless tests kept passing; Electron packaging & separate benchmark workflow superseded) | `claude-ui/` + `claude-rust/` (NEXUS Desktop) |
+| `deprecated/desktop-rust` | Early Tauri 2 port of Electron shell (`12/12` headless Rust tests) | Superseded (Cargo tests kept passing; Vite/WebKitGTK packaging superseded) | `claude-ui/` + `claude-rust/` (NEXUS Desktop) |
+
+## 6. Ten Active Feature Plans & Universal `.nxm` Backlog (`UNX-P0`–`UNX-P9`)
+
+```gen plan-summary
+```
+
+- Inspect every individual feature-plan row and linked `HistoryTest/` runs on [Feature-plan tasks](tasks.html).
+- Inspect all {{roadmap.unx_rows}} `UNX-P0`–`UNX-P9` tasks (code merged, real-run verification tracked honestly per row) on [Universal .nxm tasks](unx.html).
+
+:::honest Honesty & non-inflation notice
+Open `v0.1.0` release-tag gates in `docs/RELEASE-VALIDATION.md` (clean-machine quick start, final `0.1.0` changelog tag entry, full container isolation, and tagging-time `cargo-audit`) remain unchecked until the actual `v0.1.0` release tag is cut. Interim lockfile scans (`osv-scanner` and `scripts/advisory-scan.py` over 795 packages with 0 new vulnerabilities and 0 secrets) are cited in `docs/SECURITY-LOG.md` without conflating them with a final tagged `cargo-audit` report.
+:::

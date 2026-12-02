@@ -1,0 +1,53 @@
+---
+title: Omnimodal TTS, Cube JSONL, Elastic Precision & Model Fusion
+description: Real measured JSONL and CSV benchmarks for OGEC streaming TTS vs Piper, Rubik's Cube MoE and 12-core PC concurrency matrices, Neuro-Synaptic elastic precision & Q2A sidecars, 36B/671B model fusion, and Wave 5 capability trace audits.
+group: Measurements
+order: 25
+lab: omnimodal-cortex-mpx, neuro-synaptic, rubiks-cube
+---
+# Omnimodal TTS, Cube JSONL, Elastic Precision & Model Fusion
+
+Every chart and table on this page is parsed directly at build time from the archived `.jsonl` and `.csv` result files inside `HistoryTest/runs/` and `docs/qa/real-run/w5-cap-trace.csv` (scrubbed through `site/tools/lib/scrub.mjs`). Together they capture real measured speech synthesis, MoE batching, multi-core concurrency ladders, elastic expert precision, 36B–671B model fusion, and capability traceability.
+
+:::plain In plain English
+Beyond single-chat text speed, NEXUS runs speech synthesis (`OGEC`), concurrent multi-session batches (`Rubik's Cube`), memory-bounded MoE expert compression (`Neuro-Synaptic elastic`), and multi-hundred-billion-parameter weight fusion (`slice-fuse`). This page reports the exact measured numbers — including where native CPU speech is still slower than Piper and where 2-bit elastic sidecars trade perplexity for lower steady-state RAM.
+:::
+
+:::math Real-Time Factor (RTF), Exit-Layer & Elastic-Precision Speedup
+For audio synthesis generating $T_{\text{audio}}$ seconds of waveform in wall time $T_{\text{wall}}$, the **Real-Time Factor** is:
+$$\text{RTF} = \frac{T_{\text{wall}}}{T_{\text{audio}}}$$
+Streaming playback can keep ahead of the listener without underruns only when $\text{RTF} < 1.0$, while perceived responsiveness is governed by first-audio latency $t_{\text{first}}$ (cut by chunked streaming plans such as `20:10:3` even before $\text{RTF} < 1$).
+
+For an $L$-layer transformer or MoE decoder executing early exit at mean active depth $\bar{\ell} \le L$ or serving a cold-expert fraction $f_{\text{cold}}$ at reduced bit-width $b_{\text{cold}}$ (e.g., 2-bit `.q2a` sidecar) versus hot bit-width $b_{\text{hot}}$ (e.g., 8-bit `Q8_0`), the theoretical **exit-layer and elastic-precision speedups** are:
+$$S_{\text{exit}} = \frac{L}{\bar{\ell} + c_{\text{gate}}}, \qquad S_{\text{elastic}} = \frac{b_{\text{hot}}}{(1 - f_{\text{cold}})\,b_{\text{hot}} + f_{\text{cold}}\,b_{\text{cold}} + c_{\text{rebuild}}}$$
+When cold experts fit in RAM without rebuilding ($c_{\text{rebuild}} = 0$, via the on-disk `.q2a` sidecar), elastic precision cuts read bytes and steady-state RSS; when cold experts are repeatedly rebuilt in RAM ($c_{\text{rebuild}} > 0$), latency rises until disk I/O dominates (the 671B regime).
+:::
+
+## 1. Omnimodal Speech Synthesis (`OGEC-6`: NEXUS Parler-tiny F32/Q8 vs Piper 1.8.0)
+
+Measured on the same 3 fixed sentences on CPU (no GPU), comparing native `ogec_tts_stream` (Parler-TTS tiny v1 in `F32` and `Q8`, whole-clip, streaming plans `20:10:3` and `43:20:3`, plus barge-in cancel) against Piper 1.8.0 (`en_US-ljspeech-medium`, ONNX Runtime CPU in-process) and scored for intelligibility with native Whisper-tiny WER (`piper_wer.jsonl` + `nexus_*.jsonl`):
+
+```gen bench-ogec-tts
+```
+
+## 2. Rubik's Cube Raw JSONL Runs (`moe_bench`, Cloud Served, & 33-Run PC Matrix)
+
+Parsed directly from `moe_bench.jsonl` (Granite 3 MoE 1B serial vs whole batched pass), `bench_granite.jsonl`, `bench_qwen.jsonl`, `bench_pc.jsonl` (served-path latency, injection/undo, KV fragmentation, and slice auto-tuner advice), and all 33 runs of `results.jsonl` on a 12-core desktop CPU:
+
+```gen bench-cube-jsonl
+```
+
+## 3. Neuro-Synaptic Elastic Precision, 36B & 671B Model Fusion, & Wave 5 Capability Trace
+
+Parsed directly from `granite2.jsonl` & `granite-elastic.jsonl` (Granite 4.0 H Tiny Q8_0 under `off`, `budget=2/4/6`, 4-bit vs 2-bit RAM copies, and on-disk `.q2a` sidecars), `runs__fuse-36b__serve__chat-fused.jsonl` (36.6B SLERP fuse served answers), `runs__fuse-671b__out__fuse-progress.jsonl` (671B DeepSeek-V3 + R1 linear fuse final shard cosine & SHA-256), and `docs/qa/real-run/w5-cap-trace.csv`:
+
+```gen bench-elastic-and-fusion
+```
+
+:::honest Hardware provenance & scope limits
+- **OGEC-6 TTS (`2026-12-01_150926Z_ogec-tts-pc_0224562`):** measured on an AMD Ryzen 9 5900X 12-core / 24-thread Windows 11 PC (95.9 GiB RAM), **CPU only** (no GPU). Native NEXUS Q8 synthesis (`RTF ~2.7–4.3`) is not yet real-time on CPU and remains ~80–150× slower than Piper in-process ONNX (`RTF ~0.021–0.044`), though streaming `20:10:3` lowers first-audio latency to ~960 ms with 32–40 dB SNR vs whole clip.
+- **Rubik's Cube JSONL (`de9d944`, `a179ac3`, `cb207cb`):** `moe_bench.jsonl`, `bench_granite.jsonl`, and `bench_qwen.jsonl` ran on a 4 vCPU cloud container; `bench_pc.jsonl` and the 33-run `results.jsonl` matrix ran on the 12-core Ryzen 9 5900X PC. On 12 cores, the batched whole pass stays faster than layer-sliced pipelines up to 32 sessions (up to `52.47 tok/s`), with bit-identical SHA-256 output across all modes.
+- **Neuro-Synaptic Elastic (`c0c1910`, `6895482`):** ran in a cloud container on Granite 4.0 H Tiny Q8_0 (7.4 GB, fits in RAM). Peak RSS (`~7,096 MiB`) is set during initial file load while elastic budgets reduce **steady-state** end RSS down to `2,770–3,817 MiB`. Because Granite fits in RAM on this host, elastic modes are slower than `off` (`319–574 ms/tok` vs `262 ms/tok`) and 2-bit experts add `+9.9%` WikiText perplexity at `budget=2`; disk-bound 671B speedups are not measured by this Granite run.
+- **36B / 671B Model Fusion (`df7b3cf`):** executed on the owner's 96 GiB Windows PC with `slice-fuse --workers 12` (`1.1 GB` peak RAM for 36.6B SLERP; `2.5 GB` peak private RAM for 671B DeepSeek-V3+R1 across 9 shards totaling 377.8 GB, cosine `0.9995` to both parents) and served via CPU `llama-server -ngl 0`.
+- **Wave 5 Capability Trace (`w5-cap-trace.csv`):** stratified static/test audit of `1,284` sampled encyclopedia capability rows (`418` linked to executed passing Rust tests, `108` code-only without tests, `758` no code trace yet).
+:::

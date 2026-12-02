@@ -12,10 +12,13 @@ carry the date, the engine commit, and the model.
 :::plain In plain English
 Start at the top. **First steps** gets the engine running and answering. **Build with the API** walks from a plain
 HTML page to a full-stack dashboard, SSE streaming, MCP tool routing + Data Airlock, mid-prompt injection, and semantic
-search. **Run and shape models** covers direct loading of GGUF/safetensors/Ollama/LM Studio models without converting
-and grounded sweeps over long documents. **Advanced runtime** dives into big-model dynamic slicing, cycle modes, Rubik's
-Cube scheduling, `.nxn` profiles, and mid-prompt extensions (MPX). **The peer network** covers opt-in peer swarms,
-differential-privacy LoRA training, signed `.nxu`/`.nxz` deltas, and adapter generation rollbacks.
+search. **Run and shape models** covers direct loading of GGUF/safetensors/Ollama/LM Studio models without converting,
+grounded sweeps over long documents, and the Model Workshop (growth limits, native Depth/Widen/MoE growth, TIES/DARE/SLERP
+fusion, DP-SGD LoRA adapters, Byzantine aggregation, and EU AI Act Art. 53 records). **Advanced runtime** dives into
+big-model dynamic slicing, cycle modes, Rubik's Cube scheduling, `.nxn` profiles, mid-prompt extensions (MPX), paged-KV
+batching + speculative decoding + roofline preflight, and governance (custom quorums, Cogentic proof sessions, 13 domain
+safeguards, and Ed25519-signed provenance). **The peer network** covers opt-in peer swarms, differential-privacy LoRA
+training, signed `.nxu`/`.nxz` deltas, and adapter generation rollbacks.
 :::
 
 ## First steps

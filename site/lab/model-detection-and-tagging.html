@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universal Model Detection, .nxm v2.1 &amp; Fit Lattice · NEXUS Engine</title>
+<meta name="description" content="Interactive 3D header/magic-byte prism scanner over 37 declarative formats, .nxm v2.1 RFC 8785 JCS + RFC 6962 Merkle DAG + ECDSA P-256 verification, structural tensor fingerprinting, and header-only VRAM/RAM fit classification.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Universal Model Detection, .nxm v2.1 &amp; Fit Lattice">
+<meta property="og:description" content="Interactive 3D header/magic-byte prism scanner over 37 declarative formats, .nxm v2.1 RFC 8785 JCS + RFC 6962 Merkle DAG + ECDSA P-256 verification, structural tensor fingerprinting, and header-only VRAM/RAM fit classification.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Formats and loading</span><span class="sep">/</span><span>Universal Model Detection, .nxm v2.1 &amp; Fit Lattice</span></p>
+<article class="content prose">
+<h1 id="universal-model-detection-nxm-v21--fit-lattice">Universal Model Detection, .nxm v2.1 &amp; Fit Lattice</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">crates/nexus-detect (ApprovedRoot confinement, 37-format registry/unx-formats.json, polyglot &amp; extension-mismatch sniffer, structural fingerprints, RulePack, UNX-DET-13 fit estimator) and crates/nexus-ollama composite_v21 / crypto_p256_jcs pass workspace unit and real-header fixture suites.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/file-formats.html">See it move: NEXUS file formats</a><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill" href="../reference/features/nexus-detect.html">Full reference: nexus-detect</a><a class="pill" href="../reference/features/unx-composite-and-production.html">Full reference: .nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a><a class="pill" href="../reference/features/unx-tag-routes.html">Full reference: Tag routes of the runtime</a><a class="pill" href="../reference/features/desktop-model-intake.html">Full reference: NEXUS Desktop</a></p></div>
+
+<div class="lab-embed" data-lab-scene="model-detection-and-tagging"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Downloading an AI model from the internet is surprisingly risky: a file named <code>.safetensors</code> or <code>.bin</code> can secretly be a Python <code>pickle</code> archive that runs arbitrary code the instant a naive loader opens it, or a polyglot file carrying hidden trailing payloads. NEXUS inspects every file <strong>read-only without executing, extracting, or unpickling a single byte</strong>. First, the sniffer reads only fixed header windows and archive directories to prove the real byte format and assign a safety class (<code>S0</code>, <code>S1</code>, or <code>S2</code>). Next, structural fingerprints inspect tensor names and shapes to infer capabilities (<code>text-generation</code>, <code>vision</code>, <code>diffusion</code>, <code>audio</code>, <code>embeddings</code>, <code>lora</code>) and estimate whether weights plus KV cache will fit in your GPU VRAM or host RAM — before loading a single weight into memory.</p>
+</div></aside>
+<h2 id="zero-execution-detection--nxm-v21-verification-pipeline">Zero-execution detection &amp; <code>.nxm</code> v2.1 verification pipeline</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/24658b34e5a97ea4-dark.svg" title="Open the diagram at full size"><img src="../diagrams/24658b34e5a97ea4-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../diagrams/24658b34e5a97ea4-light.svg" title="Open the diagram at full size"><img src="../diagrams/24658b34e5a97ea4-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h2 id="format-registry--safety-classes-registryunx-formatsjson">Format registry &amp; safety classes (<code>registry/unx-formats.json</code>)</h2>
+<p>The built-in declarative registry (<code>UNX-DOC-09</code>) defines <strong>37 model, archive, and folder formats</strong> (alongside NEXUS's companion <code>.nxu</code>, <code>.nxz</code>, and <code>.nxn</code> formats) partitioned into three ordered safety classes where the highest triggered class always wins:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Safety Class</th>
+<th>Meaning</th>
+<th>Representative Formats &amp; Magic Bytes</th>
+<th>Default Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>S0</code></strong></td>
+<td>Plain declarative tensor data parsed directly in core Rust</td>
+<td><code>.nexus</code> (<code>4E 45 58 55 53 00 01 00</code>), <code>.nxm</code> v2/v2.1 (<code>4E 58 4D 00 02 00 00 00</code>), <code>.gguf</code> (<code>47 47 55 46</code>), <code>.safetensors</code> / <code>SafeTensors-NX-v1</code> (<code>u64 LE + 0x7B</code>), <code>.dduf</code> (uncompressed ZIP64 with <code>model_index.json</code>), <code>.umf</code> (<code>NEXUSUMF</code>), numeric <code>.npy</code></td>
+<td><code>native-or-link</code>, <code>link-passthrough</code>, or <code>inspect-only</code></td>
+</tr>
+<tr>
+<td><strong><code>S1</code></strong></td>
+<td>Complex graph or opaque bundle requiring strict parser bounds</td>
+<td><code>.onnx</code> (bounded <code>ModelProto</code>), <code>.ort</code> (<code>ORTM</code> @ <code>+4</code>), <code>.tflite</code> (<code>TFL3</code> @ <code>+4</code>), <code>.pte</code> (<code>ET12</code> @ <code>+4</code>), <code>.litertlm</code>, <code>.task</code>, OpenVINO <code>&lt;net&gt;</code> XML, <code>fastText</code>, <code>ncnn</code></td>
+<td><code>link-passthrough</code> or <code>inspect-only</code></td>
+</tr>
+<tr>
+<td><strong><code>S2</code></strong></td>
+<td>Can carry executable code or disguised polyglot structures</td>
+<td>PyTorch ZIP pickle (<code>*/data.pkl</code>), legacy PyTorch <code>.tar</code> (<code>ustar</code> @ <code>+257</code>), raw <code>.pkl</code>/<code>.joblib</code> (<code>0x80</code>), Keras <code>.h5</code>/<code>.keras</code> (HDF5 <code>\x89HDF\r\n\x1a\n</code>), <code>auto_map</code> / <code>trust_remote_code</code>, <code>.nemo</code>, <code>.llamafile</code> (<code>MZqFpD</code>), TensorRT <code>.engine</code>, or any <strong>polyglot</strong></td>
+<td><code>refuse-with-guidance</code> or <code>convert-in-sandbox</code></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout formula"><p class="callout-title">Polyglot accounting, RFC 6962 Merkle DAG, ECDSA P-256 &amp; hardware fit equations</p><div class="callout-body">
+<ol>
+<li><strong>Polyglot &amp; unaccounted-byte invariant (<code>UNX-SR-02</code>, <code>sniff.rs</code>)</strong>: Every start signature in the registry is tested (never short-circuiting on the first match), the ZIP End-of-Central-Directory is searched across the last <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>65,557</mn></mrow><annotation encoding="application/x-tex">65{,}557</annotation></semantics></math></span> bytes, and HDF5 superblocks are probed at offsets <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn></mrow><annotation encoding="application/x-tex">0</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>512</mn><mo>⋅</mo><msup><mn>2</mn><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">512 \cdot 2^k</annotation></semantics></math></span>. With page size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>4096</mn><mtext> bytes</mtext></mrow><annotation encoding="application/x-tex">P = 4096\ \text{bytes}</annotation></semantics></math></span>, a file of length <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span> whose container accounts for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mtext>acc</mtext></msub></mrow><annotation encoding="application/x-tex">L_{\text{acc}}</annotation></semantics></math></span> bytes is flagged as a polyglot whenever</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">∣</mi><mtext>structures</mtext><mi mathvariant="normal">∣</mi><mo>&gt;</mo><mn>1</mn><mspace width="1em"/><mo>∨</mo><mspace width="1em"/><mi>L</mi><mo>−</mo><msub><mi>L</mi><mtext>acc</mtext></msub><mo>&gt;</mo><mn>4096.</mn></mrow><annotation encoding="application/x-tex">|\text{structures}| &gt; 1 \quad \lor \quad L - L_{\text{acc}} &gt; 4096.</annotation></semantics></math></span></div>
+<p>Any polyglot caps <code>Trust</code> at <code>Guessed</code> and promotes effective <code>SafetyClass</code> to <code>S2</code>.</p>
+<ol start="2">
+<li><strong><code>.nxm</code> v2.1 dual ping-pong locators &amp; RFC 6962 Merkle tree (<code>composite_v21.rs</code>, <code>crypto_p256_jcs.rs</code>)</strong>: Page 0 reserves two <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>128</mn></mrow><annotation encoding="application/x-tex">128</annotation></semantics></math></span>-byte <code>NXM21LOC</code> slots at offsets <code>512..640</code> and <code>1024..1152</code>, each sealed by</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>slot_sha256</mtext><mo>=</mo><mi mathvariant="normal">SHA256</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mtext mathvariant="monospace">&quot;nxm-locator-v1:&quot;</mtext><mtext> </mtext><mi mathvariant="normal">∥</mi><mtext> </mtext><mtext>slot</mtext><mo stretchy="false">[</mo><mn>0..96</mn><mo stretchy="false">]</mo><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{slot\_sha256} = \operatorname{SHA256}\!\left(\texttt{&quot;nxm-locator-v1:&quot;} \,\|\, \text{slot}[0..96]\right).</annotation></semantics></math></span></div>
+<p>Blobs are chunked at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>4,194,304</mn><mtext> bytes</mtext></mrow><annotation encoding="application/x-tex">C = 4{,}194{,}304\ \text{bytes}</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mtext> MiB</mtext></mrow><annotation encoding="application/x-tex">4\ \text{MiB}</annotation></semantics></math></span>) and hashed into an RFC 6962 binary tree with domain-separated leaf/interior prefixes (<code>0x00</code> vs <code>0x01</code>) and largest-power-of-two split <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><msup><mn>2</mn><mrow><mo stretchy="false">⌊</mo><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>2</mn></msub><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">⌋</mo></mrow></msup></mrow><annotation encoding="application/x-tex">k = 2^{\lfloor \log_2(n - 1) \rfloor}</annotation></semantics></math></span>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mtext>leaf</mtext></msub><mo stretchy="false">(</mo><msub><mi>c</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>=</mo><mi mathvariant="normal">SHA256</mi><mo>⁡</mo><mo stretchy="false">(</mo><mtext mathvariant="monospace">0x00</mtext><mtext> </mtext><mi mathvariant="normal">∥</mi><mtext> </mtext><msub><mi>c</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>H</mi><mtext>node</mtext></msub><mo stretchy="false">(</mo><mi>L</mi><mo separator="true">,</mo><mi>R</mi><mo stretchy="false">)</mo><mo>=</mo><mi mathvariant="normal">SHA256</mi><mo>⁡</mo><mo stretchy="false">(</mo><mtext mathvariant="monospace">0x01</mtext><mtext> </mtext><mi mathvariant="normal">∥</mi><mtext> </mtext><mi>L</mi><mtext> </mtext><mi mathvariant="normal">∥</mi><mtext> </mtext><mi>R</mi><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">H_{\text{leaf}}(c_i) = \operatorname{SHA256}(\texttt{0x00} \,\|\, c_i), \qquad
+H_{\text{node}}(L, R) = \operatorname{SHA256}(\texttt{0x01} \,\|\, L \,\|\, R).</annotation></semantics></math></span></div>
+<ol start="3">
+<li>
+<p><strong>ECDSA P-256 signature binding (<code>UNX-SEC-04</code>)</strong>: The signature envelope signs the domain-separated message over <code>file_uuid</code>, monotonic <code>generation</code>, and canonical <code>identity_root_sha256</code> (which remains invariant across <code>relink_composite</code> and <code>compact_composite</code>), verifying <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>≤</mo><mi>r</mi><mo separator="true">,</mo><mi>s</mi><mo>&lt;</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">1 \le r, s &lt; n</annotation></semantics></math></span> and SEC1 curve membership <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>y</mi><mn>2</mn></msup><mo>≡</mo><msup><mi>x</mi><mn>3</mn></msup><mo>−</mo><mn>3</mn><mi>x</mi><mo>+</mo><mi>b</mi><mspace></mspace><mspace width="0.4444em"/><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow><mspace width="0.3333em"/><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y^2 \equiv x^3 - 3x + b \pmod{p}</annotation></semantics></math></span> on NIST P-256 (<code>secp256r1</code>).</p>
+</li>
+<li>
+<p><strong>Header-only hardware fit estimation (<code>UNX-DET-13</code>, <code>lineage_and_fit.rs</code>)</strong>: Without loading weights, <code>estimate_model_fit</code> evaluates</p>
+</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>M</mi><mtext>total</mtext></msub><mo>=</mo><msub><mi>M</mi><mtext>weights</mtext></msub><mo>+</mo><msub><mi>M</mi><mtext>KV</mtext></msub><mo stretchy="false">(</mo><msub><mi>L</mi><mtext>ctx</mtext></msub><mo stretchy="false">)</mo><mo>+</mo><mi>max</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mn>128</mn><mtext> MiB</mtext><mo separator="true">,</mo><mtext> </mtext><mrow><mo fence="true">⌊</mo><mfrac><msub><mi>M</mi><mtext>weights</mtext></msub><mn>12</mn></mfrac><mo fence="true">⌋</mo></mrow><mo fence="true">)</mo></mrow><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">M_{\text{total}} = M_{\text{weights}} + M_{\text{KV}}(L_{\text{ctx}}) + \max\!\left(128\ \text{MiB},\ \left\lfloor \frac{M_{\text{weights}}}{12} \right\rfloor\right),</annotation></semantics></math></span></div>
+<p>with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mtext>KV</mtext></msub><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>N</mi><mtext>layers</mtext></msub><mo>⋅</mo><msub><mi>d</mi><mtext>model</mtext></msub><mo>⋅</mo><msub><mi>L</mi><mtext>ctx</mtext></msub><mo separator="true">,</mo><mtext> </mtext><mn>64</mn><mtext> GiB</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">M_{\text{KV}} = \min(N_{\text{layers}} \cdot d_{\text{model}} \cdot L_{\text{ctx}},\ 64\ \text{GiB})</annotation></semantics></math></span> for GQA transformers (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mtext> MiB</mtext></mrow><annotation encoding="application/x-tex">16\ \text{MiB}</annotation></semantics></math></span> constant <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> state for Mamba/RWKV SSMs, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn></mrow><annotation encoding="application/x-tex">0</annotation></semantics></math></span> for non-LLM tasks) against usable pools <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext>VRAM</mtext></msub><mo>=</mo><mn>0.90</mn><mo>⋅</mo><mtext>VRAM</mtext></mrow><annotation encoding="application/x-tex">U_{\text{VRAM}} = 0.90 \cdot \text{VRAM}</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mtext>RAM</mtext></msub><mo>=</mo><mn>0.85</mn><mo>⋅</mo><mtext>RAM</mtext></mrow><annotation encoding="application/x-tex">U_{\text{RAM}} = 0.85 \cdot \text{RAM}</annotation></semantics></math></span>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Verdict</mtext><mo>=</mo><mrow><mo fence="true">{</mo><mtable rowspacing="0.36em" columnalign="left left" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext mathvariant="monospace">FitsInMemory</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><msub><mi>M</mi><mtext>total</mtext></msub><mo>≤</mo><msub><mi>U</mi><mtext>VRAM</mtext></msub><mtext> (or </mtext><msub><mi>U</mi><mtext>RAM</mtext></msub><mtext> if CPU-only)</mtext><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext mathvariant="monospace">NeedsOffload</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><msub><mi>U</mi><mtext>VRAM</mtext></msub><mo>&lt;</mo><msub><mi>M</mi><mtext>total</mtext></msub><mo>≤</mo><msub><mi>U</mi><mtext>VRAM</mtext></msub><mo>+</mo><msub><mi>U</mi><mtext>RAM</mtext></msub><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext mathvariant="monospace">TooLarge</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><msub><mi>M</mi><mtext>total</mtext></msub><mo>&gt;</mo><msub><mi>U</mi><mtext>VRAM</mtext></msub><mo>+</mo><msub><mi>U</mi><mtext>RAM</mtext></msub><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\text{Verdict} = \begin{cases}
+\texttt{FitsInMemory} &amp; M_{\text{total}} \le U_{\text{VRAM}} \text{ (or } U_{\text{RAM}} \text{ if CPU-only)}, \\
+\texttt{NeedsOffload} &amp; U_{\text{VRAM}} &lt; M_{\text{total}} \le U_{\text{VRAM}} + U_{\text{RAM}}, \\
+\texttt{TooLarge} &amp; M_{\text{total}} &gt; U_{\text{VRAM}} + U_{\text{RAM}}.
+\end{cases}</annotation></semantics></math></span></div>
+</div></aside>
+<h2 id="structural-fingerprinting--declarative-rule-engine-unx-det-03--unx-det-04">Structural fingerprinting &amp; declarative rule engine (<code>UNX-DET-03</code> / <code>UNX-DET-04</code>)</h2>
+<ul>
+<li><strong>Pure data rules (<code>rules.rs</code>)</strong>: Conditions are a closed set (<code>format</code>, <code>key_exists</code>, <code>key_matches</code>, <code>shape_at</code>, <code>rank</code>, <code>dtype</code>, <code>count</code>, <code>metadata_equals</code>) with hard caps (<code>MAX_RULES = 10_000</code>, <code>MAX_CONDITIONS = 64</code>, <code>MAX_PATTERN_LEN = 512</code>, <code>MAX_MATCHED_NAME = 4096</code>) and finite-automaton linear-time regex (<code>REGEX_SIZE_LIMIT = 1 MiB</code>) preventing ReDoS (<code>CWE-1333</code>).</li>
+<li><strong>Fail-closed fingerprints (<code>fingerprint.rs</code>)</strong>: Every required tensor name and rank must match (<code>MAX_SCANNED = 200_000</code>), and multi-layer widths are accepted only when all layers agree (<code>agreed_dim</code>). <code>RulePackOrigin::User</code> packs are capped at <code>Trust::Guessed</code>; metadata-only rules are kept at <code>Trust::Declared</code>, never <code>Trust::Derived</code>.</li>
+<li><strong>Path-scrubbed lineage (<code>UNX-DET-17</code>)</strong>: Producer lineage fields from GGUF, ModelSpec safetensors, mergekit YAML, or GPTQ configs are scrubbed with <code>display_safe</code> and stripped whenever <code>looks_local</code> detects trainer host paths (<code>ss_dataset_dirs</code>, <code>quantize.imatrix.file</code>).</li>
+</ul>
+<aside class="callout secure"><p class="callout-title">Security &amp; integrity controls</p><div class="callout-body">
+<ul>
+<li><strong>Zero-execution inspection (<code>UNX-SR-01</code>, <code>CWE-502</code>)</strong>: No inspected model is ever executed, imported, decompressed, or unpickled inside trusted processes; pickle/HDF5/SavedModel/<code>auto_map</code> artefacts are strictly classified <code>S2</code>.</li>
+<li><strong>Root confinement (<code>UNX-DET-01</code>, <code>CWE-22</code>, <code>CWE-59</code>)</strong>: <code>ApprovedRoot</code> opens files with symlink checks on the opened descriptor and enforces per-file timeouts and byte caps (<code>CWE-400</code>, <code>CWE-190</code>).</li>
+<li><strong>Strict RFC 8785 JCS &amp; anti-rollback (<code>UNX-SR-18</code>, <code>UNX-SEC-05</code>, <code>CWE-436</code>)</strong>: <code>parse_strict_jcs_bytes</code> rejects duplicate keys, non-canonical byte formatting, and depth <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&gt;</mo><mn>32</mn></mrow><annotation encoding="application/x-tex">&gt; 32</annotation></semantics></math></span> (<code>CWE-674</code>), while <code>high_water_marks.json</code> blocks generation downgrade attacks and <code>SEG 0</code> <code>&quot;nxm_profile&quot;: &quot;2.1-composite&quot;</code> defeats stripped-locator downgrades.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where this lives in the code</p><div class="callout-body">
+<ul>
+<li><code>registry/unx-formats.json</code> &amp; <code>crates/nexus-detect/src/registry.rs</code> — 37 declarative formats, <code>SafetyClass::{S0, S1, S2}</code>, and <code>Method</code>.</li>
+<li><code>crates/nexus-detect/src/sniff.rs</code> — <code>sniff_file</code>, <code>sniff_reader</code>, <code>SniffReport</code>, <code>Trust</code>, extension-mismatch &amp; polyglot detector.</li>
+<li><code>crates/nexus-detect/src/fingerprint.rs</code> &amp; <code>rules.rs</code> — <code>FingerprintHit</code>, <code>RulePack</code>, <code>When</code>, <code>Facts</code>, and linear-time regex engine.</li>
+<li><code>crates/nexus-detect/src/lineage_and_fit.rs</code> — <code>content_digest_cancellable</code>, <code>estimate_model_fit</code>, <code>FitEstimate</code>, <code>FitVerdict</code>, <code>GgufArtefactKind</code>.</li>
+<li><code>crates/nexus-ollama/src/composite_v21.rs</code> &amp; <code>crypto_p256_jcs.rs</code> — <code>ExtensionLocatorSlot</code>, <code>to_jcs_bytes</code>, <code>parse_strict_jcs_bytes</code>, RFC 6962 Merkle tree, and FIPS 186-5 ECDSA P-256.</li>
+</ul>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="file-formats.html" data-scene-thumb="file-formats"><span class="card-kicker">Formats and loading</span><span class="card-title">NEXUS file formats</span><span class="card-text">Byte-level tour of .nexus, .nxm v2, the .nxm v2.1 composite, .nxu, .nxz, .nxn, the swarm manifest, .nexus-ir and .umf, with the checks each reader makes.</span></a><a class="card card-lab" href="native-backported-runtimes.html" data-scene-thumb="native-backported-runtimes"><span class="card-kicker">Formats and loading</span><span class="card-title">Backported Native Runtimes &amp; Zero-Reformat Execution</span><span class="card-text">Interactive 3D multi-track runtime bridge showing GGUF, safetensors, ONNX, MLX, DeepSeek MLA/MoE, Qwen 3.5 Gated DeltaNet, Gemma 3 Vision, and SD 2.1 Multi-step Diffusion flowing through nexus-detect and nexus-ir into native Rust nexus-runtime with live NEXUS overlays.</span></a><a class="card card-lab" href="direct-loading.html" data-scene-thumb="direct-loading"><span class="card-kicker">Formats and loading</span><span class="card-title">Direct loading of foreign model files</span><span class="card-text">Watch a GGUF, Ollama, LM Studio or safetensors model load natively without conversion - zero-copy where the engine has a kernel, transcoded once into RAM where it does not, refused where it cannot be decoded.</span></a><a class="card card-lab" href="model-detection-and-tagging.html" data-scene-thumb="model-detection-and-tagging"><span class="card-kicker">Formats and loading</span><span class="card-title">Universal Model Detection, .nxm v2.1 &amp; Fit Lattice</span><span class="card-text">Interactive 3D header/magic-byte prism scanner over 37 declarative formats, .nxm v2.1 RFC 8785 JCS + RFC 6962 Merkle DAG + ECDSA P-256 verification, structural tensor fingerprinting, and header-only VRAM/RAM fit classification.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/direct-loading.html"><span>Previous</span>Direct loading of foreign model files</a><a class="pager-next" href="../lab/peer-swarm.html"><span>Next</span>"Peer swarm: discovery, NAT and slice exchange"</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>
