@@ -292,3 +292,32 @@ fn real_moe_model_elastic_row() {
         "setting": setting, "tokens": ids.len(), "ppl": p, "ms_per_token": secs * 1000.0 / ids.len() as f64,
         "rss_loaded_mib": rss_loaded, "rss_mib": rss, "peak_rss_mib": hwm, "stats": stats}));
 }
+
+/// NNS-9 safety: experts held in RAM (a direct load that transcodes every tensor) must never have their pages
+/// handed back to the OS, which would turn the weights into zeros. With the smallest budget the output stays close
+/// to the dense output, and turning elastic precision off afterwards restores it exactly.
+#[test]
+fn elastic_precision_never_drops_ram_held_experts() {
+    let dir = tmp("elastic_ram");
+    let src = dir.join("src");
+    std::fs::create_dir_all(&src).unwrap();
+    build_synthetic_moe_safetensors(&src).unwrap();
+    let opts = nexus_ollama::DirectLoadOptions {
+        transcode: QuantPolicy::Q8_0,
+        zero_copy: false,
+        ..nexus_ollama::DirectLoadOptions::default()
+    };
+    let file = nexus_ollama::open_direct(&src, &opts).unwrap();
+    let engine = NexusEngine::from_direct_file(file, Some(512)).unwrap();
+    let dense = run(&engine, &IDS);
+    engine.set_elastic_budget(Some(64 << 10)).unwrap();
+    let cold = run(&engine, &IDS);
+    let s = engine.elastic_stats().unwrap();
+    assert!(s.cold_runs > 0, "{s:?}");
+    assert_eq!(s.released_bytes, 0, "RAM-held experts must not be released: {s:?}");
+    let d = rel_diff(&dense, &cold);
+    assert!(d > 0.0 && d < 0.5, "4-bit copies stay close: {d}");
+    engine.set_elastic_budget(None).unwrap();
+    assert_eq!(run(&engine, &IDS), dense, "weights intact after elastic precision ran");
+    let _ = std::fs::remove_dir_all(dir);
+}
