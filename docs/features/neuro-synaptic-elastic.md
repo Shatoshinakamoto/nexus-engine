@@ -77,7 +77,8 @@ No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar map
 
 ## 6. Limitations and known risks
 
-- Answers change slightly (4-bit cold experts; about 1 % perplexity on Granite 4 Tiny).
+- Answers change slightly with 4-bit cold experts (about 1 % perplexity on Granite 4 Tiny) and noticeably with 2-bit
+  ones (+4.6 % at 4 GiB, +9.9 % at 2 GiB, +22.7 % with every expert cold).
 - Slower: copies are built on the CPU; when the cold experts do not fit their half, copies are rebuilt (2.1x slower at
   2 GiB on Granite).
 - The load peak is unchanged: loading reads every page once.
@@ -100,4 +101,6 @@ No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar map
 ## 8. Test evidence
 
 - Granite 4.0 H Tiny: [`2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md); plan section 7.17.
+- 2-bit copies and sidecar on Granite: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) (sidecar 348 ms/token vs 574 for 4-bit RAM copies at 2 GiB); plan section 7.18.
+- Sidecar tests: [`2026-12-02_065820Z_runtime-nns_1a757ec`](../../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md) (907 passed).
 - Tests: [`2026-12-02_053700Z_runtime-nns_c0c1910`](../../HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) (903 passed).

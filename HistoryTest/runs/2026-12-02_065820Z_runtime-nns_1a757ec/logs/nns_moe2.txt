@@ -1,0 +1,17 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 00s
+     Running tests/nns_moe.rs (target/release/deps/nns_moe-5131c2776db137be)
+
+running 9 tests
+test elastic_precision_never_drops_ram_held_experts ... ok
+test elastic_precision_runs_cold_experts_from_4bit_copies ... ok
+test real_moe_model_elastic_row ... ok
+test real_moe_model_gate_table ... ok
+test expert_mass_runs_fewer_experts_and_full_mass_changes_nothing ... ok
+test sffn_and_sdown_gate_moe_experts_with_separate_expert_tensors ... ok
+test elastic_precision_runs_cold_experts_from_2bit_copies ... ok
+test sffn_and_sdown_gate_packed_moe_experts ... ok
+test elastic_sidecar_matches_ram_copies_and_refuses_bad_files ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

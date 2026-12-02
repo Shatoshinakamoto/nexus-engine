@@ -716,9 +716,35 @@ load); a model larger than RAM cannot be held that way anyway, but the load-time
 this helps small machines. Runs: [`2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md) (final), [`2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910/RUN.md) and [`2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910/RUN.md) (earlier policies whose hot set churned);
 tests [`2026-12-02_053700Z_runtime-nns_c0c1910`](../../HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) (903 passed).
 
-Not done: the 671B is `Q4_K_M`, so its copies need a 2-3-bit format and kernel (for example `Q2_K`), not `Q4_0`, and
-the owner's PC run with peak resident memory under the budget waits for that. A PC run on a `Q8_0` MoE (Qwen3-30B)
-can check this part on Windows now.
+Update 2026-12-02: the survey for part 2 found that the 671B on the owner's PC is a fused `Q4_0` split GGUF (all
+expert tensors file-backed), so it is eligible; what it needed was a lower-bit copy that does not live in RAM. See 7.18.
+
+### 7.18 `NNS-9` part 2: 2-bit copies and the on-disk sidecar (2026-12-02, cloud)
+
+`Q2A` (NEXUS-internal, copies only): per 32 weights an f16 scale, an f16 minimum and 2-bit codes, 3 bits per
+weight, fitted by least squares. `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=2` builds `Q2A` copies of `Q8_0` experts;
+`Q4_0` experts always get `Q2A` copies. `nexus-runtime elastic sidecar` writes every routed expert's `Q2A` copy into
+one `.q2a` file (index with SHA-256, model identity, validated ranges); `NEXUS_NNS_ELASTIC_SIDECAR` makes cold
+experts read from that read-only mapping, so nothing is built or held in RAM and a cold expert reads a third fewer
+bytes than its `Q4_0` original. Feature page: [neuro-synaptic-elastic.md](../features/neuro-synaptic-elastic.md);
+command: [elastic.md](../commands/elastic.md).
+
+Granite 4.0 H Tiny Q8_0, same test as 7.17 (off: 10.794, 262 ms/token, 7,100 MiB). Sidecar: 2,560 experts, 6.42 GB
+to 2.26 GB in 35 s; `verify` intact.
+
+| Setting | Perplexity | ms / token | Resident at the end |
+|---|---|---|---|
+| 2 GiB, 4-bit RAM copies | 10.911 (+1.1 %) | 574 | 3,257 MiB |
+| 2 GiB, 2-bit RAM copies | 11.868 (+9.9 %) | 1,016 | 3,296 MiB |
+| 2 GiB, sidecar | 11.868 (+9.9 %) | 348 | 3,817 MiB |
+| 4 GiB, sidecar | 11.286 (+4.6 %) | 319 | 4,545 MiB |
+| all cold, sidecar | 13.248 (+22.7 %) | 437 | 2,770 MiB |
+
+The sidecar gives exactly the 2-bit RAM-copy answers and is the fastest elastic mode (nothing is rebuilt), but 2-bit
+costs far more quality than 4-bit on this model, and with everything in RAM it is still slower than off. Its case
+is a model larger than RAM, where reads dominate: the 671B (about 370 GB of `Q4_0` experts, about 250 GB as `Q2A`,
+96 GB RAM), which needs the PC run. Runs: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) (partial: works, quality cost),
+[`2026-12-02_065820Z_runtime-nns_1a757ec`](../../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md) (907 passed).
 
 ## 8. Coordination
 

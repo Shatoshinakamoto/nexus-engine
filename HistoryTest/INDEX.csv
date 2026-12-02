@@ -1082,3 +1082,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_053700Z_runtime-nns_c0c1910,2026-12-02T05:37:00Z,runtime-nns,c0c1910,claude/project-thread-d4u7oq,cloud container,pass,903,0,3,"nexus-runtime library, nns_moe and lora_native tests after NNS-9"
 2026-12-02_060900Z_runtime-nns_38f17b7,2026-12-02T06:09:00Z,runtime-nns,38f17b7,claude/project-thread-d4u7oq,cloud container,fail,0,1,,NNS-9 RAM-held expert fix: regression test fails without the fix
 2026-12-02_061000Z_runtime-nns_38f17b7,2026-12-02T06:10:00Z,runtime-nns,38f17b7,claude/project-thread-d4u7oq,cloud container,pass,80,0,,NNS-9 RAM-held expert fix: nns_moe and nexus-ollama tests pass
+2026-12-02_063600Z_runtime-nns-elastic-real_6895482,2026-12-02T06:36:00Z,runtime-nns-elastic-real,6895482,claude/project-thread-d4u7oq,cloud container,partial,7,0,,Granite 4 Tiny: 2-bit expert copies and the on-disk Q2A sidecar vs 4-bit copies
+2026-12-02_065820Z_runtime-nns_1a757ec,2026-12-02T06:58:20Z,runtime-nns,1a757ec,claude/project-thread-d4u7oq,cloud container,pass,907,0,3,nexus-runtime lib + nns_moe tests and clippy for 2-bit copies and the sidecar
