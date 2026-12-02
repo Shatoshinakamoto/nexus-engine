@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d35b1f12a41560244cd293f570ec28829af754ecae8d0874d072faecb185fc46",
+   "size": 2203
+  },
+  "command.txt": {
+   "sha256": "97816c579a2a56fc7df2109f4712599e96108721e674db4109b6a8c5f93d6c8d",
+   "size": 190
+  },
+  "environment.md": {
+   "sha256": "e0c6e487f8e7adf1a007e20cb0fdd696ed889d6a9508047266be10c5d64e383e",
+   "size": 142
+  },
+  "logs/duplex1.log": {
+   "sha256": "abeda8486f739a5b135bbda2b132adaa3f4501d961c885ff5263532daac5f71d",
+   "size": 1889
+  },
+  "results/summary.txt": {
+   "sha256": "843ff28b9d2bd9918ffa144c30b508d26744b3a28358e06508ec3d10abda8960",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8554efecc0e5a784a7ccc417be46f73ebb2412d4b29359b387e4421f97526779",
+  "run_id": "2026-12-02_044000Z_runtime-nns_a4a154f"
+ },
+ "run": {
+  "area": "runtime-nns-duplex-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T04:55:02Z",
+  "commit": "7e2eed8a",
+  "count_unit": "",
+  "date_utc": "2026-12-02T04:45:59Z",
+  "dirty": false,
+  "duration_s": 26.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_044559Z_runtime-nns-duplex-real_7e2eed8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-8",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-8 duplex voice, first attempt (Whisper inside the ears receptor)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

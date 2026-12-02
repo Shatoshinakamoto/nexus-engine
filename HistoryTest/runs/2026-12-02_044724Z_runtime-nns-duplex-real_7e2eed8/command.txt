@@ -1,0 +1,1 @@
+NEXUS_REAL_WHISPER_DIR=<whisper-tiny> NEXUS_REAL_PARLER_DIR=<parler-tts-tiny> NEXUS_REAL_AUDIO=<jfk.wav> cargo test -q --release -p nexus-runtime --test nns_duplex_voice_real -- --nocapture

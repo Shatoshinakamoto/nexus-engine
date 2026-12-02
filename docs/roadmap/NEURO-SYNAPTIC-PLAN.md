@@ -216,7 +216,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | partial: training-free predictors built and measured (section 7.11); `pred` beats `sffn` on quality on Phi-4-mini, not on speed; a trained predictor is open |
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target still open) |
 | `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open |
-| `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | todo |
+| `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
 | `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder open |
@@ -655,6 +655,38 @@ Runs: [`2026-12-02_033630Z_runtime-nns-plasticity-real_a4a154f`](../../HistoryTe
 [`2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f`](../../HistoryTest/runs/2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f/RUN.md) (centred and sparse), [`2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f`](../../HistoryTest/runs/2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f/RUN.md) (LoRA lr 1e-3); unit tests
 [`2026-12-02_044000Z_runtime-nns_a4a154f`](../../HistoryTest/runs/2026-12-02_044000Z_runtime-nns_a4a154f/RUN.md) (16 passed). Open, if revisited: key addressing that separates prompts (an
 attention-keyed memory instead of `down_proj`), a larger model, and more replay rows for LoRA.
+
+### 7.16 `NNS-8` ThalamusMux (2026-12-02, 4 vCPU cloud)
+
+`neuro_thalamus.rs`: one intake per session for typed packets (text, image, audio, video, tool, control). Each back
+end attaches as a receptor for its kinds and gets a worker thread blocked in a bounded channel until a packet
+arrives; a control interrupt raises the session's flag at once. Feature page:
+[`neuro-synaptic-thalamus.md`](../features/neuro-synaptic-thalamus.md).
+
+**Idle cost.** The text server already sleeps when idle: with Qwen2.5 0.5B loaded, `serve` used 0 CPU ticks over
+30 s (11 threads) and, with `--max-sessions 4` batching, 0 ticks over 120 s; RSS 743 MiB
+([`2026-12-02_044930Z_runtime-nns-idle_7e2eed8`](../../HistoryTest/runs/2026-12-02_044930Z_runtime-nns-idle_7e2eed8/RUN.md)). Idle mux receptors also measure 0 ticks (unit test and the duplex run).
+So the gain of `NNS-8` is not idle CPU on text serving; it is a place where several live back ends of one session
+can run together and be interrupted.
+
+**Full duplex** (`tests/nns_duplex_voice_real.rs`, all native: Parler-TTS tiny speaks, streaming VAD plus Whisper
+tiny listen, JFK clip as 100 ms packets at real-time pace while the speech is being generated):
+
+| Measure | No lead silence | 3 s silence first |
+|---|---|---|
+| Audio packet wait for the ears (p50 / p99 / max) while the TTS runs | 121 us / 340 us / 1.4 ms | 63 us / 323 us / 2.3 ms |
+| Speech start to VAD detection | 140 ms | 140 ms |
+| VAD detection to the TTS stopping (barge-in) | 17 ms | 34 ms |
+| Transcript | full sentence | full sentence |
+| Receptor CPU once idle (3 s) | 0 ticks | 0 ticks |
+
+The barge-in is well inside `realtime.rs`'s 50 ms budget. Parler-TTS tiny is slower than real time on this box
+(first 0.5 s chunk after about 3 s), so speech was produced in bursts. Runs: [`2026-12-02_044650Z_runtime-nns-duplex-real_7e2eed8`](../../HistoryTest/runs/2026-12-02_044650Z_runtime-nns-duplex-real_7e2eed8/RUN.md),
+[`2026-12-02_044724Z_runtime-nns-duplex-real_7e2eed8`](../../HistoryTest/runs/2026-12-02_044724Z_runtime-nns-duplex-real_7e2eed8/RUN.md); first attempt (test design fault, Whisper inside the ears
+receptor) [`2026-12-02_044559Z_runtime-nns-duplex-real_7e2eed8`](../../HistoryTest/runs/2026-12-02_044559Z_runtime-nns-duplex-real_7e2eed8/RUN.md). Library tests 886 passed
+[`2026-12-02_045300Z_runtime-nns_7e2eed8`](../../HistoryTest/runs/2026-12-02_045300Z_runtime-nns_7e2eed8/RUN.md).
+Open: wire one mux session per realtime socket when `UNX-RUN-11`'s transport lands; weighted fairness between
+sessions sharing a receptor.
 
 ## 8. Coordination
 

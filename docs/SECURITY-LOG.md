@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — ThalamusMux intake is bounded and fails closed (NNS-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-248, CWE-664, CWE-362, CWE-532
+- **Severity:** none (new library code, not reachable from a route yet)
+- **Affected:** `crates/nexus-runtime/src/neuro_thalamus.rs`, `tests/nns_duplex_voice_real.rs`
+- **What changed:** new packet intake with fixed caps on sessions (4,096 max), queue depth per receptor, packets in
+  flight per session and payload bytes (64 MiB max). A full queue returns `Busy` instead of blocking or growing.
+  Receptor names are allow-listed. A panicking handler is caught per packet. In-flight slots are released by a drop
+  guard. Closing a session drops its queued packets unrun. Errors are fixed strings and nothing is logged.
+- **Why it is secure now:** resource limits and input validation (NIST SP 800-53 SC-5, SI-10); fail-safe error
+  handling (SI-11).
+- **Verification:** `neuro_thalamus::tests` (6) within 886 library tests passed
+  ([`2026-12-02_045300Z_runtime-nns_7e2eed8`](../HistoryTest/runs/2026-12-02_045300Z_runtime-nns_7e2eed8/RUN.md)).
+
 ## 2026-12-02 — Hebbian fast-weight writes are bounded and research only (NNS-12)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-125

@@ -1,0 +1,10 @@
+
+running 1 test
+speaking after 3.0 s; mouth chunks while listening 1; ears wake p50 63 us p99 323 us max 2305 us over 150 packets
+barge-in: speech at Some(3070) ms detected at Some(3210) ms, mouth stopped Some(34.432927) ms after detection (cancelled true), chunks 2
+heard (1.3 s): And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.
+idle receptor CPU over 3 s: 0 ticks; RSS 5 -> loaded 1407 -> idle 1504 MiB; mux ThalamusStats { sessions: 1, accepted: 151, busy: 0, refused: 0, delivered: 151, dropped_closed: 0, panics: 0, interrupts: 0 }
+NNS_DUPLEX {"asr_s":1.309073596,"barge_in":{"cancelled":true,"detected_ms":3210,"mouth_stop_ms":34.432927,"speech_ms":3070},"ears_packets":150,"ears_wake_us":{"max":2305,"p50":63,"p99":323},"idle_ticks_3s":0,"lead_silence_s":3,"mouth_chunks":2,"mouth_chunks_while_listening":1,"mouth_first_chunk_ms":2982.89081,"rss_mib":{"idle":1504.1875,"loaded":1406.67578125,"start":5.21484375},"speaking_after_s":2.982978847,"stats":{"accepted":151,"busy":0,"delivered":151,"dropped_closed":0,"interrupts":0,"panics":0,"refused":0,"sessions":1},"transcript":"And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.","utterances":1}
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.87s
+
