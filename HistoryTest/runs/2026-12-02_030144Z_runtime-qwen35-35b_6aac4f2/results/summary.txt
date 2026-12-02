@@ -1,0 +1,11 @@
+id: 2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2
+verdict: pass
+verdict_reason: not recorded
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 848.0
+commit: 6aac4f2c6466427162c4363c9b66fefbe4eae1c4
+machine: pc
