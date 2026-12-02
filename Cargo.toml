@@ -25,6 +25,7 @@ members = [
     "crates/nexus-p2p-profile",
     "crates/nexus-detect",
     "crates/nexus-swarm",
+    "crates/nexus-gpu-backends",
 ]
 
 [workspace.package]
