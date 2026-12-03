@@ -81,7 +81,7 @@ where
             // Undo returned the session to a finished answer (an undone follow-up): decide again at the top.
             continue;
         }
-        for q in injector.take_queued() {
+        for q in injector.take_ready_queued() {
             let cp = session.checkpoint();
             // SECURITY: the session re-checks range, mailbox size, picture spans and context length (CWE-20, CWE-400).
             q.apply(&mut session)?;
@@ -97,6 +97,7 @@ where
         }
         session.step(&mut |t: u32, piece: &str| {
             emitted += 1;
+            injector.observe_emitted_piece(piece);
             on_token(t, piece)
         })?;
     }

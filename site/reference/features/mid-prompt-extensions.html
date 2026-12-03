@@ -54,7 +54,7 @@ Built on <a href="mid-prompt-injection.html">mid-prompt injection</a> (<code>MPI
 Windows (<code>RCR-4</code>).</p>
 <h2 id="1-overview">1. Overview</h2>
 <p>Mid-prompt injection lets you add a message to an answer that is still streaming. Until now that message always
-<strong>interrupted</strong> the answer at the next token. This adds three ways to steer a running answer (2026-12-02):</p>
+<strong>interrupted</strong> the answer at the next token. This adds four ways to steer a running answer (2026-12-02 .. 2026-12-03):</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -78,6 +78,11 @@ Windows (<code>RCR-4</code>).</p>
 <td><code>MPX-3</code></td>
 <td><code>&quot;as&quot;: &quot;context&quot;</code></td>
 <td><strong>Context update, keep going.</strong> The message is added as a turn (&quot;Context update: ... Continue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote.&quot;), then the answer written so far is <strong>carried</strong> into the new answer, so the model picks up mid-sentence instead of starting over. The answer gets a fresh budget from that point.</td>
+</tr>
+<tr>
+<td><code>MPX-6</code></td>
+<td><code>&quot;when&quot;: &quot;boundary&quot;</code></td>
+<td><strong>At sentence or line end (capped).</strong> Holds the injection in the mailbox until the emitted text hits a newline or sentence-ending punctuation (<code>.</code>, <code>!</code>, <code>?</code>, skipping decimals like <code>3.14</code>), or at most <code>MAX_BOUNDARY_WAIT_TOKENS</code> (<code>32</code>) tokens, so the interruption never cuts mid-word or mid-line. Native runtime only (<code>400 unsupported_in_restart_mode</code> in proxy Ollama restart mode).</td>
 </tr>
 </tbody>
 </table></div>
@@ -243,8 +248,8 @@ curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id
 <td><code>when</code></td>
 <td>string</td>
 <td><code>now</code></td>
-<td><code>now</code>, <code>after_answer</code></td>
-<td><code>after_answer</code> needs <code>user_turn</code> or <code>context</code>.</td>
+<td><code>now</code>, <code>boundary</code>, <code>after_answer</code></td>
+<td><code>boundary</code> waits for a sentence/line end (max 32 tokens; native runtime only, <code>400 unsupported_in_restart_mode</code> on restart). <code>after_answer</code> needs <code>user_turn</code> or <code>context</code>.</td>
 </tr>
 <tr>
 <td><code>extend_tokens</code></td>
@@ -296,6 +301,12 @@ re-prompt (Ollama cannot carry the partial answer into its next answer, so a sma
 <td>Your turn now, the rest of the reply after it.</td>
 </tr>
 <tr>
+<td>At sentence end</td>
+<td>Add at sentence end</td>
+<td><code>as: user_turn</code>, <code>when: boundary</code> (native streams)</td>
+<td>Waits for sentence/line end (up to 32 tokens), then adds your turn.</td>
+</tr>
+<tr>
 <td>Add context, keep going</td>
 <td>Add context</td>
 <td><code>as: context</code></td>
@@ -309,13 +320,15 @@ re-prompt (Ollama cannot carry the partial answer into its next answer, so a sma
 </tr>
 </tbody>
 </table></div>
-<p>The app core (<code>claude-rust/core/src/chat.rs</code>, <code>chat.inject</code> with <code>options</code>) allow-lists both values before anything
+<p>A <strong>Keep going (+256)</strong> button appears while a stream is running, sending a bounded context-extension (<code>as: &quot;context&quot;, extend_tokens: 256</code>).</p>
+<p>The app core (<code>claude-rust/core/src/chat.rs</code>, <code>chat.inject</code> with <code>options</code>) allow-lists <code>as</code> (<code>user_turn</code>/<code>context</code>), <code>when</code> (<code>now</code>/<code>boundary</code>/<code>after_answer</code>), and integer <code>extendTokens</code> (<code>0..=8192</code>) before anything
 is sent, turns a <code>nexus_follow_up</code> line into a <code>follow-up</code> window event (position capped) and reports
 <code>followUpsDropped</code> on <code>done</code>. The window (<code>claude-ui/src/lib/chat.ts</code>) splits the reply at the runtime's character
 position, also when that position falls inside a piece of text that has not arrived yet; in restart mode it splits at
 the next text. Follow-ups the answer never reached are listed in a notice (&quot;Follow-up not sent&quot;) with the first
-message's text, so it can be sent again. At most 8 follow-ups wait per reply. &quot;Undo added message&quot; is hidden while a
-follow-up waits, because the runtime's undo could take back either the queued follow-up or the last added message.</p>
+message's text, so it can be sent again. At most 8 follow-ups wait per reply. While a follow-up is queued on a native
+stream, <strong>Undo queued follow-up</strong> dequeues the newest waiting follow-up (<code>undo: &quot;dequeued&quot;</code>) and restores its text into
+the composer without rolling back already-emitted tokens.</p>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <p>No new dependencies. Uses the existing <code>axum</code>, <code>serde</code>, <code>serde_json</code> and <code>getrandom</code> of <code>nexus-runtime</code>.</p>
 <h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
@@ -331,9 +344,7 @@ the model: in the 2026-12-02 run the three small models (0.27B to 0.5B) continue
 The wording lives in one place (<code>context_update_text</code>).</li>
 <li>The carried copy costs context positions (once per update); a very long answer carries only its last 4096 tokens
 minus the turn.</li>
-<li>Desktop: &quot;Undo added message&quot; is not offered while a follow-up waits; a queued follow-up cannot be taken back
-from the window (stop the reply instead). The &quot;Context update:&quot; label is the window's; the history the next
-request sends contains that labelled turn.</li>
+<li>Desktop: queued follow-ups can be dequeued via <strong>Undo queued follow-up</strong> on native streams (<code>undo: &quot;dequeued&quot;</code>); restart-mode Ollama streams do not support <code>when: &quot;boundary&quot;</code> (<code>400 unsupported_in_restart_mode</code>) or undo rollback. The &quot;Context update:&quot; label is the window's; the history the next request sends contains that labelled turn.</li>
 <li>Tool-enabled streams buffer the whole turn: follow-ups are listed in <code>nexus_injections_applied</code> but there is no
 in-stream <code>nexus_follow_up</code> line.</li>
 </ul>
@@ -377,11 +388,13 @@ larger budget; bounds and undo), <code>tests/mpi_inject_http.rs::inject_route_ta
 <li>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md" rel="noopener noreferrer" class="src-link">real models</a>,
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md" rel="noopener noreferrer" class="src-link">runtime fixtures and regression, 923 passed</a>,
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md" rel="noopener noreferrer" class="src-link">proxy, 70 passed</a>.</li>
-<li>Desktop (<code>MPX-5</code>): app core tests in <code>claude-rust/core/src/chat.rs</code>
-(<code>inject_options_follow_up_event_and_dropped_count</code>), window tests <code>claude-ui/tests/chat-follow-up.test.ts</code>, and the
-click-through <code>claude-ui/tests/mpi-desktop-click.mjs --mpx-only</code> on the real stack with Qwen 2.5 0.5B.
-Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md" rel="noopener noreferrer" class="src-link">app core 187 passed</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md" rel="noopener noreferrer" class="src-link">claude-ui 242 passed</a>,
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md" rel="noopener noreferrer" class="src-link">click-through 15/15, Q4_K_M</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071134Z_claude-ui-mpx-click_4304ee0/RUN.md" rel="noopener noreferrer" class="src-link">earlier try on Q8_0, 14/15, harness fault noted</a>.</li>
+<li><code>MPX-5</code> &amp; <code>MPX-6</code> Windows PC runs (2026-12-03):
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091116Z_runtime-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">runtime fixtures 10/10</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091119Z_runtime-mpx-real_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">real PC models <code>llama3.2:1b</code> (<code>waited=7</code>, newline) &amp; <code>qwen2.5:3b</code> (<code>waited=18</code>, sentence period)</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091527Z_proxy-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">proxy 68 passed</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091543Z_claude-rust-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">app core 174 passed</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091547Z_claude-ui-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">claude-ui 243/244 pass</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">full 4-tier E2E 234/234 pass</a>.</li>
 </ul>
 
 </article>

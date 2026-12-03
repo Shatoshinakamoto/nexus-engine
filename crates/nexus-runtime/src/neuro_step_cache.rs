@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/neuro_step_cache.rs
 // Purpose: Neuro-Synaptic plan task NNS-7 (docs/roadmap/NEURO-SYNAPTIC-PLAN.md): a step cache for multi-step diffusion.
 //          Neighbouring denoising steps predict very similar noise, so some steps can reuse the previous step's

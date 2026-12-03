@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/speech_voice_clone.rs
 // Purpose: The consent-gated voice-cloning route `POST /v1/nexus/audio/voice-clone`
 //          (UNX-RUN-06 "voice cloning"). It speaks a text in the voice of a

@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! tests/nns_step_cache_real.rs -- NNS-7: diffusion step cache on the real SD 2.1-base weights.
 //!
 //! Purpose: measures how much time the step cache (`neuro_step_cache.rs`) saves and how close its pictures stay to the

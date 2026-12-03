@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/ogec_sampler.rs
 // Purpose: OGEC-2 of docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md: a
 //          per-patch convergence profiler for few-step diffusion samplers.

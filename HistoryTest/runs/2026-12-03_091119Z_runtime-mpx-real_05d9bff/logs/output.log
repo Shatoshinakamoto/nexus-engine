@@ -1,0 +1,22 @@
+   Compiling axum v0.7.9
+   Compiling nexus-p2p-profile v0.1.0 (C:\Users\[REDACTED:username]\.gemini\antigravity\worktrees\nexus-engine\redesign_vercel_site_features\crates\nexus-p2p-profile)
+   Compiling nexus-runtime v0.1.0 (C:\Users\[REDACTED:username]\.gemini\antigravity\worktrees\nexus-engine\redesign_vercel_site_features\crates\nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 50s
+     Running tests\mpx_real.rs (target\release\deps\mpx_real-7feb3574ff24768c.exe)
+
+running 1 test
+[nexus-runtime] loaded 'sha256-74701a8c35f6c8d9a4b91f3f3497643001d63e0c7a84e085bed452548fa88d45' directly (gguf-direct): 147 of 147 tensors used in place, 0 MiB transcoded into RAM
+MPX-REAL model=sha256-74701a8c35f6c8d9a4b91f3f3497643001d63e0c7a84e085bed452548fa88d45 follow_up attached=true banana=true first="HELLO" second="BANANA"
+MPX-REAL model=sha256-74701a8c35f6c8d9a4b91f3f3497643001d63e0c7a84e085bed452548fa88d45 boundary ok=true waited=7 mango=true before="Here are two short sentences about the ocean:\n\n" after="MANGO"
+MPX-REAL model=sha256-74701a8c35f6c8d9a4b91f3f3497643001d63e0c7a84e085bed452548fa88d45 context update="After the number 12, also write the word END." ran_longer=true tokens=22 restarted=false before="1, 2, 3," after=" 4, 5, 6, 7, 8"
+MPX-REAL model=sha256-74701a8c35f6c8d9a4b91f3f3497643001d63e0c7a84e085bed452548fa88d45 context update="Use semicolons instead of commas from now on." ran_longer=true tokens=22 restarted=false before="1, 2, 3," after=" 4, 5, 6, 7, 8"
+[nexus-runtime] loaded 'sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6' directly (gguf-direct): 181 of 434 tensors used in place, 3126 MiB transcoded into RAM
+MPX-REAL model=sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 follow_up attached=true banana=true first="HELLO" second="BANANA"
+MPX-REAL model=sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 boundary ok=true waited=18 mango=true before="The ocean is vast and full of mysteries, with depths that humans have barely scratched the surface of." after="MANGO"
+test follow_ups_and_context_updates_on_real_models has been running for over 60 seconds
+MPX-REAL model=sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 context update="After the number 12, also write the word END." ran_longer=true tokens=22 restarted=false before="1, 2, 3," after=" 4, 5, 6, 7, 8"
+MPX-REAL model=sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 context update="Use semicolons instead of commas from now on." ran_longer=true tokens=22 restarted=false before="1, 2, 3," after=" 4, 5, 6, 7, 8"
+test follow_ups_and_context_updates_on_real_models ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 76.45s
+

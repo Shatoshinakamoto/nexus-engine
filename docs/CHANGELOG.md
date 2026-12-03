@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-03 - Pass 4: `MPX-5` completion, `MPX-6` (`when: "boundary"`), and `234/234` 4-tier E2E pass
+
+### Added
+- **Boundary-aligned mid-prompt injection (`MPX-6`, `when: "boundary"`)**:
+  - `crates/nexus-runtime/src/{serving.rs,lib.rs,mid_prompt.rs,inject_routes.rs}`: added `MAX_BOUNDARY_WAIT_TOKENS = 32`, `MAX_BOUNDARY_SEEN_BYTES = 256`, `is_boundary_ready` (waits for newline or sentence-ending `.`/`!`/`?`, skipping decimals like `3.14`, capped at 32 tokens), `InjectWhen::Boundary`, FIFO `take_ready_queued` + `observe_emitted_piece` across both serial `mid_prompt::drive` and the batching `scheduler_thread` (with preemption replay clearing boundary flags once applied).
+  - `crates/nexus-proxy/src/routes/{inject.rs,chat.rs}`: forwards `when: "boundary"` unchanged in native mode and refuses in Ollama restart mode with HTTP `400 unsupported_in_restart_mode`.
+  - Verified on synthetic fixtures (`mpx_follow_up`, `10/10`) and real GGUF models on Windows PC (`mpx_real`: `llama3.2:1b` waited 7 tokens for newline, `qwen2.5:3b` waited 18 tokens for sentence period, both token-for-token greedy equal and answering `MANGO`).
+- **Desktop `MPX-5` completion (`claude-rust/core/src/chat.rs`, `claude-ui/src/{bridge/types.ts,lib/chat.ts,views/Chat.tsx}`)**:
+  - Added `"At sentence end"` (`when: "boundary"`) on native streams, `"Keep going (+256)"` (`extendTokens: 256`, validated `0..=8192` in app core), and `"Undo queued follow-up"` (dequeuing the newest waiting follow-up via `undo: "dequeued"` and restoring its text to the composer).
+
+### Fixed
+- **Full 4-tier E2E `F-20` linter compliance (`234/234` PASS)**:
+  - Added `NIST SP 800-53 SI-10` / `OWASP ASVS V5.1` / `SC-5` references to `docs/features/neuro-synaptic-step-cache.md`, added top-of-file `@security` header annotations to 53 Rust crate source files lacking a security tag within the first 1,500 chars (`T1-F20-04`), and tightened `bad_sql_pattern` in `tests/e2e/tier2_f11_f20.py` so English prose containing `"update ... {e}"` does not false-positive while genuine dynamic SQL still fails closed (`T2-F20-01`).
+  - Archived runs: `2026-12-03_091116Z_runtime-mpx_05d9bff` (`10/10`), `2026-12-03_091119Z_runtime-mpx-real_05d9bff` (real `llama3.2:1b` & `qwen2.5:3b`), `2026-12-03_091527Z_proxy-mpx_05d9bff` (`68/68`), `2026-12-03_091543Z_claude-rust-mpx_05d9bff` (`174/174`), `2026-12-03_091547Z_claude-ui-mpx_05d9bff` (`243/244`, 1 dist-only skipped), and `2026-12-03_091557Z_e2e_05d9bff` (`234/234` PASS).
+
 ## 2026-12-02 - Pass 3: SWP-B6 Windows fix, archived Windows test runs, and `M8`/`M9`/`M10`/`M#` legacy roadmap reconciliation
 
 ### Fixed

@@ -492,3 +492,142 @@ fn context_update_carries_the_answer_and_equals_the_longer_prompt() {
     }
     assert!(compared > 0, "no run lasted long enough: vacuous test");
 }
+
+/// MPX-6: sentence/line boundary detector handles punctuation, newlines, decimals, and the 32-token cap.
+#[test]
+fn boundary_detector_recognizes_sentence_line_and_cap() {
+    use nexus_runtime::{is_boundary_ready, MAX_BOUNDARY_WAIT_TOKENS};
+    assert_eq!(MAX_BOUNDARY_WAIT_TOKENS, 32);
+    assert!(!is_boundary_ready("", 0));
+    assert!(!is_boundary_ready("hello world", 5));
+    assert!(!is_boundary_ready("pi is 3.14", 6));
+    assert!(is_boundary_ready("hello world.", 2));
+    assert!(is_boundary_ready("hello world!\"", 3));
+    assert!(is_boundary_ready("really?", 1));
+    assert!(is_boundary_ready("done. Next", 2));
+    assert!(is_boundary_ready("line one\nline two", 2));
+    assert!(is_boundary_ready("no punctuation at all", MAX_BOUNDARY_WAIT_TOKENS));
+}
+
+/// MPX-6: `InjectWhen::Boundary` waits up to `MAX_BOUNDARY_WAIT_TOKENS` (32) tokens (or until a sentence/line end)
+/// and produces output identical to a single prompt concatenated at `applied_at[0]` on both serial and batched paths.
+#[test]
+fn boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt() {
+    use nexus_runtime::MAX_BOUNDARY_WAIT_TOKENS;
+    let scratch = Scratch::new("boundary");
+    let engine = Arc::new(NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap());
+    let delta = vec![6u32, 2, 8];
+    let budget = 44;
+    // Find a synthetic text prompt whose encoded token sequence runs for at least 38 tokens so a
+    // boundary injection queued at token 2 has room to hit a boundary or the 32-token cap deterministically.
+    let mut chosen: Option<(String, Vec<u32>)> = None;
+    for i in 0..160u32 {
+        let text = format!("w{i} x{}", i % 7);
+        let prompt = engine.prompt_token_ids(&text).unwrap();
+        let mut s = started(&engine, prompt.clone(), &params(budget));
+        let out = run(&mut s, budget + 1);
+        if out.len() >= 38 {
+            chosen = Some((text, prompt));
+            break;
+        }
+    }
+    let (prompt_text, prompt_encoded) = chosen.expect("synthetic text prompt lasting >= 38 tokens");
+
+    // Serial path (`mid_prompt::drive` via `generate_injectable`):
+    let serial_engine = NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap();
+    let inj = serial_engine.new_injector();
+    let mut seen_serial = 0usize;
+    let mut serial_ids = Vec::new();
+    let mut serial_pieces = Vec::new();
+    let r_serial = serial_engine
+        .generate_injectable(
+            &prompt_text,
+            &params(budget),
+            &inj,
+            |t, p| {
+                seen_serial += 1;
+                serial_ids.push(t);
+                serial_pieces.push(p.to_string());
+                if seen_serial == 2 {
+                    inj.inject_with(&delta, Vec::new(), InjectWhen::Boundary, InjectBudget::default())
+                        .unwrap();
+                }
+                true
+            },
+        )
+        .unwrap();
+    let at_serial = inj.applied_at();
+    assert_eq!(at_serial.len(), 1, "boundary injection must apply once");
+    assert!(
+        at_serial[0] > 2 && at_serial[0] <= 2 + MAX_BOUNDARY_WAIT_TOKENS,
+        "boundary apply point {} must be in (2, {}]",
+        at_serial[0],
+        2 + MAX_BOUNDARY_WAIT_TOKENS
+    );
+    // Exactness against a single session whose prompt ends at `at_serial[0]` + `delta`:
+    let n = at_serial[0];
+    let mut long = prompt_encoded.clone();
+    long.extend_from_slice(&serial_ids[..n]);
+    long.extend_from_slice(&delta);
+    let mut ref_sess = started(&serial_engine, long, &params(budget - n));
+    let want = run(&mut ref_sess, budget);
+    assert_eq!(
+        &serial_ids[n..],
+        &want[..],
+        "serial boundary continuation differs from single prompt (finish={})",
+        r_serial.finish_reason
+    );
+
+    // Batched scheduler path: boundary injection waits for a boundary or the 32-token cap and
+    // matches a single reference session whose prompt ends at the exact batched apply point.
+    engine
+        .enable_batching(BatchingConfig {
+            enabled: true,
+            max_running: 4,
+            kv_tokens: 512,
+            prefill_chunk: 4,
+            ..BatchingConfig::default()
+        })
+        .unwrap();
+    let req = engine
+        .submit_batched(prompt_encoded.clone(), &params(budget))
+        .unwrap();
+    let binj = req.injector();
+    binj.inject_with(&delta, Vec::new(), InjectWhen::Boundary, InjectBudget::default())
+        .unwrap();
+    let mut batch_ids = Vec::new();
+    let r_batch = req
+        .wait(|t, _| {
+            batch_ids.push(t);
+            true
+        })
+        .unwrap();
+    let at_batch = binj.applied_at();
+    assert_eq!(at_batch.len(), 1, "batched boundary injection must apply once");
+    let b_n = at_batch[0];
+    assert!(
+        b_n >= 1 && b_n < batch_ids.len(),
+        "batched boundary apply point {} must be inside (0, {})",
+        b_n,
+        batch_ids.len()
+    );
+    let mut batch_long = prompt_encoded;
+    batch_long.extend_from_slice(&batch_ids[..b_n]);
+    batch_long.extend_from_slice(&delta);
+    let mut batch_ref = started(&serial_engine, batch_long, &params(budget - b_n));
+    let batch_want = run(&mut batch_ref, budget);
+    assert_eq!(
+        &batch_ids[b_n..],
+        &batch_want[..],
+        "batched boundary continuation differs from single prompt (finish={})",
+        r_batch.finish_reason
+    );
+
+    // Waiting boundary injection can be dequeued by undo before it fires.
+    let uinj = serial_engine.new_injector();
+    uinj.inject_with(&delta, Vec::new(), InjectWhen::Boundary, InjectBudget::default())
+        .unwrap();
+    assert_eq!(uinj.pending(), 1);
+    assert_eq!(uinj.request_undo().unwrap(), UndoRequest::Dequeued);
+    assert_eq!(uinj.pending(), 0);
+}

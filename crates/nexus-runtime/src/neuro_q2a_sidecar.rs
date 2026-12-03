@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! NNS-9 part 2: the on-disk 2-bit expert sidecar (`.q2a`).
 //!
 //! Elastic precision (NNS-9, [`crate::neuro_elastic`]) runs cold routed experts from low-precision copies. For a

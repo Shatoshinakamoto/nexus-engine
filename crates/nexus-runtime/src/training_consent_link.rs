@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/training_consent_link.rs
 // Purpose: Links training and fine-tuning jobs on a person's voice or likeness
 //          to the consent that authorised them, so that revoking the consent

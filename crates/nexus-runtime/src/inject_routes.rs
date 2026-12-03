@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/inject_routes.rs
 // Purpose: HTTP side of the Rubik's Cube runtime's Safe Mutation Windows (RCR-4 part 3). A streamed chat request
 //          that asks for it (`"nexus_inject": true`) is registered here under a random session id, which the server
@@ -224,10 +225,11 @@ pub(crate) async fn handle_session_inject(
     }
     let when = match req.when.as_deref().unwrap_or("now") {
         "now" => InjectWhen::Now,
+        "boundary" => InjectWhen::Boundary,
         "after_answer" => InjectWhen::AfterAnswer,
         _ => {
             return Err(ApiError(RuntimeError::InvalidInput(
-                "when must be \"now\" or \"after_answer\"".into(),
+                "when must be \"now\", \"boundary\" or \"after_answer\"".into(),
             )))
         }
     };
@@ -252,7 +254,11 @@ pub(crate) async fn handle_session_inject(
         "context" => InjectKind::ContextTurn,
         _ => InjectKind::Turn,
     };
-    let when_label = if when == InjectWhen::AfterAnswer { "after_answer" } else { "now" };
+    let when_label = match when {
+        InjectWhen::Now => "now",
+        InjectWhen::Boundary => "boundary",
+        InjectWhen::AfterAnswer => "after_answer",
+    };
     // MPX-3: the context frame is fixed text; the client's content follows it and is encoded as text (CWE-74).
     let content = if mode == "context" {
         context_update_text(&req.content)

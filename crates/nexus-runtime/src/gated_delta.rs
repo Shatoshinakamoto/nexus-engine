@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/gated_delta.rs
 // Purpose: The Gated DeltaNet token step (NRT-3 "Qwen3.5 Gated DeltaNet"): the
 //          linear-attention mixer of Qwen3.5 / Qwen3.6 (and Qwen3-Next), run

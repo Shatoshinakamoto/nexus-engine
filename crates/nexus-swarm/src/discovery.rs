@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-swarm/src/discovery.rs
 // Purpose: How NEXUS nodes find each other without anyone typing an address (peer swarm plan SWM-7, decision
 //          SWM-D3): signed adverts heard on the local network (multicast), a rendezvous directory that nodes register

@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-ollama/src/big_model.rs
 // Purpose: Real sliced loading and sliced fusing for models far larger than
 //          RAM (the 600B-class `.nxm` run, 2026-11-29). Until this module the

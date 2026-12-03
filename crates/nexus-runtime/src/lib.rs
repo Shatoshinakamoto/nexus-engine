@@ -258,6 +258,7 @@ pub use server::{
     serve_runtime, validate_convert_source, validate_model_name, RuntimeAppState, ServerConfig,
     DEFAULT_HOST, DEFAULT_MAX_BODY_BYTES, DEFAULT_PORT,
 };
+pub use serving::{is_boundary_ready, MAX_BOUNDARY_WAIT_TOKENS};
 pub use sharding::select_top_k_shards;
 pub use structured_ffn::{
     routed_swiglu_ffn, selected_swiglu_ffn, F32ShardRouter, F32SwiGlu, RoutedFfnWork,

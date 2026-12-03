@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/tests/vad_real_speech.rs
 // Purpose: Measures the voice-activity detector (`speech_vad.rs`) on REAL
 //          recorded human speech, not on synthetic tones. TEST CODE: not

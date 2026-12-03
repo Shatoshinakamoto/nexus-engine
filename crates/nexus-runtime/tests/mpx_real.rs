@@ -140,6 +140,75 @@ fn context_update(engine: &NexusEngine, update: &str) -> (bool, String, String, 
     )
 }
 
+/// MPX-6: boundary-aligned injection on a real model. Queued after token 2 during a multi-sentence answer, it waits
+/// for the first sentence or line end (at most `MAX_BOUNDARY_WAIT_TOKENS` = 32 tokens) instead of cutting mid-word,
+/// and the continuation matches the concatenated prompt token for token.
+fn boundary_inject(engine: &NexusEngine, path: &str) -> (bool, usize, String, String) {
+    let tok = engine.tokenizer();
+    let inj = tok
+        .chat_turn_injection("Stop and reply with only the word MANGO.")
+        .expect("user-turn markers");
+    let msgs = user("Write two short sentences about the ocean.");
+    let injector = engine.new_injector();
+    let mut ids = Vec::new();
+    let mut seen = 0usize;
+    let _r = engine
+        .generate_chat_injectable(&msgs, &greedy(96), &injector, |t, _| {
+            seen += 1;
+            ids.push(t);
+            if seen == 2 {
+                injector
+                    .inject_kind(
+                        &inj,
+                        Vec::new(),
+                        InjectKind::Turn,
+                        InjectWhen::Boundary,
+                        InjectBudget::default(),
+                    )
+                    .unwrap();
+            }
+            true
+        })
+        .unwrap();
+    let at = injector.applied_at();
+    if at.len() != 1 {
+        return (false, 0, tok.decode(&ids, true), String::new());
+    }
+    let n = at[0];
+    let waited = n.saturating_sub(2);
+    let before = tok.decode(&ids[..n], true);
+    let waited_text = tok.decode(&ids[2..n], true);
+    let after = tok.decode(&ids[n..], true);
+    // Exactness: the same context as one prompt continues with the exact same greedy tokens.
+    let mut long = engine.chat_prompt_token_ids(&msgs).unwrap();
+    long.extend_from_slice(&ids[..n]);
+    long.extend_from_slice(&inj);
+    let mut b = engine
+        .begin_session(long, &greedy(96 - n), SpecOptions::off())
+        .unwrap();
+    while b.needs_prefill() {
+        b.prefill(64).unwrap();
+    }
+    let mut want = Vec::new();
+    while !b.is_done() {
+        b.step(&mut |t: u32, _: &str| {
+            want.push(t);
+            true
+        })
+        .unwrap();
+    }
+    assert_eq!(
+        &ids[n..],
+        &want[..],
+        "{path}: boundary continuation differs from single prompt"
+    );
+    let ok = n > 2
+        && waited <= nexus_runtime::MAX_BOUNDARY_WAIT_TOKENS
+        && (waited == nexus_runtime::MAX_BOUNDARY_WAIT_TOKENS
+            || nexus_runtime::is_boundary_ready(&waited_text, 0));
+    (ok, waited, before, after)
+}
+
 #[test]
 fn follow_ups_and_context_updates_on_real_models() {
     let Ok(list) = std::env::var("NEXUS_REAL_INJECT_MODELS") else {
@@ -157,6 +226,9 @@ fn follow_ups_and_context_updates_on_real_models() {
         let (attached, first, second) = follow_up(&engine, path);
         let banana = second.to_ascii_uppercase().contains("BANANA");
         eprintln!("MPX-REAL model={name} follow_up attached={attached} banana={banana} first={first:?} second={second:?}");
+        let (b_ok, b_waited, b_before, b_after) = boundary_inject(&engine, path);
+        let mango = b_after.to_ascii_uppercase().contains("MANGO");
+        eprintln!("MPX-REAL model={name} boundary ok={b_ok} waited={b_waited} mango={mango} before={b_before:?} after={b_after:?}");
         let mut longer = true;
         for update in [
             "After the number 12, also write the word END.",
@@ -170,7 +242,7 @@ fn follow_ups_and_context_updates_on_real_models() {
                 "MPX-REAL model={name} context update={update:?} ran_longer={l} tokens={n} restarted={restarted} before={before:?} after={after:?}"
             );
         }
-        if !attached || !banana || !longer {
+        if !attached || !banana || !longer || !b_ok || !mango {
             failed.push(name);
         }
     }

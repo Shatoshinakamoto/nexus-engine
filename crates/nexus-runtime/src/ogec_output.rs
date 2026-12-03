@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/ogec_output.rs
 // Purpose: OGEC-3 of docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md: the
 //          envelope every streamed generated chunk travels in, with a

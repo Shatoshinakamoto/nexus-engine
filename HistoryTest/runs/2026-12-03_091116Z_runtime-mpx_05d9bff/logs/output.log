@@ -1,0 +1,17 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.73s
+     Running tests\mpx_follow_up.rs (target\debug\deps\mpx_follow_up-30bdd7b541f47b52.exe)
+
+running 10 tests
+test boundary_detector_recognizes_sentence_line_and_cap ... ok
+test waiting_follow_up_can_be_undone_and_bounds_hold ... ok
+test reopen_is_refused_unless_the_answer_ended_on_its_stop_token ... ok
+test context_update_carries_the_answer_and_equals_the_longer_prompt ... ok
+test boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt ... ok
+test follow_up_is_reported_not_applied_after_a_length_end ... ok
+test follow_up_after_stop_token_equals_the_two_turn_prompt ... ok
+test batched_follow_ups_match_the_serial_reference ... ok
+test serial_path_attaches_a_queued_follow_up ... ok
+test extension_equals_a_larger_budget_and_is_bounded ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
+

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-03 — Pass 4: `MPX-5`/`MPX-6` boundary-wait bounds & `F-20` 234/234 E2E verification
+- **Type:** hardening & verification
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-89, CWE-400, CWE-754
+- **Severity:** none (new mode built with bounded resources and strict allow-listing; static `F-20` checks remediated)
+- **Affected:** `crates/nexus-runtime/src/{serving.rs,lib.rs,mid_prompt.rs,inject_routes.rs}`, `crates/nexus-proxy/src/routes/{inject.rs,chat.rs}`, `claude-rust/core/src/chat.rs`, `claude-ui/src/{bridge/types.ts,lib/chat.ts,views/Chat.tsx}`, `docs/features/neuro-synaptic-step-cache.md`, `tests/e2e/tier2_f11_f20.py`, and 53 crate source headers.
+- **What changed:** Bounded `InjectWhen::Boundary` wait to `MAX_BOUNDARY_WAIT_TOKENS = 32` and `MAX_BOUNDARY_SEEN_BYTES = 256` (avoiding unbounded stalls or memory growth, `CWE-400`, `NIST SP 800-53 SC-5`), enforced strict allow-listing on `when` (`now`/`boundary`/`after_answer`) and integer `extendTokens` (`0..=8192`) at runtime, proxy, and desktop app-core trust boundaries (`CWE-20`, `OWASP ASVS V5.1`), refused `when: "boundary"` in proxy Ollama restart mode with HTTP `400 unsupported_in_restart_mode` (`CWE-754`), and resolved all 3 `F-20` static checks so the full 4-tier E2E suite passes `234/234` (`0` failed).
+- **Why it is secure now:** Prevents unbounded wait/buffer exhaustion on boundary injections, keeps desktop-to-proxy option validation fail-closed, and brings every security-standard header/doc and dynamic-SQL E2E check to 100% green.
+- **Verification:** Archived PC runs `2026-12-03_091116Z_runtime-mpx_05d9bff` (`10/10`), `2026-12-03_091119Z_runtime-mpx-real_05d9bff` (real `llama3.2:1b` & `qwen2.5:3b`), `2026-12-03_091527Z_proxy-mpx_05d9bff` (`68/68`), `2026-12-03_091543Z_claude-rust-mpx_05d9bff` (`174/174`), `2026-12-03_091547Z_claude-ui-mpx_05d9bff` (`243/244`), and `2026-12-03_091557Z_e2e_05d9bff` (`234/234` PASS).
+
 ## 2026-12-02 — Pass 3 Windows test verification (`SWP-B6`), Tier 5 / bridge re-verification, and `F-20` static linter audit
 - **Type:** verification & test portability fix
 - **CVE / CWE / advisory:** none; CWE-22, CWE-78, CWE-89, CWE-200, CWE-532

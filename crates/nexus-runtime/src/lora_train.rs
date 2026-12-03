@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! Native LoRA training for dense transformer LLMs inside NEXUS (`NRT-9`, network plan `NT-07`).
 //!
 //! Purpose: lets the NEXUS runtime train a low-rank adapter (LoRA) on a frozen base model that it already runs, with

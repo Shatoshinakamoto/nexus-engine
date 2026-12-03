@@ -94,12 +94,12 @@ post-step observer. <code>Off</code> calls the pipeline with no hooks, which giv
 <tr>
 <td>A malformed or hostile setting</td>
 <td>Allow-list grammar (<code>off</code>, <code>every=2..4</code>, <code>adaptive=0.01..1</code>), at most 32 bytes, non-finite numbers refused; an invalid value leaves the cache off with one warning.</td>
-<td>CWE-20, <code>NNS-SR-2</code></td>
+<td>CWE-20, NIST SP 800-53 SI-10, OWASP ASVS V5.1, <code>NNS-SR-2</code></td>
 </tr>
 <tr>
 <td>Unbounded work or memory</td>
 <td>Only one previous prediction (numbers, one latent's size) is kept per run and dropped at the end; skips are capped in a row.</td>
-<td>CWE-400</td>
+<td>CWE-400, NIST SP 800-53 SC-5</td>
 </tr>
 <tr>
 <td>Data leaking between requests</td>

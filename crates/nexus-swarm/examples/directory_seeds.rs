@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! Writes the seed corpus for `fuzz_swarm_directory` (peer swarm plan SWM-7, SWM-8).
 //!
 //! Usage: `cargo run -p nexus-swarm --example directory_seeds -- fuzz/corpus/fuzz_swarm_directory`

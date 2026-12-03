@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 540.
+      field: only 3 item(s) are marked independently verified, not 542.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -261,7 +261,7 @@ docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed co
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=3 | needs review=11 | independently verified=0 | not independently verified=14
+docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=5 | needs review=9 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=0 | needs review=11 | independently verified=0 | not independently verified=11
@@ -722,7 +722,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=180 | source-claimed complete=82 | needs review=98 | independently verified=0 | not independently verified=180 =====
+===== Feature-plan task rows | total=180 | source-claimed complete=84 | needs review=96 | independently verified=0 | not independently verified=180 =====
 [x] MPX-0 | This plan: design space, tradeoffs, decisions, linked from the master roadmap.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:110 | source-claims-done | independently-verified=no | status=done (#458)
 [x] MPX-1 | Queue until finish, then attach (V3): `when: "after_answer"` in the engine (serial and batching paths), HTTP routes, undo, replay after preemption.
@@ -733,10 +733,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:113 | source-partial | independently-verified=no | status=partial: fixture equality done; real small models no longer restart (after carrying the partial answer) and run past the old budget, but follow the update's ins
 [ ] MPX-4 | Proxy: forward the new fields natively; Ollama path implements `after_answer` as a labelled `follow_up` request and `extend_tokens` / context through `num_predict` on restart.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:114 | source-partial | independently-verified=no | status=done: native passthrough and Ollama follow-up / context / `num_predict` with a fake upstream ([run](../../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/
-[ ] MPX-5 | Desktop: mode picker on **Add to answer** (Now / Add context, keep going / After this answer), queued chips with undo, "Keep going" button.
-    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:115 | source-partial | independently-verified=no | status=partial: picker, queued count, follow-up and context-update splits done (2026-12-02); undo of a queued follow-up and "Keep going" not done; owner's PC run pendi
-[ ] MPX-6 | Boundary-aligned injection (V5): `when: "boundary"`.
-    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:116 | source-unchecked | independently-verified=no | status=not started
+[x] MPX-5 | Desktop: mode picker on **Add to answer** (Now / At sentence end / Add context, keep going / After this answer), queued chips with undo, "Keep going (+256)" button.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:115 | source-claims-done | independently-verified=no | status=done (2026-12-03): picker (`Interrupt now`, `At sentence end`, `Add context, keep going`, `After this answer`), queued follow-up undo (`Undo queued follow-up` -
+[x] MPX-6 | Boundary-aligned injection (V5): `when: "boundary"`.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:116 | source-claims-done | independently-verified=no | status=done (2026-12-03): `InjectWhen::Boundary` + `is_boundary_ready` (`MAX_BOUNDARY_WAIT_TOKENS = 32`, sentence/newline boundary skipping decimals like `3.14`) acros
 [ ] MPX-7 | Think longer (V8): minimum thinking budget for reasoning templates (Qwen3, DeepSeek-R1, gpt-oss Harmony).
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:117 | source-unchecked | independently-verified=no | status=not started
 [ ] MPX-8 | Late tool result (V7).

@@ -2215,6 +2215,7 @@ mod tests {
         for bad in [
             json!({"content": "x", "when": "later"}),
             json!({"content": "x", "as": "text", "when": "after_answer"}),
+            json!({"content": "x", "when": "boundary"}),
             json!({"content": "x", "extend_tokens": 9000}),
             json!({"content": "x", "as": "bogus"}),
         ] {
@@ -2247,6 +2248,61 @@ mod tests {
         assert_eq!(dones[0]["nexus_injections_applied"].as_array().unwrap().len(), 2);
         assert!(seen.iter().any(|v| v["message"]["content"] == "BANANA"));
         ol.abort();
+    }
+
+    /// MPX-6: native mode forwards `when: "boundary"` to the runtime unchanged.
+    #[tokio::test]
+    async fn native_inject_forwards_boundary_when() {
+        const RSID: &str = "11223344556677889900aabbccddeeff";
+        let forwarded: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let rec = Arc::clone(&forwarded);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    let mut lines = vec![format!("{}\n", json!({"model": "native-qwen", "done": false, "nexus_session": RSID}))];
+                    for i in 1..=25 {
+                        lines.push(piece(&format!("{i} ")));
+                    }
+                    lines.push(format!("{}\n", json!({"model": "native-qwen", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                &format!("/v1/nexus/sessions/{RSID}/inject"),
+                post(move |Json(b): Json<Value>| {
+                    let rec = Arc::clone(&rec);
+                    async move {
+                        rec.lock().unwrap().push(b);
+                        (StatusCode::ACCEPTED, Json(json!({"queued_tokens": 4, "when": "boundary", "extend_tokens": 0})))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "hi"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 2).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        let r = crate::routes::inject::inject_handler(
+            State(st),
+            axum::extract::Path(sid),
+            Json(serde_json::from_value(json!({"content": "Wait for sentence.", "when": "boundary"})).unwrap()),
+        )
+        .await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v["mode"], "native");
+        assert_eq!(v["when"], "boundary");
+        let got = forwarded.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0]["when"], "boundary");
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        rt.abort();
     }
 
     /// MPI-12 PC run 2026-12-01: the proxy client's whole-request timeout (default 30 s) cut every injectable reply

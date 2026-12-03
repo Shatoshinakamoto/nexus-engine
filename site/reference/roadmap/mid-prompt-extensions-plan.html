@@ -448,15 +448,15 @@ lets clients combine them.</p>
 </tr>
 <tr>
 <td><code>MPX-5</code></td>
-<td>Desktop: mode picker on <strong>Add to answer</strong> (Now / Add context, keep going / After this answer), queued chips with undo, &quot;Keep going&quot; button.</td>
+<td>Desktop: mode picker on <strong>Add to answer</strong> (Now / At sentence end / Add context, keep going / After this answer), queued chips with undo, &quot;Keep going (+256)&quot; button.</td>
 <td>Cloud click-through and the owner's PC.</td>
-<td>partial: picker, queued count, follow-up and context-update splits done (2026-12-02); undo of a queued follow-up and &quot;Keep going&quot; not done; owner's PC run pending</td>
+<td>done (2026-12-03): picker (<code>Interrupt now</code>, <code>At sentence end</code>, <code>Add context, keep going</code>, <code>After this answer</code>), queued follow-up undo (<code>Undo queued follow-up</code> -&gt; <code>undo: &quot;dequeued&quot;</code>), <code>&quot;Keep going (+256)&quot;</code> (<code>extendTokens: 256</code>), verified on Windows PC (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091547Z_claude-ui-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">claude-ui 243/244 pass</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091543Z_claude-rust-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">app core 174 passed</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md" rel="noopener noreferrer" class="src-link">click-through 15/15</a>)</td>
 </tr>
 <tr>
 <td><code>MPX-6</code></td>
 <td>Boundary-aligned injection (V5): <code>when: &quot;boundary&quot;</code>.</td>
 <td>Fixture: applied at the first sentence or line end, or after 32 tokens.</td>
-<td>not started</td>
+<td>done (2026-12-03): <code>InjectWhen::Boundary</code> + <code>is_boundary_ready</code> (<code>MAX_BOUNDARY_WAIT_TOKENS = 32</code>, sentence/newline boundary skipping decimals like <code>3.14</code>) across serial, batched scheduler, runtime HTTP, proxy native passthrough (restart mode refuses with <code>400 unsupported_in_restart_mode</code>), app core, and desktop; real PC <code>llama3.2:1b</code> (<code>waited=7</code>, newline) and <code>qwen2.5:3b</code> (<code>waited=18</code>, sentence period) both answered <code>MANGO</code> with exact greedy equivalence (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091116Z_runtime-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">fixtures 10/10</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091119Z_runtime-mpx-real_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">real PC run</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091527Z_proxy-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">proxy 68 passed</a>)</td>
 </tr>
 <tr>
 <td><code>MPX-7</code></td>
@@ -536,8 +536,8 @@ lets clients combine them.</p>
 <td><code>when</code></td>
 <td>string</td>
 <td><code>now</code></td>
-<td><code>now</code>, <code>after_answer</code></td>
-<td>Timing. <code>after_answer</code> needs <code>as</code> = <code>user_turn</code> or <code>context</code>.</td>
+<td><code>now</code>, <code>boundary</code>, <code>after_answer</code></td>
+<td>Timing. <code>boundary</code> waits for the next sentence or line end (max 32 tokens; native runtime only, <code>400 unsupported_in_restart_mode</code> on Ollama restart). <code>after_answer</code> needs <code>as</code> = <code>user_turn</code> or <code>context</code>.</td>
 </tr>
 <tr>
 <td><code>extend_tokens</code></td>
@@ -626,6 +626,12 @@ queued follow-ups could not be applied.</p>
 <td><code>MPX-5</code></td>
 <td>Desktop picker next to the add button (Interrupt now / Add context, keep going / After this answer), queued count, follow-up split at the runtime's character position, &quot;Follow-up not sent&quot; notice. Undo is hidden while a follow-up waits.</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md" rel="noopener noreferrer" class="src-link">click-through 15/15</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md" rel="noopener noreferrer" class="src-link">claude-ui</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md" rel="noopener noreferrer" class="src-link">app core</a></td>
+</tr>
+<tr>
+<td>2026-12-03</td>
+<td><code>MPX-5</code>, <code>MPX-6</code></td>
+<td>Completed <code>MPX-5</code> (queued follow-up undo via <code>undo: &quot;dequeued&quot;</code> + <code>&quot;Keep going (+256)&quot;</code> <code>extendTokens</code>) and implemented <code>MPX-6</code> (<code>when: &quot;boundary&quot;</code>, <code>MAX_BOUNDARY_WAIT_TOKENS = 32</code>, decimal-safe sentence/line boundary detector, serial + batched scheduler + HTTP + proxy native passthrough + restart-mode <code>400 unsupported_in_restart_mode</code> + desktop <code>&quot;At sentence end&quot;</code>). Real PC <code>llama3.2:1b</code> (<code>waited=7</code>) and <code>qwen2.5:3b</code> (<code>waited=18</code>) both passed greedy exactness and <code>&quot;MANGO&quot;</code> continuation.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091116Z_runtime-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">fixtures 10/10</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091119Z_runtime-mpx-real_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">real PC run</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091527Z_proxy-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">proxy 68 passed</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091543Z_claude-rust-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">app core 174 passed</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091547Z_claude-ui-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">claude-ui 243/244</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">E2E 234/234</a></td>
 </tr>
 </tbody>
 </table></div>

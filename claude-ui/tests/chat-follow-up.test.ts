@@ -10,7 +10,18 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canUndo, handleChatEvent, injectMessage, newConversation, queuedFollowUps, sendMessage } from "../src/lib/chat.ts";
+import {
+  canUndo,
+  handleChatEvent,
+  injectMessage,
+  KEEP_GOING_PROMPT,
+  KEEP_GOING_TOKENS,
+  keepGoing,
+  newConversation,
+  queuedFollowUps,
+  sendMessage,
+  undoLastMessage,
+} from "../src/lib/chat.ts";
 import { getState } from "../src/lib/store.ts";
 import type { Bridge, InjectOptions } from "../src/bridge/types.ts";
 
@@ -60,8 +71,8 @@ test("a follow-up waits for the answer and splits where the runtime says, even i
   assert.equal(await injectMessage(bridge, conv, "now banana", "after"), null);
   assert.deepEqual(sent, [{ when: "after_answer" }]);
   assert.equal(queuedFollowUps(conv), 1);
-  // Undo is not offered while a follow-up waits (the runtime could take back either kind).
-  assert.equal(canUndo(conv), false);
+  // MPX-5: a waiting follow-up can be undone before it enters the reply.
+  assert.equal(canUndo(conv), true);
   // Nothing splits until the follow-up event.
   assert.deepEqual(turns(conv), ["user:hello?", "assistant:HEL"]);
   // The runtime says the follow-up's answer starts after 5 characters; 3 arrived so far.
@@ -114,4 +125,28 @@ test("at most eight follow-ups wait per reply", async () => {
   for (let i = 0; i < 8; i++) assert.equal(await injectMessage(bridge, conv, `f${i}`, "after"), null);
   assert.match((await injectMessage(bridge, conv, "f8", "after"))!, /Too many/);
   assert.equal(sent.length, 8);
+});
+
+test("MPX-5: undo removes the newest queued follow-up and returns its text; keepGoing sends extendTokens", async () => {
+  const { bridge, sent } = fakeBridge();
+  const conv = newConversation("m");
+  const sid = (await sendMessage(bridge, conv, "write"))!;
+  const ev = (e: object) => handleChatEvent(bridge, { streamId: sid, ...e } as never);
+  ev({ type: "inject-ready", mode: "native" });
+  ev({ type: "delta", content: "Start" });
+  assert.equal(await injectMessage(bridge, conv, "first follow-up", "after"), null);
+  assert.equal(await injectMessage(bridge, conv, "second follow-up", "after"), null);
+  assert.equal(queuedFollowUps(conv), 2);
+  assert.equal(canUndo(conv), true);
+  const undone = await undoLastMessage(bridge, conv);
+  assert.deepEqual(undone, { ok: true, text: "second follow-up" });
+  assert.equal(queuedFollowUps(conv), 1);
+  assert.equal(await keepGoing(bridge, conv, KEEP_GOING_TOKENS), null);
+  assert.equal(await injectMessage(bridge, conv, "finish cleanly", "boundary"), null);
+  ev({ type: "done", stats });
+  assert.deepEqual(sent.slice(-2), [
+    { as: "context", extendTokens: KEEP_GOING_TOKENS },
+    { when: "boundary" },
+  ]);
+  assert.ok(turns(conv).some((t) => t.includes(KEEP_GOING_PROMPT)));
 });
