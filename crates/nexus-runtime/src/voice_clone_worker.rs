@@ -269,7 +269,7 @@ mod tests {
         };
         let a = build_args(&cw, Path::new("/s"));
         assert_eq!(a.len(), 8);
-        assert!(a.contains(&"/s/reference.wav".to_string()));
+        assert!(a.contains(&Path::new("/s").join("reference.wav").to_string_lossy().into_owned()));
         assert!(a.contains(&"/m/voice-clone-knnvc".to_string()));
     }
 

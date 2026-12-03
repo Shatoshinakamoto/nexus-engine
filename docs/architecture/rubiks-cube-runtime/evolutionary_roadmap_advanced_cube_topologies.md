@@ -86,15 +86,15 @@ To maximize throughput across different deployment targets (CPU-only RAM executi
 
 Use this sequential checklist to guide implementation within the repository:
 
-- [ ] **Step 1: Decouple Model Weights from Execution State**
+- [x] **Step 1: Decouple Model Weights from Execution State** *(Completed in `RCR-1` / `RCR-2`, `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`.)*
   - Refactor model forward pass so weights are exposed as immutable `LayerSlice` views (`[layer_start..layer_end]`) rather than a monolithic `forward(input_ids)` call.
-- [ ] **Step 2: Implement `VirtualSessionContext` & Paged KV Isolation**
+- [x] **Step 2: Implement `VirtualSessionContext` & Paged KV Isolation** *(Completed in `RCR-2` / `RCR-3`.)*
   - Replace global KV-cache tensors with per-session paged KV block tables indexed by `session_id` and `layer_idx`.
-- [ ] **Step 3: Build the `CubeScheduler` Ring Arbiter**
+- [x] **Step 3: Build the `CubeScheduler` Ring Arbiter** *(Completed in `RCR-3` / `RCR-5`.)*
   - Implement both **Incremental Ordering Mode** (strict round-robin slice sweep) and **Work-Stealing Mode** (immediate slice reclamation upon completion).
-- [ ] **Step 4: Add Safe Mutation Windows (SMW) & `DeltaContextBus`**
+- [x] **Step 4: Add Safe Mutation Windows (SMW) & `DeltaContextBus`** *(Completed in `RCR-4`, `RCR-6`, and `MPI-0`–`MPI-1`, with undo/extensions in PR #435 and `MPX-0`–`MPX-5`.)*
   - Expose an async `session.inject_tokens(tokens)` API that buffers mid-prompt updates and triggers a `PrefillDelta` sweep when the session crosses a slice ring boundary.
-- [ ] **Step 5: Implement Width-Subspace `einops` Slicing**
+- [ ] **Step 5: Implement Width-Subspace `einops` Slicing** *(Tracked in open `RCR-9` in `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`.)*
   - Add head/channel slice masking to attention and FFN kernels to support 8-way and 12-way virtual sub-model concurrency.
-- [ ] **Step 6: Telemetry & Slice Utilization Profiler**
+- [x] **Step 6: Telemetry & Slice Utilization Profiler** *(Completed in `RCR-14` / `RCR-15` with published `benchmarks/rubiks/` telemetry.)*
   - Track per-slice active duty cycle, KV memory fragmentation, and mid-prompt injection latency to dynamically auto-tune the slice count $M \in \{4, 8, 12\}$.

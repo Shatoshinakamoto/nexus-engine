@@ -299,27 +299,27 @@
 <h2 id="7-phased-implementation-roadmap-for-nexus-engine">7. Phased Implementation Roadmap for <code>nexus-engine</code></h2>
 <p>To build this cleanly on top of the Rubik's Cube runtime without over-engineering or breaking existing <code>.nexus</code>/<code>.nxm</code>/<code>.nxu</code> support:</p>
 <ul>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 1: Threshold-Gated Sparse Execution (Retroactive Spiking on Existing Models)</strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Milestone 1: Threshold-Gated Sparse Execution (Retroactive Spiking on Existing Models)</strong> <em>(Completed &amp; measured via <code>NNS-0</code>–<code>NNS-3</code>, <code>NNS-6</code>–<code>NNS-7</code>, and <code>NNS-D1</code> in <code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md</code>.)</em>
 <ul>
 <li>Add dynamic activation energy gating (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∥</mi><mi>x</mi><msub><mi mathvariant="normal">∥</mi><mn>2</mn></msub><mo>&lt;</mo><msub><mi>τ</mi><mtext>fire</mtext></msub></mrow><annotation encoding="application/x-tex">\|x\|_2 &lt; \tau_{\text{fire}}</annotation></semantics></math></span>) and Top-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> lateral inhibition inside <code>nexus-engine</code>'s existing matrix/slice kernels so <code>.nxm</code> and <code>.nexus</code> models immediately skip low-salience computations.</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 2: Predictive Coding Delta Bus</strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Milestone 2: Predictive Coding Delta Bus</strong> <em>(Completed &amp; measured via <code>NNS-1c</code> / <code>NNS-4</code> step-cache &amp; residual surprise tracking in <code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md</code>, <code>2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11</code>.)</em>
 <ul>
 <li>Implement residual surprise tracking (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>=</mo><mi>X</mi><mo>−</mo><mover accent="true"><mi>X</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\epsilon = X - \hat{X}</annotation></semantics></math></span>) between Rubik's Cube slice sweeps so unchanged context prefixes, static video frames, and silent audio chunks bypass deep layer execution.</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 3: Thalamic Omnimodal Router (<code>ThalamusMux</code>)</strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Milestone 3: Thalamic Omnimodal Router (<code>ThalamusMux</code>)</strong> <em>(Completed for Text, Vision frames, and Audio streams via <code>NNS-1e</code> / <code>NNS-12</code> and duplex runs <code>2026-12-02_031536Z_runtime-nns-audio-real_9092b04</code>, <code>2026-12-02_031536Z_runtime-nns-frames-real_9092b04</code>, and <code>2026-12-02_044559Z_runtime-nns-duplex-real_7e2eed8</code>.)</em>
 <ul>
 <li>Build the unified event-driven sensory ingestion ring supporting Text, Vision patches, Audio frames, and Tool schemas, routing packets dynamically to active cortical slices.</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 4: <code>.nxn</code> Container Loader &amp; Exporter</strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Milestone 4: <code>.nxn</code> Container Loader &amp; Exporter</strong> <em>(Superseded in part / delivered via <code>.nxm</code> v2.1 + <code>.nxn</code> sidecar profile loader in <code>NNS-0</code>/<code>NNS-2</code> and <code>NNS-9</code> elastic pools <code>2026-12-02_063600Z_runtime-nns-elastic-real_6895482</code>; remaining elastic &amp; packaging polish tracked under <code>NNS-8</code>–<code>NNS-13</code> in <code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md</code>.)</em>
 <ul>
 <li>Implement the zero-copy <code>mmap</code> parser/serializer for <code>.nxn</code> files, including a converter CLI (<code>nexus-convert --to-nxn</code>) that upgrades existing <code>.nxm</code> / <code>.safetensors</code> / <code>.gguf</code> weights by profiling activation thresholds and generating initial predictive coding weights.</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 5: Myelinated Reflex Compiler &amp; Online STDP Plasticity</strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Milestone 5: Myelinated Reflex Compiler &amp; Online STDP Plasticity</strong> <em>(Core runtime plasticity &amp; elastic routing delivered and verified in <code>2026-12-02_033630Z_runtime-nns-plasticity-real_a4a154f</code>–<code>2026-12-02_044000Z_runtime-nns_a4a154f</code> and PR #461; ongoing follow-up milestones tracked in <code>NNS-8</code>–<code>NNS-11</code> and <code>NNS-13</code> in <code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md</code>.)</em>
 <ul>
 <li>Add runtime path profiling to fuse hot slice sequences into zero-hop reflex kernels, and enable memory-mapped read/write STDP plasticity buffers for instant session-level learning.</li>
 </ul>

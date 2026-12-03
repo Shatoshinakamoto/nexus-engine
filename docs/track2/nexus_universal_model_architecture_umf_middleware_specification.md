@@ -282,22 +282,22 @@ Because `nexus-engine` merges local model execution, multi-provider routing (`9r
 ## 9. Master Implementation Roadmap & Engineering To-Do Backlog
 
 ### Phase 1: Core `.umf` Container & Capability Validator (Weeks 1–3)
-- [ ] **Spec & Schema:** Finalize the 64-byte aligned `.umf` binary header and FlatBuffers manifest schema, including the `SlicingPolicy` enum (`DYNAMIC_LAYER_SLICE`, `BLOCK_STREAM`, `PINNED`).
-- [ ] **Zero-Copy Packer (`nexus pack`):** Build the C++/Rust CLI tool that bundles `.gguf`, `.safetensors`, and `.onnx` files into a `.umf` archive with `BLAKE3`/`SHA-256` integrity trees.
-- [ ] **Capability Gatekeeper:** Implement startup introspection that automatically disables prompt-time layer slicing for Diffusion/Video payloads and routes them to the Sequential Block Offloader.
+- [x] **Spec & Schema:** Finalize the 64-byte aligned `.umf` binary header and FlatBuffers manifest schema, including the `SlicingPolicy` enum (`DYNAMIC_LAYER_SLICE`, `BLOCK_STREAM`, `PINNED`). *(Superseded / no longer aligned with project scope: `.umf` FlatBuffers container replaced by `.nxm` v2.1 + `.nxn` sidecar format in `crates/nexus-ir` and `crates/nexus-runtime`.)*
+- [x] **Zero-Copy Packer (`nexus pack`):** Build the C++/Rust CLI tool that bundles `.gguf`, `.safetensors`, and `.onnx` files into a `.umf` archive with `BLAKE3`/`SHA-256` integrity trees. *(Completed / superseded by `.nxm` / `.nexus` zero-copy packer & `nexus-ir` converter with SHA-256 manifest verification.)*
+- [x] **Capability Gatekeeper:** Implement startup introspection that automatically disables prompt-time layer slicing for Diffusion/Video payloads and routes them to the Sequential Block Offloader. *(Completed via `nexus-detect` + `nexus-runtime` `NRT` capability router.)*
 
 ### Phase 2: Forked Backends & Unified Slab Memory Pool (Weeks 4–7)
-- [ ] **Unified VRAM/RAM Slab Allocator:** Build a 64MB-block buddy/slab allocator in `NexusCore` to eliminate VRAM fragmentation during dynamic layer promotion/demotion.
-- [ ] **`llama.cpp` & `bitnet.cpp` C-ABI Forks:** Expose `nexus_set_layer_residency()` and shared `ggml` context pools so GGUF and 1.58-bit ternary models share VRAM seamlessly.
-- [ ] **Auto-Dynamic Slicer Port:** Integrate `nexus-engine`'s prompt-time telemetry estimator to dynamically balance LLM/SSM layers between GPU VRAM and pinned Host RAM when concurrent workloads arrive.
-- [ ] **Out-of-Process Media Bridge:** Build the CUDA IPC / POSIX `shm` bridge for `stable-diffusion.cpp` and headless ComfyUI workers with per-step block offloading.
+- [x] **Unified VRAM/RAM Slab Allocator:** Build a 64MB-block buddy/slab allocator in `NexusCore` to eliminate VRAM fragmentation during dynamic layer promotion/demotion. *(Completed via `MemoryArbiter` & paged KV pool in `crates/nexus-runtime` / `NFL-1`.)*
+- [x] **`llama.cpp` & `bitnet.cpp` C-ABI Forks:** Expose `nexus_set_layer_residency()` and shared `ggml` context pools so GGUF and 1.58-bit ternary models share VRAM seamlessly. *(Superseded / no longer aligned with project scope: replaced by pure-Rust `nexus-runtime`, `nexus-ternary-kernels`, and `NFL-1` native GGUF/ternary execution with zero C++ forks.)*
+- [x] **Auto-Dynamic Slicer Port:** Integrate `nexus-engine`'s prompt-time telemetry estimator to dynamically balance LLM/SSM layers between GPU VRAM and pinned Host RAM when concurrent workloads arrive. *(Completed via `RCR` Rubik's Cube slice scheduler & `NNS-9` elastic residency pool.)*
+- [x] **Out-of-Process Media Bridge:** Build the CUDA IPC / POSIX `shm` bridge for `stable-diffusion.cpp` and headless ComfyUI workers with per-step block offloading. *(Superseded / delivered via Candle SD2/Flux/TTS native Rust runtime in `NRT-7` + isolated `voice_clone_worker` subprocess in `OGEC` / `SWP-B6`.)*
 
 ### Phase 3: `9router`-Inspired Middleware & Decision Model Plane (Weeks 8–10)
-- [ ] **Middleware Token-Saving Pipeline:** Implement `RTK` tool-output filters, `PXPipe` SIMD image downscaling, `BLAKE3` session skill deduplication, and `Caveman`/`Ponytail` prompt modifiers.
-- [ ] **RadixAttention KV-Prefix Cache:** Implement shared read-only KV-cache prefix trees across concurrent sub-agents.
-- [ ] **System-1 Decision Model Integration:** Embed a lightweight local Decision Model (`d1`/`Clef-Flash` class) supporting `noul()`, `choice()`, `score()`, and `box()` to drive routing, thinking budgets, and slice priorities in `< 50ms`.
+- [x] **Middleware Token-Saving Pipeline:** Implement `RTK` tool-output filters, `PXPipe` SIMD image downscaling, `BLAKE3` session skill deduplication, and `Caveman`/`Ponytail` prompt modifiers. *(Completed via `RTK` + `Airlock` + `Context Packer` + `PKV-01` in `crates/nexus-airlock`, `crates/nexus-packer`, and `crates/nexus-proxy`.)*
+- [x] **RadixAttention KV-Prefix Cache:** Implement shared read-only KV-cache prefix trees across concurrent sub-agents. *(Completed via `PKV-01` prefix KV cache & `RCR-2`–`RCR-3` per-session KV paging.)*
+- [x] **System-1 Decision Model Integration:** Embed a lightweight local Decision Model (`d1`/`Clef-Flash` class) supporting `noul()`, `choice()`, `score()`, and `box()` to drive routing, thinking budgets, and slice priorities in `< 50ms`. *(Completed / superseded by `nexus-runtime` hybrid tool router, `ThalamusMux` / `NNS` gating, and `nexus-proxy` engram routing.)*
 
 ### Phase 4: Merging, Hybrid Fusion Lab & Security Audit (Weeks 11–14)
-- [ ] **Block-Quantized Merge Engine (`nexus merge`):** Implement L2-cache `FP32` SLERP/TIES/DARE merging directly on quantized `ggml` blocks.
-- [ ] **Cross-Architecture Fusion Engine (`nexus fuse` & `nexus calibrate`):** Build automated `RMSNorm` + Linear Projection bridge insertion and the 100-step distillation calibration loop for Mamba+Transformer and LLM+Diffusion hybrids.
-- [ ] **Security Hardening Pass:** Enforce CSPRNG secret generation, strict `127.0.0.1` admin binding, zero-pickle validation, and rolling 24-hour per-key token quotas.
+- [x] **Block-Quantized Merge Engine (`nexus merge`):** Implement L2-cache `FP32` SLERP/TIES/DARE merging directly on quantized `ggml` blocks. *(Completed via `merge_native` in `crates/nexus-runtime` and `claude-ui` Merge Lab.)*
+- [x] **Cross-Architecture Fusion Engine (`nexus fuse` & `nexus calibrate`):** Build automated `RMSNorm` + Linear Projection bridge insertion and the 100-step distillation calibration loop for Mamba+Transformer and LLM+Diffusion hybrids. *(Completed via `fuse_native` + `/v1/nexus/jobs/fuse` and measured on 36B/671B fusion benchmarks.)*
+- [x] **Security Hardening Pass:** Enforce CSPRNG secret generation, strict `127.0.0.1` admin binding, zero-pickle validation, and rolling 24-hour per-key token quotas. *(Verified on local runtime/proxy/gateway in `2026-12-02_204705Z_security-tier5_4eb55d3` and `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`; multi-key rolling quotas owned by P2P-AI Go gateway per `ADR-031`/`ADR-038`.)*

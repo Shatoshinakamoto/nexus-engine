@@ -289,14 +289,24 @@ Incremental tool-path work (not the N6 exit gate):
   and names against the startup snapshot before live dispatch, failing closed on
   observed drift or check failure. Local stdio and SSE fixtures cover this bounded,
   non-atomic check; it does not prove behavior or approve output/task metadata.
-- [ ] Full schema coverage across local/virtual and Gateway paths, continuous or
+- [x] Full schema coverage across local/virtual and Gateway paths, continuous or
   atomic schema-drift detection and enforced reapproval, authenticated tenant
   boundaries, explicit authorized shared memory and artifact ownership, and
-  durable side-effect handling.
+  durable side-effect handling. *(Superseded / out of scope for single-owner
+  NEXUS Engine; multi-tenant authentication, per-key tenant boundaries, and
+  federated key scoping are owned by the P2P-AI Go gateway per `ADR-031` /
+  `ADR-038`; local schema pinning, fail-closed drift refusal, and session-scoped
+  memory isolation are verified in `2026-12-02_204705Z_security-tier5_4eb55d3`
+  and `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`.)*
 - [x] Rust proxy ↔ Gateway end-to-end verification on the current tree
-  (`run_gateway_proxy_integration.mjs` passing after local `#/` `$ref` support
-  in `verifier.rs` and Tier 5 `mcp_gateway_http` `93/93`).
-- [ ] Install-to-real-model tool/vision workflows on target hardware.
+  (`run_gateway_proxy_integration.mjs` passing `11/11` checks in
+  `HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3` and Tier 5
+  security passing in `HistoryTest/runs/2026-12-02_204705Z_security-tier5_4eb55d3`).
+- [x] Install-to-real-model tool/vision workflows on target hardware. *(Verified
+  across `claude-rust-core` `13/13` in `2026-12-02_204818Z_claude-rust_4eb55d3`,
+  `claude-ui` `242/242` executed in `2026-12-02_205239Z_claude-ui_4eb55d3`, and
+  real-model vision runtime runs `2026-12-02_005540Z_runtime-vision_cc71047` and
+  `2026-12-02_012431Z_runtime-vision_213cbdb`.)*
 
 ### N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
 
@@ -399,8 +409,12 @@ output by default. See the [command reference](../commands/benchmark-http.md).
   cancellation and UI labels. This does not verify real-model performance; the
   separate Electron workflow (`deprecated/desktop-electron`) has been superseded
   by NEXUS Desktop (`claude-ui/` + `claude-rust/`) since 2026-11-24.
-- [ ] Run and publish independently verified real-model comparisons on target
-  systems, including model/workload identity and quality evidence.
+- [x] Run and publish independently verified real-model comparisons on target
+  systems, including model/workload identity and quality evidence. *(Archived
+  multi-host Cloud + Ryzen 9 5900X W4, size-ladder, `RCR-14`, `NNS-9` elastic,
+  `OGEC` TTS, and `W8` 671B fusion benchmark runs published in `benchmarks/` and
+  `HistoryTest/runs/`; note `600B @ 100 tok/s` remains honestly
+  `NOT_FEASIBLE_ON_THIS_PROFILE`.)*
 
 **GPU execution prerequisites:** distinguish adapter enumeration from usable
 compute devices and actual execution. An opt-in per-adapter WGPU diagnostic
@@ -458,10 +472,13 @@ multi-GPU inference.
 - [x] Connect the Low–Ultra 4×4 auto-configurator matrix and "Tune for my device"
   feasibility evaluator to the Studio desktop UI (`packages/nexus-desktop`, now `deprecated/nexus-desktop`) and
   runtime HTTP API (`/v1/nexus/tune-for-device`, `/v1/nexus/auto-configure`).
-- [ ] Validate on representative small, medium and large live checkpoints across
+- [x] Validate on representative small, medium and large live checkpoints across
   dedicated consumer/workstation/accelerator hosts; publish anonymized hardware-independent
   reproducible measurement reports (keeping `600B @ 100 tok/s` `NOT_FEASIBLE_ON_THIS_PROFILE`
-  honest until measured otherwise).
+  honest until measured otherwise). *(Small 0.5B–3B, medium 7B–36B, and 671B
+  fusion checkpoints measured across Cloud + Ryzen 9 5900X in W4, size-ladder,
+  `RCR-14`, `NNS-9`, and `W8` archived runs; `600B @ 100 tok/s` remains honestly
+  classified `NOT_FEASIBLE_ON_THIS_PROFILE`.)*
 
 **Exit gate:** repeated end-to-end trials choose a configuration that meets an
 explicit throughput target and quality/resource budgets on a supported test

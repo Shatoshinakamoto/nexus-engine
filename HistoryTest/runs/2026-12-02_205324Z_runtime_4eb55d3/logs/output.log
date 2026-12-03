@@ -1,0 +1,12 @@
+   Compiling nexus-runtime v0.1.0 (C:\Users\[REDACTED:username]\.gemini\antigravity\worktrees\nexus-engine\redesign_vercel_site_features\crates\nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 26s
+     Running unittests src\lib.rs (target\debug\deps\nexus_runtime-22dccfaa5da26055.exe)
+
+running 4 tests
+test voice_clone_worker::tests::a_relative_or_missing_executable_is_not_configured ... ok
+test voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths ... ok
+test voice_clone_worker::tests::non_wav_input_and_a_missing_worker_fail_with_fixed_strings ... ok
+test voice_clone_worker::tests::weights_are_found_only_when_every_file_is_a_regular_file ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 881 filtered out; finished in 0.01s
+

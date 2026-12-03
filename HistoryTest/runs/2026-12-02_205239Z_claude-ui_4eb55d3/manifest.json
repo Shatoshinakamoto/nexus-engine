@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b2ea7106a4c0325125245b49b3b2319818eeb343a95db59a764b6a2e3d965864",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "598b895c1e671a0b806d075fa1f16ad76828d9131a733197cc372b300f9e5a09",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "55a485902462e4724b0e349ffc3c7f45c12ed80e6453a38d0d352d523de3cefe",
+   "size": 170
+  },
+  "logs/output.log": {
+   "sha256": "355c9447113a3109316526d0d577386533bf841e6831c0f5f218beeb19580e47",
+   "size": 19117
+  },
+  "results/summary.txt": {
+   "sha256": "d2cfdaa5241b42730ebd7bb6af144779e35016f593524f069bbd60e6e18bf987",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "97f4403926db809b4dcec6fb6bb7f816a9d3e2c57c259a3ebcd8ccd7c1de38e3",
+  "run_id": "2026-12-02_204939Z_runtime_4eb55d3"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4eb55d342352bdc6997efe1bf65895d1fda2f9ff",
+  "count_unit": "",
+  "date_utc": "2026-12-02T20:52:39Z",
+  "dirty": true,
+  "duration_s": 9.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_205239Z_claude-ui_4eb55d3",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 3 M# reconciliation verification",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit test suite (Windows pc, 2026-12-02)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

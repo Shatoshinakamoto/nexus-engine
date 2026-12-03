@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-02 — Pass 3 Windows test verification (`SWP-B6`), Tier 5 / bridge re-verification, and `F-20` static linter audit
+- **Type:** verification & test portability fix
+- **CVE / CWE / advisory:** none; CWE-22, CWE-78, CWE-89, CWE-200, CWE-532
+- **Severity:** none (test-only code changes; static `F-20` documentation/header findings logged for follow-up)
+- **Affected:** `crates/nexus-runtime/src/voice_clone_worker.rs` (unit test line 272), `crates/nexus-runtime/src/image_produce.rs` (test helper lines 659–664), `HistoryTest/runs/2026-12-02_204405Z..205324Z_*`
+- **What changed:** Updated test-only path separator assertion in `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` (`SWP-B6`) and added `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `image_produce::tests::real_multistep_request_goes_through_the_gates` (production code unchanged; symlink rejection of model root directories preserved). Executed and archived Windows verification suites with `--redact $env:COMPUTERNAME` and verified `HistoryTest` chain & secret scan (`1,101` runs, `0` problem groups).
+- **Why it is secure now:** Re-verified Tier 5 adversarial security controls (`2026-12-02_204705Z_security-tier5_4eb55d3`), live Rust proxy ↔ Node MCP gateway authorization & schema-drift refusal (`11/11` in `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`), and Tauri app core/UI bounds (`claude-rust-core` `13/13`, `claude-ui` `242` pass). Logged 3 non-functional static `F-20` linter hits from `2026-12-02_204405Z_e2e_4eb55d3` (`231/234`) for follow-up: `T1-F20-02` (`docs/features/*.md` missing `CWE-` tags on newer docs), `T1-F20-04` (`crates/nexus-swarm/examples/directory_seeds.rs` missing header security tag), and `T2-F20-01` (SQL-interpolation regex trigger in `crates/nexus-runtime/src/adapter_generations.rs`).
+- **Verification:** `python scripts/history_test.py verify --base origin/main` (`1,101` runs, `0` problem groups), `python scripts/master-roadmap-check.py` (`0` problems), `node site/tools/check.mjs` (`0` problems).
+
 ## 2026-12-02 — Public site Pass 2 (`site/`) `.jsonl`/`.csv` benchmark scrubbing, expandable TestHistory details, and `router-and-tuner` loopback client
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-400, CWE-522, CWE-532, CWE-829, CWE-918

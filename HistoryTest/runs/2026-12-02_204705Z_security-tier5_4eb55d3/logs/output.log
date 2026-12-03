@@ -1,0 +1,359 @@
+--- mcp_gateway_http: passed ---
+
+> @nexus-engine/mcp-gateway@0.1.0 test
+> npx tsx --test tests/*.test.ts
+
+npm warn install-scripts .npmrc allow-scripts setting is being ignored because --allow-scripts was passed on the command line
+▶ approval configuration
+  ✔ is off by default and needs a separate approver token for write or destructive tools only (3.2555ms)
+✔ approval configuration (4.5566ms)
+▶ approval queue
+  ✔ binds to the exact arguments, is used once and expires (1.0643ms)
+  ✔ caps pending approvals (0.9468ms)
+  ✔ digests canonical JSON (0.3767ms)
+✔ approval queue (2.7665ms)
+▶ approval HTTP flow
+  ✔ holds the call, lets only the approver decide, then runs it once (134.8831ms)
+  ✔ answers 404 for the approval routes when the hook is off (10.6055ms)
+✔ approval HTTP flow (146.1022ms)
+▶ MCP Gateway HTTP service security boundaries
+  ✔ requires static server, tool allow-list, explicit risk policy, and loopback binding (3.5052ms)
+  ✔ rejects unauthenticated calls and forwards only authenticated registered call fields (88.6201ms)
+  ✔ bounds request bodies before invoking an MCP server (13.0323ms)
+  ✔ sanitizes upstream failures and releases the in-flight slot for retries (11.3032ms)
+  ✔ propagates HTTP disconnects as cancellation to the MCP call (49.3252ms)
+  ✔ discovers and executes a real local stdio MCP server through the HTTP bridge (632.3801ms)
+  ✔ executes the counting large-output stdio fixture used by proxy archival tests (511.0656ms)
+  ✔ fails discovery and publishes no tools for an unsupported MCP input schema (428.9141ms)
+  ✔ discovers and executes a real local SSE MCP server through the HTTP bridge (148.1423ms)
+✔ MCP Gateway HTTP service security boundaries (1888.801ms)
+▶ SecretRedactor (CWE-532, OWASP ASVS V8.3)
+  ✔ should redact sk- API keys and bearer tokens (2.4442ms)
+  ✔ should redact AWS access keys and password fields (0.346ms)
+  ✔ should recursively redact objects and arrays (0.9486ms)
+✔ SecretRedactor (CWE-532, OWASP ASVS V8.3) (5.265ms)
+▶ RateLimiter (CWE-400)
+  ✔ should enforce request limits within sliding window (0.454ms)
+✔ RateLimiter (CWE-400) (0.8512ms)
+▶ Stdio MCP environment isolation (CWE-200)
+  ✔ should not inherit parent credentials or runtime injection variables (0.5349ms)
+  ✔ should reject malformed environment override names (0.7642ms)
+✔ Stdio MCP environment isolation (CWE-200) (1.6342ms)
+▶ AllowListEnforcer (CWE-284, CWE-863)
+  ✔ should deny every server when no server allow-list is configured (0.4596ms)
+  ✔ should keep the MCP host pool closed until a server is explicitly approved (0.442ms)
+  ✔ should allow tools only inside explicitly approved servers (0.2226ms)
+  ✔ should deny unlisted servers and tools (0.3514ms)
+✔ AllowListEnforcer (CWE-284, CWE-863) (1.9088ms)
+▶ ToolCard Compiler (F-11, CWE-20)
+  ✔ should compile an MCP tool definition into a valid ToolCard (6.6038ms)
+  ✔ should infer destructive side-effect level accurately (0.3725ms)
+  ✔ should compute deterministic normalized L2 embeddings (1.7489ms)
+✔ ToolCard Compiler (F-11, CWE-20) (9.0859ms)
+▶ SqliteStore & Hybrid Router (F-03, F-12, CWE-89)
+  ✔ scopes graph edges as well as nodes, including legacy cross-session edges (48.7048ms)
+  ✔ should store and retrieve ToolCards and compute state summary (7.4353ms)
+  ✔ preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization (50.8239ms)
+✔ SqliteStore & Hybrid Router (F-03, F-12, CWE-89) (107.321ms)
+▶ Security Hardening Regressions (CWE-400, CWE-532, CWE-918)
+  ✔ redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters (0.335ms)
+  ✔ bounds RateLimiter key buckets and enforces SSE loopback SSRF checks (0.9648ms)
+✔ Security Hardening Regressions (CWE-400, CWE-532, CWE-918) (1.5184ms)
+▶ bounded paginated MCP discovery
+  ✔ publishes all pages only after discovery, validates arguments and dispatches both tools (763.1885ms)
+  ✔ limits the actual child environment despite the SDK default inheritance (983.6029ms)
+  ✔ does not forward child stderr to Gateway logs (952.2523ms)
+  ✔ closes the stdio connection when a tool emits an oversized response (524.517ms)
+  ✔ retains SDK output-schema checks for a single-page registry (413.0202ms)
+  ✔ fails closed for loop without publishing or dispatching (402.8294ms)
+  ✔ fails closed for duplicate without publishing or dispatching (386.4482ms)
+  ✔ fails closed for large-cursor without publishing or dispatching (381.3375ms)
+  ✔ fails closed for limit without publishing or dispatching (376.4369ms)
+  ✔ fails closed for too-many without publishing or dispatching (374.9455ms)
+  ✔ fails closed for too-large without publishing or dispatching (381.1836ms)
+  ✔ fails closed for drift without publishing or dispatching (442.0216ms)
+  ✔ fails closed for output-first without publishing or dispatching (390.796ms)
+  ✔ fails closed for output-last without publishing or dispatching (393.2511ms)
+  ✔ fails closed for task-first without publishing or dispatching (380.9314ms)
+  ✔ fails closed for task-last without publishing or dispatching (387.5381ms)
+  ✔ production service refuses an incomplete configured allow-list before listening (870.602ms)
+✔ bounded paginated MCP discovery (8808.2059ms)
+✔ bounds partial uploads before dispatch, expires trickles, and recovers for a real MCP call (1301.0662ms)
+✔ releases upload capacity after disconnect and rejects invalid limit overrides (10.2107ms)
+✔ retains admission through execution and releases it after errors and oversized bodies (17.7561ms)
+▶ operator input-schema pins
+  ✔ uses stable sorted-object JSON while preserving arrays and meaningful changes (2.6137ms)
+  ✔ requires a complete, exact, lowercase SHA-256 pin map if enabled (2.7237ms)
+  ✔ generates candidates without executing tools and blocks a changed valid schema until reapproved (1365.5042ms)
+  ✔ enforces pins in the actual service before accepting requests (2465.7145ms)
+✔ operator input-schema pins (3838.3513ms)
+▶ pre-dispatch live registry checks
+  ✔ withdraws registry before dispatch on input schema (747.9895ms)
+  ✔ withdraws registry before dispatch on output schema (523.132ms)
+  ✔ withdraws registry before dispatch on task support (490.7927ms)
+  ✔ withdraws registry before dispatch on removed tool (443.8853ms)
+  ✔ withdraws registry before dispatch on case-changed tool (440.9805ms)
+  ✔ withdraws registry before dispatch on duplicate tool (522.8339ms)
+  ✔ withdraws registry before dispatch on list failure (437.898ms)
+  ✔ withdraws registry before dispatch on list notification (415.8036ms)
+  ✔ does not replace the SDK output validator during preflight (407.8338ms)
+  ✔ checks every page without mutating the SDK metadata cache (405.5444ms)
+  ✔ fails closed on a repeated pagination cursor during a runtime check (391.9612ms)
+  ✔ shares an overlapping preflight and still validates and executes each accepted call (618.4209ms)
+  ✔ honors a caller timeout during a shared check without cancelling other callers (675.2978ms)
+  ✔ does not dispatch a cancelled caller while a shared check is in flight (605.6024ms)
+✔ pre-dispatch live registry checks (7131.0358ms)
+▶ SSE event byte limit
+  ✔ bounds opening time and recognizes transport closure during opening (25.5677ms)
+  ✔ counts per event across fragmented LF, CRLF, CR and multi-byte payloads (0.9714ms)
+  ✔ preserves response metadata and passes multiple events through (4.5793ms)
+  ✔ signals read errors but not intentional consumer cancellation (1.7301ms)
+  ✔ allows many small events, then closes and invalidates after an oversized tool result (330.4986ms)
+  ✔ blocks an SSE tool when its schema changes silently before dispatch (48.9822ms)
+  ✔ cancels non-2xx POST error bodies without copying them (49.0486ms)
+  ✔ withdraws the registry on unexpected SSE EOF rather than reconnecting silently (32.3599ms)
+  ✔ fails discovery on an oversized tool-list event before publishing (33.6265ms)
+  ✔ fails the opening handshake when a stream overflows before the endpoint event (27.6852ms)
+✔ SSE event byte limit (557.2912ms)
+✔ bounds real MCP SSE POSTs that outlive JSON-RPC timeouts and recovers after header deadlines (1744.8651ms)
+✔ bounds header wait, propagates abort, isolates transports, and rejects relaxed limits (106.9783ms)
+✔ retains SDK same-origin redirects while rejecting cross-origin POST redirects (46.8373ms)
+▶ bounded MCP argument schema validation
+  ✔ enforces nested object constraints, enum, numeric bounds, patterns, local refs, and composition (117.6749ms)
+  ✔ rejects invalid, unknown, external, recursive, or unsupported schema features at discovery (45.67ms)
+  ✔ accepts draft-07 when declared and fails safely on excessive or non-JSON arguments (25.1876ms)
+  ✔ does not satisfy required properties via the object prototype (41.5562ms)
+  ✔ uses bounded-time RE2 for nested-quantifier patterns rather than Node backtracking (48.4682ms)
+✔ bounded MCP argument schema validation (280.5295ms)
+▶ MCP tool registry drift
+  ✔ invalidates live schema and stops later writes until a fresh operator restart (1261.9839ms)
+  ✔ binds discovered tool identity to its connection and returns defensive registry copies (490.5779ms)
+  ✔ does not publish a tool list that changed during initial discovery (392.5095ms)
+  ✔ keeps an unaffected server callable while global readiness and discovery are degraded (948.1098ms)
+  ✔ withdraws tools and readiness if the stdio transport closes (423.055ms)
+✔ MCP tool registry drift (3517.9836ms)
+▶ atomic tool card persistence
+  ✔ keeps one consistent FTS row on insert and update without Rust-style triggers (83.3697ms)
+  ✔ keeps one consistent FTS row on insert and update with Rust-style triggers (55.1568ms)
+  ✔ opens an existing Rust-triggered DB idempotently without duplicate trigger errors (42.6141ms)
+  ✔ rolls back the table and FTS deletion when a later FTS insertion fails (46.8114ms)
+  ✔ preserves the original error and remains usable after an automatic SQLite rollback (42.9434ms)
+  ✔ does not publish a new direct server if its first batch fails validation (103.8915ms)
+  ✔ does not mutate direct registries if validation or persistence fails mid-batch (134.6075ms)
+  ✔ rolls back a paginated live discovery when persistence fails, and permits an explicit retry (1051.4323ms)
+✔ atomic tool card persistence (1563.3285ms)
+▶ gateway version and default port
+  ✔ keeps the version constant equal to package.json (0.9156ms)
+  ✔ defaults to port 11437, not the runtime port 11436 (1.3813ms)
+  ✔ answers --version with one line, without a token or any MCP server (1066.9446ms)
+  ✔ reports version and API level on /health and nothing about the setup (46.8166ms)
+✔ gateway version and default port (1117.7728ms)
+ℹ tests 106
+ℹ suites 19
+ℹ pass 106
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10238.8802
+--- rust_proxy_policy: passed ---
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling smallvec v1.16.6
+   Compiling windows-link v0.2.1
+   Compiling cfg-if v1.0.5
+   Compiling windows-sys v0.61.2
+   Compiling shlex v2.0.1
+   Compiling itoa v1.0.19
+   Compiling find-msvc-tools v0.1.15
+   Compiling stable_deref_trait v1.2.1
+   Compiling pin-project-lite v0.2.17
+   Compiling bytes v1.12.2
+   Compiling cc v1.11.2
+   Compiling futures-core v0.3.34
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.9.12
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling once_cell v1.21.4
+   Compiling serde_core v1.0.229
+   Compiling parking_lot v0.12.5
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.7
+   Compiling http v1.5.0
+   Compiling memchr v2.8.3
+   Compiling synstructure v0.14.0
+   Compiling http-body v1.1.0
+   Compiling tracing-core v0.1.36
+   Compiling percent-encoding v2.3.2
+   Compiling typenum v1.20.1
+   Compiling serde v1.0.229
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling slab v0.4.12
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling futures-task v0.3.34
+   Compiling utf_types v1.0.0
+   Compiling tracing v0.1.44
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling tokio-macros v2.7.2
+   Compiling futures-macro v0.3.34
+   Compiling zerofrom v0.1.8
+   Compiling utf8_iter v1.1.0
+   Compiling yoke v0.8.4
+   Compiling serde_derive v1.0.229
+   Compiling zerovec v0.11.9
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling ring v0.17.14
+   Compiling syn v2.0.119
+   Compiling serde_json v1.0.154
+   Compiling httparse v1.10.1
+   Compiling tower-service v0.3.3
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling try-lock v0.2.5
+   Compiling libc v0.2.191
+   Compiling vcpkg v0.2.15
+   Compiling zeroize v1.9.2
+   Compiling pkg-config v0.3.34
+   Compiling rustls-pki-types v1.16.0
+   Compiling libsqlite3-sys v0.40.0
+   Compiling want v0.3.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling form_urlencoded v1.2.3
+   Compiling sync_wrapper v1.0.2
+   Compiling getrandom v0.2.17
+   Compiling foldhash v0.2.0
+   Compiling bitflags v2.13.2
+   Compiling atomic-waker v1.1.2
+   Compiling httpdate v1.0.3
+   Compiling tower-layer v0.3.3
+   Compiling untrusted v0.9.0
+   Compiling hyper v1.12.0
+   Compiling hashbrown v0.17.1
+   Compiling digest v0.10.7
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling futures-channel v0.3.34
+   Compiling cpufeatures v0.2.17
+   Compiling thiserror v1.0.69
+   Compiling ipnet v2.12.2
+   Compiling base64 v0.23.1
+   Compiling rustls v0.23.46
+   Compiling rustversion v1.0.23
+   Compiling hyper-util v0.1.21
+   Compiling sha2 v0.10.9
+   Compiling idna_adapter v1.2.2
+   Compiling rustls-webpki v0.103.17
+   Compiling hashlink v0.12.2
+   Compiling tower v0.5.3
+   Compiling thiserror-impl v1.0.69
+   Compiling http-body-util v0.1.5
+   Compiling aho-corasick v1.1.5
+   Compiling regex-syntax v0.8.12
+   Compiling subtle v2.6.1
+   Compiling ryu v1.0.23
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling fallible-iterator v0.3.0
+   Compiling utf8parse v0.2.2
+   Compiling anstyle v1.0.14
+   Compiling hex v0.4.3
+   Compiling once_cell_polyfill v1.70.2
+   Compiling anstyle-wincon v3.0.11
+   Compiling rusqlite v0.43.0
+   Compiling anstyle-parse v1.0.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling regex-automata v0.4.19
+   Compiling idna v1.1.0
+   Compiling async-trait v0.1.92
+   Compiling anstyle-query v1.1.5
+   Compiling mime v0.3.18
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.5
+   Compiling axum-core v0.4.5
+   Compiling anstream v1.0.0
+   Compiling regex v1.13.2
+   Compiling tokio-rustls v0.26.6
+   Compiling url v2.5.9
+   Compiling nexus-store v0.1.0 (C:\Users\[REDACTED:username]\.gemini\antigravity\worktrees\nexus-engine\redesign_vercel_site_features\crates\nexus-store)
+   Compiling axum-macros v0.4.2
+   Compiling webpki-roots v1.0.12
+   Compiling serde_path_to_error v0.1.20
+   Compiling futures-sink v0.3.34
+   Compiling heck v0.5.0
+   Compiling clap_lex v1.1.2
+   Compiling strsim v0.11.1
+   Compiling matchit v0.7.3
+   Compiling axum v0.7.9
+   Compiling clap_builder v4.6.7
+   Compiling clap_derive v4.6.8
+   Compiling tokio-util v0.7.20
+   Compiling nexus-airlock v0.1.0 (C:\Users\[REDACTED:username]\.gemini\antigravity\worktrees\nexus-engine\redesign_vercel_site_features\crates\nexus-airlock)
+   Compiling hyper-rustls v0.27.10
+   Compiling tower-http v0.6.11
+   Compiling base64 v0.22.1
+   Compiling nexus-proxy v0.1.0 (C:\Users\[REDACTED:username]\.gemini\antigravity\worktrees\nexus-engine\redesign_vercel_site_features\crates\nexus-proxy)
+   Compiling reqwest v0.12.28
+   Compiling nexus-p2p-profile v0.1.0 (C:\Users\[REDACTED:username]\.gemini\antigravity\worktrees\nexus-engine\redesign_vercel_site_features\crates\nexus-p2p-profile)
+   Compiling nexus-packer v0.1.0 (C:\Users\[REDACTED:username]\.gemini\antigravity\worktrees\nexus-engine\redesign_vercel_site_features\crates\nexus-packer)
+   Compiling clap v4.6.8
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 48.81s
+     Running unittests src\lib.rs (target\debug\deps\nexus_proxy-db8e240eea8a523a.exe)
+
+running 1 test
+test tests::tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.01s
+
+     Running unittests src\main.rs (target\debug\deps\nexus_proxy-f52faa28dc80d45e.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\events_tokens_tuning.rs (target\debug\deps\events_tokens_tuning-f9126361cec75365.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\graceful_shutdown.rs (target\debug\deps\graceful_shutdown-6b197ade6156e622.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p2p_profile.rs (target\debug\deps\p2p_profile-0f611e1e541b5f15.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p2p_sandbox_stage_and_tools.rs (target\debug\deps\p2p_sandbox_stage_and_tools-69c5931eae95a79b.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\windows_version_resource.rs (target\debug\deps\windows_version_resource-e1e502d69da92702.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+Tier 5 passed; report: C:\Users\[REDACTED:username]\.gemini\antigravity\worktrees\nexus-engine\redesign_vercel_site_features\e2e-reports\tier5-adversarial.json

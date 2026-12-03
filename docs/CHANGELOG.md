@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-02 - Pass 3: SWP-B6 Windows fix, archived Windows test runs, and `M8`/`M9`/`M10`/`M#` legacy roadmap reconciliation
+
+### Fixed
+- **Windows `SWP-B6` test portability (`crates/nexus-runtime/src/voice_clone_worker.rs:272`, `crates/nexus-runtime/src/image_produce.rs:659-664`)**: Updated `the_arguments_hold_only_runtime_made_paths` to match platform path separators via `Path::new("/s").join("reference.wav")` and guarded `image_produce::tests::real_multistep_request_goes_through_the_gates` symlinks with `#[cfg(unix)]` / `#[cfg(windows)]` (`symlink_dir`). Verified `4/4` passing on Windows in `HistoryTest/runs/2026-12-02_205324Z_runtime_4eb55d3`.
+
+### Changed
+- **Reconciled `M8`, `M9`, `M10`, `M#`, `N#`, `.umf`, `NNS`, `RCR`, `OGEC`, and desktop legacy roadmaps against current codebase & Claude's active modular plans**:
+  - Updated `PROJECT.md`, `HANDOFF.md`, `docs/ROADMAP_STATUS.md`, `OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md`, `deprecated/desktop-rust/README.md`, `docs/roadmap/NXLLM-ROADMAP.md`, `docs/architecture/rubiks-cube-runtime/{nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification,03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES,evolutionary_roadmap_advanced_cube_topologies,omnimodal_generative_efferent_cortex_continuous_synthesis_specification}.md`, `docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md`, `docs/architecture/claude-desktop-redesign-plan.md`, and settled rows in `RUBIKS-CUBE-RUNTIME-PLAN.md` (`RCR-4` turn markers via `MPI-1`, `RCR-6` PR #435), `NETWORK-TRAINING-ROADMAP.md` (`NT-11` absorbed by `SWM-1/6/12`), and `SWEEP-MODES-ROADMAP.md` (`SWP-B6`).
+  - Kept genuinely unbuilt, hardware-blocked, owner-signing, and active Claude work (`MPX-6..13`, `NNS-8..13`, `OGEC-6c/8..14`, `SWM-10/11/13/14/16..19`, `NT-08/10/14`, `RCR-9`, `OGEC` Phase E, and `600B @ 100 tok/s` `NOT_FEASIBLE_ON_THIS_PROFILE`) honestly open.
+- **Archived Windows verification runs (`HistoryTest/runs/`)**: `2026-12-02_204405Z_e2e_4eb55d3` (4-tier E2E `231/234`, `22/22` Tier 3, `12/12` Tier 4; 3 static `F-20` doc/header/regex findings noted), `2026-12-02_204705Z_security-tier5_4eb55d3` (Tier 5 security PASS), `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3` (`11/11` PASS), `2026-12-02_204818Z_claude-rust_4eb55d3` (`13/13` PASS), `2026-12-02_205239Z_claude-ui_4eb55d3` (`242` pass, `1` skipped, `0` failed), and `2026-12-02_205324Z_runtime_4eb55d3` (`4/4` PASS).
+
 ## 2026-12-02 - Public website Pass 2: deep Rust source coverage, 4 new 3D visualizers, `.jsonl`/`.csv` benchmarks, expandable TestHistory, and `M#`/`N#`/`G#` reconciliation
 
 ### Added

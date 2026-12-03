@@ -78,13 +78,25 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 
 ---
 
-## Current verified baseline (2026-11-23)
+## Current verified baseline (2026-12-02)
 
-- **Rust workspace**: `cargo build --release --workspace` & `cargo test --workspace` (**231 passed, 4 WGPU hardware ignored**) + `desktop/rust` (**12/12**) + `packages/nexus-desktop/src-tauri` (**2/2**). These folders are now `deprecated/desktop-rust` and `deprecated/nexus-desktop/src-tauri`.
-- **MCP Gateway & Rust Bridge (`tests/security/run_gateway_proxy_integration.mjs`)**: **11/11 passed** end-to-end, including stdio discovery/calls, operator-enforced policy (`NEXUS_MCP_TOOL_POLICIES`), local `#/` `$ref`/composition/RE2 validation, timeout/cancellation, and redaction.
-- **Tier 5 Adversarial Runner (`tests/security/run_tier5.py`)**: **97/97 passed** (`mcp_gateway_http` **96/96** + `rust_proxy_policy` **1/1**).
-- **Tier 1–4 Opaque-Box E2E Suite (`tests/e2e/run_e2e.py --all`)**: **234/234 passed** (`100` Tier 1, `100` Tier 2, `22` Tier 3, `12` Tier 4).
-- **Desktop Surfaces & Public Registry**: `packages/nexus-desktop` Studio **34/34** (`v2.9.0`: 8 tabs incl. Tab 02 **Unified Model Collection & `.nxm`/`.nexus` Format Verifier**, Tab 03 Multi-Runtime Public MCP Registry w/ `.nxmcp.json` import + `Publish Public MCP Package` & Custom Builder w/ stdio JSON-RPC probe, Tab 05 **05 · Sliced Execution & P2P Swarm** w/ **Autonomous 1B-Token Resource Governor & Policy Pool**, **Multi-User P2P Full Audit Sweep Connector**, **Community Quorums Hub** + Graphical Topology SVG Designer + per-seat score sliders + `.nxquorum.json` import + **Publish to Community Quorums** [4-point Readiness Checklist, SHA-256 bundles, `registry/` merge staging, GitHub Issue/PR Composer] + Fourth Mode `5.00T` + `12` Safeguards, N9/M9 Device Tuner, Pipeline Flow SVG, Live Config Diff, Dual-Mode Wiki [`17` topics, `13` tutorials], API Docs v2.9.0 [`13` families], and Settings) + `desktop/electron` **84/84** (`7` tabs incl. `Unified Models`, `Sliced Execution, Toolkits & P2P` w/ 1B-Token Governor + P2P Audit Sweep + Community Quorums Hub & Publish PR composer synced cleanly) + `registry/` (`node scripts/generate-registry.mjs --check`: `20` MCP toolkits, `8` quorums). These counts were measured at the old paths; Studio is now `deprecated/nexus-desktop` and Electron is now `deprecated/desktop-electron`.
+### Fresh Windows-host archived runs (`2026-12-02`, verified via `python scripts/history_test.py verify --base origin/main`: `1,101` runs checked, `0` problem groups)
+- **4-Tier Opaque-Box E2E (`python tests/e2e/run_e2e.py --all`)**: **231/234 passed** (`22/22` Tier 3, `12/12` Tier 4; `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`). The only 3 failures are static `F-20` doc/header/regex linter checks: `T1-F20-02` (`docs/features/*.md` CWE tags), `T1-F20-04` (header tag in `crates/nexus-swarm/examples/directory_seeds.rs`), and `T2-F20-01` (regex match in `crates/nexus-runtime/src/adapter_generations.rs`).
+- **Tier 5 Security Adversarial Suite (`python tests/security/run_tier5.py`)**: **PASS** (`HistoryTest/runs/2026-12-02_204705Z_security-tier5_4eb55d3`).
+- **Live Rust Proxy ↔ Node MCP Gateway Bridge (`node tests/security/run_gateway_proxy_integration.mjs`)**: **11/11 PASS** (`HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`), covering stdio discovery/calls, operator policy enforcement (`NEXUS_MCP_TOOL_POLICIES`), `#/` `$ref`/composition/RE2 validation, timeout/cancellation, redaction, and single calls + workflows.
+- **NEXUS Desktop — `claude-rust-core` (`cargo test --locked --manifest-path claude-rust/Cargo.toml -p claude-rust-core`)**: **13/13 PASS** (`HistoryTest/runs/2026-12-02_204818Z_claude-rust_4eb55d3`).
+- **NEXUS Desktop — `claude-ui` (`npm.cmd --prefix claude-ui test`)**: **242 passed, 1 skipped, 0 failed** (`HistoryTest/runs/2026-12-02_205239Z_claude-ui_4eb55d3`), complementing `MPX-5` click-through (`HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md`).
+- **`nexus-runtime` Windows `SWP-B6` fix (`cargo test -p nexus-runtime --lib voice_clone_worker`)**: **4/4 PASS** (`HistoryTest/runs/2026-12-02_205324Z_runtime_4eb55d3`) after fixing the Windows path separator in `crates/nexus-runtime/src/voice_clone_worker.rs:272` and adding the `#[cfg(unix)]`/`#[cfg(windows)]` test symlink guard in `crates/nexus-runtime/src/image_produce.rs:659-664`.
+- **Active Claude handoff pointer (open modular tracks — do NOT close prematurely)**:
+  - `MPX-6..13` (`docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md`)
+  - `NNS-8..13` (`docs/roadmap/NEURO-SYNAPTIC-PLAN.md`)
+  - `OGEC-6c, 8..14` (`docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`)
+  - `SWM-10, 11, 13, 14, 16..19` (`docs/roadmap/PEER-SWARM-PLAN.md`)
+  - `NT-08, 10, 14` (`docs/roadmap/NETWORK-TRAINING-ROADMAP.md`)
+
+### Historical milestone baseline (2026-11-23 / 2026-11-24)
+- **Rust workspace**: `cargo build --release --workspace` & `cargo test --workspace` (**231 passed, 4 WGPU hardware ignored**) + `deprecated/desktop-rust` (**12/12**) + `deprecated/nexus-desktop/src-tauri` (**2/2**).
+- **Deprecated Desktop Surfaces & Public Registry**: `deprecated/nexus-desktop` Studio **34/34** + `deprecated/desktop-electron` **84/84** + `registry/` (`node scripts/generate-registry.mjs --check`: `20` MCP toolkits, `8` quorums).
 - **After the move to `deprecated/` (measured 2026-11-24 in the cloud)**: NEXUS Desktop `claude-ui` **131/131** tests and a clean typecheck, `claude-rust` script tests **27/27**, `claude-rust-core` Cargo tests **155 + 12** pass; root `npm test` passes after `npm run build` (`mcp-gateway` **106**, `nexus-cli` **9**, `baseline-runner` **6**, `deprecated/nexus-desktop` **34**); deprecated Electron **84/84**; `cargo test` for `deprecated/desktop-rust` **12/12** and `deprecated/nexus-desktop/src-tauri` **2/2**; `scripts/coverage-audit.py --check` OK (`31` features, `33` routes, `13` CLI commands).
 - **Track 2 & Fourth Mode**: `verify-fourth-mode-checklist.py` (now an honesty gate: 0 / 16,860 ticked, corrected 2026-11-29); Python unit tests (`test_gguf_reader.py` **12/12**, `test_compile_weights.py` **3/3**, `tests/test_*.py` **111/114** passed with **2 Windows + 1 opt-in WGPU tests skipped**).
 
@@ -104,13 +116,12 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
    prefers `.venv/bin/python3`; `setup-dev.sh` creates it.
 3. **E2E tests call `cargo metadata`** — the Rust toolchain must be installed even
    when running the suite against prebuilt binaries.
-4. **Track 2 is not an inference server** — Tier 4 validates compilation,
-   inspection, and kernels, not text generation.
+4. **Track 2 now includes the full `nexus-runtime` inference server** — Tier 4 E2E validates compilation, IR inspection, and ternary kernels, while `crates/nexus-runtime` (`127.0.0.1:11436`) serves native Dense, MoE, DeepSeek MLA, Mamba/SSM, Hybrid, Vision, Diffusion, Audio, and TTS inference verified by archived real-model runs (plus the `2026-12-02` Windows `SWP-B6` fix run `HistoryTest/runs/2026-12-02_205324Z_runtime_4eb55d3`).
 5. **WGPU falls back to CPU SIMD** on machines without an adapter. That is a
    supported path, not a skipped test.
-6. **Authorization hardening is partially implemented on this branch:** executor risk derives from the server ToolCard (or conservative fallback), and exact-name operator env grants gate write/destructive actions. The change is unverified until Rust tests and the adversarial runner execute; review whether environment-based grants meet the eventual deployment policy requirements.
-7. **Track 1 bridge is implemented but unverified:** a separate authenticated Gateway service, Rust startup discovery/sync, and single-tool dispatch now exist. Run Rust compile/tests and live Rust↔Node integration for both single calls and workflows before claiming end-to-end support. Mock adapters require explicit opt-in. Rust-proxy-to-SSE integration tests remain incomplete; Node Gateway-level SSE coverage now passes.
-8. **Tier 5 is still outstanding.** PROJECT.md M5 Phase 2 requires white-box adversarial hardening beyond the 234 Tier 1–4 tests. See Gate H in docs/RELEASE-VALIDATION.md and Gate 9 in RELEASE_CHECKLIST.md.
+6. **Authorization hardening is implemented and verified for single-owner NEXUS Engine:** executor risk derives from the server ToolCard (or conservative fallback), exact-name operator env grants gate write/destructive actions, and management routes require Bearer auth + loopback SSRF checks — verified by Tier 5 adversarial tests (`HistoryTest/runs/2026-12-02_204705Z_security-tier5_4eb55d3`, PASS) and live Rust↔Gateway integration (`HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`, `11/11` PASS). Multi-tenant auth & key scoping are owned by the P2P-AI Go gateway per `ADR-031`/`ADR-038`.
+7. **Track 1 bridge is implemented and verified live:** the authenticated Node MCP Gateway service (`11437`), Rust startup discovery/sync, single-tool dispatch, and workflow execution pass live end-to-end (`11/11` PASS in `HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`). Mock adapters require explicit opt-in, and Node Gateway SSE coverage passes.
+8. **Tier 5 white-box adversarial suite passes (`HistoryTest/runs/2026-12-02_204705Z_security-tier5_4eb55d3`).** Remaining release-tag gates (clean-machine quick start, final `v0.1.0` tag `cargo-audit`, and GitHub Actions enablement) stay open in `docs/RELEASE-VALIDATION.md` Gate F/H and `RELEASE_CHECKLIST.md`.
 9. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all eight jobs (Rust, JS, validation, four E2E tiers, and container-smoke) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
 
 ---

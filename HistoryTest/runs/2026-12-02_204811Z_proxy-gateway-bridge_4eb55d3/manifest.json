@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0d91bf0093617b89a0ebb0bdb964f400c63f5964d6a9c362f35e97982262513",
+   "size": 1522
+  },
+  "command.txt": {
+   "sha256": "d372a146980bfdc8b74c7d6c9386cb1bf30fc29727e63e0fa103fb69342d6d93",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "4c4ab8942f162d47fbfb6c7bbb3bc7724622138952a0c8952e1b11937ae63ef2",
+   "size": 181
+  },
+  "logs/output.log": {
+   "sha256": "6e6f81252d5a3942493f014102e93fb5eeeeac878c54435b86d2468033f86125",
+   "size": 1480
+  },
+  "results/summary.txt": {
+   "sha256": "8f125f2bd9613b3b7b3d97c441bcbd09e101528fb48edb6f318fdf8289c102b8",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "97aada6fbeca396c613816e57d216fd98699465c4ea7e98789cf9f2bb2b2a542",
+  "run_id": "2026-12-02_204705Z_security-tier5_4eb55d3"
+ },
+ "run": {
+  "area": "proxy-gateway-bridge",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4eb55d342352bdc6997efe1bf65895d1fda2f9ff",
+  "count_unit": "",
+  "date_utc": "2026-12-02T20:48:11Z",
+  "dirty": true,
+  "duration_s": 5.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 3 M# reconciliation verification",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway-to-proxy integration suite (Windows pc, 2026-12-02)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

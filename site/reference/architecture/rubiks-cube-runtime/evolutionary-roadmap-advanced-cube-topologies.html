@@ -118,32 +118,32 @@
 <h2 id="5-implementation-checklist-for-nexus-engine-developers">5. Implementation Checklist for <code>nexus-engine</code> Developers</h2>
 <p>Use this sequential checklist to guide implementation within the repository:</p>
 <ul>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Step 1: Decouple Model Weights from Execution State</strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Step 1: Decouple Model Weights from Execution State</strong> <em>(Completed in <code>RCR-1</code> / <code>RCR-2</code>, <code>docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md</code>.)</em>
 <ul>
 <li>Refactor model forward pass so weights are exposed as immutable <code>LayerSlice</code> views (<code>[layer_start..layer_end]</code>) rather than a monolithic <code>forward(input_ids)</code> call.</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Step 2: Implement <code>VirtualSessionContext</code> &amp; Paged KV Isolation</strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Step 2: Implement <code>VirtualSessionContext</code> &amp; Paged KV Isolation</strong> <em>(Completed in <code>RCR-2</code> / <code>RCR-3</code>.)</em>
 <ul>
 <li>Replace global KV-cache tensors with per-session paged KV block tables indexed by <code>session_id</code> and <code>layer_idx</code>.</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Step 3: Build the <code>CubeScheduler</code> Ring Arbiter</strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Step 3: Build the <code>CubeScheduler</code> Ring Arbiter</strong> <em>(Completed in <code>RCR-3</code> / <code>RCR-5</code>.)</em>
 <ul>
 <li>Implement both <strong>Incremental Ordering Mode</strong> (strict round-robin slice sweep) and <strong>Work-Stealing Mode</strong> (immediate slice reclamation upon completion).</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Step 4: Add Safe Mutation Windows (SMW) &amp; <code>DeltaContextBus</code></strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Step 4: Add Safe Mutation Windows (SMW) &amp; <code>DeltaContextBus</code></strong> <em>(Completed in <code>RCR-4</code>, <code>RCR-6</code>, and <code>MPI-0</code>–<code>MPI-1</code>, with undo/extensions in PR #435 and <code>MPX-0</code>–<code>MPX-5</code>.)</em>
 <ul>
 <li>Expose an async <code>session.inject_tokens(tokens)</code> API that buffers mid-prompt updates and triggers a <code>PrefillDelta</code> sweep when the session crosses a slice ring boundary.</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Step 5: Implement Width-Subspace <code>einops</code> Slicing</strong>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Step 5: Implement Width-Subspace <code>einops</code> Slicing</strong> <em>(Tracked in open <code>RCR-9</code> in <code>docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md</code>.)</em>
 <ul>
 <li>Add head/channel slice masking to attention and FFN kernels to support 8-way and 12-way virtual sub-model concurrency.</li>
 </ul>
 </li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Step 6: Telemetry &amp; Slice Utilization Profiler</strong>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Step 6: Telemetry &amp; Slice Utilization Profiler</strong> <em>(Completed in <code>RCR-14</code> / <code>RCR-15</code> with published <code>benchmarks/rubiks/</code> telemetry.)</em>
 <ul>
 <li>Track per-slice active duty cycle, KV memory fragmentation, and mid-prompt injection latency to dynamically auto-tune the slice count <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>4</mn><mo separator="true">,</mo><mn>8</mn><mo separator="true">,</mo><mn>12</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">M \in \{4, 8, 12\}</annotation></semantics></math></span>.</li>
 </ul>

@@ -273,7 +273,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <td>phase 2</td>
 <td><code>engine.rs</code> <code>KvLayerCache::truncate</code>, <code>InferenceState</code> snapshot</td>
 <td>Rollback restores bit-identical continuation for attention and SSM models.</td>
-<td>done (session API): <code>GenSession::checkpoint</code> / <code>rollback</code> / <code>fork</code>, copy-on-write KV pages; undo over HTTP and in the batching scheduler done; desktop and proxy undo open</td>
+<td>done (session API): <code>GenSession::checkpoint</code> / <code>rollback</code> / <code>fork</code>, copy-on-write KV pages; undo over HTTP, in the batching scheduler, desktop app, and middleware proxy all done (PR #435)</td>
 </tr>
 <tr>
 <td><code>RCR-7</code></td>
@@ -360,7 +360,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-4: <code>GenSession::inject_tokens</code> / <code>inject_text</code> / <code>inject_user_turn</code> + tests with a real model.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-4 part 2: injection mailbox in the batching scheduler (<code>submit_batched</code>, <code>Injector</code>), replay after preemption.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-4 part 3: route <code>POST /v1/nexus/sessions/{id}/inject</code>; streamed chats opt in with <code>nexus_inject</code> and get a CSPRNG session id in their first frame.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-4: turn markers for Gemma, Granite, GLM, Phi, Harmony, Mistral templates (ChatML and Llama 3 done).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-4: turn markers for Gemma, Granite, GLM, Phi, Harmony, Mistral templates (ChatML and Llama 3 done; remaining templates completed by <code>MPI-1</code> in <code>docs/roadmap/MID-PROMPT-INJECTION-PLAN.md</code>).</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-5 part 1: per-session adapter in <code>InferenceState</code>; mixed-adapter batch and scheduler tests (dense, DeepSeek MLA).</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-5 part 2: adapter library keyed by <code>.nxu</code> digest with sizes (<code>GET /v1/nexus/adapters/library</code>), adapter choice per request (<code>nexus_adapter</code>).</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-3 part 1: batched MoE and batched Gemma / Phi / Granite variants, bit-identical (section 4.3, 4.4).</li>

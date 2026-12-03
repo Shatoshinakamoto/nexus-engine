@@ -1,0 +1,63 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba207f3d3a0bca0f60d46cf3e80189d8848f61464fd21bc4e0d0bc9b4ae117fc",
+   "size": 1519
+  },
+  "command.txt": {
+   "sha256": "d4aff9bc2bdac64c1dfe306275e18b8880c9ef3073cdda8f81d29e23eb8b1ba7",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "a56b67c01485117d79818ad624bea2b50ca61873537d14121a607319177a73bf",
+   "size": 172
+  },
+  "logs/output.log": {
+   "sha256": "e2de17a5d33ad0b6483eee366ff9d10b0019f5d1d6ef8a7708c520ea217ff514",
+   "size": 16717
+  },
+  "results/summary.txt": {
+   "sha256": "11e0242a76cc776a924b7820c1ccfa36acbe6277f9e4d6b26590bd1bd8ab23dc",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d3ee9b61b6b7c45f3a1f10035add013067c9eccf233701c634cf241ca8a63570",
+  "run_id": "2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4eb55d342352bdc6997efe1bf65895d1fda2f9ff",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T20:48:18Z",
+  "dirty": true,
+  "duration_s": 80.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_204818Z_claude-rust_4eb55d3",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 174,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1,
+    "username": 1
+   }
+  },
+  "requested_by": "Pass 3 M# reconciliation verification",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core unit test suite (Windows pc, 2026-12-02)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

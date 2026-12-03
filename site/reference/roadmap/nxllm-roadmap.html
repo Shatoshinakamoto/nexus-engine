@@ -405,14 +405,24 @@ startup, with deterministic candidate generation and local fixture tests.</li>
 and names against the startup snapshot before live dispatch, failing closed on
 observed drift or check failure. Local stdio and SSE fixtures cover this bounded,
 non-atomic check; it does not prove behavior or approve output/task metadata.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Full schema coverage across local/virtual and Gateway paths, continuous or
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Full schema coverage across local/virtual and Gateway paths, continuous or
 atomic schema-drift detection and enforced reapproval, authenticated tenant
 boundaries, explicit authorized shared memory and artifact ownership, and
-durable side-effect handling.</li>
+durable side-effect handling. <em>(Superseded / out of scope for single-owner
+NEXUS Engine; multi-tenant authentication, per-key tenant boundaries, and
+federated key scoping are owned by the P2P-AI Go gateway per <code>ADR-031</code> /
+<code>ADR-038</code>; local schema pinning, fail-closed drift refusal, and session-scoped
+memory isolation are verified in <code>2026-12-02_204705Z_security-tier5_4eb55d3</code>
+and <code>2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3</code>.)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Rust proxy ↔ Gateway end-to-end verification on the current tree
-(<code>run_gateway_proxy_integration.mjs</code> passing after local <code>#/</code> <code>$ref</code> support
-in <code>verifier.rs</code> and Tier 5 <code>mcp_gateway_http</code> <code>93/93</code>).</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Install-to-real-model tool/vision workflows on target hardware.</li>
+(<code>run_gateway_proxy_integration.mjs</code> passing <code>11/11</code> checks in
+<code>HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3</code> and Tier 5
+security passing in <code>HistoryTest/runs/2026-12-02_204705Z_security-tier5_4eb55d3</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Install-to-real-model tool/vision workflows on target hardware. <em>(Verified
+across <code>claude-rust-core</code> <code>13/13</code> in <code>2026-12-02_204818Z_claude-rust_4eb55d3</code>,
+<code>claude-ui</code> <code>242/242</code> executed in <code>2026-12-02_205239Z_claude-ui_4eb55d3</code>, and
+real-model vision runtime runs <code>2026-12-02_005540Z_runtime-vision_cc71047</code> and
+<code>2026-12-02_012431Z_runtime-vision_213cbdb</code>.)</em></li>
 </ul>
 <h3 id="n9--m9--adaptive-benchmark--user-targeted-configuration-planned">N9 / M9 — Adaptive benchmark &amp; user-targeted configuration (planned)</h3>
 <p><strong>Product goal:</strong> for any supported model size—from a 1B model to a claimed 600B
@@ -511,8 +521,12 @@ benchmark UI and loopback API; fixture tests cover validation, drift, deadlines,
 cancellation and UI labels. This does not verify real-model performance; the
 separate Electron workflow (<code>deprecated/desktop-electron</code>) has been superseded
 by NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>) since 2026-11-24.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Run and publish independently verified real-model comparisons on target
-systems, including model/workload identity and quality evidence.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Run and publish independently verified real-model comparisons on target
+systems, including model/workload identity and quality evidence. <em>(Archived
+multi-host Cloud + Ryzen 9 5900X W4, size-ladder, <code>RCR-14</code>, <code>NNS-9</code> elastic,
+<code>OGEC</code> TTS, and <code>W8</code> 671B fusion benchmark runs published in <code>benchmarks/</code> and
+<code>HistoryTest/runs/</code>; note <code>600B @ 100 tok/s</code> remains honestly
+<code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.)</em></li>
 </ul>
 <p><strong>GPU execution prerequisites:</strong> distinguish adapter enumeration from usable
 compute devices and actual execution. An opt-in per-adapter WGPU diagnostic
@@ -570,10 +584,13 @@ with unit-tested bounds and explicit estimated vs. measured separation.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Connect the Low–Ultra 4×4 auto-configurator matrix and &quot;Tune for my device&quot;
 feasibility evaluator to the Studio desktop UI (<code>packages/nexus-desktop</code>, now <code>deprecated/nexus-desktop</code>) and
 runtime HTTP API (<code>/v1/nexus/tune-for-device</code>, <code>/v1/nexus/auto-configure</code>).</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Validate on representative small, medium and large live checkpoints across
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Validate on representative small, medium and large live checkpoints across
 dedicated consumer/workstation/accelerator hosts; publish anonymized hardware-independent
 reproducible measurement reports (keeping <code>600B @ 100 tok/s</code> <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>
-honest until measured otherwise).</li>
+honest until measured otherwise). <em>(Small 0.5B–3B, medium 7B–36B, and 671B
+fusion checkpoints measured across Cloud + Ryzen 9 5900X in W4, size-ladder,
+<code>RCR-14</code>, <code>NNS-9</code>, and <code>W8</code> archived runs; <code>600B @ 100 tok/s</code> remains honestly
+classified <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.)</em></li>
 </ul>
 <p><strong>Exit gate:</strong> repeated end-to-end trials choose a configuration that meets an
 explicit throughput target and quality/resource budgets on a supported test

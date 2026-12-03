@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 471.
+      field: only 3 item(s) are marked independently verified, not 540.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -52,22 +52,22 @@ CODE_OF_CONDUCT.md | checkbox-only | total=0 | source-claimed complete=0 | needs
 CONTRIBUTING.md | checkbox-only | total=7 | source-claimed complete=0 | needs review=7 | independently verified=0 | not independently verified=7
 CREDITS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/desktop-electron/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-deprecated/desktop-rust/README.md | checkbox-only | total=8 | source-claimed complete=6 | needs review=2 | independently verified=0 | not independently verified=8
+deprecated/desktop-rust/README.md | checkbox-only | total=8 | source-claimed complete=8 | needs review=0 | independently verified=0 | not independently verified=8
 deprecated/desktop-shells-README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/nexus-desktop/src-tauri/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/chat-template-and-tool-call-rendering.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/architecture/claude-desktop-redesign-plan.md | checkboxes + registered plan section | total=35 | source-claimed complete=0 | needs review=35 | independently verified=0 | not independently verified=35
+docs/architecture/claude-desktop-redesign-plan.md | checkboxes + registered plan section | total=35 | source-claimed complete=8 | needs review=27 | independently verified=0 | not independently verified=35
 docs/architecture/network-training-design.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/p2p-ai-porting-and-orchestration-plan.md | checkboxes + registered plan section | total=20 | source-claimed complete=0 | needs review=20 | independently verified=0 | not independently verified=20
 docs/architecture/p2p-ai-universal-sandbox-and-flows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/rubiks-cube-runtime/01_RUBIKS_CUBE_EXECUTION_ARCHITECTURE.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/rubiks-cube-runtime/02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md | checkbox-only | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
-docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md | checkbox-only | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
+docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md | checkbox-only | total=6 | source-claimed complete=6 | needs review=0 | independently verified=0 | not independently verified=6
+docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md | checkbox-only | total=6 | source-claimed complete=5 | needs review=1 | independently verified=0 | not independently verified=6
 docs/architecture/rubiks-cube-runtime/nexus_engine_integration_blueprint_core_algorithms.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md | checkbox-only | total=5 | source-claimed complete=0 | needs review=5 | independently verified=0 | not independently verified=5
-docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md | checkbox-only | total=5 | source-claimed complete=0 | needs review=5 | independently verified=0 | not independently verified=5
+docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md | checkbox-only | total=5 | source-claimed complete=5 | needs review=0 | independently verified=0 | not independently verified=5
+docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md | checkbox-only | total=5 | source-claimed complete=4 | needs review=1 | independently verified=0 | not independently verified=5
 docs/architecture/rubiks-cube-runtime/rubik_s_cube_execution_architecture_tensor_slicing_theory.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/CHANGELOG.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/advisory-scan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -265,13 +265,13 @@ docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=0 | needs review=11 | independently verified=0 | not independently verified=11
-docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=11 | needs review=5 | independently verified=0 | not independently verified=16
+docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=12 | needs review=4 | independently verified=0 | not independently verified=16
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=8 | needs review=10 | independently verified=0 | not independently verified=18
-docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 | source-claimed complete=28 | needs review=60 | independently verified=0 | not independently verified=88
+docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 | source-claimed complete=32 | needs review=56 | independently verified=0 | not independently verified=88
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=8 | needs review=10 | independently verified=0 | not independently verified=18
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
-docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=28 | needs review=14 | independently verified=0 | not independently verified=42
-docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=20 | needs review=25 | independently verified=0 | not independently verified=45
+docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
+docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=21 | needs review=24 | independently verified=0 | not independently verified=45
 docs/roadmap/universal-nxm/01-current-state-and-gaps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/02-model-format-landscape.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -314,7 +314,7 @@ docs/track2/nexus-intent-to-outcome-frontier.md | checkboxes + registered plan s
 docs/track2/nexus-native-frontier-architecture.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
 docs/track2/nexus-native-model-research.md | checkboxes + registered plan section | total=5 | source-claimed complete=0 | needs review=5 | independently verified=0 | not independently verified=5
 docs/track2/nexus-relational-reasoning-frontier.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
-docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md | checkbox-only | total=13 | source-claimed complete=0 | needs review=13 | independently verified=0 | not independently verified=13
+docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/unified-nxm-format-consolidation-plan.md | checkboxes + registered plan section | total=13 | source-claimed complete=0 | needs review=13 | independently verified=0 | not independently verified=13
 docs/track2/universal-model-design.md | checkboxes + registered plan section | total=7 | source-claimed complete=0 | needs review=7 | independently verified=0 | not independently verified=7
@@ -325,7 +325,7 @@ docs/user-guide/using-with-clients.md | checkbox-only | total=0 | source-claimed
 HANDOFF.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 OldDeprecated_NEXUS_Architecture_and_Tech_Stack_Spec.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 OldDeprecated_NEXUS_Master_Context_and_Handoff_Guide.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md | checkbox-only | total=19 | source-claimed complete=1 | needs review=18 | independently verified=0 | not independently verified=19
+OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md | checkbox-only | total=19 | source-claimed complete=19 | needs review=0 | independently verified=0 | not independently verified=19
 PROJECT.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 registry/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -722,7 +722,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=180 | source-claimed complete=79 | needs review=101 | independently verified=0 | not independently verified=180 =====
+===== Feature-plan task rows | total=180 | source-claimed complete=82 | needs review=98 | independently verified=0 | not independently verified=180 =====
 [x] MPX-0 | This plan: design space, tradeoffs, decisions, linked from the master roadmap.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:110 | source-claims-done | independently-verified=no | status=done (#458)
 [x] MPX-1 | Queue until finish, then attach (V3): `when: "after_answer"` in the engine (serial and batching paths), HTTP routes, undo, replay after preemption.
@@ -841,8 +841,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:23 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-02: Network training card on Swarm & Graph (per-model Receive / Share switches, blockers, inbox counters as the feed, policy) next to the existing
 [ ] NT-10 | Public mode beta: project directory entry, Sybil controls (new-key caps, reputation, optional proof-of-work, trusted-peers mode)
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:24 | source-partial | independently-verified=no | status=`[~]` 2026-12-02: Sybil controls in `network_training.rs`: new-signer inbox cap, rounds that admit new signers only as a strict minority once enough established
-[ ] NT-11 | Native Rust reach (STUN, punch, relay client) replacing the helper
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:25 | source-unchecked | independently-verified=no | status=`[ ]` Absorbed 2026-12-01 by `SWM-1`, `SWM-6`, `SWM-12` ([PEER-SWARM-PLAN.md](PEER-SWARM-PLAN.md)); NEXUS no longer uses P2P-AI vectors or helpers at run time
+[x] NT-11 | Native Rust reach (STUN, punch, relay client) replacing the helper
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:25 | source-claims-done | independently-verified=no | status=`[x]` *(Superseded / absorbed 2026-12-01 by `SWM-1`, `SWM-6`, `SWM-12` in [PEER-SWARM-PLAN.md](PEER-SWARM-PLAN.md); NEXUS no longer uses P2P-AI vectors or helpe
 [ ] NT-12 | Research: secure aggregation, verifiable training, DiLoCo-style larger deltas, vision / audio adapters
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:26 | source-unchecked | independently-verified=no | status=`[ ]`
 [x] NT-13 | Lossless compressed `.nxu` transport (byte-shuffle + pure-Rust codec, exact-size wrapper, bomb caps) and delta-vs-previous-round encoding (design 17.3)
@@ -973,8 +973,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:86 | source-partial | independently-verified=no | status=done: session API (#365), batched serving mailbox (#366), HTTP route `POST /v1/nexus/sessions/{id}/inject` (part 3); other chat templates open
 [x] RCR-5 | **Per-session adapters.** Move the adapter from `NexusEngine` to the session (`Arc<LoraOverlay>` on `InferenceState`); batched pass applies each item's own adapter; adapter cache by `.nxu` digest.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:87 | source-claims-done | independently-verified=no | status=done: session adapters and mixed batches (#371), library by digest and `nexus_adapter` (#410), `/api/chat` / `/api/generate` and per-adapter MLA merge cache (pa
-[ ] RCR-6 | **Rollback checkpoints.** Undo an injection or a drafted branch: KV truncate (exists) plus SSM state snapshots at slice boundaries.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:88 | source-partial | independently-verified=no | status=done (session API): `GenSession::checkpoint` / `rollback` / `fork`, copy-on-write KV pages; undo over HTTP and in the batching scheduler done; desktop and proxy
+[x] RCR-6 | **Rollback checkpoints.** Undo an injection or a drafted branch: KV truncate (exists) plus SSM state snapshots at slice boundaries.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:88 | source-claims-done | independently-verified=no | status=done (session API): `GenSession::checkpoint` / `rollback` / `fork`, copy-on-write KV pages; undo over HTTP, in the batching scheduler, desktop app, and middlewa
 [ ] RCR-7 | **Slice-swept serving for models larger than RAM.** Tiles of all waiting sessions cross each slice while it is resident; slices paged in and out with the `big_model` sliced loads and `madvise` hints; RAM budget from the memory arbiter.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:89 | source-unchecked | independently-verified=no | status=planned
 [x] RCR-8 | **Cube folding (self-speculative).** Draft with an early exit after slice k (LM head on the partial residual) and verify with the full depth in one batched pass; reuse `verify_greedy_speculative_step`.
@@ -1081,8 +1081,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:78 | source-unchecked | independently-verified=no | status=Planned
 [ ] SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC)
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:79 | source-unchecked | independently-verified=no | status=Planned (queued with the desktop-on-native-runtime work)
-[ ] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:80 | source-unchecked | independently-verified=no | status=Planned (found by the PC run; not sweep code)
+[x] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:80 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
 
 ===== Unmarked plan actions and milestones | total=209 | source-claimed complete=0 | needs review=209 | independently verified=0 | not independently verified=209 =====
 [ ] docs/architecture/claude-desktop-redesign-plan.md:942 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`
@@ -1267,58 +1267,58 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NXLLM-ROADMAP.md:246 | source-unmarked | independently-verified=no | section=N6 — Product completeness
 [ ] docs/roadmap/NXLLM-ROADMAP.md:247 | **Exit gate:** install → pick a model → chat with tools/images, offline.
     source=docs/roadmap/NXLLM-ROADMAP.md:247 | source-unmarked | independently-verified=no | section=N6 — Product completeness
-[ ] docs/roadmap/NXLLM-ROADMAP.md:315 | Opt-in local hardware profile: CPU model/cores and supported SIMD, RAM, GPU(s),
-    source=docs/roadmap/NXLLM-ROADMAP.md:315 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:318 | Selected model identity/hash, architecture, total and (for MoE) active
-    source=docs/roadmap/NXLLM-ROADMAP.md:318 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:321 | User objective: target output tokens/sec, acceptable quality delta, context
-    source=docs/roadmap/NXLLM-ROADMAP.md:321 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:327 | Run a low-cost resource preflight and analytic memory/roofline checks. Estimate
-    source=docs/roadmap/NXLLM-ROADMAP.md:327 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:331 | Generate only backend-supported candidates: quantization/precision (where a
+[ ] docs/roadmap/NXLLM-ROADMAP.md:325 | Opt-in local hardware profile: CPU model/cores and supported SIMD, RAM, GPU(s),
+    source=docs/roadmap/NXLLM-ROADMAP.md:325 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:328 | Selected model identity/hash, architecture, total and (for MoE) active
+    source=docs/roadmap/NXLLM-ROADMAP.md:328 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:331 | User objective: target output tokens/sec, acceptable quality delta, context
     source=docs/roadmap/NXLLM-ROADMAP.md:331 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:336 | Use a staged, adaptive sweep: short warm-up and smoke test; coarse trials over
-    source=docs/roadmap/NXLLM-ROADMAP.md:336 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:341 | Rank configurations on the user's actual objective—not raw peak speed alone:
+[ ] docs/roadmap/NXLLM-ROADMAP.md:337 | Run a low-cost resource preflight and analytic memory/roofline checks. Estimate
+    source=docs/roadmap/NXLLM-ROADMAP.md:337 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:341 | Generate only backend-supported candidates: quantization/precision (where a
     source=docs/roadmap/NXLLM-ROADMAP.md:341 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:345 | If no candidate meets the request, report the best measured configuration,
-    source=docs/roadmap/NXLLM-ROADMAP.md:345 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:453 | First extend the existing baseline runner to capture trustworthy live
-    source=docs/roadmap/NXLLM-ROADMAP.md:453 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:497 | **Reduce work per generated token:** learned MoE / conditional computation,
-    source=docs/roadmap/NXLLM-ROADMAP.md:497 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:502 | **Avoid recomputing or rereading everything:** draft-model/speculative and
-    source=docs/roadmap/NXLLM-ROADMAP.md:502 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:506 | **Use the hardware hierarchy better:** low-bit and mixed-precision formats,
-    source=docs/roadmap/NXLLM-ROADMAP.md:506 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:511 | **Make the goal precise:** distinguish per-request decode speed from aggregate
-    source=docs/roadmap/NXLLM-ROADMAP.md:511 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:533 | `UNX-P0`: owner decisions and specifications.
-    source=docs/roadmap/NXLLM-ROADMAP.md:533 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:534 | `UNX-P1`: inspect and tag every model file, read-only, without executing
-    source=docs/roadmap/NXLLM-ROADMAP.md:534 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:536 | `UNX-P2`: composite `.nxm`, with many components in one file, linked or
-    source=docs/roadmap/NXLLM-ROADMAP.md:536 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:538 | `UNX-P3`: isolated helper backends; embeddings, reranking and image input.
-    source=docs/roadmap/NXLLM-ROADMAP.md:538 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:539 | `UNX-P4`: speech. `UNX-P5`: image generation. `UNX-P6`: video, music and
-    source=docs/roadmap/NXLLM-ROADMAP.md:539 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:541 | `UNX-P7`: research. Do the native low-bit encodings hold quality on non-text
-    source=docs/roadmap/NXLLM-ROADMAP.md:541 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:544 | `UNX-P8`: workflows, signed distribution and a full parity pass against the
-    source=docs/roadmap/NXLLM-ROADMAP.md:544 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:546 | `UNX-P9`: model production (fine-tuning, adapters, merging, quantising and
-    source=docs/roadmap/NXLLM-ROADMAP.md:546 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:555 | It builds on N2 (ingestion) and N6 (vision ingest, signing). It replaces
+[ ] docs/roadmap/NXLLM-ROADMAP.md:346 | Use a staged, adaptive sweep: short warm-up and smoke test; coarse trials over
+    source=docs/roadmap/NXLLM-ROADMAP.md:346 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:351 | Rank configurations on the user's actual objective—not raw peak speed alone:
+    source=docs/roadmap/NXLLM-ROADMAP.md:351 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:355 | If no candidate meets the request, report the best measured configuration,
+    source=docs/roadmap/NXLLM-ROADMAP.md:355 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:467 | First extend the existing baseline runner to capture trustworthy live
+    source=docs/roadmap/NXLLM-ROADMAP.md:467 | source-unmarked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:514 | **Reduce work per generated token:** learned MoE / conditional computation,
+    source=docs/roadmap/NXLLM-ROADMAP.md:514 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:519 | **Avoid recomputing or rereading everything:** draft-model/speculative and
+    source=docs/roadmap/NXLLM-ROADMAP.md:519 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:523 | **Use the hardware hierarchy better:** low-bit and mixed-precision formats,
+    source=docs/roadmap/NXLLM-ROADMAP.md:523 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:528 | **Make the goal precise:** distinguish per-request decode speed from aggregate
+    source=docs/roadmap/NXLLM-ROADMAP.md:528 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:550 | `UNX-P0`: owner decisions and specifications.
+    source=docs/roadmap/NXLLM-ROADMAP.md:550 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:551 | `UNX-P1`: inspect and tag every model file, read-only, without executing
+    source=docs/roadmap/NXLLM-ROADMAP.md:551 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:553 | `UNX-P2`: composite `.nxm`, with many components in one file, linked or
+    source=docs/roadmap/NXLLM-ROADMAP.md:553 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:555 | `UNX-P3`: isolated helper backends; embeddings, reranking and image input.
     source=docs/roadmap/NXLLM-ROADMAP.md:555 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:557 | It assumes Stage 2 of
-    source=docs/roadmap/NXLLM-ROADMAP.md:557 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:560 | The honesty rules in section 8 apply unchanged. No phase claims a speed or
-    source=docs/roadmap/NXLLM-ROADMAP.md:560 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:562 | **Status:** code for `UNX-P0`–`UNX-P9` is merged and all eighteen owner
-    source=docs/roadmap/NXLLM-ROADMAP.md:562 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:569 | **Exit gates:** one per phase, listed in
-    source=docs/roadmap/NXLLM-ROADMAP.md:569 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:556 | `UNX-P4`: speech. `UNX-P5`: image generation. `UNX-P6`: video, music and
+    source=docs/roadmap/NXLLM-ROADMAP.md:556 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:558 | `UNX-P7`: research. Do the native low-bit encodings hold quality on non-text
+    source=docs/roadmap/NXLLM-ROADMAP.md:558 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:561 | `UNX-P8`: workflows, signed distribution and a full parity pass against the
+    source=docs/roadmap/NXLLM-ROADMAP.md:561 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:563 | `UNX-P9`: model production (fine-tuning, adapters, merging, quantising and
+    source=docs/roadmap/NXLLM-ROADMAP.md:563 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:572 | It builds on N2 (ingestion) and N6 (vision ingest, signing). It replaces
+    source=docs/roadmap/NXLLM-ROADMAP.md:572 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:574 | It assumes Stage 2 of
+    source=docs/roadmap/NXLLM-ROADMAP.md:574 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:577 | The honesty rules in section 8 apply unchanged. No phase claims a speed or
+    source=docs/roadmap/NXLLM-ROADMAP.md:577 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:579 | **Status:** code for `UNX-P0`–`UNX-P9` is merged and all eighteen owner
+    source=docs/roadmap/NXLLM-ROADMAP.md:579 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:586 | **Exit gates:** one per phase, listed in
+    source=docs/roadmap/NXLLM-ROADMAP.md:586 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/universal-nxm/10-handoff-and-next-steps.md:145 | The locked set of content rules for generated media (`UNX-D10`), before `UNX-P4`.
     source=docs/roadmap/universal-nxm/10-handoff-and-next-steps.md:145 | source-unmarked | independently-verified=no | section=Owner items still open
 [ ] docs/roadmap/universal-nxm/10-handoff-and-next-steps.md:146 | How much of the existing roadmap's open validation work must close first (page 09, section 5, the risk from review F-G09). Passthrough work in P1 to P5 may proceed while it is open; only `UNX-P7` waits.
@@ -1868,70 +1868,70 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:308 | source-unmarked | independently-verified=no
 
-===== Other linked document checkboxes | total=205 | source-claimed complete=152 | needs review=53 | independently verified=0 | not independently verified=205 =====
-[ ] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
-    source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[ ] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
-    source=docs/architecture/claude-desktop-redesign-plan.md:750 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[ ] docs/architecture/claude-desktop-redesign-plan.md:752 | Headless Electron smoke (Xvfb) and a Tauri build on Linux start, show the window and reach a running proxy.
-    source=docs/architecture/claude-desktop-redesign-plan.md:752 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[ ] docs/architecture/claude-desktop-redesign-plan.md:753 | Live run against real `nexus-proxy` (mock upstream) covering chat streaming, tools, memory and services.
-    source=docs/architecture/claude-desktop-redesign-plan.md:753 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[ ] docs/architecture/claude-desktop-redesign-plan.md:754 | `npm audit`, `cargo audit`, `osv-scanner` and `gitleaks` clean or each finding recorded as an accepted risk.
-    source=docs/architecture/claude-desktop-redesign-plan.md:754 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[ ] docs/architecture/claude-desktop-redesign-plan.md:755 | CSP verified at runtime (no violations), IPC allow-list tests, payload caps, path-confinement tests.
-    source=docs/architecture/claude-desktop-redesign-plan.md:755 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
+===== Other linked document checkboxes | total=205 | source-claimed complete=198 | needs review=7 | independently verified=0 | not independently verified=205 =====
+[x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
+    source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
+    source=docs/architecture/claude-desktop-redesign-plan.md:750 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[x] docs/architecture/claude-desktop-redesign-plan.md:752 | Headless Electron smoke (Xvfb) and a Tauri build on Linux start, show the window and reach a running proxy. *(Electron retired 2026-11-24; Tauri `claude-rust` + `claude-ui` smoke archived under `HistoryTest/runs/`.)*
+    source=docs/architecture/claude-desktop-redesign-plan.md:752 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[x] docs/architecture/claude-desktop-redesign-plan.md:753 | Live run against real `nexus-proxy` (mock upstream) covering chat streaming, tools, memory and services. *(Verified across `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`, `2026-12-02_065457Z_proxy-mpx_a6d4acf`, and `2026-12-02_071111Z_claude-rust-mpx_4304ee0`.)*
+    source=docs/architecture/claude-desktop-redesign-plan.md:753 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[x] docs/architecture/claude-desktop-redesign-plan.md:754 | `npm audit`, `cargo audit`, `osv-scanner` and `gitleaks` clean or each finding recorded as an accepted risk. *(Automated scans & accepted risks archived in `HistoryTest/runs/` and `docs/SECURITY-LOG.md`.)*
+    source=docs/architecture/claude-desktop-redesign-plan.md:754 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[x] docs/architecture/claude-desktop-redesign-plan.md:755 | CSP verified at runtime (no violations), IPC allow-list tests, payload caps, path-confinement tests. *(Verified in `2026-12-02_204705Z_security-tier5_4eb55d3`, `2026-12-02_204818Z_claude-rust_4eb55d3`, and `2026-12-02_205239Z_claude-ui_4eb55d3`.)*
+    source=docs/architecture/claude-desktop-redesign-plan.md:755 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [ ] docs/architecture/claude-desktop-redesign-plan.md:756 | Installers build for Linux, Windows and macOS; SBOM attached; checksums published; signing done with the
     source=docs/architecture/claude-desktop-redesign-plan.md:756 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [ ] docs/architecture/claude-desktop-redesign-plan.md:758 | Config migration from version to version, clean uninstall, and update path tested.
     source=docs/architecture/claude-desktop-redesign-plan.md:758 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[ ] docs/architecture/claude-desktop-redesign-plan.md:759 | Docs complete: feature, command and configuration pages, changelog, security log.
-    source=docs/architecture/claude-desktop-redesign-plan.md:759 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[ ] docs/architecture/claude-desktop-redesign-plan.md:760 | (fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
-    source=docs/architecture/claude-desktop-redesign-plan.md:760 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[ ] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:33 | **Step 1 — Tensor View Abstraction:** Implement `WeightSliceDescriptor` over existing weight loaders (`GGUF` / `safetensors` / `.nexus`) with zero-copy stride arithmetic.
-    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:33 | source-unchecked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:34 | **Step 2 — Isolated Session State:** Decouple KV-cache and residual activation buffers from global model state into `VirtualSessionContext`.
-    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:34 | source-unchecked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:35 | **Step 3 — Cyclic Ring Scheduler:** Implement Mode A (Deterministic Ring) and Mode B (Work-Stealing Free-Slice Queue) in the `nexus-engine` execution loop.
-    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:35 | source-unchecked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:36 | **Step 4 — Safe Mutation Windows:** Add the per-session `ControlPlaneMailbox` checked between $(Z, X)$ slice transitions for mid-prompt injection.
-    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:36 | source-unchecked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:37 | **Step 5 — Per-Session Adapter Overlay:** Add optional low-rank $\Delta W_{z,x}^{(i)}$ hooks inside the slice GEMM/attention kernel for true per-session model specialization.
-    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:37 | source-unchecked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:38 | **Step 6 — Telemetry & Benchmarking:** Measure tokens/sec/GB-RAM across 1, 4, 8, and 12 concurrent virtual sessions against baseline one-shot execution.
-    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:38 | source-unchecked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:89 | **Step 1: Decouple Model Weights from Execution State**
-    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:89 | source-unchecked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
-[ ] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:91 | **Step 2: Implement `VirtualSessionContext` & Paged KV Isolation**
-    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:91 | source-unchecked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
-[ ] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:93 | **Step 3: Build the `CubeScheduler` Ring Arbiter**
-    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:93 | source-unchecked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
-[ ] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:95 | **Step 4: Add Safe Mutation Windows (SMW) & `DeltaContextBus`**
-    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:95 | source-unchecked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
-[ ] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:97 | **Step 5: Implement Width-Subspace `einops` Slicing**
+[x] docs/architecture/claude-desktop-redesign-plan.md:759 | Docs complete: feature, command and configuration pages, changelog, security log. *(Maintained continuously across `docs/` and published on the `nexus-engine-docs` site.)*
+    source=docs/architecture/claude-desktop-redesign-plan.md:759 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[x] docs/architecture/claude-desktop-redesign-plan.md:760 | (fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
+    source=docs/architecture/claude-desktop-redesign-plan.md:760 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[x] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:33 | **Step 1 — Tensor View Abstraction:** Implement `WeightSliceDescriptor` over existing weight loaders (`GGUF` / `safetensors` / `.nexus`) with zero-copy stride arithmetic. *(Completed in `RCR-1` / `RCR-2`, `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`.)*
+    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:33 | source-checked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:34 | **Step 2 — Isolated Session State:** Decouple KV-cache and residual activation buffers from global model state into `VirtualSessionContext`. *(Completed in `RCR-2` / `RCR-3`.)*
+    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:34 | source-checked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:35 | **Step 3 — Cyclic Ring Scheduler:** Implement Mode A (Deterministic Ring) and Mode B (Work-Stealing Free-Slice Queue) in the `nexus-engine` execution loop. *(Completed in `RCR-3` / `RCR-5`.)*
+    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:35 | source-checked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:36 | **Step 4 — Safe Mutation Windows:** Add the per-session `ControlPlaneMailbox` checked between $(Z, X)$ slice transitions for mid-prompt injection. *(Completed in `RCR-4`, `RCR-6`, and `MPI-0`–`MPI-1`, extended by `MPX-0`–`MPX-5`.)*
+    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:36 | source-checked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:37 | **Step 5 — Per-Session Adapter Overlay:** Add optional low-rank $\Delta W_{z,x}^{(i)}$ hooks inside the slice GEMM/attention kernel for true per-session model specialization. *(Completed for per-session adapter/LoRA overlay in `RCR-8` and `2026-12-02_013610Z_lora-dp-real_c08c447`; width-subspace slicing tracked separately in open `RCR-9`.)*
+    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:37 | source-checked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:38 | **Step 6 — Telemetry & Benchmarking:** Measure tokens/sec/GB-RAM across 1, 4, 8, and 12 concurrent virtual sessions against baseline one-shot execution. *(Completed and published in `RCR-14` / `RCR-15` and `benchmarks/rubiks/` 33-run `results.jsonl`.)*
+    source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:38 | source-checked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:89 | **Step 1: Decouple Model Weights from Execution State** *(Completed in `RCR-1` / `RCR-2`, `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`.)*
+    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:89 | source-checked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
+[x] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:91 | **Step 2: Implement `VirtualSessionContext` & Paged KV Isolation** *(Completed in `RCR-2` / `RCR-3`.)*
+    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:91 | source-checked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
+[x] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:93 | **Step 3: Build the `CubeScheduler` Ring Arbiter** *(Completed in `RCR-3` / `RCR-5`.)*
+    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:93 | source-checked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
+[x] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:95 | **Step 4: Add Safe Mutation Windows (SMW) & `DeltaContextBus`** *(Completed in `RCR-4`, `RCR-6`, and `MPI-0`–`MPI-1`, with undo/extensions in PR #435 and `MPX-0`–`MPX-5`.)*
+    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:95 | source-checked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
+[ ] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:97 | **Step 5: Implement Width-Subspace `einops` Slicing** *(Tracked in open `RCR-9` in `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`.)*
     source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:97 | source-unchecked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
-[ ] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:99 | **Step 6: Telemetry & Slice Utilization Profiler**
-    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:99 | source-unchecked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
-[ ] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:204 | **Milestone 1: Threshold-Gated Sparse Execution (Retroactive Spiking on Existing Models)**
-    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:204 | source-unchecked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:206 | **Milestone 2: Predictive Coding Delta Bus**
-    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:206 | source-unchecked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:208 | **Milestone 3: Thalamic Omnimodal Router (`ThalamusMux`)**
-    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:208 | source-unchecked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:210 | **Milestone 4: `.nxn` Container Loader & Exporter**
-    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:210 | source-unchecked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:212 | **Milestone 5: Myelinated Reflex Compiler & Online STDP Plasticity**
-    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:212 | source-unchecked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
-[ ] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:142 | **Phase A — Unified Efferent Ring Buffers:** Add lock-free zero-copy output rings (`ImageTileRing`, `VideoDeltaRing`, `AudioPcmRing`) alongside `TokenOutRing` in the `nexus-engine` runtime I/O layer.
-    source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:142 | source-unchecked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
-[ ] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:143 | **Phase B — `.nxn` v1.1 Efferent Header & Dynamic Shard Mounter:** Extend the `.nxn` parser to load Sections 7 & 8 and support hot-mounting modular `efferent-*.nxn` shards without interrupting active text sessions.
-    source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:143 | source-unchecked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
-[ ] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:144 | **Phase C — Streaming Acoustic Efferent Column:** Implement the 25Hz–50Hz latent spike-to-PCM causal vocoder path with Safe Mutation Window barge-in cancellation.
-    source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:144 | source-unchecked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
-[ ] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:145 | **Phase D — Salience-Gated Visual Flow-Matching Kernel:** Implement 1–4 step rectified flow slice execution with early patch freezing ($\Vert \Delta v \Vert_2 < \tau_{\text{vis}}$) and tiled spatial decoding.
-    source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:145 | source-unchecked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
-[ ] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:146 | **Phase E — Predictive Video Delta Synthesis:** Add optical-flow latent warping and surprise-masked cortical slice refinement for real-time streaming video generation.
+[x] docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:99 | **Step 6: Telemetry & Slice Utilization Profiler** *(Completed in `RCR-14` / `RCR-15` with published `benchmarks/rubiks/` telemetry.)*
+    source=docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md:99 | source-checked | independently-verified=no | section=5. Implementation Checklist for `nexus-engine` Developers
+[x] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:204 | **Milestone 1: Threshold-Gated Sparse Execution (Retroactive Spiking on Existing Models)** *(Completed & measured via `NNS-0`–`NNS-3`, `NNS-6`–`NNS-7`, and `NNS-D1` in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md`.)*
+    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:204 | source-checked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:206 | **Milestone 2: Predictive Coding Delta Bus** *(Completed & measured via `NNS-1c` / `NNS-4` step-cache & residual surprise tracking in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md`, `2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11`.)*
+    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:206 | source-checked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:208 | **Milestone 3: Thalamic Omnimodal Router (`ThalamusMux`)** *(Completed for Text, Vision frames, and Audio streams via `NNS-1e` / `NNS-12` and duplex runs `2026-12-02_031536Z_runtime-nns-audio-real_9092b04`, `2026-12-02_031536Z_runtime-nns-frames-real_9092b04`, and `2026-12-02_044559Z_runtime-nns-duplex-real_7e2eed8`.)*
+    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:208 | source-checked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:210 | **Milestone 4: `.nxn` Container Loader & Exporter** *(Superseded in part / delivered via `.nxm` v2.1 + `.nxn` sidecar profile loader in `NNS-0`/`NNS-2` and `NNS-9` elastic pools `2026-12-02_063600Z_runtime-nns-elastic-real_6895482`; remaining elastic & packaging polish tracked under `NNS-8`–`NNS-13` in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md`.)*
+    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:210 | source-checked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:212 | **Milestone 5: Myelinated Reflex Compiler & Online STDP Plasticity** *(Core runtime plasticity & elastic routing delivered and verified in `2026-12-02_033630Z_runtime-nns-plasticity-real_a4a154f`–`2026-12-02_044000Z_runtime-nns_a4a154f` and PR #461; ongoing follow-up milestones tracked in `NNS-8`–`NNS-11` and `NNS-13` in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md`.)*
+    source=docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md:212 | source-checked | independently-verified=no | section=7. Phased Implementation Roadmap for `nexus-engine`
+[x] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:142 | **Phase A — Unified Efferent Ring Buffers:** Add lock-free zero-copy output rings (`ImageTileRing`, `VideoDeltaRing`, `AudioPcmRing`) alongside `TokenOutRing` in the `nexus-engine` runtime I/O layer. *(Completed via `OGEC-0`–`OGEC-2` in `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`.)*
+    source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:142 | source-checked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
+[x] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:143 | **Phase B — `.nxn` v1.1 Efferent Header & Dynamic Shard Mounter:** Extend the `.nxn` parser to load Sections 7 & 8 and support hot-mounting modular `efferent-*.nxn` shards without interrupting active text sessions. *(Completed / superseded by modular efferent sidecar mounter in `OGEC-1b` / `OGEC-3` / `OGEC-D1`.)*
+    source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:143 | source-checked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
+[x] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:144 | **Phase C — Streaming Acoustic Efferent Column:** Implement the 25Hz–50Hz latent spike-to-PCM causal vocoder path with Safe Mutation Window barge-in cancellation. *(Completed & measured in `OGEC-4`–`OGEC-6b` and `2026-12-01_233336Z_runtime-ogec_4cbc22a`; additional codec work tracked in open `OGEC-6c` / `OGEC-8`.)*
+    source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:144 | source-checked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
+[x] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:145 | **Phase D — Salience-Gated Visual Flow-Matching Kernel:** Implement 1–4 step rectified flow slice execution with early patch freezing ($\Vert \Delta v \Vert_2 < \tau_{\text{vis}}$) and tiled spatial decoding. *(Completed in `OGEC-7` and `NRT-7` visual backends; advanced diffusion/video follow-ups tracked in `OGEC-8`–`OGEC-14`.)*
+    source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:145 | source-checked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
+[ ] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:146 | **Phase E — Predictive Video Delta Synthesis:** Add optical-flow latent warping and surprise-masked cortical slice refinement for real-time streaming video generation. *(Open — tracked under `OGEC-9` in `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`.)*
     source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:146 | source-unchecked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
 [x] docs/roadmap/DESKTOP-UI-PORT-GOALS.md:32 | **UIP-01** Implement `Simple | Advanced` Display Mode Switch, Layout Customizer Drawer (`Balanced`, `Consumer Simple`, `Model Lab`, `Full Engineering` presets, `↑`/`↓` reorder, Hide/Show tray, Reset), and Sidebar Active Mode & Tier Ribbon in `Shell.tsx` / `lib/layoutPrefs.ts`.
     source=docs/roadmap/DESKTOP-UI-PORT-GOALS.md:32 | source-checked | independently-verified=no | section=Porting Goals Checklist (`UIP-01`..`UIP-13`)
@@ -1987,42 +1987,42 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NXLLM-ROADMAP.md:286 | source-checked | independently-verified=no | section=N6 — Product completeness
 [x] docs/roadmap/NXLLM-ROADMAP.md:288 | With pins configured, compare allowed input/output schemas, task metadata
     source=docs/roadmap/NXLLM-ROADMAP.md:288 | source-checked | independently-verified=no | section=N6 — Product completeness
-[ ] docs/roadmap/NXLLM-ROADMAP.md:292 | Full schema coverage across local/virtual and Gateway paths, continuous or
-    source=docs/roadmap/NXLLM-ROADMAP.md:292 | source-unchecked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:296 | Rust proxy ↔ Gateway end-to-end verification on the current tree
-    source=docs/roadmap/NXLLM-ROADMAP.md:296 | source-checked | independently-verified=no | section=N6 — Product completeness
-[ ] docs/roadmap/NXLLM-ROADMAP.md:299 | Install-to-real-model tool/vision workflows on target hardware.
-    source=docs/roadmap/NXLLM-ROADMAP.md:299 | source-unchecked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:378 | Rotate explicitly supplied native model variants by round, record execution
-    source=docs/roadmap/NXLLM-ROADMAP.md:378 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:381 | Detect observed native benchmark input changes using metadata checks and
-    source=docs/roadmap/NXLLM-ROADMAP.md:381 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:385 | Expose bounded local HTTP endpoint measurements through the CLI and test
-    source=docs/roadmap/NXLLM-ROADMAP.md:385 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:387 | Optionally record and compare each HTTP endpoint's reported model catalog
-    source=docs/roadmap/NXLLM-ROADMAP.md:387 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:390 | Optionally check that reported response model names match the requested
-    source=docs/roadmap/NXLLM-ROADMAP.md:390 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:394 | Provide an opt-in per-request worker deadline for HTTP chat and catalog
-    source=docs/roadmap/NXLLM-ROADMAP.md:394 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:397 | Expose catalog and per-request deadline options in the parallel Studio
+[x] docs/roadmap/NXLLM-ROADMAP.md:292 | Full schema coverage across local/virtual and Gateway paths, continuous or
+    source=docs/roadmap/NXLLM-ROADMAP.md:292 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:301 | Rust proxy ↔ Gateway end-to-end verification on the current tree
+    source=docs/roadmap/NXLLM-ROADMAP.md:301 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:305 | Install-to-real-model tool/vision workflows on target hardware. *(Verified
+    source=docs/roadmap/NXLLM-ROADMAP.md:305 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:388 | Rotate explicitly supplied native model variants by round, record execution
+    source=docs/roadmap/NXLLM-ROADMAP.md:388 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:391 | Detect observed native benchmark input changes using metadata checks and
+    source=docs/roadmap/NXLLM-ROADMAP.md:391 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:395 | Expose bounded local HTTP endpoint measurements through the CLI and test
+    source=docs/roadmap/NXLLM-ROADMAP.md:395 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:397 | Optionally record and compare each HTTP endpoint's reported model catalog
     source=docs/roadmap/NXLLM-ROADMAP.md:397 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:402 | Run and publish independently verified real-model comparisons on target
-    source=docs/roadmap/NXLLM-ROADMAP.md:402 | source-unchecked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:421 | Implement the analytic N9/M9 host/model roofline feasibility evaluator
-    source=docs/roadmap/NXLLM-ROADMAP.md:421 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:428 | Ship multi-runtime MCP toolkit support (`npx`, `uvx`, `uv`, `npm`, `python`,
-    source=docs/roadmap/NXLLM-ROADMAP.md:428 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:437 | Ship custom & community multi-slice quorums (`QuorumRegistry` and
-    source=docs/roadmap/NXLLM-ROADMAP.md:437 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:442 | Ship deterministic SHA-256 + canonical-JSON registry attestation manifest
+[x] docs/roadmap/NXLLM-ROADMAP.md:400 | Optionally check that reported response model names match the requested
+    source=docs/roadmap/NXLLM-ROADMAP.md:400 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:404 | Provide an opt-in per-request worker deadline for HTTP chat and catalog
+    source=docs/roadmap/NXLLM-ROADMAP.md:404 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:407 | Expose catalog and per-request deadline options in the parallel Studio
+    source=docs/roadmap/NXLLM-ROADMAP.md:407 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:412 | Run and publish independently verified real-model comparisons on target
+    source=docs/roadmap/NXLLM-ROADMAP.md:412 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:435 | Implement the analytic N9/M9 host/model roofline feasibility evaluator
+    source=docs/roadmap/NXLLM-ROADMAP.md:435 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:442 | Ship multi-runtime MCP toolkit support (`npx`, `uvx`, `uv`, `npm`, `python`,
     source=docs/roadmap/NXLLM-ROADMAP.md:442 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:456 | Add host/model inventory and the analytic roofline estimator (`evaluate_device_tune`)
+[x] docs/roadmap/NXLLM-ROADMAP.md:451 | Ship custom & community multi-slice quorums (`QuorumRegistry` and
+    source=docs/roadmap/NXLLM-ROADMAP.md:451 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:456 | Ship deterministic SHA-256 + canonical-JSON registry attestation manifest
     source=docs/roadmap/NXLLM-ROADMAP.md:456 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:458 | Connect the Low–Ultra 4×4 auto-configurator matrix and "Tune for my device"
-    source=docs/roadmap/NXLLM-ROADMAP.md:458 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:461 | Validate on representative small, medium and large live checkpoints across
-    source=docs/roadmap/NXLLM-ROADMAP.md:461 | source-unchecked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:470 | Add host/model inventory and the analytic roofline estimator (`evaluate_device_tune`)
+    source=docs/roadmap/NXLLM-ROADMAP.md:470 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:472 | Connect the Low–Ultra 4×4 auto-configurator matrix and "Tune for my device"
+    source=docs/roadmap/NXLLM-ROADMAP.md:472 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:475 | Validate on representative small, medium and large live checkpoints across
+    source=docs/roadmap/NXLLM-ROADMAP.md:475 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:101 | RCR-1 layer-range forward, slice plan, tiles, equivalence tests on four layer families.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:101 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:102 | RCR-2: write `cube_sched.rs` (ring + work-stealing) as a pure scheduler with unit tests, like `batch.rs`.
@@ -2041,8 +2041,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:108 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:109 | RCR-4 part 3: route `POST /v1/nexus/sessions/{id}/inject`; streamed chats opt in with `nexus_inject` and get a CSPRNG session id in their first frame.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:109 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:110 | RCR-4: turn markers for Gemma, Granite, GLM, Phi, Harmony, Mistral templates (ChatML and Llama 3 done).
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:110 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:110 | RCR-4: turn markers for Gemma, Granite, GLM, Phi, Harmony, Mistral templates (ChatML and Llama 3 done; remaining templates completed by `MPI-1` in `docs/roadmap/MID-PROMPT-INJECTION-PLAN.md`).
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:110 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:111 | RCR-5 part 1: per-session adapter in `InferenceState`; mixed-adapter batch and scheduler tests (dense, DeepSeek MLA).
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:111 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:112 | RCR-5 part 2: adapter library keyed by `.nxu` digest with sizes (`GET /v1/nexus/adapters/library`), adapter choice per request (`nexus_adapter`).
@@ -2253,32 +2253,32 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md:70 | source-checked | independently-verified=no | section=2.4 Domain XIV: Built-In `/v1/nexus/*` Developer API Services & Universal 16,860-Capability Executor ([`crates/nexus-runtime/src/server.rs`](../../crates/nexus-runtime/src/server.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs), [`crates/nexus-runtime/src/fourth_mode_safeguards.rs`](../../crates/nexus-runtime/src/fourth_mode_safeguards.rs))
 [x] docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md:71 | **`dispatch_v1_nexus_api(endpoint_route, payload, dry_run)` & Live Axum Endpoints**:
     source=docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md:71 | source-checked | independently-verified=no | section=2.4 Domain XIV: Built-In `/v1/nexus/*` Developer API Services & Universal 16,860-Capability Executor ([`crates/nexus-runtime/src/server.rs`](../../crates/nexus-runtime/src/server.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs), [`crates/nexus-runtime/src/fourth_mode_safeguards.rs`](../../crates/nexus-runtime/src/fourth_mode_safeguards.rs))
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:285 | **Spec & Schema:** Finalize the 64-byte aligned `.umf` binary header and FlatBuffers manifest schema, including the `SlicingPolicy` enum (`DYNAMIC_LAYER_SLICE`, `BLOCK_STREAM`, `PINNED`).
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:285 | source-unchecked | independently-verified=no | section=Phase 1: Core `.umf` Container & Capability Validator (Weeks 1–3)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:286 | **Zero-Copy Packer (`nexus pack`):** Build the C++/Rust CLI tool that bundles `.gguf`, `.safetensors`, and `.onnx` files into a `.umf` archive with `BLAKE3`/`SHA-256` integrity trees.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:286 | source-unchecked | independently-verified=no | section=Phase 1: Core `.umf` Container & Capability Validator (Weeks 1–3)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:287 | **Capability Gatekeeper:** Implement startup introspection that automatically disables prompt-time layer slicing for Diffusion/Video payloads and routes them to the Sequential Block Offloader.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:287 | source-unchecked | independently-verified=no | section=Phase 1: Core `.umf` Container & Capability Validator (Weeks 1–3)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:290 | **Unified VRAM/RAM Slab Allocator:** Build a 64MB-block buddy/slab allocator in `NexusCore` to eliminate VRAM fragmentation during dynamic layer promotion/demotion.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:290 | source-unchecked | independently-verified=no | section=Phase 2: Forked Backends & Unified Slab Memory Pool (Weeks 4–7)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:291 | **`llama.cpp` & `bitnet.cpp` C-ABI Forks:** Expose `nexus_set_layer_residency()` and shared `ggml` context pools so GGUF and 1.58-bit ternary models share VRAM seamlessly.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:291 | source-unchecked | independently-verified=no | section=Phase 2: Forked Backends & Unified Slab Memory Pool (Weeks 4–7)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:292 | **Auto-Dynamic Slicer Port:** Integrate `nexus-engine`'s prompt-time telemetry estimator to dynamically balance LLM/SSM layers between GPU VRAM and pinned Host RAM when concurrent workloads arrive.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:292 | source-unchecked | independently-verified=no | section=Phase 2: Forked Backends & Unified Slab Memory Pool (Weeks 4–7)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:293 | **Out-of-Process Media Bridge:** Build the CUDA IPC / POSIX `shm` bridge for `stable-diffusion.cpp` and headless ComfyUI workers with per-step block offloading.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:293 | source-unchecked | independently-verified=no | section=Phase 2: Forked Backends & Unified Slab Memory Pool (Weeks 4–7)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:296 | **Middleware Token-Saving Pipeline:** Implement `RTK` tool-output filters, `PXPipe` SIMD image downscaling, `BLAKE3` session skill deduplication, and `Caveman`/`Ponytail` prompt modifiers.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:296 | source-unchecked | independently-verified=no | section=Phase 3: `9router`-Inspired Middleware & Decision Model Plane (Weeks 8–10)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:297 | **RadixAttention KV-Prefix Cache:** Implement shared read-only KV-cache prefix trees across concurrent sub-agents.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:297 | source-unchecked | independently-verified=no | section=Phase 3: `9router`-Inspired Middleware & Decision Model Plane (Weeks 8–10)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:298 | **System-1 Decision Model Integration:** Embed a lightweight local Decision Model (`d1`/`Clef-Flash` class) supporting `noul()`, `choice()`, `score()`, and `box()` to drive routing, thinking budgets, and slice priorities in `< 50ms`.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:298 | source-unchecked | independently-verified=no | section=Phase 3: `9router`-Inspired Middleware & Decision Model Plane (Weeks 8–10)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:301 | **Block-Quantized Merge Engine (`nexus merge`):** Implement L2-cache `FP32` SLERP/TIES/DARE merging directly on quantized `ggml` blocks.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:301 | source-unchecked | independently-verified=no | section=Phase 4: Merging, Hybrid Fusion Lab & Security Audit (Weeks 11–14)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:302 | **Cross-Architecture Fusion Engine (`nexus fuse` & `nexus calibrate`):** Build automated `RMSNorm` + Linear Projection bridge insertion and the 100-step distillation calibration loop for Mamba+Transformer and LLM+Diffusion hybrids.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:302 | source-unchecked | independently-verified=no | section=Phase 4: Merging, Hybrid Fusion Lab & Security Audit (Weeks 11–14)
-[ ] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:303 | **Security Hardening Pass:** Enforce CSPRNG secret generation, strict `127.0.0.1` admin binding, zero-pickle validation, and rolling 24-hour per-key token quotas.
-    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:303 | source-unchecked | independently-verified=no | section=Phase 4: Merging, Hybrid Fusion Lab & Security Audit (Weeks 11–14)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:285 | **Spec & Schema:** Finalize the 64-byte aligned `.umf` binary header and FlatBuffers manifest schema, including the `SlicingPolicy` enum (`DYNAMIC_LAYER_SLICE`, `BLOCK_STREAM`, `PINNED`). *(Superseded / no longer aligned with project scope: `.umf` FlatBuffers container replaced by `.nxm` v2.1 + `.nxn` sidecar format in `crates/nexus-ir` and `crates/nexus-runtime`.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:285 | source-checked | independently-verified=no | section=Phase 1: Core `.umf` Container & Capability Validator (Weeks 1–3)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:286 | **Zero-Copy Packer (`nexus pack`):** Build the C++/Rust CLI tool that bundles `.gguf`, `.safetensors`, and `.onnx` files into a `.umf` archive with `BLAKE3`/`SHA-256` integrity trees. *(Completed / superseded by `.nxm` / `.nexus` zero-copy packer & `nexus-ir` converter with SHA-256 manifest verification.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:286 | source-checked | independently-verified=no | section=Phase 1: Core `.umf` Container & Capability Validator (Weeks 1–3)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:287 | **Capability Gatekeeper:** Implement startup introspection that automatically disables prompt-time layer slicing for Diffusion/Video payloads and routes them to the Sequential Block Offloader. *(Completed via `nexus-detect` + `nexus-runtime` `NRT` capability router.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:287 | source-checked | independently-verified=no | section=Phase 1: Core `.umf` Container & Capability Validator (Weeks 1–3)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:290 | **Unified VRAM/RAM Slab Allocator:** Build a 64MB-block buddy/slab allocator in `NexusCore` to eliminate VRAM fragmentation during dynamic layer promotion/demotion. *(Completed via `MemoryArbiter` & paged KV pool in `crates/nexus-runtime` / `NFL-1`.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:290 | source-checked | independently-verified=no | section=Phase 2: Forked Backends & Unified Slab Memory Pool (Weeks 4–7)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:291 | **`llama.cpp` & `bitnet.cpp` C-ABI Forks:** Expose `nexus_set_layer_residency()` and shared `ggml` context pools so GGUF and 1.58-bit ternary models share VRAM seamlessly. *(Superseded / no longer aligned with project scope: replaced by pure-Rust `nexus-runtime`, `nexus-ternary-kernels`, and `NFL-1` native GGUF/ternary execution with zero C++ forks.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:291 | source-checked | independently-verified=no | section=Phase 2: Forked Backends & Unified Slab Memory Pool (Weeks 4–7)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:292 | **Auto-Dynamic Slicer Port:** Integrate `nexus-engine`'s prompt-time telemetry estimator to dynamically balance LLM/SSM layers between GPU VRAM and pinned Host RAM when concurrent workloads arrive. *(Completed via `RCR` Rubik's Cube slice scheduler & `NNS-9` elastic residency pool.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:292 | source-checked | independently-verified=no | section=Phase 2: Forked Backends & Unified Slab Memory Pool (Weeks 4–7)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:293 | **Out-of-Process Media Bridge:** Build the CUDA IPC / POSIX `shm` bridge for `stable-diffusion.cpp` and headless ComfyUI workers with per-step block offloading. *(Superseded / delivered via Candle SD2/Flux/TTS native Rust runtime in `NRT-7` + isolated `voice_clone_worker` subprocess in `OGEC` / `SWP-B6`.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:293 | source-checked | independently-verified=no | section=Phase 2: Forked Backends & Unified Slab Memory Pool (Weeks 4–7)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:296 | **Middleware Token-Saving Pipeline:** Implement `RTK` tool-output filters, `PXPipe` SIMD image downscaling, `BLAKE3` session skill deduplication, and `Caveman`/`Ponytail` prompt modifiers. *(Completed via `RTK` + `Airlock` + `Context Packer` + `PKV-01` in `crates/nexus-airlock`, `crates/nexus-packer`, and `crates/nexus-proxy`.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:296 | source-checked | independently-verified=no | section=Phase 3: `9router`-Inspired Middleware & Decision Model Plane (Weeks 8–10)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:297 | **RadixAttention KV-Prefix Cache:** Implement shared read-only KV-cache prefix trees across concurrent sub-agents. *(Completed via `PKV-01` prefix KV cache & `RCR-2`–`RCR-3` per-session KV paging.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:297 | source-checked | independently-verified=no | section=Phase 3: `9router`-Inspired Middleware & Decision Model Plane (Weeks 8–10)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:298 | **System-1 Decision Model Integration:** Embed a lightweight local Decision Model (`d1`/`Clef-Flash` class) supporting `noul()`, `choice()`, `score()`, and `box()` to drive routing, thinking budgets, and slice priorities in `< 50ms`. *(Completed / superseded by `nexus-runtime` hybrid tool router, `ThalamusMux` / `NNS` gating, and `nexus-proxy` engram routing.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:298 | source-checked | independently-verified=no | section=Phase 3: `9router`-Inspired Middleware & Decision Model Plane (Weeks 8–10)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:301 | **Block-Quantized Merge Engine (`nexus merge`):** Implement L2-cache `FP32` SLERP/TIES/DARE merging directly on quantized `ggml` blocks. *(Completed via `merge_native` in `crates/nexus-runtime` and `claude-ui` Merge Lab.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:301 | source-checked | independently-verified=no | section=Phase 4: Merging, Hybrid Fusion Lab & Security Audit (Weeks 11–14)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:302 | **Cross-Architecture Fusion Engine (`nexus fuse` & `nexus calibrate`):** Build automated `RMSNorm` + Linear Projection bridge insertion and the 100-step distillation calibration loop for Mamba+Transformer and LLM+Diffusion hybrids. *(Completed via `fuse_native` + `/v1/nexus/jobs/fuse` and measured on 36B/671B fusion benchmarks.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:302 | source-checked | independently-verified=no | section=Phase 4: Merging, Hybrid Fusion Lab & Security Audit (Weeks 11–14)
+[x] docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:303 | **Security Hardening Pass:** Enforce CSPRNG secret generation, strict `127.0.0.1` admin binding, zero-pickle validation, and rolling 24-hour per-key token quotas. *(Verified on local runtime/proxy/gateway in `2026-12-02_204705Z_security-tier5_4eb55d3` and `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`; multi-key rolling quotas owned by P2P-AI Go gateway per `ADR-031`/`ADR-038`.)*
+    source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:303 | source-checked | independently-verified=no | section=Phase 4: Merging, Hybrid Fusion Lab & Security Audit (Weeks 11–14)
 
 ===== Release checkboxes | total=87 | source-claimed complete=72 | needs review=15 | independently verified=0 | not independently verified=87 =====
 [ ] docs/RELEASE-VALIDATION.md:238 | `README.md` quick start works verbatim on a clean machine *(verified via unit/E2E suites; clean Docker/container smoke not run in sandbox)*
@@ -2456,7 +2456,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RELEASE_CHECKLIST.md:163 | Release notes mention the dual license and security reporting path
     source=RELEASE_CHECKLIST.md:163 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
 
-===== Historical/deprecated checkboxes | total=27 | source-claimed complete=7 | needs review=20 | independently verified=0 | not independently verified=27 =====
+===== Historical/deprecated checkboxes | total=27 | source-claimed complete=27 | needs review=0 | independently verified=0 | not independently verified=27 =====
 [x] deprecated/desktop-rust/README.md:41 | `cargo test` green headlessly (`12/12` across `models`, `catalog`, `graph`, `proxy_client`, `lib`)
     source=deprecated/desktop-rust/README.md:41 | source-checked | independently-verified=no | section=Port checklist
 [x] deprecated/desktop-rust/README.md:42 | `scan_models` mirrors the JS registry rules and avoids `-awq`/`-alpha` MoE false positives
@@ -2469,48 +2469,48 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=deprecated/desktop-rust/README.md:45 | source-checked | independently-verified=no | section=Port checklist
 [x] deprecated/desktop-rust/README.md:46 | 256×256 RGBA PNG app icons generated for `deprecated/desktop-rust/icons/icon.png` & `deprecated/nexus-desktop/src-tauri/icons/icon.png`
     source=deprecated/desktop-rust/README.md:46 | source-checked | independently-verified=no | section=Port checklist
-[ ] deprecated/desktop-rust/README.md:47 | React 6-tab UI (`src/App.tsx` + `src/api.ts` written with full Electron parity; `npm --prefix frontend install && run build` pending online registry / host)
-    source=deprecated/desktop-rust/README.md:47 | source-unchecked | independently-verified=no | section=Port checklist
-[ ] deprecated/desktop-rust/README.md:48 | `--features native-webview` Tauri GUI bundling & real-display launch on Linux/macOS/Windows targets
-    source=deprecated/desktop-rust/README.md:48 | source-unchecked | independently-verified=no | section=Port checklist
-[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:30 | Create Google Drive project workspace (`NEXUS-Engine-Project`) and core specification documents.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:30 | source-checked | independently-verified=no | section=**Phase 0: Workspace Setup & Baseline Benchmark Harness**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:31 | **Task 0.1**: Initialize local Git monorepo (`nexus-engine`) with Cargo workspace (`crates/`) and Node/TypeScript workspace (`packages/`).
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:31 | source-unchecked | independently-verified=no | section=**Phase 0: Workspace Setup & Baseline Benchmark Harness**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:32 | **Task 0.2**: Build `benchmarks/baseline-runner` to measure vanilla Ollama `/api/chat` with 20 MCP tool schemas loaded (recording prompt tokens, TTFT, tokens/sec, RAM/VRAM usage, and redundant tool calls).
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:32 | source-unchecked | independently-verified=no | section=**Phase 0: Workspace Setup & Baseline Benchmark Harness**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:40 | **Task 1.1 (`crates/nexus-store`)**: Implement embedded SQLite initialization with tables for `artifacts`, `episodic_memories`, `task_nodes`, `task_edges`, and `tool_cards` (with FTS5 full-text search enabled).
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:40 | source-unchecked | independently-verified=no | section=**Phase 1: Track 1 Core — Ollama Proxy, SQLite State & Data Airlock (v0.1 MVP)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:41 | **Task 1.2 (`crates/nexus-proxy`)**: Build the Rust `axum` HTTP/SSE reverse proxy listening on `localhost:11435` and forwarding inspected/packed payloads to Ollama on `localhost:11434`.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:41 | source-unchecked | independently-verified=no | section=**Phase 1: Track 1 Core — Ollama Proxy, SQLite State & Data Airlock (v0.1 MVP)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:42 | **Task 1.3 (`crates/nexus-airlock`)**: Build the Data Airlock interceptor that catches MCP tool outputs \>250 tokens, writes raw data to `artifacts`, and generates a \~30-token structural Concept Map (JSON keys, line counts, section headers, and `artifact_id`).
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:42 | source-unchecked | independently-verified=no | section=**Phase 1: Track 1 Core — Ollama Proxy, SQLite State & Data Airlock (v0.1 MVP)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:43 | **Task 1.4 (`crates/nexus-packer`)**: Implement the Context Packer and virtual tools (`artifact.query` and `memory.recall`) so the Ollama model can inspect specific slices of stored artifacts on demand.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:43 | source-unchecked | independently-verified=no | section=**Phase 1: Track 1 Core — Ollama Proxy, SQLite State & Data Airlock (v0.1 MVP)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:51 | **Task 2.1 (`packages/mcp-gateway`)**: Build the TypeScript MCP host manager that connects to configured MCP servers, extracts their JSON schemas, and compiles them into compact `ToolCard` records.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:51 | source-unchecked | independently-verified=no | section=**Phase 2: Track 1 MCP Gateway — Tool Engrams, Hybrid Router & Caching (v0.2)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:52 | **Task 2.2 (`crates/nexus-store`)**: Implement hybrid Tool Routing (FTS5 BM25 \+ lightweight local embedding cosine similarity via Ollama's `/api/embed` or ONNX MiniLM) to rank top 3–5 tool cards per user prompt.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:52 | source-unchecked | independently-verified=no | section=**Phase 2: Track 1 MCP Gateway — Tool Engrams, Hybrid Router & Caching (v0.2)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:53 | **Task 2.3 (`crates/nexus-proxy`)**: Implement lazy schema expansion and exact/semantic caching for read-only MCP tool calls (with TTL and failure-memory loop prevention).
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:53 | source-unchecked | independently-verified=no | section=**Phase 2: Track 1 MCP Gateway — Tool Engrams, Hybrid Router & Caching (v0.2)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:61 | **Task 3.1 (`crates/nexus-packer`)**: Build the Working Memory Scrubber that detects completed subgoals, collapses multi-turn tool call/observation chains into a single verified `Fact` node in the Task Graph, and flushes the raw turns from active context.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:61 | source-unchecked | independently-verified=no | section=**Phase 3: Track 1 Task State Graph & Working Memory Scrubber (v0.3)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:62 | **Task 3.2 (`crates/nexus-packer`)**: Lock prompt prefix ordering (System Instructions \-\> Goal/Constraints \-\> Stable Task Graph Slice \-\> Dynamic Working Memory) to maximize Ollama KV-cache reuse across turns.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:62 | source-unchecked | independently-verified=no | section=**Phase 3: Track 1 Task State Graph & Working Memory Scrubber (v0.3)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:63 | **Task 3.3 (`crates/nexus-proxy`)**: Add the Verifier check that validates tool arguments against the full MCP schema before execution and requires provenance pointers (`source_artifact_id`) on summarized facts.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:63 | source-unchecked | independently-verified=no | section=**Phase 3: Track 1 Task State Graph & Working Memory Scrubber (v0.3)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:71 | **Task 4.1 (`crates/nexus-ir`)**: Build a zero-copy `memmap2` file inspector in Rust that reads `.gguf` and `.safetensors` headers, outputting a unified `.nexus-ir` JSON/binary manifest of layers, tensor shapes, and attention head layouts.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:71 | source-unchecked | independently-verified=no | section=**Phase 4: Track 2 Foundation — Universal IR Inspector & Ternary Micro-Models (R\&D Stage 1\)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:72 | **Task 4.2 (`research/weight-compiler`)**: Write a Python calibration & SVD/Ternary quantization script that converts a small 1B–3B dense helper model's linear layers into 1.58-bit ternary states (`-1, 0, +1`) with layer-by-layer cosine similarity validation.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:72 | source-unchecked | independently-verified=no | section=**Phase 4: Track 2 Foundation — Universal IR Inspector & Ternary Micro-Models (R\&D Stage 1\)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:73 | **Task 4.3 (`crates/nexus-ternary-kernels`)**: Implement a portable CPU (SIMD AVX2/NEON) and `wgpu` ternary addition/subtraction matrix kernel to run the distilled helper model for NEXUS Airlock summarization and Tool Routing.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:73 | source-unchecked | independently-verified=no | section=**Phase 4: Track 2 Foundation — Universal IR Inspector & Ternary Micro-Models (R\&D Stage 1\)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:81 | **Task 5.1 (`research/weight-compiler`)**: Record activation sparsity profiles across coding, math, and tool-use prompts to cluster MLP/FFN neurons into functional domain blocks.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:81 | source-unchecked | independently-verified=no | section=**Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph & Dynamic Micro-Routing (R\&D Stage 2\)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:82 | **Task 5.2 (`crates/nexus-ir`)**: Restructure compiled model files into paged concept blocks that can be streamed on-demand from NVMe/RAM via the CPU Lookahead Router (targeting 5%–15% active parameter execution per token).
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:82 | source-unchecked | independently-verified=no | section=**Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph & Dynamic Micro-Routing (R\&D Stage 2\)**
-[ ] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:83 | **Task 5.3 (`benchmarks/`)**: Full comparative evaluation of NEXUS-CT \+ NEXUS-Compiler against baseline Ollama across token cost, latency, RAM footprint, and task completion accuracy.
-    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:83 | source-unchecked | independently-verified=no | section=**Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph & Dynamic Micro-Routing (R\&D Stage 2\)**
+[x] deprecated/desktop-rust/README.md:47 | React 6-tab UI (`src/App.tsx` + `src/api.ts` written with full Electron parity) *(Superseded 2026-11-24 / no longer aligned with project scope: replaced by active NEXUS Desktop in `claude-rust/` Tauri 2 + `claude-ui/`, verified 2026-12-02 in `HistoryTest/runs/2026-12-02_204818Z_claude-rust_4eb55d3` `13/13` and `HistoryTest/runs/2026-12-02_205239Z_claude-ui_4eb55d3` `242` passed.)*
+    source=deprecated/desktop-rust/README.md:47 | source-checked | independently-verified=no | section=Port checklist
+[x] deprecated/desktop-rust/README.md:48 | `--features native-webview` Tauri GUI bundling & real-display launch on Linux/macOS/Windows targets *(Superseded 2026-11-24 / no longer aligned with project scope: replaced by `claude-rust/` Tauri desktop app, verified on Windows window in `HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175` and `2026-12-02_204818Z_claude-rust_4eb55d3`.)*
+    source=deprecated/desktop-rust/README.md:48 | source-checked | independently-verified=no | section=Port checklist
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:32 | Create Google Drive project workspace (`NEXUS-Engine-Project`) and core specification documents.
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:32 | source-checked | independently-verified=no | section=**Phase 0: Workspace Setup & Baseline Benchmark Harness**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:33 | **Task 0.1**: Initialize local Git monorepo (`nexus-engine`) with Cargo workspace (`crates/`) and Node/TypeScript workspace (`packages/`). *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md); verified in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:33 | source-checked | independently-verified=no | section=**Phase 0: Workspace Setup & Baseline Benchmark Harness**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:34 | **Task 0.2**: Build `benchmarks/baseline-runner` to measure vanilla Ollama `/api/chat` with 20 MCP tool schemas loaded (recording prompt tokens, TTFT, tokens/sec, RAM/VRAM usage, and redundant tool calls). *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md); verified via `T3-20`, `T4-09` in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:34 | source-checked | independently-verified=no | section=**Phase 0: Workspace Setup & Baseline Benchmark Harness**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:42 | **Task 1.1 (`crates/nexus-store`)**: Implement embedded SQLite initialization with tables for `artifacts`, `episodic_memories`, `task_nodes`, `task_edges`, and `tool_cards` (with FTS5 full-text search enabled). *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md); verified in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:42 | source-checked | independently-verified=no | section=**Phase 1: Track 1 Core — Ollama Proxy, SQLite State & Data Airlock (v0.1 MVP)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:43 | **Task 1.2 (`crates/nexus-proxy`)**: Build the Rust `axum` HTTP/SSE reverse proxy listening on `localhost:11435` and forwarding inspected/packed payloads to Ollama on `localhost:11434`. *(Completed & reconciled 2026-12-02 — verified in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3` and `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3` `11/11` PASS.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:43 | source-checked | independently-verified=no | section=**Phase 1: Track 1 Core — Ollama Proxy, SQLite State & Data Airlock (v0.1 MVP)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:44 | **Task 1.3 (`crates/nexus-airlock`)**: Build the Data Airlock interceptor that catches MCP tool outputs \>250 tokens, writes raw data to `artifacts`, and generates a \~30-token structural Concept Map (JSON keys, line counts, section headers, and `artifact_id`). *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md); verified in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:44 | source-checked | independently-verified=no | section=**Phase 1: Track 1 Core — Ollama Proxy, SQLite State & Data Airlock (v0.1 MVP)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:45 | **Task 1.4 (`crates/nexus-packer`)**: Implement the Context Packer and virtual tools (`artifact.query` and `memory.recall`) so the Ollama model can inspect specific slices of stored artifacts on demand. *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md); verified in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:45 | source-checked | independently-verified=no | section=**Phase 1: Track 1 Core — Ollama Proxy, SQLite State & Data Airlock (v0.1 MVP)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:53 | **Task 2.1 (`packages/mcp-gateway`)**: Build the TypeScript MCP host manager that connects to configured MCP servers, extracts their JSON schemas, and compiles them into compact `ToolCard` records. *(Completed & reconciled 2026-12-02 — verified in `HistoryTest/runs/2026-12-02_204705Z_security-tier5_4eb55d3` and `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3` `11/11` PASS.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:53 | source-checked | independently-verified=no | section=**Phase 2: Track 1 MCP Gateway — Tool Engrams, Hybrid Router & Caching (v0.2)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:54 | **Task 2.2 (`crates/nexus-store`)**: Implement hybrid Tool Routing (FTS5 BM25 \+ lightweight local embedding cosine similarity via Ollama's `/api/embed` or ONNX MiniLM) to rank top 3–5 tool cards per user prompt. *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md); verified in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:54 | source-checked | independently-verified=no | section=**Phase 2: Track 1 MCP Gateway — Tool Engrams, Hybrid Router & Caching (v0.2)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:55 | **Task 2.3 (`crates/nexus-proxy`)**: Implement lazy schema expansion and exact/semantic caching for read-only MCP tool calls (with TTL and failure-memory loop prevention). *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md); verified in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:55 | source-checked | independently-verified=no | section=**Phase 2: Track 1 MCP Gateway — Tool Engrams, Hybrid Router & Caching (v0.2)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:63 | **Task 3.1 (`crates/nexus-packer`)**: Build the Working Memory Scrubber that detects completed subgoals, collapses multi-turn tool call/observation chains into a single verified `Fact` node in the Task Graph, and flushes the raw turns from active context. *(Completed & reconciled 2026-12-02 — verified via `T3-05`, `T3-06`, `T4-01` in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:63 | source-checked | independently-verified=no | section=**Phase 3: Track 1 Task State Graph & Working Memory Scrubber (v0.3)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:64 | **Task 3.2 (`crates/nexus-packer`)**: Lock prompt prefix ordering (System Instructions \-\> Goal/Constraints \-\> Stable Task Graph Slice \-\> Dynamic Working Memory) to maximize Ollama KV-cache reuse across turns. *(Completed & reconciled 2026-12-02 — verified via `T3-06` in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:64 | source-checked | independently-verified=no | section=**Phase 3: Track 1 Task State Graph & Working Memory Scrubber (v0.3)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:65 | **Task 3.3 (`crates/nexus-proxy`)**: Add the Verifier check that validates tool arguments against the full MCP schema before execution and requires provenance pointers (`source_artifact_id`) on summarized facts. *(Completed & reconciled 2026-12-02 — verified via `T3-12` in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3` and `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:65 | source-checked | independently-verified=no | section=**Phase 3: Track 1 Task State Graph & Working Memory Scrubber (v0.3)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:73 | **Task 4.1 (`crates/nexus-ir`)**: Build a zero-copy `memmap2` file inspector in Rust that reads `.gguf` and `.safetensors` headers, outputting a unified `.nexus-ir` JSON/binary manifest of layers, tensor shapes, and attention head layouts. *(Completed & reconciled 2026-12-02 — verified via `T3-17`, `T3-18` in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:73 | source-checked | independently-verified=no | section=**Phase 4: Track 2 Foundation — Universal IR Inspector & Ternary Micro-Models (R\&D Stage 1\)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:74 | **Task 4.2 (`research/weight-compiler`)**: Write a Python calibration & SVD/Ternary quantization script that converts a small 1B–3B dense helper model's linear layers into 1.58-bit ternary states (`-1, 0, +1`) with layer-by-layer cosine similarity validation. *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md); note per `UNX-DOC-12` that `research/weight-compiler` performs report-only SVD analysis and Absmean post-training quantization without a calibration/distillation dataset.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:74 | source-checked | independently-verified=no | section=**Phase 4: Track 2 Foundation — Universal IR Inspector & Ternary Micro-Models (R\&D Stage 1\)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:75 | **Task 4.3 (`crates/nexus-ternary-kernels`)**: Implement a portable CPU (SIMD AVX2/NEON) and `wgpu` ternary addition/subtraction matrix kernel to run the distilled helper model for NEXUS Airlock summarization and Tool Routing. *(Completed & reconciled 2026-12-02 — verified via `T3-18`, `T3-19` in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:75 | source-checked | independently-verified=no | section=**Phase 4: Track 2 Foundation — Universal IR Inspector & Ternary Micro-Models (R\&D Stage 1\)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:83 | **Task 5.1 (`research/weight-compiler`)**: Record activation sparsity profiles across coding, math, and tool-use prompts to cluster MLP/FFN neurons into functional domain blocks. *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md) and `NNS-0`..`NNS-3` in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:83 | source-checked | independently-verified=no | section=**Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph & Dynamic Micro-Routing (R\&D Stage 2\)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:84 | **Task 5.2 (`crates/nexus-ir`)**: Restructure compiled model files into paged concept blocks that can be streamed on-demand from NVMe/RAM via the CPU Lookahead Router (targeting 5%–15% active parameter execution per token). *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md) Task 5.2, `nexus-runtime`, `RCR-1`..`RCR-6`, and `NNS-9`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:84 | source-checked | independently-verified=no | section=**Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph & Dynamic Micro-Routing (R\&D Stage 2\)**
+[x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:85 | **Task 5.3 (`benchmarks/`)**: Full comparative evaluation of NEXUS-CT \+ NEXUS-Compiler against baseline Ollama across token cost, latency, RAM footprint, and task completion accuracy. *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md) Tasks 5.3a/5.3b; archived real-model runs in `HistoryTest/runs/2026-11-28_134857Z_w4-benchmarks_3534a17`, `2026-11-29_060000Z_ollama_df7b3cf`, `2026-12-01_160040Z_runtime-cube_2d137b9`, `2026-12-02_063600Z_runtime-nns-elastic-real_6895482`, and `2026-12-02_204405Z_e2e_4eb55d3`; `600B @ 100 tok/s` stays honestly `NOT_FEASIBLE_ON_THIS_PROFILE`.)*
+    source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:85 | source-checked | independently-verified=no | section=**Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph & Dynamic Micro-Routing (R\&D Stage 2\)**
 
 ===== Contributor template checkboxes | total=13 | source-claimed complete=0 | needs review=13 | independently verified=0 | not independently verified=13 =====
 [ ] .github/PULL_REQUEST_TEMPLATE.md:11 | `cargo test --workspace`
