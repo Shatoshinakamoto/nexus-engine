@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-03 - Extended `MPX-5`/`MPX-6` Windows PC desktop click-through (`37/37` PASS)
+
+### Added
+- **Desktop click-through coverage (`claude-ui/tests/mpi-desktop-click.mjs --mpx-only`)**: Extended the real-stack Chromium click-through (`claude-ui` + `headless_bridge` `claude-rust` App + `nexus-proxy` + native `nexus-runtime`) with end-to-end checks for **Undo queued follow-up**, **At sentence end** (`MPX-6`), and **Keep going (+256)**, and raised `waitText` prefill timeout to 180s for multi-turn CPU sessions.
+- **Archived Windows PC click-through (`llama3.2-1b` GGUF)**: `2026-12-03_223410Z_claude-ui-mpx-click_9020dba` (**37/37 PASS**, `0` console/page errors; earlier `36/37` run `2026-12-03_222636Z_claude-ui-mpx-click_9020dba` before the 180s `waitText` fix also archived). Updated `docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md` and `docs/features/mid-prompt-extensions.md`.
+
 ## 2026-12-03 - Pass 4: `MPX-5` completion, `MPX-6` (`when: "boundary"`), and `234/234` 4-tier E2E pass
 
 ### Added

@@ -218,4 +218,6 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   [proxy 68 passed](../../HistoryTest/runs/2026-12-03_091527Z_proxy-mpx_05d9bff/RUN.md),
   [app core 174 passed](../../HistoryTest/runs/2026-12-03_091543Z_claude-rust-mpx_05d9bff/RUN.md),
   [claude-ui 243/244 pass](../../HistoryTest/runs/2026-12-03_091547Z_claude-ui-mpx_05d9bff/RUN.md),
-  [full 4-tier E2E 234/234 pass](../../HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md).
+  [full 4-tier E2E 234/234 pass](../../HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md),
+  [desktop PC click-through 37/37 pass (`llama3.2-1b`, real app core + proxy + native runtime: follow-up, context, undo-queued, sentence-end boundary, Keep going)](../../HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md)
+  ([earlier 36/37 try before raising `waitText` prefill timeout to 180s](../../HistoryTest/runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md)).

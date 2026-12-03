@@ -10,7 +10,10 @@
  *          message and click "Undo added message"; the turn goes, the text returns to the composer, the model
  *          does not follow it. Then (MPX-5) a third reply with a follow-up queued with "After this answer" (it must
  *          show as its own turn after the answer, in the same stream), and a fourth with "Add context, keep going"
- *          (a "Context update:" turn, and the reply continues instead of starting over).
+ *          (a "Context update:" turn, and the reply continues instead of starting over). Then (MPX-5) undo of a queued
+ *          follow-up ("Undo queued follow-up": badge goes, text returns, nothing enters), (MPX-6) "At sentence end"
+ *          (picker offers it on native streams; the message enters and is followed), and (MPX-5) "Keep going (+256)"
+ *          (the extension is applied and the reply continues in the same stream).
  * Usage:   npm run build && node tests/mpi-desktop-click.mjs --bridge 11500 --model <name> [--out <dir>] [--mpx-only]
  *          --bridge <port>  loopback port of headless_bridge (required)
  *          --model <name>   model name as the proxy lists it (required)
@@ -265,7 +268,7 @@ try {
 
   // MPX-5: the mode picker. Waits for the first text of the reply that started at event index `from`.
   const waitText = async (from) => {
-    for (let i = 0; i < 600 && !events.slice(from).some((e) => e?.type === "chat" && e.event?.type === "delta"); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1800 && !events.slice(from).some((e) => e?.type === "chat" && e.event?.type === "delta"); i++) await new Promise((r) => setTimeout(r, 100));
   };
   const how = page.getByLabel("How to add your message");
   const lastAssistant = async () => (await page.locator('article[aria-label="Assistant"]').allInnerTexts()).pop() ?? "";
@@ -316,7 +319,91 @@ try {
   // The text the model wrote after the update, from the stream itself (the article also holds the model name and time).
   const cxReply = events.slice(cxAt).filter((e) => e?.type === "chat" && e.event?.type === "delta").map((e) => e.event.content).join("");
   check("MPX-5: the reply continued after the context update (did not start over at 1)", cxReply.trim().length > 0 && !/^1\s*[,;]/.test(cxReply.trim()), cxReply.slice(0, 160));
-  const mpx = { followUp: { events: fuEvents.filter((e) => e.type !== "delta"), first: fuFirst.slice(-300), reply: fuReply.slice(-300) }, context: { reply: cxReply.slice(0, 400), semicolons: /;/.test(cxReply) } };
+  const deltasOf = (from, to) => events.slice(from, to).filter((e) => e?.type === "chat" && e.event?.type === "delta").map((e) => e.event.content).join("");
+  const chatOf = (from) => events.slice(from).filter((e) => e?.type === "chat").map((e) => e.event);
+
+  // (c) MPX-5: undo of a queued follow-up. The follow-up is taken back before it enters; its text returns to the composer.
+  const ufFrom = events.length;
+  const ufMsg = "Now reply with only the single word KIWI.";
+  const ufBefore = await page.locator("article").filter({ hasText: ufMsg }).count();
+  await box.fill("Write the numbers from 1 to 200, separated by commas.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  check("MPX-5: undo — the mode picker shows while the reply streams", await shows(how, 30000));
+  await how.selectOption("after");
+  await box.fill(ufMsg);
+  await page.getByRole("button", { name: "Queue follow-up" }).click();
+  check("MPX-5: undo — the follow-up is queued", await shows(page.getByText("1 queued"), 10000));
+  const undoQ = page.getByRole("button", { name: "Undo queued follow-up" });
+  check("MPX-5: undo — “Undo queued follow-up” shows", await shows(undoQ, 10000));
+  await page.screenshot({ path: join(out, "10-undo-queued.png") });
+  await undoQ.click().catch(() => {});
+  check("MPX-5: undo — the queued badge goes", await (async () => {
+    for (let i = 0; i < 100; i++) {
+      if ((await page.getByText("1 queued").count()) === 0) return true;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  })());
+  check("MPX-5: undo — the follow-up text is back in the composer", (await box.inputValue()) === ufMsg, await box.inputValue());
+  check("MPX-5: undo — the reply finishes", await shows(page.getByRole("button", { name: "Send", exact: true }), 180000));
+  await page.waitForTimeout(500);
+  const ufEvents = chatOf(ufFrom);
+  check("MPX-5: undo — no follow-up entered the reply", !ufEvents.some((e) => e.type === "follow-up"), JSON.stringify(ufEvents.filter((e) => e.type === "follow-up")));
+  check("MPX-5: undo — no KIWI turn was added", (await page.locator("article").filter({ hasText: ufMsg }).count()) === ufBefore);
+  const ufReply = await lastAssistant();
+  check("MPX-5: undo — the model did not answer KIWI", !/kiwi/i.test(ufReply), ufReply.slice(-160));
+  await box.fill("");
+
+  // (d) MPX-6: "At sentence end" waits for a sentence or line end, then enters.
+  const bdFrom = events.length;
+  await box.fill("Write five short sentences about the moon.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  check("MPX-6: the mode picker shows while the reply streams", await shows(how, 30000));
+  check("MPX-6: the picker offers “At sentence end” on a native stream", (await how.locator('option[value="boundary"]').count()) === 1);
+  await how.selectOption("boundary");
+  await waitText(bdFrom);
+  const bdMsg = "Stop and reply with only the single word MANGO.";
+  await box.fill(bdMsg);
+  await page.getByRole("button", { name: "Add at sentence" }).click();
+  const bdAt = events.length;
+  check("MPX-6: the added message shows as its own turn", await shows(page.getByText(bdMsg), 15000));
+  check("MPX-6: the reply finishes", await shows(page.getByRole("button", { name: "Send", exact: true }), 180000));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(out, "11-boundary-done.png"), fullPage: true });
+  const bdEvents = chatOf(bdFrom);
+  const bdBefore = deltasOf(bdFrom, bdAt);
+  const bdAfter = deltasOf(bdAt);
+  check("MPX-6: the app core reports the injection was applied", bdEvents.some((e) => e.type === "injected"));
+  check("MPX-6: one stream served the reply", new Set(bdEvents.map((e) => e.streamId)).size === 1);
+  check("MPX-6: the model followed the message after the boundary", /mango/i.test(bdAfter), bdAfter.slice(0, 160));
+
+  // (e) MPX-5: "Keep going (+256)" raises the reply budget and the reply continues.
+  const kgFrom = events.length;
+  await box.fill("Write the numbers from 1 to 2000, separated by commas.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  const kgBtn = page.getByRole("button", { name: "Keep going (+256)" });
+  check("MPX-5: keep going — the button shows while the reply streams", await shows(kgBtn, 30000));
+  await waitText(kgFrom);
+  await kgBtn.click();
+  const kgAt = events.length;
+  check("MPX-5: keep going — the reply finishes", await shows(page.getByRole("button", { name: "Send", exact: true }), 300000));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(out, "12-keep-going-done.png"), fullPage: true });
+  const kgEvents = chatOf(kgFrom);
+  const kgBefore = deltasOf(kgFrom, kgAt);
+  const kgAfter = deltasOf(kgAt);
+  check("MPX-5: keep going — the app core reports the extension was applied", kgEvents.some((e) => e.type === "injected"));
+  check("MPX-5: keep going — text was generated after the extension", kgAfter.trim().length > 0, kgAfter.slice(0, 120));
+  check("MPX-5: keep going — the reply did not start over at 1", !/^1\s*[,;]/.test(kgAfter.trim()), kgAfter.slice(0, 120));
+  check("MPX-5: keep going — one stream served the reply", new Set(kgEvents.map((e) => e.streamId)).size === 1);
+
+  const mpx = {
+    followUp: { events: fuEvents.filter((e) => e.type !== "delta"), first: fuFirst.slice(-300), reply: fuReply.slice(-300) },
+    context: { reply: cxReply.slice(0, 400), semicolons: /;/.test(cxReply) },
+    undoQueued: { events: ufEvents.filter((e) => e.type !== "delta"), reply: ufReply.slice(-300) },
+    boundary: { before: bdBefore.slice(-300), after: bdAfter.slice(0, 300), events: bdEvents.filter((e) => e.type !== "delta") },
+    keepGoing: { before: kgBefore.slice(-300), after: kgAfter.slice(0, 300), events: kgEvents.filter((e) => e.type !== "delta") },
+  };
   check("No console or page errors", consoleErrors.length === 0, consoleErrors.slice(0, 3).join(" | "));
   writeFileSync(join(out, "events.json"), JSON.stringify(events, null, 1));
   writeFileSync(join(out, "report.json"), JSON.stringify({ model, streams, checks, beforeText, afterText, turns: turns.slice(-6), undo: undoInfo, mpx, consoleErrors }, null, 1));

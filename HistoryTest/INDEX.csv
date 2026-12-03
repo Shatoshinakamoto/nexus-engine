@@ -1108,3 +1108,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_091547Z_claude-ui-mpx_05d9bff,2026-12-03T09:15:47Z,claude-ui-mpx,05d9bff,,user PC (Windows),pass,,,,claude-ui-mpx
 2026-12-03_091557Z_e2e_05d9bff,2026-12-03T09:15:57Z,e2e,05d9bff,,user PC (Windows),pass,,,,e2e
 2026-12-03_092121Z_site_05d9bff,2026-12-03T09:21:21Z,site,05d9bff,,user PC (Windows),pass,,,,site
+2026-12-03_222636Z_claude-ui-mpx-click_9020dba,2026-12-03T22:26:36Z,claude-ui-mpx-click,9020dba,,user PC (Windows),fail,0,1,0,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
+2026-12-03_223410Z_claude-ui-mpx-click_9020dba,2026-12-03T22:34:10Z,claude-ui-mpx-click,9020dba,,user PC (Windows),pass,,,,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
+2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site
