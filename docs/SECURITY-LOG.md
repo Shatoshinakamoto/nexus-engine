@@ -2837,3 +2837,33 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** Removes 44 duplicated working copies that could drift and be edited by mistake (CWE-400 duplicate-state confusion), prunes 139 merged refs that could be force-pushed or misused, and leaves a single clean `main` plus one intentionally-kept unverified Windows worktree for the owner to verify.
 - **Verification:** `git worktree list` → 2 entries (main + `A:/nexus-tests/nns9-sidecar/src`); `git branch` → 1 (main); `git branch -r` → 17 (16 active + main). The nns9-sidecar worktree is intact and its 4 commits are reachable from `f724e835`.
 - **Do NOT pop `stash@{0}`:** it belongs to a parallel session's `unx-con-13-compile-to-nxm-v2` branch and conflicts with `main` on `nexus-ollama/src/{compile_nxm_v2,compiler,lib,main}.rs`. It is still in the stash list, untouched.
+
+## 2026-12-04 — P2P-AI licence-review script fix (UTF-8 vs Windows locale) and cross-repo verification
+
+- **Type:** bug fix (security-relevant: a tooling crash that hid a scan) + cross-repo verification
+- **CVE / CWE / advisory:** none in dependencies; CWE-20 (improper input validation / unhandled
+  encoding), CWE-116 (improper encoding or escaping of output)
+- **Severity:** none (tooling; no production code, config or container change) — but the bug made
+  the scan crash, so a missing licence could have gone unseen
+- **Affected:** `P2P-AI-main/scripts/licence_review.py` (`_run`), committed to P2P-AI as `c98a2054`
+- **What changed:** `_run` used `text=True`, which decodes subprocess output with the Windows locale
+  (cp1252). `cargo`/`go` metadata emit UTF-8; a non-ASCII package name can produce byte `0x81`, a
+  valid UTF-8 continuation byte that is invalid in cp1252, so the review died with
+  `UnicodeDecodeError` mid-stream (position 1,139,667 in a `Cargo.lock`) and `json.loads` then got
+  `None`. Now decodes as UTF-8 with `errors="replace"`.
+- **Why it is secure now:** The scan completes instead of crashing, so its verdicts are real rather
+  than absent. One odd byte can no longer abort a 2,149-package licence scan, which is the point of
+  a deny-by-default review gate.
+- **Verification:** after the fix — `2149 packages, 24 need review or are denied, 0 errors`. The 24
+  are mostly offline PyPI lookups not resolved without network; the only substantive open finding
+  remains the documented `buffers 0.1.1` (no licence). `build_docs_bundle.py --check` still passes.
+- **Cross-repo verification (all 7 at 0 ahead / 0 behind `origin/main`):**
+  - nexus-engine: core libs pass (`nexus-runtime` lib 882, `nexus-detect` 73, `nexus-ollama` 17,
+    `nexus-ternary-kernels` 44); `master-roadmap-check` 294/294; `npm audit` 0.
+  - P2P-AI: Go gateway/nodes/clients all pass; Python client 12/12.
+  - P2P-AI-IDE: app 8, vscode-extension 48, core Rust 133+5+2 (2 ignored, need a backend).
+  - P2P-AI-Private: no tests; Python AST 0 syntax errors.
+  - TandemForge: 962 passed / 91 skipped / 3 failed (Windows-sandbox pytest-integration,
+    pre-existing; the `pip install -e .` that fixed a stale site-packages shadowing converted 5
+    import-errors into 4 skips).
+  - arena-nexus-engine: docs-only, nothing to build.
