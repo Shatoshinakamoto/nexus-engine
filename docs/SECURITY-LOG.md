@@ -2,6 +2,23 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-04 — Security audit: cross-spawn critical fixed, Windows test-compile portability, and pre-existing failures documented
+
+- **Type:** dependency vulnerability remediation & test portability fix
+- **CVE / CWE / advisory:** GHSA-ghv9-86vm-4v8m + GHSA-m6qr-m48x-3xhh (cross-spawn ≤7.0.6, Windows command injection / argument injection); CWE-59, CWE-73, CWE-77 (symlink/test portability)
+- **Severity:** critical → fixed (npm audit 0); test-compile issues were none on Windows before the fix (the tests did not build at all)
+- **Affected:** `package.json` (overrides + devDependency), `package-lock.json` (cross-spawn 7.0.6→7.1.2; transitive hono 4.13.19→4.13.23, express-rate-limit 8.7.4→8.7.5, @hono/node-server 2.1.9→2.1.11, @types/node 22.20.5→22.20.7), and four `nexus-runtime` integration tests.
+- **What changed:**
+  1. **`cross-spawn` vulnerability.** The MCP SDK 1.32.2 pulls `cross-spawn ^7.0.0`, which resolved to 7.0.6 — the last vulnerable release. Two advisories: command injection on Windows when spawning batch files, and argument injection via backslashes before a double quote. Fixed with an `overrides` entry forcing `^7.1.2` across the whole tree plus a direct devDependency pin. `npm audit` → 0 vulnerabilities (was 1 critical). Clean reinstall regenerates the lockfile; the transitive bumps are within existing version ranges. `npm run typecheck` passes.
+  2. **Windows test-compile portability.** Four `nexus-runtime` integration tests used `std::os::unix::fs::symlink` unconditionally, so they did not build on Windows even though the code they exercise is cross-platform. Each now prefers `std::fs::hard_link` (works on NTFS without developer mode; the link is still a directory entry not listed by its real name — the CWE-59 property under test) and falls back to a `#[cfg(unix)]` symlink only where a hard link is impossible. On Windows, if the hard link fails the test returns early rather than requiring developer-mode symlink privilege (CWE-59, CWE-73, CWE-77). cube_undo.rs, desktop_tasks_server.rs, direct_load.rs, runtime_integration.rs.
+- **Why it is secure now:** Removes the only critical npm advisory from the dependency graph (Windows command injection via a transitive dev tool), and removes a build-tooling portability gap that kept four Windows CI targets from compiling at all.
+- **Verification:** `npm audit` → `found 0 vulnerabilities`; clean `npm install` regenerates the lockfile with cross-spawn 7.1.2; `npm run typecheck` passes. Tests: cube_undo 5 passed / 1 ignored (needs a real model), desktop_tasks_server 1 passed, direct_load 13 passed, runtime_integration 53 passed / 1 failed.
+- **Pre-existing failures (NOT caused by this work, reproduced on unmodified main):**
+  - `runtime_integration::test_live_axum_http_sse_ndjson_endpoints_and_security_controls` fails at line 1256 (an SSE/NDJSON security control assertion). Unrelated to symlinks.
+  - The mcp-gateway `schema-pins.test.ts:141` fails (expects `503` schema_drift, gets `200`).
+  - `cargo test --workspace` reports `could not compile` / linking errors (`exit 143` = resource exhaustion from building all targets concurrently); the individual targets all compile and pass. Verify with per-target runs, not the monolithic `--workspace` invocation on a busy box.
+- **A note for the next session:** the git stash `stash@{0}` (on branch `unx-con-13-compile-to-nxm-v2`) belongs to a parallel session's work (`compile_nxm_v2.rs`, `compiler.rs`, `lib.rs`, `main.rs` in `nexus-ollama`). Do **not** `git stash pop` it into a clean tree — it conflicts with `main`. Apply it via its own branch/worktree. It is still in the stash list and untouched.
+
 ## 2026-12-03 — Pass 4: `MPX-5`/`MPX-6` boundary-wait bounds & `F-20` 234/234 E2E verification
 - **Type:** hardening & verification
 - **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-89, CWE-400, CWE-754
