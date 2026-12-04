@@ -258,6 +258,11 @@ pre-existing failures documented so they are not misattributed.
 `git stash list` still shows `stash@{0}` on `unx-con-13-compile-to-nxm-v2`. It belongs to a
 **parallel session** and conflicts with `main` on `nexus-ollama/src/{compile_nxm_v2,compiler,lib,main}.rs`.
 Do not `git stash pop` it into a clean tree; apply it via its own branch/worktree.
+Confirmed 2026-12-04: the UNX-CON-13 compile-nxm-v2 work is **already in `main`** (commit
+`2b6c1df7` "UNX-CON-13: native .nxm compile closed as Met (#205)"; `compile_nxm_v2.rs` is 810
+lines on `main` vs 762 in the stash, so `main` has the newer version). The stash is a stale
+older copy of merged work — safe to drop, but left in place in case a parallel session still
+references it.
 
 ## 9. 2026-12-04 cross-repo verification (all 7 repos)
 
@@ -282,6 +287,12 @@ Verified each repo's tests/docs in the sandbox. Results below; all 7 are at 0 ah
 - `scripts/licence_review.py`: **fixed a real bug** (see below) — now 2149 packages, 0 denied, 24
   review (mostly offline PyPI lookups not resolved without network). The only open finding remains
   the documented `buffers 0.1.1` (no licence).
+- **New feature: gateway plan journal** (`PLAN_JOURNAL_FILE`, P2P-AI `5ada9d74`) — an append-only
+  record of every signed plan so a restarted gateway still knows its live leases (the gateway-side
+  half of the worker's `PlanLedger`; the open NEXT_TODO P3.2 item "durable worker leases and
+  deployment journal"). Fail closed on a corrupt journal; symlinked path refused; `0600` when
+  created. Marked built in `docs/MASTER-TODO.md` §10 and `NEXT_TODO.md` P3.2 (scheduler wiring and
+  KMS/HSM for the plan key remain open).
 
 ### P2P-AI-IDE (git clone, `P2P-AI-IDE`)
 - `app/` node tests: 8/8. `vscode-extension/` node tests: 48/48. `core/` Rust: 133 + 5 + 2
