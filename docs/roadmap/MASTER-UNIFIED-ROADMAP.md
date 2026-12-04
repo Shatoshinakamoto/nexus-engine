@@ -2,15 +2,20 @@
 
 
 *Generated 2026-11-26. This page is the single index of every planning, specification, ledger and
-reference document in the repository: all 155 Markdown files outside `HistoryTest/` are linked from
-the sections below, and `scripts/master-roadmap-check.py` (run in CI's docs job) fails the build if
-a file is missing from this index, a link is broken, an unregistered feature id appears, or a link
-points into `HistoryTest/` (whose historical content is deliberately not part of this roadmap).*
+reference document in the repository: it links every `294` Markdown files outside `HistoryTest/` and
+outside itself — including `docs/cross-project-index.md` — and `scripts/master-roadmap-check.py` (run in CI's
+docs job) fails the build if a file is missing from this index, a link is broken, an unregistered
+feature id appears, or a link points into `HistoryTest/` (whose historical content is deliberately
+not part of this roadmap).*
 
 **How to read this page.** The engineering register and the documentation handbook say what is true
 today. The universal-NXM roadmap says what should be true next, with task ids. The superseded root
 specs and the Track 2 frontier pages are inputs and history — honest about their status, never
 silent. Nothing on this page links into `HistoryTest/`.
+
+For the status of each repository's own index and of this project's other repositories under
+`../` (P2P-AI, P2P-AI-Private, P2P-AI-IDE, arena-nexus-engine, TandemForge and KernelPatch), see the
+[cross-project index](../cross-project-index.md), which is the map for resuming any of them.
 
 For the recursively combined inventory, see the [master checklist](MASTER-ROADMAP-CHECKLIST.txt)
 and [numerical totals](MASTER-ROADMAP-TOTALS.txt); the [initial source review](MASTER-ROADMAP-INITIAL-REVIEW.txt)
@@ -439,7 +444,9 @@ Per-area READMEs for the deprecated desktop shells, the format registry, the Win
 - `scripts/master-roadmap-check.py` (also wired into CI's docs job through `scripts/docs-tests.py`)
   fails when: a non-`HistoryTest/` Markdown file is not linked here; a link on this page does not
   resolve; a link here points into `HistoryTest/`; or a feature id `F-NN` appears that the ledger in
-  [PROJECT.md](../../PROJECT.md) does not register.
+  [PROJECT.md](../../PROJECT.md) does not register. It also skips `.claude/worktrees/` checkouts, so
+  46 temporary worktrees never produce 9,000 duplicate findings.
+- `docs/cross-project-index.md` is the map of every repository under `../` (the P2P-AI family, arena-nexus-engine, TandemForge and KernelPatch): which file is each one's index, what state it is in, where its `CLAUDE.md` lives, and the cross-project gaps found on 2026-12-04.
 - New documents must be added to the matching section above in the same change that adds the file.
 - Research pages are linked as research: a claim becomes "shipped" only when the parity map row and
   the ledger say so, with the code path named.

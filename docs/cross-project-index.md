@@ -1,0 +1,207 @@
+# Cross-Project Index — how to resume any repository under `../`
+
+Generated **2026-12-04** by an audit of all seven repositories under `/d/Github` (plus one stray file).
+**Purpose:** this page is the map a different Claude (or a human) needs in order to pick up the right
+project, find *that project's own* index of its work, and know which gaps were already looked for.
+Each repository has its own structure and its own index file; nothing here replaces them.
+
+**How to read a row:** the repository, its own single index of work (open this first), its state and
+reachability, its `CLAUDE.md` / `CLAUDE.MD` (the security and workflow rules), and the one-line answer
+to "what is still open?" Full per-repository detail follows.
+
+**Evidence labels used below:** `existing` (present and verified now) · `accepted` (claimed in a
+project document, not independently checked here) · `prototype` / `proposed` (described, not built) ·
+`research target` (an idea with no artefact yet).
+
+## 0. The seven repositories at a glance
+
+| # | Repository | Markdown | Git | Own index of work (open this first) | Index state | `CLAUDE.md` | Bottom line |
+|---|---|---|---|---|---|---|---|
+| 1 | `nexus-engine` (this one) | 294 in the check corpus (295 reachable from the master roadmap's links, which includes the roadmap itself) | **yes**, `main`, clean at generation, 0 ahead / 0 behind `origin/main`; this page is new, so `git log` shows the commit that added it | `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` (294 in the corpus, 0 broken links, 0 unregistered `F-*` ids) | current; check + inventory both pass | `CLAUDE.md` | The only repo with a machine-checked single index that enforces itself; the canonical NEXUS engine |
+| 2 | `P2P-AI-main` | 493 | **no `.git`** | `docs/MASTER-TODO.md` (122-file scan) + `NEXT_TODO.md` (canonical living plan, gates G0–G9, last reconciled **2026-12-03**); `docs/DECISIONS.md` ADRs 001–045; `docs/platform-roadmap.md` | `NEXT_TODO.md` is current; `MASTER-TODO.md` still carries the 2026-11-07/11-21 wording | `CLAUDE.md` | The design and planning hub. Largest non-engine doc set. Five proposed ADRs (040–045) from 2026-12-03, **nothing built** |
+| 3 | `P2P-AI-Private-main` | 12 | **no `.git`** | `readme.md` (index) → `docs/master-gateway.md`, `master-registry.md`, `master-deploy.md`, `local-test-run.md`, `SECURITY-LOG.md`, `CHANGELOG.md`, `README.md`; `master/` (`registry/`, `web/`, `local/master_local.py`) | small, 7 `docs/` pages | `CLAUDE.MD` | The proprietary master gateway. Single largest security surface: admin actions, the registry, and the network split from the public repo |
+| 4 | `P2P-AI-IDE-main` | 45 | **no `.git`** | `docs/ROADMAP.md` (I0–I7 + side track X, all `[x]`; last checked against `main` **d834367**, 2026-11-23) + 17 `docs/features/` + 12 `docs/commands/` | current as of its last check; nothing newer recorded | `CLAUDE.md` | The IDE/ADE. Known honest gap: I7 "both desktop apps side by side on the PC with a real model" is still to do |
+| 5 | `arena-nexus-engine-main` | 163 | **no `.git`** | `nexus-engine/README.md` (revision **32**, 2026-12-03) + 54 numbered chapters `01-`…`53-*` | current (revision 32, 2026-12-03) | **none** | Research companion to NEXUS: 938 tests, 80 direct-byte KV/logit matches, 413 crate blobs verified. No `CLAUDE.md`, so it inherits no house rules |
+| 6 | `TandemForge-main` | 39 | **no `.git`** | `ROADMAP.md` (from `TandemForge-Planning.md` §11), `ENTERPRISE_ROADMAP.md` (kept for history since 2026-11-21), `GOALS_AND_CHECKLIST.md` (audited 2026-11-21 @ `6779575`), `TandemForge-Planning.md` | plan files current; the audit is 2026-11-21 | `CLAUDE.MD` | Shipping app is the Python package under `packages/python`; the enterprise roadmap was demoted to history |
+| 7 | `KernelPatch` | 222 | **yes**, `a5f2f77` | `TODO.md` (2026-10-26 review snapshot) + `docs/ROADMAP_STATUS.md`, `docs/SECURITY-LOG.md` | `TODO.md` is a snapshot; `docs/ROADMAP_STATUS.md` is the live status | `CLAUDE.MD` | Independent kernel-patching project. Its `TODO.md` is 2026-10-26; check `ROADMAP_STATUS.md` for what moved |
+| – | `/d/Github/nexus-engine-full-debug-and-verification-report.md` | 1 | – | stray root report, 2026-11-28 (PRs #131/#138/#159 and Wave 5 `0eb0aea`) | stale (pre-dates the 2026-12-02/03 work) | – | Not a repository; should be filed under `docs/reports/` or deleted |
+
+### Repositories that are not git clones
+
+Only `nexus-engine` and `KernelPatch` have `.git` in this session. The other five have no `.git`, so
+"direct commit changes to the repositories" cannot be done in them until they are
+`git init` + first commit, or re-cloned from GitHub. **That is the single biggest blocker for the
+"commit directly, no PRs" workflow** (see §6).
+
+## 1. What each project's own file structure looks like
+
+### 1.1 `nexus-engine` (this repository)
+
+- **Index:** `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` — one page, 18 top-level sections, 294 linked docs (the
+  corpus the check reports), with hard failure modes documented at the bottom ("How this index is kept true").
+- **Generators:** `scripts/master-roadmap-inventory.py` (checklist + numeric census → the
+  `MASTER-ROADMAP-CHECKLIST.txt` / `-TOTALS.txt` / `-INITIAL-REVIEW.txt` files) and
+  `scripts/master-roadmap-check.py` (link/lint gate). `scripts/docs-tests.py` runs the check in CI.
+- **Ledgers:** `PROJECT.md` (feature ids `F-*` and decisions), `docs/ROADMAP_STATUS.md`,
+  `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md`, `docs/COVERAGE.md`, `docs/MCP-GATEWAY.md`.
+- **Evidence:** `HistoryTest/` (append-only run archive; excluded from the index by design).
+- **Universal-NXM pages:** `docs/roadmap/universal-nxm/` — 10 plan pages (`01-`…`10-`),
+  `09_UNX-CON-13.md` (the compile-a-real-text-model work), and `review/` (2026-11-24 review, sources, data).
+- **Other root pages:** `Brainstormed.md` (research notebook), `ROADMAP_STATUS.md`, `SECURITY.md`,
+  `RELEASE_CHECKLIST.md`, `TEST_INFRA.md`, `TEST_READY.md`, `CREDITS.md`, `CITATION.cff`.
+
+### 1.2 `P2P-AI-main`
+
+- **Index:** `docs/MASTER-TODO.md` (one list of every open goal, collected from all 122 Markdown files
+  on 2026-11-07) pointing at the authoritative `../NEXT_TODO.md` (gates G0–G9; last reconciled
+  **2026-12-03**) and at `docs/platform-roadmap.md` (its section 0 lists every roadmap).
+- **Decisions:** `docs/DECISIONS.md` ADRs 001–045, of which **040–045 are "Proposed 2026-12-03 …
+  Nothing is built"**: Auto mode scoring, engine classes/heaviness, automatic clustering, the private
+  master repo consuming the public Go module, tool-only nodes + `syncfabric`, and routing profiles.
+- **Evidence:** `HistoryTest/` (1,548 snapshots recorded by the reconciliation), `docs/production-readiness.md`,
+  `docs/REQUIREMENTS_TRACEABILITY.md`.
+- **No git:** there is no `.git` directory in this checkout, so the repo's own commits are not visible here.
+
+### 1.3 `P2P-AI-Private-main`
+
+- **Index:** `readme.md`, then `docs/master-gateway.md`, `docs/master-registry.md`,
+  `docs/master-deploy.md`, `docs/local-test-run.md`, `docs/SECURITY-LOG.md`, `docs/CHANGELOG.md`.
+- **Implementation:** `master/README.md`, `master/NOTICE`, `master/PROTOCOL_PIN`, `master/SOURCE.md`,
+  `master/local/master_local.py`, `master/registry/`, `master/web/`, `master/scripts/sync_protocol.sh`.
+- **Rules:** `CLAUDE.MD` (capitalised — case-sensitive filesystems treat it as a different name from
+  `CLAUDE.md`).
+
+### 1.4 `P2P-AI-IDE-main`
+
+- **Index:** `docs/ROADMAP.md` (one file, I0–I7 plus side track X, every row `[x]` with evidence).
+- **Supporting:** `docs/features/` (17 files), `docs/commands/` (12 files), `CLAUDE.md`.
+- **Known open item:** the roadmap header says last checked against `main` d834367 on **2026-11-23**;
+  I7 still records "both desktop apps side by side on the PC with a real model" as to do.
+
+### 1.5 `arena-nexus-engine-main`
+
+- **Index:** `nexus-engine/README.md` (revision 32, 2026-12-03) which lists the 54 numbered chapters
+  `01-source-audit.md` … `53-cold-prefix-flights-readiness-and-revision-safe-reuse.md`.
+- **No index of its own** and no `CLAUDE.md`: a visitor must read the README and the chapter list.
+- **Evidence:** `nexus-engine/evidence/` (e.g. `prefix-flight-validation.md`,
+  `prefix-flight-link-coverage.json`) and `tools/` (38 scripts).
+
+### 1.6 `TandemForge-main`
+
+- **Index:** `ROADMAP.md` (derived from `TandemForge-Planning.md` §11) for the plan, and
+  `GOALS_AND_CHECKLIST.md` (2026-11-21 audit against `main` 6779575) for actual progress.
+- **`ENTERPRISE_ROADMAP.md`** is explicitly a kept-for-history idea list (2026-11-21 note).
+- **`CLAUDE.MD`** (capitalised), 24 files under `docs/`.
+
+### 1.7 `KernelPatch`
+
+- **Index:** `docs/ROADMAP_STATUS.md` (live status) with `TODO.md` as the 2026-10-26 review snapshot.
+- `CLAUDE.MD`, `docs/SECURITY-LOG.md`.
+
+## 2. Where the rules live (the `CLAUDE.md` / `CLAUDE.MD` matrix)
+
+| Repository | Rules file | Case sensitivity note |
+|---|---|---|
+| `nexus-engine` | `CLAUDE.md` | standard |
+| `P2P-AI-main` | `CLAUDE.md` | standard |
+| `P2P-AI-IDE-main` | `CLAUDE.md` | standard |
+| `P2P-AI-Private-main` | `CLAUDE.MD` | **different filename** on case-sensitive filesystems |
+| `TandemForge-main` | `CLAUDE.MD` | **different filename** |
+| `KernelPatch` | `CLAUDE.MD` | **different filename** |
+| `arena-nexus-engine-main` | **none** | nothing binds it to the house rules; read the repo's own README |
+
+**House rule (applies to this repository, §CLU.md of nexus-engine):** NIST SP 800-218 (SSDF), SP 800-53
+Rev. 5, DISA STIGs, FIPS 140-3/800-57/800-131A/800-63B, OWASP Top 10 + ASVS L2, CWE Top 25, SLSA /
+SP 800-161 / SBOM, CIS Benchmarks. GPU work is gated: assume the GPU also draws the screen, list
+adapters but do not create a device without the owner's yes, and use `nexus_ternary_kernels::gpu_safety`.
+
+## 3. Work-item ids: where each family is defined
+
+| Id family | Defined in | Current state |
+|---|---|---|
+| `UNX-CON-*` / `UNX-P*` / `UNX-G*` / `UNX-SR-*` | `docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md` (+ `09_UNX-CON-13.md`) | 18 decisions answered 2026-11-24; UNX-CON-13 met 2026-11-28 |
+| `NRT`/`NFL`/`RCR`/`NNS`/`OGEC`/`MPI`/`MPX`/`SWM`/`NT`/`SWP` | the nine plan pages listed in the master roadmap's "Feature-plan streams" | counts on 2026-12-01: 164 rows, 55 done, 23 partial, 86 not started |
+| `PAR-*`/`BR-*`/`DR-*` | `docs/roadmap/universal-nxm/07-nexus-parity-map.md` | feature-parity + backend + desktop requirements |
+| `F-*` | root `PROJECT.md` ledger | 3 independently verified items in the whole census |
+| `NEXT_TODO` gates `G0`–`G9` | `P2P-AI-main/NEXT_TODO.md` | last reconciled 2026-12-03 |
+| `ADR-001`–`ADR-045` | `P2P-AI-main/docs/DECISIONS.md` | 001–039 built/accepted; **040–045 proposed only** |
+| `I0`–`I7` + side track X | `P2P-AI-IDE-main/docs/ROADMAP.md` | all `[x]` as of d834367 (2026-11-23) |
+| `CAP-001`–`CAP-16860` | `docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md` | 14 domains, checklist mirrors every id |
+| `ROADMAP` / `ENTERPRISE_ROADMAP` / `GOALS_AND_CHECKLIST` | `TandemForge-main` | audit 2026-11-21 |
+| `P1-*` / `P2-*` | `KernelPatch/TODO.md` + `docs/ROADMAP_STATUS.md` | snapshot 2026-10-26 |
+
+## 4. Cross-project gaps found on 2026-12-04
+
+These are the things that are **missing or unconnected** across the set. Each is a candidate for its
+own change; none has been made in this pass.
+
+1. **`09_UNX-CON-13.md` was not linked from `docs/README.md`.** It is linked from the master roadmap
+   (line ~380) and cited by `09-roadmap-goals-and-tasks.md`, but the universal-`.nxm` table in
+   `docs/README.md` listed pages 01–08 and 10 plus the review pages, skipping the addendum. **Fixed
+   here** (row added).
+2. **No P2P-AI page cross-references the NEXUS UNX-CON-13 work.** 21 P2P-AI files mention `nexus-engine`
+   as a component, but none mentions UNX-CON-13 or the `.nxm` v2 SEG 2 writer. The connection is real
+   (NEXUS is the model-compilation engine P2P-AI would host) and worth one sentence in the P2P-AI index.
+3. **No terminal/CLI chat-app design anywhere in P2P-AI.** The only reference is a deferral at
+   `docs/restructure/agentic-ide-plan.md:104` ("Running commands … comes later and only through an OS
+   sandbox"). The user asked for a terminal CLI variant (Claude Code / Kimi Code style, including code
+   plus Stable Diffusion / music / voice / video).
+4. **No "develop" tab design anywhere.** `docs/restructure/agentic-ide-plan.md` is a *separate app*, not
+   a tab; `docs/restructure/desktop-app.md` has only a developer panel (Compose/diagnostics); the
+   `08` routing-studio page has no develop tab. The user asked for a desktop "develop" tab (Claude
+   Desktop layout with archive/planning/prompt-cards/artifacts, swarm display, split
+   brainstorm|research and planning|todos|goals|roadmap views, credits).
+5. **No source-attribution / scraping design.** `docs/features/contributor-credits.md` is a
+   node-for-node credit ledger, not source attribution; the only other "scrap" hit is unrelated in
+   `docs/features/gateway-metrics.md`. The user asked for GitHub / GitKraken / alternatives scraping
+   with an AI default and optional local scraping.
+6. **`docs/README.md` still said `155` non-`HistoryTest/` Markdown files.** It is now `294`. **Fixed here.**
+7. **`docs/roadmap/MASTER-UNIFIED-ROADMAP.md` said "all 155" and did not mention the cross-project map.**
+   **Fixed here** (`294`, worktree exclusion, cross-project link in the header and the handbook).
+8. **`scripts/master-roadmap-check.py` failed with 9,865 findings** — all of them the same 9,865
+   documents copied into the 46 throwaway `.claude/worktrees/` checkouts. The check now passes
+   `294/294`. **Fixed here** (`scripts/master-roadmap-check.py`, `corpus()`), with a security-log entry.
+
+## 5. How to resume any repository (procedure)
+
+1. **Open the repo's own index, not a guess:** the table in §0 names one file per repository. For
+   `nexus-engine` that is `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`; for the others, §1 names it.
+2. **Read the rules file** (`CLAUDE.md` or `CLAUDE.MD`). If the repo has none (`arena-nexus-engine-main`),
+   say so and apply the stricter house rules by default rather than silently ignoring security.
+3. **Check the state is current:** compare the index's "last checked" date with today. A stale index is
+   not a lie; it is a backlog. `P2P-AI-main/NEXT_TODO.md` (2026-12-03), the IDE roadmap (2026-11-23)
+   and `KernelPatch`'s `TODO.md` (2026-10-26) are all older than the NEXUS work, so their status must
+   be re-read, not assumed.
+4. **Run the repo's own gate first:** `python3 -I scripts/master-roadmap-check.py .` and
+   `python3 -I scripts/master-roadmap-inventory.py --check` here. For P2P-AI, `NEXT_TODO.md` states
+   the truth rule (code exists + automated test + named environment + evidence in `STATUS.md` or
+   `HistoryTest/runs/`). A `[x]` without all four is not done.
+5. **Keep evidence where the project keeps evidence:** `HistoryTest/` run folders with `RUN.md` and a
+   SHA-256 `manifest.json` linked to the previous run; never hand-edit generated index files.
+6. **Commit directly, not as a PR** (the user's instruction), because the files are local — but only
+   in the repositories that have `.git`. For the five without it, the first commit is `git init` +
+   an explicit first commit, or a re-clone; do not silently `git init` a repo whose history lives on
+   GitHub.
+
+## 6. Non-git repositories: what "direct commit" would require
+
+| Repository | Has `.git` | To commit directly |
+|---|---|---|
+| `nexus-engine` | yes, `main`, clean, 0 ahead / 0 behind `origin/main` (this page is new and is the one commit that adds it) | `git commit` + `git push` (already the workflow) |
+| `KernelPatch` | yes, `a5f2f77` | `git commit` + `git push` |
+| `P2P-AI-main` | no | `git init`, set `user.name`/`user.email`, first commit, then `git remote add origin <url>` and push **only if** the owner confirms the local tree matches GitHub (it may be a working copy, not a clone) |
+| `P2P-AI-Private-main` | no | same; note the sandbox GitHub integration returned **HTTP 403** (not 404) for this repo, so write access must be confirmed before relying on it |
+| `P2P-AI-IDE-main` | no | same |
+| `arena-nexus-engine-main` | no | same |
+| `TandemForge-main` | no | same |
+
+**Ask before initialising:** `git init` on a folder that is a sync working copy can create a divergent
+history that a later pull/clone refuses to reconcile. Confirm with the owner that the folder is the
+working copy and that the remote is the source of truth.
+
+## 7. Stray files
+
+- `/d/Github/nexus-engine-full-debug-and-verification-report.md` — a 2026-11-28 root-level report
+  (PRs #131/#138/#159, Wave 5 `0eb0aea`, 1312×816 screenshots). It predates the 2026-12-02/03
+  Windows passes and is not referenced from any index. Recommended: move to `docs/reports/` and link
+  it from the master roadmap, or delete it if its content is now covered by `HistoryTest/`.

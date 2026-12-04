@@ -6,7 +6,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-## 2026-12-03 - Extended `MPX-5`/`MPX-6` Windows PC desktop click-through (`37/37` PASS)
+## 2026-12-04 - Cross-project index, roadmap counts, and the worktree false-failure fix
+
+### Added
+- **`docs/cross-project-index.md`** (new, linked from the master roadmap header and the "How this
+  index is kept true" section): a map of all seven repositories under `../` so another Claude or
+  another LLM can resume any of them. Each row names that project's own index file (never a guessed
+  path), its state, whether it is a git clone, its `CLAUDE.md` / `CLAUDE.MD` location, the work-item id
+  families it uses (`UNX-*`, `NRT`/`NFL`/`RCR`/`NNS`/`OGEC`/`MPI`/`MPX`/`SWM`/`NT`/`SWP`, `PAR-*`/`BR-*`/`DR-*`,
+  `CAP-*`, `F-*`, `P1-*`/`P2-*`, `G0`–`G9`, `I0`–`I7`, `ADR-001`–`045`), the gaps that were already
+  looked for across the set, a six-step resume procedure, what a direct commit requires in a
+  non-git folder, and a stray root-level report.
+- **`docs/roadmap/universal-nxm/09_UNX-CON-13.md`** linked from `docs/README.md`'s universal-`.nxm`
+  table (it had been missed — it was linked from the master roadmap and cited by
+  `09-roadmap-goals-and-tasks.md`, but not from the index readers actually open).
+- **`docs/cross-project-index.md`** row in the same table.
+
+### Changed
+- **`scripts/master-roadmap-check.py`**: `corpus()` now skips `.claude/worktrees/` checkouts. Those
+  46 worktrees held 9,865 copies of the same documents, so the check reported **9,865 unfixable**
+  "not linked from the roadmap" failures out of a corpus of 10,158. It now passes **294/294**.
+  Regression risk recorded: nothing else changed — same findings, same exit codes.
+- **`docs/README.md`** and `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`: the non-`HistoryTest/` Markdown
+  count was `155` and is now `294` (the check corpus) / `295` reachable from the roadmap's links
+  (the roadmap is the extra one); the master roadmap now links the cross-project index and states
+  the worktree exclusion.
+- **`docs/CHANGELOG.md`**, **`docs/SECURITY-LOG.md`**: this entry and the matching security-log entry
+  (worktree false failures; CWE-400 and CWE-754; verification `293/293` → `294/294`).
+- **`docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt`** and **`docs/roadmap/MASTER-ROADMAP-TOTALS.txt`**:
+  regenerated (`295` reachable documents, `17,953` source entries, unchanged).
+
+### Security notes
+- The fix removes a **CWE-400** class of defect: a check that fails on every run must not make its
+  findings unreadable, and it must not push a reader to link throwaway checkouts. It also removes
+  **CWE-754** risk (a failing gate whose failure is not actionable). Neither change touches production
+  code, configuration or container images.
+- A follow-up is recorded in `docs/SECURITY-LOG.md`: there is still no unit test asserting the
+  corpus excludes worktrees and includes a legitimate `.claude`-prefixed path.
 
 ### Added
 - **Desktop click-through coverage (`claude-ui/tests/mpi-desktop-click.mjs --mpx-only`)**: Extended the real-stack Chromium click-through (`claude-ui` + `headless_bridge` `claude-rust` App + `nexus-proxy` + native `nexus-runtime`) with end-to-end checks for **Undo queued follow-up**, **At sentence end** (`MPX-6`), and **Keep going (+256)**, and raised `waitText` prefill timeout to 180s for multi-turn CPU sessions.

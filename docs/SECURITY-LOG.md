@@ -2788,3 +2788,18 @@ This log records every security control, hardening change, vulnerability check, 
   3. Bound proxy health check requests strictly to loopback (`127.0.0.1`) with a 2-second timeout abort signal.
 - **Why it is secure now:** Prevents SSRF attacks (`CWE-918`), catastrophic regex backtracking (`CWE-1333`), and arbitrary path disclosure (`CWE-22`).
 - **Verification:** `npm test --workspace @nexus-engine/nexus-cli` (6/6 tests pass).
+
+## 2026-12-04 — Roadmap-index false failures: Claude Code worktrees excluded from the corpus
+- **Type:** bug fix (tooling)
+- **CVE / CWE / advisory:** none; CWE-400 (10,000 duplicate findings that must be read and discarded), CWE-754 (a failing check whose failure is not actionable)
+- **Severity:** none (check-only tooling; no production, config or container change)
+- **Affected:** `scripts/master-roadmap-check.py` (`corpus()`), `docs/CHANGELOG.md`
+- **What changed:** `corpus()` now skips any path containing a `.claude/worktrees/` segment. Those 9,865 entries are the *same* documents checked out into 46 throwaway git worktrees, so every one was reported as "not linked from the roadmap" and the check reported 9,865 of 10,158 failures that can never be fixed by linking anything. The corpus is 293 documents; the check now passes `293/293`. `python3 -I scripts/master-roadmap-inventory.py --check` still passes (`294` reachable documents, `17,953` source entries) because its corpus is the roadmap links, which never contained worktrees.
+- **Why it is secure now:** A build check that fails on every run trains people to ignore the check (NIST SSDF RV.1.2 — the verification must be readable and meaningful); the findings are now zero and each one is a real, resolvable gap or an unresolved decision.
+- **Verification:** `python3 -I scripts/master-roadmap-check.py .` → `PASS: 293/293 ...`; `python3 -I scripts/master-roadmap-inventory.py --check` → `PASS: 294 ... 17953 source entries`. The 46 worktrees remain on disk and are not deleted.
+- **Re-verified 2026-12-04 (same session, after the index and its two inventory inputs were added):** adding
+  `docs/cross-project-index.md` joins the check corpus, so it is `PASS: 294/294` now; the checklist and
+  `MASTER-ROADMAP-TOTALS.txt` were regenerated (`295` reachable documents, `17,953` source entries
+  unchanged) and `--check` passes against the new files. `docs/README.md` and the master roadmap header
+  now state `294`, the corpus the check reports (the roadmap itself is the 295th reachable document).
+- **Follow-up (owner):** `CWE-400` is not fully addressed until the worktree exclusion is reflected in the check's own tests (none exist yet); `TODO(security):` add a unit test that the corpus excludes worktrees and includes a file with `.claude` in a *legitimate* path.
