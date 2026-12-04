@@ -205,3 +205,57 @@ working copy and that the remote is the source of truth.
   (PRs #131/#138/#159, Wave 5 `0eb0aea`, 1312×816 screenshots). It predates the 2026-12-02/03
   Windows passes and is not referenced from any index. Recommended: move to `docs/reports/` and link
   it from the master roadmap, or delete it if its content is now covered by `HistoryTest/`.
+## 8. 2026-12-04 audit: security fixes and worktree/branch cleanup (nexus-engine)
+
+An audit pass on `nexus-engine` (the only one of the seven that is a git clone with active
+`main`). Result: two fixes committed and pushed, a full worktree/branch cleanup, and three
+pre-existing failures documented so they are not misattributed.
+
+### Security fixes (committed and pushed)
+
+- **`fix(deps)` `b71740a2` — cross-spawn critical closed.** The MCP SDK 1.32.2 pulled
+  `cross-spawn ^7.0.0`, resolving to 7.0.6, the last vulnerable release: GHSA-ghv9-86vm-4v8m and
+  GHSA-m6qr-m48x-3xhh (Windows command injection / argument injection). Fixed with an npm
+  `overrides` entry forcing `^7.1.2` across the tree plus a direct devDependency pin.
+  `npm audit` went from 1 critical to **0**. Transitive bumps (hono, express-rate-limit,
+  @hono/node-server, @types/node) are within existing ranges; `npm run typecheck` passes.
+- **`test(nexus-runtime)` `87040bab` — four Windows test-compile fixes.** `cube_undo.rs`,
+  `desktop_tasks_server.rs`, `direct_load.rs` and `runtime_integration.rs` used
+  `std::os::unix::fs::symlink` unconditionally and therefore did not build on Windows (the CI
+  target) even though the code they exercise is cross-platform. Each now prefers `std::fs::hard_link`
+  (works on NTFS without developer mode; the link is still a directory entry not listed by its real
+  name — the CWE-59 property under test) and falls back to a `#[cfg(unix)]` symlink only where a
+  hard link is impossible. On Windows, if the hard link fails the test returns early rather than
+  requiring developer-mode symlink privilege (CWE-59, CWE-73, CWE-77). Verified: cube_undo 5/5,
+  desktop_tasks_server 1/1, direct_load 13/13; runtime_integration 53/54.
+- **`docs` `f960a5f8` / `685c527c`** — SECURITY-LOG entries for both fixes plus the full cleanup
+  record.
+
+### Pre-existing failures (reproduced on unmodified main, NOT caused by the above)
+
+- `runtime_integration::test_live_axum_http_sse_ndjson_endpoints_and_security_controls` — fails at
+  line 1256 (SSE/NDJSON security control assertion).
+- `mcp-gateway` `schema-pins.test.ts:141` — expects `503` schema_drift, gets `200`.
+- `cargo test --workspace` monolithic runs report `could not compile` / linking errors (`exit 143`
+  = resource exhaustion building all targets concurrently); the individual targets all compile and
+  pass. Verify per target on a busy box.
+
+### Worktree / branch cleanup
+
+- 44 `.claude/worktrees/*` removed (41 merged, 1 stale-superseded j2yktk W8 attempt, 2 prunable).
+- 3 `A:/nexus-tests/` detached worktrees removed (all in `main`'s history).
+- **1 `A:/nexus-tests/nns9-sidecar/src` intentionally KEPT** — 4 genuine unmerged commits
+  (`ae959eea`..`f724e835`) adding a Windows `VirtualUnlock` fast path to
+  `crates/nexus-runtime/src/neuro_elastic.rs` (main's `release_range` is Unix-only) plus a 671B
+  sidecar verify run that was paused unverified. Needs the owner's PC to build/verify.
+- 51 merged local branches, 78 merged remote branches and the stale `claude/project-thread-j2yktk`
+  remote deleted. **16 remote branches deliberately left** as in-flight parallel-session work
+  (10 `arena/*`, 5 `claude/project-thread-*`, `nexus/unx-p0-facts-and-corpora`).
+- Final state: **1 local branch (main), 2 worktrees (main + nns9-sidecar), 17 remote refs
+  (16 active + main)**. `master-roadmap-check` 294/294, `npm audit` 0.
+
+### Caveat for the next session
+
+`git stash list` still shows `stash@{0}` on `unx-con-13-compile-to-nxm-v2`. It belongs to a
+**parallel session** and conflicts with `main` on `nexus-ollama/src/{compile_nxm_v2,compiler,lib,main}.rs`.
+Do not `git stash pop` it into a clean tree; apply it via its own branch/worktree.
