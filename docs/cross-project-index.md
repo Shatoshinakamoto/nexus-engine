@@ -18,12 +18,12 @@ project document, not independently checked here) · `prototype` / `proposed` (d
 | # | Repository | Markdown | Git | Own index of work (open this first) | Index state | `CLAUDE.md` | Bottom line |
 |---|---|---|---|---|---|---|---|
 | 1 | `nexus-engine` (this one) | 294 in the check corpus (295 reachable from the master roadmap's links, which includes the roadmap itself) | **yes**, `main`, clean at generation, 0 ahead / 0 behind `origin/main`; this page is new, so `git log` shows the commit that added it | `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` (294 in the corpus, 0 broken links, 0 unregistered `F-*` ids) | current; check + inventory both pass | `CLAUDE.md` | The only repo with a machine-checked single index that enforces itself; the canonical NEXUS engine |
-| 2 | `P2P-AI-main` | 493 | **no `.git`** | `docs/MASTER-TODO.md` (122-file scan) + `NEXT_TODO.md` (canonical living plan, gates G0–G9, last reconciled **2026-12-03**); `docs/DECISIONS.md` ADRs 001–045; `docs/platform-roadmap.md` | `NEXT_TODO.md` is current; `MASTER-TODO.md` still carries the 2026-11-07/11-21 wording | `CLAUDE.md` | The design and planning hub. Largest non-engine doc set. Five proposed ADRs (040–045) from 2026-12-03, **nothing built** |
-| 3 | `P2P-AI-Private-main` | 12 | **no `.git`** | `readme.md` (index) → `docs/master-gateway.md`, `master-registry.md`, `master-deploy.md`, `local-test-run.md`, `SECURITY-LOG.md`, `CHANGELOG.md`, `README.md`; `master/` (`registry/`, `web/`, `local/master_local.py`) | small, 7 `docs/` pages | `CLAUDE.MD` | The proprietary master gateway. Single largest security surface: admin actions, the registry, and the network split from the public repo |
-| 4 | `P2P-AI-IDE-main` | 45 | **no `.git`** | `docs/ROADMAP.md` (I0–I7 + side track X, all `[x]`; last checked against `main` **d834367**, 2026-11-23) + 17 `docs/features/` + 12 `docs/commands/` | current as of its last check; nothing newer recorded | `CLAUDE.md` | The IDE/ADE. Known honest gap: I7 "both desktop apps side by side on the PC with a real model" is still to do |
-| 5 | `arena-nexus-engine-main` | 163 | **no `.git`** | `nexus-engine/README.md` (revision **32**, 2026-12-03) + 54 numbered chapters `01-`…`53-*` | current (revision 32, 2026-12-03) | **none** | Research companion to NEXUS: 938 tests, 80 direct-byte KV/logit matches, 413 crate blobs verified. No `CLAUDE.md`, so it inherits no house rules |
-| 6 | `TandemForge-main` | 39 | **no `.git`** | `ROADMAP.md` (from `TandemForge-Planning.md` §11), `ENTERPRISE_ROADMAP.md` (kept for history since 2026-11-21), `GOALS_AND_CHECKLIST.md` (audited 2026-11-21 @ `6779575`), `TandemForge-Planning.md` | plan files current; the audit is 2026-11-21 | `CLAUDE.MD` | Shipping app is the Python package under `packages/python`; the enterprise roadmap was demoted to history |
-| 7 | `KernelPatch` | 222 | **yes**, `a5f2f77` | `TODO.md` (2026-10-26 review snapshot) + `docs/ROADMAP_STATUS.md`, `docs/SECURITY-LOG.md` | `TODO.md` is a snapshot; `docs/ROADMAP_STATUS.md` is the live status | `CLAUDE.MD` | Independent kernel-patching project. Its `TODO.md` is 2026-10-26; check `ROADMAP_STATUS.md` for what moved |
+| 2 | `P2P-AI-main` | 493 | **yes** `main` @ `e6d2ad93`, 0 ahead / 0 behind `origin/main` | `docs/MASTER-TODO.md` (122-file scan) + `NEXT_TODO.md` (canonical living plan, gates G0–G9, last reconciled **2026-12-03**); `docs/DECISIONS.md` ADRs 001–047; `docs/platform-roadmap.md` | `NEXT_TODO.md` is current; `MASTER-TODO.md` still carries the 2026-11-07/11-21 wording | `CLAUDE.md` | The design and planning hub. Largest non-engine doc set. Five proposed ADRs (040–047) from 2026-12-03, **nothing built**. Pages 09–12 added 2026-12-04 and pushed |
+| 3 | `P2P-AI-Private-main` | 12 | **yes** `main`, 0 ahead / 0 behind `origin/main` | `readme.md` (index) → `docs/master-gateway.md`, `master-registry.md`, `master-deploy.md`, `local-test-run.md`, `SECURITY-LOG.md`, `CHANGELOG.md`, `README.md`; `master/` (`registry/`, `web/`, `local/master_local.py`) | small, 7 `docs/` pages | `CLAUDE.MD` | The proprietary master gateway. Single largest security surface: admin actions, the registry, and the network split from the public repo |
+| 4 | `P2P-AI-IDE-main` | 45 | **yes** `main` @ `e0494cc`, 0 ahead / 0 behind `origin/main` | `docs/ROADMAP.md` (I0–I7 + side track X, all `[x]`; last checked against `main` **d834367**, 2026-11-23) + 17 `docs/features/` + 12 `docs/commands/` | current as of its last check; nothing newer recorded | `CLAUDE.md` | The IDE/ADE. Known honest gap: I7 "both desktop apps side by side on the PC with a real model" is still to do. 30 HistoryTest files normalized CRLF→LF 2026-12-04 |
+| 5 | `arena-nexus-engine-main` | 163 | **yes** `main`, 0 ahead / 0 behind `origin/main` | `nexus-engine/README.md` (revision **32**, 2026-12-03) + 54 numbered chapters `01-`…`53-*` | current (revision 32, 2026-12-03) | **none** | Research companion to NEXUS: 938 tests, 80 direct-byte KV/logit matches, 413 crate blobs verified. No `CLAUDE.md`, so it inherits no house rules |
+| 6 | `TandemForge-main` | 39 | **yes** `main`, 0 ahead / 0 behind `origin/main` | `ROADMAP.md` (from `TandemForge-Planning.md` §11), `ENTERPRISE_ROADMAP.md` (kept for history since 2026-11-21), `GOALS_AND_CHECKLIST.md` (audited 2026-11-21 @ `6779575`), `TandemForge-Planning.md` | plan files current; the audit is 2026-11-21 | `CLAUDE.MD` | Shipping app is the Python package under `packages/python`; the enterprise roadmap was demoted to history |
+| 7 | `KernelPatch` | 222 | **yes**, `a5f2f77`, 0 ahead / 0 behind `origin/main` | `TODO.md` (2026-10-26 review snapshot) + `docs/ROADMAP_STATUS.md`, `docs/SECURITY-LOG.md` | `TODO.md` is a snapshot; `docs/ROADMAP_STATUS.md` is the live status | `CLAUDE.MD` | Independent kernel-patching project. Its `TODO.md` is 2026-10-26; check `ROADMAP_STATUS.md` for what moved |
 | – | `/d/Github/nexus-engine-full-debug-and-verification-report.md` | 1 | – | stray root report, 2026-11-28 (PRs #131/#138/#159 and Wave 5 `0eb0aea`) | stale (pre-dates the 2026-12-02/03 work) | – | Not a repository; should be filed under `docs/reports/` or deleted |
 
 ### Repositories that are not git clones
@@ -185,19 +185,18 @@ own change; none has been made in this pass.
 
 ## 6. Non-git repositories: what "direct commit" would require
 
-| Repository | Has `.git` | To commit directly |
-|---|---|---|
-| `nexus-engine` | yes, `main`, clean, 0 ahead / 0 behind `origin/main` (this page is new and is the one commit that adds it) | `git commit` + `git push` (already the workflow) |
-| `KernelPatch` | yes, `a5f2f77` | `git commit` + `git push` |
-| `P2P-AI-main` | no | `git init`, set `user.name`/`user.email`, first commit, then `git remote add origin <url>` and push **only if** the owner confirms the local tree matches GitHub (it may be a working copy, not a clone) |
-| `P2P-AI-Private-main` | no | same; note the sandbox GitHub integration returned **HTTP 403** (not 404) for this repo, so write access must be confirmed before relying on it |
-| `P2P-AI-IDE-main` | no | same |
-| `arena-nexus-engine-main` | no | same |
-| `TandemForge-main` | no | same |
+**All seven folder spaces are git clones tracking their GitHub remotes** (verified 2026-12-04:
+0 ahead / 0 behind / 0 local changes each). The five `*-main` folders are full working copies of
+existing repos, initialized 2026-12-04 with `git init -b main` + `git remote add origin
+https://github.com/Shatoshinakamoto/<repo>.git` + `git reset origin/main` (which preserves the
+working tree so local changes show as unstaged). Folder name ≠ repo name: `P2P-AI-main`→`P2P-AI`,
+`P2P-AI-IDE-main`→`P2P-AI-IDE`, `P2P-AI-Private-main`→`P2P-AI-Private`,
+`TandemForge-main`→`TandemForge`, `arena-nexus-engine-main`→`arena-nexus-engine`;
+`nexus-engine`→`nexus-engine`, `KernelPatch`→`KernelPatch`.
 
-**Ask before initialising:** `git init` on a folder that is a sync working copy can create a divergent
-history that a later pull/clone refuses to reconcile. Confirm with the owner that the folder is the
-working copy and that the remote is the source of truth.
+**Ask before initialising:** `git init` on a folder that is a sync working copy can create a
+divergent history that a later pull/clone refuses to reconcile. Confirm with the owner that the
+folder is the working copy and that the remote is the source of truth.
 
 ## 7. Stray files
 
