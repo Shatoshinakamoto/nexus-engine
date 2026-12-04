@@ -258,3 +258,48 @@ pre-existing failures documented so they are not misattributed.
 `git stash list` still shows `stash@{0}` on `unx-con-13-compile-to-nxm-v2`. It belongs to a
 **parallel session** and conflicts with `main` on `nexus-ollama/src/{compile_nxm_v2,compiler,lib,main}.rs`.
 Do not `git stash pop` it into a clean tree; apply it via its own branch/worktree.
+
+## 9. 2026-12-04 cross-repo verification (all 7 repos)
+
+Verified each repo's tests/docs in the sandbox. Results below; all 7 are at 0 ahead / 0 behind
+`origin/main` after the work.
+
+### nexus-engine (git clone)
+- `master-roadmap-check` 294/294 PASS; `npm audit` 0 vulnerabilities.
+- Core libraries: `nexus-detect` 73, `nexus-ollama` 17, `nexus-ternary-kernels` 44 (1 ignored),
+  `nexus-runtime` **lib 882** / 3 ignored — all pass.
+- `cargo test --workspace` monolithic runs hit pre-existing linking exhaustion (`exit 143`,
+  resource exhaustion building all targets at once); per-target runs are green. Verify per target
+  on a busy box.
+- Pre-existing, unrelated to this work: `runtime_integration` SSE/NDJSON test (line 1256);
+  `mcp-gateway` `schema-pins.test.ts:141` (expects 503, gets 200).
+
+### P2P-AI (git clone, `P2P-AI`)
+- `build_docs_bundle.py --check` PASS (pages 09–12 included, 17 references).
+- Go: **all 3 modules pass** — gateway (incl. `internal/gateway` 179 s), nodes (node/sandbox/shard/
+  egress/…), clients. Build clean.
+- Python client (`P2P-AI-Clients/Python`): **12/12 pass**.
+- `scripts/licence_review.py`: **fixed a real bug** (see below) — now 2149 packages, 0 denied, 24
+  review (mostly offline PyPI lookups not resolved without network). The only open finding remains
+  the documented `buffers 0.1.1` (no licence).
+
+### P2P-AI-IDE (git clone, `P2P-AI-IDE`)
+- `app/` node tests: 8/8. `vscode-extension/` node tests: 48/48. `core/` Rust: 133 + 5 + 2
+  passed, 2 ignored (need a running backend). All green.
+
+### P2P-AI-Private (git clone, `P2P-AI-Private`)
+- No automated tests (small master gateway, 104 files). Python AST syntax check: 0 errors.
+
+### TandemForge (git clone, `TandemForge`)
+- `packages/python`: **962 passed, 91 skipped, 3 failed** after `pip install -e .` (which fixed a
+  stale `site-packages/tandemforge` shadowing the local `src/`, converting 5 import-errors into
+  4 skips). The 3 failures are Windows-sandbox pytest-integration tests (the sandboxed inner pytest
+  run returns `passed=false`) — pre-existing/environmental, not caused by the install.
+
+### arena-nexus-engine (git clone, `arena-nexus-engine`)
+- Pure documentation/research (54 chapters + README, no code, no `Cargo.toml`). Nothing to build/test.
+
+### Script fix committed to P2P-AI
+- `scripts/licence_review.py` `_run` now decodes subprocess output as UTF-8 with `errors="replace"`
+  (was `text=True` → cp1252 on Windows → `UnicodeDecodeError` on a UTF-8 `0x81` byte in a lockfile,
+  then `json.loads(None)`). Committed as P2P-AI `c98a2054`.
