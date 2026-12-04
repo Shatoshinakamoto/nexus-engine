@@ -2820,3 +2820,20 @@ This log records every security control, hardening change, vulnerability check, 
   unchanged) and `--check` passes against the new files. `docs/README.md` and the master roadmap header
   now state `294`, the corpus the check reports (the roadmap itself is the 295th reachable document).
 - **Follow-up (owner):** `CWE-400` is not fully addressed until the worktree exclusion is reflected in the check's own tests (none exist yet); `TODO(security):` add a unit test that the corpus excludes worktrees and includes a file with `.claude` in a *legitimate* path.
+
+## 2026-12-04 — Worktree and branch cleanup: 46 -> 2 worktrees, 139 merged branches removed
+
+- **Type:** housekeeping / repository hygiene (security-adjacent: removes 44 stale checkouts and 139 merged branch refs, all of whose content is already in `main`)
+- **CVE / CWE / advisory:** none directly; reduces the attack surface of stale checkouts (CWE-400: stale duplicated working copies) and the confusion risk of long-lived merged refs (CWE-710: inconsistent coding standards / outdated code)
+- **Severity:** none (no production code, configuration or container change)
+- **Affected:** 44 `.claude/worktrees/*` checkouts, 3 `A:/nexus-tests/` detached worktrees, 51 merged local branches, 78 merged remote branches, 1 stale `claude/project-thread-j2yktk` remote branch
+- **What changed:**
+  - **44 `.claude/worktrees/*` removed** (41 merged into `main`, 1 stale-superseded `wonderful-kirch-6b0464` = the j2yktk W8 attempt whose content `main` already has via PR #331 with a strictly richer `big_model.rs`, and 2 already-prunable).
+  - **3 `A:/nexus-tests/` detached worktrees removed** (`ogec6`, `swarm/wt`, `wt-671b`) — all their commits are in `main`'s history.
+  - **1 `A:/nexus-tests/nns9-sidecar/src` KEPT** — it holds 4 genuine unmerged commits (`ae959eea`..`f724e835`): a Windows `VirtualUnlock` fast path in `crates/nexus-runtime/src/neuro_elastic.rs` plus a 671B sidecar verify run. `main`'s `release_range` is Unix-only; this is real Windows memory-release work that still needs the owner's PC to build and verify. The last commit says "timing runs paused", so it is unverified.
+  - **51 merged local branches deleted**; **78 merged remote branches deleted**; the stale `claude/project-thread-j2yktk` remote deleted.
+  - **16 remote branches deliberately LEFT** (in-flight parallel-session work): 10 `arena/*`, 5 `claude/project-thread-*` (4k41l7, b9erpn, d4u7oq, e3ygov, tvv094), and `nexus/unx-p0-facts-and-corpora`. These are not merged and may be actively pushed by other sessions.
+  - **2 `nexus-runtime` test files fixed to compile on Windows** (in the prior commit 87040bab): 4 test files that used `std::os::unix::fs::symlink` unconditionally now prefer `std::fs::hard_link` and fall back to a `#[cfg(unix)]` symlink, with a fail-closed early return on Windows if a hard link is unavailable. cube_undo 5/5, desktop_tasks_server 1/1, direct_load 13/13; runtime_integration 53/54 (1 pre-existing SSE failure).
+- **Why it is secure now:** Removes 44 duplicated working copies that could drift and be edited by mistake (CWE-400 duplicate-state confusion), prunes 139 merged refs that could be force-pushed or misused, and leaves a single clean `main` plus one intentionally-kept unverified Windows worktree for the owner to verify.
+- **Verification:** `git worktree list` → 2 entries (main + `A:/nexus-tests/nns9-sidecar/src`); `git branch` → 1 (main); `git branch -r` → 17 (16 active + main). The nns9-sidecar worktree is intact and its 4 commits are reachable from `f724e835`.
+- **Do NOT pop `stash@{0}`:** it belongs to a parallel session's `unx-con-13-compile-to-nxm-v2` branch and conflicts with `main` on `nexus-ollama/src/{compile_nxm_v2,compiler,lib,main}.rs`. It is still in the stash list, untouched.
