@@ -1303,6 +1303,8 @@ pub struct FuseOptions {
     pub resume: bool,
     /// Optional stop and progress hooks (counts tensors).
     pub control: RunControl,
+    /// Write-side drive safeguards (DRV-7): free-space floor and write slowdown pause. `None` = off.
+    pub write_guard: Option<std::sync::Arc<crate::write_guard::WriteGuard>>,
 }
 
 /// Fidelity of one fused tensor.
@@ -1340,6 +1342,9 @@ pub struct FuseReport {
     /// Shards kept from an earlier run by `resume` (their tensors are not in `per_tensor`).
     pub resumed_shards: usize,
     pub per_tensor: Vec<FusedTensor>,
+    /// What the write safeguards measured and did (absent when they were off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage_write: Option<crate::write_guard::WriteReport>,
 }
 
 /// Where B's values for one tensor come from.
@@ -1684,6 +1689,11 @@ pub fn fuse_shard_sets(
             }
             std::fs::remove_file(&path)?;
         }
+        // DRV-7: stop before a shard that would leave less than the floor free (fail closed before the disk
+        // fills; `resume` continues once space is freed).
+        if let Some(g) = &opts.write_guard {
+            g.check_free(out_dir, expected_len)?;
+        }
         // SECURITY: create_new refuses to replace any existing file (CWE-73).
         let file = OpenOptions::new()
             .write(true)
@@ -1692,11 +1702,18 @@ pub fn fuse_shard_sets(
         let mut w = BufWriter::with_capacity(8 << 20, file);
         let mut hasher = Sha256::new();
         let mut written = 0u64;
+        let wg = opts.write_guard.as_deref();
         let emit = |w: &mut BufWriter<File>, bytes: &[u8], hasher: &mut Sha256| -> Result<()> {
+            // Only the time inside the write call is the drive's (DRV-7 measures it, not compute time).
+            let t = Instant::now();
             w.write_all(bytes)?;
+            if let Some(g) = wg {
+                g.after_write(bytes.len() as u64, t.elapsed());
+            }
             hasher.update(bytes);
             Ok(())
         };
+        let mut last_free_check = 0u64;
         emit(&mut w, &header, &mut hasher)?;
         written += header.len() as u64;
         let data_start = written;
@@ -1904,9 +1921,28 @@ pub fn fuse_shard_sets(
             if !acc.finite {
                 return fmt_err(format!("'{}' fused to non-finite values", ti.name));
             }
+            if let Some(g) = wg {
+                // A pending write cool-down, slept in short steps that honour Cancel (CWE-400).
+                let pause = g.take_pause();
+                if !pause.is_zero() {
+                    let slept = crate::storage_guard::sleep_unless_stopped(pause, || {
+                        opts.control.stopped()
+                    });
+                    g.paused(slept);
+                }
+                // Other programs may fill the drive too: re-check what is left against the floor.
+                if written - last_free_check >= crate::write_guard::RECHECK_BYTES {
+                    last_free_check = written;
+                    g.check_free(out_dir, expected_len.saturating_sub(written))?;
+                }
+            }
             opts.control.tick();
         }
+        let t_flush = Instant::now();
         w.flush()?;
+        if let Some(g) = wg {
+            g.after_write(0, t_flush.elapsed());
+        }
         drop(w);
         let digest = hex::encode(hasher.finalize());
         {
@@ -1948,6 +1984,7 @@ pub fn fuse_shard_sets(
         adapted_tensors: adapted,
         resumed_shards: resumed,
         per_tensor,
+        storage_write: opts.write_guard.as_ref().map(|g| g.report()),
     })
 }
 
@@ -2090,6 +2127,7 @@ mod tests {
             limit_tensors: None,
             resume: false,
             control: RunControl { stop: Some(Arc::new(AtomicBool::new(true))), done: None },
+            write_guard: None,
         };
         let err = fuse_shard_sets(&set, &set, &d.join("out"), &stopped).unwrap_err().to_string();
         assert!(err.contains("cancelled"), "{err}");
@@ -2146,6 +2184,7 @@ mod tests {
                     limit_tensors: None,
                     resume: false,
                     control: Default::default(),
+                    write_guard: None,
                 },
             )
             .unwrap();
@@ -2170,10 +2209,47 @@ mod tests {
                     limit_tensors: None,
                     resume: false,
                     control: Default::default(),
+                    write_guard: None,
                 }
             )
             .is_err());
         }
+    }
+
+    #[test]
+    fn fuse_write_guard_reports_and_stops_at_the_floor() {
+        use crate::write_guard::{WriteGuard, WriteGuardConfig};
+        let d = tmp("fusewg");
+        let g = build_synthetic_packed_moe_gguf(&d.join("m.gguf")).unwrap();
+        let a = ShardSet::open(&g).unwrap();
+        let opts = |floor: u64| FuseOptions {
+            method: FuseMethod::Linear { t: 0.5 },
+            out_type: GgmlType::Q8_0,
+            workers: 1,
+            chunk_elements: 4096,
+            limit_tensors: None,
+            resume: false,
+            control: Default::default(),
+            write_guard: Some(std::sync::Arc::new(
+                WriteGuard::new(WriteGuardConfig {
+                    min_free_bytes: Some(floor),
+                    slowdown_pause: true,
+                    cooldown_ms: 0,
+                })
+                .unwrap(),
+            )),
+        };
+        // A small floor: the fuse completes and the report says what was written and checked.
+        let rep = fuse_shard_sets(&a, &a, &d.join("ok"), &opts(1 << 20)).unwrap();
+        let w = rep.storage_write.expect("write report");
+        assert!(w.free_checks >= 1, "{w:?}");
+        assert_eq!(w.bytes_written, rep.output_files.iter().map(|f| f.1).sum::<u64>());
+        // A floor no drive can keep: refused before any shard is written.
+        let err = fuse_shard_sets(&a, &a, &d.join("full"), &opts(64 << 40))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("disk-floor"), "{err}");
+        assert!(!d.join("full").join("fused.gguf").exists());
     }
 
     #[test]
@@ -2322,6 +2398,7 @@ mod tests {
                 limit_tensors: None,
                 resume: false,
                 control: Default::default(),
+                write_guard: None,
             },
         )
         .unwrap();
@@ -2342,6 +2419,7 @@ mod tests {
             limit_tensors: None,
             resume,
             control: Default::default(),
+            write_guard: None,
         };
         let out = d.join("out");
         fuse_shard_sets(&a, &a, &out, &opts(false)).unwrap();

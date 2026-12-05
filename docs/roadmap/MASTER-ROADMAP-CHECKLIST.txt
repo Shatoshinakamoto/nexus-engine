@@ -1195,7 +1195,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DRV-6 | One ordered reader per drive for memory-mapped models larger than RAM (replaces the competing page-in prefetch, which measured slower); paced by the DRV-1/DRV-2 guard
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:51 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] DRV-7 | Write-side guard for fuse, convert and grow: free-space floor checked before each shard (reuse `growth_limits` free-space query), write pacing after the drive's fast cache fills, temporary files on the output drive only
-    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:52 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:52 | source-partial | independently-verified=no | status=`[~]` fuse done 2026-12-05 (`write_guard.rs`, two switches); convert and grow open
 [ ] DRV-8 | Drive temperature and health readings (NVMe temperature, percentage used, media errors; HDD SMART) through the opt-in diagnostics (`DIAG-2`), feeding DRV-2 with a real temperature instead of a speed heuristic
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:53 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] DRV-9 | Paging guard: refuse or shrink a run that would push the OS into heavy paging of model data to the system drive (Windows commit charge and page file, Linux swap use)

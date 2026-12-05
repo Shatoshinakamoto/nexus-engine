@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Write-side drive safeguards for fuse (DRV-7) and Windows drive type (DRV-4b)
+
+### Added
+- `nexus_ollama::write_guard`: a free-space floor checked before each fuse shard and every 4 GiB written (stops
+  with `disk-floor` before the drive fills; `--resume` continues), and a write-slowdown watch that times only the
+  write calls and pauses 5 s (at most 20 times) when the speed falls under half its early speed. Fuse reports gain
+  `storage_write`.
+- `slice-fuse --min-free-gib N --write-slowdown-pause`; `POST /v1/nexus/tasks/slice-fuse` reads two new switches,
+  `storage_write_free_floor` (16 GiB) and `storage_write_slowdown_pause`, both on by default. The Big models fuse
+  summary has a "Drive safeguards" line.
+- Windows drive-type detection for the HDD single-reader safeguard (seek-penalty property query).
+
+### Changed
+- Safeguard registry has 19 entries (was 17).
+
+### Evidence
+- [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md) (32 passed),
+  [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) (9 passed),
+  [`2026-12-05_195656Z_desktop-ui_e8d0c2b`](../HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md) (260 passed, 1 skipped).
+
 ## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
 
 ### Added

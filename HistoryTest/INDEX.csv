@@ -1162,3 +1162,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"
 2026-12-05_185155Z_swarm_b3c2f9e,2026-12-05T18:51:55Z,swarm,b3c2f9e,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main (2026-12-05 evening): nexus-swarm tests, clippy, runtime swarm routes"
 2026-12-05_190854Z_runtime-nns_71aebbd,2026-12-05T19:08:54Z,runtime-nns,71aebbd,merge claude/project-thread-d4u7oq into main,cloud container,partial,1188,8,8,"nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main"
+2026-12-05_195640Z_drive-safeguards_e8d0c2b,2026-12-05T19:56:40Z,drive-safeguards,e8d0c2b,,cloud container,pass,32,0,0,"DRV-7 write guard and DRV-4b: nexus-ollama write_guard, storage_guard, big_model (fuse) tests"
+2026-12-05_195643Z_drive-safeguards_e8d0c2b,2026-12-05T19:56:43Z,drive-safeguards,e8d0c2b,,cloud container,pass,9,0,0,DRV-7 registry switches and fuse route: nexus-runtime safeguards and desktop task route tests
+2026-12-05_195656Z_desktop-ui_e8d0c2b,2026-12-05T19:56:56Z,desktop-ui,e8d0c2b,,cloud container,pass,260,0,1,claude-ui tests and typecheck after the fuse Drive safeguards line
+2026-12-05_195707Z_desktop-ui_e8d0c2b,2026-12-05T19:57:07Z,desktop-ui,e8d0c2b,,cloud container,pass,,,,claude-ui typecheck after the fuse Drive safeguards line
