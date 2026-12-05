@@ -6,7 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-<<<<<<< HEAD
 ## 2026-12-05 - Signed efferent profile for generators (OGEC-13)
 
 ### Added
@@ -19,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`200129Z`](../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md).
-=======
+
 ## 2026-12-05 - Licence gate in the loader, licence report in /api/show, 8 more licences (LIC-6, LIC-7, LIC-11)
 
 ### Added
@@ -35,7 +34,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - Model cards with `license: other` are read through `license_name`.
 - `DirectModel` keeps the Ollama licence layer text (not serialised) for the gate.
->>>>>>> origin/main
 
 ## 2026-12-05 - Late tool results (MPX-8)
 

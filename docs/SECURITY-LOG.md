@@ -2,7 +2,6 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
-<<<<<<< HEAD
 ## 2026-12-05 — Efferent profile section in signed `.nxn` files (OGEC-13)
 - **Type:** hardening (new signed data format section)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-347, CWE-125, CWE-209
@@ -12,7 +11,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** integrity and origin (NIST SI-7, CWE-345/347), deny-by-default key trust (NIST AC-3), input validation (NIST SI-10, CWE-20); refusals are fixed codes (CWE-209). A profile only suggests; nothing applies it automatically.
 - **Dependencies:** none added.
 - **Verification:** `nxn::tests` (13 pass, including every flipped byte refused), `ogec_profile::tests`, `nns_nxn` (3 pass); run [`200129Z`](../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md).
-=======
+
 ## 2026-12-05 — Opt-in loader licence gate, licence report in /api/show, 8 registry licences (LIC-6, LIC-7, LIC-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-117, CWE-200, CWE-400, CWE-532, CWE-770, CWE-863
@@ -22,7 +21,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** deny by default once enabled (NIST AC-3, AC-6, CWE-863); policy is an allow-list of registry ids read once (CWE-20, NIST CM-6); detection reads are bounded and refuse links (CWE-22/59/400); refusals and reports carry ids, never paths or licence text (CWE-200, CWE-532); refusals are logged as security events (NIST AU-2).
 - **Dependencies:** none added.
 - **Verification:** HistoryTest `2026-12-05_201243Z_licence_a6f8a7c` (detect 167 pass), `..._201307Z_...` (runtime 908 pass, 1 unrelated fail from DRV-7, noted), `..._201643Z_...` (11/11 real texts), `..._201648Z_...` (live gate 7/7), `..._201659Z_...` (registry 3/3).
->>>>>>> origin/main
 
 ## 2026-12-05 — Tool results enter as text inside the template's tool turn (MPX-8)
 - **Type:** hardening
