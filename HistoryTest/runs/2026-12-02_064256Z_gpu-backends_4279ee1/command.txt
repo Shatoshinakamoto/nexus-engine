@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-gpu-backends 2>&1 | grep -E 'test |test result'; cargo test -p nexus-gpu-backends --features all-backends 2>&1 | grep -E 'test |test result'; cargo clippy -p nexus-gpu-backends --features all-backends --all-targets 2>&1 | grep -c 'nexus-gpu-backends/src' ; ./target/debug/nexus-gpu-bench list; ./target/debug/nexus-gpu-bench run --preset small; echo consent-refusal-exit=$?; true

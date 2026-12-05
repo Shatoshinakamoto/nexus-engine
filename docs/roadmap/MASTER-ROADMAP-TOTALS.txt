@@ -1,21 +1,21 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 311
+Reachable Markdown documents: 315
 
-SOURCE_ENTRIES_TOTAL = 18029
+SOURCE_ENTRIES_TOTAL = 18062
 SOURCE_CHECKED_CHECKBOXES = 301
-SOURCE_CLAIMS_DONE_ROWS = 261
-SOURCE_PARTIAL_ROWS = 78
-SOURCE_UNCHECKED_CHECKBOXES = 16999
+SOURCE_CLAIMS_DONE_ROWS = 263
+SOURCE_PARTIAL_ROWS = 80
+SOURCE_UNCHECKED_CHECKBOXES = 17028
 SOURCE_UNMARKED_ENTRIES = 390
-SOURCE_CHECKED_OR_CLAIMED_DONE = 562
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17467
-FEATURE_PLAN_TASK_ROWS = 250
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 100
-FEATURE_PLAN_ROWS_PARTIAL = 48
-FEATURE_PLAN_ROWS_NOT_STARTED = 102
+SOURCE_CHECKED_OR_CLAIMED_DONE = 564
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17498
+FEATURE_PLAN_TASK_ROWS = 283
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 102
+FEATURE_PLAN_ROWS_PARTIAL = 50
+FEATURE_PLAN_ROWS_NOT_STARTED = 131
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 18026
+NOT_INDEPENDENTLY_VERIFIED = 18059
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=250; checked=0; claims-done=100; partial=48; unchecked=102; unmarked=0; independently-verified=0
+Feature-plan task rows: total=283; checked=0; claims-done=102; partial=50; unchecked=131; unmarked=0; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=211; checked=202; claims-done=0; partial=0; unchecked=9; unmarked=0; independently-verified=0
@@ -50,10 +50,12 @@ docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn
 docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md: total=5; checked-or-claimed=4; partial-unchecked-or-unmarked=1
 docs/reports/20261120-comprehensive-remediation-plan.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
 docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checked-or-claimed=0; partial-unchecked-or-unmarked=10
+docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=1; partial-unchecked-or-unmarked=12
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md: total=23; checked-or-claimed=7; partial-unchecked-or-unmarked=16
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md: total=14; checked-or-claimed=6; partial-unchecked-or-unmarked=8
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=10; partial-unchecked-or-unmarked=3
+docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md: total=20; checked-or-claimed=1; partial-unchecked-or-unmarked=19
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md: total=10; checked-or-claimed=2; partial-unchecked-or-unmarked=8
 docs/roadmap/NATIVE-RUNTIME-PLAN.md: total=11; checked-or-claimed=0; partial-unchecked-or-unmarked=11
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md: total=16; checked-or-claimed=12; partial-unchecked-or-unmarked=4
@@ -87,7 +89,7 @@ docs/track2/unified-nxm-format-consolidation-plan.md: total=13; checked-or-claim
 docs/track2/universal-model-design.md: total=7; checked-or-claimed=0; partial-unchecked-or-unmarked=7
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
-feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP),
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.

@@ -206,6 +206,9 @@ runs.
 | 2026-12-02 20:47:05 | security-tier5 | `4eb55d3` | pass | [Tier 5 security adversarial suite (Windows pc, 2026-12-02)](runs/2026-12-02_204705Z_security-tier5_4eb55d3/RUN.md) |
 | 2026-12-02 20:44:05 | e2e | `4eb55d3` | fail | [Full 4-tier opaque-box E2E suite (Windows pc, 2026-12-02)](runs/2026-12-02_204405Z_e2e_4eb55d3/RUN.md) |
 | 2026-12-02 09:49:42 | runtime-nns-elastic-671b | `f724e83` | partial | [DeepSeek 671B on the owner's PC: elastic off vs 2-bit sidecar at 40 and 8 GiB](runs/2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83/RUN.md) |
+| 2026-12-02 09:48:11 | gpu-backends-pc | `aa2ee2f` | partial | [PC rerun: 7900 XT DX12 standard pass; RX 580 Vulkan fails on both backends (driver), crash fix confirmed](runs/2026-12-02_094811Z_gpu-backends-pc_aa2ee2f/RUN.md) |
+| 2026-12-02 09:29:58 | gpu-backends-pc | `727b106` | partial | [GPU trial on the owner's PC: RX 7900 XT pass, RX 580 device lost (panic), DX12 skipped](runs/2026-12-02_092958Z_gpu-backends-pc_727b106/RUN.md) |
+| 2026-12-02 08:34:47 | gpu-backends-pc | `727b106` | partial | [nexus-gpu-backends on the owner's PC: tests, release build, GPU listing (GPU runs blocked)](runs/2026-12-02_083447Z_gpu-backends-pc_727b106/RUN.md) |
 | 2026-12-02 07:43:43 | runtime-nns | `ae959ee` | partial | [Windows page release: Linux tests plus a Windows-target compile check](runs/2026-12-02_074343Z_runtime-nns_ae959ee/RUN.md) |
 | 2026-12-02 07:16:25 | claude-ui-mpx-click | `7e32dab` | pass | [Desktop click-through of follow-ups and context updates (MPX-5), cloud, fresh data folder](runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md) |
 | 2026-12-02 07:15:00 | runtime-nns-elastic-671b | `72bace3` | partial | [DeepSeek 671B on the owner's PC: 2-bit sidecar build and verify; timing runs paused](runs/2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3/RUN.md) |
@@ -218,6 +221,7 @@ runs.
 | 2026-12-02 06:54:57 | proxy-mpx | `a6d4acf` | pass | [MPX-4 proxy: follow-ups, context updates, extend_tokens](runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md) |
 | 2026-12-02 06:52:01 | runtime-mpx | `450ad13` | pass | [MPX-1..3 fixtures and mid-prompt injection regression](runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md) |
 | 2026-12-02 06:51:24 | runtime-mpx-real | `450ad13` | pass | [MPX-1/3 on real models: follow-up after the answer, context updates](runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md) |
+| 2026-12-02 06:42:56 | gpu-backends | `4279ee1` | pass | [nexus-gpu-backends: unit tests, clippy and no-GPU behaviour, all backends compiled](runs/2026-12-02_064256Z_gpu-backends_4279ee1/RUN.md) |
 | 2026-12-02 06:39:28 | drive-safeguards | `5f4d4bd` | pass | [clippy on nexus-ollama and nexus-runtime after drive safeguards](runs/2026-12-02_063928Z_drive-safeguards_5f4d4bd/RUN.md) |
 | 2026-12-02 06:38:08 | desktop-rust | `5f4d4bd` | pass | [claude-rust core tests (endpoint parity, read_rate_mib)](runs/2026-12-02_063808Z_desktop-rust_5f4d4bd/RUN.md) |
 | 2026-12-02 06:37:57 | desktop-ui | `5f4d4bd` | pass | [claude-ui tests after Drive safeguards summary](runs/2026-12-02_063757Z_desktop-ui_5f4d4bd/RUN.md) |
@@ -228,6 +232,8 @@ runs.
 | 2026-12-02 06:36:00 | runtime-nns-elastic-real | `6895482` | partial | [Granite 4 Tiny: 2-bit expert copies and the on-disk Q2A sidecar vs 4-bit copies](runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) |
 | 2026-12-02 06:32:11 | drive-safeguards | `5f4d4bd` | pass | [nexus-runtime safeguards and desktop task route tests](runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md) |
 | 2026-12-02 06:31:38 | drive-safeguards | `5f4d4bd` | pass | [Drive safeguards: storage_guard, big_model, safeguard registry and slice-run route tests](runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md) |
+| 2026-12-02 06:24:56 | docs-roadmap | `dc2f293` | partial | [Docs checks after the Rust-first rework of the MDC plan](runs/2026-12-02_062456Z_docs-roadmap_dc2f293/RUN.md) |
+| 2026-12-02 06:22:54 | docs-roadmap | `f663987` | partial | [Docs checks for the MDC and ALR plans](runs/2026-12-02_062254Z_docs-roadmap_f663987/RUN.md) |
 | 2026-12-02 06:10:00 | runtime-nns | `38f17b7` | pass | [NNS-9 RAM-held expert fix: nns_moe and nexus-ollama tests pass](runs/2026-12-02_061000Z_runtime-nns_38f17b7/RUN.md) |
 | 2026-12-02 06:09:00 | runtime-nns | `38f17b7` | fail | [NNS-9 RAM-held expert fix: regression test fails without the fix](runs/2026-12-02_060900Z_runtime-nns_38f17b7/RUN.md) |
 | 2026-12-02 05:37:00 | runtime-nns | `c0c1910` | pass | [nexus-runtime library, nns_moe and lora_native tests after NNS-9](runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) |

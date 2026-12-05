@@ -1,0 +1,11 @@
+id: 2026-12-02_083447Z_gpu-backends-pc_727b106
+verdict: partial
+verdict_reason: Build, 9 unit tests and listing pass on Windows; the GPU part did not run, so the trial is partial.
+passed: 11
+failed: 0
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 727b1069459cfd1b38dd1713e0899e48c86f4ade
+machine: pc

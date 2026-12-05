@@ -342,6 +342,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md) (22 passed),
   [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md) (9 passed);
   the `bench-archive` and desktop runs listed in the pull request.
+## 2026-12-02 - Selectable GPU backends crate `nexus-gpu-backends` and `nexus-gpu-bench` (MDC-19)
+
+### Added
+- Crate `crates/nexus-gpu-backends`: choose `wgpu` (default, existing WGSL kernel), `cubecl-wgpu`, `cubecl-cuda` or
+  `cubecl-hip` for the Q8_0 matvec and decode attention, under the GPU safety rules
+  ([feature](features/gpu-backends.md)).
+- Command `nexus-gpu-bench` to list devices and compare backends with CPU parity checks
+  ([command](commands/nexus-gpu-bench.md)).
+
+### Fixed
+- A lost wgpu 0.20 device (seen on the owner's RX 580) panicked the bench; it now becomes an error and the backend is
+  stopped (commit `aa2ee2f`).
+
+### Tested
+- Owner PC: RX 7900 XT passes on Vulkan and DirectX 12; RX 580 fails on Vulkan because of a driver fault
+  (`HistoryTest/runs/2026-12-02_094811Z_gpu-backends-pc_aa2ee2f`).
+
+## 2026-12-02 - Plans: multi-GPU and GPU backends (MDC), alternative language runtimes (ALR)
+
+### Added
+- [`docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md`](roadmap/MULTI-DEVICE-COMPUTE-PLAN.md) (`MDC-0`..`MDC-19`): multi-GPU in
+  one machine, GPU farms over paired machines, NUMA and many-core CPUs, large RAM, and the `wgpu` assessment (pinned
+  0.20.1 vs 30.0.2 current, no OSV advisories; what a portable API cannot reach; CUDA, Metal, ROCm/HIP, SYCL and NPU
+  backends beside it, all in Rust: CubeCL 0.11.4 for CUDA/ROCm/Vulkan/Metal, `cudarc`, candle `cuda`/`metal`; next
+  task `MDC-19` is a CubeCL spike). Decision `MDC-D5` proposes per-device GPU locks and waits for the owner's approval.
+- [`docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md`](roadmap/ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-0`..`ALR-12`): engine
+  protocol, Python (PyTorch) and ONNX Runtime engines, C ABI kernel plugins, Python bindings and cross-engine
+  benchmarks; the Rust desktop app, proxy and supervisor stay Rust. **Deferred by the owner the same day** in favour
+  of the Rust options above.
+
+### Changed
+- `scripts/master-roadmap-inventory.py` reads the `MDC` and `ALR` task tables; the master roadmap, checklist and
+  totals list both plans (feature-plan rows 166 -> 199).
 
 ## 2026-12-02 - Elastic precision for MoE experts (NNS-9)
 
