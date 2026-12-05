@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — nexus-stuns stops cleanly on every Windows console event (SWM-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-404 (improper shutdown), NIST AU-12 (the shutdown counters are the server's audit record)
+- **Severity:** low; KEV no
+- **Affected:** `crates/nexus-swarm/src/bin/nexus-stuns.rs` (`shutdown_signal`, Windows only)
+- **What changed:** the PC run found that on Windows only Ctrl-C stopped the server with its final counters. Ctrl-Break, closing the console and system shutdown now also end it the same way.
+- **Why it is secure now:** every normal stop path writes the counters line, so an operator always has the record of what the server answered and dropped (NIST AU-12).
+- **Dependencies:** none (tokio's Windows signal API).
+- **Verification:** Linux build and tests in the cloud runs; the Windows build and a Ctrl-Break stop are checked in the next PC run (not yet done).
+
 ## 2026-12-05 — Develop board: person/model gates, approved local checks, MCP server
 
 - **Type:** hardening (new feature built with controls)

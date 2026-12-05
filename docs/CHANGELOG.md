@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
+
+### Added
+- `crates/nexus-runtime/tests/swarm_real_model.rs`: opt-in (`NEXUS_SWARM_REAL_GGUF`) real-model swarm test; a real GGUF is fetched directly and through a relay, checked byte for byte, by swarm id and by native greedy tokens.
+
+### Fixed
+- `nexus-stuns` on Windows now also stops cleanly (printing its `stopped` counters) on Ctrl-Break, console close and system shutdown, not only Ctrl-C.
+
+### Evidence
+- [`2026-12-05_141005Z_swarm_69cf62b`](../HistoryTest/runs/2026-12-05_141005Z_swarm_69cf62b/RUN.md), [`2026-12-05_143145Z_swarm_6d9c684`](../HistoryTest/runs/2026-12-05_143145Z_swarm_6d9c684/RUN.md); PC runs listed in [`features/peer-swarm.md`](features/peer-swarm.md) section 8.
+
 ## 2026-12-05 - Develop tab in NEXUS Desktop, `nexus-develop` board command and MCP server, NEXUS CLI plan
 
 ### Added
