@@ -1127,3 +1127,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_143459Z_security-audit_69cf62b,2026-12-05T14:34:59Z,security-audit,69cf62b,,cloud container,fail,59,1,3,nexus-runtime server tests after the DNS-rebinding guard (AUD-NEX-01)
 2026-12-05_143553Z_security-audit_69cf62b,2026-12-05T14:35:53Z,security-audit,69cf62b,,cloud container,pass,50,0,0,nexus-runtime server unit tests (AUD-NEX-01 Host allow-list)
 2026-12-05_143629Z_security-scan_69cf62b,2026-12-05T14:36:29Z,security-scan,69cf62b,,cloud container,pass,9,0,,"Full dependency, secret and hidden-character scan (security audit 2026-12-05)"
+2026-12-05_144553Z_swarm_58953f3,2026-12-05T14:45:53Z,swarm,58953f3,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main: nexus-swarm tests, clippy, runtime swarm routes"
