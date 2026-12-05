@@ -1144,3 +1144,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_153549Z_runtime-ogec_b4050fc,2026-12-05T15:35:49Z,runtime-ogec,b4050fc,,cloud container,fail,947,1,4,OGEC-9: full nexus-runtime suite
 2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"
 2026-12-05_185155Z_swarm_b3c2f9e,2026-12-05T18:51:55Z,swarm,b3c2f9e,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main (2026-12-05 evening): nexus-swarm tests, clippy, runtime swarm routes"
+2026-12-05_195948Z_swarm_0b589c4,2026-12-05T19:59:48Z,swarm,0b589c4,claude/project-thread-dvqhnl,user PC (Windows),pass,,,,"SWM-13 nexus-stuns container image on Windows (rootless Podman machine nexus-a, disk on A:)"
