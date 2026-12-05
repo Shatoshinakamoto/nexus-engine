@@ -883,7 +883,9 @@ pub fn matvec_f16(
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
     // RTM-7: bit-identical F16C kernel unless NEXUS_CPU_KERNELS=classic.
-    if let Some(r) = crate::fast_kernels::try_matvec_f16(rows, cols, data, x, out) { return r; }
+    if let Some(r) = crate::fast_kernels::try_matvec_f16(rows, cols, data, x, out) {
+        return r;
+    }
     matvec_f16_dispatch(rows, cols, data, x, out)
 }
 
@@ -902,7 +904,9 @@ pub fn matvec_q8_0(
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
     // RTM-5: faster kernels (bit-identical by default; NEXUS_CPU_KERNELS=classic|exact|fast|int8).
-    if let Some(r) = crate::fast_kernels::try_matvec_q8_0(rows, cols, data, x, out) { return r; }
+    if let Some(r) = crate::fast_kernels::try_matvec_q8_0(rows, cols, data, x, out) {
+        return r;
+    }
     matvec_q8_0_dispatch(rows, cols, data, x, out)
 }
 
