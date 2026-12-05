@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3901aabded591eeb8216a8736940aca3168dd582100e0a06c1c198a744089467",
+   "size": 1549
+  },
+  "command.txt": {
+   "sha256": "e3994b9035f517d9e2a7c6cf321e0ca888927c08c865fc856f972195bf6197f8",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "33ed37d8b9a7bf436503fc9628ad08cf5d2ee80ab4f277183c73ce9573975ea8",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "622fdc559ac5fd203509b74e3e3433f95483c3bcfa6934a198b9e925d3601611",
+   "size": 7083
+  },
+  "results/summary.txt": {
+   "sha256": "d1f5f083beb35226cb1f91f01142234b0bf7904bb6c55817b2c19c4676494f08",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf1f08ff7949c51c412f36453455cca9baccfc11d213207c4ee7f8f3e26375fc",
+  "run_id": "2026-12-05_143152Z_licence_2d2aace"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2d2aace5ae62bfb698c6b0b20934160235593ccb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:32:00Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143200Z_licence_2d2aace",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 86,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add license-aware routing and detection",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "D31 licence pools: nexus-ollama lib tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

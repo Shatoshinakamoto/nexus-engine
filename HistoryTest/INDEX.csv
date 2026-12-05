@@ -1111,3 +1111,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_222636Z_claude-ui-mpx-click_9020dba,2026-12-03T22:26:36Z,claude-ui-mpx-click,9020dba,,user PC (Windows),fail,0,1,0,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
 2026-12-03_223410Z_claude-ui-mpx-click_9020dba,2026-12-03T22:34:10Z,claude-ui-mpx-click,9020dba,,user PC (Windows),pass,,,,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
 2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site
+2026-12-05_143152Z_licence_2d2aace,2026-12-05T14:31:52Z,licence,2d2aace,,cloud container,pass,165,0,0,D31 licence detection + pools: nexus-detect lib tests
+2026-12-05_143200Z_licence_2d2aace,2026-12-05T14:32:00Z,licence,2d2aace,,cloud container,pass,86,0,0,D31 licence pools: nexus-ollama lib tests
+2026-12-05_143201Z_licence_2d2aace,2026-12-05T14:32:01Z,licence,2d2aace,,cloud container,pass,9,0,0,D31 grow licence inheritance: nexus-runtime grow_nxm/native_work lib tests
+2026-12-05_143220Z_licence_2d2aace,2026-12-05T14:32:20Z,licence,2d2aace,,cloud container,pass,9,0,0,D31 grow licence inheritance: grow_native integration tests
+2026-12-05_143251Z_licence_2d2aace,2026-12-05T14:32:51Z,licence,2d2aace,,cloud container,pass,,,,D31 licence-detect on 8 real Hugging Face model cards

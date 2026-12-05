@@ -1,0 +1,8 @@
+HuggingFaceTB_SmolLM2-135M	apache-2.0 model_card - README.md=apache-2.0
+Qwen_Qwen2.5-0.5B-Instruct	apache-2.0 model_card - README.md=apache-2.0;LICENSE=apache-2.0
+TinyLlama_TinyLlama-1.1B-Chat-v1.0	apache-2.0 model_card - README.md=apache-2.0
+black-forest-labs_FLUX.1-schnell	unknown None - 
+facebook_musicgen-small	cc-by-nc-4.0 model_card - README.md=cc-by-nc-4.0
+microsoft_phi-2	mit model_card - README.md=mit;LICENSE=mit
+openai-community_gpt2	mit model_card - README.md=mit
+stabilityai_sd-turbo	unknown None - LICENSE.md=unknown

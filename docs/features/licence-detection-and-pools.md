@@ -168,9 +168,15 @@ standing `cargo audit` results apply (see [`../SECURITY-LOG.md`](../SECURITY-LOG
 
 ## 8. Test evidence
 
-- `HistoryTest/runs/` folder for this change: see [`../../HistoryTest/INDEX.csv`](../../HistoryTest/INDEX.csv)
-  (area `licence`, 2026-12-05): unit tests (nexus-detect 165, nexus-ollama 86, nexus-runtime grow/native 9 + 9)
-  and the real Hugging Face model-card check above.
+Runs archived 2026-12-05 against commit `2d2aace` (all `pass`):
+
+| Run | What |
+|---|---|
+| `HistoryTest/runs/2026-12-05_143152Z_licence_2d2aace` | nexus-detect lib tests, 165 passed (15 licence_detect) |
+| `HistoryTest/runs/2026-12-05_143200Z_licence_2d2aace` | nexus-ollama lib tests, 86 passed (7 licence_pool) |
+| `HistoryTest/runs/2026-12-05_143201Z_licence_2d2aace` | nexus-runtime grow_nxm + native_work lib tests, 9 passed (6 licence inheritance) |
+| `HistoryTest/runs/2026-12-05_143220Z_licence_2d2aace` | grow_native integration tests, 9 passed |
+| `HistoryTest/runs/2026-12-05_143251Z_licence_2d2aace` | licence-detect on 8 real Hugging Face model cards (results in section 2.2) |
 
 ## 9. Plan and task ids (shared with P2P-AI)
 

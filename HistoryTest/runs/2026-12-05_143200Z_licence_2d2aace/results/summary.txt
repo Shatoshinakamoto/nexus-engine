@@ -1,0 +1,11 @@
+id: 2026-12-05_143200Z_licence_2d2aace
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 86
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.1
+commit: 2d2aace5ae62bfb698c6b0b20934160235593ccb
+machine: cloud
