@@ -1162,3 +1162,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"
 2026-12-05_185155Z_swarm_b3c2f9e,2026-12-05T18:51:55Z,swarm,b3c2f9e,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main (2026-12-05 evening): nexus-swarm tests, clippy, runtime swarm routes"
 2026-12-05_190854Z_runtime-nns_71aebbd,2026-12-05T19:08:54Z,runtime-nns,71aebbd,merge claude/project-thread-d4u7oq into main,cloud container,partial,1188,8,8,"nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main"
+2026-12-05_195020Z_claude-rust_521a685,2026-12-05T19:50:20Z,claude-rust,521a685,claude/project-thread-lyy4qa,cloud container,pass,200,0,0,claude-rust-core tests after the Claude-desktop Develop redesign (DEV-2)
+2026-12-05_195029Z_claude-ui_521a685,2026-12-05T19:50:29Z,claude-ui,521a685,claude/project-thread-lyy4qa,cloud container,pass,260,0,0,claude-ui tests after the Claude-desktop Develop redesign (DEV-2)
+2026-12-05_195046Z_claude-ui-develop-preview_521a685,2026-12-05T19:50:46Z,claude-ui-develop-preview,521a685,claude/project-thread-lyy4qa,cloud container,pass,,,,Claude-desktop Develop layout click-through in the browser preview (DEV-2)

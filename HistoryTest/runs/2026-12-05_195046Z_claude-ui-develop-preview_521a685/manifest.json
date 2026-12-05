@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "653058887e605a752c49dbc2c7ac11a3fb1a5d3e31a920774e1184535717b1d8",
+   "size": 2024
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "7ddfafb6811a116cf3d3e57175e0d65b7530d0e1058788f8e01814fe3b85a389",
+   "size": 4895
+  },
+  "command.txt": {
+   "sha256": "710da25ba3b870a8ddd81d35dce01b2248724e54cba38b2398938c9cebeaf835",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "3c8d0227d148631b1e064134fb366a42d078672017b0aaffbbacc9673ebb0cd9",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "23184ef4c5cf6f4d6dde9664c75b6c4c1202c2b97abd8c7f4d4e15d4c332a688",
+   "size": 1226
+  },
+  "results/summary.txt": {
+   "sha256": "686b819be6bd1d2115b8aa0767a61901760b99aafbbffcedf1fbbdb8e975bf11",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fa8e0a08522b32132bba174caf08e59501f935188d4b7223168ec38d8a859d03",
+  "run_id": "2026-12-05_195029Z_claude-ui_521a685"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "claude/project-thread-lyy4qa",
+  "collected_utc": "",
+  "commit": "521a6857b266c10c93139939d9029f797d3a29e5",
+  "count_unit": "",
+  "date_utc": "2026-12-05T19:50:46Z",
+  "dirty": false,
+  "duration_s": 13.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_195046Z_claude-ui-develop-preview_521a685",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Develop tab thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Claude-desktop Develop layout click-through in the browser preview (DEV-2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
