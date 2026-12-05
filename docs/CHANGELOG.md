@@ -22,6 +22,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Model cards with `license: other` are read through `license_name`.
 - `DirectModel` keeps the Ollama licence layer text (not serialised) for the gate.
 
+## 2026-12-05 - Late tool results (MPX-8)
+
+### Added
+- Inject route value `"as": "tool_result"` (runtime and proxy): a tool's output enters as the template's own tool
+  turn, now, at a boundary or after the answer (an agent step answered in the same stream).
+  `RuntimeTokenizer::tool_result_injection`.
+- Tests: tokenizer `tool_result_injection_is_the_templates_own_tool_turn`, `tests/mpx_tool_result.rs`, proxy
+  `restart_tool_result_becomes_a_tool_message`. Runs: [real](../HistoryTest/runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md), [integration](../HistoryTest/runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md).
+
+### Fixed
+- ChatML conversations that contain a `tool` message no longer fall back to the free-text chat format. Hermes tool
+  templates (Qwen 2.5) render tool results as the model's template does (`<tool_response>` in a user turn).
+
 ## 2026-12-05 - Develop chats: context window, Compact, Ask / Plan / Auto, add to the answer
 
 ### Added

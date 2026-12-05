@@ -162,6 +162,10 @@ runs.
 | 2026-12-05 20:16:43 | licence | `a6f8a7c` | pass | [LIC-11 real licence texts and Hugging Face cards through licence-detect](runs/2026-12-05_201643Z_licence_a6f8a7c/RUN.md) |
 | 2026-12-05 20:13:07 | licence | `a6f8a7c` | fail | [nexus-runtime lib tests after LIC-6/LIC-7 (licence gate, /api/show nexus_licence)](runs/2026-12-05_201307Z_licence_a6f8a7c/RUN.md) |
 | 2026-12-05 20:12:43 | licence | `a6f8a7c` | pass | [nexus-detect lib tests after LIC-11 (25 licences, license_name)](runs/2026-12-05_201243Z_licence_a6f8a7c/RUN.md) |
+| 2026-12-05 20:08:08 | runtime-mpx-tool | `578b325` | pass | [MPX-8 integration tests (inject route, follow-ups, think, families) with no-fail-fast](runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md) |
+| 2026-12-05 20:05:33 | proxy-mpx-tool | `578b325` | pass | [nexus-proxy tests with MPX-8 tool results](runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md) |
+| 2026-12-05 20:05:06 | runtime-mpx-tool | `578b325` | fail | [MPX-8 fixtures plus runtime library and mid-prompt regression](runs/2026-12-05_200506Z_runtime-mpx-tool_578b325/RUN.md) |
+| 2026-12-05 20:04:49 | runtime-mpx-tool-real | `578b325` | pass | [Late tool result on Qwen 2.5 0.5B: tool call, result attached after the turn, answer in the same stream](runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md) |
 | 2026-12-05 20:00:57 | claude-ui-develop-preview | `b2fd33c` | pass | [Develop chat click-through: context window, environment bar, modes, message actions (DEV-13..DEV-16)](runs/2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c/RUN.md) |
 | 2026-12-05 20:00:45 | claude-ui | `b2fd33c` | pass | [claude-ui tests with Develop context window, Compact and chat modes (DEV-13..DEV-16)](runs/2026-12-05_200045Z_claude-ui_b2fd33c/RUN.md) |
 | 2026-12-05 19:57:07 | desktop-ui | `e8d0c2b` | pass | [claude-ui typecheck after the fuse Drive safeguards line](runs/2026-12-05_195707Z_desktop-ui_e8d0c2b/RUN.md) |

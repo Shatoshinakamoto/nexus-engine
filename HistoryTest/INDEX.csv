@@ -1171,6 +1171,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_195707Z_desktop-ui_e8d0c2b,2026-12-05T19:57:07Z,desktop-ui,e8d0c2b,,cloud container,pass,,,,claude-ui typecheck after the fuse Drive safeguards line
 2026-12-05_200045Z_claude-ui_b2fd33c,2026-12-05T20:00:45Z,claude-ui,b2fd33c,claude/project-thread-lyy4qa,cloud container,pass,268,0,0,"claude-ui tests with Develop context window, Compact and chat modes (DEV-13..DEV-16)"
 2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c,2026-12-05T20:00:57Z,claude-ui-develop-preview,b2fd33c,claude/project-thread-lyy4qa,cloud container,pass,,,,"Develop chat click-through: context window, environment bar, modes, message actions (DEV-13..DEV-16)"
+2026-12-05_200449Z_runtime-mpx-tool-real_578b325,2026-12-05T20:04:49Z,runtime-mpx-tool-real,578b325,,cloud container,pass,1,0,0,"Late tool result on Qwen 2.5 0.5B: tool call, result attached after the turn, answer in the same stream"
+2026-12-05_200506Z_runtime-mpx-tool_578b325,2026-12-05T20:05:06Z,runtime-mpx-tool,578b325,,cloud container,fail,902,2,4,MPX-8 fixtures plus runtime library and mid-prompt regression
+2026-12-05_200533Z_proxy-mpx-tool_578b325,2026-12-05T20:05:33Z,proxy-mpx-tool,578b325,,cloud container,pass,73,0,0,nexus-proxy tests with MPX-8 tool results
+2026-12-05_200808Z_runtime-mpx-tool_578b325,2026-12-05T20:08:08Z,runtime-mpx-tool,578b325,,cloud container,pass,57,0,0,"MPX-8 integration tests (inject route, follow-ups, think, families) with no-fail-fast"
 2026-12-05_201243Z_licence_a6f8a7c,2026-12-05T20:12:43Z,licence,a6f8a7c,,cloud container,pass,167,0,0,"nexus-detect lib tests after LIC-11 (25 licences, license_name)"
 2026-12-05_201307Z_licence_a6f8a7c,2026-12-05T20:13:07Z,licence,a6f8a7c,,cloud container,fail,908,1,4,"nexus-runtime lib tests after LIC-6/LIC-7 (licence gate, /api/show nexus_licence)"
 2026-12-05_201643Z_licence_a6f8a7c,2026-12-05T20:16:43Z,licence,a6f8a7c,,cloud container,pass,,,,LIC-11 real licence texts and Hugging Face cards through licence-detect

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6dfcd997ea1206af47d742bae01eea0cc2c16d0f754be67594998729f2e075d5",
+   "size": 2046
+  },
+  "command.txt": {
+   "sha256": "7a56af0c174d89e0a6621e3d49ac35d9200e2117a3c829b52bb2ec7d63cbedf6",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "28efc85f72530842e059a0b41167c8968105d9ec1b7509d11663260bba83c044",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "e64e393e24d54e7947a9193f765a22c13ed47a230196d547c48814b341142c11",
+   "size": 587
+  },
+  "results/summary.txt": {
+   "sha256": "88dcbe139a3967616e94adc3b287a9ab89577792297cf2e57aa1926ee534fc9a",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51cd7fe2c0df3863cbfded6f13e30ecf03869389ad6dd8f5b52cb07f8d3988c9",
+  "run_id": "2026-12-05_190854Z_runtime-nns_71aebbd"
+ },
+ "run": {
+  "area": "runtime-mpx-tool-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "578b3259aa011acfea372209029ac00bf58fe88e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:04:49Z",
+  "dirty": false,
+  "duration_s": 15.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_200449Z_runtime-mpx-tool-real_578b325",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt extensions thread, MPX-8",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Late tool result on Qwen 2.5 0.5B: tool call, result attached after the turn, answer in the same stream",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

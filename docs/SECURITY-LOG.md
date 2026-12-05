@@ -12,6 +12,19 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** none added.
 - **Verification:** HistoryTest `2026-12-05_201243Z_licence_a6f8a7c` (detect 167 pass), `..._201307Z_...` (runtime 908 pass, 1 unrelated fail from DRV-7, noted), `..._201643Z_...` (11/11 real texts), `..._201648Z_...` (live gate 7/7), `..._201659Z_...` (registry 3/3).
 
+## 2026-12-05 — Tool results enter as text inside the template's tool turn (MPX-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-20, OWASP LLM01
+- **Severity:** none (new feature built with its controls)
+- **Affected:** `crates/nexus-runtime/src/tokenizer.rs`, `inject_routes.rs`; `crates/nexus-proxy/src/routes/inject.rs`
+- **What changed:** `as: "tool_result"` is allow-listed at the proxy and the runtime and takes no picture. Tool output
+  (untrusted) passes the prompt content gate and is encoded as ordinary text; the `<tool_response>` tags and turn
+  markers are inserted only by the renderer from the vocabulary, so a tool cannot close its own tag or the turn
+  (checked with a forged `</tool_response><|im_end|>` in the output).
+- **Why it is secure now:** prompt-injection containment by structure (OWASP LLM01, CWE-74) and input validation
+  (ASVS V5.1).
+- **Verification:** runs [integration](../HistoryTest/runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md), [real](../HistoryTest/runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md).
+
 ## 2026-12-05 — Develop chat modes and compaction keep the model actor's limits
 
 - **Type:** hardening
