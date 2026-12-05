@@ -746,6 +746,21 @@ is a model larger than RAM, where reads dominate: the 671B (about 370 GB of `Q4_
 96 GB RAM), which needs the PC run. Runs: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) (partial: works, quality cost),
 [`2026-12-02_065820Z_runtime-nns_1a757ec`](../../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md) (907 passed).
 
+**671B on the owner's PC (2026-12-02).** Sidecar: 14,848 experts, 367.8 GB of `Q4_0` to 245.2 GB of `Q2A` in 56 min,
+`verify` intact in 10 min ([`2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3`](../../HistoryTest/runs/2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3/RUN.md)). One prompt, 7 generated tokens, token by token:
+
+| Setting | First token | Total | Decode | Read from disk | Peak working set |
+|---|---|---|---|---|---|
+| off | 164.5 s | 385.3 s | ~0.029 tok/s | ~188 GB | 79.8 GB |
+| 40 GiB + sidecar | 240.7 s | 342.6 s | ~0.067 tok/s | ~113 GB | 81.9 GB |
+| 8 GiB + sidecar | 236.6 s | 343.7 s | ~0.062 tok/s | ~66 GB | 81.9 GB |
+
+Same answer in all three. Decoding is about 2.2x faster and disk reads fall 40-65 %, but the first token is ~72 s
+later (each expert's first use reads the file and the sidecar) and the working set still reaches ~82 GB on Windows
+even with `VirtualUnlock` (file-backed, reclaimable pages; private memory 2.3 GB). Open: skip the full-precision
+read for cold experts on first use, and find out why Windows keeps the released pages in the working set.
+Run: [`2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83`](../../HistoryTest/runs/2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83/RUN.md).
+
 ## 8. Coordination
 
 - Rubik's Cube plan (`RCR-*`): owns the slice lattice, session contexts, scheduler, mid-prompt mailbox, per-session

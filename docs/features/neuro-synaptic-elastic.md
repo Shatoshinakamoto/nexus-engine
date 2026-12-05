@@ -87,7 +87,8 @@ No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar map
   An edited sidecar can change answers but cannot read outside its mapping. Keep it next to the model.
 - On Windows, released pages leave the process working set but stay in the standby cache, so Task Manager shows
   them as cached (available to other programs) rather than in use. Before 2026-12-02 Windows released nothing and a
-  671B sidecar build filled the working set (83 of 96 GB).
+  671B sidecar build filled the working set (83 of 96 GB). On the 671B timing runs the working set still reached
+  ~82 GB with the release in place, so on Windows it does not yet bound the working set (open item).
 - `Q4_K` / `Q2_K` experts are not eligible; the 671B on the owner's PC is a `Q4_0` fuse, which is.
 
 ## 7. Troubleshooting
@@ -104,5 +105,6 @@ No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar map
 
 - Granite 4.0 H Tiny: [`2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md); plan section 7.17.
 - 2-bit copies and sidecar on Granite: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) (sidecar 348 ms/token vs 574 for 4-bit RAM copies at 2 GiB); plan section 7.18.
+- DeepSeek 671B on the owner's PC: [`2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83`](../../HistoryTest/runs/2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83/RUN.md) (decode 2.2x faster with the sidecar, first token ~72 s slower, working set unchanged at ~82 GB); plan section 7.18.
 - Sidecar tests: [`2026-12-02_065820Z_runtime-nns_1a757ec`](../../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md) (907 passed).
 - Tests: [`2026-12-02_053700Z_runtime-nns_c0c1910`](../../HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) (903 passed).

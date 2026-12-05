@@ -1095,3 +1095,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3,2026-12-02T07:15:00Z,runtime-nns-elastic-671b,72bace3,461,user PC (Windows),partial,3,0,3,DeepSeek 671B on the owner's PC: 2-bit sidecar build and verify; timing runs paused
 2026-12-02_071625Z_claude-ui-mpx-click_7e32dab,2026-12-02T07:16:25Z,claude-ui-mpx-click,7e32dab,,cloud container,pass,,,,"Desktop click-through of follow-ups and context updates (MPX-5), cloud, fresh data folder"
 2026-12-02_074343Z_runtime-nns_ae959ee,2026-12-02T07:43:43Z,runtime-nns,ae959ee,claude/project-thread-d4u7oq,cloud container,partial,16,0,,Windows page release: Linux tests plus a Windows-target compile check
+2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83,2026-12-02T09:49:42Z,runtime-nns-elastic-671b,f724e83,463,user PC (Windows),partial,3,0,,DeepSeek 671B on the owner's PC: elastic off vs 2-bit sidecar at 40 and 8 GiB
