@@ -31,6 +31,17 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** untrusted input stays behind the existing reviewed parser (ASVS V5, NIST SI-10); resource use is bounded (NIST SC-5); output carries no paths (NIST AU-9).
 - **Verification:** `cargo build --release -p nexus-runtime --bin nexus-fit` and `cargo clippy --release -p nexus-ternary-kernels --example q8_kernel_lab` (no warnings in the new files); real runs `2026-12-05_142513Z_runtime-fit_66f341b`, `2026-12-05_143156Z_kernels-q8lab_66f341b`; `python3 scripts/history_test.py verify` (1114 runs, 0 problems).
 
+## 2026-12-05 — Security audit: DNS-rebinding guard on tokenless management routes
+
+- **Type:** hardening (audit [`docs/security/audit-2026-12-05.md`](security/audit-2026-12-05.md))
+- **CVE / CWE / advisory:** none; CWE-350 (reliance on reverse DNS / host name), CWE-346 (origin validation error); OWASP A01; NIST SP 800-53 SC-7, AC-3.
+- **Severity:** medium (no CVSS scored): a malicious web page could read job, production, dataset, task and GPU state of a tokenless local runtime through DNS rebinding. No exploitation observed.
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`management_guard_middleware`, new `is_local_host_header`), `crates/nexus-runtime/tests/runtime_integration.rs`.
+- **What changed:** when no management token is configured, a management request whose `Host` header is not `localhost`, `127.0.0.1`, `[::1]` or `tauri.localhost` (with an optional numeric port) is refused with 403 `foreign_host_refused`. With a token, the token decides as before.
+- **Why it is secure now:** a rebound page keeps its own host name in `Host`, so it can no longer reach state-bearing routes even though the browser treats it as same-origin; look-alikes such as `127.0.0.1.evil.com` are refused.
+- **Also scanned (no change needed):** cargo-audit (0 vulnerabilities, warnings only), npm audit (0), pip-audit, gitleaks (23 reviewed false positives), hidden characters (0).
+- **Verification:** `HistoryTest/runs/2026-12-05_143553Z_security-audit_69cf62b` (server unit tests, pass); `HistoryTest/runs/2026-12-05_143459Z_security-audit_69cf62b` (runtime_integration 59 pass, 1 pre-existing root-only failure AUD-NEX-04; the rebinding test passes); scans `HistoryTest/runs/2026-12-05_143629Z_security-scan_69cf62b`.
+
 ## 2026-12-04 — Security audit: cross-spawn critical fixed, Windows test-compile portability, and pre-existing failures documented
 
 - **Type:** dependency vulnerability remediation & test portability fix

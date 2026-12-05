@@ -1122,3 +1122,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_143402Z_claude-ui_721c61d,2026-12-05T14:34:02Z,claude-ui,721c61d,claude/project-thread-lyy4qa,cloud container,pass,256,0,0,claude-ui tests with the Develop tab (DEV-2..DEV-9)
 2026-12-05_143439Z_nexus-develop-mcp_721c61d,2026-12-05T14:34:39Z,nexus-develop-mcp,721c61d,claude/project-thread-lyy4qa,cloud container,pass,6,0,,nexus-develop MCP transcript (DEV-6)
 2026-12-05_143453Z_claude-ui-develop-preview_721c61d,2026-12-05T14:34:53Z,claude-ui-develop-preview,721c61d,claude/project-thread-lyy4qa,cloud container,pass,,,,"Develop tab in the browser preview (mock bridge), Chromium screenshots"
+2026-12-05_143459Z_security-audit_69cf62b,2026-12-05T14:34:59Z,security-audit,69cf62b,,cloud container,fail,59,1,3,nexus-runtime server tests after the DNS-rebinding guard (AUD-NEX-01)
+2026-12-05_143553Z_security-audit_69cf62b,2026-12-05T14:35:53Z,security-audit,69cf62b,,cloud container,pass,50,0,0,nexus-runtime server unit tests (AUD-NEX-01 Host allow-list)
+2026-12-05_143629Z_security-scan_69cf62b,2026-12-05T14:36:29Z,security-scan,69cf62b,,cloud container,pass,9,0,,"Full dependency, secret and hidden-character scan (security audit 2026-12-05)"

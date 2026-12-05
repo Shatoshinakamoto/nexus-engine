@@ -77,6 +77,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Security and source audit
+
+### Added
+- **`docs/security/audit-2026-12-05.md`**: dependency, secret and hidden-character scans plus a manual review; findings AUD-NEX-01..05 and the open checklist. Evidence: `HistoryTest/runs/2026-12-05_143629Z_security-scan_69cf62b`.
+
+### Security
+- **DNS-rebinding guard (AUD-NEX-01):** tokenless management routes now refuse a non-local `Host` header (`foreign_host_refused`), in `crates/nexus-runtime/src/server.rs`. Tests: `HistoryTest/runs/2026-12-05_143553Z_security-audit_69cf62b`, `HistoryTest/runs/2026-12-05_143459Z_security-audit_69cf62b`.
+
+---
+
 ## 2026-12-04 - Cross-project index, roadmap counts, and the worktree false-failure fix
 
 ### Added

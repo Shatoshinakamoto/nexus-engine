@@ -1051,6 +1051,26 @@ async fn management_guard_middleware(
                 .into_response();
         }
     }
+    // SECURITY: DNS-rebinding guard (audit 2026-12-05 AUD-NEX-01, CWE-350/CWE-346). A web page whose
+    // name was rebound to 127.0.0.1 is "same origin", so a GET carries no Origin header; its Host
+    // header still names the attacker's domain. Without a management token, the loopback bind is the
+    // only protection, so a management call must name a local host. With a token the token decides
+    // (the P2P-AI profile may be reached by a real host name).
+    if state.management_token.is_none() {
+        if let Some(host) = req.headers().get(header::HOST) {
+            let ok = host.to_str().map(is_local_host_header).unwrap_or(false);
+            if !ok {
+                return (
+                    StatusCode::FORBIDDEN,
+                    axum::Json(serde_json::json!({
+                        "error": "management call with a non-local Host refused",
+                        "code": "foreign_host_refused"
+                    })),
+                )
+                    .into_response();
+            }
+        }
+    }
     if let Some(expected) = state.management_token.as_deref() {
         let provided = req
             .headers()
@@ -1099,6 +1119,42 @@ pub fn is_allowed_localhost_origin(origin: &str) -> bool {
         }
     }
     false
+}
+
+/// Checks whether an HTTP `Host` header value names this computer: `localhost`,
+/// `127.0.0.1`, `[::1]` or `tauri.localhost`, with an optional numeric port.
+///
+/// Security: used by the management guard against DNS rebinding (CWE-350);
+/// anything else, including look-alikes such as `127.0.0.1.evil.com`, is refused.
+pub fn is_local_host_header(host: &str) -> bool {
+    let host = host.trim().to_ascii_lowercase();
+    let name = if let Some(rest) = host.strip_prefix("[::1]") {
+        if rest.is_empty() {
+            return true;
+        }
+        match rest.strip_prefix(':') {
+            Some(port) => {
+                return !port.is_empty()
+                    && port.bytes().all(|b| b.is_ascii_digit())
+                    && port.parse::<u16>().is_ok()
+            }
+            None => return false,
+        }
+    } else {
+        match host.rsplit_once(':') {
+            Some((name, port)) => {
+                if port.is_empty()
+                    || !port.bytes().all(|b| b.is_ascii_digit())
+                    || port.parse::<u16>().is_err()
+                {
+                    return false;
+                }
+                name.to_string()
+            }
+            None => host.clone(),
+        }
+    };
+    matches!(name.as_str(), "localhost" | "127.0.0.1" | "tauri.localhost")
 }
 
 /// Axum middleware enforcing localhost-restricted CORS headers (`NIST SC-7`).
@@ -10207,6 +10263,17 @@ mod tests {
         assert!(is_allowed_localhost_origin("tauri://localhost"));
         assert!(!is_allowed_localhost_origin("https://evil.example.com"));
         assert!(!is_allowed_localhost_origin("http://127.0.0.1.evil.com:80"));
+        // AUD-NEX-01: Host allow-list for the DNS-rebinding guard.
+        assert!(is_local_host_header("127.0.0.1:11436"));
+        assert!(is_local_host_header("localhost"));
+        assert!(is_local_host_header("LOCALHOST:3000"));
+        assert!(is_local_host_header("[::1]:11436"));
+        assert!(is_local_host_header("tauri.localhost"));
+        assert!(!is_local_host_header("evil.example.com"));
+        assert!(!is_local_host_header("127.0.0.1.evil.com:11436"));
+        assert!(!is_local_host_header("127.0.0.1:"));
+        assert!(!is_local_host_header("127.0.0.1:99999"));
+        assert!(!is_local_host_header("[::1]x"));
     }
 
     #[tokio::test]
