@@ -197,6 +197,9 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/sessions/{id}/params` | change temperature, top-k/p, repetition penalty, stop strings or a logit bias of that stream from its next token on, adding no tokens (MPX-9, [mid-prompt extensions](mid-prompt-extensions.md)) |
 | `POST` | `/v1/nexus/sessions/{id}/rewind` | restart that stream's answer for an edited prompt (`messages` or `prompt`), keeping the KV of the shared start (MPX-11, [mid-prompt extensions](mid-prompt-extensions.md)) |
 | `POST` | `/v1/nexus/sessions/{id}/branch` | answer "what if this were added here" from the stream's current point without changing it; returns the branch's answer (MPX-11) |
+| `POST`, `GET` | `/v1/nexus/sessions/{id}/authors` | the stream's owner adds an author or context feed (`label`, `feed`) and gets its own revocable id, or lists labels (MPX-12) |
+| `DELETE` | `/v1/nexus/sessions/{id}/authors/{author}` | the owner revokes an author (MPX-12) |
+| `POST` | `/v1/nexus/authors/{author}/inject` | an author adds a `[label]` turn or a feed a labelled context chunk; rate limited, 429 on a flood (MPX-12) |
 | `POST` | `/v1/completions` | v1 completions |
 | `POST` | `/v1/embeddings` | v1 embeddings |
 | `POST` | `/v1/rerank` | v1 rerank |

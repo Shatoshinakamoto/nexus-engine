@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Authors and feeds are revocable, rate-limited sub-capabilities (MPX-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-330, CWE-639, CWE-204, CWE-20, CWE-74, CWE-400, CWE-613
+- **Severity:** none (new feature, controls built in)
+- **Affected:** `crates/nexus-runtime/src/{authors.rs,inject_routes.rs,server.rs}`, `crates/nexus-proxy/src/{routes/authors.rs,routes/inject.rs,server.rs}`
+- **What changed:** more than one client can now add to one stream. Rather than share the owner's session id (which also allows undo, rewind, branch, parameter changes and pictures), the owner hands out author ids: separate 128-bit CSPRNG ids that reach only the labelled inject action of that one stream. Authors cannot add raw text (which would continue the assistant's own words), pictures or budget changes. Labels are allow-listed, so they cannot carry turn markers or new lines. Each author is limited to 5 injections and 64 KiB per 10 s (sliding window, `429` with `Retry-After`); a stream has at most 8 authors and a server 1024. Only the owner can add, list (labels only) or revoke, revocation is immediate, and every author id ends with its stream. Revoked, unknown, malformed and ended ids get the same 404. The text then takes the normal inject path (size cap, content gate, text-only encoding).
+- **Why it is secure now:** least privilege (NIST AC-6), capability-based access (NIST AC-3), session termination (NIST AC-12), bounded resources (NIST SC-5), input validation (NIST SI-10).
+- **Verification:** runtime `authors.rs` unit tests, `mpi_inject_http.rs` `authors_and_feeds_are_revocable_rate_limited_sub_capabilities` (author id refused on owner routes, flood 429, revoke 404, ends with stream), proxy `authors_inject_labelled_turns_and_are_revocable`; runs `HistoryTest/runs/2026-12-05_212730Z_runtime-mpx-authors_63c4a04`, `2026-12-05_212757Z_proxy-mpx-authors_63c4a04`, `2026-12-05_212721Z_runtime-mpx-authors-real_63c4a04`.
+
 ## 2026-12-05 — Rewind and branch stay inside the stream's capability (MPX-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-639, CWE-204, CWE-20, CWE-400, CWE-74, OWASP LLM01

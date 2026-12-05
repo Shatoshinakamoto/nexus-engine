@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Several authors and context feeds on one stream (MPX-12)
+
+### Added
+- `POST`/`GET /v1/nexus/sessions/{id}/authors`, `DELETE /v1/nexus/sessions/{id}/authors/{author}` and
+  `POST /v1/nexus/authors/{author}/inject` in the runtime (`authors.rs`), and the same under `/api/nexus/...` in the
+  proxy (`routes/authors.rs`, for runtime and Ollama streams): the stream's owner hands out revocable author ids; an
+  author adds `[label]` turns, a feed adds labelled context chunks; 5 injections and 64 KiB per author per 10 s.
+- Stream first lines carry `nexus_authors_url`.
+- Tests: `authors.rs` unit tests, `mpi_inject_http.rs` `authors_and_feeds_are_revocable_rate_limited_sub_capabilities`,
+  proxy `authors_inject_labelled_turns_and_are_revocable`, real `mpx_authors_real.rs` (`NEXUS_REAL_AUTHORS_MODEL`):
+  on Qwen 2.5 0.5B the feed's note made the list stop at ten and Ana's queued question was answered "Paris".
+
+---
+
 ## 2026-12-05 - Rewind and branch of a running answer (MPX-11)
 
 ### Added

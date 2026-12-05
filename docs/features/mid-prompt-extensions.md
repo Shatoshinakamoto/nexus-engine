@@ -24,6 +24,7 @@ A tool result can be injected too (2026-12-05):
 | `MPX-9` | `POST .../params` | **Live parameter update.** Change temperature, top-k, top-p, repetition penalty, the stop strings or a logit bias while the answer is written. No token is added; the answer continues from the same point under the new settings (for example "stop after item 5" or "never write this word again"). |
 | `MPX-10` | `nexus_linger_secs`, `nexus_resume` | **Hot session.** When an answer ends, its KV (prompt and answer) is kept for up to 10 minutes under a random id. The next turn names that id and starts from it, so the whole earlier conversation is not prefilled again, even though the follow-up was written after the stream ended. |
 | `MPX-11` | `POST .../rewind`, `POST .../branch` | **Rewind and branch.** *Rewind:* edit the prompt while the answer is written; the answer starts over for the edited prompt, keeping the KV of the part that did not change. *Branch:* ask "what if I added this here?" at the current point; the running answer goes on unchanged and the branch's answer comes back separately, starting from the shared KV (A/B comparison without a second prefill). |
+| `MPX-12` | `POST .../authors`, `POST /v1/nexus/authors/{id}/inject` | **Several authors and context feeds.** The stream's owner hands out author ids: a person (pair work, agent + human) adds turns, a feed (file watcher, clipboard, retrieval) adds context chunks, each shown as `[label] text`. Every author has its own rate limit and the owner can revoke it at any time. |
 
 A sixth knob is set when the request starts rather than injected (2026-12-05):
 
@@ -144,6 +145,16 @@ request that resumes that KV, and answers `200 {response, done, done_reason, nex
 resumed_tokens}}` once the branch is finished. Recurrent (SSM/hybrid) models, adapters and picture prompts refuse
 both (their state cannot be cut back).
 
+**Several authors and feeds (`MPX-12`).** The owner (holder of the session id) calls
+`POST /v1/nexus/sessions/{id}/authors {"label", "feed"}` and gets `201 {author_id, label, feed, inject_url}`. The
+author id is a second random 128-bit id that only reaches `POST /v1/nexus/authors/{author_id}/inject`
+(`content`, `as`: `user_turn` or `context`, `when`). The route checks the author's sliding-window limit (5 injections
+and 64 KiB per 10 s), writes the text as `[label] content` and hands it to the normal inject path (same size cap,
+content gate and text-only encoding). A feed's chunks always go in as context updates. The owner lists authors with
+`GET .../authors` (labels only, never ids) and revokes one with `DELETE .../authors/{author_id}`. All authors of a
+stream are removed when it ends. The proxy has the same routes under `/api/nexus/...` and runs them itself, so they
+work for runtime and Ollama (restart) streams.
+
 **Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
 applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
 there.
@@ -168,6 +179,7 @@ silent loss of a queued message.
 | Live parameter updates pass the same validation as a new request and are applied all or nothing; `seed` and `max_tokens` cannot change; logit-bias keys must be decimal token ids inside the vocabulary, at most 300 entries, values finite within -100..100; unknown fields are refused (the proxy rebuilds the body from allow-listed fields and passes back only allow-listed answer fields). An update adds no content to the context, so there is nothing for the content gate to read. | CWE-20, CWE-129, CWE-400, NIST SI-10 |
 | Hot sessions: the linger id is 128 bits from the OS CSPRNG, returned only to the requesting client, compared in constant time and used once; there is no lookup by content, so another client cannot reuse or probe the conversation (the shared prefix cache can be timed; this store cannot). Idle time is capped at 600 s and the store at 16 entries and a token budget; entries are dropped when weights or gates change. `nexus_resume` is format-checked (32 lower-case hex) at the runtime and the proxy; the proxy refuses both fields for Ollama-served models. An unknown or used id reuses nothing and the request runs normally. | CWE-330, CWE-639, CWE-208, CWE-200, CWE-400, CWE-664, CWE-20 |
 | Rewind and branch use the stream's capability id and the uniform 404. A rewind body is at most 512 KiB of text in 1..=256 messages with allow-listed roles (`system`, `user`, `assistant`, `tool`), every text passes the prompt content gate and is rendered by the model's own template; the new prompt is capped at 131072 tokens and charged to the KV ledger. A branch's content is capped like an injection, `as` is allow-listed, the branch's answer passes the output gate, at most 4 branch requests wait per stream and each waits at most 30 s. The branch point's id stays inside the runtime and is used once. The proxy relays both only for runtime streams, rebuilds the body from allow-listed fields, caps the rewind body and refuses Ollama-served streams. | CWE-639, CWE-204, CWE-20, CWE-400, CWE-74, OWASP LLM01 |
+| Authors: each author id is its own 128-bit CSPRNG capability that reaches one stream and only the labelled inject action (no raw text, pictures, budget changes, undo, params, rewind, branch or new authors). Only the owner can add, list or revoke, and a list never shows ids. Revoked, unknown, malformed and ended ids get the same 404. Labels are allow-listed (1..=32 of letters, digits, space, `-`, `_`, `.`), so a label cannot hold turn markers or new lines. Limits are at most 8 authors per stream and 1024 overall, and 5 injections and 64 KiB per author per 10 s (`429` with `Retry-After`). Authors end with their stream. | CWE-330, CWE-639, NIST AC-6, CWE-204, CWE-20, CWE-74, CWE-400, NIST SC-5, CWE-613 |
 
 This follows the project's secure-coding rules; it is not a formal compliance assessment.
 
@@ -325,6 +337,25 @@ let point = rx.recv()?.expect("model can branch");     // { id, tokens, params }
 
 Through the proxy, use `/api/nexus/sessions/<id>/rewind` and `/branch` (runtime models only).
 
+Several authors and a context feed (`MPX-12`). The stream's first line carries `nexus_authors_url`:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/authors -d '{"label":"Ana"}'
+# 201 {"author_id":"9be1...","label":"Ana","feed":false,"inject_url":"/v1/nexus/authors/9be1.../inject"}
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/authors -d '{"label":"notes","feed":true}'
+# Ana (given only her id) asks a question for after the answer:
+curl http://127.0.0.1:11436/v1/nexus/authors/9be1.../inject \
+  -d '{"content":"What is the capital of France? Answer in one word.","when":"after_answer"}'
+# 202 {"queued_tokens":25,"when":"after_answer","author":"Ana","as":"user_turn"}
+# The feed adds context while the model writes:
+curl http://127.0.0.1:11436/v1/nexus/authors/<feed id>/inject -d '{"content":"The reader only needs the numbers up to ten."}'
+# Revoke Ana:
+curl -X DELETE http://127.0.0.1:11436/v1/nexus/sessions/<id>/authors/9be1...    # 204
+```
+
+Through the proxy the same routes are under `/api/nexus/sessions/<id>/authors` and `/api/nexus/authors/<id>/inject`,
+for runtime and Ollama-served streams.
+
 Think longer (`MPX-7`), on any chat or generate route of the runtime, or through the proxy for runtime models:
 
 ```bash
@@ -387,6 +418,13 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - A branch waits for the stream's next step and runs to its own end before the route answers (no streaming of the
   branch yet); it uses the stream's sampling settings. A branch that cannot start within 30 s, or a stream that
   ends first, is refused. The branch shares the model with the running stream, so both slow down while it runs.
+- Authors' turns are labelled with text (`[Ana] ...`), not with a separate role: the model sees one user writing on
+  behalf of several people, and how well it keeps them apart depends on the model. Authors cannot use models whose
+  chat format has no user-turn injection (raw text is refused, so they fail closed). Stream notices
+  (`nexus_injections_applied`) do not name the author; the author's label is in the text and in the inject answer.
+  The rate limits are fixed (5 per 10 s, 64 KiB); a revoked author's already queued turns stay queued (the owner can
+  undo them). Authors live in the process that issued them: a proxy author id works only through the proxy, a
+  runtime author id only on the runtime.
 
 ## 7. Troubleshooting
 
@@ -399,6 +437,9 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 | `404 session_not_found` | The stream already ended, or the id is wrong. |
 | Rewind `400 ... recurrent state` or branch `400 ... cannot branch` | The model is SSM/hybrid, uses an adapter or has pictures; send a new request instead. |
 | Branch `400 the stream ended before it could branch` | The answer finished (or 30 s passed) before the next step; branch earlier, or start a new request with `nexus_resume`. |
+| Author inject `429 rate_limited` | Over 5 injections or 64 KiB in 10 s; wait `Retry-After` seconds or merge chunks. |
+| Author inject `404` | Revoked, ended stream or wrong id (the answers are the same on purpose). |
+| Author inject `400 ... no user-turn injection` | The model has no chat template; authors cannot add raw text. |
 
 ## 8. Test evidence
 
@@ -448,3 +489,6 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   serial and batched paths leaves the answer unchanged and equals a separate run; misuse refused),
   `mpi_inject_http.rs` `rewind_and_branch_routes`, proxy `rewind_and_branch_are_relayed_for_native_streams`, real
   model `tests/mpx_rewind_branch_real.rs` (`NEXUS_REAL_REWIND_MODEL`). Runs: [real Qwen 2.5 0.5B: rewind kept 633 of 648 tokens, first new token 0.31 s vs 9.4 s, same answer; branch reused 653 of 653](../../HistoryTest/runs/2026-12-05_211108Z_runtime-mpx-rewind-real_4c2ff94/RUN.md), [integration 44 passed](../../HistoryTest/runs/2026-12-05_211227Z_runtime-mpx-rewind_4c2ff94/RUN.md), [library 917/918, the failure is a known flaky test on main](../../HistoryTest/runs/2026-12-05_211258Z_runtime-mpx-rewind-lib_4c2ff94/RUN.md), [proxy 69 passed](../../HistoryTest/runs/2026-12-05_211254Z_proxy-mpx-rewind_4c2ff94/RUN.md).
+- Several authors and feeds (`MPX-12`): `crates/nexus-runtime/src/authors.rs` unit tests, `mpi_inject_http.rs`
+  `authors_and_feeds_are_revocable_rate_limited_sub_capabilities`, proxy `authors_inject_labelled_turns_and_are_revocable`
+  and `routes::authors` unit test, real model `tests/mpx_authors_real.rs` (`NEXUS_REAL_AUTHORS_MODEL`). Runs: [real Qwen 2.5 0.5B over HTTP: feed's note obeyed (list stopped at ten), Ana's queued question answered "Paris"](../../HistoryTest/runs/2026-12-05_212721Z_runtime-mpx-authors-real_63c4a04/RUN.md), [integration 45 passed](../../HistoryTest/runs/2026-12-05_212730Z_runtime-mpx-authors_63c4a04/RUN.md), [library 920 passed](../../HistoryTest/runs/2026-12-05_212802Z_runtime-mpx-authors-lib_63c4a04/RUN.md), [proxy 71 passed](../../HistoryTest/runs/2026-12-05_212757Z_proxy-mpx-authors_63c4a04/RUN.md).

@@ -1209,3 +1209,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_211227Z_runtime-mpx-rewind_4c2ff94,2026-12-05T21:12:27Z,runtime-mpx-rewind,4c2ff94,,cloud container,pass,44,0,1,MPX-11 fixture tests and earlier MPI/MPX suites
 2026-12-05_211254Z_proxy-mpx-rewind_4c2ff94,2026-12-05T21:12:54Z,proxy-mpx-rewind,4c2ff94,,cloud container,pass,69,0,0,MPX-11 proxy relay of rewind and branch
 2026-12-05_211258Z_runtime-mpx-rewind-lib_4c2ff94,2026-12-05T21:12:58Z,runtime-mpx-rewind-lib,4c2ff94,,cloud container,fail,917,1,4,nexus-runtime library tests after MPX-11
+2026-12-05_212721Z_runtime-mpx-authors-real_63c4a04,2026-12-05T21:27:21Z,runtime-mpx-authors-real,63c4a04,,cloud container,pass,1,0,0,MPX-12 authors and a context feed on real Qwen 2.5 0.5B over HTTP
+2026-12-05_212730Z_runtime-mpx-authors_63c4a04,2026-12-05T21:27:30Z,runtime-mpx-authors,63c4a04,,cloud container,pass,45,0,1,MPX-12 HTTP tests and earlier MPI/MPX suites
+2026-12-05_212757Z_proxy-mpx-authors_63c4a04,2026-12-05T21:27:57Z,proxy-mpx-authors,63c4a04,,cloud container,pass,71,0,0,MPX-12 proxy authors and feeds
+2026-12-05_212802Z_runtime-mpx-authors-lib_63c4a04,2026-12-05T21:28:02Z,runtime-mpx-authors-lib,63c4a04,,cloud container,pass,920,0,4,nexus-runtime library tests after MPX-12

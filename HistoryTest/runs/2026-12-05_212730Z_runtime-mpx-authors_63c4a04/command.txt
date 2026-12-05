@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -q -p nexus-runtime --no-fail-fast --test mpi_inject_http --test mpx_rewind_branch --test mpx_linger --test mpx_live_params --test mpx_follow_up --test mpx_think --test mpx_tool_result --test mpi_inject_families --test cube_undo
