@@ -12,6 +12,57 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** none added.
 - **Verification:** `nxn::tests` (13 pass, including every flipped byte refused), `ogec_profile::tests`, `nns_nxn` (3 pass); run [`200129Z`](../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md).
 
+## 2026-12-05 — Tool results enter as text inside the template's tool turn (MPX-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-20, OWASP LLM01
+- **Severity:** none (new feature built with its controls)
+- **Affected:** `crates/nexus-runtime/src/tokenizer.rs`, `inject_routes.rs`; `crates/nexus-proxy/src/routes/inject.rs`
+- **What changed:** `as: "tool_result"` is allow-listed at the proxy and the runtime and takes no picture. Tool output
+  (untrusted) passes the prompt content gate and is encoded as ordinary text; the `<tool_response>` tags and turn
+  markers are inserted only by the renderer from the vocabulary, so a tool cannot close its own tag or the turn
+  (checked with a forged `</tool_response><|im_end|>` in the output).
+- **Why it is secure now:** prompt-injection containment by structure (OWASP LLM01, CWE-74) and input validation
+  (ASVS V5.1).
+- **Verification:** runs [integration](../HistoryTest/runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md), [real](../HistoryTest/runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md).
+
+## 2026-12-05 — Develop chat modes and compaction keep the model actor's limits
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, OWASP LLM01, OWASP LLM06
+- **Severity:** none (new UI features built with controls)
+- **Affected:** `claude-ui/src/components/develop/DevelopThreads.tsx`, `claude-ui/src/lib/develop.ts`
+- **What changed:** Plan mode lists a reply's board actions; pressing Apply sends them with `as: "model"`, so a person's click never raises model text to person rights (NIST AC-6). Ask mode ignores board blocks. Compaction replies are never parsed for actions, and the summary is capped (2,400 characters in the prompt, 16 KiB on the board). The system prompt is assembled within its 8,000-character cap with the rules first, so a long summary cannot push the board rules out. Temperature and context size come from fixed lists (CWE-20); text added to a streaming reply is capped by `injectMessage` and the shell (CWE-400).
+- **Why it is secure now:** new ways to send and apply model output all go through the same allow-list and actor limits as before.
+- **Verification:** `npm test` in `claude-ui` (context breakdown, prompt cap and mode tests) and the browser-preview click-through; runs archived in `HistoryTest/runs/` (see the plan's DEV-13 row).
+
+## 2026-12-05 — Develop redesign: person-only project instructions and knowledge, text-only artifacts
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-79, CWE-94, CWE-284
+- **Severity:** none (new fields built with controls)
+- **Affected:** `claude-rust/core/src/develop.rs`, `claude-ui/src/components/develop/{DevelopRail,DevelopHome,DevelopThreads}.tsx`, `claude-ui/src/bridge/mockDevelop.ts`
+- **What changed:** Project instructions are sent with every chat of the project, so a model that could rewrite them would persist a prompt injection across chats; the shell refuses a model's `instructions`, `knowledge` and `archived` changes in `projectCreate` / `projectUpdate` (OWASP LLM01, NIST AC-3/AC-6). Knowledge entries must be https links or relative paths that stay inside the workspace (CWE-22). `starred` and `archived` accept only booleans and note `format` only a closed list (CWE-20). Artifacts are model output: Markdown goes through the safe renderer and every other format is shown as plain text; nothing is executed or rendered as HTML (CWE-79, CWE-94).
+- **Why it is secure now:** standing instructions stay under the person's control, and saved artifacts cannot run code in the window.
+- **Verification:** `cargo test -p claude-rust-core` (new `project_knowledge_and_artifacts`), `npm test` in `claude-ui` (new layout-helper and person-only tests), and the browser-preview click-through; runs archived in `HistoryTest/runs/` (see the plan's DEV-2 row).
+
+## 2026-12-05 — Fuse writes stop before the drive fills; Windows drive-type query is read-only (DRV-7, DRV-4b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-190, CWE-158, CWE-22, CWE-73, CWE-772
+- **Severity:** none (safeguards against a self-inflicted denial of service on the person's own machine)
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs` (new), `big_model.rs` (fuse), `storage_guard.rs`, `main.rs`,
+  `Cargo.toml` (`libc =0.2.191` on unix and `windows-sys =0.61.2` on Windows, both already in `Cargo.lock`),
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`
+- **What changed:** the fuse checks the output drive's free space before each shard and every 4 GiB and stops
+  before it would cross a floor; write cool-downs are capped (30 s each, 20 per run) and slept in 100 ms steps that
+  honour Cancel; settings are range-checked and refused, never clamped; the switches come only from the audited
+  safeguard registry. The Windows drive-type query opens `\\.\<letter>:` built from an allow-listed drive root
+  the OS returns, with no read or write access, and closes the handle on every path.
+- **Why it is secure now:** resource limits (NIST SP 800-53 SC-5, SC-6), input validation (SI-10), least privilege
+  (AC-6), audited configuration (CM-5, AU-2).
+- **Verification:** [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md),
+  [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md).
+  OSV has no advisory for `windows-sys` 0.61.2 or `libc` 0.2.191 (queried 2026-12-05).
+
 ## 2026-12-05 — nexus-stuns stops cleanly on every Windows console event (SWM-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-404 (improper shutdown), NIST AU-12 (the shutdown counters are the server's audit record)

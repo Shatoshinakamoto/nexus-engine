@@ -473,7 +473,10 @@ fn append_turn(forward: &mut Map<String, Value>, partial: &str, turn: Turn) {
             a.push(json!({ "role": "assistant", "content": partial }));
         }
         // MPI-3: a picture rides on the re-prompted user turn in Ollama's own `images` field.
-        if turn.images.is_empty() {
+        if turn.tool {
+            // MPX-8: Ollama renders a `tool` message with the model's own tool-response template.
+            a.push(json!({ "role": "tool", "content": content }));
+        } else if turn.images.is_empty() {
             a.push(json!({ "role": "user", "content": content }));
         } else {
             a.push(json!({ "role": "user", "content": content, "images": turn.images }));
@@ -519,6 +522,8 @@ pub(crate) struct Turn {
     after_answer: bool,
     /// MPX-4: a context update (framed text).
     context: bool,
+    /// MPX-8: a tool result, re-prompted as an Ollama `tool` message.
+    tool: bool,
     /// MPX-4: raise `num_predict` by this much on the next request.
     extend_tokens: u64,
 }
@@ -548,8 +553,12 @@ pub async fn inject_handler(
     }
     let as_mode = body.r#as.as_deref().unwrap_or("user_turn");
     // SECURITY: allow-listed modes (CWE-20).
-    if !matches!(as_mode, "user_turn" | "text" | "context") {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_as", "as must be \"user_turn\", \"context\" or \"text\"");
+    if !matches!(as_mode, "user_turn" | "text" | "context" | "tool_result") {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_as",
+            "as must be \"user_turn\", \"context\", \"tool_result\" or \"text\"",
+        );
     }
     let when = body.when.as_deref().unwrap_or("now");
     if !matches!(when, "now" | "boundary" | "after_answer") {
@@ -568,7 +577,7 @@ pub async fn inject_handler(
     if body.images.len() > MAX_INJECT_IMAGES || body.images.iter().any(|b| b.is_empty() || b.len() > INJECT_MAX_BODY_BYTES) {
         return refuse(StatusCode::BAD_REQUEST, "invalid_images", "at most 1 base64 image per injection");
     }
-    if !body.images.is_empty() && as_mode == "text" {
+    if !body.images.is_empty() && matches!(as_mode, "text" | "tool_result") {
         return refuse(StatusCode::BAD_REQUEST, "invalid_images", "images need \"as\": \"user_turn\" or \"context\"");
     }
     let (mode, queue, native) = {
@@ -599,6 +608,7 @@ pub async fn inject_handler(
                 images: body.images,
                 after_answer: when == "after_answer",
                 context: as_mode == "context",
+                tool: as_mode == "tool_result",
                 extend_tokens,
             };
             match queue.try_send(turn) {
@@ -672,6 +682,28 @@ pub fn open_sessions() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// MPX-8: a restart-mode tool result is re-prompted as an Ollama `tool` message after the partial answer.
+    #[test]
+    fn restart_tool_result_becomes_a_tool_message() {
+        let mut fwd = serde_json::json!({"model": "m", "messages": [{"role": "user", "content": "weather?"}]})
+            .as_object()
+            .unwrap()
+            .clone();
+        let turn = Turn {
+            content: "{\"temp_c\": 21}".into(),
+            images: Vec::new(),
+            after_answer: true,
+            context: false,
+            tool: true,
+            extend_tokens: 0,
+        };
+        append_turn(&mut fwd, "<tool_call>...</tool_call>", turn);
+        let m = fwd["messages"].as_array().unwrap();
+        assert_eq!(m.len(), 3);
+        assert_eq!(m[1]["role"], "assistant");
+        assert_eq!(m[2], serde_json::json!({"role": "tool", "content": "{\"temp_c\": 21}"}));
+    }
 
     #[test]
     fn ids_are_allow_listed_and_random() {

@@ -232,6 +232,8 @@ pub(super) struct SliceRunRequest {
 const DEFAULT_READ_RATE_MIB: u64 = 1024;
 /// Read volume of one run after which `storage_read_volume_budget` records a warning (2 TiB).
 const READ_VOLUME_WARN_BYTES: u64 = 2 << 40;
+/// Free space the fuse leaves on the models drive when `storage_write_free_floor` is on (DRV-7).
+const WRITE_FREE_FLOOR_BYTES: u64 = 16 << 30;
 
 /// Builds the drive-safeguard settings (DRV-1..DRV-4) from the switches on the Safeguards page.
 ///
@@ -389,6 +391,15 @@ pub(super) async fn handle_task_slice_fuse(
     if std::fs::symlink_metadata(&out_dir).is_ok() {
         return refuse(StatusCode::CONFLICT, "that output name already exists in the models folder");
     }
+    // DRV-7: the write safeguards come only from the runtime's audited registry, never from the request.
+    let write_cfg = {
+        let reg = state.safeguards.read().await;
+        nexus_ollama::write_guard::WriteGuardConfig {
+            min_free_bytes: reg.is_enabled("storage_write_free_floor").then_some(WRITE_FREE_FLOOR_BYTES),
+            slowdown_pause: reg.is_enabled("storage_write_slowdown_pause"),
+            cooldown_ms: 0,
+        }
+    };
     crate::security_events::record(
         crate::security_events::EventKind::ExposureChange,
         "desktop-tasks",
@@ -399,6 +410,10 @@ pub(super) async fn handle_task_slice_fuse(
         let sa = bm::ShardSet::open(&a).map_err(|e| short(&e.to_string()))?;
         let sb = bm::ShardSet::open(&b).map_err(|e| short(&e.to_string()))?;
         ctx.set_total(Some(sa.order.len() as u64), "tensors fused");
+        // The guard always runs so the report has write speeds; it only acts on the switches that are on.
+        let write_guard = Some(Arc::new(
+            nexus_ollama::write_guard::WriteGuard::new(write_cfg).map_err(|e| short(&e.to_string()))?,
+        ));
         let rep = bm::fuse_shard_sets(
             &sa,
             &sb,
@@ -411,6 +426,7 @@ pub(super) async fn handle_task_slice_fuse(
                 limit_tensors: None,
                 resume: false,
                 control: bm::RunControl { stop: Some(ctx.stop_flag()), done: Some(ctx.done_counter()) },
+                write_guard,
             },
         )
         .map_err(|e| short(&e.to_string()))?;

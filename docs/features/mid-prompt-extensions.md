@@ -16,7 +16,13 @@ Mid-prompt injection lets you add a message to an answer that is still streaming
 | `MPX-3` | `"as": "context"` | **Context update, keep going.** The message is added as a turn ("Context update: ... Continue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote."), then the answer written so far is **carried** into the new answer, so the model picks up mid-sentence instead of starting over. The answer gets a fresh budget from that point. |
 | `MPX-6` | `"when": "boundary"` | **At sentence or line end (capped).** Holds the injection in the mailbox until the emitted text hits a newline or sentence-ending punctuation (`.`, `!`, `?`, skipping decimals like `3.14`), or at most `MAX_BOUNDARY_WAIT_TOKENS` (`32`) tokens, so the interruption never cuts mid-word or mid-line. Native runtime only (`400 unsupported_in_restart_mode` in proxy Ollama restart mode). |
 
-A fifth knob is set when the request starts rather than injected (2026-12-05):
+A tool result can be injected too (2026-12-05):
+
+| Task | Field | What you get |
+|---|---|---|
+| `MPX-8` | `"as": "tool_result"` | **Late tool result.** The output of a tool the model called is added as the template's own tool turn (Qwen's `<tool_response>` inside a user turn, Llama 3's tool header, each structured template's form) and the model answers with it. With `"when": "after_answer"` it waits for the tool-call turn to end and is answered in the same stream: an agent loop without re-sending the conversation. |
+
+A sixth knob is set when the request starts rather than injected (2026-12-05):
 
 | Task | Field | What you get |
 |---|---|---|
@@ -90,6 +96,14 @@ the budget is enforced (a drafted `</think>` would skip the check). The budget b
 recomputed request after a preemption produces the same text. Streamed final frames carry
 `nexus_think {tokens, cues}`.
 
+**Late tool results (`MPX-8`).** `RuntimeTokenizer::tool_result_injection` derives the ids from the model's own
+renderer, like the user-turn injection (MPI-1): it renders `[user, assistant, tool]` twice with two different replies
+and keeps the shared tail. So the injected turn is exactly what the template writes for a `tool` message, and the
+continuation equals the whole conversation rendered as one prompt (checked token for token on Qwen 2.5). For ChatML
+templates with Hermes tools (Qwen 2.5), tool messages are now rendered as the model's template does: adjacent tool
+results grouped in one user turn, each in `<tool_response>` tags that are vocabulary tokens, with the tool output
+encoded as text. Before this change a ChatML conversation with a `tool` message fell back to the free-text format.
+
 **Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
 applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
 there.
@@ -108,6 +122,7 @@ silent loss of a queued message.
 | Follow-ups share the per-request queue cap (`MAX_QUEUED_INJECTIONS` = 16) and are charged to the paged-KV ledger like any token; a request that no longer fits fails visibly. | CWE-400 |
 | A follow-up is attached only after a stop-token end (fails closed otherwise); unattached follow-ups are reported in `nexus_follow_ups_dropped`, never dropped silently. A cancelled request never resumes. | CWE-754 |
 | Same capability ids, uniform 404 and RAII removal as MPI. | CWE-330, CWE-639, CWE-204, CWE-613 |
+| A tool result is untrusted text: it passes the prompt content gate, is encoded as text inside the template's tool turn (a typed `</tool_response>` or `<|im_end|>` stays text), and takes no picture. | CWE-74, OWASP LLM01, CWE-20 |
 | `nexus_min_think_tokens` is capped at 16384 (route, injector, session); at most 16 cues per answer and only while 64 answer tokens remain, so it cannot loop or hold a request past `max_tokens`. The cue is fixed server text. A model without a thinking block refuses the field; the proxy range-checks it and refuses it for Ollama-served models instead of ignoring it. A request without an open injection gets a private injector with no capability id. | CWE-400, CWE-835, CWE-74, CWE-754, CWE-20 |
 
 This follows the project's secure-coding rules; it is not a formal compliance assessment.
@@ -192,6 +207,18 @@ message's text, so it can be sent again. At most 8 follow-ups wait per reply. Wh
 stream, **Undo queued follow-up** dequeues the newest waiting follow-up (`undo: "dequeued"`) and restores its text into
 the composer without rolling back already-emitted tokens.
 
+Late tool result (`MPX-8`): the model answers with a tool call, the client runs the tool and queues the result:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+  -d '{"content":"{\"city\": \"Paris\", \"temp_c\": 21}","as":"tool_result","when":"after_answer"}'
+# stream: <tool_call>{"name": "get_weather", ...}</tool_call>, then nexus_follow_up, then
+# "The current temperature in Paris is 21 degrees Celsius."
+```
+
+Through the proxy, runtime models get it passed through; for Ollama (restart mode) the result is re-prompted as an
+Ollama `tool` message after the answer so far.
+
 Think longer (`MPX-7`), on any chat or generate route of the runtime, or through the proxy for runtime models:
 
 ```bash
@@ -235,6 +262,9 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   to 16 cues), and the text before the first cue matched the unbudgeted run exactly. Accuracy did not change: 3 of 6
   right at 0, 512 and 1024. The same wrong answers came back after longer thinking. Larger reasoning models are
   where the s1 paper saw gains; not measured here yet.
+- Two tool results injected one after the other become two tool turns, while the template would group adjacent
+  results in one turn; send several results as one injection when order matters. In restart mode Ollama's parsed
+  `tool_calls` of the answer so far are not carried, only its text.
 - Tool-enabled streams buffer the whole turn: follow-ups are listed in `nexus_injections_applied` but there is no
   in-stream `nexus_follow_up` line.
 
@@ -270,3 +300,8 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   serial and batched fail closed; real model with `NEXUS_REAL_THINK_MODEL`), proxy
   `think_budget_is_checked_and_refused_for_ollama`. Runs: [Qwen3-0.6B, budgets 0/512/1024](../../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md),
   [runtime 892 lib + 17 mpx/mpi passed](../../HistoryTest/runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md), [proxy 66 passed](../../HistoryTest/runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md).
+- Late tool result (`MPX-8`): tokenizer test `tool_result_injection_is_the_templates_own_tool_turn`,
+  `tests/mpi_inject_http.rs`, `tests/mpx_tool_result.rs` (real model with `NEXUS_REAL_TOOL_MODEL`), proxy
+  `restart_tool_result_becomes_a_tool_message`. Runs: [Qwen 2.5 0.5B tool call then result, exact](../../HistoryTest/runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md),
+  [integration + tokenizer](../../HistoryTest/runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md), [library 902/904, the 2 failures exist on main without this change](../../HistoryTest/runs/2026-12-05_200506Z_runtime-mpx-tool_578b325/RUN.md),
+  [proxy](../../HistoryTest/runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md).

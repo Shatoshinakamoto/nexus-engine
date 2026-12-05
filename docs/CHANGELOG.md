@@ -19,6 +19,70 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`200129Z`](../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md).
 
+## 2026-12-05 - Late tool results (MPX-8)
+
+### Added
+- Inject route value `"as": "tool_result"` (runtime and proxy): a tool's output enters as the template's own tool
+  turn, now, at a boundary or after the answer (an agent step answered in the same stream).
+  `RuntimeTokenizer::tool_result_injection`.
+- Tests: tokenizer `tool_result_injection_is_the_templates_own_tool_turn`, `tests/mpx_tool_result.rs`, proxy
+  `restart_tool_result_becomes_a_tool_message`. Runs: [real](../HistoryTest/runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md), [integration](../HistoryTest/runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md).
+
+### Fixed
+- ChatML conversations that contain a `tool` message no longer fall back to the free-text chat format. Hermes tool
+  templates (Qwen 2.5) render tool results as the model's template does (`<tool_response>` in a user turn).
+
+## 2026-12-05 - Develop chats: context window, Compact, Ask / Plan / Auto, add to the answer
+
+### Added
+- **Context window** ring in the Develop composer and a panel like Claude Code's `/context`: board rules, project
+  instructions and knowledge, board summary, compacted summary, messages, reply reserve and free, with what would
+  be left out (measured numbers when the runtime reports them). **Compact** summarises the chat and continues it
+  from the summary (DEV-13, DEV-14).
+- **Environment bar**: model picker, **Ask / Plan / Auto** modes, run settings (temperature, context size), folders
+  and knowledge counts (DEV-15). **Copy, Retry, Edit and resend**, reply token lines, and **Add to the answer** while
+  a reply streams (DEV-16).
+- Feature map of what Develop takes from ChatGPT, Google AI Studio, Grok, Codex, Hermes, OpenClaw and Antigravity on
+  top of the Claude layout, with rows DEV-13..DEV-20 in the plan.
+
+### Changed
+- Develop chat messages look like Claude's (your messages in a bubble, replies in a serif face).
+- The chat system prompt is built within its 8,000-character limit: rules and mode first, then the compacted
+  summary, then the board summary.
+
+## 2026-12-05 - Develop tab redesigned like the Claude desktop app
+
+### Changed
+- **Develop tab layout** follows the Claude desktop app (owner request): a left rail on every section (New chat,
+  search, Chats / Projects / Artifacts, Starred, projects with their chats and subthreads, Recents, Archived), a
+  mode-switcher bar at the top for the sections, a project page (composer, prompt cards, chats, Project knowledge
+  with instructions, knowledge, folders, memory and artifacts) and an artifacts pane beside the open chat.
+  The rail's tree follows the section, so Brainstorm & Research and Plan show their chats under the project.
+- Board format: projects gain `instructions`, `knowledge`, `starred`, `archived`; threads gain `starred`; notes gain
+  the `artifact` kind and `format`. Old boards load unchanged. See [`files/develop-board.md`](files/develop-board.md).
+- `nexus-develop` and the chat system prompt include the project's instructions and knowledge, and teach models to
+  save artifacts.
+
+## 2026-12-05 - Write-side drive safeguards for fuse (DRV-7) and Windows drive type (DRV-4b)
+
+### Added
+- `nexus_ollama::write_guard`: a free-space floor checked before each fuse shard and every 4 GiB written (stops
+  with `disk-floor` before the drive fills; `--resume` continues), and a write-slowdown watch that times only the
+  write calls and pauses 5 s (at most 20 times) when the speed falls under half its early speed. Fuse reports gain
+  `storage_write`.
+- `slice-fuse --min-free-gib N --write-slowdown-pause`; `POST /v1/nexus/tasks/slice-fuse` reads two new switches,
+  `storage_write_free_floor` (16 GiB) and `storage_write_slowdown_pause`, both on by default. The Big models fuse
+  summary has a "Drive safeguards" line.
+- Windows drive-type detection for the HDD single-reader safeguard (seek-penalty property query).
+
+### Changed
+- Safeguard registry has 19 entries (was 17).
+
+### Evidence
+- [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md) (32 passed),
+  [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) (9 passed),
+  [`2026-12-05_195656Z_desktop-ui_e8d0c2b`](../HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md) (260 passed, 1 skipped).
+
 ## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
 
 ### Added
