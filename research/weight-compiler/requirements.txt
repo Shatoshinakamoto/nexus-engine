@@ -1,5 +1,6 @@
 # Track 2 weight compiler runtime dependencies (F-18)
-# Install with: python3 -m venv .venv && .venv/bin/pip install -r research/weight-compiler/requirements.txt
+# Ranges for maintainers; install the hash-locked set (AUD-NEX-03):
+#   python3 -m venv .venv && .venv/bin/pip install --require-hashes -r research/weight-compiler/requirements.lock.txt
 numpy>=1.26,<3
 scipy>=1.11,<2
 safetensors>=0.4,<1

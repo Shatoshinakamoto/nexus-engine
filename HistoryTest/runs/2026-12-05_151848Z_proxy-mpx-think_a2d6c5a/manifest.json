@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7905014282bbf4ef7848eda8f1bc54ce975df9d1e8cc60ad38558ee78e12d5f7",
+   "size": 1503
+  },
+  "command.txt": {
+   "sha256": "57cb8a803581d832b706acd31cc8243b340627cdc273b8f5167e24d623be272e",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "bda133e4f03fa968767c185db2bcbb0e39590a880a23f155681cb7bce1f7c43d",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "05e1bcdb5355c2d1100378a5472ff24a5d85381046c07a770fba4e326553f692",
+   "size": 7261
+  },
+  "results/summary.txt": {
+   "sha256": "e4007aabf7a9d3d70289371378d6bb7b4060fcf85916ef95acffc644fd0e5e1e",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f98e2a48d6b47e2bd0b021ca7313a26782fe4bba0baba6b3ffefc26f5f2e70f2",
+  "run_id": "2026-12-05_151654Z_runtime-mpx-think_a2d6c5a"
+ },
+ "run": {
+  "area": "proxy-mpx-think",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a2d6c5affbfe3f1a65430b26f2a2721408694b99",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T15:18:48Z",
+  "dirty": true,
+  "duration_s": 5.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_151848Z_proxy-mpx-think_a2d6c5a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 72,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt extensions thread, MPX-7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy tests with the MPX-7 think budget check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

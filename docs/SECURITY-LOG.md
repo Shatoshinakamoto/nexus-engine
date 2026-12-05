@@ -12,6 +12,41 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** none (tokio's Windows signal API).
 - **Verification:** Linux build and tests in the cloud runs; the Windows build and a Ctrl-Break stop are checked in the next PC run (not yet done).
 
+## 2026-12-05 — Video loop prototype input checks (OGEC-9)
+- **Type:** hardening (new code review)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400, CWE-73, CWE-78
+- **Severity:** not scored; KEV no
+- **Affected:** new `ogec_video.rs`, `examples/ogec_video_loop.rs`, `tests/real/runtime/ogec_video_measure.py`
+- **What changed:** frames are checked for size (side at most 2048) and exact buffer length before use; loop settings are bounded; every motion source index is clamped inside the frame; a refine result of the wrong size is refused. The example bounds frames (1..=240), steps and strength and requires the clip file size to match exactly; the harness passes argument lists to ffmpeg (no shell) and refuses an existing output folder.
+- **Why it is secure now:** no out-of-bounds reads on untrusted frame data (CWE-125, NIST SI-10), bounded work per frame (CWE-400, NIST SC-5). Not exposed over HTTP yet.
+- **Dependencies:** none added; ffmpeg is only used by the test harness.
+- **Verification:** `ogec_video::tests` (3 pass); runs [`143229Z`](../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md), [`152645Z`](../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md).
+
+## 2026-12-05 — Think-longer budget is capped, bounded and fails closed (MPX-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-835, CWE-74, CWE-754
+- **Severity:** none (new feature built with its controls)
+- **Affected:** `crates/nexus-runtime/src/engine.rs`, `serving.rs`, `mid_prompt.rs`, `server.rs`, `tokenizer.rs`;
+  `crates/nexus-proxy/src/routes/chat.rs`
+- **What changed:** `nexus_min_think_tokens` is capped at 16384 at the proxy, the injector and the session; at most
+  16 cues are written per answer, and only while 64 answer tokens remain, so the budget cannot loop or outlive
+  `max_tokens`. The cue is a fixed server string. A model without `<think>`/`</think>` refuses the field (HTTP 400,
+  and the request fails closed if it reaches the engine); the proxy refuses it for Ollama-served models instead of
+  ignoring it. A request without an open injection gets a private injector with no capability id, so nothing else
+  can reach it.
+- **Why it is secure now:** input validation (OWASP ASVS V5.1, NIST SI-10) and bounded resources (SC-5).
+- **Verification:** `tests/mpx_think.rs`, proxy `think_budget_is_checked_and_refused_for_ollama`; runs
+  [fixtures](../HistoryTest/runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md), [real](../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md).
+
+## 2026-12-05 — Supervisor refuses hard-linked programs (AUD-NEX-04)
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-59, CWE-62 (none assigned)
+- **Severity:** Medium (no CVSS assigned; needs write access to the trusted supervisor directory or a link placed there), EPSS n/a, KEV no
+- **Affected:** `crates/nexus-runtime/src/supervised_service.rs` (`resolve_program`), all versions before this commit
+- **What changed:** on Unix a program whose `nlink` is above 1 is refused, next to the existing symlink, `..`, executable-bit and group/other-writable checks. The integration test that failed as root was exposing this gap, not a test-environment quirk.
+- **Why it is secure now:** only a file whose single directory entry is inside the trusted directory can be started (CWE-426 untrusted search path closed for hard links; NIST CM-7, SI-7).
+- **Verification:** `cargo test -p nexus-runtime --test runtime_integration serving_supervisor` 6 pass / 0 fail as root; `HistoryTest/runs/2026-12-05_150803Z_runtime_1cea493`. Windows hard links remain open as AUD-NEX-06. Also AUD-NEX-03: hash-locked research requirements, pip-audit clean.
+
 ## 2026-12-05 — Develop board: person/model gates, approved local checks, MCP server
 
 - **Type:** hardening (new feature built with controls)

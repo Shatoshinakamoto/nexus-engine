@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18001. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18002. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 552.
+      field: only 3 item(s) are marked independently verified, not 555.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -284,7 +284,7 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=7 | needs review=16 | independently verified=0 | not independently verified=23
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=5 | needs review=9 | independently verified=0 | not independently verified=14
+docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=6 | needs review=8 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=0 | needs review=11 | independently verified=0 | not independently verified=11
@@ -312,7 +312,7 @@ docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed 
 docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/review/data/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/security/audit-2026-12-05.md | checkbox-only | total=5 | source-claimed complete=2 | needs review=3 | independently verified=0 | not independently verified=5
+docs/security/audit-2026-12-05.md | checkbox-only | total=6 | source-claimed complete=4 | needs review=2 | independently verified=0 | not independently verified=6
 docs/security/fuzzing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/security/gpu-safety-rules.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/00_NEXUS_Master_Context_and_Handoff_Guide.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -735,7 +735,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=223 | source-claimed complete=92 | needs review=131 | independently verified=0 | not independently verified=223 =====
+===== Feature-plan task rows | total=223 | source-claimed complete=93 | needs review=130 | independently verified=0 | not independently verified=223 =====
 [x] DEV-1 | Board core `claude-rust/core/src/develop.rs`: projects (multi-workspace list, docs folder), threads (tree), notes, items with FocusQueue states, checks, credits, routing policy, activity; allow-listed actions, model-actor limits, dependency gating, done needs evidence; one owner-only file with an O_EXCL lock and atomic writes.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:57 | source-claims-done | independently-verified=no | status=done: 11 unit tests pass ([run](../../HistoryTest/runs/2026-12-05_143352Z_claude-rust_721c61d/RUN.md))
 [ ] DEV-2 | Threads sub-tab (Claude-projects layout): thread tree with subagents, thread chat with a context meter and the "context shrank" notice, "Save a summary note", "Open in Chat" for mid-prompt injection.
@@ -796,8 +796,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:115 | source-claims-done | independently-verified=no | status=done (2026-12-03): picker (`Interrupt now`, `At sentence end`, `Add context, keep going`, `After this answer`), queued follow-up undo (`Undo queued follow-up` -
 [x] MPX-6 | Boundary-aligned injection (V5): `when: "boundary"`.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:116 | source-claims-done | independently-verified=no | status=done (2026-12-03): `InjectWhen::Boundary` + `is_boundary_ready` (`MAX_BOUNDARY_WAIT_TOKENS = 32`, sentence/newline boundary skipping decimals like `3.14`) acros
-[ ] MPX-7 | Think longer (V8): minimum thinking budget for reasoning templates (Qwen3, DeepSeek-R1, gpt-oss Harmony).
-    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:117 | source-unchecked | independently-verified=no | status=not started
+[x] MPX-7 | Think longer (V8): minimum thinking budget for reasoning templates (Qwen3, DeepSeek-R1, gpt-oss Harmony).
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:117 | source-claims-done | independently-verified=no | status=done (2026-12-05): `nexus_min_think_tokens` / `Injector::set_min_think_tokens` replace an early `</think>` with "\nWait," (serial, batched, HTTP, proxy refuses
 [ ] MPX-8 | Late tool result (V7).
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:118 | source-unchecked | independently-verified=no | status=not started
 [ ] MPX-9 | Live parameter update (V12): temperature, stop strings, logit bias.
@@ -970,7 +970,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:177 | source-claims-done | independently-verified=no | status=done 2026-12-01: release on idle timer or low free memory, status route; section 9.11
 [ ] OGEC-8 | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:178 | source-unchecked | independently-verified=no | status=todo (blocked on `NRT-7`)
-[ ] OGEC-9 | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured.
+[ ] OGEC-9 | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. (prototype built and measured 2026-12-05, plan 9.12)
+[ ] OGEC-9b | Occlusion-aware video loop: uncovered background and moving objects refined with context; keyframe on scene cuts; PC run on A:.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:179 | source-unchecked | independently-verified=no | status=todo
 [ ] OGEC-10 | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA).
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:180 | source-unchecked | independently-verified=no | status=research
@@ -1967,7 +1968,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:308 | source-unmarked | independently-verified=no
 
-===== Other linked document checkboxes | total=210 | source-claimed complete=200 | needs review=10 | independently verified=0 | not independently verified=210 =====
+===== Other linked document checkboxes | total=211 | source-claimed complete=202 | needs review=9 | independently verified=0 | not independently verified=211 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2260,14 +2261,16 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md:77 | source-checked | independently-verified=no | section=Goal 10 — Wave 5 Verification (PRs #160–#189: P9 Model Production, `UNX-FMT-14`, `UNX-DET-03/08/10/11/13`, `UNX-CON-09/12`, `UNX-TAX-11/12`, `UNX-API-12/15`, `UNX-SEC-12` & Legacy-to-Modern Desktop UI Port `UIP-01`..`UIP-13`)
 [ ] docs/security/audit-2026-12-05.md:46 | AUD-NEX-02 Refresh yanked `pin-project-lite`; replace `paste`; follow Tauri for the GTK3 warnings
     source=docs/security/audit-2026-12-05.md:46 | source-unchecked | independently-verified=no | section=3. Open findings
-[ ] docs/security/audit-2026-12-05.md:47 | AUD-NEX-03 Hash-lock the weight-compiler research requirements
-    source=docs/security/audit-2026-12-05.md:47 | source-unchecked | independently-verified=no | section=3. Open findings
-[ ] docs/security/audit-2026-12-05.md:48 | AUD-NEX-04 Make the supervisor refusal test work when tests run as root
-    source=docs/security/audit-2026-12-05.md:48 | source-unchecked | independently-verified=no | section=3. Open findings
-[x] docs/security/audit-2026-12-05.md:49 | AUD-NEX-01 DNS-rebinding guard on management routes in tokenless mode
-    source=docs/security/audit-2026-12-05.md:49 | source-checked | independently-verified=no | section=3. Open findings
-[x] docs/security/audit-2026-12-05.md:50 | AUD-NEX-05 Tokenless local management reviewed and accepted as documented design
+[x] docs/security/audit-2026-12-05.md:47 | AUD-NEX-03 Hash-lock the weight-compiler research requirements
+    source=docs/security/audit-2026-12-05.md:47 | source-checked | independently-verified=no | section=3. Open findings
+[x] docs/security/audit-2026-12-05.md:48 | AUD-NEX-04 Supervisor refuses hard-linked programs (the root-only test failure was a real gap)
+    source=docs/security/audit-2026-12-05.md:48 | source-checked | independently-verified=no | section=3. Open findings
+[ ] docs/security/audit-2026-12-05.md:49 | AUD-NEX-06 Refuse hard-linked supervisor programs on Windows too (file index / link count)
+    source=docs/security/audit-2026-12-05.md:49 | source-unchecked | independently-verified=no | section=3. Open findings
+[x] docs/security/audit-2026-12-05.md:50 | AUD-NEX-01 DNS-rebinding guard on management routes in tokenless mode
     source=docs/security/audit-2026-12-05.md:50 | source-checked | independently-verified=no | section=3. Open findings
+[x] docs/security/audit-2026-12-05.md:51 | AUD-NEX-05 Tokenless local management reviewed and accepted as documented design
+    source=docs/security/audit-2026-12-05.md:51 | source-checked | independently-verified=no | section=3. Open findings
 [x] docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md:30 | Create Google Drive project workspace (`NEXUS-Engine-Project`) and core specification documents.
     source=docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md:30 | source-checked | independently-verified=no | section=**Phase 0: Workspace Setup & Baseline Benchmark Harness**
 [x] docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md:31 | **Task 0.1**: Initialize local Git monorepo (`nexus-engine`) with Cargo workspace (`crates/`) and Node/TypeScript workspace (`packages/`). *(Verified: Cargo workspace builds & tests green; all 4 TS workspaces build & pass `npm test`.)*

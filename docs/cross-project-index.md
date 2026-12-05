@@ -314,3 +314,17 @@ Verified each repo's tests/docs in the sandbox. Results below; all 7 are at 0 ah
 - `scripts/licence_review.py` `_run` now decodes subprocess output as UTF-8 with `errors="replace"`
   (was `text=True` → cp1252 on Windows → `UnicodeDecodeError` on a UTF-8 `0x81` byte in a lockfile,
   then `json.loads(None)`). Committed as P2P-AI `c98a2054`.
+
+## 10. 2026-12-05: universal roadmaps with totals in the sibling repositories
+
+At the maintainer's request (2026-12-05: "similar to how nexus-engine is utilizing universal roadmap and totals so
+should the other projects"), P2P-AI, P2P-AI-IDE and P2P-AI-Private now each have `docs/roadmap/UNIVERSAL-ROADMAP.md`
+with generated `UNIVERSAL-ROADMAP-TOTALS.txt` and `-CHECKLIST.txt`, produced by one shared, standard-library-only
+script, `scripts/universal_roadmap_inventory.py` (`--check` for staleness; CWE-22 link guard). The census counts
+checkbox items and `Status`-column table rows in the documents listed in each index's `## Sources` table; like this
+repository's master census, the numbers are source entries, not deduplicated work.
+
+The cross-repository map of the 30 goals in the 2026-12-05 request, with the repository, document and ids that own
+each one (this repository owns G-03, G-05, G-06 and shares G-01, G-02, G-04, G-18 to G-22 and G-25), is public P2P-AI
+`docs/roadmap/OWNER-GOALS-2026-12-05.md`. The security and source audit of the same day is
+[security/audit-2026-12-05.md](security/audit-2026-12-05.md) here, with sibling pages in each repository.

@@ -1119,6 +1119,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_143200Z_licence_2d2aace,2026-12-05T14:32:00Z,licence,2d2aace,,cloud container,pass,86,0,0,D31 licence pools: nexus-ollama lib tests
 2026-12-05_143201Z_licence_2d2aace,2026-12-05T14:32:01Z,licence,2d2aace,,cloud container,pass,9,0,0,D31 grow licence inheritance: nexus-runtime grow_nxm/native_work lib tests
 2026-12-05_143220Z_licence_2d2aace,2026-12-05T14:32:20Z,licence,2d2aace,,cloud container,pass,9,0,0,D31 grow licence inheritance: grow_native integration tests
+2026-12-05_143229Z_runtime-ogec_70d2fcb,2026-12-05T14:32:29Z,runtime-ogec,70d2fcb,,cloud container,pass,,,,OGEC-9: video-to-video loop vs per-frame SD-Turbo img2img on three fixed 512 px clips
 2026-12-05_143251Z_licence_2d2aace,2026-12-05T14:32:51Z,licence,2d2aace,,cloud container,pass,,,,D31 licence-detect on 8 real Hugging Face model cards
 2026-12-05_143352Z_claude-rust_721c61d,2026-12-05T14:33:52Z,claude-rust,721c61d,claude/project-thread-lyy4qa,cloud container,pass,199,0,0,"claude-rust-core tests with the Develop board (DEV-1, DEV-5)"
 2026-12-05_143402Z_claude-ui_721c61d,2026-12-05T14:34:02Z,claude-ui,721c61d,claude/project-thread-lyy4qa,cloud container,pass,256,0,0,claude-ui tests with the Develop tab (DEV-2..DEV-9)
@@ -1127,4 +1128,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_143459Z_security-audit_69cf62b,2026-12-05T14:34:59Z,security-audit,69cf62b,,cloud container,fail,59,1,3,nexus-runtime server tests after the DNS-rebinding guard (AUD-NEX-01)
 2026-12-05_143553Z_security-audit_69cf62b,2026-12-05T14:35:53Z,security-audit,69cf62b,,cloud container,pass,50,0,0,nexus-runtime server unit tests (AUD-NEX-01 Host allow-list)
 2026-12-05_143629Z_security-scan_69cf62b,2026-12-05T14:36:29Z,security-scan,69cf62b,,cloud container,pass,9,0,,"Full dependency, secret and hidden-character scan (security audit 2026-12-05)"
+2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a,2026-12-05T14:41:01Z,runtime-mpx-think-real,a2d6c5a,,cloud container,pass,1,0,0,"Think longer (minimum thinking budget) on Qwen3-0.6B, six short counting questions"
 2026-12-05_144553Z_swarm_58953f3,2026-12-05T14:45:53Z,swarm,58953f3,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main: nexus-swarm tests, clippy, runtime swarm routes"
+2026-12-05_150803Z_runtime_1cea493,2026-12-05T15:08:03Z,runtime,1cea493,,cloud container,pass,6,0,0,Supervisor refuses hard-linked programs (AUD-NEX-04)
+2026-12-05_150942Z_security-scan_1cea493,2026-12-05T15:09:42Z,security-scan,1cea493,,cloud container,pass,,,,pip-audit of the hash-locked weight-compiler set (AUD-NEX-03)
+2026-12-05_151035Z_runtime-ogec_d4b3729,2026-12-05T15:10:35Z,runtime-ogec,d4b3729,,cloud container,pass,,,,"OGEC-9 rerun of the loop after the edge and refine-source fixes (512 px, 3 clips)"
+2026-12-05_151654Z_runtime-mpx-think_a2d6c5a,2026-12-05T15:16:54Z,runtime-mpx-think,a2d6c5a,,cloud container,pass,909,0,3,MPX-7 fixtures plus mid-prompt and serving regression
+2026-12-05_151848Z_proxy-mpx-think_a2d6c5a,2026-12-05T15:18:48Z,proxy-mpx-think,a2d6c5a,,cloud container,pass,72,0,0,nexus-proxy tests with the MPX-7 think budget check
+2026-12-05_152645Z_runtime-ogec_b4050fc,2026-12-05T15:26:45Z,runtime-ogec,b4050fc,,cloud container,pass,,,,"OGEC-9 loop with zero-motion bias (512 px, 3 clips)"
+2026-12-05_153549Z_runtime-ogec_b4050fc,2026-12-05T15:35:49Z,runtime-ogec,b4050fc,,cloud container,fail,947,1,4,OGEC-9: full nexus-runtime suite
+2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"

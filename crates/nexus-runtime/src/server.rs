@@ -2412,6 +2412,10 @@ pub(crate) struct OpenAiChatRequest {
     /// RCR-4 part 3: open this streamed chat for injection; the first chunk carries `nexus_session`.
     #[serde(default)]
     nexus_inject: bool,
+    /// MPX-7 think longer: minimum tokens inside the model's `<think>` block before it may close it (0 = off,
+    /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
+    #[serde(default)]
+    nexus_min_think_tokens: Option<usize>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -2612,6 +2616,13 @@ pub(crate) async fn handle_v1_chat_completions(
     } else {
         None
     };
+    // MPX-7: thinking budget (on the open injection, or a private injector).
+    if req.nexus_min_think_tokens.unwrap_or(0) > 0 && !clips.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_min_think_tokens is not available with audio input".into(),
+        )));
+    }
+    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
 
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
@@ -2643,8 +2654,8 @@ pub(crate) async fn handle_v1_chat_completions(
                     });
                     let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
                 }
-                let result = match &inject {
-                    Some((_, injector, _)) => engine.generate_chat_images_injectable(
+                let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
+                    Some(injector) => engine.generate_chat_images_injectable(
                         &messages, &pictures, &params, injector, |_, _| true,
                     ),
                     None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true),
@@ -2802,8 +2813,8 @@ pub(crate) async fn handle_v1_chat_completions(
                 tx.blocking_send(Ok(Event::default().data(ch.to_string())))
                     .is_ok()
             };
-            let result = match &inject {
-                Some((_, injector, _)) => engine.generate_chat_images_injectable(
+            let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
+                Some(injector) => engine.generate_chat_images_injectable(
                     &messages, &pictures, &params, injector, on_piece,
                 ),
                 None => engine.generate_chat_media(&messages, &pictures, &clips, &params, on_piece),
@@ -2860,6 +2871,10 @@ pub(crate) async fn handle_v1_chat_completions(
                 final_chunk["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
                 final_chunk["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
             }
+            // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
+            if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
+                final_chunk["nexus_think"] = t;
+            }
             crate::ogec_output::stamp_into(&mut final_chunk, clock.as_mut());
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
@@ -2880,7 +2895,10 @@ pub(crate) async fn handle_v1_chat_completions(
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
-            engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true)
+            match &think {
+                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| true),
+                None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true),
+            }
         })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
@@ -3478,6 +3496,10 @@ struct OllamaChatRequest {
     /// MPI-5: open this streamed chat for mid-answer injection; the first NDJSON line carries `nexus_session`.
     #[serde(default)]
     nexus_inject: bool,
+    /// MPX-7 think longer: minimum tokens inside the model's `<think>` block before it may close it (0 = off,
+    /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
+    #[serde(default)]
+    nexus_min_think_tokens: Option<usize>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -3550,6 +3572,41 @@ fn open_injection(
         state,
         Arc::clone(engine),
     )?))
+}
+
+/// MPX-7: applies a request's `nexus_min_think_tokens`. With an open injection the budget goes on its injector;
+/// otherwise a private injector (no capability id, nothing registered) carries it. Returns that private injector.
+///
+/// # Security
+/// The budget is capped by `Injector::set_min_think_tokens` (`CWE-400`); a model without a thinking block fails the
+/// request when it starts (`CWE-754`). No id is issued for the private injector, so nothing can inject into it.
+fn think_injector(
+    engine: &Arc<NexusEngine>,
+    inject: Option<&OpenInjection>,
+    budget: Option<usize>,
+) -> std::result::Result<Option<crate::serving::Injector>, ApiError> {
+    let n = budget.unwrap_or(0);
+    if n == 0 {
+        return Ok(None);
+    }
+    if engine.tokenizer().think_markers().is_none() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_min_think_tokens: this model has no thinking block (<think> ... </think>)".into(),
+        )));
+    }
+    if let Some((_, injector, _)) = inject {
+        injector.set_min_think_tokens(n)?;
+        return Ok(None);
+    }
+    let injector = engine.new_injector();
+    injector.set_min_think_tokens(n)?;
+    Ok(Some(injector))
+}
+
+/// MPX-7: `nexus_think` {tokens, cues} for a final frame, when the request had a thinking budget.
+fn think_json(injector: Option<&crate::serving::Injector>) -> Option<serde_json::Value> {
+    let (tokens, cues) = injector?.think_report()?;
+    Some(serde_json::json!({ "tokens": tokens, "cues": cues }))
 }
 
 /// First NDJSON line of an injectable Ollama-shaped stream: empty content plus the capability id and route.
@@ -3640,6 +3697,8 @@ async fn handle_api_chat(
     // MPI-5: same contract as `/v1/chat/completions` (RCR-4 part 3): only a streamed request can be injected into;
     // the capability id goes to this client only, in the first line, and stops working when the stream ends.
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
+    // MPX-7: thinking budget (on the open injection, or a private injector).
+    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
@@ -3696,8 +3755,8 @@ async fn handle_api_chat(
                 tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()))))
                     .is_ok()
             };
-            let result = match &inject {
-                Some((_, injector, _)) => engine.generate_chat_images_injectable(
+            let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
+                Some(injector) => engine.generate_chat_images_injectable(
                     &messages, &pictures, &params, injector, on_piece,
                 ),
                 None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
@@ -3749,6 +3808,10 @@ async fn handle_api_chat(
                 final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
                 final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
             }
+            // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
+            if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
+                final_json["nexus_think"] = t;
+            }
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
@@ -3771,7 +3834,10 @@ async fn handle_api_chat(
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
-            engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)
+            match &think {
+                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| true),
+                None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| true),
+            }
         })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
@@ -3805,6 +3871,10 @@ struct OllamaGenerateRequest {
     /// MPI-5: open this streamed generation for mid-answer injection (see [`OllamaChatRequest::nexus_inject`]).
     #[serde(default)]
     nexus_inject: bool,
+    /// MPX-7 think longer: minimum tokens inside the model's `<think>` block before it may close it (0 = off,
+    /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
+    #[serde(default)]
+    nexus_min_think_tokens: Option<usize>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -3843,6 +3913,8 @@ async fn handle_api_generate(
     let stream_enabled = req.stream.unwrap_or(false);
     // MPI-5: raw-prompt streams can be injected into too (`"as": "text"` is the natural mode here).
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
+    // MPX-7: thinking budget (on the open injection, or a private injector).
+    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
@@ -3900,8 +3972,8 @@ async fn handle_api_generate(
                 tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()))))
                     .is_ok()
             };
-            let result = match &inject {
-                Some((_, injector, _)) => {
+            let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
+                Some(injector) => {
                     engine.generate_injectable(&prompt, &params, injector, on_piece)
                 }
                 None => engine.generate(&prompt, &params, on_piece),
@@ -3953,6 +4025,10 @@ async fn handle_api_generate(
                 final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
                 final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
             }
+            // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
+            if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
+                final_json["nexus_think"] = t;
+            }
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
@@ -3975,7 +4051,10 @@ async fn handle_api_generate(
     let prompt = req.prompt;
     let res = tokio::task::spawn_blocking(move || {
         let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
-        engine.generate(&prompt, &params, |_, _| true)
+        match &think {
+            Some(i) => engine.generate_injectable(&prompt, &params, i, |_, _| true),
+            None => engine.generate(&prompt, &params, |_, _| true),
+        }
     })
         .await
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
