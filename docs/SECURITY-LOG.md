@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Develop redesign: person-only project instructions and knowledge, text-only artifacts
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-79, CWE-94, CWE-284
+- **Severity:** none (new fields built with controls)
+- **Affected:** `claude-rust/core/src/develop.rs`, `claude-ui/src/components/develop/{DevelopRail,DevelopHome,DevelopThreads}.tsx`, `claude-ui/src/bridge/mockDevelop.ts`
+- **What changed:** Project instructions are sent with every chat of the project, so a model that could rewrite them would persist a prompt injection across chats; the shell refuses a model's `instructions`, `knowledge` and `archived` changes in `projectCreate` / `projectUpdate` (OWASP LLM01, NIST AC-3/AC-6). Knowledge entries must be https links or relative paths that stay inside the workspace (CWE-22). `starred` and `archived` accept only booleans and note `format` only a closed list (CWE-20). Artifacts are model output: Markdown goes through the safe renderer and every other format is shown as plain text; nothing is executed or rendered as HTML (CWE-79, CWE-94).
+- **Why it is secure now:** standing instructions stay under the person's control, and saved artifacts cannot run code in the window.
+- **Verification:** `cargo test -p claude-rust-core` (new `project_knowledge_and_artifacts`), `npm test` in `claude-ui` (new layout-helper and person-only tests), and the browser-preview click-through; runs archived in `HistoryTest/runs/` (see the plan's DEV-2 row).
+
 ## 2026-12-05 — Develop board: person/model gates, approved local checks, MCP server
 
 - **Type:** hardening (new feature built with controls)

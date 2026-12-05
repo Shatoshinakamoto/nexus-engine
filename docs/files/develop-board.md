@@ -16,9 +16,9 @@ Pretty-printed JSON, UTF-8, at most 16 MiB. Top level:
 |---|---|---|---|---|
 | `version` | number | 1 | 1 | Format version; another version is refused. |
 | `rev` | number | 0 | ≥ 0 | Bumped on every change. |
-| `projects` | list | [] | ≤ 64 | `{id "pj_…", name ≤200, description ≤16 Ki, workspaces ≤8 paths, docsFolder (relative), createdAt, updatedAt}` |
-| `threads` | list | [] | ≤ 4,000 | `{id "th_…", projectId, parentId?, title, kind chat|planning|brainstorm|research|credits|subagent|swarm, status active|waiting|done|archived, conversationId?, model, contextTokens, contextLimit, shrunkAt?, summary}` |
-| `notes` | list | [] | ≤ 4,000 | `{id "nt_…", projectId, kind brainstorm|research|credits, title, body ≤64 Ki, sources (http/https ≤64), threadId?, author person|model}` |
+| `projects` | list | [] | ≤ 64 | `{id "pj_…", name ≤200, description ≤16 Ki, workspaces ≤8 paths, docsFolder (relative), instructions ≤16 Ki (person-only), knowledge ≤32 entries: https link or relative path without `..` (person-only), starred, archived (person-only), createdAt, updatedAt}` |
+| `threads` | list | [] | ≤ 4,000 | `{id "th_…", projectId, parentId?, title, kind chat|planning|brainstorm|research|credits|subagent|swarm, status active|waiting|done|archived, conversationId?, model, contextTokens, contextLimit, shrunkAt?, summary, starred}` |
+| `notes` | list | [] | ≤ 4,000 | `{id "nt_…", projectId, kind brainstorm|research|credits|artifact, title, body ≤64 Ki, sources (http/https ≤64), threadId?, format ""|markdown|code|text|json|mermaid|csv, author person|model}` |
 | `items` | list | [] | ≤ 8,000 | `{id "it_…", projectId, kind plan|todo|goal|roadmap, title, detail ≤16 Ki, state triage|queued|now|blocked|review|done|cancelled, priority 0-3, order, parentId?, dependsOn ≤64 ids, threadIds, checkIds, checklist [{text, done}] ≤64, milestone, author}` |
 | `checks` | list | [] | ≤ 500 | `{id "ck_…", projectId, name, argv 1-64 words ≤4 Ki each, workdir (relative), timeoutSecs 1-3600 (default 600), source person|model|github-actions, approvedDigest?, lastRun?}` |
 | `credits` | list | [] | ≤ 4,000 | `{id "cr_…", projectId, name, url (http/https), licence, kind code|idea|data|model|tool|paper, usedIn, evidence, status suggested|confirmed|rejected, source person|model|scan}` |
@@ -61,6 +61,10 @@ folder and checks run without your environment's keys anyway).
 Use the app or `nexus-develop act`; both validate and lock. A hand edit is read back through the same validation
 (version, caps, ids, check shapes) and the app refuses a damaged file rather than guessing. Do not copy
 `approvedDigest` values between checks: a digest only counts for the exact argv and folder it was made from.
+
+Keys added on 2026-12-05 (Claude-desktop layout: `instructions`, `knowledge`, `starred`, `archived` on projects,
+`starred` on threads, `format` and the `artifact` kind on notes) default to empty or false, so boards written before
+that date load unchanged. Requested by the owner (Develop tab thread) for the Claude-desktop-style layout.
 
 ## Risks of misconfiguring it
 

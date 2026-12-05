@@ -17,7 +17,7 @@
  *          (https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban). Ideas only; no code copied.
  */
 
-import type { DevBoard, DevItem, DevThread, DevelopAction, ItemState } from "../bridge/develop-types";
+import type { DevBoard, DevItem, DevNote, DevThread, DevelopAction, ItemState, ThreadKind } from "../bridge/develop-types";
 
 /** Actions a model may ask for from a reply (the shell enforces the same list for the model actor). */
 export const MODEL_ACTIONS: readonly DevelopAction[] = [
@@ -101,7 +101,12 @@ export function parseDevelopBlocks(reply: string): ParseResult {
 export function boardSummary(board: DevBoard, projectId: string, maxChars = 6000): string {
   const out: string[] = [];
   const pr = board.projects.find((p) => p.id === projectId);
-  if (pr) out.push(`Project ${pr.name} (${pr.id})`);
+  if (pr) {
+    out.push(`Project ${pr.name} (${pr.id})`);
+    // The person's standing instructions and knowledge list (person-only fields; mirrors summary_for_model).
+    if (pr.instructions) out.push(`[instructions from the person]\n${pr.instructions.slice(0, 2000)}`);
+    if (pr.knowledge?.length) out.push(`[knowledge] ${pr.knowledge.join(", ")}`);
+  }
   for (const state of ["now", "review", "blocked", "queued", "triage"] as ItemState[]) {
     const items = board.items.filter((i) => i.projectId === projectId && i.state === state);
     if (!items.length) continue;
@@ -140,9 +145,11 @@ export function developSystemPrompt(focus: ThreadFocus, summary: string, project
     `[{"action":"itemAdd","payload":{"projectId":"${projectId}","kind":"goal","title":"...","priority":2,"checklist":["..."]}},`,
     ` {"action":"itemMove","payload":{"id":"it_...","state":"now"}},`,
     ` {"action":"noteAdd","payload":{"projectId":"${projectId}","kind":"research","title":"...","body":"...","sources":["https://..."]}},`,
+    ` {"action":"noteAdd","payload":{"projectId":"${projectId}","kind":"artifact","format":"code","title":"main.rs","body":"..."}},`,
     ` {"action":"checkAdd","payload":{"projectId":"${projectId}","name":"unit tests","argv":["cargo","test"]}}]`,
     "```",
     "Kinds: plan, todo, goal, roadmap. States: triage, queued, now, blocked, review, done, cancelled.",
+    "Save a document, plan draft or code you wrote as an artifact note (formats: markdown, code, text, json, mermaid, csv); it opens beside the chat.",
     "Rules: a goal is only done when its checks pass; if you mark it done without a passing check it goes to review.",
     "You cannot approve or run checks; the person does. Only use ids that appear below.",
     "Current board:",
@@ -264,4 +271,95 @@ export const BACKEND_LABEL: Record<string, string> = {
   nexus: "NEXUS engine (no slicing)",
   "nexus-sliced": "NEXUS engine with dynamic slicing",
   "nexus-proxy": "NEXUS proxy in front of Ollama",
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Claude-desktop layout helpers (rail, sections, prompt cards, artifacts).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The Develop sections, picked with the mode switcher at the top (like Claude desktop's Chat / Cowork switch). */
+export type DevSection = "chats" | "projects" | "artifacts" | "agents" | "ideas" | "plan" | "checks" | "credits" | "routing" | "settings";
+
+/** Thread kinds each section lists in the rail; sections without an entry list every kind. */
+export const SECTION_KINDS: Partial<Record<DevSection, readonly ThreadKind[]>> = {
+  agents: ["subagent", "swarm"],
+  ideas: ["brainstorm", "research"],
+  plan: ["planning"],
+  credits: ["credits"],
+};
+
+/** The kind a "New chat" from a section starts with. */
+export function newThreadKind(section: DevSection): ThreadKind {
+  if (section === "ideas") return "brainstorm";
+  if (section === "plan") return "planning";
+  if (section === "credits") return "credits";
+  return "chat";
+}
+
+/**
+ * The threads the rail shows for one project in one section: archived ones only when asked, subagents and swarm
+ * workers kept with their parent (so the tree stays whole), filtered by a case-insensitive title search.
+ * @param query plain text (no regular expression is built from it, so no ReDoS; CWE-1333).
+ */
+export function railThreads(board: DevBoard, projectId: string, section: DevSection, query: string, archived: boolean): DevThread[] {
+  const kinds = SECTION_KINDS[section];
+  const q = query.trim().toLowerCase();
+  const mine = board.threads.filter((t) => t.projectId === projectId && (archived ? t.status === "archived" : t.status !== "archived"));
+  const byId = new Map(mine.map((t) => [t.id, t]));
+  const match = (t: DevThread) =>
+    (!kinds || kinds.includes(t.kind) || (section === "agents" && mine.some((c) => c.parentId === t.id && kinds.includes(c.kind)))) && (!q || t.title.toLowerCase().includes(q));
+  const keep = new Set<string>();
+  for (const t of mine) {
+    if (!match(t)) continue;
+    keep.add(t.id);
+    // Keep the path to the root so a matching subthread still shows under its parent.
+    for (let cur = t, i = 0; i < 32 && cur.parentId && byId.has(cur.parentId); i++) {
+      cur = byId.get(cur.parentId)!;
+      keep.add(cur.id);
+    }
+  }
+  return mine.filter((t) => keep.has(t.id));
+}
+
+/** The most recently changed threads across every project (Claude's "Recents"). */
+export function recentThreads(board: DevBoard, limit = 8): DevThread[] {
+  const live = new Set(board.projects.filter((p) => !p.archived).map((p) => p.id));
+  return board.threads
+    .filter((t) => t.status !== "archived" && live.has(t.projectId) && t.kind !== "subagent" && t.kind !== "swarm")
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, limit);
+}
+
+/** Artifacts of a project, newest first; with a thread id, only that thread's. */
+export function projectArtifacts(board: DevBoard, projectId: string, threadId?: string | null): DevNote[] {
+  return board.notes.filter((n) => n.projectId === projectId && n.kind === "artifact" && (threadId === undefined || n.threadId === threadId)).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** Prompt cards shown on an empty chat or the project home (Claude desktop's starter cards), per section. */
+export const PROMPT_CARDS: Record<"chat" | "planning" | "brainstorm" | "research" | "credits", { title: string; prompt: string }[]> = {
+  chat: [
+    { title: "What should I work on next?", prompt: "Look at the board and tell me the next most useful item to work on, then move it to now." },
+    { title: "Summarise the project", prompt: "Summarise where this project stands from the board, and save the summary as an artifact (markdown)." },
+    { title: "Add a goal with checks", prompt: "Add a goal for the next milestone with a checklist and a check that runs the unit tests." },
+  ],
+  planning: [
+    { title: "Draft a roadmap", prompt: "Draft a roadmap for this project as roadmap items in order, each with a milestone name." },
+    { title: "Break a goal into todos", prompt: "Take the goal in progress and break it into small todos with dependencies." },
+    { title: "Plan validation checks", prompt: "Propose validation checks (commands) that prove each open goal is done." },
+  ],
+  brainstorm: [
+    { title: "Ten ideas", prompt: "Brainstorm ten distinct ideas for this project and save each as a brainstorm note." },
+    { title: "Make the best idea a todo", prompt: "Pick the strongest brainstorm note and turn it into a todo with a checklist." },
+    { title: "Challenge an idea", prompt: "Argue against the newest brainstorm note and append the risks to it." },
+  ],
+  research: [
+    { title: "Research with sources", prompt: "Research the open questions of this project and save findings as research notes with source links." },
+    { title: "Compare options", prompt: "Compare the options named in the brainstorm notes in a table, as a markdown artifact." },
+    { title: "Find prior art", prompt: "List existing projects that do something similar, with links and licences when known." },
+  ],
+  credits: [
+    { title: "Review the scan", prompt: "Review the credit scan findings and suggest a credit for each borrowed piece, with link and licence." },
+    { title: "Draft CREDITS.md", prompt: "Draft a CREDITS.md section from the confirmed credits as a markdown artifact." },
+    { title: "Check a dependency", prompt: "Which dependencies of this project need an attribution notice? Suggest credits for them." },
+  ],
 };

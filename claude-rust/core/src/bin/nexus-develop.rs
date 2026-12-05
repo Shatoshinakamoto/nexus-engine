@@ -199,7 +199,7 @@ fn tools() -> Value {
         },
         {
             "name": "develop_act",
-            "description": "Change the NEXUS Develop board. Items: itemAdd {projectId, kind: plan|todo|goal|roadmap, title, detail?, priority 0-3, dependsOn?, checklist?}, itemMove {id, state: triage|queued|now|blocked|review|done|cancelled}, itemUpdate {id, ...}. Notes: noteAdd {projectId, kind: brainstorm|research|credits, title, body, sources?}. Checks: checkAdd {projectId, name, argv[]} (the person approves and runs them). Credits: creditAdd {projectId, name, url, licence, kind, usedIn[]} (suggestions). Done without a passed check becomes review.",
+            "description": "Change the NEXUS Develop board. Items: itemAdd {projectId, kind: plan|todo|goal|roadmap, title, detail?, priority 0-3, dependsOn?, checklist?}, itemMove {id, state: triage|queued|now|blocked|review|done|cancelled}, itemUpdate {id, ...}. Notes: noteAdd {projectId, kind: brainstorm|research|credits|artifact, title, body, sources?, threadId?, format?: markdown|code|text|json|mermaid|csv}. Checks: checkAdd {projectId, name, argv[]} (the person approves and runs them). Credits: creditAdd {projectId, name, url, licence, kind, usedIn[]} (suggestions). Done without a passed check becomes review.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

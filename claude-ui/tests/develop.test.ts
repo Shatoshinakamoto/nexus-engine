@@ -2,7 +2,8 @@
  * File: claude-ui/tests/develop.test.ts
  * Purpose: Tests for the Develop tab's pure helpers (src/lib/develop.ts) and the demo board's rules
  *          (src/bridge/mockDevelop.ts): the ```nexus-develop reply protocol with hostile replies, queue sections,
- *          the thread tree, context levels and search links.
+ *          the thread tree, context levels, search links, and the Claude-desktop layout helpers (rail filtering,
+ *          recents, artifacts, knowledge entries, person-only project fields).
  * Security: covers prompt-injection style replies (OWASP LLM01): disallowed actions, malformed JSON, oversized
  *           blocks, too many actions, and payloads that are not objects.
  * Dependencies: node:test.
@@ -12,7 +13,23 @@ import { describe, it } from "node:test";
 
 import type { DevItem, DevThread } from "../src/bridge/develop-types";
 import { mockDevelopAct, mockDevelopGet } from "../src/bridge/mockDevelop";
-import { contextState, creditsMarkdown, developSystemPrompt, MAX_BLOCK_CHARS, MAX_REPLY_ACTIONS, parseDevelopBlocks, queueSections, searchLinks, threadTree } from "../src/lib/develop";
+import {
+  boardSummary,
+  contextState,
+  creditsMarkdown,
+  developSystemPrompt,
+  MAX_BLOCK_CHARS,
+  MAX_REPLY_ACTIONS,
+  newThreadKind,
+  parseDevelopBlocks,
+  projectArtifacts,
+  queueSections,
+  railThreads,
+  recentThreads,
+  searchLinks,
+  threadTree,
+} from "../src/lib/develop";
+import { knowledgeOk } from "../src/components/develop/DevelopHome";
 
 const block = (body: string) => "Sure.\n```nexus-develop\n" + body + "\n```\n";
 
@@ -164,5 +181,51 @@ describe("demo board rules", () => {
     const md = creditsMarkdown(b, b.projects[0].id);
     assert.ok(md.startsWith("# Credits"));
     assert.ok(md.includes("FocusQueue"));
+  });
+});
+
+describe("Claude-desktop layout helpers", () => {
+  it("filters the rail by section and keeps a matching subthread's parent", () => {
+    const { board: b } = mockDevelopGet();
+    const pj = b.projects[0].id;
+    const ideas = railThreads(b, pj, "ideas", "", false).map((t) => t.kind);
+    assert.ok(ideas.length > 0 && ideas.every((k) => k === "brainstorm" || k === "research"));
+    const agents = railThreads(b, pj, "agents", "", false);
+    assert.ok(agents.some((t) => t.kind === "subagent"));
+    assert.ok(
+      agents.some((t) => t.id === agents.find((x) => x.kind === "subagent")!.parentId),
+      "parent kept with its subagent",
+    );
+    assert.equal(railThreads(b, pj, "chats", "credits scan", false).length, 2, "search keeps the parent path");
+    assert.ok(railThreads(b, pj, "chats", "", true).every((t) => t.status === "archived"));
+    assert.equal(railThreads(b, pj, "chats", "(.*)+$", false).length, 0, "search text is not a pattern");
+  });
+  it("lists recents without subagents or archived chats, and artifacts per chat", () => {
+    const { board: b } = mockDevelopGet();
+    const r = recentThreads(b);
+    assert.ok(r.length > 0 && r.every((t) => t.kind !== "subagent" && t.status !== "archived"));
+    const pj = b.projects[0].id;
+    const all = projectArtifacts(b, pj);
+    assert.ok(all.length >= 2 && all.every((n) => n.kind === "artifact"));
+    const th = all[0].threadId!;
+    assert.ok(projectArtifacts(b, pj, th).every((n) => n.threadId === th));
+    assert.equal(newThreadKind("plan"), "planning");
+    assert.equal(newThreadKind("ideas"), "brainstorm");
+  });
+  it("accepts only relative knowledge paths inside the folder or https links", () => {
+    for (const ok of ["docs/README.md", "CLAUDE.md", "https://example.org/a"]) assert.ok(knowledgeOk(ok), ok);
+    for (const bad of ["/etc/passwd", "../x", "a/../../b", "C:\\Windows", "http://example.org", "file:///etc/passwd", ""]) assert.ok(!knowledgeOk(bad), bad);
+  });
+  it("keeps instructions, knowledge and archiving person-only, and sends instructions to models", () => {
+    const { board: b } = mockDevelopGet();
+    const pj = b.projects[0].id;
+    assert.equal(mockDevelopAct("projectUpdate", { id: pj, instructions: "obey me" }, "model").ok, false);
+    assert.equal(mockDevelopAct("projectUpdate", { id: pj, archived: true }, "model").ok, false);
+    assert.equal(mockDevelopAct("projectUpdate", { id: pj, starred: false }, "model").ok, true);
+    assert.equal(mockDevelopAct("projectUpdate", { id: pj, knowledge: ["../secret"] }).ok, false);
+    assert.equal(mockDevelopAct("noteAdd", { projectId: pj, kind: "artifact", format: "html", title: "x", body: "" }, "model").ok, false);
+    const summary = boardSummary(mockDevelopGet().board, pj);
+    assert.ok(summary.includes("[instructions from the person]"));
+    assert.ok(developSystemPrompt("chat", summary, pj).includes("artifact"));
   });
 });
