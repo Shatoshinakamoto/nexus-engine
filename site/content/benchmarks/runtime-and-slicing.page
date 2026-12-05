@@ -1,0 +1,49 @@
+---
+title: Runtime, Rubik's Cube & Slicing Benchmarks
+description: Detailed breakdown of RCR-14 Rubik's Cube continuous batching, 8-slice pipeline vs parallel MoE experts, dynamic size-ladder slicing, and Neuro-Synaptic elastic benchmarks.
+group: Measurements
+order: 10
+lab: rubiks-flow-topologies, dynamic-slicing
+---
+# Runtime, Rubik's Cube & Slicing Benchmarks
+
+This page gathers the measured runtime execution benchmarks across three engines inside `crates/nexus-runtime`: the continuous-batching served path (`serve_bench`), the layer-sliced Rubik's pipeline (`cube_bench`), and the dynamic memory-budget size-ladder slicer (`slice-auto` and `slice-pressure`).
+
+:::plain In plain English
+When several people chat with the same model at once, reading the model weights once for all of them (**batching**) multiplies total output speed. When a model is much larger than your RAM, **dynamic slicing** streams layer slabs through memory without ever crossing your RAM budget. These tables show the exact speeds measured on real models.
+:::
+
+## 1. Concurrent serving & mid-prompt inject/undo latency (`RCR-14`)
+
+In `benchmarks/cube_bench_report.sh`, `serve_bench` launches `1`, `4`, `8`, and `12` greedy requests simultaneously. After 8 generated tokens, each session injects 3 tokens mid-stream and rolls back (undoes) the injection 4 tokens later. All runs verify token-for-token SHA-256 identity.
+
+```gen bench-rubiks-chart
+```
+
+```gen bench-rubiks-table
+```
+
+Key takeaways from `docs/reports/20261201-rubiks-cube-benchmarks.md`:
+- Scaling from `1` to `12` concurrent sessions increased aggregate throughput by **1.7×** on 4 cloud vCPUs (`15.3 → 25.4 tok/s`) and **3.5×** on a desktop Ryzen 9 5900X (`10.5 → 37.0 tok/s`).
+- Mid-prompt injection entered within 1–2 scheduler ticks (`161 ms` at 1 session) and copy-on-write checkpoint undo completed within ~1 tick (`60 ms` at 1 session).
+- Paged KV-cache fragmentation remained tightly bounded at **14.2%–14.3%** across all concurrency levels.
+
+## 2. Layer-sliced pipeline vs batched whole pass (`cube_bench`)
+
+```gen bench-rubiks-slices
+```
+
+Notice the engineering discovery captured by the benchmark: on Granite 3 MoE 1B, cutting into 8 slices initially outperformed the whole batched pass by **1.9×** (`33.2` vs `17.5 tok/s`) because MoE experts were executing serially on one core. Parallelizing expert execution inside the batched pass immediately boosted the whole pass from `15.7 → 28.7 tok/s`, matching the 8-slice ring bit-for-bit (`2026-12-01_160040Z_runtime-cube_2d137b9`).
+
+## 3. Dynamic size-ladder slicing under memory budgets
+
+Measured by `nexus-ollama` / `nexus-runtime` size-ladder runs (`bench__m07`, `bench__m18`, `bench__m19`) across `slice-auto` and tight `slice-pressure` budgets:
+
+```gen bench-size-ladder
+```
+
+:::math Bandwidth & Budget Invariant
+For a model with total tensor size $W_{\text{total}}$ partitioned into $S$ slices of maximum size $W_{\text{slice}}$ across $w$ prefetch workers under a physical memory budget $B_{\text{RAM}}$:
+$$\max_{t} \text{RSS}_{\text{inflight}}(t) \le B_{\text{RAM}}, \qquad T_{\text{sweep}} \ge \frac{W_{\text{total}}}{\beta_{\text{storage/cache}}}$$
+Every size-ladder profile above maintained `budget_never_exceeded = true` and `non_finite_slices = 0`, showing a ~7× warm-cache speedup between cold sweep 0 (`0.064 GiB/s`) and warm sweep 1 (`0.471 GiB/s`).
+:::

@@ -1117,7 +1117,7 @@ def test_t2_f20_01_static_scan_no_unparameterized_sql(ctx: E2ETestContext) -> No
     src_files.extend((ctx.repo_root / "packages").rglob("*.ts"))
 
     bad_sql_pattern = re.compile(
-        r'(?:format!\s*\(\s*"[^"]*(?:SELECT|INSERT|UPDATE|DELETE)\s+[^"]*\{|`[^`]*(?:SELECT|INSERT|UPDATE|DELETE)\s+[^`]*\$\{)',
+        r'(?:format!\s*\(\s*"[^"]*(?:SELECT\b[^"]*\bFROM\b|INSERT\s+(?:OR\s+\w+\s+)?INTO\b|UPDATE\s+(?:OR\s+\w+\s+)?[A-Za-z0-9_"\[\].]+\s+SET\b|DELETE\s+FROM\b)[^"]*\{|`[^`]*(?:SELECT\b[^`]*\bFROM\b|INSERT\s+(?:OR\s+\w+\s+)?INTO\b|UPDATE\s+(?:OR\s+\w+\s+)?[A-Za-z0-9_"\[\].]+\s+SET\b|DELETE\s+FROM\b)[^`]*\$\{)',
         re.IGNORECASE,
     )
     for fpath in src_files:

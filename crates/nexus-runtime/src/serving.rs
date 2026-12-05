@@ -189,12 +189,83 @@ struct Submission {
 /// Most injections one request may queue between two scheduler ticks (`CWE-400`, RCR-4).
 pub const MAX_QUEUED_INJECTIONS: usize = 16;
 
-/// When an injection enters the running generation (MPX-1).
+/// Most tokens a `when: "boundary"` injection waits for a sentence or line end before entering anyway (`MPX-6`, `CWE-400`).
+pub const MAX_BOUNDARY_WAIT_TOKENS: usize = 32;
+
+/// Bounded tail window of decoded text inspected for sentence/line boundaries (`MPX-6`, `CWE-400`).
+const MAX_BOUNDARY_SEEN_BYTES: usize = 256;
+
+/// MPX-6: true once a waiting `when: "boundary"` injection should enter before the next decode step: either
+/// `waited_tokens` reached [`MAX_BOUNDARY_WAIT_TOKENS`] (32), or the text emitted since the injection was queued
+/// hit a line end or sentence punctuation (`.`, `!`, `?`, avoiding decimals like `3.14`).
+pub fn is_boundary_ready(seen_text: &str, waited_tokens: usize) -> bool {
+    if waited_tokens >= MAX_BOUNDARY_WAIT_TOKENS {
+        return true;
+    }
+    if seen_text.contains('\n') {
+        return true;
+    }
+    if seen_text.contains(". ")
+        || seen_text.contains("! ")
+        || seen_text.contains("? ")
+        || seen_text.contains(".\t")
+        || seen_text.contains("!\t")
+        || seen_text.contains("?\t")
+    {
+        return true;
+    }
+    let trimmed = seen_text.trim_end_matches(|c: char| matches!(c, ' ' | '\t' | '\r' | '"' | '\'' | ')' | ']'));
+    trimmed.ends_with('.') || trimmed.ends_with('!') || trimmed.ends_with('?')
+}
+
+/// Pops all injections at the front of `q` that are ready to apply now (preserving FIFO order behind any waiting
+/// `Boundary` injection). Cleared boundary metadata ensures preemption replay applies at the exact recorded step.
+fn take_ready_queued(q: &mut Vec<Queued>) -> Vec<Queued> {
+    let mut ready = 0usize;
+    while ready < q.len() {
+        let e = &q[ready];
+        if !e.boundary || is_boundary_ready(&e.seen_text, e.waited) {
+            ready += 1;
+        } else {
+            break;
+        }
+    }
+    let mut out: Vec<Queued> = q.drain(..ready).collect();
+    for e in &mut out {
+        e.boundary = false;
+        e.waited = 0;
+        e.seen_text.clear();
+    }
+    out
+}
+
+/// Records one emitted token piece for every waiting `Boundary` injection in `q` (bounded window, `CWE-400`).
+fn observe_queued_piece(q: &mut [Queued], piece: &str) {
+    for e in q.iter_mut() {
+        if !e.boundary {
+            continue;
+        }
+        e.waited = e.waited.saturating_add(1);
+        e.seen_text.push_str(piece);
+        if e.seen_text.len() > MAX_BOUNDARY_SEEN_BYTES {
+            let mut cut = e.seen_text.len() - MAX_BOUNDARY_SEEN_BYTES;
+            while cut < e.seen_text.len() && !e.seen_text.is_char_boundary(cut) {
+                cut += 1;
+            }
+            e.seen_text.drain(..cut);
+        }
+    }
+}
+
+/// When an injection enters the running generation (MPX-1, MPX-6).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum InjectWhen {
     /// At the next step boundary (MPI, the default): the answer is interrupted or extended right away.
     #[default]
     Now,
+    /// MPX-6 (V5): hold in the mailbox until the answer reaches a sentence or line end, or after
+    /// [`MAX_BOUNDARY_WAIT_TOKENS`] (32) tokens, so the interruption never cuts a word or code line.
+    Boundary,
     /// Queue until the answer ends on its stop token, then attach it and answer it in the same stream. Several
     /// follow-ups are applied one per finished answer, in order. Needs an injection that closes the assistant turn
     /// (a user turn or a context update).
@@ -237,6 +308,12 @@ pub(crate) struct Queued {
     pub(crate) turn: bool,
     /// MPX-3: carry the answer written so far into the new answer (context update: continue, not restart).
     pub(crate) carry_answer: bool,
+    /// MPX-6: hold until a sentence or line boundary (or `MAX_BOUNDARY_WAIT_TOKENS`).
+    pub(crate) boundary: bool,
+    /// MPX-6: tokens emitted since this boundary injection was queued.
+    pub(crate) waited: usize,
+    /// MPX-6: bounded tail of decoded text emitted since this boundary injection was queued.
+    pub(crate) seen_text: String,
 }
 
 impl Queued {
@@ -390,6 +467,9 @@ impl Injector {
             budget,
             turn: kind != InjectKind::Text,
             carry_answer: kind == InjectKind::ContextTurn,
+            boundary: when == InjectWhen::Boundary,
+            waited: 0,
+            seen_text: String::new(),
         };
         if images.is_empty() {
             self.push(entry)
@@ -412,6 +492,9 @@ impl Injector {
             budget: InjectBudget::default(),
             turn: false,
             carry_answer: false,
+            boundary: false,
+            waited: 0,
+            seen_text: String::new(),
         };
         self.inject_with_images_inner(entry, images)
     }
@@ -566,9 +649,18 @@ impl Injector {
         }
     }
 
-    /// Takes every queued injection, oldest first (serial generation path).
-    pub(crate) fn take_queued(&self) -> Vec<Queued> {
-        std::mem::take(&mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()))
+    /// Takes every ready queued injection, oldest first (serial generation path; `MPX-6` holds `Boundary` items
+    /// until a sentence/line end or `MAX_BOUNDARY_WAIT_TOKENS`).
+    pub(crate) fn take_ready_queued(&self) -> Vec<Queued> {
+        take_ready_queued(&mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()))
+    }
+
+    /// MPX-6: updates waiting `Boundary` injections with the newly emitted token piece (serial generation path).
+    pub(crate) fn observe_emitted_piece(&self, piece: &str) {
+        observe_queued_piece(
+            &mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()),
+            piece,
+        );
     }
 
     /// Records that an injection entered the context after `emitted` tokens.
@@ -1248,7 +1340,7 @@ fn scheduler_thread(
                                 .into_iter()
                                 .collect()
                         } else {
-                            std::mem::take(&mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()))
+                            take_ready_queued(&mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()))
                                 .into()
                         };
                         while let Some(ids) = fresh.pop_front() {
@@ -1312,8 +1404,15 @@ fn scheduler_thread(
                         continue;
                     }
                 }
+                let live_observe = *replayed == p.injections.len();
                 let mut cb = |tok: u32, piece: &str| -> bool {
                     *produced += 1;
+                    if live_observe {
+                        observe_queued_piece(
+                            &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
+                            piece,
+                        );
+                    }
                     if *produced <= p.delivered {
                         return !p.cancel.load(Ordering::Relaxed); // replay after preemption: already sent
                     }
@@ -1412,10 +1511,20 @@ fn scheduler_thread(
                                 continue;
                             };
                             let Active {
-                                session, produced, ..
+                                session,
+                                produced,
+                                replayed,
+                                ..
                             } = act;
+                            let live_observe = *replayed == p.injections.len();
                             let mut cb = |tok: u32, piece: &str| -> bool {
                                 *produced += 1;
+                                if live_observe {
+                                    observe_queued_piece(
+                                        &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
+                                        piece,
+                                    );
+                                }
                                 if *produced <= p.delivered {
                                     return !p.cancel.load(Ordering::Relaxed);
                                 }

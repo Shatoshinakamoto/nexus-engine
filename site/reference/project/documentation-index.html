@@ -20,7 +20,7 @@
   <div class="top-in">
     <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
       <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
@@ -30,13 +30,13 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
@@ -293,6 +293,10 @@
 <td>Mid-prompt injection on every runtime (<code>MPI-0</code>..<code>MPI-12</code>, 2026-12-01): per-runtime matrix (native / adapted / not meaningful, where in code), decisions, security rules, coordination with the RCR, NNS, OGEC, NRT and NFL plans.</td>
 </tr>
 <tr>
+<td><a href="../roadmap/mid-prompt-extensions-plan.html"><code>docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md</code></a></td>
+<td>Next mid-prompt modes (<code>MPX-0</code>..<code>MPX-13</code>, 2026-12-02): context updates that keep the answer going, follow-ups queued until the answer ends, budget extension, boundary timing, think longer, tool results, branches; tradeoffs per variant and per layer.</td>
+</tr>
+<tr>
 <td><a href="../roadmap/peer-swarm-plan.html"><code>docs/roadmap/PEER-SWARM-PLAN.md</code></a></td>
 <td>Automatic peering and model slice swarms (<code>SWM-0</code>..<code>SWM-19</code>, 2026-12-01): NEXUS-owned STUN client/server, rendezvous and relays kept separate from P2P-AI, opt-in auto-join of model swarms, verified slice exchange, coverage of every runtime (native engines, direct loading, Rubik's Cube, NNSR and <code>.nxn</code>, OGEC, <code>.nxu</code> and swarmed sliced training), decisions and security rules.</td>
 </tr>
@@ -311,6 +315,10 @@
 <tr>
 <td><a href="../commands/swarm.html"><code>docs/commands/swarm.md</code></a></td>
 <td><code>nexus-runtime swarm status / consent / enable / disable / kill / set / trust / stun / identity</code>, plus the <code>/v1/nexus/swarm/*</code> routes.</td>
+</tr>
+<tr>
+<td><a href="../commands/ogec-sd-decode-check.html"><code>docs/commands/ogec-sd-decode-check.md</code></a></td>
+<td><code>scripts/real/ogec_sd_decode_check.sh</code>: checks SD-Turbo gives the same PNG with candle's and NEXUS's banded VAE decode (<code>OGEC-1b</code>).</td>
 </tr>
 <tr>
 <td><a href="../configuration/swarm-json.html"><code>docs/configuration/swarm-json.md</code></a></td>
@@ -551,6 +559,10 @@
 <td>Rubik's Cube runtime RCR-1: layer-slice lattice and tiles; a forward pass cut into slices, with sessions at different slices, bit-identical to the whole pass.</td>
 </tr>
 <tr>
+<td><a href="../features/mid-prompt-extensions.html"><code>docs/features/mid-prompt-extensions.md</code></a></td>
+<td>Mid-prompt extensions (MPX-1..3): follow-ups queued until the answer ends and answered in the same stream, context updates that keep the answer going with a fresh budget, <code>extend_tokens</code> to run longer.</td>
+</tr>
+<tr>
 <td><a href="../features/mid-prompt-injection.html"><code>docs/features/mid-prompt-injection.md</code></a></td>
 <td>Mid-prompt injection on every runtime (MPI): add a message to a reply that is still streaming, in the runtime (all structured templates, <code>/api/chat</code>, pictures), the proxy (native or labelled restart) and the desktop chat.</td>
 </tr>
@@ -625,16 +637,20 @@
 <li><a href="../qa/real-run/w7-windows.html"><code>qa/real-run/w7-windows.md</code></a> - W7 real-run results on Windows: installers, GPU, isolation measurement, desktop window, findings and what was not run.</li>
 <li><a href="../qa/real-run/w8-600b.html"><code>qa/real-run/w8-600b.md</code></a> - W8 real run: a 612B local-model <code>.nxm</code>, the 671B DeepSeek-V3-0324 as <code>.nxm</code>, sliced and dynamic-sliced loading, 36.6B and 671B fuses, findings F1 to F8.</li>
 <li><a href="../commands/win-real-run.html"><code>commands/win-real-run.md</code></a> - the Windows test commands in <code>scripts/win/</code>.</li>
+<li><a href="../features/neuro-synaptic-elastic.html"><code>features/neuro-synaptic-elastic.md</code></a> - Elastic precision (NNS-9): cold MoE experts run from 4-bit or 2-bit copies within a memory budget, or from an on-disk 2-bit sidecar; off by default. Command: <a href="../commands/elastic.html"><code>commands/elastic.md</code></a>.</li>
 <li><a href="../features/neuro-synaptic-gate.html"><code>features/neuro-synaptic-gate.md</code></a> - Neuro-Synaptic activation gate and profiler (NNS-0/NNS-1): opt-in block / element gating of dense FFN down projections, block-masked kernels, measured quality and speed.</li>
-<li><a href="../features/omnimodal-generative-cortex.html"><code>features/omnimodal-generative-cortex.md</code></a> - Omnimodal generative cortex (OGEC-1/OGEC-2): tiled VAE decoding, the TAESD tiny decoder on candle, and the per-patch convergence profiler for few-step diffusion, with measured results.</li>
+<li><a href="../features/omnimodal-generative-cortex.html"><code>features/omnimodal-generative-cortex.md</code></a> - Omnimodal generative cortex (OGEC-1/1b/2): tiled and banded low-memory VAE decoding, the TAESD tiny decoder on candle, and the per-patch convergence profiler for few-step diffusion, with measured results.</li>
 <li><a href="../features/neuro-synaptic-nxn.html"><code>features/neuro-synaptic-nxn.md</code></a> - Signed <code>.nxn</code> profiles (NNS-6): measured gate levels per model, <code>nexus-runtime nxn profile | inspect</code>; format in <a href="../files/nxn-format.html"><code>files/nxn-format.md</code></a>, command in <a href="../commands/nxn.html"><code>commands/nxn.md</code></a>.</li>
 <li><a href="../features/neuro-synaptic-reuse-cache.html"><code>features/neuro-synaptic-reuse-cache.md</code></a> - Exact reuse caches (NNS-4): image soft tokens and text embeddings returned bit-identical on a repeat, opt-in silent-window skipping in Whisper.</li>
+<li><a href="../features/neuro-synaptic-step-cache.html"><code>features/neuro-synaptic-step-cache.md</code></a> - Diffusion step cache (NNS-7): reuse the previous noise prediction on some steps, about 2x faster on SD 2.1-base, off by default.</li>
+<li><a href="../features/neuro-synaptic-thalamus.html"><code>features/neuro-synaptic-thalamus.md</code></a> - ThalamusMux (NNS-8): typed wake-on-packet intake per live session, instant interrupt for barge-in, measured full-duplex voice.</li>
 <li><a href="../features/native-training.html"><code>features/native-training.md</code></a> - native training (NRT-9): LoRA adapters trained in-process on a <code>.nexus</code> base, signed as <code>.nxu</code>, applied by the native engine. Command: <a href="../commands/train-lora.html"><code>commands/train-lora.md</code></a>.</li>
 <li><a href="../features/native-deepseek.html"><code>features/native-deepseek.md</code></a> - native DeepSeek (NRT-3): multi-head latent attention with a latent-only KV cache, DeepSeek MoE routing and the DeepSeek pre-tokenizer; DeepSeek-Coder-V2-Lite runs in-process.</li>
 <li><a href="../features/native-embeddings.html"><code>features/native-embeddings.md</code></a> - native embeddings (NRT-2): EmbeddingGemma and Qwen3-Embedding run their full forward pass in-process for <code>/v1/embeddings</code> and <code>/api/embed</code>.</li>
 <li><a href="../features/native-multistep-diffusion.html"><code>features/native-multistep-diffusion.md</code></a> - native multi-step diffusion (NRT-7): SD 2.1-base with DDIM / UniPC, guidance, negative prompt and a per-step hook, chosen by the image routes when a request needs it.</li>
 <li><a href="../features/native-qwen35.html"><code>features/native-qwen35.md</code></a> - native Qwen3.5 / Qwen3.6 (NRT-3): Gated DeltaNet linear attention with recurrent state, gated attention, <code>qwen35</code> pre-tokenizer.</li>
-<li><a href="../features/native-vision.html"><code>features/native-vision.md</code></a> - native vision (NRT-1): Gemma 3 SigLIP encoder and projector in-process, pictures in <code>/v1/chat/completions</code> and <code>/api/chat</code>.</li>
+<li><a href="../features/native-vision.html"><code>features/native-vision.md</code></a> - native vision (NRT-1): Gemma 3, SmolVLM and Qwen2-VL encoders in-process, pictures in <code>/v1/chat/completions</code> and <code>/api/chat</code>.</li>
+<li><a href="../features/native-audio-input.html"><code>features/native-audio-input.md</code></a> - native audio input (NRT-8): Voxtral's Whisper-style encoder and projector in-process, <code>input_audio</code> WAV parts in <code>/v1/chat/completions</code>, <code>run --audio</code>.</li>
 <li><a href="../features/real-media-production.html"><code>features/real-media-production.md</code></a> - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.</li>
 <li><a href="../features/growth-limits.html"><code>features/growth-limits.md</code></a> - growth limits: the most parameters and disk space a grown model may reach and the free space to keep, enforced before and during growth and training. Command: <a href="../commands/growth-limits.html"><code>commands/growth-limits.md</code></a>. Config: <a href="../configuration/growth-limits.html"><code>configuration/growth-limits.md</code></a>.</li>
 <li><a href="../features/nxu-updates.html"><code>features/nxu-updates.md</code></a> - <code>.nxu</code> model updates: signed, data-only LoRA deltas for one exact base, with a fail-closed verifier (roadmap NT-01). Command: <a href="../commands/update.html"><code>commands/update.md</code></a>. Format: <a href="../files/nxu-format.html"><code>files/nxu-format.md</code></a>.</li>
@@ -979,7 +995,7 @@
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
-    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

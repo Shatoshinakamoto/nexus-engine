@@ -12,6 +12,9 @@
   "engines": {
     "node": ">=22.5.0"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  },
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
@@ -28,6 +31,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "cross-spawn": "^7.1.2",
     "tsx": "^4.19.0",
     "typescript": "^5.6.3"
   }

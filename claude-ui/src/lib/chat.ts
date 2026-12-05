@@ -51,8 +51,12 @@ const live = new Map<string, Live>();
 /** MPX-5: at most this many follow-ups wait per reply (the proxy and runtime hold 8; this keeps the UI in step). */
 export const MAX_QUEUED_FOLLOW_UPS = 8;
 
-/** MPX-5: how the composer adds a message to a streaming reply. */
-export type AddKind = "now" | "context" | "after";
+/** MPX-5 / MPX-6: how the composer adds a message to a streaming reply. */
+export type AddKind = "now" | "boundary" | "context" | "after";
+
+/** MPX-5: default budget extension offered by the "Keep going" button (capped at 8192 by shell & runtime). */
+export const KEEP_GOING_TOKENS = 256;
+export const KEEP_GOING_PROMPT = "Continue with more detail from where you left off.";
 
 /** The label shown on the user turn of a context update, matching the frame the runtime puts around it. */
 export const CONTEXT_LABEL = "Context update: ";
@@ -219,13 +223,28 @@ export function activeStream(convId: string): string | null {
  * Security: the text is trimmed and capped at 32 KiB here and again in the shell (CWE-400); the kind is a fixed union
  * mapped to allow-listed option values, so no caller text reaches the option fields (CWE-20).
  */
-export async function injectMessage(bridge: Bridge, convId: string, text: string, kind: AddKind = "now"): Promise<string | null> {
+export async function injectMessage(
+  bridge: Bridge,
+  convId: string,
+  text: string,
+  kind: AddKind = "now",
+  extendTokens?: number,
+): Promise<string | null> {
   const streamId = activeStream(convId);
   const content = text.trim().slice(0, 32 * 1024);
   if (!streamId || !content) return "There is no reply to add to.";
   const target = live.get(streamId);
   if (kind === "after" && (target?.queued?.length ?? 0) >= MAX_QUEUED_FOLLOW_UPS) return "Too many follow-ups are waiting for this reply.";
-  const options = kind === "now" ? undefined : kind === "context" ? ({ as: "context" } as const) : ({ when: "after_answer" } as const);
+  const base =
+    kind === "now"
+      ? undefined
+      : kind === "boundary"
+        ? ({ when: "boundary" } as const)
+        : kind === "context"
+          ? ({ as: "context" } as const)
+          : ({ when: "after_answer" } as const);
+  const ext = typeof extendTokens === "number" && Number.isInteger(extendTokens) && extendTokens > 0 && extendTokens <= 8192 ? extendTokens : undefined;
+  const options = ext !== undefined ? { ...(base ?? {}), extendTokens: ext } : base;
   const r = options ? await bridge.chat.inject(streamId, content, options) : await bridge.chat.inject(streamId, content);
   if (!r.ok) return r.error;
   const conv = getState().conversations.find((c) => c.id === convId);
@@ -237,6 +256,11 @@ export async function injectMessage(bridge: Bridge, convId: string, text: string
   }
   splitAt(streamId, still.received, kind === "context" ? CONTEXT_LABEL + content : content, content, r.mode);
   return null;
+}
+
+/** MPX-5: extends the active streaming reply's token budget with a context continuation. */
+export async function keepGoing(bridge: Bridge, convId: string, extraTokens: number = KEEP_GOING_TOKENS): Promise<string | null> {
+  return injectMessage(bridge, convId, KEEP_GOING_PROMPT, "context", extraTokens);
 }
 
 /** MPX-5: follow-ups waiting for the reply streaming in `convId` to end. */
@@ -287,12 +311,11 @@ function applyFollowUp(streamId: string, atChars: number | null): void {
   splitAt(streamId, at ?? l.received, text, text, null);
 }
 
-/** True when the reply streaming in `convId` has an added message that can still be taken back (native only). */
+/** True when the reply streaming in `convId` has a queued follow-up or an added message that can still be taken back (native only). */
 export function canUndo(convId: string): boolean {
   const streamId = activeStream(convId);
   const l = streamId ? live.get(streamId) : undefined;
-  // MPX-5: while follow-ups wait, the runtime's undo could take back either kind, so the window does not offer it.
-  return !!l && l.parts.length > 1 && !(l.queued?.length || l.pendingSplit);
+  return !!l && !l.pendingSplit && ((l.queued?.length ?? 0) > 0 || l.parts.length > 1);
 }
 
 /**
@@ -327,14 +350,25 @@ function foldLastPart(streamId: string): string | null {
 export async function undoLastMessage(bridge: Bridge, convId: string): Promise<{ ok: true; text: string | null } | { ok: false; error: string }> {
   const streamId = activeStream(convId);
   const l = streamId ? live.get(streamId) : undefined;
-  if (!streamId || !l || l.parts.length < 2) return { ok: false, error: "There is no added message to take back." };
-  const target = l.parts[l.parts.length - 1];
+  const hasQueued = (l?.queued?.length ?? 0) > 0;
+  if (!streamId || !l || (!hasQueued && l.parts.length < 2)) return { ok: false, error: "There is no added message to take back." };
+  const target = hasQueued ? null : l.parts[l.parts.length - 1];
   const r = await bridge.chat.undo(streamId);
   if (!r.ok) return r;
-  // A rollback may already have removed the part (it can arrive before this answer); fold only if it is still there.
   const now = live.get(streamId);
-  if (now && now.parts[now.parts.length - 1]?.turn === target.turn) foldLastPart(streamId);
-  return { ok: true, text: target.text ?? null };
+  // MPX-5 / MPX-D6: when a queued follow-up was dequeued before entering the reply, drop it from the waiting queue.
+  if (hasQueued && r.undo === "dequeued") {
+    const q = now?.queued ?? l.queued ?? [];
+    if (q.length > 0) {
+      const removed = q[q.length - 1];
+      if (now) live.set(streamId, { ...now, queued: q.slice(0, -1) });
+      return { ok: true, text: removed };
+    }
+    return { ok: true, text: null };
+  }
+  // A rollback may already have removed the part (it can arrive before this answer); fold only if it is still there.
+  if (target && now && now.parts[now.parts.length - 1]?.turn === target.turn) foldLastPart(streamId);
+  return { ok: true, text: target?.text ?? null };
 }
 
 /**

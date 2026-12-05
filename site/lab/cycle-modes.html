@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cycle Modes &amp; Hardware Roofline Dynamics · NEXUS Engine</title>
+<meta name="description" content="Interactive 3D execution cycler comparing Low, Balanced, High, and Ultra cycle modes across 3B, 70B, 600B, and 5.00T swarm scales with an L0..L3 CPU Lookahead Router, active VRAM slab ring, PCIe/DDR5 transfer buses, and live roofline feasibility gate.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Cycle Modes &amp; Hardware Roofline Dynamics">
+<meta property="og:description" content="Interactive 3D execution cycler comparing Low, Balanced, High, and Ultra cycle modes across 3B, 70B, 600B, and 5.00T swarm scales with an L0..L3 CPU Lookahead Router, active VRAM slab ring, PCIe/DDR5 transfer buses, and live roofline feasibility gate.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Running big models</span><span class="sep">/</span><span>Cycle Modes &amp; Hardware Roofline Dynamics</span></p>
+<article class="content prose">
+<h1 id="cycle-modes--hardware-roofline-dynamics">Cycle Modes &amp; Hardware Roofline Dynamics</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Analytic roofline preflight (evaluate_device_tune, /v1/nexus/tune-for-device, NOT_FEASIBLE_ON_THIS_PROFILE) and the 4×4 auto_configure matrix are implemented in hardware.rs; multi-round empirical hardware calibration remains open.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/dynamic-slicing.html">See it move: Dynamic slicing under a RAM budget</a><a class="pill pill-lab" href="../lab/sliced-execution.html">See it move: Layer-sliced execution</a><a class="pill" href="../reference/research/n10-feasibility-notebook.html">Full reference: N10 / M10 Living Feasibility Notebook</a><a class="pill" href="../reference/features/big-model-slicing.html">Full reference: Big-model slicing, dynamic slicing and sliced fusing</a></p></div>
+
+<div class="lab-embed" data-lab-scene="cycle-modes"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A <code>3B</code> model on a thin laptop and a <code>600B</code> model on a 192 GB workstation cannot run with the same memory budget, thread count, or quantization policy. NEXUS groups these hardware trade-offs into four <strong>Cycle Modes</strong> — <strong>Low</strong>, <strong>Balanced</strong> (<code>Medium</code> in Rust), <strong>High</strong>, and <strong>Ultra</strong>. Before loading a single gigabyte of weights, the engine runs an analytic <strong>roofline preflight</strong> (<code>evaluate_device_tune</code>) that checks your real RAM, VRAM, CPU SIMD width, and NVMe/SSD speed. If a target is physically impossible on your machine — such as running a <code>600B</code> model at <code>100 tok/s</code> on a single 24 GB consumer PC — NEXUS refuses to pretend and returns <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> with the exact bottleneck.</p>
+</div></aside>
+<h2 id="laptop-vs-workstation-cycle-modes">Laptop vs. workstation cycle modes</h2>
+<ul>
+<li><strong>Low (<code>28%</code> free RAM, <code>0%</code> GPU offload, <code>35%</code> threads, <code>k = 2</code> lookahead)</strong>: keeps a laptop cool and responsive while other apps stay open. Uses <code>ternary-all</code> / <code>q4_0</code> weights and <code>q4</code> KV cache with conservative <code>1,024</code>-token context defaults.</li>
+<li><strong>Balanced (<code>48%</code> free RAM, <code>50%</code> GPU offload, <code>60%</code> threads, <code>k = 4</code> lookahead)</strong>: the everyday default (<code>QualityTier::Medium</code>), pairing <code>ternary-hybrid</code> or <code>q4_0</code> weights with <code>q8</code> KV cache and speculative decoding where beneficial.</li>
+<li><strong>High (<code>68%</code> free RAM, <code>85%</code> GPU offload, <code>85%</code> threads, <code>k = 6</code> lookahead)</strong>: targets desktop GPUs and workstations with plenty of headroom, raising context windows (<code>8,192</code> tokens) and concurrent Fourth-Mode slabs (<code>M = 4</code>).</li>
+<li><strong>Ultra (<code>82%</code> free RAM, <code>100%</code> GPU offload, <code>100%</code> threads, <code>k = 8</code> lookahead)</strong>: dedicates the host to peak precision (<code>q8_0</code> / <code>f16</code> on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>24</mn><mtext> GiB</mtext></mrow><annotation encoding="application/x-tex">\ge 24\ \text{GiB}</annotation></semantics></math></span> RAM hosts), deep lookahead prefetching, and exhaustive multi-round sweeps.</li>
+</ul>
+<h2 id="lookahead-prefetch--feasibility-flow">Lookahead prefetch &amp; feasibility flow</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/56115c2123c8fb52-dark.svg" title="Open the diagram at full size"><img src="../diagrams/56115c2123c8fb52-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../diagrams/56115c2123c8fb52-light.svg" title="Open the diagram at full size"><img src="../diagrams/56115c2123c8fb52-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<aside class="callout formula"><p class="callout-title">Complete roofline &amp; preflight equations</p><div class="callout-body">
+<p>For <code>batch = 1</code> autoregressive decoding, every active weight byte is read across the bottleneck memory bus once per output token. The physical upper bound on decode speed is the minimum of the compute ceiling and the memory-bandwidth ceiling:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mtext>tok/s</mtext><mtext>roofline</mtext></msub><mo>=</mo><mi>min</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mfrac><msub><mi>π</mi><mtext>peak</mtext></msub><msub><mi>F</mi><mtext>tok</mtext></msub></mfrac><mo separator="true">,</mo><mtext>  </mtext><mfrac><msub><mi>β</mi><mtext>mem</mtext></msub><msub><mi>B</mi><mtext>active</mtext></msub></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{tok/s}_{\text{roofline}} = \min\!\left(\frac{\pi_{\text{peak}}}{F_{\text{tok}}},\; \frac{\beta_{\text{mem}}}{B_{\text{active}}}\right)</annotation></semantics></math></span></div>
+<p>where:</p>
+<ul>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mtext>peak</mtext></msub></mrow><annotation encoding="application/x-tex">\pi_{\text{peak}}</annotation></semantics></math></span> is sustained accelerator or SIMD compute throughput (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>FLOP/s</mtext></mrow><annotation encoding="application/x-tex">\text{FLOP/s}</annotation></semantics></math></span>),</li>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mtext>tok</mtext></msub><mo>≈</mo><mn>2</mn><mtext> </mtext><msub><mi>P</mi><mtext>active</mtext></msub></mrow><annotation encoding="application/x-tex">F_{\text{tok}} \approx 2 \, P_{\text{active}}</annotation></semantics></math></span> is the floating-point operation count per token for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>active</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{active}}</annotation></semantics></math></span> active parameters,</li>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mtext>mem</mtext></msub></mrow><annotation encoding="application/x-tex">\beta_{\text{mem}}</annotation></semantics></math></span> is the effective bandwidth of the bottleneck tier (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>GB/s</mtext></mrow><annotation encoding="application/x-tex">\text{GB/s}</annotation></semantics></math></span>: GDDR6X <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>936</mn><mtext> GB/s</mtext></mrow><annotation encoding="application/x-tex">\approx 936\ \text{GB/s}</annotation></semantics></math></span>, unified LPDDR5X <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>400</mn><mtext>–</mtext><mn>800</mn><mtext> GB/s</mtext></mrow><annotation encoding="application/x-tex">\approx 400\text{–}800\ \text{GB/s}</annotation></semantics></math></span>, dual-channel DDR5 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>75</mn><mtext> GB/s</mtext></mrow><annotation encoding="application/x-tex">\approx 75\ \text{GB/s}</annotation></semantics></math></span>, PCIe 4.0 x16 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>24</mn><mtext> GB/s</mtext></mrow><annotation encoding="application/x-tex">\approx 24\ \text{GB/s}</annotation></semantics></math></span>, Gen4 NVMe <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>6</mn><mtext> GB/s</mtext></mrow><annotation encoding="application/x-tex">\approx 6\ \text{GB/s}</annotation></semantics></math></span>),</li>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mtext>active</mtext></msub><mo>=</mo><msub><mi>W</mi><mtext>active_bytes</mtext></msub><mo>⋅</mo><msub><mi>σ</mi><mtext>sparse</mtext></msub><mo>+</mo><msub><mtext>KV</mtext><mtext>bytes/step</mtext></msub></mrow><annotation encoding="application/x-tex">B_{\text{active}} = W_{\text{active\_bytes}} \cdot \sigma_{\text{sparse}} + \text{KV}_{\text{bytes/step}}</annotation></semantics></math></span> is the traffic per generated token, with zero-skipping sparsity factor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mtext>sparse</mtext></msub><mo>=</mo><mn>0.72</mn></mrow><annotation encoding="application/x-tex">\sigma_{\text{sparse}} = 0.72</annotation></semantics></math></span> in <code>hardware.rs</code> when ternary zero-skipping is enabled.</li>
+</ul>
+<p>The ridge operational intensity <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mtext>AI</mtext><mo>∗</mo></msup><mo>=</mo><msub><mi>π</mi><mtext>peak</mtext></msub><mi mathvariant="normal">/</mi><msub><mi>β</mi><mtext>mem</mtext></msub></mrow><annotation encoding="application/x-tex">\text{AI}^* = \pi_{\text{peak}} / \beta_{\text{mem}}</annotation></semantics></math></span> separates compute-bound prefill from memory-bound decode. At <code>batch = 1</code>, operational intensity is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>AI</mtext><mo>=</mo><msub><mi>F</mi><mtext>tok</mtext></msub><mi mathvariant="normal">/</mi><msub><mi>B</mi><mtext>active</mtext></msub><mo>≈</mo><mn>2</mn><mi mathvariant="normal">/</mi><msub><mi>b</mi><mtext>eff</mtext></msub><mo>∈</mo><mo stretchy="false">[</mo><mn>2</mn><mo separator="true">,</mo><mn>9</mn><mo stretchy="false">]</mo><mtext> FLOP/Byte</mtext><mo>≪</mo><msup><mtext>AI</mtext><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\text{AI} = F_{\text{tok}} / B_{\text{active}} \approx 2 / b_{\text{eff}} \in [2, 9]\ \text{FLOP/Byte} \ll \text{AI}^*</annotation></semantics></math></span>, so single-stream decoding is overwhelmingly <strong>memory-bandwidth bound</strong>.</p>
+<p>In <code>crates/nexus-runtime/src/hardware.rs</code> (<code>evaluate_device_tune</code>), the optimistic preflight bound scales the memory-tier rate by thread efficiency and an optimistic speculative acceptance factor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mtext>spec</mtext></msub><mo>=</mo><mn>1.35</mn></mrow><annotation encoding="application/x-tex">S_{\text{spec}} = 1.35</annotation></semantics></math></span> (when enabled):</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mtext>TPS</mtext><mtext>optimistic</mtext></msub><mo>=</mo><mfrac><msub><mi>β</mi><mtext>eff</mtext></msub><msub><mi>B</mi><mtext>traffic</mtext></msub></mfrac><mo>⋅</mo><msub><mi>S</mi><mtext>spec</mtext></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>β</mi><mtext>eff</mtext></msub><mo>=</mo><mrow><mo fence="true">{</mo><mtable rowspacing="0.36em" columnalign="left left" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mrow><mo fence="true">(</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>f</mi><mtext>gpu</mtext></msub><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>β</mi><mtext>DRAM</mtext></msub><mo>+</mo><msub><mi>f</mi><mtext>gpu</mtext></msub><mtext> </mtext><msub><mi>β</mi><mtext>GPU</mtext></msub><mo fence="true">)</mo></mrow><mi>max</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mn>0.45</mn><mo separator="true">,</mo><mtext> </mtext><msqrt><mstyle scriptlevel="0" displaystyle="false"><mfrac><msub><mi>n</mi><mtext>thr</mtext></msub><msub><mi>n</mi><mtext>cores</mtext></msub></mfrac></mstyle></msqrt><mo fence="true">)</mo></mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>if full model fits RAM</mtext><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><msub><mi>β</mi><mtext>storage</mtext></msub></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>if streaming cold slices</mtext><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\text{TPS}_{\text{optimistic}} = \frac{\beta_{\text{eff}}}{B_{\text{traffic}}} \cdot S_{\text{spec}}, \qquad
+\beta_{\text{eff}} = \begin{cases}
+\left((1 - f_{\text{gpu}})\,\beta_{\text{DRAM}} + f_{\text{gpu}}\,\beta_{\text{GPU}}\right)\max\!\left(0.45,\ \sqrt{\tfrac{n_{\text{thr}}}{n_{\text{cores}}}}\right) &amp; \text{if full model fits RAM}, \\
+\beta_{\text{storage}} &amp; \text{if streaming cold slices}.
+\end{cases}</annotation></semantics></math></span></div>
+<p>A candidate passes the feasibility gate if and only if <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>working_set</mtext><mo>≤</mo><msub><mtext>RAM</mtext><mtext>cap</mtext></msub></mrow><annotation encoding="application/x-tex">\text{working\_set} \le \text{RAM}_{\text{cap}}</annotation></semantics></math></span> <strong>and</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mtext>TPS</mtext><mtext>optimistic</mtext></msub><mo>≥</mo><mtext>target_tps</mtext></mrow><annotation encoding="application/x-tex">\text{TPS}_{\text{optimistic}} \ge \text{target\_tps}</annotation></semantics></math></span>; otherwise the preflight returns <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.</p>
+</div></aside>
+<h2 id="the-44-model-mode--quality-tier-matrix">The 4×4 model-mode × quality-tier matrix</h2>
+<p>Generated directly from <code>HardwareProfile::auto_configure_matrix()</code> in <code>crates/nexus-runtime/src/hardware.rs</code> (high-RAM host <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>24</mn><mtext> GiB</mtext></mrow><annotation encoding="application/x-tex">\ge 24\ \text{GiB}</annotation></semantics></math></span>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model Mode</th>
+<th><strong>Low</strong> (<code>28%</code> RAM · <code>0%</code> GPU)</th>
+<th><strong>Balanced / Medium</strong> (<code>48%</code> RAM · <code>50%</code> GPU)</th>
+<th><strong>High</strong> (<code>68%</code> RAM · <code>85%</code> GPU)</th>
+<th><strong>Ultra</strong> (<code>82%</code> RAM · <code>100%</code> GPU)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>StandardProxy</strong></td>
+<td><code>q4_0</code> / <code>q4</code> KV · <code>512</code> max tok · <code>M=1</code></td>
+<td><code>q4_0</code> / <code>q8</code> KV · <code>1024</code> max tok · <code>M=2</code></td>
+<td><code>q8_0</code> / <code>q8</code> KV · <code>2048</code> max tok · spec ON · <code>M=4</code></td>
+<td><code>f16</code> / <code>f16</code> KV · <code>4096</code> max tok · exhaustive sweep · <code>M=6</code></td>
+</tr>
+<tr>
+<td><strong>NativeNexus</strong></td>
+<td><code>ternary-all</code> / <code>q4</code> KV · <code>0.25B</code> slice · <code>M=1</code></td>
+<td><code>ternary-hybrid</code> / <code>q8</code> KV · <code>0.5B</code> slice · spec ON · <code>M=2</code></td>
+<td><code>ternary-hybrid</code> / <code>q8</code> KV · <code>1.0B</code> slice · spec ON · <code>M=4</code></td>
+<td><code>q8_0</code> / <code>f16</code> KV · <code>2.0B</code> slice · <code>M=8</code></td>
+</tr>
+<tr>
+<td><strong>MambaHybrid</strong> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> state)</td>
+<td><code>ternary-all</code> / <code>q4</code> · <code>2×</code> ctx (<code>2K</code>) · <code>M=1</code></td>
+<td><code>ternary-hybrid</code> / <code>q8</code> · <code>2×</code> ctx (<code>8K</code>) · <code>M=2</code></td>
+<td><code>ternary-hybrid</code> / <code>q8</code> · <code>2×</code> ctx (<code>16K</code>) · spec ON · <code>M=4</code></td>
+<td><code>q8_0</code> / <code>f16</code> · <code>2×</code> ctx (<code>32K</code>) · spec ON · <code>M=4</code></td>
+</tr>
+<tr>
+<td><strong>FourthMode</strong> (<code>600B–5T</code> slab window)</td>
+<td><code>ternary-all</code> · <code>0.25B</code> trunk + <code>1×0.25B</code> slab</td>
+<td><code>ternary-hybrid</code> · <code>0.5B</code> trunk + <code>2×0.5B</code> slabs</td>
+<td><code>ternary-hybrid</code> · <code>0.5B</code> trunk + <code>4×1.0B</code> slabs</td>
+<td><code>ternary-hybrid</code> · <code>1.0B</code> trunk + <code>6×2.0B</code> slabs · consensus quorum</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="representative-analytic-bounds-vs-100-toks-batch--1-n10-notebook">Representative analytic bounds vs. <code>100 tok/s</code> (<code>batch = 1</code>, N10 notebook)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model Class</th>
+<th>Active Bytes / Token</th>
+<th>Consumer DDR5 (<code>75 GB/s</code>)</th>
+<th>Single 24 GB GPU (<code>936 GB/s</code>)</th>
+<th>Unified 192 GB (<code>800 GB/s</code>)</th>
+<th>Preflight Verdict (<code>100 tok/s</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>3B Dense</strong> (<code>Q4_0</code> / <code>1.58-bit</code>)</td>
+<td><code>1.7 GB</code> / <code>0.65 GB</code></td>
+<td><code>44–115 tok/s</code></td>
+<td><code>&gt; 400 tok/s</code></td>
+<td><code>&gt; 400 tok/s</code></td>
+<td><strong>Feasible</strong> on GPU/Unified</td>
+</tr>
+<tr>
+<td><strong>70B Dense</strong> (<code>Q4_0</code> / <code>1.58-bit</code>)</td>
+<td><code>39.2 GB</code> / <code>14.7 GB</code></td>
+<td><code>&lt; 0.5 tok/s</code> (NVMe spill)</td>
+<td><code>&lt; 1.0 tok/s</code> (PCIe/NVMe spill)</td>
+<td><code>20–54 tok/s</code></td>
+<td><strong>NOT_FEASIBLE_ON_THIS_PROFILE</strong> (<code>100 tok/s</code>)</td>
+</tr>
+<tr>
+<td><strong>600B-A37B MoE</strong> (<code>Q4_0</code> / <code>1.58-bit</code>)</td>
+<td><code>21 GB</code> / <code>8 GB</code> active (<code>125–330 GB</code> total)</td>
+<td><code>0.3–0.75 tok/s</code> (NVMe-bound)</td>
+<td>Does not fit 24 GB VRAM</td>
+<td><code>~80–95 tok/s</code> (<code>1.58-bit</code>, analytic)</td>
+<td><strong>NOT_FEASIBLE_ON_THIS_PROFILE</strong> on consumer PC</td>
+</tr>
+<tr>
+<td><strong>5.00T Swarm</strong> (disjoint peer shards)</td>
+<td><code>~25–120 GB</code> active across peers</td>
+<td>Bounded by <code>1–10 GbE</code> / TB4 RTT</td>
+<td>Bounded by multi-node VRAM sum</td>
+<td>Multi-node cluster required</td>
+<td><strong>Cluster / Swarm-only</strong> (never single laptop)</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">Analytic preflight vs. measured hardware benchmarks (N10 rule 1)</p><div class="callout-body">
+<p>Every <code>tok/s</code> number produced by <code>/v1/nexus/tune-for-device</code> (<code>evaluate_device_tune</code>) is strictly an <strong>Analytic Bound</strong> — an optimistic physical ceiling assuming 100% sequential bus efficiency and ideal speculative acceptance. Real measured hardware runs are always lower due to kernel launch overhead, KV cache reads, synchronization barriers, and thermal throttling. NEXUS never labels an analytic bound as measured throughput; empirical multi-round hardware calibration via <code>benchmark-native.py</code> remains open.</p>
+</div></aside>
+<aside class="callout secure"><p class="callout-title">Security &amp; resource-safety controls</p><div class="callout-body">
+<ul>
+<li><strong>RAM ceiling clamping (<code>auto_configure</code>)</strong>: usable RAM budget is always clamped to at most <code>88%</code> of total physical RAM (<code>CWE-400</code>, <code>NIST SC-5</code>) so host OS stability is protected.</li>
+<li><strong>Strict input validation (<code>evaluate_device_tune</code>)</strong>: non-finite (<code>NaN</code>/<code>Inf</code>) model sizes or target rates fall back safely, and <code>min_context_tokens</code> is bounded to <code>256..=1_048_576</code> (<code>CWE-20</code>).</li>
+<li><strong>GPU display protection (<code>gpu_safety.rs</code>)</strong>: <code>hardware.rs</code> only probes adapter metadata (<code>GS-1</code>, <code>GS-8</code>); no GPU device is created or taxed without explicit user consent (<code>GS-7</code>).</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where this lives in the code</p><div class="callout-body">
+<ul>
+<li><code>crates/nexus-runtime/src/hardware.rs</code> — <code>QualityTier</code>, <code>ModelExecutionMode</code>, <code>auto_configure</code>, <code>auto_configure_matrix</code>, <code>evaluate_device_tune</code>.</li>
+<li><code>crates/nexus-ollama/src/big_model.rs</code> — dynamic memory sampling (<code>mem_sample</code>) and byte-gated slab execution (<code>run_slices</code>).</li>
+<li><code>docs/research/n10-feasibility-notebook.md</code> — living roofline feasibility rules and falsifiable experiments (<code>EXP-N10-01</code>..<code>05</code>).</li>
+</ul>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="dynamic-slicing.html" data-scene-thumb="dynamic-slicing"><span class="card-kicker">Running big models</span><span class="card-title">Dynamic slicing under a RAM budget</span><span class="card-text">Watch a model far larger than memory being loaded slice by slice, with the byte gate, verification, and re-slicing when another program takes RAM.</span></a><a class="card card-lab" href="cycle-modes.html" data-scene-thumb="cycle-modes"><span class="card-kicker">Running big models</span><span class="card-title">Cycle Modes &amp; Hardware Roofline Dynamics</span><span class="card-text">Interactive 3D execution cycler comparing Low, Balanced, High, and Ultra cycle modes across 3B, 70B, 600B, and 5.00T swarm scales with an L0..L3 CPU Lookahead Router, active VRAM slab ring, PCIe/DDR5 transfer buses, and live roofline feasibility gate.</span></a><a class="card card-lab" href="sliced-execution.html" data-scene-thumb="sliced-execution"><span class="card-kicker">Running big models</span><span class="card-title">Layer-sliced execution</span><span class="card-text">Follow a prompt through a model cut into layer slices, see the KV cache fill page by page and the weight pages in RAM change with every slice.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/dynamic-slicing.html"><span>Previous</span>Dynamic slicing under a RAM budget</a><a class="pager-next" href="../lab/sliced-execution.html"><span>Next</span>Layer-sliced execution</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

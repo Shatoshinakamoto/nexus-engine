@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ede240d9266c204bff5c5ffa7dd8e2e3b5d7a8994fb79713a0e003fcf978b0e8",
+   "size": 1427
+  },
+  "command.txt": {
+   "sha256": "d4aff9bc2bdac64c1dfe306275e18b8880c9ef3073cdda8f81d29e23eb8b1ba7",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "47d7365b5a8f3701a06c91b29b9757d5ebe28e858de496d593117c3f779cee5d",
+   "size": 176
+  },
+  "logs/output.log": {
+   "sha256": "4be5e54aeabebce6f974315855aa90d9ac024a0bc36bd86ffe9afbfab2282066",
+   "size": 12134
+  },
+  "results/summary.txt": {
+   "sha256": "d9a77137c3c1d946d5f5ce2519f4f46176ae73edac2befdbe87486867b2e9cb3",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f749618365392b57cd98c0c5706249b4d545b25bc2c729878df5e34dc697131a",
+  "run_id": "2026-12-03_091527Z_proxy-mpx_05d9bff"
+ },
+ "run": {
+  "area": "claude-rust-mpx",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "05d9bffe9100174d5371b187703308cf48327799",
+  "count_unit": "tests",
+  "date_utc": "2026-12-03T09:15:43Z",
+  "dirty": true,
+  "duration_s": 3.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_091543Z_claude-rust-mpx_05d9bff",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 174,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-mpx",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bundled OS Sandbox, Code Execution &amp; MCP Toolkit Airlock · NEXUS Engine</title>
+<meta name="description" content="Interactive 3D concentric security boundary fortress tracing untrusted tool/code inputs through policy &amp; side-effect gates, OS namespace/AppContainer isolation (UNX-SEC), and nexus-airlock SQLite archival with ~30-token Concept Maps and targeted artifact.query slices.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Bundled OS Sandbox, Code Execution &amp; MCP Toolkit Airlock">
+<meta property="og:description" content="Interactive 3D concentric security boundary fortress tracing untrusted tool/code inputs through policy &amp; side-effect gates, OS namespace/AppContainer isolation (UNX-SEC), and nexus-airlock SQLite archival with ~30-token Concept Maps and targeted artifact.query slices.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Routing, tools and the sandbox</span><span class="sep">/</span><span>Bundled OS Sandbox, Code Execution &amp; MCP Toolkit Airlock</span></p>
+<article class="content prose">
+<h1 id="bundled-os-sandbox-code-execution--mcp-toolkit-airlock">Bundled OS Sandbox, Code Execution &amp; MCP Toolkit Airlock</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">nexus-airlock, proxy verifier, MCP gateway approvals, .nxmcp.json keychain normalization, and Linux seccomp-bpf / Windows AppContainer+Job Object isolation for converters/helpers are implemented; MCP stdio servers themselves are not OS-sandboxed by NEXUS.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: Tool calls, MCP gateway and the sandbox</a><a class="pill pill-lab" href="../lab/capability-router.html">See it move: Capability router</a><a class="pill" href="../reference/features/nexus-airlock.html">Full reference: Data Airlock Interceptor &amp; Query Engine</a><a class="pill" href="../reference/features/mcp-gateway.html">Full reference: TypeScript MCP Gateway</a><a class="pill" href="../reference/specs/unx-backend-protocol-and-isolation.html">Full reference: UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a><a class="pill" href="../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">Full reference: NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></p></div>
+
+<div class="lab-embed" data-lab-scene="sandbox-os-airlock"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Letting an AI model call tools or inspect untrusted model files introduces two distinct hazards: <strong>what the tool could harm on your computer</strong> (running unapproved writes, leaking secrets, or phoning home) and <strong>what the tool's giant output could do to the AI's context window</strong> (flooding memory with a 5,000-token build log or sneaking prompt-injection instructions inside compiler output). NEXUS wraps tool and helper execution in concentric defense rings: a <strong>Policy &amp; Owner-Approval Gate</strong>, an <strong>OS Sandbox Wall</strong> for untrusted helpers/converters, and <strong><code>nexus-airlock</code></strong> — a digital decompression chamber that files any output over <code>250</code> tokens into SQLite and hands the model a compact <code>~30</code>-token Concept Map with exact query slices on demand.</p>
+</div></aside>
+<h2 id="concentric-trust-boundary-architecture">Concentric trust-boundary architecture</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/f3401711dc7cbda6-dark.svg" title="Open the diagram at full size"><img src="../diagrams/f3401711dc7cbda6-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../diagrams/f3401711dc7cbda6-light.svg" title="Open the diagram at full size"><img src="../diagrams/f3401711dc7cbda6-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h2 id="stride-threat-model-unx-sec-mcp-gateway-nexus-airlock">STRIDE threat model (<code>UNX-SEC</code>, <code>MCP Gateway</code>, <code>nexus-airlock</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>STRIDE Category</th>
+<th>Concrete Attack Vector</th>
+<th>Mitigating Control in NEXUS</th>
+<th>Governing Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Spoofing</strong></td>
+<td>Model or prompt injects a fake <code>&quot;side_effect_level&quot;: &quot;readonly&quot;</code> field or forges another caller's approval</td>
+<td>Side-effect level comes exclusively from server-owned policy (<code>NEXUS_MCP_TOOL_POLICIES</code> / ToolCards); unknown tools default to <code>destructive</code>; approver token is a separate secret from caller bearer token</td>
+<td><code>CWE-284</code>, <code>CWE-863</code>, <code>NIST AC-3</code></td>
+</tr>
+<tr>
+<td><strong>Tampering</strong></td>
+<td>TOCTOU file swap between digest check and helper read; modifying arguments after owner approves a tool call</td>
+<td>Runtime opens model files once, hashes the open handle, and passes an inherited <code>O_RDONLY</code> FD (<code>UNX-SR-19</code>); approval IDs are bound to <code>SHA-256(server, tool, canonical_args)</code> (single-use, 5-min TTL)</td>
+<td><code>CWE-367</code>, <code>CWE-345</code>, <code>NIST SI-7</code></td>
+</tr>
+<tr>
+<td><strong>Repudiation</strong></td>
+<td>Silent destructive tool execution or hidden compiler/test failure</td>
+<td>Security events and sensitive approvals record timestamps &amp; hashes; <code>NX-P5</code> build-log compressor copies matched compiler/test diagnostic lines byte-for-byte verbatim</td>
+<td><code>NIST AU-2</code>, <code>AU-9</code>, <code>SI-11</code></td>
+</tr>
+<tr>
+<td><strong>Information Disclosure</strong></td>
+<td>Compromised helper phones home or reads SSH keys; tool outputs leak API keys into prompts or <code>.nxmcp.json</code> exports</td>
+<td><code>UNX-RUN-21</code> blocks <code>AF_INET</code>/<code>AF_INET6</code> sockets and extra <code>openat</code> calls; <code>SecretRedactor</code> scrubs Bearer/<code>sk-</code>/<code>AKIA</code>/PEM tokens; <code>.nxmcp.json</code> normalizes secret env vars to keychain references</td>
+<td><code>CWE-200</code>, <code>CWE-532</code>, <code>CWE-798</code>, <code>NIST SC-7</code></td>
+</tr>
+<tr>
+<td><strong>Denial of Service</strong></td>
+<td>Catastrophic backtracking ReDoS via model-generated <code>regex:</code> query; zombie GPU helpers; context window flooding</td>
+<td>Rust linear-time DFA regex (<code>MAX_REGEX_PATTERN_LEN = 1024</code>, <code>256 KiB</code> DFA cap, <code>200</code>-line output cap); <code>PR_SET_PDEATHSIG(SIGKILL)</code> / <code>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</code>; sliding-window rate limits &amp; <code>250</code>-token Airlock cutoff</td>
+<td><code>CWE-1333</code>, <code>CWE-400</code>, <code>NIST SC-5</code></td>
+</tr>
+<tr>
+<td><strong>Elevation of Privilege</strong></td>
+<td>Malicious GGUF/ONNX/pickle triggers memory corruption / RCE inside a parser or backend helper</td>
+<td>Foreign helpers never link in-process (<code>UNX-SR-07</code>); Linux <code>PR_SET_NO_NEW_PRIVS</code> + <code>seccomp-bpf</code> / Windows Low-Integrity AppContainer strips ambient privileges; crash terminates helper only</td>
+<td><code>CWE-250</code>, <code>CWE-502</code>, <code>NIST SC-39</code>, <code>OWASP LLM01</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="security-controls-mapped-to-cwe-nist--owasp">Security controls mapped to CWE, NIST &amp; OWASP</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Enforced Limits &amp; Controls</th>
+<th>Standards Referenced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>crates/nexus-airlock</code></strong></td>
+<td><code>DEFAULT_AIRLOCK_THRESHOLD = 250</code> tok, <code>MAX_REGEX_PATTERN_LEN = 1024</code>, <code>size_limit = 256 KiB</code>, <code>dfa_size_limit = 256 KiB</code>, <code>nest_limit = 32</code>, <code>MAX_REGEX_MATCH_LINES = 200</code>, domain-separated <code>SHA-256</code>, <code>[UNTRUSTED_BUILD_LOG trust=untrusted ...]</code> wrapper</td>
+<td><code>CWE-1333</code>, <code>CWE-400</code>, <code>CWE-20</code>, <code>FIPS 140-3</code>, <code>NIST SC-13</code>, <code>OWASP LLM01</code>, <code>ASVS V5.1</code></td>
+</tr>
+<tr>
+<td><strong><code>packages/mcp-gateway</code></strong></td>
+<td>Parameterized <code>node:sqlite</code> queries + FTS5 sanitization, <code>AllowListEnforcer</code>, sliding-window <code>RateLimiter</code>, <code>SecretRedactor</code>, 64 max in-flight calls, <code>256 KiB</code> request / <code>1 MiB</code> response caps, schema fingerprint pins</td>
+<td><code>CWE-89</code>, <code>CWE-284</code>, <code>CWE-532</code>, <code>CWE-400</code>, <code>NIST SC-28</code></td>
+</tr>
+<tr>
+<td><strong><code>UNX-RUN-21</code> Isolation (<code>supervisor.rs</code>)</strong></td>
+<td>Linux <code>seccomp-bpf</code> (<code>EACCES</code> on <code>socket</code>/<code>connect</code>/<code>openat</code>/<code>unlinkat</code>/<code>execve</code>), <code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG(SIGKILL)</code>, <code>RLIMIT_AS</code>/<code>CPU</code>; Windows Job Object (<code>KILL_ON_JOB_CLOSE</code>, <code>JOB_MEMORY</code>, <code>ACTIVE_PROCESS = 1</code>) + AppContainer (no <code>internetClient</code>); <code>16 MiB</code> IPC frame cap</td>
+<td><code>CWE-78</code>, <code>CWE-250</code>, <code>CWE-367</code>, <code>CWE-400</code>, <code>NIST SC-7</code>, <code>SC-39</code></td>
+</tr>
+<tr>
+<td><strong>P2P-AI Stateless Profile (<code>NX-P1</code>..<code>NX-P6</code>)</strong></td>
+<td>Bearer token required, zero SQLite writes (<code>Airlock::compress_stateless_log</code>), exact byte-identical OS-prefixed tool names (<code>linux.build.run</code>, <code>windows.filesystem.write_file</code>), tool calls proposed only (gateway executes)</td>
+<td><code>CWE-306</code>, <code>CWE-441</code>, <code>CWE-639</code>, <code>CWE-706</code>, <code>NIST AC-4</code>, <code>AC-6</code></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout formula"><p class="callout-title">Airlock token compression &amp; deterministic artifact hashing</p><div class="callout-body">
+<p>Let <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> be the estimated token count of a tool output (<code>estimate_tokens</code>, single-pass <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span> combining whitespace tokens with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌈</mo><mtext>chars</mtext><mi mathvariant="normal">/</mi><mn>4</mn><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\lceil \text{chars} / 4 \rceil</annotation></semantics></math></span>) and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">\theta = 250</annotation></semantics></math></span> be <code>DEFAULT_AIRLOCK_THRESHOLD</code>. The tokens injected directly into the LLM prompt are:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>T</mi><mtext>prompt</mtext></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mrow><mo fence="true">{</mo><mtable rowspacing="0.36em" columnalign="left left" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>t</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>if </mtext><mi>t</mi><mo>≤</mo><mi>θ</mi><mtext> and valid UTF-8 (PassThrough)</mtext><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><msub><mi>T</mi><mtext>map</mtext></msub><mo>≈</mo><mn>30</mn></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>if </mtext><mi>t</mi><mo>&gt;</mo><mi>θ</mi><mtext> or binary (Intercepted)</mtext><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">T_{\text{prompt}}(t) = \begin{cases}
+t &amp; \text{if } t \le \theta \text{ and valid UTF-8 (PassThrough)}, \\
+T_{\text{map}} \approx 30 &amp; \text{if } t &gt; \theta \text{ or binary (Intercepted)}.
+\end{cases}</annotation></semantics></math></span></div>
+<p>When the model inspects a targeted slice of size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>slice</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{slice}}</annotation></semantics></math></span> via <code>artifact.query</code> (<code>lines:A-B</code>, <code>jsonpath:$.x</code>, <code>section:H</code>, or <code>regex:P</code>), the net context reduction ratio is:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Savings</mtext><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><msub><mi>T</mi><mtext>map</mtext></msub><mo>+</mo><msub><mi>T</mi><mtext>slice</mtext></msub></mrow><mi>t</mi></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{Savings}(t) = 1 - \frac{T_{\text{map}} + T_{\text{slice}}}{t}.</annotation></semantics></math></span></div>
+<p>For a typical <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3,200</mn></mrow><annotation encoding="application/x-tex">3{,}200</annotation></semantics></math></span>-token compiler log where the model pulls a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>95</mn></mrow><annotation encoding="application/x-tex">95</annotation></semantics></math></span>-token failing error span, prompt consumption drops from <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3,200</mn></mrow><annotation encoding="application/x-tex">3{,}200</annotation></semantics></math></span> to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>125</mn></mrow><annotation encoding="application/x-tex">125</annotation></semantics></math></span> tokens — a <strong><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>96.1</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">96.1\%</annotation></semantics></math></span> reduction</strong> while retaining every byte of the exact error lines.</p>
+<p>Each archived payload receives a domain-separated SHA-256 content address so identical arguments never collide across different tool names:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>artifact_id</mtext><mo>=</mo><mi mathvariant="normal">SHA-256</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mtext>tool_name</mtext><mtext>  </mtext><mi mathvariant="normal">∥</mi><mtext>  </mtext><mtext mathvariant="monospace">0x00</mtext><mtext>  </mtext><mi mathvariant="normal">∥</mi><mtext>  </mtext><mtext>args_hash</mtext><mtext>  </mtext><mi mathvariant="normal">∥</mi><mtext>  </mtext><mtext mathvariant="monospace">0x00</mtext><mtext>  </mtext><mi mathvariant="normal">∥</mi><mtext>  </mtext><mtext>raw_payload</mtext><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{artifact\_id} = \operatorname{SHA\text{-}256}\!\left(\text{tool\_name} \;\|\; \texttt{0x00} \;\|\; \text{args\_hash} \;\|\; \texttt{0x00} \;\|\; \text{raw\_payload}\right).</annotation></semantics></math></span></div>
+</div></aside>
+<h2 id="the-nxmcpjson-toolkit-manifest-schema">The <code>.nxmcp.json</code> toolkit manifest schema</h2>
+<p>In NEXUS Desktop (<code>claude-ui/src/components/McpStudioCard.tsx</code>), community or team toolkits import via <code>.nxmcp.json</code>. Any environment key matching secret naming patterns (<code>TOKEN</code>, <code>KEY</code>, <code>SECRET</code>, <code>PASSWORD</code>, <code>AUTH</code>, <code>PAT</code>) is automatically normalized to an OS keychain placeholder (<code>${secret:NAME}</code>) before saving so plaintext credentials never land on disk (<code>CWE-798</code>), and dynamic downloaders (<code>npx -y</code>, <code>uvx</code>, <code>@latest</code>) are flagged (<code>CWE-494</code>):</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;workspace-git-readonly&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;workspace-git-readonly&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;runtime&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;docker&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;transport&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;stdio&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;command&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;docker&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;run&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;-i&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;--rm&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;--network=none&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;--read-only&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;ghcr.io/example/mcp-git@sha256:0123456789abcdef&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;env_keys&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;REPO_ROOT&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;required&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;API_TOKEN&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;required&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;default_side_effect_level&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;readonly&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;sample_tools&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;git_status&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;side_effect_level&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;readonly&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;git_diff&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;side_effect_level&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;readonly&quot;</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<aside class="callout honest"><p class="callout-title">Honest containment boundary — what is and is NOT OS-sandboxed today</p><div class="callout-body">
+<ul>
+<li><strong>OS-sandboxed today</strong>: The PyTorch S2 model converter and Linux <code>x86_64</code> <code>UNX-RUN-21</code> helper profiles run inside real OS containment (Linux <code>seccomp-bpf</code> + <code>PR_SET_NO_NEW_PRIVS</code> + <code>PR_SET_PDEATHSIG</code> + <code>O_RDONLY</code> FD; Windows Low-Integrity AppContainer + Job Object). On platforms where an enforced isolation profile is not implemented (such as macOS <code>sandbox-exec</code>, which is declared only), the supervisor <strong>refuses to spawn</strong> rather than running unhardened.</li>
+<li><strong>NOT OS-sandboxed by NEXUS today</strong>: Third-party <strong>MCP <code>stdio</code> servers</strong> spawned by <code>packages/mcp-gateway</code> run with an environment allow-list, dropped stderr, bounded buffers, schema pins, allow-lists, and owner approvals, but <strong>no OS sandbox is applied to MCP servers by NEXUS itself</strong>. Always run untrusted third-party MCP servers inside a rootless container (<code>--network=none --read-only</code>) or VM.</li>
+<li><strong>Formal compliance note</strong>: Applying NIST, OWASP, and CWE controls in code does not by itself constitute formal certification; formal compliance requires independent assessment.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where this lives in the code</p><div class="callout-body">
+<ul>
+<li><code>crates/nexus-airlock/src/lib.rs</code> &amp; <code>build_logs.rs</code> — <code>Airlock</code>, <code>estimate_tokens</code>, <code>query_artifact</code>, <code>compress_stateless_log</code>.</li>
+<li><code>packages/mcp-gateway/src/</code> — <code>mcp-host-pool.ts</code>, <code>approvals.ts</code>, <code>redactor.ts</code>, <code>allow-list.ts</code>, <code>rate-limiter.ts</code>.</li>
+<li><code>crates/nexus-runtime/src/supervisor.rs</code> &amp; <code>backend_protocol.rs</code> — <code>UNX-RUN-01</code> / <code>UNX-RUN-21</code> helper isolation.</li>
+<li><code>claude-ui/src/components/McpStudioCard.tsx</code> — <code>.nxmcp.json</code> validator and <code>${secret:NAME}</code> normalizer.</li>
+</ul>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="capability-router.html" data-scene-thumb="capability-router"><span class="card-kicker">Routing, tools and the sandbox</span><span class="card-title">Capability router</span><span class="card-text">Requests name a task and media kinds; the router picks the component, plans loads and evicts under lru, largest-first or priority-then-lru within a byte budget.</span></a><a class="card card-lab" href="sandbox-os-airlock.html" data-scene-thumb="sandbox-os-airlock"><span class="card-kicker">Routing, tools and the sandbox</span><span class="card-title">Bundled OS Sandbox, Code Execution &amp; MCP Toolkit Airlock</span><span class="card-text">Interactive 3D concentric security boundary fortress tracing untrusted tool/code inputs through policy &amp; side-effect gates, OS namespace/AppContainer isolation (UNX-SEC), and nexus-airlock SQLite archival with ~30-token Concept Maps and targeted artifact.query slices.</span></a><a class="card card-lab" href="tool-pipeline.html" data-scene-thumb="tool-pipeline"><span class="card-kicker">Routing, tools and the sandbox</span><span class="card-title">Tool calls, MCP gateway and the sandbox</span><span class="card-text">Follow a tool call from the model's output through the verifier, failure memory, cache, MCP gateway approvals, the servers and the airlock, and see which code runs in which sandbox.</span></a><a class="card card-lab" href="packer-memory-and-safeguards.html" data-scene-thumb="packer-memory-and-safeguards"><span class="card-kicker">Routing, tools and the sandbox</span><span class="card-title">RTK Token Packer, FTS5 Failure Memory, Safeguards &amp; Audit Chain</span><span class="card-text">Interactive 3D simulation of the Request Token Knife (RTK) context compactor, SQLite FTS5 BM25 + cosine hybrid recall and owner-local failure memory firewall, Cogentic adversarial dual verification and Fourth Mode immutable safeguards, and Ed25519 media provenance + SHA-256 hash-chained audit.jsonl.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/capability-router.html"><span>Previous</span>Capability router</a><a class="pager-next" href="../lab/tool-pipeline.html"><span>Next</span>Tool calls, MCP gateway and the sandbox</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

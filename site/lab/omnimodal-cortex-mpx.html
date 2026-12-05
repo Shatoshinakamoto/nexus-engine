@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omnimodal Generative Cortex (OGEC) &amp; Mid-Prompt Extensions (MPX) · NEXUS Engine</title>
+<meta name="description" content="Interactive 3D multimodal synthesis nexus visualizing continuous diffusion/audio latent trajectories (OGEC-1..6) synchronized with live Mid-Prompt Extensions (MPX-1..5: after_answer follow-up, context update with carry, extend_tokens, and vision attachment) at exact step boundaries.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Omnimodal Generative Cortex (OGEC) &amp; Mid-Prompt Extensions (MPX)">
+<meta property="og:description" content="Interactive 3D multimodal synthesis nexus visualizing continuous diffusion/audio latent trajectories (OGEC-1..6) synchronized with live Mid-Prompt Extensions (MPX-1..5: after_answer follow-up, context update with carry, extend_tokens, and vision attachment) at exact step boundaries.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>Omnimodal Generative Cortex (OGEC) &amp; Mid-Prompt Extensions (MPX)</span></p>
+<article class="content prose">
+<h1 id="omnimodal-generative-cortex-ogec--mid-prompt-extensions-mpx">Omnimodal Generative Cortex (OGEC) &amp; Mid-Prompt Extensions (MPX)</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">MPX-1..5 (after_answer, extend_tokens, context carry, proxy &amp; Desktop UI) and OGEC-1/2/3/4/6 (tiled VAE, TAESD, patch profiler, streaming MusicGen &amp; Parler-TTS) are implemented and measured; lossless tiled VAE (OGEC-1b) and unified joint multimodal latents remain planned.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/mid-prompt-injection.html">See it move: Mid-prompt injection</a><a class="pill pill-lab" href="../lab/rubiks-cube.html">See it move: Rubik's Cube runtime scheduler</a><a class="pill" href="../reference/features/omnimodal-generative-cortex.html">Full reference: Omnimodal generative cortex</a><a class="pill" href="../reference/features/mid-prompt-extensions.html">Full reference: Mid-prompt extensions</a><a class="pill" href="../reference/roadmap/omnimodal-generative-cortex-plan.html">Full reference: Omnimodal Generative Efferent Cortex (OGEC)</a><a class="pill" href="../reference/roadmap/mid-prompt-extensions-plan.html">Full reference: Mid-prompt injection, next modes</a></p></div>
+
+<div class="lab-embed" data-lab-scene="omnimodal-cortex-mpx"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Two things usually make local AI feel rigid: waiting a full minute for a picture or audio clip before seeing or hearing anything, and having to cancel a streaming text reply from scratch whenever you remember one extra detail. NEXUS tackles both inside one native runtime. The <strong>Omnimodal Generative Cortex (<code>OGEC</code>)</strong> decodes high-resolution images in memory-saving tiles and streams music and speech chunk-by-chunk in seconds, while <strong>Mid-Prompt Extensions (<code>MPX</code>)</strong> let you queue a follow-up for when the reply finishes, inject mid-sentence context without making the model start over, extend the token budget live, or attach a picture — all synchronized cleanly at exact step boundaries.</p>
+</div></aside>
+<h2 id="multimodal-synthesis--mpx-sequence-flow">Multimodal synthesis &amp; MPX sequence flow</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/1dea4391fecf0fd9-dark.svg" title="Open the diagram at full size"><img src="../diagrams/1dea4391fecf0fd9-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../diagrams/1dea4391fecf0fd9-light.svg" title="Open the diagram at full size"><img src="../diagrams/1dea4391fecf0fd9-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h2 id="the-mpx-4-axis-design-matrix-mpx-1mpx-5">The MPX 4-axis design matrix (<code>MPX-1</code>..<code>MPX-5</code>)</h2>
+<p>Mid-prompt extensions decompose live stream steering across four orthogonal axes on <code>POST /v1/nexus/sessions/{id}/inject</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis</th>
+<th>Allowed Values / Bounds</th>
+<th>Default</th>
+<th>Effect on Live Stream &amp; Past KV Cache</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>when</code></strong></td>
+<td><code>&quot;now&quot;</code> | <code>&quot;after_answer&quot;</code></td>
+<td><code>&quot;now&quot;</code></td>
+<td><code>&quot;now&quot;</code> docks at the next token/step boundary; <code>&quot;after_answer&quot;</code> waits until the model samples its stop token (never written to KV) and appends the turn with <strong>zero re-prefill</strong> (<code>MPX-1</code>). Raw <code>&quot;text&quot;</code> cannot use <code>&quot;after_answer&quot;</code>.</td>
+</tr>
+<tr>
+<td><strong><code>as</code></strong></td>
+<td><code>&quot;user_turn&quot;</code> | <code>&quot;context&quot;</code> | <code>&quot;text&quot;</code></td>
+<td><code>&quot;user_turn&quot;</code></td>
+<td><code>&quot;user_turn&quot;</code> starts a new turn; <code>&quot;context&quot;</code> wraps client text in a fixed server context frame and <strong>carries the partial answer written so far</strong> as a tiny delta prefill so the model continues mid-sentence instead of restarting (<code>MPX-3</code>).</td>
+</tr>
+<tr>
+<td><strong><code>extend_tokens</code></strong></td>
+<td>Integer <code>0..=8192</code></td>
+<td><code>0</code></td>
+<td>Raises the live answer token budget by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> from the injection point, always clamped by the model's context window (<code>MPX-2</code>).</td>
+</tr>
+<tr>
+<td><strong>Effect on past</strong></td>
+<td>Append-only delta | <code>POST .../undo</code> rollback</td>
+<td>Append-only</td>
+<td>Past KV prefix is <strong>never recomputed</strong> on injection or follow-up; <code>POST .../undo</code> rolls back the newest waiting or applied injection via <code>GenSession::checkpoint</code> / <code>rollback</code> (<code>RCR-6</code>), truncating KV pages cleanly.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Optional <strong><code>images</code></strong> field accepts up to 1 base64 PNG attachment on vision-capable models (<code>as: &quot;user_turn&quot;</code> or <code>&quot;context&quot;</code>), injecting grounded visual embeddings (<code>256</code> tokens for Gemma 3) at the step boundary.</p>
+<aside class="callout formula"><p class="callout-title">Diffusion ODE, patch convergence, tiled VAE &amp; MPX budget math</p><div class="callout-body">
+<ol>
+<li><strong>Probability-flow ODE &amp; classifier-free guidance (<code>NRT-7</code> / <code>OGEC</code>)</strong>: Continuous-time diffusion maps Gaussian noise <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mi>T</mi></msub><mo>∼</mo><mi mathvariant="script">N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>I</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">z_T \sim \mathcal{N}(0, I)</annotation></semantics></math></span> to a clean latent <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">z_0</annotation></semantics></math></span> along the deterministic probability-flow ODE integrated by DDIM (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\eta = 0</annotation></semantics></math></span>) or UniPC:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">d</mi><mi>z</mi><mo>=</mo><mrow><mo fence="true">[</mo><mi>f</mi><mo stretchy="false">(</mo><mi>z</mi><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><msub><mi mathvariant="normal">∇</mi><mi>z</mi></msub><mi>log</mi><mo>⁡</mo><msub><mi>p</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo fence="true">]</mo></mrow><mi mathvariant="normal">d</mi><mi>t</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>ϵ</mi><mo>^</mo></mover><mtext>cfg</mtext></msub><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>ϵ</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi mathvariant="normal">∅</mi><mo stretchy="false">)</mo><mo>+</mo><mi>s</mi><mrow><mo fence="true">(</mo><msub><mi>ϵ</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi>c</mi><mo stretchy="false">)</mo><mo>−</mo><msub><mi>ϵ</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi mathvariant="normal">∅</mi><mo stretchy="false">)</mo><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\mathrm{d}z = \left[ f(z, t) - \frac{1}{2} g(t)^2 \nabla_z \log p_t(z) \right] \mathrm{d}t, \qquad
+\hat{\epsilon}_{\text{cfg}}(z_t, t) = \epsilon_{\theta}(z_t, t, \varnothing) + s \left(\epsilon_{\theta}(z_t, t, c) - \epsilon_{\theta}(z_t, t, \varnothing)\right).</annotation></semantics></math></span></div>
+<ol start="2">
+<li><strong>Patch-convergence profiler (<code>OGEC-2</code>)</strong>: At each denoising step <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>, <code>StepHook</code> measures per-patch prediction change over latent patch <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span>:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi mathvariant="normal">Δ</mi><mi>p</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msubsup><mo>=</mo><msub><mrow><mo fence="true">∥</mo><msubsup><mover accent="true"><mi>ϵ</mi><mo>^</mo></mover><mi>p</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msubsup><mo>−</mo><msubsup><mover accent="true"><mi>ϵ</mi><mo>^</mo></mover><mi>p</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msubsup><mo fence="true">∥</mo></mrow><mn>2</mn></msub><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\Delta_p^{(k)} = \left\| \hat{\epsilon}_p^{(k)} - \hat{\epsilon}_p^{(k-1)} \right\|_2.</annotation></semantics></math></span></div>
+<p>Archived <code>OGEC-2</code> measurements showed that only a small fraction of patches freeze early while predictions continue evolving significantly in late steps — an important empirical finding that prevents naive early patch skipping from degrading image quality.</p>
+<ol start="3">
+<li><strong>Tiled VAE peak memory scaling (<code>OGEC-1</code>)</strong>: Decoding a latent grid of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>×</mo><mi>w</mi></mrow><annotation encoding="application/x-tex">h \times w</annotation></semantics></math></span> cells using overlapping <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>×</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">t \times t</annotation></semantics></math></span> tiles with overlap <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>o</mi></mrow><annotation encoding="application/x-tex">o</annotation></semantics></math></span> requires</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>N</mi><mtext>tiles</mtext></msub><mo stretchy="false">(</mo><mi>h</mi><mo separator="true">,</mo><mi>w</mi><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi>o</mi><mo stretchy="false">)</mo><mo>=</mo><mrow><mo fence="true">⌈</mo><mfrac><mrow><mi>h</mi><mo>−</mo><mi>o</mi></mrow><mrow><mi>t</mi><mo>−</mo><mi>o</mi></mrow></mfrac><mo fence="true">⌉</mo></mrow><mo>⋅</mo><mrow><mo fence="true">⌈</mo><mfrac><mrow><mi>w</mi><mo>−</mo><mi>o</mi></mrow><mrow><mi>t</mi><mo>−</mo><mi>o</mi></mrow></mfrac><mo fence="true">⌉</mo></mrow></mrow><annotation encoding="application/x-tex">N_{\text{tiles}}(h, w, t, o) = \left\lceil \frac{h - o}{t - o} \right\rceil \cdot \left\lceil \frac{w - o}{t - o} \right\rceil</annotation></semantics></math></span></div>
+<p>tile passes, cutting peak activation memory from <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>h</mi><mi>w</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(h w)</annotation></semantics></math></span> down to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>t</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(t^2)</annotation></semantics></math></span> (at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>768</mn><mtext> px</mtext></mrow><annotation encoding="application/x-tex">768\ \text{px}</annotation></semantics></math></span>, peak memory drops from <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3,270</mn><mtext> MB</mtext></mrow><annotation encoding="application/x-tex">3{,}270\ \text{MB}</annotation></semantics></math></span> to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>470</mn><mtext> MB</mtext></mrow><annotation encoding="application/x-tex">470\ \text{MB}</annotation></semantics></math></span> for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>32</mn></mrow><annotation encoding="application/x-tex">t = 32</annotation></semantics></math></span>) at the cost of decoding overlap borders twice and losing global group-normalization statistics across tiles (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext>–</mtext><mn>5</mn><mtext> dB</mtext></mrow><annotation encoding="application/x-tex">3\text{–}5\ \text{dB}</annotation></semantics></math></span> lower PSNR; lossless tiled normalization is planned in <code>OGEC-1b</code>).</p>
+<ol start="4">
+<li><strong>MPX dynamic token budget &amp; zero-reprefill invariant</strong>:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>B</mi><mtext>new</mtext></msub><mo>=</mo><mi>min</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><msub><mi>B</mi><mtext>cur</mtext></msub><mo>+</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>n</mi><mtext>ext</mtext></msub><mo separator="true">,</mo><mtext> </mtext><mn>8192</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>L</mi><mtext>ctx</mtext></msub><mo>−</mo><msub><mi>L</mi><mtext>kv</mtext></msub><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><msubsup><mi mathvariant="normal">Δ</mi><mtext>recompute</mtext><mtext>after_answer</mtext></msubsup><mo>=</mo><mn>0</mn><mtext> tokens</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">B_{\text{new}} = \min\!\left(B_{\text{cur}} + \min(n_{\text{ext}},\ 8192),\ L_{\text{ctx}} - L_{\text{kv}}\right), \qquad
+\Delta_{\text{recompute}}^{\text{after\_answer}} = 0\ \text{tokens}.</annotation></semantics></math></span></div>
+<p>Because <code>GenSession</code> ends on the stop token <strong>without</strong> writing that stop token into the KV cache, appending the template's end-of-turn + next user-turn markers matches a single two-turn prompt byte-for-byte with zero KV invalidation.</p>
+</div></aside>
+<h2 id="measured-ogec--mpx-results-archived-runs">Measured OGEC &amp; MPX results (archived runs)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature ID</th>
+<th>Component</th>
+<th>Real Measured Result (Archived in <code>HistoryTest/</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>OGEC-1</code></strong></td>
+<td>Tiled Stable Diffusion VAE (<code>768 px</code>)</td>
+<td>Full VAE: <code>58.6 s</code>, <code>3,270 MB</code> RAM · <code>32</code>-cell tiles: <code>470 MB</code> RAM (<code>7.0×</code> lower peak), <code>105 s</code>, <code>3–5 dB</code> lower PSNR</td>
+</tr>
+<tr>
+<td><strong><code>OGEC-1</code></strong></td>
+<td>Tiny preview decoder (<code>TAESD</code>, <code>~1.2M</code> params)</td>
+<td><code>768 px</code> preview in <code>6.7 s</code> (<code>8.7×</code> faster than full VAE; preview quality)</td>
+</tr>
+<tr>
+<td><strong><code>OGEC-2</code></strong></td>
+<td>Patch-convergence profiler (<code>StepHook</code>)</td>
+<td>Measured on SD 2.1: few patches freeze early; late steps retain high delta (prevents unsound skipping)</td>
+</tr>
+<tr>
+<td><strong><code>OGEC-3</code></strong></td>
+<td>HTTP streaming audio (<code>POST /v1/nexus/audio/generate/stream</code>)</td>
+<td><code>15 / 15</code> contract, safety-gate, signed-output, and disconnect checks passed</td>
+</tr>
+<tr>
+<td><strong><code>OGEC-4</code></strong></td>
+<td>Streaming music (<code>MusicGen</code> clip clock)</td>
+<td>First audio chunk in <strong><code>~4 s</code></strong> instead of <code>75 s</code> for an 8 s clip (<code>18.7×</code> lower time-to-first-audio)</td>
+</tr>
+<tr>
+<td><strong><code>OGEC-6</code></strong></td>
+<td>Native streaming speech (<code>Parler-TTS tiny</code>)</td>
+<td>First audio <strong><code>3.3–3.7 s</code></strong>, CPU RTF <code>11–12</code>, Whisper-tiny WER mean <code>0.19</code>, zero voice cloning</td>
+</tr>
+<tr>
+<td><strong><code>MPX-1..5</code></strong></td>
+<td>Follow-up, <code>extend_tokens</code>, <code>as:context</code>, proxy &amp; Desktop</td>
+<td><code>923</code> runtime tests + <code>70</code> proxy tests + <code>187</code> Rust core + <code>242</code> UI tests + <code>15/15</code> live Desktop click-through (<code>Qwen 2.5 0.5B</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout secure"><p class="callout-title">Security &amp; safety controls</p><div class="callout-body">
+<ul>
+<li><strong>Pre-stream content gate (<code>UNX-SEC-15</code>, <code>W5-F6</code>)</strong>: No preview image, audio chunk, or injected turn leaves the server until the content gate passes (including the locked child-safety rule). Cancelled media streams write nothing to storage.</li>
+<li><strong>No unauthorized voice cloning</strong>: Native speech (<code>Parler-TTS</code>, <code>OGEC-6</code>) takes text descriptions only — never reference audio — so it cannot clone a person's voice. Finished clips are stored, signed, and marked AI-generated.</li>
+<li><strong>Strict MPX schema &amp; bounds (<code>CWE-20</code>, <code>CWE-400</code>, <code>OWASP LLM01</code>)</strong>: <code>deny_unknown_fields</code> rejects unexpected JSON keys; <code>as</code> and <code>when</code> are allow-listed; <code>extend_tokens</code> is capped at <code>8,192</code> per injection across route, injector, and session; follow-ups share <code>MAX_QUEUED_INJECTIONS = 16</code> and are charged to the paged-KV ledger; context-update framing uses fixed server strings and vocabulary-only control markers (<code>CWE-74</code>).</li>
+<li><strong>Fail-closed follow-up attachment (<code>CWE-754</code>)</strong>: <code>reopen_for_follow_up</code> succeeds only after a genuine stop-token end (never after length cut, cancel, or stop string), and any unattached follow-up is explicitly reported in <code>nexus_follow_ups_dropped</code>.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">Honest limitations &amp; open work</p><div class="callout-body">
+<ul>
+<li><strong>Tiled VAE fidelity (<code>OGEC-1b</code>)</strong>: Current tiled decoding lowers PSNR by <code>3–5 dB</code> because group normalization and self-attention see only one tile at a time; cross-tile normalization is planned.</li>
+<li><strong>Small-model context-update compliance</strong>: Carrying the partial answer prevents small models (<code>0.27B–0.5B</code>) from restarting their list on <code>as: &quot;context&quot;</code>, though instruction precision on subtle mid-stream constraints still depends on model capability (larger checkpoints not yet benchmarked).</li>
+<li><strong>Ollama restart fallback (<code>MPX-4</code>)</strong>: Through <code>nexus-proxy</code>, models served by Ollama emulate <code>after_answer</code> via a second request into the same client stream and cannot carry partial answers seamlessly inside one KV state the way native <code>nexus-runtime</code> does.</li>
+<li><strong>Joint unified multimodal latents</strong>: Today text, vision, image diffusion, music, and speech share one Rust runtime, content gate, and streaming architecture; joint continuous cross-modal latent fusion remains research.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where this lives in the code</p><div class="callout-body">
+<ul>
+<li><code>crates/nexus-runtime/src/engine.rs</code>, <code>serving.rs</code>, <code>mid_prompt.rs</code>, <code>inject_routes.rs</code> — <code>GenSession::reopen_for_follow_up</code>, <code>extend_budget</code>, <code>inject_turn</code> (<code>carry_answer</code>), <code>InjectWhen</code>, <code>InjectKind</code>.</li>
+<li><code>crates/nexus-runtime/src/image_diffusion_sd.rs</code>, <code>audio_musicgen_candle.rs</code>, <code>audio_produce.rs</code> — <code>StepHook</code>, <code>SkipHook</code>, tiled VAE, TAESD, and NDJSON clip-clock audio streaming.</li>
+<li><code>claude-rust/core/src/chat.rs</code> &amp; <code>claude-ui/src/lib/chat.ts</code> — Desktop <code>MPX-5</code> composer picker, follow-up stream splitting, and dropped-queue notices.</li>
+</ul>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="rubiks-cube.html" data-scene-thumb="rubiks-cube"><span class="card-kicker">New execution methods</span><span class="card-title">Rubik's Cube runtime scheduler</span><span class="card-text">Sessions rotate through stationary layer slices; compare Ring (predictable latency) with WorkStealing (throughput) on the same arrivals.</span></a><a class="card card-lab" href="rubiks-flow-topologies.html" data-scene-thumb="rubiks-flow-topologies"><span class="card-kicker">New execution methods</span><span class="card-title">Rubik's Pattern Execution &amp; All Flow Manners</span><span class="card-text">Interactive 3D Rubik's tensor-cube comparing all 6 flow manners — Cyclic Layer Ring, Orthogonal Slice Commutator, Diagonal Wavefront Pipelining, Multi-Session Latin-Square Interleave, Toroidal Swarm Face-Swap, and Adaptive Memory-Pressure Twist — with RCR-14 benchmarks and group-theory math.</span></a><a class="card card-lab" href="omnimodal-cortex-mpx.html" data-scene-thumb="omnimodal-cortex-mpx"><span class="card-kicker">New execution methods</span><span class="card-title">Omnimodal Generative Cortex (OGEC) &amp; Mid-Prompt Extensions (MPX)</span><span class="card-text">Interactive 3D multimodal synthesis nexus visualizing continuous diffusion/audio latent trajectories (OGEC-1..6) synchronized with live Mid-Prompt Extensions (MPX-1..5: after_answer follow-up, context update with carry, extend_tokens, and vision attachment) at exact step boundaries.</span></a><a class="card card-lab" href="mid-prompt-injection.html" data-scene-thumb="mid-prompt-injection"><span class="card-kicker">New execution methods</span><span class="card-title">Mid-prompt injection</span><span class="card-text">Add a new instruction to a reply while it is being generated; see the mailbox, the step boundary and the delta prefill at the next positions.</span></a><a class="card card-lab" href="sweep-modes.html" data-scene-thumb="sweep-modes"><span class="card-kicker">New execution methods</span><span class="card-title">Sweep and cycle modes</span><span class="card-text">A model reads a large document a window at a time. Compare full, cycles, until_answered and incremental sweeps, three visit orders and the grounded stop rule.</span></a><a class="card card-lab" href="neuro-synaptic.html" data-scene-thumb="neuro-synaptic"><span class="card-kicker">New execution methods</span><span class="card-title">Neuro-Synaptic activation gate</span><span class="card-text">Inside one feed-forward block - how the gate keeps only the strongest activations, how much of down_proj it then skips, and what that cost in perplexity on real models.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/rubiks-flow-topologies.html"><span>Previous</span>Rubik's Pattern Execution &amp; All Flow Manners</a><a class="pager-next" href="../lab/mid-prompt-injection.html"><span>Next</span>Mid-prompt injection</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

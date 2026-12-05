@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-proxy/src/routes/inject.rs
 // Purpose: Mid-prompt injection through the middleware proxy (MPI-11 of docs/roadmap/MID-PROMPT-INJECTION-PLAN.md).
 //          A streamed `/api/chat` request with `"nexus_inject": true` gets a proxy session id in its first NDJSON
@@ -551,8 +552,8 @@ pub async fn inject_handler(
         return refuse(StatusCode::BAD_REQUEST, "invalid_as", "as must be \"user_turn\", \"context\" or \"text\"");
     }
     let when = body.when.as_deref().unwrap_or("now");
-    if !matches!(when, "now" | "after_answer") {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_when", "when must be \"now\" or \"after_answer\"");
+    if !matches!(when, "now" | "boundary" | "after_answer") {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_when", "when must be \"now\", \"boundary\" or \"after_answer\"");
     }
     if when == "after_answer" && as_mode == "text" {
         return refuse(StatusCode::BAD_REQUEST, "invalid_when", "\"after_answer\" needs \"as\": \"user_turn\" or \"context\"");
@@ -577,6 +578,14 @@ pub async fn inject_handler(
     };
     match mode {
         InjectMode::Restart => {
+            // MPX-6: boundary-aligned injection needs the native runtime's token-step mailbox (not offered on restart).
+            if when == "boundary" {
+                return refuse(
+                    StatusCode::BAD_REQUEST,
+                    "unsupported_in_restart_mode",
+                    "boundary-aligned injection needs the native NEXUS runtime; use \"when\": \"now\" or \"after_answer\"",
+                );
+            }
             // A re-prompt can only add a whole user turn; raw text inside the answer needs a native runtime.
             if as_mode == "text" {
                 return refuse(

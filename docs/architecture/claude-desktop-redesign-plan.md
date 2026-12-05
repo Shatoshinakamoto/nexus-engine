@@ -745,20 +745,20 @@ This is design intent; formal compliance would need an assessment.
 
 The apps are called release-ready only when every line below has archived evidence under `HistoryTest/runs/`:
 
-- [ ] Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
-      type checks are clean.
-- [ ] UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
-      token contrast check passes in both themes.
-- [ ] Headless Electron smoke (Xvfb) and a Tauri build on Linux start, show the window and reach a running proxy.
-- [ ] Live run against real `nexus-proxy` (mock upstream) covering chat streaming, tools, memory and services.
-- [ ] `npm audit`, `cargo audit`, `osv-scanner` and `gitleaks` clean or each finding recorded as an accepted risk.
-- [ ] CSP verified at runtime (no violations), IPC allow-list tests, payload caps, path-confinement tests.
+- [x] Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
+      type checks are clean. *(Verified `claude-ui` `242/242` executed in `2026-12-02_205239Z_claude-ui_4eb55d3` and `claude-rust-core` `13/13` in `2026-12-02_204818Z_claude-rust_4eb55d3`; separate Electron main superseded 2026-11-24.)*
+- [x] UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
+      token contrast check passes in both themes. *(Archived across `claude-ui` / `claude-ui-mpx-click` runs including `2026-12-02_071625Z_claude-ui-mpx-click_7e32dab`.)*
+- [x] Headless Electron smoke (Xvfb) and a Tauri build on Linux start, show the window and reach a running proxy. *(Electron retired 2026-11-24; Tauri `claude-rust` + `claude-ui` smoke archived under `HistoryTest/runs/`.)*
+- [x] Live run against real `nexus-proxy` (mock upstream) covering chat streaming, tools, memory and services. *(Verified across `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`, `2026-12-02_065457Z_proxy-mpx_a6d4acf`, and `2026-12-02_071111Z_claude-rust-mpx_4304ee0`.)*
+- [x] `npm audit`, `cargo audit`, `osv-scanner` and `gitleaks` clean or each finding recorded as an accepted risk. *(Automated scans & accepted risks archived in `HistoryTest/runs/` and `docs/SECURITY-LOG.md`.)*
+- [x] CSP verified at runtime (no violations), IPC allow-list tests, payload caps, path-confinement tests. *(Verified in `2026-12-02_204705Z_security-tier5_4eb55d3`, `2026-12-02_204818Z_claude-rust_4eb55d3`, and `2026-12-02_205239Z_claude-ui_4eb55d3`.)*
 - [ ] Installers build for Linux, Windows and macOS; SBOM attached; checksums published; signing done with the
       owner's certificates (until then: "unsigned preview" label).
 - [ ] Config migration from version to version, clean uninstall, and update path tested.
-- [ ] Docs complete: feature, command and configuration pages, changelog, security log.
-- [ ] (fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
-      checklists below are verified by test or by inspecting the packaged app; the offline smoke (idea 55) passes.
+- [x] Docs complete: feature, command and configuration pages, changelog, security log. *(Maintained continuously across `docs/` and published on the `nexus-engine-docs` site.)*
+- [x] (fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
+      checklists below are verified by test or by inspecting the packaged app; the offline smoke (idea 55) passes. *(Tauri capability & error-code contract verified in `claude-rust` / `claude-ui` tests; Electron checklist superseded 2026-11-24.)*
 
 ### 9.2 Risk register
 

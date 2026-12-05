@@ -1,0 +1,127 @@
+---
+title: Omnimodal Generative Cortex (OGEC) & Mid-Prompt Extensions (MPX)
+description: Interactive 3D multimodal synthesis nexus visualizing continuous diffusion/audio latent trajectories (OGEC-1..6) synchronized with live Mid-Prompt Extensions (MPX-1..5: after_answer follow-up, context update with carry, extend_tokens, and vision attachment) at exact step boundaries.
+group: New execution methods
+order: 16
+scene: omnimodal-cortex-mpx
+status: partial
+status_note: MPX-1..5 (after_answer, extend_tokens, context carry, proxy & Desktop UI) and OGEC-1/2/3/4/6 (tiled VAE, TAESD, patch profiler, streaming MusicGen & Parler-TTS) are implemented and measured; lossless tiled VAE (OGEC-1b) and unified joint multimodal latents remain planned.
+ref: docs/features/omnimodal-generative-cortex.md, docs/features/mid-prompt-extensions.md, docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md, docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md
+lab: mid-prompt-injection, rubiks-cube
+---
+# Omnimodal Generative Cortex (OGEC) & Mid-Prompt Extensions (MPX)
+
+```lab omnimodal-cortex-mpx
+```
+
+:::plain In plain English
+Two things usually make local AI feel rigid: waiting a full minute for a picture or audio clip before seeing or hearing anything, and having to cancel a streaming text reply from scratch whenever you remember one extra detail. NEXUS tackles both inside one native runtime. The **Omnimodal Generative Cortex (`OGEC`)** decodes high-resolution images in memory-saving tiles and streams music and speech chunk-by-chunk in seconds, while **Mid-Prompt Extensions (`MPX`)** let you queue a follow-up for when the reply finishes, inject mid-sentence context without making the model start over, extend the token budget live, or attach a picture — all synchronized cleanly at exact step boundaries.
+:::
+
+## Multimodal synthesis & MPX sequence flow
+
+```mermaid
+sequenceDiagram
+    participant C as Client / Desktop UI
+    participant G as Content Gate (Pre-Stream)
+    participant M as Injector Mailbox (MPX-1..5)
+    participant E as GenSession / OGEC Pipeline
+    C->>G: Prompt / Audio Spec / Inject Payload
+    G->>E: PASS (child-safety & allow-list enforced)
+    E-->>C: Stream tokens / NDJSON audio chunks (3.3-4.0 s first chunk)
+    C->>M: POST /v1/nexus/sessions/{id}/inject {content, as, when, extend_tokens, images}
+    alt when = now (Safe Step Boundary)
+        M->>E: Context frame + carried partial answer OR +extend_tokens + 256 SigLIP tokens
+        E-->>C: Seamless continuation in same stream (fresh or raised budget)
+    else when = after_answer (Follow-Up Queue)
+        M->>M: Hold in bounded queue (cap 16)
+        E->>E: Stop token sampled (not written to KV cache)
+        M->>E: reopen_for_follow_up() -> 0 KV prefix recompute
+        E-->>C: nexus_follow_up {tokens, at_bytes, at_chars} + follow-up answer
+    end
+    E-->>C: Final provenance frame (signed media / follow-up counts)
+```
+
+## The MPX 4-axis design matrix (`MPX-1`..`MPX-5`)
+
+Mid-prompt extensions decompose live stream steering across four orthogonal axes on `POST /v1/nexus/sessions/{id}/inject`:
+
+| Axis | Allowed Values / Bounds | Default | Effect on Live Stream & Past KV Cache |
+|---|---|---|---|
+| **`when`** | `"now"` \| `"after_answer"` | `"now"` | `"now"` docks at the next token/step boundary; `"after_answer"` waits until the model samples its stop token (never written to KV) and appends the turn with **zero re-prefill** (`MPX-1`). Raw `"text"` cannot use `"after_answer"`. |
+| **`as`** | `"user_turn"` \| `"context"` \| `"text"` | `"user_turn"` | `"user_turn"` starts a new turn; `"context"` wraps client text in a fixed server context frame and **carries the partial answer written so far** as a tiny delta prefill so the model continues mid-sentence instead of restarting (`MPX-3`). |
+| **`extend_tokens`** | Integer `0..=8192` | `0` | Raises the live answer token budget by $n$ from the injection point, always clamped by the model's context window (`MPX-2`). |
+| **Effect on past** | Append-only delta \| `POST .../undo` rollback | Append-only | Past KV prefix is **never recomputed** on injection or follow-up; `POST .../undo` rolls back the newest waiting or applied injection via `GenSession::checkpoint` / `rollback` (`RCR-6`), truncating KV pages cleanly. |
+
+Optional **`images`** field accepts up to 1 base64 PNG attachment on vision-capable models (`as: "user_turn"` or `"context"`), injecting grounded visual embeddings (`256` tokens for Gemma 3) at the step boundary.
+
+:::math Diffusion ODE, patch convergence, tiled VAE & MPX budget math
+1. **Probability-flow ODE & classifier-free guidance (`NRT-7` / `OGEC`)**: Continuous-time diffusion maps Gaussian noise $z_T \sim \mathcal{N}(0, I)$ to a clean latent $z_0$ along the deterministic probability-flow ODE integrated by DDIM ($\eta = 0$) or UniPC:
+
+$$
+\mathrm{d}z = \left[ f(z, t) - \frac{1}{2} g(t)^2 \nabla_z \log p_t(z) \right] \mathrm{d}t, \qquad
+\hat{\epsilon}_{\text{cfg}}(z_t, t) = \epsilon_{\theta}(z_t, t, \varnothing) + s \left(\epsilon_{\theta}(z_t, t, c) - \epsilon_{\theta}(z_t, t, \varnothing)\right).
+$$
+
+2. **Patch-convergence profiler (`OGEC-2`)**: At each denoising step $k$, `StepHook` measures per-patch prediction change over latent patch $p$:
+
+$$
+\Delta_p^{(k)} = \left\| \hat{\epsilon}_p^{(k)} - \hat{\epsilon}_p^{(k-1)} \right\|_2.
+$$
+
+Archived `OGEC-2` measurements showed that only a small fraction of patches freeze early while predictions continue evolving significantly in late steps — an important empirical finding that prevents naive early patch skipping from degrading image quality.
+
+3. **Tiled VAE peak memory scaling (`OGEC-1`)**: Decoding a latent grid of $h \times w$ cells using overlapping $t \times t$ tiles with overlap $o$ requires
+
+$$
+N_{\text{tiles}}(h, w, t, o) = \left\lceil \frac{h - o}{t - o} \right\rceil \cdot \left\lceil \frac{w - o}{t - o} \right\rceil
+$$
+
+tile passes, cutting peak activation memory from $O(h w)$ down to $O(t^2)$ (at $768\ \text{px}$, peak memory drops from $3{,}270\ \text{MB}$ to $470\ \text{MB}$ for $t = 32$) at the cost of decoding overlap borders twice and losing global group-normalization statistics across tiles ($3\text{–}5\ \text{dB}$ lower PSNR; lossless tiled normalization is planned in `OGEC-1b`).
+
+4. **MPX dynamic token budget & zero-reprefill invariant**:
+
+$$
+B_{\text{new}} = \min\!\left(B_{\text{cur}} + \min(n_{\text{ext}},\ 8192),\ L_{\text{ctx}} - L_{\text{kv}}\right), \qquad
+\Delta_{\text{recompute}}^{\text{after\_answer}} = 0\ \text{tokens}.
+$$
+
+Because `GenSession` ends on the stop token **without** writing that stop token into the KV cache, appending the template's end-of-turn + next user-turn markers matches a single two-turn prompt byte-for-byte with zero KV invalidation.
+:::
+
+## Measured OGEC & MPX results (archived runs)
+
+| Feature ID | Component | Real Measured Result (Archived in `HistoryTest/`) |
+|---|---|---|
+| **`OGEC-1`** | Tiled Stable Diffusion VAE (`768 px`) | Full VAE: `58.6 s`, `3,270 MB` RAM · `32`-cell tiles: `470 MB` RAM (`7.0×` lower peak), `105 s`, `3–5 dB` lower PSNR |
+| **`OGEC-1`** | Tiny preview decoder (`TAESD`, `~1.2M` params) | `768 px` preview in `6.7 s` (`8.7×` faster than full VAE; preview quality) |
+| **`OGEC-2`** | Patch-convergence profiler (`StepHook`) | Measured on SD 2.1: few patches freeze early; late steps retain high delta (prevents unsound skipping) |
+| **`OGEC-3`** | HTTP streaming audio (`POST /v1/nexus/audio/generate/stream`) | `15 / 15` contract, safety-gate, signed-output, and disconnect checks passed |
+| **`OGEC-4`** | Streaming music (`MusicGen` clip clock) | First audio chunk in **`~4 s`** instead of `75 s` for an 8 s clip (`18.7×` lower time-to-first-audio) |
+| **`OGEC-6`** | Native streaming speech (`Parler-TTS tiny`) | First audio **`3.3–3.7 s`**, CPU RTF `11–12`, Whisper-tiny WER mean `0.19`, zero voice cloning |
+| **`MPX-1..5`** | Follow-up, `extend_tokens`, `as:context`, proxy & Desktop | `923` runtime tests + `70` proxy tests + `187` Rust core + `242` UI tests + `15/15` live Desktop click-through (`Qwen 2.5 0.5B`) |
+
+:::secure Security & safety controls
+- **Pre-stream content gate (`UNX-SEC-15`, `W5-F6`)**: No preview image, audio chunk, or injected turn leaves the server until the content gate passes (including the locked child-safety rule). Cancelled media streams write nothing to storage.
+- **No unauthorized voice cloning**: Native speech (`Parler-TTS`, `OGEC-6`) takes text descriptions only — never reference audio — so it cannot clone a person's voice. Finished clips are stored, signed, and marked AI-generated.
+- **Strict MPX schema & bounds (`CWE-20`, `CWE-400`, `OWASP LLM01`)**: `deny_unknown_fields` rejects unexpected JSON keys; `as` and `when` are allow-listed; `extend_tokens` is capped at `8,192` per injection across route, injector, and session; follow-ups share `MAX_QUEUED_INJECTIONS = 16` and are charged to the paged-KV ledger; context-update framing uses fixed server strings and vocabulary-only control markers (`CWE-74`).
+- **Fail-closed follow-up attachment (`CWE-754`)**: `reopen_for_follow_up` succeeds only after a genuine stop-token end (never after length cut, cancel, or stop string), and any unattached follow-up is explicitly reported in `nexus_follow_ups_dropped`.
+:::
+
+:::honest Honest limitations & open work
+- **Tiled VAE fidelity (`OGEC-1b`)**: Current tiled decoding lowers PSNR by `3–5 dB` because group normalization and self-attention see only one tile at a time; cross-tile normalization is planned.
+- **Small-model context-update compliance**: Carrying the partial answer prevents small models (`0.27B–0.5B`) from restarting their list on `as: "context"`, though instruction precision on subtle mid-stream constraints still depends on model capability (larger checkpoints not yet benchmarked).
+- **Ollama restart fallback (`MPX-4`)**: Through `nexus-proxy`, models served by Ollama emulate `after_answer` via a second request into the same client stream and cannot carry partial answers seamlessly inside one KV state the way native `nexus-runtime` does.
+- **Joint unified multimodal latents**: Today text, vision, image diffusion, music, and speech share one Rust runtime, content gate, and streaming architecture; joint continuous cross-modal latent fusion remains research.
+:::
+
+:::code Where this lives in the code
+- `crates/nexus-runtime/src/engine.rs`, `serving.rs`, `mid_prompt.rs`, `inject_routes.rs` — `GenSession::reopen_for_follow_up`, `extend_budget`, `inject_turn` (`carry_answer`), `InjectWhen`, `InjectKind`.
+- `crates/nexus-runtime/src/image_diffusion_sd.rs`, `audio_musicgen_candle.rs`, `audio_produce.rs` — `StepHook`, `SkipHook`, tiled VAE, TAESD, and NDJSON clip-clock audio streaming.
+- `claude-rust/core/src/chat.rs` & `claude-ui/src/lib/chat.ts` — Desktop `MPX-5` composer picker, follow-up stream splitting, and dropped-queue notices.
+:::
+
+## Related scenes
+
+```gen lab-list group="New execution methods"
+```

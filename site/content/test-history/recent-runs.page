@@ -1,0 +1,12 @@
+---
+title: Most Recent Test Runs
+description: Static table of the latest 120 archived test runs in HistoryTest/ with verdicts, commits, and summaries.
+group: Views
+order: 20
+---
+# Most Recent Test Runs
+
+The 120 most recent runs recorded in `HistoryTest/runs/` (newest first). For full-archive search across all {{history.runs}} runs, use the [Interactive Archive Explorer](index.html).
+
+```gen history-recent limit=120
+```

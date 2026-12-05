@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mid-prompt extensions: follow-ups, context updates, longer answers · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Mid-prompt extensions: follow-ups, context updates, longer answers">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">61</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-extensions.html" aria-current="page">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Mid-prompt extensions: follow-ups, context updates, longer answers</span></p>
+<article class="content prose">
+<h1 id="mid-prompt-extensions-follow-ups-context-updates-longer-answers">Mid-prompt extensions: follow-ups, context updates, longer answers</h1>
+<p>Plan: <a href="../roadmap/mid-prompt-extensions-plan.html"><code>docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md</code></a> (ids <code>MPX-&lt;n&gt;</code>).
+Built on <a href="mid-prompt-injection.html">mid-prompt injection</a> (<code>MPI</code>) and the Rubik's Cube runtime's Safe Mutation
+Windows (<code>RCR-4</code>).</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Mid-prompt injection lets you add a message to an answer that is still streaming. Until now that message always
+<strong>interrupted</strong> the answer at the next token. This adds four ways to steer a running answer (2026-12-02 .. 2026-12-03):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Field</th>
+<th>What you get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPX-1</code></td>
+<td><code>&quot;when&quot;: &quot;after_answer&quot;</code></td>
+<td><strong>Queue until finish, then attach.</strong> The message waits until the answer ends on the model's own stop token. Then it is added as the next user turn and the model answers it in the <strong>same stream</strong>, reusing everything already in the KV cache (no re-sent conversation, no re-prefill). Several follow-ups are answered one after another.</td>
+</tr>
+<tr>
+<td><code>MPX-2</code></td>
+<td><code>&quot;extend_tokens&quot;: n</code></td>
+<td><strong>Run longer.</strong> Any injection can raise the answer's token budget by up to 8192 tokens, so the same prompt keeps going instead of being cut at its original <code>max_tokens</code>.</td>
+</tr>
+<tr>
+<td><code>MPX-3</code></td>
+<td><code>&quot;as&quot;: &quot;context&quot;</code></td>
+<td><strong>Context update, keep going.</strong> The message is added as a turn (&quot;Context update: ... Continue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote.&quot;), then the answer written so far is <strong>carried</strong> into the new answer, so the model picks up mid-sentence instead of starting over. The answer gets a fresh budget from that point.</td>
+</tr>
+<tr>
+<td><code>MPX-6</code></td>
+<td><code>&quot;when&quot;: &quot;boundary&quot;</code></td>
+<td><strong>At sentence or line end (capped).</strong> Holds the injection in the mailbox until the emitted text hits a newline or sentence-ending punctuation (<code>.</code>, <code>!</code>, <code>?</code>, skipping decimals like <code>3.14</code>), or at most <code>MAX_BOUNDARY_WAIT_TOKENS</code> (<code>32</code>) tokens, so the interruption never cuts mid-word or mid-line. Native runtime only (<code>400 unsupported_in_restart_mode</code> in proxy Ollama restart mode).</td>
+</tr>
+</tbody>
+</table></div>
+<p>They combine: a context update can also wait for the answer to end (<code>&quot;as&quot;: &quot;context&quot;, &quot;when&quot;: &quot;after_answer&quot;</code>),
+and any of them can carry <code>extend_tokens</code>.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/03b7e57fd5f5ea74-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/03b7e57fd5f5ea74-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/03b7e57fd5f5ea74-light.svg" title="Open the diagram at full size"><img src="../../diagrams/03b7e57fd5f5ea74-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p><strong>Why a follow-up costs nothing to attach.</strong> When the model samples its stop token, the session ends without writing
+that token to the KV cache. The cache then holds exactly &quot;assistant reply written, turn not closed yet&quot;. Every
+template's user-turn injection starts with the end-of-turn marker (<code>chat_turn_injection</code>, MPI-1), so appending it
+gives the same tokens as rendering the whole two-turn conversation as one prompt. <code>GenSession::can_follow_up</code> is true
+only after such an end; <code>reopen_for_follow_up</code> refuses every other end (length, cancel, a stop string, an error),
+because a cut answer would need a recompute.</p>
+<p><strong>Why a context update continues instead of restarting.</strong> A plain user turn makes the model write a <em>new</em> answer,
+and small models then start their list or text over. A context update therefore appends the turn <strong>and a copy of
+the answer written so far</strong> as the start of the next answer (<code>GenSession::inject_turn</code> with <code>carry_answer</code>). The
+model sees its own partial answer already begun after the update and continues it. The copy is a delta prefill of
+tokens the session already holds (nothing earlier is recomputed); the client receives only the new tokens, so its
+text stays one continuous answer. The session tracks where the current answer starts (<code>answer_start</code>), so a second
+update carries only the answer since the first one. A first try without the copy (2026-12-02) made all three small
+models restart their list.</p>
+<p><strong>Engine pieces</strong> (<code>crates/nexus-runtime/src</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GenSession::can_follow_up</code>, <code>reopen_for_follow_up</code></td>
+<td><code>engine.rs</code></td>
+<td>Detect a stop-token end; re-open with a fresh budget of <code>answer_budget</code> tokens.</td>
+</tr>
+<tr>
+<td><code>GenSession::extend_budget</code>, <code>refresh_budget</code></td>
+<td><code>engine.rs</code></td>
+<td>Raise the budget by <code>n</code> (at most <code>MAX_EXTEND_TOKENS</code>, bounded by the context window) or to <code>answer_budget</code> from here.</td>
+</tr>
+<tr>
+<td><code>GenSession::inject_turn</code></td>
+<td><code>engine.rs</code></td>
+<td>Queue a turn, mark where the next answer starts, and (context update) carry the answer so far after it (at most <code>MAX_INJECT_TOKENS</code> in the mailbox; a longer answer carries its last tokens).</td>
+</tr>
+<tr>
+<td><code>InjectWhen</code>, <code>InjectKind</code>, <code>InjectBudget</code>, <code>Injector::inject_kind</code> / <code>inject_with</code></td>
+<td><code>serving.rs</code></td>
+<td>One call for every mode (<code>Text</code>, <code>Turn</code>, <code>ContextTurn</code>); follow-ups go to a separate bounded queue.</td>
+</tr>
+<tr>
+<td><code>Injector::follow_ups_applied_at</code>, <code>follow_ups_pending</code></td>
+<td><code>serving.rs</code></td>
+<td>Where follow-ups entered; follow-ups left over when the request ended.</td>
+</tr>
+<tr>
+<td>Serial path</td>
+<td><code>mid_prompt.rs</code> <code>drive</code></td>
+<td>After a stop-token end, takes the oldest follow-up, checkpoints, applies it, continues.</td>
+</tr>
+<tr>
+<td>Batching scheduler</td>
+<td><code>serving.rs</code> <code>scheduler_thread</code></td>
+<td>A request that ended on its stop token with a follow-up waiting stays admitted; the next tick charges the follow-up to the paged-KV ledger, checkpoints, applies it. The follow-up is logged, so a recompute preemption replays it at the same point.</td>
+</tr>
+<tr>
+<td>Route</td>
+<td><code>inject_routes.rs</code></td>
+<td>Fields <code>when</code>, <code>extend_tokens</code>, <code>as: &quot;context&quot;</code>; <code>context_update_text</code> (fixed frame and tail).</td>
+</tr>
+<tr>
+<td>Stream notices</td>
+<td><code>inject_routes.rs</code> <code>RollbackTracker::sync</code>, <code>server.rs</code></td>
+<td><code>nexus_follow_up</code> line where a follow-up's answer begins (all three streaming routes).</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Undo</strong> (<code>POST .../undo</code>) takes the newest item: a waiting <code>now</code> injection, else a waiting follow-up, else the last
+applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
+there.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: the client that opened the stream holds the session id (a bearer capability) and sends untrusted text
+and numbers. Risks are prompt injection through the added text, control-token forgery, unbounded runs or queues, and
+silent loss of a queued message.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The added text passes the same content gate as a prompt and is encoded as text; the context frame and tail are fixed server strings around the client's text; turn markers come only from the vocabulary; the carried answer is the session's own output.</td>
+<td>OWASP LLM01, CWE-74</td>
+</tr>
+<tr>
+<td><code>as</code> and <code>when</code> are allow-listed; raw text cannot wait for the answer (it would not close the turn). Unknown fields are refused (<code>deny_unknown_fields</code>).</td>
+<td>CWE-20, ASVS V5.1</td>
+</tr>
+<tr>
+<td><code>extend_tokens</code> is capped at 8192 per injection (route, injector and session each check) and every budget is bounded by the model's context window.</td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td>Follow-ups share the per-request queue cap (<code>MAX_QUEUED_INJECTIONS</code> = 16) and are charged to the paged-KV ledger like any token; a request that no longer fits fails visibly.</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>A follow-up is attached only after a stop-token end (fails closed otherwise); unattached follow-ups are reported in <code>nexus_follow_ups_dropped</code>, never dropped silently. A cancelled request never resumes.</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td>Same capability ids, uniform 404 and RAII removal as MPI.</td>
+<td>CWE-330, CWE-639, CWE-204, CWE-613</td>
+</tr>
+</tbody>
+</table></div>
+<p>This follows the project's secure-coding rules; it is not a formal compliance assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Open an injectable stream (any of <code>/v1/chat/completions</code>, <code>/api/chat</code>, <code>/api/generate</code>) as before:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen&quot;,&quot;stream&quot;:true,&quot;nexus_inject&quot;:true,
+  &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Reply with only the word HELLO.&quot;}]}&#x27;</span>
+<span class="hljs-comment"># first line: {&quot;nexus_session&quot;:&quot;&lt;32 hex&gt;&quot;, ...}</span></code></pre></div>
+<p>Queue a follow-up that is answered after this answer, in the same stream:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject \
+  -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Now reply with only the word BANANA.&quot;,&quot;when&quot;:&quot;after_answer&quot;}&#x27;</span>
+<span class="hljs-comment"># -&gt; 202 {&quot;queued_tokens&quot;:n,&quot;when&quot;:&quot;after_answer&quot;,&quot;extend_tokens&quot;:0}</span>
+<span class="hljs-comment"># stream: ...HELLO, then {&quot;nexus_follow_up&quot;:{&quot;tokens&quot;:2,&quot;at_bytes&quot;:5,&quot;at_chars&quot;:5}}, then BANANA</span></code></pre></div>
+<p>Add context and keep going (fresh budget), or just let the answer run longer:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject \
+  -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Also cover the Windows case.&quot;,&quot;as&quot;:&quot;context&quot;}&#x27;</span>
+curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject \
+  -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot; (continued)&quot;,&quot;as&quot;:&quot;text&quot;,&quot;extend_tokens&quot;:512}&#x27;</span></code></pre></div>
+<p>Fields of the inject body:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>content</code></td>
+<td>string</td>
+<td>required</td>
+<td>1..=32768 bytes</td>
+<td>The message.</td>
+</tr>
+<tr>
+<td><code>as</code></td>
+<td>string</td>
+<td><code>user_turn</code></td>
+<td><code>user_turn</code>, <code>context</code>, <code>text</code></td>
+<td>Interrupt with a turn, context update with fresh budget, raw text.</td>
+</tr>
+<tr>
+<td><code>when</code></td>
+<td>string</td>
+<td><code>now</code></td>
+<td><code>now</code>, <code>boundary</code>, <code>after_answer</code></td>
+<td><code>boundary</code> waits for a sentence/line end (max 32 tokens; native runtime only, <code>400 unsupported_in_restart_mode</code> on restart). <code>after_answer</code> needs <code>user_turn</code> or <code>context</code>.</td>
+</tr>
+<tr>
+<td><code>extend_tokens</code></td>
+<td>integer</td>
+<td>0</td>
+<td>0..=8192</td>
+<td>Extra answer budget from this point.</td>
+</tr>
+<tr>
+<td><code>images</code></td>
+<td>array</td>
+<td><code>[]</code></td>
+<td>1 base64 picture</td>
+<td>Vision models; <code>user_turn</code> or <code>context</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Final frame fields: <code>nexus_injections_applied</code> (all injections, follow-ups included), <code>nexus_follow_ups_applied</code>
+(emitted-token counts where follow-ups entered), <code>nexus_follow_ups_dropped</code> (follow-ups that could not be attached).
+In-stream: <code>nexus_follow_up</code> <code>{tokens, at_bytes, at_chars}</code> marks where the follow-up's answer starts in the text
+received so far, so a client can split the reply into two turns.</p>
+<p>Library use:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_runtime::serving::{InjectBudget, InjectWhen};
+<span class="hljs-keyword">let</span> <span class="hljs-variable">inj</span> = engine.<span class="hljs-title function_ invoke__">new_injector</span>();
+<span class="hljs-keyword">let</span> <span class="hljs-variable">turn</span> = engine.<span class="hljs-title function_ invoke__">tokenizer</span>().<span class="hljs-title function_ invoke__">chat_turn_injection</span>(<span class="hljs-string">&quot;Now say BANANA.&quot;</span>).<span class="hljs-title function_ invoke__">unwrap</span>();
+inj.<span class="hljs-title function_ invoke__">inject_with</span>(&amp;turn, <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>(), InjectWhen::AfterAnswer, InjectBudget::<span class="hljs-title function_ invoke__">default</span>())?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">r</span> = engine.<span class="hljs-title function_ invoke__">generate_chat_injectable</span>(&amp;messages, &amp;params, &amp;inj, |_, _| <span class="hljs-literal">true</span>)?;</code></pre></div>
+<p>Through the proxy (<code>MPX-4</code>), the same body works on <code>POST /api/nexus/sessions/{id}/inject</code>. For models the NEXUS
+runtime serves it is passed through. For Ollama (restart mode) a follow-up waits until Ollama's answer ends with
+<code>done_reason: &quot;stop&quot;</code> and is then sent as a second request into the same client response (reply
+<code>{&quot;mode&quot;: &quot;follow_up&quot;}</code>, a <code>nexus_follow_up</code> line marks the start); a context update is a framed user turn on the
+re-prompt (Ollama cannot carry the partial answer into its next answer, so a small model may restart there);
+<code>extend_tokens</code> raises <code>options.num_predict</code> of the next request.</p>
+<p>In NEXUS Desktop (<code>MPX-5</code>), while a reply streams the composer shows a picker next to the add button:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Picker choice</th>
+<th>Button</th>
+<th>What is sent</th>
+<th>What the chat shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Interrupt now</td>
+<td>Add to answer</td>
+<td><code>as: user_turn</code>, <code>when: now</code> (as before)</td>
+<td>Your turn now, the rest of the reply after it.</td>
+</tr>
+<tr>
+<td>At sentence end</td>
+<td>Add at sentence end</td>
+<td><code>as: user_turn</code>, <code>when: boundary</code> (native streams)</td>
+<td>Waits for sentence/line end (up to 32 tokens), then adds your turn.</td>
+</tr>
+<tr>
+<td>Add context, keep going</td>
+<td>Add context</td>
+<td><code>as: context</code></td>
+<td>A turn &quot;Context update: …&quot;; the reply continues in a new turn after it.</td>
+</tr>
+<tr>
+<td>After this answer</td>
+<td>Queue follow-up</td>
+<td><code>when: after_answer</code></td>
+<td>A &quot;N queued&quot; badge; when the answer ends, your turn and its answer appear in the same reply.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A <strong>Keep going (+256)</strong> button appears while a stream is running, sending a bounded context-extension (<code>as: &quot;context&quot;, extend_tokens: 256</code>).</p>
+<p>The app core (<code>claude-rust/core/src/chat.rs</code>, <code>chat.inject</code> with <code>options</code>) allow-lists <code>as</code> (<code>user_turn</code>/<code>context</code>), <code>when</code> (<code>now</code>/<code>boundary</code>/<code>after_answer</code>), and integer <code>extendTokens</code> (<code>0..=8192</code>) before anything
+is sent, turns a <code>nexus_follow_up</code> line into a <code>follow-up</code> window event (position capped) and reports
+<code>followUpsDropped</code> on <code>done</code>. The window (<code>claude-ui/src/lib/chat.ts</code>) splits the reply at the runtime's character
+position, also when that position falls inside a piece of text that has not arrived yet; in restart mode it splits at
+the next text. Follow-ups the answer never reached are listed in a notice (&quot;Follow-up not sent&quot;) with the first
+message's text, so it can be sent again. At most 8 follow-ups wait per reply. While a follow-up is queued on a native
+stream, <strong>Undo queued follow-up</strong> dequeues the newest waiting follow-up (<code>undo: &quot;dequeued&quot;</code>) and restores its text into
+the composer without rolling back already-emitted tokens.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new dependencies. Uses the existing <code>axum</code>, <code>serde</code>, <code>serde_json</code> and <code>getrandom</code> of <code>nexus-runtime</code>.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>A follow-up is attached only when the answer ends on the model's stop token. If the answer is cut by <code>max_tokens</code>,
+a stop string or a cancel, the follow-up is reported as dropped; send it as a new request (or raise the budget with
+<code>extend_tokens</code> first).</li>
+<li>A follow-up must be queued while the stream is open; once the stream has ended its id answers 404 (hot sessions
+that linger are <code>MPX-10</code>).</li>
+<li>Carrying the answer stops restarts, but how well a model folds the update into the rest of its answer depends on
+the model: in the 2026-12-02 run the three small models (0.27B to 0.5B) continued without restarting but obeyed
+&quot;write END after 12&quot; by writing END at once. Larger models are expected to do better; this is not yet measured.
+The wording lives in one place (<code>context_update_text</code>).</li>
+<li>The carried copy costs context positions (once per update); a very long answer carries only its last 4096 tokens
+minus the turn.</li>
+<li>Desktop: queued follow-ups can be dequeued via <strong>Undo queued follow-up</strong> on native streams (<code>undo: &quot;dequeued&quot;</code>); restart-mode Ollama streams do not support <code>when: &quot;boundary&quot;</code> (<code>400 unsupported_in_restart_mode</code>) or undo rollback. The &quot;Context update:&quot; label is the window's; the history the next request sends contains that labelled turn.</li>
+<li>Tool-enabled streams buffer the whole turn: follow-ups are listed in <code>nexus_injections_applied</code> but there is no
+in-stream <code>nexus_follow_up</code> line.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400 &quot;after_answer&quot; needs &quot;as&quot;: &quot;user_turn&quot; or &quot;context&quot;</code></td>
+<td>Raw text cannot wait for the answer; use a turn.</td>
+</tr>
+<tr>
+<td><code>400 extend_tokens must be 0..=8192</code></td>
+<td>Ask for at most 8192 per injection; inject again for more.</td>
+</tr>
+<tr>
+<td><code>nexus_follow_ups_dropped</code> &gt; 0</td>
+<td>The answer did not end on its stop token (length, stop string, cancel). Raise <code>max_tokens</code> or add <code>extend_tokens</code>.</td>
+</tr>
+<tr>
+<td><code>400 this model's chat format has no user-turn injection</code></td>
+<td>The template has no markers; only <code>&quot;as&quot;: &quot;text&quot;</code> works there.</td>
+</tr>
+<tr>
+<td><code>404 session_not_found</code></td>
+<td>The stream already ended, or the id is wrong.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Fixtures: <code>crates/nexus-runtime/tests/mpx_follow_up.rs</code> (follow-up equals the two-turn prompt on the session API,
+the serial path and the batching scheduler with recompute preemption; length end not continued; extension equals a
+larger budget; bounds and undo), <code>tests/mpi_inject_http.rs::inject_route_takes_when_and_extend_tokens</code>.</li>
+<li>Real models: <code>tests/mpx_real.rs</code> with <code>NEXUS_REAL_INJECT_MODELS</code>.</li>
+<li>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md" rel="noopener noreferrer" class="src-link">real models</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md" rel="noopener noreferrer" class="src-link">runtime fixtures and regression, 923 passed</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md" rel="noopener noreferrer" class="src-link">proxy, 70 passed</a>.</li>
+<li><code>MPX-5</code> &amp; <code>MPX-6</code> Windows PC runs (2026-12-03):
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091116Z_runtime-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">runtime fixtures 10/10</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091119Z_runtime-mpx-real_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">real PC models <code>llama3.2:1b</code> (<code>waited=7</code>, newline) &amp; <code>qwen2.5:3b</code> (<code>waited=18</code>, sentence period)</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091527Z_proxy-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">proxy 68 passed</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091543Z_claude-rust-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">app core 174 passed</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091547Z_claude-ui-mpx_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">claude-ui 243/244 pass</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">full 4-tier E2E 234/234 pass</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md" rel="noopener noreferrer" class="src-link">desktop PC click-through 37/37 pass (<code>llama3.2-1b</code>, real app core + proxy + native runtime: follow-up, context, undo-queued, sentence-end boundary, Keep going)</a>
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md" rel="noopener noreferrer" class="src-link">earlier 36/37 try before raising <code>waitText</code> prefill timeout to 180s</a>).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/mid-prompt-extensions.md"><code>docs/features/mid-prompt-extensions.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/growth-limits.html"><span>Previous</span>Growth limits (maximum model size)</a><a class="pager-next" href="../../reference/features/mid-prompt-injection.html"><span>Next</span>Mid-prompt injection on every runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

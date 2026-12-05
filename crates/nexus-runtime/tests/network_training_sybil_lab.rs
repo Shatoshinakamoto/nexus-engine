@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/tests/network_training_sybil_lab.rs
 // Purpose: Adversarial lab for roadmap NT-10 over the real NEXUS swarm transport (`nexus-swarm`, loopback UDP and LAN
 //          multicast with TTL 1). Five swarm nodes: a receiver R, an honest node H with three signers, and three

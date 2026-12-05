@@ -606,8 +606,18 @@ impl ChatStreams {
         let Ok(as_mode) = pick("as", &["user_turn", "context"]) else {
             return refuse("Unknown way to add the message.");
         };
-        let Ok(when) = pick("when", &["now", "after_answer"]) else {
+        let Ok(when) = pick("when", &["now", "boundary", "after_answer"]) else {
             return refuse("Unknown time to add the message.");
+        };
+        // SECURITY: bounded integer budget extension (MPX-2 / MPX-5, CWE-20, CWE-400).
+        let extend_tokens: Option<u64> = match options.and_then(|o| o.get("extendTokens")) {
+            None | Some(Value::Null) => None,
+            Some(v) => match v.as_u64() {
+                Some(n) if n <= 8192 && v.as_f64().is_none_or(|f| f.fract() == 0.0) => {
+                    if n > 0 { Some(n) } else { None }
+                }
+                _ => return refuse("extendTokens must be a whole number from 0 to 8192."),
+            },
         };
         let id = match stream_id {
             Some(Value::String(s)) if STREAM_RE.is_match(s) => s.clone(),
@@ -627,12 +637,11 @@ impl ChatStreams {
             return refuse("This reply cannot take an added message (it was not started for it, or it has not started yet).");
         };
         let path = format!("/api/nexus/sessions/{sid}/inject");
-        let mut req = HttpRequest::new(
-            (self.proxy_port)(),
-            "POST",
-            &path,
-            Some(json!({ "content": text, "as": as_mode, "when": when })),
-        );
+        let mut payload = json!({ "content": text, "as": as_mode, "when": when });
+        if let Some(ext) = extend_tokens {
+            payload["extend_tokens"] = json!(ext);
+        }
+        let mut req = HttpRequest::new((self.proxy_port)(), "POST", &path, Some(payload));
         // The proxy may hold an early message up to 60 s until the runtime's side is open (MPI-12 PC run 3).
         req.timeout = Duration::from_secs(75);
         match crate::http::request(&req).await {
@@ -924,13 +933,25 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
         // SECURITY: unknown or mistyped options are refused before anything is sent (CWE-20).
-        for bad in [json!({"as": "text"}), json!({"when": "later"}), json!({"as": 1}), json!({"when": ["now"]})] {
+        for bad in [
+            json!({"as": "text"}),
+            json!({"when": "later"}),
+            json!({"as": 1}),
+            json!({"when": ["now"]}),
+            json!({"extendTokens": -1}),
+            json!({"extendTokens": 8193}),
+            json!({"extendTokens": "256"}),
+        ] {
             assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!("x")), Some(&bad)).await["ok"], false, "{bad}");
         }
         let out = chats
-            .inject(Some(&json!(sid)), Some(&json!("then this")), Some(&json!({"as": "context", "when": "after_answer"})))
+            .inject(Some(&json!(sid)), Some(&json!("then this")), Some(&json!({"as": "context", "when": "after_answer", "extendTokens": 256})))
             .await;
         assert_eq!(out, json!({"ok": true, "mode": "native", "when": "after_answer"}));
+        let out_b = chats
+            .inject(Some(&json!(sid)), Some(&json!("at sentence")), Some(&json!({"when": "boundary"})))
+            .await;
+        assert_eq!(out_b, json!({"ok": true, "mode": "native", "when": "boundary"}));
         let events = wait_done(&seen).await;
         let follow: Vec<_> = events.iter().filter(|e| e["type"] == "follow-up").collect();
         assert_eq!(follow.len(), 2, "{events:?}");
@@ -940,8 +961,15 @@ mod tests {
         assert_eq!(done["followUpsDropped"], MAX_ANNOUNCED_INJECTIONS as u64);
         let _start = heads.recv().await.unwrap();
         let inject_head = heads.recv().await.unwrap();
-        assert!(inject_head.contains("\"as\":\"context\"") && inject_head.contains("\"when\":\"after_answer\""), "{inject_head}");
-        // Only the one accepted request reached the proxy.
+        assert!(
+            inject_head.contains("\"as\":\"context\"")
+                && inject_head.contains("\"when\":\"after_answer\"")
+                && inject_head.contains("\"extend_tokens\":256"),
+            "{inject_head}"
+        );
+        let boundary_head = heads.recv().await.unwrap();
+        assert!(boundary_head.contains("\"when\":\"boundary\""), "{boundary_head}");
+        // Only the two accepted requests reached the proxy.
         assert!(heads.try_recv().is_err());
     }
 

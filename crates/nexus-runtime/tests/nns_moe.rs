@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/tests/nns_moe.rs
 // Scope: Neuro-Synaptic plan task NNS-2 (gate inside MoE experts, docs/roadmap/NEURO-SYNAPTIC-PLAN.md).
 // Purpose: Checks on deterministic synthetic MoE models (always run) that the `sffn` / `sdown` gate now reaches the

@@ -1,0 +1,155 @@
+---
+title: Native backends, format backports and the unified format matrix
+description: How NEXUS backports upstream model architectures and formats directly into Rust (nexus-runtime, nexus-ollama, nexus-detect, nexus-ir) so GGUF, safetensors, Ollama, LM Studio, DeepSeek MLA/MoE, Qwen 3.5, Gemma 3 Vision, Voxtral Audio, and Multi-step Diffusion run natively without forced reformatting while inheriting slicing, MPX, Airlock, safeguards, and swarm features.
+group: Model files and formats
+order: 25
+status: tested
+status_note: Direct GGUF/safetensors/Ollama/LM Studio loading, DeepSeek MLA/MoE (16B and 671B), Qwen 3.5 Gated DeltaNet, Gemma 3/SmolVLM/Qwen2-VL vision, Voxtral audio, native embeddings, and SD 2.1 multi-step diffusion are verified on real models; ONNX and MLX remain read-only detection / isolated passthrough tiers.
+lab: native-backported-runtimes, direct-loading, file-formats, omnimodal-cortex-mpx
+ref: docs/features/direct-model-loading.md, docs/features/native-deepseek.md, docs/features/native-qwen35.md, docs/features/native-vision.md, docs/features/native-audio-input.md, docs/features/native-multistep-diffusion.md, docs/specs/unx-composite-container-v2-1.md
+api: runtime /v1/nexus/direct-load
+tutorial: direct-native-formats
+---
+# Native backends, format backports and the unified format matrix
+
+:::plain In plain English
+Most AI tools force an ugly trade-off: either wrap third-party binaries like Ollama or llama.cpp (which blocks you from controlling memory slicing, mid-prompt injection, or security gates inside the forward pass), or force you to spend hours converting every downloaded gigabyte into a proprietary format. **NEXUS refuses that trade-off.** It implements the core model architectures — including DeepSeek-V2/V3 MLA, Qwen 3.5 Gated DeltaNet, Gemma 3 / SmolVLM / Qwen2-VL Vision, Voxtral Audio, native Embeddings, and Multi-step Diffusion — directly in memory-safe Rust, and reads `.gguf`, `.safetensors`, Ollama blobs, and LM Studio folders **in place** without forcing a conversion copy. Every model automatically inherits NEXUS's layer slicing, mid-prompt steering, Data Airlock, domain safeguards, and peer-swarm capabilities.
+:::
+
+## 1. The architectural unification: one native execution fabric, zero forced conversion
+
+Instead of spawning opaque external LLM servers or duplicating disk files, four Rust crates cooperate to decouple **how a model is stored on disk** from **how NEXUS executes it**:
+
+```mermaid alt="Unified native backend architecture bridging foreign formats into NexusEngine"
+flowchart LR
+    subgraph Sources["Existing User Model Stores (Read-Only)"]
+        GGUF[".gguf & Split Shards"]
+        ST[".safetensors & Sharded HF"]
+        OLL["Ollama Store (manifests + sha256 blobs)"]
+        LMS["LM Studio Store"]
+        NX[".nexus v1 & .nxm v2 / v2.1"]
+        OTHER[".onnx (S1) / .mlx (S0) / .pt (S2)"]
+    end
+
+    subgraph Inspection["Read-Only Detection & IR Layer"]
+        DET["nexus-detect — Byte Sniffing, Polyglot Guards, Safety Class (S0/S1/S2), Tag Records"]
+        IR["nexus-ir — Zero-Copy mmap Header & AttentionTopology"]
+    end
+
+    subgraph Ingestion["Unified Direct & Compiled Loader (nexus-ollama)"]
+        DIRECT["direct.rs + compiler.rs — Zero-Copy mmap (F32/F16/Q8_0/Q4_0) or One-Time RAM Transcode (K-quants/BF16)"]
+        SLICE["big_model.rs — Forward-Order Byte-Gated Slicer & SLERP Fuser"]
+    end
+
+    subgraph Runtime["Native Execution Engine (nexus-runtime + nexus-ternary-kernels)"]
+        CORE["NexusEngine — Unified Tensor View over Mapped Regions + RAM Buffers"]
+        ARCH["Backported Architecture Kernels: Dense GQA, DeepSeek MLA/MoE, Qwen3.5 Gated DeltaNet, Mamba/SSM, SigLIP/Qwen2-VL Vision, Voxtral/Whisper/MusicGen/Parler Audio, SD 2.1/Turbo Diffusion"]
+        FEAT["Transparent NEXUS Capabilities: Rubik Slicing, Mid-Prompt MPI/MPX, Sweeps, NNS Gate & Reuse Cache, Airlock, Safeguards, .nxu LoRA, Peer Swarm"]
+        CORE --> ARCH --> FEAT
+    end
+
+    subgraph Isolated["Sandboxed Boundary (UNX-SEC)"]
+        ISO["Isolated Helper Backend (S1 ONNX/External) or Sandboxed S2 Converter"]
+    end
+
+    GGUF --> DET
+    ST --> DET
+    OLL --> DET
+    LMS --> DET
+    NX --> DET
+    OTHER --> DET
+    GGUF --> IR
+    ST --> IR
+    DET -- "S0 native-supported" --> DIRECT
+    NX --> DIRECT
+    DIRECT --> CORE
+    GGUF --> SLICE
+    NX --> SLICE
+    DET -- "S1 graph / S2 unsafe" --> ISO
+```
+
+### How direct loading works without reformatting (`crates/nexus-ollama/src/direct.rs`)
+
+When `NEXUS_DIRECT_LOAD=1` (or `direct-load.json` has `"enabled": true`), `nexus-runtime` reuses the exact per-tensor architecture mapper of the `.nexus` compiler (`compiler::emit_gguf`, `emit_safetensors`), swapping only the output sink from a disk writer to an in-memory `NexusFile` descriptor backed by `DirectRegion` entries:
+
+- **Zero-copy in-place regions (`F32`, `F16`, `Q8_0`, `Q4_0`, grouped ternary):** Tensors are mapped directly from the read-only `memmap2` file handle (`DirectRegionData::Borrowed`). Private heap RAM stays tiny even for massive models — `45,395` of `45,395` tensors of DeepSeek-V3 671B (`377.8 GB` across 9 split GGUF shards) ran directly in place with `2 GB` private memory.
+- **One-time RAM transcoding (`Q4_K_M`, `Q5_K`, `Q6_K`, `IQ4_*`, `BF16`, `MXFP4`, fused DeltaNet splits):** Tensors in formats without a direct native kernel are decoded once at load time into the target configured by `transcode` (`q8_0` default, `q4_0`, or `f16`), strictly gated by `max_transcoded_mb` before every allocation (`CWE-400`).
+- **Identical downstream contract:** Once loaded into `NexusEngine`, a directly opened GGUF, safetensors directory, Ollama tag (`ollama--<name>--<tag>`), or LM Studio file (`lmstudio--<publisher>__<repo>__<file>`) exposes the exact same internal graph as a compiled `.nexus` container.
+
+## 2. Safety classes (S0–S2) and support tiers (T1–T4)
+
+Every file discovered by `crates/nexus-detect` is classified by **bytes, never by filename extension** (`UNX-SR-02`, `CWE-436`), against two orthogonal axes from `docs/roadmap/universal-nxm/02-model-format-landscape.md`:
+
+| Safety class | What the format can carry | Highest allowed tier in NEXUS | Examples |
+|---|---|---|---|
+| **S0 (Data only)** | Numeric weights and declarative metadata; a bounded parser cannot be told to execute code. | **T1 (Native)** or **T2 (Passthrough)** | `.nexus`, `.nxm`, `.nxu`, `.nxn`, `.gguf`, `.safetensors`, Ollama S0 blobs, LM Studio GGUFs, MLX safetensors (`no .py`), `.npy` without `object` dtype |
+| **S1 (Data + Computation graph)** | Weights plus an operator graph executed by an interpreter; may reference external weight files or custom ops. | **T2 (Isolated Helper Backend)** or **T3 (Inspect only)** | `.onnx` (strictly confined external data, custom op libraries refused), `.ort`, TFLite (`TFL3`), OpenVINO IR, Core ML, ExecuTorch (`ET12`) |
+| **S2 (Code-carrying)** | Deserialization can invoke arbitrary code (`pickle`, custom layers, executable polyglots, `trust_remote_code`). | **T4 (Refuse & Explain)** in main processes; optional offline conversion to S0 inside OS sandbox (`UNX-SEC`) | PyTorch `.pt`/`.pth`/`.bin`/`.ckpt`, `.pkl`/joblib, Keras `.h5`/`.keras`, TensorFlow SavedModel, TensorRT engines, `llamafile` APE polyglots, repos with `auto_map`/`.py` |
+
+## 3. Native Rust architecture backports (`NRT-1` through `NRT-10`)
+
+NEXUS backports modern upstream model architectures directly into Rust (`crates/nexus-ollama/src/arch.rs`, `crates/nexus-runtime/src/`, and `crates/nexus-ternary-kernels/src/`) and verifies logit exactness against independent Python/Candle reference implementations.
+
+### 3.1 DeepSeek-V2, DeepSeek-V3 and DeepSeek-R1: Absorbed MLA & Group-Limited MoE (`NRT-3`)
+- **Source:** `crates/nexus-ollama/src/arch.rs` (`MlaSpec`, `MoeRouting`), `crates/nexus-runtime/src/engine.rs` (`run_mla_attention_block`, `mla_attend_head`), `tokenizer.rs` (`deepseek_llm_pretokenize`).
+- **How it works natively:** Rather than expanding full K/V tensors across 16 or 128 attention heads, NEXUS computes **Multi-Head Latent Attention (MLA) in absorbed form**. Each token caches only the normalized compressed latent $\mathbf{c}_{kv} \in \mathbb{R}^{512}$ plus the shared rotated positional key $\mathbf{k}_{pe} \in \mathbb{R}^{64}$ (`576` floats per token — $4.4\times$ to $70\times$ smaller than standard MHA KV caches). Each head maps its non-positional query into latent space through the $W_{UK}^\top$ half of `kv_b_proj`, scores directly against $\mathbf{c}_t$, and maps the weighted latent out through $W_{UV}$.
+- **MoE routing & YaRN RoPE:** Supports both DeepSeek-V2 softmax routing and DeepSeek-V3/R1 sigmoid routing with selection-only bias (`moe.router.select_bias`), group-limited top-$k$ selection (8 groups, top 4), renormalization, shared experts, and YaRN attention scaling ($m_{\text{scale}}^2 / \sqrt{192}$).
+- **Verified evidence:** Logits on DeepSeek-Coder-V2-Lite match `candle-transformers` within `1e-6` across 20/20 positions; real DeepSeek-V3-0324 671B (`377.8 GB` split Q4_0 GGUF) generated grounded text natively in place (`HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639`). Also supports native LoRA training (`train-lora`, `NRT-3b`).
+
+### 3.2 Qwen 3.5 / Qwen 3.6: Hybrid Gated DeltaNet & Gated Attention (`NRT-3`)
+- **Source:** `crates/nexus-runtime/src/gated_delta.rs` (`gdn_step`), `crates/nexus-ollama/src/arch.rs` (`GatedDeltaSpec`), `tokenizer.rs` (`qwen35`).
+- **How it works natively:** Runs hybrid stacks mixing **Gated DeltaNet linear-attention layers** (3 of every 4 layers) with **gated full-attention layers** (every 4th layer). Each DeltaNet layer maintains constant $O(1)$ recurrent state per sequence (a `K-1` causal conv1d history plus one `head_k_dim x head_v_dim` matrix $S$ per value head — roughly `20 MB` total on Qwen 3.5 0.8B regardless of context length), applying L2-normalized $q, k$, decay $g = A \cdot \operatorname{softplus}(a + \text{dt\_bias})$, delta update $S \leftarrow e^g S + \mathbf{k}(\beta(\mathbf{v} - S^\top \mathbf{k}))^\top$, and $\operatorname{SiLU}(z)$-gated RMSNorm.
+- **Fused layout splitting:** Automatically splits llama.cpp's concatenated `attn_qkv_gate` and `ssm_beta_alpha` tensors cleanly along row boundaries, supports both dense (`qwen35`) and MoE (`qwen35moe`, with sigmoid-gated shared expert), and omits `nextn_predict_layers` from forward execution.
+- **Verified evidence:** Real Qwen 3.5 0.8B logits match a float64 NumPy Hugging Face reference to `1e-5`; real Qwen 3.5 35B-A3B (`Q4_K_M`) passed 3/3 reasoning checks natively on CPU (`HistoryTest/runs/2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2`).
+
+### 3.3 Native Vision: Gemma 3, SmolVLM (`idefics3`) and Qwen2-VL (`NRT-1`, `NRT-5`)
+- **Source:** `crates/nexus-runtime/src/vision_gemma3.rs`, `vision_qwen2vl.rs`, `vision_input.rs`, `image_codec.rs`.
+- **How it works natively:** Runs in-process Rust/Candle vision encoders directly from Ollama's `image.projector` layer or sibling llama.cpp `mmproj-*.gguf` files (strictly validated against `SUPPORTED_VISION_PROJECTORS = ["gemma3", "idefics3", "qwen2vl_merger"]`):
+  - **Gemma 3:** Bounded in-tree PNG decode -> `896x896` resize -> 27-block SigLIP ViT (4,096 patches) -> `4x4` average pool -> 256 soft tokens injected between code-controlled `<start_of_image>` / `<end_of_image>` tokens with bidirectional attention over the image span.
+  - **SmolVLM (`idefics3`):** `512x512` SigLIP patch-16 encoder + `4x4` pixel shuffle into 64 soft tokens (`Head::Idefics3`).
+  - **Qwen2-VL (`qwen2vl_merger`):** Dynamic-resolution `smart_resize` (multiples of 28, capped at `560x560` / 400 tokens, aspect ratio `<= 200`), 2-D RoPE ViT, `2x2` merger MLP, and **M-RoPE** (`mrope_apply`, 3D temporal/row/column rotary positions).
+- **Verified evidence:** Soft tokens match float64 NumPy references within `0.00019` (SmolVLM) and `0.0019` (Qwen2-VL) with `1.0` cosine similarity; Gemma 3 4B passed 6/6 live grounded vision HTTP checks (`HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5`).
+
+### 3.4 Native Audio Understanding, ASR, Music & Speech Synthesis (`NRT-8`, `OGEC-3/4/6`)
+- **Voxtral Audio Understanding (`audio_voxtral.rs`, `NRT-8`):** Reads `clip.has_audio_encoder` `mmproj-*.gguf` (`SUPPORTED_AUDIO_PROJECTORS = ["voxtral"]`), runs bounded in-tree WAV decode -> 16 kHz mono resample -> 128-bin Slaney log-mel STFT in 30 s windows -> 2x conv1d + 32 pre-LN Whisper-style blocks -> 4-frame stack MLP yielding `375` soft tokens per window injected directly into the native LLM (`tekken` pre-tokenizer). Verified word-for-word transcription on JFK audio with `0.999997` soft-token cosine match (`HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455`).
+- **Whisper ASR (`speech_asr_candle.rs`):** Native Candle Whisper transcription with optional silent-window skipping (`NEXUS_ASR_SKIP_SILENT=1`, dual `-40 dBFS` + VAD gate).
+- **MusicGen (`audio_musicgen_candle.rs`, `OGEC-4`) & Parler-TTS Tiny (`ogec_tts.rs`, `OGEC-6`):** Native streaming audio synthesis over `POST /v1/nexus/audio/generate/stream` (NDJSON chunks on a clip clock), delivering first audio in `3.3`–`4.0 s` on CPU, with prompt safety gating, Ed25519 provenance signing, and zero voice-cloning reference intake on the native TTS path.
+
+### 3.5 Native Multi-Step Diffusion & Native Embeddings (`NRT-2`, `NRT-7`)
+- **Multi-Step Diffusion (`image_diffusion_sd.rs`, `image_diffusion_candle.rs`):** Runs both **SD-Turbo** (1–8 steps, lossless banded VAE `NEXUS_SD_DECODE=banded` cutting peak RAM by `55%–59%`) and **Stable Diffusion 2.1-base** (1–100 steps, deterministic DDIM $\eta=0$ and UniPC schedulers, classifier-free guidance `1.0..=20.0`, negative prompts, plus `SkipHook` / `StepHook` plugging directly into the `NNS-7` adaptive step cache). Enforces consent check, prompt content gate, and mandatory output image classifier before any pixel leaves the server.
+- **Native Embeddings (`embed_rerank.rs`, `NRT-2`):** Full forward-pass pooling (`mean`, `cls`, `last`), dense projection chaining, and L2 normalization for `EmbeddingGemma` (bidirectional 512-token window) and `Qwen3-Embedding` (`recall@1 = 1.0`, `MRR = 1.0` on real retrieval benchmarks).
+
+### 3.6 ONNX (S1) and MLX (S0) Integration Posture
+
+:::honest What runs natively in Rust vs. isolated passthrough / inspect-only
+- **`.onnx` (Safety Class S1):** `crates/nexus-detect/src/onnx.rs` parses ONNX Protocol Buffers headers read-only with strict bounds, validates external-data `location` fields to reject `..`, symlinks, and absolute paths (`CVE-2022-25882` / `CVE-2024-27318` / `CVE-2026-49114` defenses), and tags Piper/VAD/encoder roles. ONNX graph execution is **T2 (isolated helper backend)** via the length-prefixed JSON-RPC `unx.*` protocol — never linked in-process into `nexus-runtime`, and custom native operator libraries are refused.
+- **`.mlx` repositories (Safety Class S0 when pure safetensors, S2 if `.py`/`model_file` present):** `crates/nexus-detect` identifies Apple Silicon MLX layouts (`config.json` with `quantization: {group_size, bits}` + `model*.safetensors`) and tags them cleanly (`T3` inspect-only for MLX-specific quantized group packing; unquantized standard safetensors weights load directly via `direct.rs`).
+:::
+
+## 4. Transparent inheritance of NEXUS features
+
+Because direct loading, native architecture backports, and compiled containers all materialize the same `NexusFile` + `NexusEngine` interface, **every supported foreign model automatically gains NEXUS-native platform capabilities without conversion**:
+
+| NEXUS capability | How foreign formats (`.gguf`, `.safetensors`, Ollama, LM Studio) inherit it |
+|---|---|
+| **Elastic & Big-Model Slicing** | `big_model.rs` slices split GGUFs and linked `.nxm` v2.1 composites under real-time `I + s <= min(B, I + F - F_min)` RAM budgets; `cube.rs` slices any loaded `NexusEngine` across depth layers. |
+| **Mid-Prompt Injection & MPX** | Streamed `/api/chat` and `/v1/chat/completions` with `nexus_inject: true` attach a session mailbox directly to the native decode loop (`native` mode, zero restart) — or automatically fall back to `restart` / `follow_up` replay when proxying an external Ollama upstream (`MPX-4`). |
+| **Data Airlock & Context Packer** | Routing traffic through `nexus-proxy` (`11435 -> 11436`) wraps every native or foreign model in deterministic 6-section KV-prefix locking, Vision Airlock dedup, and `> 250`-token lossless SQLite archival. |
+| **Domain Safeguards & Content Gate** | Every text prompt, streamed token window (`media_stream_gate`), generated image, and audio clip passes through the immutable core safety boundary and the 12 toggleable `SafeguardPolicyRegistry` contexts before release. |
+| **Neuro-Synaptic Gating & Reuse Caches** | `NEXUS_NNS_GATE`, `NEXUS_NNS_REUSE=on` (images, embeddings, Voxtral audio windows), `NEXUS_NNS_STEP_CACHE`, and `NEXUS_NNS_ELASTIC` attach cleanly to directly loaded models (`NNS-1`..`NNS-11`). |
+| **Peer Swarm & Signed `.nxu` Adapters** | Any base model hashed into a swarm manifest (`64 MiB` SHA-256 slices) can be distributed rarest-first over QUIC/TLS 1.3 (`nexus-swarm`), and any supported base accepts verified Ed25519 `.nxu` LoRA overlays at runtime (`--adapter`). |
+
+## 5. Complete format comparison matrix
+
+| Format | Safety class | Support tier | Primary payload | Cryptographic integrity & signing | Zero-copy mmap? | Status |
+|---|---|---|---|---|---|---|
+| **`.nexus` (v1)** | `S0` | `T1` Native | Single compiled model: JSON manifest + 64-byte aligned tensors (`F32`, `F16`, `Q8_0`, `Q4_0`, grouped 2-bit ternary), tokenizer, optional vision/audio projectors & retrieval defaults | `64`-byte header (`NEXUS\0\x01\0`) carrying manifest SHA-256 + full payload SHA-256 verification before first use | Yes (`memmap2`) | Implemented & verified |
+| **`.nxm` (v2.1 composite)** | `S0` | `T1`/`T2` Unified container | Multi-component bundle (text, vision, audio, adapters, pipelines) via linked content-addressed store (`store/blobs/sha256/...`) or packed pages; preserves 176 B v2 superblock + alternating Sector 1/2 `NXM21LOC` slots | RFC 8785 JCS canonical directory, per-blob RFC 6962 chunk Merkle tree, `identity_root_sha256` split from `location`, **ECDSA P-256** envelope (`sig_block`), ZIP EOCD tail & HDF5 power-of-two anti-polyglot guards, local anti-rollback tracking | Yes (4 KiB page-aligned extents & linked handles) | Implemented (spec & library; real-checkpoint round trips planned in UNX QA) |
+| **`.nxu`** | `S0` | `T1` Native adapter | Safetensors body containing PEFT LoRA `<target>.lora_A.weight` / `lora_B.weight` (`F32`/`F16`/`BF16`) + single `__metadata__.nxu` canonical JSON manifest (integers only, no free text) | **Ed25519** signature over `"NEXUS-NXU-V1\n" + canonical(manifest)`, `body_sha256`, exact `base.sha256` match, Gram-matrix Frobenius norm bound (`max_rel_norm`), expiry window, optional DP claim check | Bounded safetensors streaming read | Implemented & verified |
+| **`.nxz`** | `S0` | `T1` Wire transport | Lossless transport wrapper (`NXZ1` magic) for `.nxu`: byte-shuffle (stride `1`/`2`/`4`) + pure-Rust `miniz_oxide` DEFLATE (`codec 1`), or XOR round-delta against previous update + shuffle + DEFLATE (`codec 2`) | Size-capped pre-decode (`wire_too_large`), exact uncompressed byte-count check, SHA-256 of decoded `.nxu` (and previous `.nxu` for codec 2), then full `.nxu` Ed25519 verifier | Stream-decoded to bounded buffer | Implemented & verified |
+| **`.nxn` (v1)** | `S0` | `T1` Neuro-Synaptic profile | Calibrated per-layer Neuro-Synaptic keep fractions (`in_keep`, `down_keep`), calibration telemetry, and suggested gate mode — **no weights** (`<= 4 MiB`, magic `NXN\x01\0\0\0\0`) | Header IEEE CRC-32 + per-section SHA-256 + **Ed25519** signature section (`"NEXUS-NXN-V1\n"`), pinned to `base_sha256` and trusted key-id allow-list (`NEXUS_NNS_NXN_TRUST`). Suggests levels only; never auto-enables | Bounded binary parse | Implemented & verified |
+| **`.nexus-ir`** | `S0` | `T3` Prototype IR | JSON manifest generated by `nexus-ir inspect` holding `source_format`, `attention_topology` ($L, H_q, H_{kv}, d_{\text{head}}, B_{\text{KV/tok}}$), `architecture_profile`, tensor offsets/strides, and prototype `paged_blocks` | Read-only derived JSON (no embedded signature) | Generated via zero-copy `memmap2` | Prototype (`inspect` + simulated `route`) |
+| **`.nxmcp.json`** | `S0` Config | Config / Registry pack | Portable declarative MCP toolkit bundle describing multi-runtime server (`npx`, `uvx`, `uv`, `node`, `python`, `docker`, `binary`), arguments, `${secret:NAME}` placeholders, and starter `ToolCard` metadata | Checked by `verify-registry-attestations.py` (duplicate JSON keys, Trojan-Source Unicode, embedded secrets, shell metacharacters, `auto_enable: false`), pinned in `REGISTRY_MANIFEST.json` + optional OpenSSH `.sig` | JSON config | Implemented & verified |
+| **`.nxquorum.json`** | `S0` Config | Config / Registry pack | Declarative multi-slice quorum topology (role seats, weights, arbiter VETO gates, consensus rule: `majority`, `supermajority`, `unanimous`, `weighted_consensus`, `arbiter_veto`, `parallel_sweep`) | Same `REGISTRY_MANIFEST.json` policy/SHA-256/OpenSSH attestation checks (`community_auto_enable_allowed: false`); runtime deliberations emit `nxquorum_` audit receipts | JSON config | Implemented & verified |
+| **`.gguf` (v2/v3)** | `S0` | `T1` Direct native | Single or split shards (`-00001-of-0000N.gguf`) plus optional `mmproj-*.gguf` vision/audio projectors; 21+ GGML block types | Bounds-checked header & offset reader (`CWE-125`/`CWE-190`), mapped-length equals parsed-length TOCTOU guard (`CWE-367`), optional Ollama blob SHA-256 check (`verify_ollama_digest`) | Yes for `F32`/`F16`/`Q8_0`/`Q4_0`; one-time RAM transcode for K-quants | Implemented & verified (up to 671B) |
+| **`.safetensors`** | `S0` | `T1` Direct native | Single file or sharded Hugging Face folder (`model.safetensors.index.json` + `config.json` + `tokenizer.json`) + Diffusers components | Strict header size cap (`64 MiB` in `nexus-detect`, `100 MiB` in `nexus-ir`), non-overlapping bounds checks, zero pickle/code execution (`CWE-502`), index confined to model directory (`CWE-22`) | Yes for `F32`/`F16`; RAM transcode for `BF16` | Implemented & verified |

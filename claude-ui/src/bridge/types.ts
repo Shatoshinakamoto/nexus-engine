@@ -316,13 +316,15 @@ export interface ChatRequest {
 export type InjectMode = "native" | "restart";
 
 /**
- * MPX-5: how an added message enters a streaming reply. `as`: a user turn (default) or a context update the model folds
- * into the answer it is writing. `when`: now (default) or after the answer ends, answered in the same stream.
- * The shell allow-lists both values before anything is sent.
+ * MPX-5 / MPX-6: how an added message enters a streaming reply. `as`: a user turn (default) or a context update the
+ * model folds into the answer it is writing. `when`: now (default), boundary (first sentence/line end, capped at 32
+ * tokens; native runtime only), or after_answer (follow-up answered in the same stream). `extendTokens`: optional
+ * answer budget extension (0..=8192). The shell allow-lists and range-checks every field before anything is sent.
  */
 export interface InjectOptions {
   as?: "user_turn" | "context";
-  when?: "now" | "after_answer";
+  when?: "now" | "boundary" | "after_answer";
+  extendTokens?: number;
 }
 
 /** Streamed chat events, delivered through `events.on("chat", ...)`. */
@@ -649,12 +651,12 @@ export interface Bridge {
   chat: {
     start(request: ChatRequest): Promise<{ ok: true; streamId: string } | { ok: false; error: string }>;
     cancel(streamId: string): Promise<void>;
-    /** Adds a user message to a reply that is still streaming (MPI-12), now or as a follow-up / context update (MPX-5). */
+    /** Adds a user message to a reply that is still streaming (MPI-12), now, at a sentence boundary, or as a follow-up / context update (MPX-5, MPX-6). */
     inject(
       streamId: string,
       content: string,
       options?: InjectOptions,
-    ): Promise<{ ok: true; mode: InjectMode; when?: "now" | "after_answer" } | { ok: false; error: string }>;
+    ): Promise<{ ok: true; mode: InjectMode; when?: "now" | "boundary" | "after_answer" } | { ok: false; error: string }>;
     /** Takes back the last added message of a reply that is still streaming (native runtime only). */
     undo(streamId: string): Promise<{ ok: true; undo: "dequeued" | "scheduled" } | { ok: false; error: string }>;
   };

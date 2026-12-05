@@ -1,46 +1,60 @@
 ---
 title: Visual Lab
-description: Interactive 3D scenes that step through how NEXUS works - slicing, swarms, the Rubik's Cube runtime, file formats, routing and the tool sandbox - with the real numbers and limits.
+description: Interactive 3D Three.js simulations stepping through all 22 NEXUS runtime algorithms — Rubik's Cube flow topologies, dynamic slicing, cycle modes, paged KV & speculative serving, model detection & .nxm v2.1, Net2Net growth & Byzantine aggregation, RTK token packing & audit chains, ternary kernels, and OS sandbox airlock — with Claude & Gemini visualizer switcher.
 layout: wide
 ---
 # Visual Lab
 
-Each scene is a small simulation you can step through: press **Play** or use the step buttons, change the controls,
-and read the panel on the right for exactly what the code does at that step. Scenes use the real constants from the
-source (read at build time) and say plainly when a number is an example rather than a measurement.
+Every scene below is a live interactive Three.js simulation you can orbit, zoom, play, step, and scrub while changing runtime parameters (RAM/VRAM budgets, slice counts, KV pools, DP noise $\sigma$, Byzantine faults $f$, execution modes, and tamper injection) and inspecting exact mathematical formulas, memory meters, and runtime telemetry in the side panel.
+
+**Dual Visualizer Engine (`Claude` + `Gemini` · 22 Interactive 3D Scenes):** All **12 original Claude Visualizers** are preserved completely untouched. On every original scene, use the **Visualizer Switcher** bar directly above the 3D stage to toggle live between **Claude Visualizer (Original)** and **Gemini Visualizer (3D Math & Runtime Sim)** — plus explore **10 Gemini-native 3D deep-dive simulations** covering Rubik's flow topologies, cycle modes, backported native runtimes, 2-bit ternary kernels, OS sandbox airlock, OGEC + MPX, universal model detection & `.nxm` v2.1, paged KV & speculative serving, Net2Net growth / SLERP / DP-SGD / Multi-Krum, and RTK packing / FTS5 memory / safeguards / provenance audit chains.
 
 :::plain How to use a scene
-Drag to turn the view, scroll to zoom. **Play** runs the steps in order; the arrows step one at a time. The controls
-under the scene change the inputs (a RAM budget, a mode, a number of peers) and the whole run is recomputed.
+Drag to turn the 3D view, hold Shift+scroll (or pinch) to zoom, and double-click to reset the camera. Press **Play** to watch the algorithm execute step-by-step or use **Back / Next** (arrow keys) to inspect one tick at a time. Toggle between **Claude Visualizer** and **Gemini Visualizer** at the top of any dual-engine scene to view both representations side-by-side.
 :::
 
 ## Running big models
+
+Memory-bounded slicing, live RAM pressure re-slicing, hardware roofline cycle modes, and layer-by-layer execution for models larger than local RAM or VRAM.
 
 ```gen lab-list group="Running big models"
 ```
 
 ## New execution methods
 
+Rubik's Cube tensor scheduling and all six flow topologies, Omnimodal Generative Cortex (OGEC) + Mid-Prompt Extensions (MPX), mid-prompt injection, document sweep modes, and neuro-synaptic execution.
+
 ```gen lab-list group="New execution methods"
 ```
 
 ## Routing, tools and the sandbox
+
+Capability routing, bundled OS sandbox & MCP airlock, tool verification pipeline, Request Token Knife (RTK) compaction, SQLite FTS5 & owner-local failure memory, Cogentic + Fourth Mode policy gates, and Ed25519 provenance + SHA-256 `audit.jsonl` hash chains.
 
 ```gen lab-list group="Routing, tools and the sandbox"
 ```
 
 ## Formats and loading
 
+NEXUS binary containers (`.nexus`, `.nxm` v2/v2.1, `.nxu`, `.nxz`, `.nxn`), read-only 37-format magic-byte sniffing & VRAM/RAM fit estimation, zero-reformat backported runtimes, and direct foreign model loading.
+
 ```gen lab-list group="Formats and loading"
 ```
 
 ## Networks and training
 
+Peer swarm discovery and slice exchange, decentralized network training, Net2Net function-preserving growth & `GrowthLimits`, multi-model SLERP/TIES/DARE fusion, $(\varepsilon, \delta)$-DP clipping & Rényi-DP accounting, and Byzantine-resilient Multi-Krum / FLTrust aggregation.
+
 ```gen lab-list group="Networks and training"
 ```
 
+## Inside the engine
+
+Low-level serving and compute kernels: 2-bit ternary Absmean zero-skipping SIMD/WGPU kernels, Copy-on-Write paged KV & prefix forking (`PKV-01`), watermark-gated continuous batching (`CB-01`), prompt-lookup speculative decoding (`AG-01` / `N3`), DeepSeek MLA latent compression, and Qwen3.5 Gated DeltaNet $O(1)$ recurrent state.
+
+```gen lab-list group="Inside the engine"
+```
+
 :::honest What the scenes are
-The scenes are simulations of the algorithms written in JavaScript for teaching. Their logic follows the Rust code
-they cite, and their limits and constants come from it, but a scene running in your browser is not the engine
-running. Measured numbers in the panels come from archived test runs, which each page links.
+The scenes are deterministic JavaScript + Three.js simulations of NEXUS's Rust algorithms for teaching and systems inspection. Their state transitions, constants, and equations follow the Rust source code they cite, and measured numbers link back to archived runs in [Benchmarks](../benchmarks/index.html) and [TestHistory](../test-history/index.html).
 :::

@@ -7,13 +7,14 @@ Windows (`RCR-4`).
 ## 1. Overview
 
 Mid-prompt injection lets you add a message to an answer that is still streaming. Until now that message always
-**interrupted** the answer at the next token. This adds three ways to steer a running answer (2026-12-02):
+**interrupted** the answer at the next token. This adds four ways to steer a running answer (2026-12-02 .. 2026-12-03):
 
 | Task | Field | What you get |
 |---|---|---|
 | `MPX-1` | `"when": "after_answer"` | **Queue until finish, then attach.** The message waits until the answer ends on the model's own stop token. Then it is added as the next user turn and the model answers it in the **same stream**, reusing everything already in the KV cache (no re-sent conversation, no re-prefill). Several follow-ups are answered one after another. |
 | `MPX-2` | `"extend_tokens": n` | **Run longer.** Any injection can raise the answer's token budget by up to 8192 tokens, so the same prompt keeps going instead of being cut at its original `max_tokens`. |
 | `MPX-3` | `"as": "context"` | **Context update, keep going.** The message is added as a turn ("Context update: ... Continue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote."), then the answer written so far is **carried** into the new answer, so the model picks up mid-sentence instead of starting over. The answer gets a fresh budget from that point. |
+| `MPX-6` | `"when": "boundary"` | **At sentence or line end (capped).** Holds the injection in the mailbox until the emitted text hits a newline or sentence-ending punctuation (`.`, `!`, `?`, skipping decimals like `3.14`), or at most `MAX_BOUNDARY_WAIT_TOKENS` (`32`) tokens, so the interruption never cuts mid-word or mid-line. Native runtime only (`400 unsupported_in_restart_mode` in proxy Ollama restart mode). |
 
 They combine: a context update can also wait for the answer to end (`"as": "context", "when": "after_answer"`),
 and any of them can carry `extend_tokens`.
@@ -125,7 +126,7 @@ Fields of the inject body:
 |---|---|---|---|---|
 | `content` | string | required | 1..=32768 bytes | The message. |
 | `as` | string | `user_turn` | `user_turn`, `context`, `text` | Interrupt with a turn, context update with fresh budget, raw text. |
-| `when` | string | `now` | `now`, `after_answer` | `after_answer` needs `user_turn` or `context`. |
+| `when` | string | `now` | `now`, `boundary`, `after_answer` | `boundary` waits for a sentence/line end (max 32 tokens; native runtime only, `400 unsupported_in_restart_mode` on restart). `after_answer` needs `user_turn` or `context`. |
 | `extend_tokens` | integer | 0 | 0..=8192 | Extra answer budget from this point. |
 | `images` | array | `[]` | 1 base64 picture | Vision models; `user_turn` or `context`. |
 
@@ -156,16 +157,20 @@ In NEXUS Desktop (`MPX-5`), while a reply streams the composer shows a picker ne
 | Picker choice | Button | What is sent | What the chat shows |
 |---|---|---|---|
 | Interrupt now | Add to answer | `as: user_turn`, `when: now` (as before) | Your turn now, the rest of the reply after it. |
+| At sentence end | Add at sentence end | `as: user_turn`, `when: boundary` (native streams) | Waits for sentence/line end (up to 32 tokens), then adds your turn. |
 | Add context, keep going | Add context | `as: context` | A turn "Context update: …"; the reply continues in a new turn after it. |
 | After this answer | Queue follow-up | `when: after_answer` | A "N queued" badge; when the answer ends, your turn and its answer appear in the same reply. |
 
-The app core (`claude-rust/core/src/chat.rs`, `chat.inject` with `options`) allow-lists both values before anything
+A **Keep going (+256)** button appears while a stream is running, sending a bounded context-extension (`as: "context", extend_tokens: 256`).
+
+The app core (`claude-rust/core/src/chat.rs`, `chat.inject` with `options`) allow-lists `as` (`user_turn`/`context`), `when` (`now`/`boundary`/`after_answer`), and integer `extendTokens` (`0..=8192`) before anything
 is sent, turns a `nexus_follow_up` line into a `follow-up` window event (position capped) and reports
 `followUpsDropped` on `done`. The window (`claude-ui/src/lib/chat.ts`) splits the reply at the runtime's character
 position, also when that position falls inside a piece of text that has not arrived yet; in restart mode it splits at
 the next text. Follow-ups the answer never reached are listed in a notice ("Follow-up not sent") with the first
-message's text, so it can be sent again. At most 8 follow-ups wait per reply. "Undo added message" is hidden while a
-follow-up waits, because the runtime's undo could take back either the queued follow-up or the last added message.
+message's text, so it can be sent again. At most 8 follow-ups wait per reply. While a follow-up is queued on a native
+stream, **Undo queued follow-up** dequeues the newest waiting follow-up (`undo: "dequeued"`) and restores its text into
+the composer without rolling back already-emitted tokens.
 
 ## 5. Dependencies
 
@@ -184,9 +189,7 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   The wording lives in one place (`context_update_text`).
 - The carried copy costs context positions (once per update); a very long answer carries only its last 4096 tokens
   minus the turn.
-- Desktop: "Undo added message" is not offered while a follow-up waits; a queued follow-up cannot be taken back
-  from the window (stop the reply instead). The "Context update:" label is the window's; the history the next
-  request sends contains that labelled turn.
+- Desktop: queued follow-ups can be dequeued via **Undo queued follow-up** on native streams (`undo: "dequeued"`); restart-mode Ollama streams do not support `when: "boundary"` (`400 unsupported_in_restart_mode`) or undo rollback. The "Context update:" label is the window's; the history the next request sends contains that labelled turn.
 - Tool-enabled streams buffer the whole turn: follow-ups are listed in `nexus_injections_applied` but there is no
   in-stream `nexus_follow_up` line.
 
@@ -209,8 +212,12 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - Runs: [real models](../../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md),
   [runtime fixtures and regression, 923 passed](../../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md),
   [proxy, 70 passed](../../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md).
-- Desktop (`MPX-5`): app core tests in `claude-rust/core/src/chat.rs`
-  (`inject_options_follow_up_event_and_dropped_count`), window tests `claude-ui/tests/chat-follow-up.test.ts`, and the
-  click-through `claude-ui/tests/mpi-desktop-click.mjs --mpx-only` on the real stack with Qwen 2.5 0.5B.
-  Runs: [app core 187 passed](../../HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md), [claude-ui 242 passed](../../HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md),
-  [click-through 15/15, Q4_K_M](../../HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md), [earlier try on Q8_0, 14/15, harness fault noted](../../HistoryTest/runs/2026-12-02_071134Z_claude-ui-mpx-click_4304ee0/RUN.md).
+- `MPX-5` & `MPX-6` Windows PC runs (2026-12-03):
+  [runtime fixtures 10/10](../../HistoryTest/runs/2026-12-03_091116Z_runtime-mpx_05d9bff/RUN.md),
+  [real PC models `llama3.2:1b` (`waited=7`, newline) & `qwen2.5:3b` (`waited=18`, sentence period)](../../HistoryTest/runs/2026-12-03_091119Z_runtime-mpx-real_05d9bff/RUN.md),
+  [proxy 68 passed](../../HistoryTest/runs/2026-12-03_091527Z_proxy-mpx_05d9bff/RUN.md),
+  [app core 174 passed](../../HistoryTest/runs/2026-12-03_091543Z_claude-rust-mpx_05d9bff/RUN.md),
+  [claude-ui 243/244 pass](../../HistoryTest/runs/2026-12-03_091547Z_claude-ui-mpx_05d9bff/RUN.md),
+  [full 4-tier E2E 234/234 pass](../../HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md),
+  [desktop PC click-through 37/37 pass (`llama3.2-1b`, real app core + proxy + native runtime: follow-up, context, undo-queued, sentence-end boundary, Keep going)](../../HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md)
+  ([earlier 36/37 try before raising `waitText` prefill timeout to 180s](../../HistoryTest/runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md)).

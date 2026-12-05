@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect peer swarms &amp; federated network training (.nxu / .nxz) · NEXUS Engine</title>
+<meta name="description" content="Check /v1/nexus/swarm/status, configure opt-in swarm.json with explicit consent and kill switch, train LoRA adapters natively and passively with DP-SGD clipping, inspect/verify/pack signed .nxu and .nxz deltas, and roll back adapter generations cleanly.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Inspect peer swarms &amp; federated network training (.nxu / .nxz)">
+<meta property="og:description" content="Check /v1/nexus/swarm/status, configure opt-in swarm.json with explicit consent and kill switch, train LoRA adapters natively and passively with DP-SGD clipping, inspect/verify/pack signed .nxu and .nxz deltas, and roll back adapter generations cleanly.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">3</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">4</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html" aria-current="page">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>The peer network</span><span class="sep">/</span><span>Inspect peer swarms &amp; federated network training (.nxu / .nxz)</span></p>
+<article class="content prose">
+<h1 id="inspect-peer-swarms--federated-network-training-nxu--nxz">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/peer-swarm.html">See it move: "Peer swarm: discovery, NAT and slice exchange"</a><a class="pill pill-lab" href="../lab/network-training.html">See it move: Robust aggregation of shared updates</a><a class="pill" href="../reference/features/peer-swarm.html">Full reference: Automatic peering and model slice swarms</a><a class="pill" href="../reference/features/nxu-updates.html">Full reference: .nxu model updates: signed, data-only LoRA deltas</a><a class="pill" href="../reference/features/differential-privacy.html">Full reference: Differential privacy for training</a><a class="pill" href="../reference/features/adapter-generations.html">Full reference: Adapter generations</a><a class="pill" href="../api/runtime.html#family-v1-nexus-swarm">API routes: Peer swarm</a></p></div>
+
+<p>NEXUS ships two peer-network capabilities that are <strong>strictly off by default</strong>: an authenticated QUIC <strong>peer swarm</strong> for
+downloading SHA-256-verified 64 MiB model slices rarest-first, and <strong>federated network training</strong> that exchanges tiny
+Ed25519-signed LoRA deltas (<code>.nxu</code> / compressed <code>.nxz</code>) with differential privacy bounds and Byzantine-robust
+aggregation — never raw training data.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A fresh NEXUS installation sends zero packets to any peer. Once you explicitly read the consent notice and opt in, your
+node can pull verified chunks of large models from LAN or internet peers (like a cryptographic BitTorrent), train small
+LoRA adapters locally with mathematically bounded privacy noise (DP-SGD), combine peer updates with outlier-resistant
+math so bad peers cannot poison your model, and roll back to any previous adapter generation in one command.</p>
+</div></aside>
+<p>Watch both systems step-by-step in 3D: <a href="../lab/peer-swarm.html">Visual Lab: peer swarm</a> and
+<a href="../lab/network-training.html">Visual Lab: network training</a>.</p>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Inspect live swarm status on a fresh runtime<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Query <code>GET /v1/nexus/swarm/status</code> to confirm the default fail-closed posture (<code>state: &quot;off&quot;</code>, no node ID exposed,
+zero peers):</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/swarm/status&quot;,&quot;id&quot;:&quot;swarm-status&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/swarm/status" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:21:11Z · engine commit 0b7c3a04 · HTTP 200 in 1 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;error&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;kill_engaged&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;lan_listen&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;last_event&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;networking&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;not running&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;node_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;ok&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;public_address&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;state&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;off&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;swarms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>You can inspect the same configuration offline with the CLI:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./target/release/nexus-runtime swarm status</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status field</th>
+<th>Default on fresh install</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>state</code></td>
+<td><code>&quot;off&quot;</code></td>
+<td><code>&quot;off&quot;</code>, <code>&quot;on&quot;</code>, or <code>&quot;killed&quot;</code> (after the kill switch fires)</td>
+</tr>
+<tr>
+<td><code>kill_engaged</code></td>
+<td><code>false</code></td>
+<td><code>true</code> when the emergency kill switch halted the swarm manager</td>
+</tr>
+<tr>
+<td><code>networking</code></td>
+<td><code>&quot;not running&quot;</code></td>
+<td><code>&quot;running&quot;</code> only inside <code>nexus-runtime serve</code> after consent + enable</td>
+</tr>
+<tr>
+<td><code>lan_listen</code></td>
+<td><code>true</code></td>
+<td>Receive-only LAN multicast listener (<code>239.255.78.83:37478</code>); announcing requires consent</td>
+</tr>
+<tr>
+<td><code>node_id</code></td>
+<td><code>null</code></td>
+<td>64-hex Ed25519 public node identifier (created on <code>swarm identity</code>)</td>
+</tr>
+<tr>
+<td><code>peers</code> / <code>swarms</code></td>
+<td><code>0</code> / <code>[]</code></td>
+<td>Active authenticated peers and swarm IDs</td>
+</tr>
+</tbody>
+</table></div>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Configure swarm.json with explicit consent, trust, and kill switch<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Swarm policy lives in <code>swarm.json</code> (<code>NEXUS_SWARM_SETTINGS</code>, or the per-user config folder <code>%APPDATA%\nexus\swarm.json</code>
+on Windows / <code>~/.config/nexus/swarm.json</code> on Linux/macOS; see
+<a href="../reference/configuration/swarm-json.html"><code>docs/configuration/swarm-json.md</code></a>). Turning the swarm on requires reading and
+explicitly accepting the current consent version:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Generate (or print) this node&#x27;s Ed25519 identity key (0600 permissions)</span>
+./target/release/nexus-runtime swarm identity
+
+<span class="hljs-comment"># 2. Read the exact consent notice and version</span>
+./target/release/nexus-runtime swarm consent
+
+<span class="hljs-comment"># 3. Opt in explicitly (refused with exit 1 if --accept is omitted)</span>
+./target/release/nexus-runtime swarm <span class="hljs-built_in">enable</span> --accept
+
+<span class="hljs-comment"># 4. Opt in to sharing signed .nxu deltas while keeping compute sharing off</span>
+./target/release/nexus-runtime swarm <span class="hljs-built_in">set</span> share_nxu on
+
+<span class="hljs-comment"># 5. Trust one friend&#x27;s 64-hex node id (obtained directly from their `swarm identity`)</span>
+./target/release/nexus-runtime swarm trust add 0000000000000000000000000000000000000000000000000000000000000000</code></pre></div>
+<p>A complete, valid <code>swarm.json</code> (the 64-zero <code>trusted_peers</code> entry is a placeholder — substitute a real peer's node ID):</p>
+<div class="code" data-lang="json" data-title="swarm.json"><div class="code-title">swarm.json</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;consent_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;lan_listen&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;seed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;share_nxn&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;share_nxu&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;inference&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;training&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;stun_servers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;stun.cloudflare.com:3478&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;stun.l.google.com:19302&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;rendezvous&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;relays&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;trusted_peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;0000000000000000000000000000000000000000000000000000000000000000&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_disk_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">51200</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_upload_kbps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">20000</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>Fetch a verified model swarm over HTTP or engage the instant kill switch (<code>NEXUS_MANAGEMENT_TOKEN</code> required on POST
+management routes):</p>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="curl (inspect, fetch slice swarm, kill switch)"><div class="code-title">curl (inspect, fetch slice swarm, kill switch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Read current settings + consent text (open on loopback)</span>
+curl -s http://127.0.0.1:11436/v1/nexus/swarm/settings | jq .
+
+<span class="hljs-comment"># Fetch a verified 64-MiB-sliced model by its 64-hex swarm id (management token)</span>
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/swarm/fetch \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">${NEXUS_MANAGEMENT_TOKEN}</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;swarm&quot;: &quot;&lt;64-hex-swarm-id&gt;&quot;, &quot;names&quot;: [&quot;model.gguf&quot;]}&#x27;</span>
+
+<span class="hljs-comment"># Instant kill switch: stops swarm manager immediately &amp; persists enabled=false</span>
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/swarm/kill \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">${NEXUS_MANAGEMENT_TOKEN}</span>&quot;</span></code></pre></div>
+<div class="code" data-lang="javascript" data-title="JavaScript (browser fetch)"><div class="code-title">JavaScript (browser fetch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">const</span> <span class="hljs-variable constant_">BASE</span> = <span class="hljs-string">&#x27;http://127.0.0.1:11436&#x27;</span>;
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">checkSwarm</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [statusRes, settingsRes] = <span class="hljs-keyword">await</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">all</span>([
+    <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASE}</span>/v1/nexus/swarm/status`</span>),
+    <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASE}</span>/v1/nexus/swarm/settings`</span>),
+  ]);
+  <span class="hljs-keyword">const</span> status = <span class="hljs-keyword">await</span> statusRes.<span class="hljs-title function_">json</span>();
+  <span class="hljs-keyword">const</span> settings = <span class="hljs-keyword">await</span> settingsRes.<span class="hljs-title function_">json</span>();
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Swarm state:&#x27;</span>, status.<span class="hljs-property">state</span>, <span class="hljs-string">&#x27;peers:&#x27;</span>, status.<span class="hljs-property">peers</span>, <span class="hljs-string">&#x27;kill:&#x27;</span>, status.<span class="hljs-property">kill_engaged</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Consent version:&#x27;</span>, settings.<span class="hljs-property">consent_version</span>);
+}
+
+<span class="hljs-title function_">checkSwarm</span>();</code></pre></div>
+<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> urllib.request
+
+BASE = <span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>
+<span class="hljs-keyword">with</span> urllib.request.urlopen(<span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span>/v1/nexus/swarm/status&quot;</span>, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
+    st = json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;state=<span class="hljs-subst">{st[<span class="hljs-string">&#x27;state&#x27;</span>]}</span> networking=<span class="hljs-subst">{st[<span class="hljs-string">&#x27;networking&#x27;</span>]}</span> peers=<span class="hljs-subst">{st[<span class="hljs-string">&#x27;peers&#x27;</span>]}</span> swarms=<span class="hljs-subst">{<span class="hljs-built_in">len</span>(st[<span class="hljs-string">&#x27;swarms&#x27;</span>])}</span>&quot;</span>)
+
+<span class="hljs-comment"># Emergency kill switch via management token</span>
+token = os.environ.get(<span class="hljs-string">&quot;NEXUS_MANAGEMENT_TOKEN&quot;</span>)
+<span class="hljs-keyword">if</span> token <span class="hljs-keyword">and</span> st.get(<span class="hljs-string">&quot;state&quot;</span>) == <span class="hljs-string">&quot;on&quot;</span>:
+    req = urllib.request.Request(
+        <span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span>/v1/nexus/swarm/kill&quot;</span>,
+        data=<span class="hljs-string">b&quot;{}&quot;</span>,
+        headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{token}</span>&quot;</span>, <span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>},
+        method=<span class="hljs-string">&quot;POST&quot;</span>,
+    )
+    <span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Kill response:&quot;</span>, resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))</code></pre></div>
+</div>
+<p>During a swarm fetch, slices are 64 MiB (<code>SWARM_SLICE_BYTES</code>), pulled rarest-first over QUIC (TLS 1.3 raw public keys,
+RFC 7250), SHA-256 hashed per slice before leaving the partial directory (3 bad slices auto-ban the peer), and
+whole-file SHA-256 verified before publishing into <code>--models-dir</code> without overwriting existing files.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Train a LoRA adapter natively or passively with DP-SGD clipping<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Create a JSONL training file where every line has exact fields <code>{&quot;prompt&quot;: &quot;...&quot;, &quot;answer&quot;: &quot;...&quot;}</code> (and a held-out
+evaluation file in the same format), then train a signed <code>.nxu</code> adapter directly on a <code>.nexus</code> base model with
+differential privacy (<code>--dp-noise</code>, <code>--dp-clip</code>, <code>--dp-delta</code>, see
+<a href="../reference/commands/train-lora.html"><code>docs/commands/train-lora.md</code></a>):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Foreground native LoRA training with DP-SGD (signs epsilon into stats.dp_epsilon_milli)</span>
+./target/release/nexus-runtime train-lora ./models/qwen05.nexus \
+  --data ./data/train.jsonl \
+  --<span class="hljs-built_in">eval</span> ./data/held.jsonl \
+  --out ./updates/gen1.nxu \
+  --rank 8 --alpha 16 --batch 8 --steps 50 \
+  --dp-noise 1.0 --dp-clip 1.0 --dp-delta 1e-5
+
+<span class="hljs-comment"># Test the trained adapter immediately against the base model</span>
+./target/release/nexus-runtime run ./models/qwen05.nexus \
+  --chat --prompt <span class="hljs-string">&quot;Summarize our runbook checklist.&quot;</span> --adapter ./updates/gen1.nxu</code></pre></div>
+<p>For unattended idle background training with a composed multi-run privacy budget (<code>--dp-max-epsilon</code>), configure
+<code>nexus-runtime passive</code> (<a href="../reference/commands/passive.html"><code>docs/commands/passive.md</code></a>):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./target/release/nexus-runtime passive status
+./target/release/nexus-runtime passive <span class="hljs-built_in">enable</span> classifier \
+  --base /models/classifier.safetensors \
+  --dataset /data/approved.jsonl \
+  --auto-tune \
+  --dp-noise 1.2 --dp-clip 1.0 --dp-delta 1e-5 --dp-max-epsilon 10.0
+
+<span class="hljs-comment"># Run one bounded training candidate now (never skips enabled, growth-limits, or DP budget)</span>
+./target/release/nexus-runtime passive run-once classifier
+./target/release/nexus-runtime passive tune classifier</code></pre></div>
+<aside class="callout formula"><p class="callout-title">DP-SGD per-row clipping and Rényi DP accounting</p><div class="callout-body">
+<p>In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/dp.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/dp.rs</code></a>, each step Poisson-samples every training row
+independently with probability <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mtext>batch</mtext><mi mathvariant="normal">/</mi><mi>N</mi></mrow><annotation encoding="application/x-tex">q = \text{batch}/N</annotation></semantics></math></span>, clips each row's LoRA gradient <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold">g</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf g_i</annotation></semantics></math></span> to L2 norm <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span>, and
+adds OS CSPRNG Gaussian noise with standard deviation <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">\sigma C</annotation></semantics></math></span>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi mathvariant="bold">g</mi><mo>ˉ</mo></mover><mi>i</mi></msub><mo>=</mo><msub><mi mathvariant="bold">g</mi><mi>i</mi></msub><mo>⋅</mo><mi>min</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mn>1</mn><mo separator="true">,</mo><mtext>  </mtext><mfrac><mi>C</mi><mrow><mo stretchy="false">∥</mo><msub><mi mathvariant="bold">g</mi><mi>i</mi></msub><msub><mo stretchy="false">∥</mo><mn>2</mn></msub></mrow></mfrac><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi mathvariant="bold">g</mi><mo>~</mo></mover><mo>=</mo><mfrac><mn>1</mn><mrow><mi>q</mi><mi>N</mi></mrow></mfrac><mrow><mo fence="true">(</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>S</mi></mrow></munder><msub><mover accent="true"><mi mathvariant="bold">g</mi><mo>ˉ</mo></mover><mi>i</mi></msub><mo>+</mo><mi mathvariant="script">N</mi><mtext> ⁣</mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mn mathvariant="bold">0</mn><mo separator="true">,</mo><mtext>  </mtext><mo stretchy="false">(</mo><mi>σ</mi><mi>C</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mi>I</mi><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\bar{\mathbf g}_i = \mathbf g_i \cdot \min\!\left(1,\; \frac{C}{\lVert \mathbf g_i \rVert_2}\right), \qquad \tilde{\mathbf g} = \frac{1}{qN}\left(\sum_{i \in S} \bar{\mathbf g}_i + \mathcal N\!\big(\mathbf 0,\; (\sigma C)^2 I\big)\right).</annotation></semantics></math></span></div>
+<p>The Rényi DP accountant evaluates orders <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∈</mo><mo stretchy="false">[</mo><mn>2</mn><mo separator="true">,</mo><mn>256</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">\alpha \in [2, 256]</annotation></semantics></math></span>, converts to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>ε</mi><mo separator="true">,</mo><mi>δ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(\varepsilon, \delta)</annotation></semantics></math></span>, and signs
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="monospace">dp_epsilon_milli</mtext><mo>=</mo><mo stretchy="false">⌈</mo><mn>1000</mn><mtext> </mtext><mi>ε</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\texttt{dp\_epsilon\_milli} = \lceil 1000\,\varepsilon \rceil</annotation></semantics></math></span> (rounded up so the signed claim never understates privacy
+loss) into the <code>.nxu</code> manifest.</p>
+</div></aside>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Inspect, verify, pack (.nxz), and robustly aggregate .nxu deltas<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Every <code>.nxu</code> file is verified before use: Ed25519 signature over canonical JSON, base model SHA-256 digest match,
+validity window, tensor shapes, finite values, and a strict relative Frobenius norm cap (default <code>0.05</code>, computed via
+Gram matrices <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">∥</mo><mi>B</mi><mi>A</mi><msubsup><mo stretchy="false">∥</mo><mi>F</mi><mn>2</mn></msubsup><mo>=</mo><mi mathvariant="normal">tr</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo stretchy="false">(</mo><msup><mi>B</mi><mi mathvariant="normal">⊤</mi></msup><mi>B</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>A</mi><msup><mi>A</mi><mi mathvariant="normal">⊤</mi></msup><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\lVert BA\rVert_F^2 = \operatorname{tr}((B^\top B)(AA^\top))</annotation></semantics></math></span> without materializing the dense matrix).
+Use <code>nexus-runtime update</code> (<a href="../reference/commands/update.html"><code>docs/commands/update.md</code></a>):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Inspect manifest, signing key id, DP claim, and tensor table</span>
+./target/release/nexus-runtime update inspect ./updates/gen1.nxu
+
+<span class="hljs-comment"># 2. Verify cryptographically against your trusted base model</span>
+./target/release/nexus-runtime update verify ./updates/gen1.nxu \
+  --base ./models/base.safetensors --max-rel-norm 0.05
+
+<span class="hljs-comment"># 3. Losslessly compress .nxu -&gt; .nxz for the wire (byte-shuffle stride 2 for BF16/F16)</span>
+./target/release/nexus-runtime update pack ./updates/gen1.nxu --out ./updates/gen1.nxz --stride 2
+
+<span class="hljs-comment"># 4. Pack a subsequent round as an XOR delta against round 1, then unpack &amp; verify</span>
+./target/release/nexus-runtime update pack ./updates/gen2.nxu --out ./updates/gen2.nxz --against ./updates/gen1.nxu
+./target/release/nexus-runtime update unpack ./updates/gen2.nxz --out ./updates/got2.nxu --against ./updates/gen1.nxu
+
+<span class="hljs-comment"># 5. Combine &gt;= 3 peer updates robustly (trimmed-mean, median, or multi-krum)</span>
+./target/release/nexus-runtime update aggregate \
+  --inbox ./inbox/ \
+  --base ./models/base.safetensors \
+  --<span class="hljs-built_in">arch</span> qwen2 \
+  --out ./updates/round1.nxu \
+  --method trimmed-mean --trim 0.2 --min-updates 3 --rank 8</code></pre></div>
+<p>To let a running <code>nexus-runtime serve</code> receive and merge peer <code>.nxu</code> rounds automatically for one model (optionally
+publishing DP-compliant merged rounds when the swarm has consent and <code>share_nxu</code> on), manage the per-model policy with
+<code>nexus-runtime network-training</code> (<a href="../reference/commands/network-training.html"><code>docs/commands/network-training.md</code></a>):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./target/release/nexus-runtime network-training status
+./target/release/nexus-runtime network-training <span class="hljs-built_in">enable</span> tiny
+<span class="hljs-comment"># Add --publish only when you intend to share signed DP deltas with peers</span></code></pre></div>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Store adapter generations and roll back safely<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Never overwrite a working model in place. Store verified <code>.nxu</code> updates as immutable <strong>generations</strong> inside
+<code>&lt;models_dir&gt;/.nexus-generations/</code> with <code>nexus-runtime generations</code>
+(<a href="../reference/commands/generations.html"><code>docs/commands/generations.md</code></a>):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Verify gen1.nxu against tiny.nexus, store a copy, and enable it at load</span>
+./target/release/nexus-runtime generations --models-dir ./models add tiny ./updates/gen1.nxu --<span class="hljs-built_in">enable</span>
+
+<span class="hljs-comment"># 2. Inspect stored generations and trace provenance chain (newest first)</span>
+./target/release/nexus-runtime generations --models-dir ./models list
+./target/release/nexus-runtime generations --models-dir ./models chain tiny &lt;8+-hex-update-id&gt;
+
+<span class="hljs-comment"># 3. Roll back immediately to an earlier verified generation, then delete the rejected one</span>
+./target/release/nexus-runtime generations --models-dir ./models <span class="hljs-built_in">enable</span> tiny &lt;previous-8+-hex-id&gt;
+./target/release/nexus-runtime generations --models-dir ./models delete tiny &lt;rejected-8+-hex-id&gt;</code></pre></div>
+<p>On a live server, inspect or switch active generations without restarting via the management routes
+<code>GET /v1/nexus/adapters/generations</code> and <code>POST /v1/nexus/adapters/generations</code>. <code>generations delete</code> refuses to remove
+the currently enabled generation or any generation that is a stored parent of another generation.</p>
+</div></section>
+<aside class="callout secure"><p class="callout-title">Cryptographic &amp; privacy guarantees</p><div class="callout-body">
+<ul>
+<li><strong>Consent and kill switch</strong>: nothing announces or uploads until <code>consent_version</code> is accepted; <code>swarm kill</code> stops the
+manager immediately and persists <code>enabled: false</code> (CISA Secure by Design, NIST CM-7).</li>
+<li><strong>CSPRNG differential privacy</strong>: Poisson sampling and Gaussian noise come strictly from <code>ring::rand::SystemRandom</code>
+(never seeded PRNGs, CWE-330/CWE-338); networks with <code>require_dp</code> refuse any <code>.nxu</code> lacking a valid DP claim at or
+below <code>max_dp_epsilon</code>.</li>
+<li><strong>Wire decompression bounds</strong>: <code>update unpack</code> checks the declared decoded size against <code>--max-mib</code> before decoding,
+verifies the SHA-256 hash, and runs full <code>.nxu</code> structural + Ed25519 signature checks before writing (CWE-409, CWE-345).</li>
+<li><strong>Byzantine tolerance</strong>: <code>trimmed-mean</code>, coordinate <code>median</code>, and <code>multi-krum</code> filter poisoned peer updates before
+signing the combined round.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">Current boundaries of the peer stack</p><div class="callout-body">
+<ul>
+<li><code>SWM-1</code>–<code>SWM-9</code>, <code>SWM-12</code> (relay), and <code>SWM-15</code> are implemented, along with <code>.nxu</code>/<code>.nxz</code>, DP-SGD, robust
+aggregation, and adapter generations.</li>
+<li>Distributed inference across peers (<code>SWM-11</code>) and the dual-machine real-model swarm run (<code>SWM-13</code>) remain open on the
+<a href="../roadmap/index.html">roadmap</a>.</li>
+<li><code>train-lora --dp-noise</code> reports the per-run <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ε</mi></mrow><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math></span> in the signed <code>.nxu</code>; cross-run composed privacy budgets
+(<code>--dp-max-epsilon</code>) currently apply to <code>nexus-runtime passive</code>.</li>
+</ul>
+</div></aside>
+<p>Further reading: <a href="../learn/peer-swarm.html">Learn: The peer swarm</a> ·
+<a href="../learn/network-training.html">Learn: Network training</a> ·
+<a href="../reference/commands/swarm.html">Command reference: swarm.md</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/quorums-cogentic-and-provenance.html"><span>Previous</span>Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Inspect live swarm status on a fresh runtime</a></li><li class="toc-l3"><a href="#step-2">2. Configure swarm.json with explicit consent, trust, and kill switch</a></li><li class="toc-l3"><a href="#step-3">3. Train a LoRA adapter natively or passively with DP-SGD clipping</a></li><li class="toc-l3"><a href="#step-4">4. Inspect, verify, pack (.nxz), and robustly aggregate .nxu deltas</a></li><li class="toc-l3"><a href="#step-5">5. Store adapter generations and roll back safely</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+---
+title: Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables
+description: Complete operational reference covering every NEXUS configuration file (direct-load.json, swarm.json, retrieval-settings.json, passive-training.json, network-training.json, growth-limits.json, mcp-servers, claude-desktop.json), CLI flags for nexus-runtime, nexus-proxy, nexus-ollama, nexus-ir, and nexus-cli, plus every NEXUS_* environment variable family with annotated examples and security defaults.
+group: Desktop, security and operations
+order: 36
+status: tested
+status_note: Every config schema, precedence rule, CLI flag, and environment variable is verified directly against crates/*/src/, docs/configuration/, and docs/commands/.
+lab: direct-loading, cycle-modes, sweep-modes, peer-swarm, network-training
+ref: docs/configuration/direct-load-json.md, docs/configuration/swarm-json.md, docs/configuration/retrieval-settings.md, docs/configuration/passive-training.md, docs/configuration/network-training.md, docs/configuration/growth-limits.md, docs/configuration/mcp-servers.md, docs/configuration/claude-desktop-json.md, docs/configuration/environment-variables.md
+---
+# Configuration master guide: JSON policies, CLI flags and `NEXUS_*` environment variables
+
+:::plain In plain English
+NEXUS Engine follows three strict configuration rules everywhere: **safe defaults first** (everything risky — network peers, passive training, write/destructive tools, remote binds — starts OFF), **fail closed on errors** (a typo or unknown key in a policy file stops that feature instead of silently running wide open), and **zero secrets in JSON files** (tokens and API keys belong in your operating system's key store or protected secret files, never in plain-text configuration files). This guide is your single desk reference for every JSON config file, CLI flag, and environment variable across the entire stack.
+:::
+
+## 1. Per-user configuration folder locations and load precedence
+
+Most machine-wide JSON policy files live in one per-user NEXUS configuration directory (no comments permitted — strict JSON with `deny_unknown_fields`, atomic temp-file + rename writes, and a `64 KiB`–`256 KiB` regular-file, no-symlink cap):
+
+| Platform | Default per-user policy folder | NEXUS Desktop settings folder (`claude-desktop.json`) |
+|---|---|---|
+| **Windows** | `%APPDATA%\nexus\` | `%APPDATA%\dev.nexusengine.nexus-desktop\` |
+| **Linux** | `$XDG_CONFIG_HOME/nexus/` (or `~/.config/nexus/`) | `$XDG_DATA_HOME/dev.nexusengine.nexus-desktop/` (or `~/.local/share/dev.nexusengine.nexus-desktop/`) |
+| **macOS** | `~/.config/nexus/` | `~/Library/Application Support/dev.nexusengine.nexus-desktop/` |
+
+Across subsystems, **more specific operator inputs override broader defaults**:
+- **CLI processes (`nexus-proxy`, `nexus-runtime grow`):** Built-in defaults -> Policy JSON file -> Environment variables -> CLI flags (highest).
+- **Direct loading (`direct-load.json` in `serve`):** Built-in defaults -> `NEXUS_DIRECT_*` env vars -> `<models_dir>/direct-load.json` -> live `POST /v1/nexus/direct-load` (highest).
+- **Sweeps (`retrieval-settings.json`):** Built-in defaults -> Model manifest `retrieval` block (only if `allow_model_defaults: true`) -> `retrieval-settings.json` -> per-request options (highest).
+
+---
+
+## 2. Complete JSON configuration file reference
+
+### 2.1 `direct-load.json` — Direct loading of foreign model formats
+- **Path:** `<models_dir>/direct-load.json` (max `64 KiB`, `deny_unknown_fields`).
+- **Live route:** `GET` / `POST /v1/nexus/direct-load` (management token required).
+- **Key settings:** `enabled` (`true`), `transcode` (`"q8_0"` | `"q4_0"` | `"f16"`), `max_transcoded_mb` (`null` or positive MiB cap — recommended on shared hosts, `CWE-400`), `ollama` (`true`), `lmstudio` (`true`), `verify_ollama_digest` (`false` — set `true` when other users can write the Ollama store, `NIST SI-7`).
+
+```json
+{
+  "enabled": true,
+  "transcode": "q8_0",
+  "max_transcoded_mb": 8192,
+  "ollama": true,
+  "lmstudio": false,
+  "verify_ollama_digest": true
+}
+```
+
+### 2.2 `swarm.json` — Peer swarm discovery and slice sharing
+- **Path:** `NEXUS_SWARM_SETTINGS` or `<config>/nexus/swarm.json` (max `64 KiB`; node Ed25519 key in `swarm/identity.pk8` beside it).
+- **Live route & kill switch:** `GET` / `POST /v1/nexus/swarm/settings`; immediate halt via `POST /v1/nexus/swarm/kill` or `nexus-runtime swarm kill`.
+- **Fail-closed security:** `enabled` starts `false` and requires `consent_version: 1`. Any malformed file forces the swarm OFF. `inference.peers` and `training.peers` default to `"trusted"` (never `"all"` unless you deliberately accept peers seeing prompts/data). Every `rendezvous` and `relays` entry requires a pinned 64-hex node ID (`<node_id>@host:port`, `CWE-295`).
+
+```json
+{
+  "version": 1,
+  "enabled": false,
+  "consent_version": 0,
+  "lan_listen": true,
+  "seed": true,
+  "share_nxn": false,
+  "share_nxu": false,
+  "inference": { "enabled": false, "peers": "trusted" },
+  "training": { "enabled": false, "peers": "trusted" },
+  "stun_servers": ["stun.cloudflare.com:3478", "stun.l.google.com:19302"],
+  "rendezvous": [],
+  "relays": [],
+  "trusted_peers": [],
+  "port": 0,
+  "max_disk_mb": 51200,
+  "max_upload_kbps": 20000
+}
+```
+
+### 2.3 `retrieval-settings.json` — Grounded long-document sweep defaults
+- **Path:** `NEXUS_RETRIEVAL_SETTINGS_FILE` or `<config>/nexus/retrieval-settings.json` (max `64 KiB`).
+- **Live route:** `POST /v1/nexus/retrieval/settings` (management token).
+- **Security note:** Set `allow_model_defaults: false` if you load downloaded models from untrusted sources and want your own cycle/token ceilings enforced unconditionally.
+
+```json
+{
+  "allow_model_defaults": true,
+  "profile": {
+    "mode": "until_answered",
+    "order": "ranked",
+    "schedule": "fixed",
+    "slices_per_cycle": 4,
+    "max_cycles": 32,
+    "max_new_tokens": 160,
+    "confirm": false,
+    "carry_notes": true
+  }
+}
+```
+
+### 2.4 `passive-training.json` — Local idle LoRA training & DP-SGD budget
+- **Path:** `NEXUS_PASSIVE_TRAINING` or `<config>/nexus/passive-training.json` (max `256 KiB`; state under `passive-training/<id>/`).
+- **Security defaults:** Empty `models: []` (deny by default), `require_ac_power: true` (unknown OS power state counts as battery), `max_minutes_per_day: 120`, `max_generations: 8`, `local_max_rel_norm_milli: 250`. Absolute non-symlink paths required for `base` (`<= 2 GiB`) and `dataset` (`<= 64 MiB`). Setting `dp` activates Poisson-sampled DP-SGD with a cumulative `max_epsilon` hard stop (recommended `<= 8.0`).
+
+```json
+{
+  "idle_minutes": 15,
+  "require_ac_power": true,
+  "max_minutes_per_day": 60,
+  "max_generations": 8,
+  "local_max_rel_norm_milli": 250,
+  "models": [
+    {
+      "id": "support-classifier",
+      "enabled": true,
+      "kind": "mlp_lora",
+      "base": "/home/user/models/classifier.safetensors",
+      "dataset": "/home/user/data/approved-tickets.jsonl",
+      "rank": 4,
+      "alpha": 8,
+      "epochs": 4,
+      "lr": 0.02,
+      "batch": 32,
+      "auto_tune": false,
+      "dp": {
+        "noise_multiplier": 1.0,
+        "clip_norm": 1.0,
+        "delta": 0.00001,
+        "max_epsilon": 8.0
+      }
+    }
+  ]
+}
+```
+
+### 2.5 `network-training.json` — Opt-in peer `.nxu` exchange and robust aggregation
+- **Path:** `NEXUS_NETWORK_TRAINING` or `<config>/nexus/network-training.json` (max `256 KiB`; re-read every `NEXUS_NETWORK_TRAINING_TICK_SECONDS`, default `30 s`).
+- **Security defaults:** `models: []` (off), `publish: false` (receive-only), `require_dp: true`, `max_dp_epsilon_milli: 8000` ($\epsilon \le 8.0$), `max_rel_norm_milli: 50` ($5\%$ max delta norm), `method: "trimmed-mean"` (`trim_milli: 200`, or `"median"` / `"multi-krum"` with `krum_f`), `min_updates: 3`, Sybil dampening `max_new_signers: 3` and `established_hours: 24`, plus optional `trusted_signers` Ed25519 key allow-list.
+
+```json
+{
+  "models": [
+    { "model": "support-assistant", "enabled": true, "publish": false }
+  ],
+  "require_dp": true,
+  "max_dp_epsilon_milli": 8000,
+  "max_rel_norm_milli": 50,
+  "method": "trimmed-mean",
+  "trim_milli": 200,
+  "krum_f": 1,
+  "rank": 8,
+  "min_updates": 5,
+  "max_pending": 32,
+  "round_minutes": 120,
+  "trusted_signers": null,
+  "max_update_mib": 64,
+  "max_new_signers": 5,
+  "established_hours": 24
+}
+```
+
+### 2.6 `growth-limits.json` — Parameter and disk ceilings for growth and training
+- **Path:** `NEXUS_GROWTH_LIMITS` or `<config>/nexus/growth-limits.json` (max `64 KiB`).
+- **Live route:** `GET` / `POST /v1/nexus/growth/limits` (management token).
+- **Security defaults:** Keeps `min_free_disk_bytes: 10737418240` (`10 GiB`) free before and during every growth or training job (`DiskWatch`); setting `max_parameters` and `max_storage_bytes` prevents runaway disk exhaustion (`CWE-400`, `CWE-770`).
+
+```json
+{
+  "max_parameters": 600000000000,
+  "max_storage_bytes": 429496729600,
+  "min_free_disk_bytes": 10737418240
+}
+```
+
+### 2.7 MCP Servers configuration (`packages/mcp-gateway`)
+The standalone MCP Gateway service reads its static server registry, exact tool allow-list, risk policies, and approval configuration from operator-managed environment variables (or programmatic `McpHostPool` options; never mutable over HTTP). Remember that **both** `mcp-gateway` and `nexus-proxy` must share the exact same `NEXUS_MCP_GATEWAY_TOKEN` and `NEXUS_MCP_TOOL_POLICIES`, while `NEXUS_MCP_APPROVER_TOKEN` must be a **different** secret (`>= 32` bytes).
+
+```bash
+export NEXUS_MCP_GATEWAY_HOST="127.0.0.1"
+export NEXUS_MCP_GATEWAY_PORT="11437"
+export NEXUS_MCP_GATEWAY_TOKEN="<32-byte-secret-from-vault>"
+export NEXUS_MCP_SERVERS='[{"name":"filesystem","options":{"type":"stdio","command":"npx","args":["-y","@modelcontextprotocol/server-filesystem","/home/user/workspace"],"env":{}}}]'
+export NEXUS_MCP_ALLOWED_TOOLS="filesystem:read_file,filesystem:write_file"
+export NEXUS_MCP_TOOL_POLICIES='{"filesystem:read_file":"readonly","filesystem:write_file":"write"}'
+export NEXUS_MCP_APPROVAL_TOOLS="filesystem:write_file"
+export NEXUS_MCP_APPROVER_TOKEN="<separate-32-byte-secret-from-vault>"
+```
+
+And on `nexus-proxy`, explicitly grant write/destructive execution classes separately from classification:
+
+```bash
+export NEXUS_MCP_GATEWAY_URL="http://127.0.0.1:11437"
+export NEXUS_ALLOW_WRITE_TOOLS="filesystem:write_file"
+# export NEXUS_ALLOW_DESTRUCTIVE_TOOLS="..."  # omit unless strictly needed
+```
+
+### 2.8 `claude-desktop.json` — NEXUS Desktop application configuration
+- **Path:** `<app data>/dev.nexusengine.nexus-desktop/claude-desktop.json` (max `64 KiB`, atomic mode-`0600` save, last 10 versions archived in `config-history/`). Validated identically by `claude-ui/src/shared/config.ts` and `claude-rust/core/src/config.rs`.
+- **Security highlights:** `setupDone: false` prevents auto-starting any binary before first-run review; `privacy.allowCatalogSearch: false` and `privacy.allowUpdateChecks: false` enforce zero outbound internet traffic by default; reserved service flags (`--host`, `--port`, `--db-path`, `--ollama-url`, `--runtime-url`, `--mock-ollama`, `--models-dir`) are rejected inside `services.*.args`; credential-like MCP env keys require `${secret:NAME}` OS keyring references; changing `services.*.binary`, `services.*.args`, `engineStatePath`, `mcp.servers`, `mcp.allowedTools`, `mcp.toolPolicies`, or `tuning.system_instructions_override` requires a native OS confirmation dialog defaulting to Cancel.
+
+```json
+{
+  "version": 1,
+  "setupDone": true,
+  "mockUpstream": false,
+  "engineStatePath": null,
+  "modelRoots": ["/home/user/models"],
+  "services": {
+    "ollama":  { "port": 11434 },
+    "proxy":   { "enabled": true,  "autoStart": true,  "binary": "nexus-proxy",   "port": 11435, "args": [] },
+    "runtime": { "enabled": true,  "autoStart": true,  "binary": "nexus-runtime", "port": 11436, "args": ["--ram-budget-mb", "16384", "--max-sessions", "4"] },
+    "gateway": { "enabled": false, "autoStart": false, "binary": "node",          "port": 11437, "args": [] }
+  },
+  "appearance": { "theme": "system", "density": "comfortable", "reduceMotion": false },
+  "chat": { "defaultModel": "", "temperature": 0.7, "showReceipts": true, "keepHistory": true },
+  "privacy": { "allowCatalogSearch": false, "allowUpdateChecks": false },
+  "shortcuts": { "quickAsk": null },
+  "mcp": { "servers": [], "allowedTools": [], "toolPolicies": {} },
+  "tuning": {
+    "token_budget": 2048,
+    "airlock_threshold": 250,
+    "top_k_tools": 5,
+    "working_memory_max_words": 650,
+    "episodic_recall_budget_tokens": 256,
+    "semantic_cache_enabled": true,
+    "semantic_cache_threshold": 0.85,
+    "readonly_cache_ttl_ms": 60000,
+    "failure_loop_guard": true,
+    "strict_schema_validation": true,
+    "require_fact_provenance": true,
+    "vision_dedup_enabled": true
+  }
+}
+```
+
+---
+
+## 3. Master CLI flags reference
+
+### 3.1 `nexus-runtime` (`crates/nexus-runtime`)
+
+| Subcommand | Key flags & defaults | Purpose |
+|---|---|---|
+| `serve` | `--models-dir ./models`, `--host 127.0.0.1`, `--port 11436`, `--ram-budget-mb <MiB>`, `--max-sessions <1..64>`, `--profile p2p-ai`, `--p2p-token-file <file>`, `--p2p-max-body-bytes 4194304`, `--p2p-max-tokens 4096`, `--p2p-max-concurrent 8` | Starts the native OpenAI/Ollama + NEXUS HTTP/SSE inference server. |
+| `run <model>` | `--prompt <text>`, `--chat`, `--max-tokens 32`, `--temp 0.0`, `--top-k 40`, `--top-p 0.9`, `--repetition-penalty 1.0`, `--seed 42`, `--stop <str>`, `--ram-budget-mb <MiB>`, `--image <png>` (max 8), `--audio <wav>` (max 4, `<=120 s`), `--adapter <file.nxu>`, `--gpu-q8-tensor` + `--gpu-adapter` + `--gpu-buffer-mb`, `--json` | Direct single-shot CLI inference on `.nexus`, `.nxm`, `.gguf`, `.safetensors`, `ollama:<tag>`, or `lmstudio:<path>`. |
+| `train-lora <model>` | `--data <train.jsonl>`, `--eval <eval.jsonl>`, `--out <out.nxu>`, `--rank 8`, `--alpha 16`, `--lr 1e-3\|auto`, `--steps 100`, `--batch 4`, `--role <proj>`, `--sweep`, `--max-resident-mb <MiB>`, `--export-dtype bf16\|f16\|f32`, `--dp-noise <0.3..20>`, `--dp-clip 1.0`, `--dp-delta 1e-5`, `--key <ed25519.pk8>`, `--lifetime-hours 168` | Native CPU/slice-swept LoRA fine-tuning producing a signed `.nxu` adapter (optional DP-SGD). |
+| `sweep` | `--model <path>`, `--question <q>`, `--file <txt>` \| `--slices-json <json>`, `--slice-chars 1500`, `--mode full\|cycles\|until-answered\|incremental`, `--order sequential\|ranked\|stratified`, `--schedule fixed\|doubling`, `--slices-per-cycle 4`, `--cycles <n>`, `--max-cycles 32`, `--confirm`, `--no-notes`, `--state <in>`, `--state-out <out>` | Grounded multi-cycle long-document sweeps with verbatim quote verification. |
+| `grow` / `growth-limits` / `grow-scan` | `grow --plan <json> --out <gguf> --max-output-gib 2048 --into <.nxm> --max-params-b <B> --max-storage-gib <GiB> --min-free-gib <GiB>` | Depth/width/MoE model growth under hard parameter & disk limits. |
+| `update` | `sign`, `verify`, `aggregate` (`--inbox`, `--base`, `--arch`, `--out`, `--method trimmed-mean\|median\|multi-krum`, `--krum-f`, `--reference`, `--rank`), `inspect`, `pack` (`.nxz`), `unpack` | Full `.nxu` and `.nxz` lifecycle and Byzantine-robust local aggregation. |
+| `nxn` / `elastic` / `generations` / `passive` / `network-training` / `swarm` | `nxn profile\|inspect`, `elastic sidecar\|verify`, `generations add\|enable\|disable\|delete\|chain`, `passive enable\|disable\|tune\|run-once`, `network-training enable\|disable`, `swarm enable\|set\|trust\|stun\|kill` | Operational control of Neuro-Synaptic profiles, Q2A sidecars, adapter generations, passive/network training, and peer swarms. |
+| `bench` / `shard-plan` / `gpu-q8-model-test` | `bench <model>` (measures real TTFT, tok/s, active %, KV/SSM footprint) | Native benchmarking, shard planning, and WGPU parity testing. |
+
+### 3.2 `nexus-proxy` (`crates/nexus-proxy`)
+
+| Flag | Default | Env equivalent | Notes |
+|---|---|---|---|
+| `--host <ip>` | `127.0.0.1` | `NEXUS_PROXY_HOST` | Loopback required unless `--profile p2p-ai` + token file |
+| `--port <u16>` | `11435` | `NEXUS_PROXY_PORT` | TCP listen port |
+| `--ollama-url <url>` | `http://127.0.0.1:11434` | `NEXUS_OLLAMA_URL` | Upstream Ollama URL (loopback unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`) |
+| `--runtime-url <url>` | unset | `NEXUS_RUNTIME_URL` | Optional native `nexus-runtime` URL (`http://127.0.0.1:11436`); splits `/api/tags` & chat traffic cleanly |
+| `--db-path <path>` | `./nexus_state.db` | `NEXUS_DB_PATH` | SQLite unified state DB |
+| `--token-budget <usize>` | `2048` | `NEXUS_TOKEN_BUDGET` | Active packed prompt budget |
+| `--airlock-threshold <usize>` | `250` | `NEXUS_AIRLOCK_THRESHOLD` | Token cutoff for lossless Airlock interception |
+| `--top-k-tools <usize>` | `5` | `NEXUS_TOP_K_TOOLS` | Routed `ToolCard` count per turn |
+| `--mock-ollama` | `false` | `NEXUS_MOCK_OLLAMA` | Deterministic mock upstream for headless CI |
+| `--profile p2p-ai` + `--p2p-token-file <path>` | off | `NEXUS_PROFILE`, `NEXUS_P2P_TOKEN_FILE` | Stateless authenticated P2P-AI backend mode (`--p2p-max-body-bytes`, `--p2p-max-tokens`, `--p2p-max-concurrent`) |
+
+### 3.3 `nexus-ollama`, `nexus-ir`, and `nexus-cli`
+
+- **`nexus-ollama` (`crates/nexus-ollama`):**
+  - `list [--models-dir <dir>]` / `list-lmstudio [--models-dir <dir>]` / `inspect <source>`
+  - `compile <source> -o <out.nexus|.nxm> [--policy ternary-hybrid|ternary-all|q8_0|q4_0|f16] [--format auto|nexus-v1|nxm-v2] [--group-size 128] [--verify-digest] [--mmproj <clip.gguf>]`
+  - `compile-nxm <source> -o <out.nxm> [--policy ...] [--group-size 128] [--max-bytes <N>]`
+  - `slice-plan --model <path> [--max-slice-mib 2048]`, `slice-run --model <path> [--budget auto|<MiB>] [--auto-fraction 0.5] [--workers 4]`, `slice-fuse ...`
+  - `composite-create`, `composite-add`, `composite-remove`, `composite-replace`, `composite-verify`, `composite-rollback`, `composite-compact`, `composite-unpack`, `composite-import-folder`, `composite-import-ollama`, `composite-parity-enable|check|repair`
+  - `synth --arch transformer|moe|mamba|hybrid -o <path>`
+- **`nexus-ir` (`crates/nexus-ir`):**
+  - `nexus-ir inspect <model.gguf|model.safetensors> [--output <out.nexus-ir>]`
+  - `nexus-ir route <manifest.json> --domain coding|math|tool_routing|summarization`
+- **`nexus-cli` (`packages/nexus-cli`):**
+  - `status [--db <path>] [--proxy-url <url>]`
+  - `tools register -f <tools.json> [-s <server>]`, `tools route -q <query> [-k 5]`, `tools catalog [--runtime <rt>] [--json]`, `tools add --preset <id> | --name <n> --runtime <rt> --command <cmd> [--register-sqlite]`
+  - `registry generate [--check] [--merge <file>]`
+  - `graph inspect [-s <session>]`, `airlock query -a <artifact_id> -q <selector>`
+  - `benchmark [--mode live|mock] --endpoint <NAME,ORIGIN,MODEL> (--prompt <text> | --prompt-stdin) -o <report.json> [--warmups 1] [--repetitions 3] [--require-stable-catalog] [--require-response-model]`
+
+---
+
+## 4. Master `NEXUS_*` environment variable families
+
+Below is the structured map of environment variable families across `nexus-proxy`, `nexus-runtime`, `mcp-gateway`, and model store discovery.
+
+### 4.1 Core proxy, routing, and security auth
+| Variable | Default | Scope & security recommendation |
+|---|---|---|
+| `NEXUS_MANAGEMENT_TOKEN` | unset | Enables constant-time bearer authentication (`401`) on management routes (`POST /v1/nexus/direct-load`, `growth/limits`, `retrieval/settings`, `safeguards/*`, `shutdown`). **Recommended on multi-user or developer workstations.** |
+| `NEXUS_PROXY_HOST`, `NEXUS_PROXY_PORT`, `NEXUS_OLLAMA_URL`, `NEXUS_RUNTIME_URL`, `NEXUS_DB_PATH` | `127.0.0.1`, `11435`, `:11434`, unset, `./nexus_state.db` | Keep loopback unless `--profile p2p-ai` is active (`NEXUS_ALLOW_REMOTE_OLLAMA=1` lifts upstream loopback restriction). |
+| `NEXUS_TOKEN_BUDGET`, `NEXUS_AIRLOCK_THRESHOLD`, `NEXUS_TOP_K_TOOLS` | `2048`, `250`, `5` | Context packing and Airlock bounds (`CWE-400`). |
+| `NEXUS_UPSTREAM_TIMEOUT_SECS` | `30` (`1..3600`) | Raise (e.g. `300`) when forwarding packed prompts to large CPU models. |
+| `NEXUS_MOCK_OLLAMA`, `NEXUS_MOCK_TOOLS` | `0`, unset | Headless CI testing only; mock outputs are explicitly labeled and never prove live inference. |
+| `NEXUS_FS_ROOT`, `NEXUS_FS_ALLOWED_PARENTS` | unset (off) | Keep `NEXUS_FS_ALLOWED_PARENTS` narrowly scoped to workspace folders; never set `/` or your entire home directory. |
+| `NEXUS_PROFILE`, `NEXUS_P2P_TOKEN_FILE`, `NEXUS_P2P_MAX_BODY_BYTES`, `NEXUS_P2P_MAX_TOKENS`, `NEXUS_P2P_MAX_CONCURRENT` | unset, unset, `4 MiB`, `4096`, `8` | Stateless P2P-AI node backend profile; always read token from a mode-`0600` regular file (`CWE-214`). |
+
+### 4.2 MCP Gateway authorization & approvals
+| Variable | Default | Scope & security recommendation |
+|---|---|---|
+| `NEXUS_MCP_GATEWAY_HOST`, `NEXUS_MCP_GATEWAY_PORT`, `NEXUS_MCP_GATEWAY_URL` | `127.0.0.1`, `11437`, unset | Keep on loopback; use HTTPS if ever deployed remotely. |
+| `NEXUS_MCP_GATEWAY_TOKEN` | required (`>= 32` B) | Shared high-entropy secret authenticating `nexus-proxy` to `mcp-gateway`. |
+| `NEXUS_MCP_SERVERS`, `NEXUS_MCP_ALLOWED_TOOLS`, `NEXUS_MCP_TOOL_POLICIES` | required (fail closed) | Static operator-owned server commands/URLs, exact `server:tool` allow-list, and `readonly`/`write`/`destructive` map. |
+| `NEXUS_MCP_APPROVAL_TOOLS`, `NEXUS_MCP_APPROVER_TOKEN` | unset | One-time owner approvals (`HTTP 202`); approver token must differ from `NEXUS_MCP_GATEWAY_TOKEN` (`NIST AC-5`). |
+| `NEXUS_ALLOW_WRITE_TOOLS`, `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` | unset (denied) | Separate execution grants on `nexus-proxy`; grant only strictly reviewed `server:tool` IDs. |
+
+### 4.3 Native runtime, direct loading, batching & model stores
+| Variable | Default | Scope & security recommendation |
+|---|---|---|
+| `NEXUS_DIRECT_LOAD`, `NEXUS_DIRECT_TRANSCODE`, `NEXUS_DIRECT_MAX_RAM_MB` | on, `q8_0`, unset | Controls direct GGUF/safetensors/Ollama/LM Studio loading; set `NEXUS_DIRECT_MAX_RAM_MB` on memory-constrained hosts. |
+| `OLLAMA_MODELS`, `LMSTUDIO_MODELS` | `~/.ollama/models`, `~/.lmstudio/models` | Read-only model store discovery roots (no symlinks/junctions followed, `CWE-59`). |
+| `NEXUS_ROPE_LONG` | unset (short factors) | Set `1` to enable 128K LongRoPE factors on Phi-3/Phi-4 models. |
+| `NEXUS_BATCHED_FORWARD`, `NEXUS_EXPERT_PREFETCH`, `NEXUS_LAYER_PROFILE` | auto, off, off | Controls batched prefill (`0`/`1`), experimental MoE prefetch (keep off on NVMe-bound 671B), and layer timing diagnostics. |
+| `NEXUS_MATVEC_POOL`, `NEXUS_MATVEC_THREADS` | `on`, auto | Persistent row-sharded matvec worker pool. |
+| `NEXUS_SD_DECODE`, `NEXUS_GEN_IDLE_SECS`, `NEXUS_GEN_FREE_FLOOR_MB` | `banded`, `600`, `1024` | OGEC memory management: lossless banded VAE decode (`55%–59%` less RAM) and automatic unloading of idle image/music/speech generators. |
+
+### 4.4 Neuro-Synaptic (`NEXUS_NNS_*`) & ASR controls
+| Variable | Default | Scope & security recommendation |
+|---|---|---|
+| `NEXUS_NNS_GATE` | `off` | Element/block gating (`off`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>`); invalid values fail safe to `off`. |
+| `NEXUS_NNS_EXPERTS`, `NEXUS_NNS_PROFILE` | off, unset | MoE mass-based expert pruning (`mass=<0.5..1>`) and activation-energy profiling (`1`). |
+| `NEXUS_NNS_NXN`, `NEXUS_NNS_NXN_TRUST` | off, unset | Auto-load signed `.nxn` gate suggestions (`auto` or path) and comma-separated 16-hex trusted signer key IDs (one bad key ID fails closed for the whole list). |
+| `NEXUS_NNS_REUSE`, `NEXUS_NNS_FRAME_REUSE` | off, off | Exact SHA-256 caches (images `128 MiB`, audio `256 MiB`, text `32 MiB`) and video frame reuse (`0.5..32`). **Keep OFF on multi-user servers** (`CWE-208` timing side channel). |
+| `NEXUS_NNS_STEP_CACHE` | `off` | Multi-step SD 2.1 U-Net skip cache (`every=2..4` or `adaptive=0.01..1`). |
+| `NEXUS_NNS_ELASTIC`, `NEXUS_NNS_ELASTIC_SIDECAR` | off, unset | Elastic MoE expert RAM budgeting (`budget=<GiB>,bits=4|2`) and read-only `.q2a` sidecar file. |
+| `NEXUS_ASR_SKIP_SILENT` | unset | Set `1` to skip silent 30 s Whisper windows (`< -40 dBFS` + VAD negative). |
+
+### 4.5 Sandboxing, Hub, growth, training, and peer swarm
+| Variable | Default | Scope & security recommendation |
+|---|---|---|
+| `NEXUS_HUB_TRANSPORT` | unset (offline) | Set `https` only when explicit per-repo Hugging Face lookups are desired (still gated by Offline Mode and `.nexus-hub-allowlist.json`). |
+| `NEXUS_SANDBOXED_CONVERTER_BIN`, `NEXUS_SUPERVISOR_DIR`, `NEXUS_SUPERVISOR_SWEEP` | bundled / unset / `1` | Helper sandbox binary paths and startup orphan-process sweep (keep `NEXUS_SUPERVISOR_SWEEP=1`). |
+| `NEXUS_PIPER_BIN`, `NEXUS_VOICE_CLONE_BIN` | unset (refuse) | Optional user-installed isolated speech executables (absolute regular files only, `CWE-426`). |
+| `NEXUS_GROWTH_LIMITS`, `NEXUS_GROWTH_MAX_PARAMS_B`, `NEXUS_GROWTH_MAX_STORAGE_GIB`, `NEXUS_GROWTH_MIN_FREE_GIB` | per-user file, unset, unset, `10` | Hard parameter/storage/free-disk bounds enforced across `grow` and training jobs. |
+| `NEXUS_RETRIEVAL_SETTINGS_FILE` | per-user file | Override path for `retrieval-settings.json`. |
+| `NEXUS_PASSIVE_TRAINING`, `NEXUS_PASSIVE_SCHEDULER`, `NEXUS_PASSIVE_TICK_SECONDS`, `NEXUS_UPDATE_KEY` | per-user file, on, `60`, `ed25519.pk8` | Passive trainer policy, loop override (`0` disables background loop), tick interval (`5..3600`), and Ed25519 `.nxu` signing key path (mode `0600`). |
+| `NEXUS_NETWORK_TRAINING`, `NEXUS_NETWORK_TRAINING_LOOP`, `NEXUS_NETWORK_TRAINING_TICK_SECONDS` | per-user file, on, `30` | Network training policy and loop override (`0` stops loop). |
+| `NEXUS_SWARM_SETTINGS`, `NEXUS_SWARM_NETWORK` | per-user file, follow file | Set `NEXUS_SWARM_NETWORK=0` as an immutable operator kill switch that keeps peer networking off regardless of `swarm.json` (`NIST CM-7`). |

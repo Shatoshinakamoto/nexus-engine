@@ -1096,3 +1096,21 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_071625Z_claude-ui-mpx-click_7e32dab,2026-12-02T07:16:25Z,claude-ui-mpx-click,7e32dab,,cloud container,pass,,,,"Desktop click-through of follow-ups and context updates (MPX-5), cloud, fresh data folder"
 2026-12-02_074343Z_runtime-nns_ae959ee,2026-12-02T07:43:43Z,runtime-nns,ae959ee,claude/project-thread-d4u7oq,cloud container,partial,16,0,,Windows page release: Linux tests plus a Windows-target compile check
 2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83,2026-12-02T09:49:42Z,runtime-nns-elastic-671b,f724e83,463,user PC (Windows),partial,3,0,,DeepSeek 671B on the owner's PC: elastic off vs 2-bit sidecar at 40 and 8 GiB
+2026-12-02_204405Z_e2e_4eb55d3,2026-12-02T20:44:05Z,e2e,4eb55d3,,user PC (Windows),fail,,,,"Full 4-tier opaque-box E2E suite (Windows pc, 2026-12-02)"
+2026-12-02_204705Z_security-tier5_4eb55d3,2026-12-02T20:47:05Z,security-tier5,4eb55d3,,user PC (Windows),pass,1,0,0,"Tier 5 security adversarial suite (Windows pc, 2026-12-02)"
+2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3,2026-12-02T20:48:11Z,proxy-gateway-bridge,4eb55d3,,user PC (Windows),pass,,,,"Gateway-to-proxy integration suite (Windows pc, 2026-12-02)"
+2026-12-02_204818Z_claude-rust_4eb55d3,2026-12-02T20:48:18Z,claude-rust,4eb55d3,,user PC (Windows),pass,174,0,0,"claude-rust-core unit test suite (Windows pc, 2026-12-02)"
+2026-12-02_204939Z_runtime_4eb55d3,2026-12-02T20:49:39Z,runtime,4eb55d3,,user PC (Windows),fail,,,,nexus-runtime voice_clone_worker SWP-B6 Windows fix verification (2026-12-02)
+2026-12-02_205239Z_claude-ui_4eb55d3,2026-12-02T20:52:39Z,claude-ui,4eb55d3,,user PC (Windows),pass,,,,"claude-ui unit test suite (Windows pc, 2026-12-02)"
+2026-12-02_205324Z_runtime_4eb55d3,2026-12-02T20:53:24Z,runtime,4eb55d3,,user PC (Windows),pass,4,0,0,nexus-runtime voice_clone_worker SWP-B6 Windows fix verification (2026-12-02)
+2026-12-03_025927Z_site_4eb55d3,2026-12-03T02:59:27Z,site,4eb55d3,,user PC (Windows),pass,,,,Site build and link/privacy check after Pass 3 M# reconciliation (2026-12-02)
+2026-12-03_091116Z_runtime-mpx_05d9bff,2026-12-03T09:11:16Z,runtime-mpx,05d9bff,,user PC (Windows),pass,10,0,0,runtime-mpx
+2026-12-03_091119Z_runtime-mpx-real_05d9bff,2026-12-03T09:11:19Z,runtime-mpx-real,05d9bff,,user PC (Windows),pass,1,0,0,runtime-mpx-real
+2026-12-03_091527Z_proxy-mpx_05d9bff,2026-12-03T09:15:27Z,proxy-mpx,05d9bff,,user PC (Windows),pass,68,0,0,proxy-mpx
+2026-12-03_091543Z_claude-rust-mpx_05d9bff,2026-12-03T09:15:43Z,claude-rust-mpx,05d9bff,,user PC (Windows),pass,174,0,0,claude-rust-mpx
+2026-12-03_091547Z_claude-ui-mpx_05d9bff,2026-12-03T09:15:47Z,claude-ui-mpx,05d9bff,,user PC (Windows),pass,,,,claude-ui-mpx
+2026-12-03_091557Z_e2e_05d9bff,2026-12-03T09:15:57Z,e2e,05d9bff,,user PC (Windows),pass,,,,e2e
+2026-12-03_092121Z_site_05d9bff,2026-12-03T09:21:21Z,site,05d9bff,,user PC (Windows),pass,,,,site
+2026-12-03_222636Z_claude-ui-mpx-click_9020dba,2026-12-03T22:26:36Z,claude-ui-mpx-click,9020dba,,user PC (Windows),fail,0,1,0,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
+2026-12-03_223410Z_claude-ui-mpx-click_9020dba,2026-12-03T22:34:10Z,claude-ui-mpx-click,9020dba,,user PC (Windows),pass,,,,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
+2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site

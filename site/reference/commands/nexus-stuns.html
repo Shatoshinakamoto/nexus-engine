@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nexus-stuns: NEXUS public STUN server, rendezvous directory and server-list signer · NEXUS Engine</title>
+<title>nexus-stuns: NEXUS public STUN server, rendezvous directory, relay and server-list signer · NEXUS Engine</title>
 <meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="nexus-stuns: NEXUS public STUN server, rendezvous directory and server-list signer">
+<meta property="og:title" content="nexus-stuns: NEXUS public STUN server, rendezvous directory, relay and server-list signer">
 <meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -20,7 +20,7 @@
   <div class="top-in">
     <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
       <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
@@ -30,13 +30,13 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<details class="side-group" open><summary>Commands <span class="count">53</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html" aria-current="page">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<details class="side-group" open><summary>Commands <span class="count">55</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html" aria-current="page">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
@@ -46,17 +46,21 @@
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-stuns: NEXUS public STUN server, rendezvous directory and server-list signer</span></p>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-stuns: NEXUS public STUN server, rendezvous directory, relay and server-list signer</span></p>
 <article class="content prose">
-<h1 id="nexus-stuns-nexus-public-stun-server-rendezvous-directory-and-server-list-signer"><code>nexus-stuns</code>: NEXUS public STUN server, rendezvous directory and server-list signer</h1>
+<h1 id="nexus-stuns-nexus-public-stun-server-rendezvous-directory-relay-and-server-list-signer"><code>nexus-stuns</code>: NEXUS public STUN server, rendezvous directory, relay and server-list signer</h1>
 <p>Feature: <a href="../features/peer-swarm.html"><code>features/peer-swarm.md</code></a>. Plan row: <code>SWM-2</code> in
 <a href="../roadmap/peer-swarm-plan.html"><code>roadmap/PEER-SWARM-PLAN.md</code></a>. Source: <code>crates/nexus-swarm/src/bin/nexus-stuns.rs</code>.
 Image: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deploy/nexus-stuns/Containerfile" rel="noopener noreferrer" class="src-link"><code>deploy/nexus-stuns/Containerfile</code></a>.</p>
 <p><code>nexus-stuns</code> is NEXUS's own server, separate from the P2P-AI network (<code>SWM-D1</code>). It answers STUN Binding requests
 (RFC 8489) so nodes learn their public address. It can also run a rendezvous directory, where swarm nodes register
-their own signed adverts and look up peers. It also signs and verifies the NEXUS server list.</p>
+their own signed adverts and look up peers, and a relay (<code>SWM-12</code>) for nodes that cannot connect directly. The relay
+only copies bytes of the nodes' own end-to-end TLS 1.3 sessions, so it cannot read them. It also signs and verifies
+the NEXUS server list.</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-stuns serve [--listen ADDR]... [--rate N] [--burst N] [--global-rate N] [--global-burst N]
-                  [--stats-every SECS] [--rendezvous-listen ADDR --key FILE] [--lab]
+                  [--stats-every SECS] [--rendezvous-listen ADDR --key FILE]
+                  [--relay-listen ADDR --key FILE [--relay-kbps N] [--relay-max-mb N] [--relay-per-node N]
+                   [--relay-max N]] [--lab]
 nexus-stuns identity --key FILE
 nexus-stuns list sign --key FILE --seq N --days N [--stun HOST:PORT]... [--rendezvous ID@HOST:PORT]...
 nexus-stuns list verify --signer HEX FILE</code></pre></div>
@@ -86,9 +90,9 @@ image runs as UID 10001 with every capability dropped. Never run it as root.</p>
 <ul>
 <li><code>serve</code> writes JSON lines on stderr, and never writes peer addresses or request contents:
 <ul>
-<li><code>{&quot;event&quot;:&quot;listening&quot;,&quot;stun&quot;:[...],&quot;rendezvous&quot;:{&quot;pin&quot;:&quot;&lt;node id&gt;@ip:port&quot;}|null,&quot;lab&quot;:bool}</code> at start;</li>
+<li><code>{&quot;event&quot;:&quot;listening&quot;,&quot;stun&quot;:[...],&quot;rendezvous&quot;:{&quot;pin&quot;:&quot;&lt;node id&gt;@ip:port&quot;}|null,&quot;relay&quot;:{&quot;pin&quot;:..., &quot;node_kbps&quot;:...,&quot;max_mb_per_splice&quot;:...,&quot;splices_per_node&quot;:...,&quot;max_splices&quot;:...}|null,&quot;lab&quot;:bool}</code> at start;</li>
 <li><code>{&quot;event&quot;:&quot;alive&quot;,&quot;t&quot;:...}</code> every <code>--stats-every</code> seconds;</li>
-<li><code>{&quot;event&quot;:&quot;stopped&quot;,&quot;answered&quot;:...,&quot;dropped_*&quot;:...}</code> with the counters at shutdown.</li>
+<li><code>{&quot;event&quot;:&quot;stopped&quot;,&quot;answered&quot;:...,&quot;dropped_*&quot;:...,&quot;relay&quot;:{&quot;listeners&quot;,&quot;active_splices&quot;,&quot;splices&quot;, &quot;refused_quota&quot;,&quot;not_found&quot;,&quot;cut_byte_cap&quot;,&quot;bytes_forwarded&quot;,&quot;bad_requests&quot;}|null}</code> with the counters at shutdown.</li>
 </ul>
 </li>
 <li><code>identity</code> and <code>list</code> write JSON on stdout.</li>
@@ -163,11 +167,51 @@ image runs as UID 10001 with every capability dropped. Never run it as root.</p>
 <td>Opt-in. The server learns which nodes are in which swarms. A node may register only its own advert, and lookups are capped (CWE-290, CWE-400)</td>
 </tr>
 <tr>
+<td><code>--relay-listen</code></td>
+<td><code>IP:PORT</code></td>
+<td>off</td>
+<td></td>
+<td>Runs the relay on this UDP port (QUIC + TLS 1.3). Needs <code>--key</code></td>
+<td>Opt-in. Forwards ciphertext only, but learns which nodes talk and how much; uses bandwidth, so set the quotas below</td>
+</tr>
+<tr>
+<td><code>--relay-kbps</code></td>
+<td>integer kbit/s</td>
+<td><code>16777</code> (2 MiB/s)</td>
+<td>1 to 10,000,000</td>
+<td>Bytes per second one node may send through the relay</td>
+<td>Caps what one node can cost the operator (CWE-770)</td>
+</tr>
+<tr>
+<td><code>--relay-max-mb</code></td>
+<td>integer MiB</td>
+<td><code>1024</code></td>
+<td>1 to 1,048,576</td>
+<td>Bytes one splice may carry before it is cut</td>
+<td>Caps one session (CWE-770)</td>
+</tr>
+<tr>
+<td><code>--relay-per-node</code></td>
+<td>integer</td>
+<td><code>8</code></td>
+<td>1 to 1,000</td>
+<td>Splices open at once involving one node</td>
+<td>Stops one node taking every slot (CWE-770)</td>
+</tr>
+<tr>
+<td><code>--relay-max</code></td>
+<td>integer</td>
+<td><code>1000</code></td>
+<td>1 to 100,000</td>
+<td>Splices open at once in total</td>
+<td>Caps memory and bandwidth (CWE-400)</td>
+</tr>
+<tr>
 <td><code>--key</code></td>
 <td>path</td>
 <td>none</td>
 <td></td>
-<td>Server key for rendezvous mode (Ed25519). Created on first use: folder mode 0700, file mode 0600, never overwritten</td>
+<td>Server key for rendezvous and relay mode (Ed25519). Created on first use: folder mode 0700, file mode 0600, never overwritten</td>
 <td>Keep it on a private volume. Its node id goes into users' <code>rendezvous</code> entries, which pin it (CWE-295)</td>
 </tr>
 <tr>
@@ -274,6 +318,11 @@ nexus-stuns serve --lab --listen 127.0.0.1:3478
 <span class="hljs-comment"># Common: public STUN on the default port.</span>
 nexus-stuns serve
 
+<span class="hljs-comment"># Advanced: rendezvous and a relay with tighter quotas (both use the same server key, separate UDP ports).</span>
+nexus-stuns serve --rendezvous-listen 0.0.0.0:3479 --relay-listen 0.0.0.0:3480 --key ~/nexus-server/identity.pk8 \
+  --relay-kbps 8000 --relay-max-mb 512 --relay-per-node 4
+<span class="hljs-comment"># Users add the printed relay pin to &quot;relays&quot; in swarm.json.</span>
+
 <span class="hljs-comment"># Advanced: sign a list with the offline key, then check it.</span>
 nexus-stuns identity --key ~/nexus-list-key/identity.pk8
 nexus-stuns list sign --key ~/nexus-list-key/identity.pk8 --<span class="hljs-built_in">seq</span> 2 --days 30 \
@@ -293,7 +342,7 @@ nexus-stuns list verify --signer &lt;list key <span class="hljs-built_in">id</sp
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
-    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

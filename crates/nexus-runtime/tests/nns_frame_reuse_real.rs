@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! tests/nns_frame_reuse_real.rs -- NNS-11 (video part): near-duplicate frame reuse on real vision models.
 //!
 //! Purpose: for a fixed clip (a folder of PNG frames in order), measures how many frames reuse a neighbour's soft

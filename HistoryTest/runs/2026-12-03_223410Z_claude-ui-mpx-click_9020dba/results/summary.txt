@@ -1,0 +1,11 @@
+id: 2026-12-03_223410Z_claude-ui-mpx-click_9020dba
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 377.2
+commit: 9020dbad84a5bdeb527902c16662fb40d63f6fb9
+machine: pc

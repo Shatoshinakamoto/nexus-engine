@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/tests/vision_qwen2vl_real.rs
 // Scope: plan stage NRT-5 (more vision families, docs/roadmap/NATIVE-RUNTIME-PLAN.md).
 // Purpose: On a real Qwen2-VL GGUF with its llama.cpp `qwen2vl_merger` projector, prove that the native vision

@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/media_inject.rs
 // Purpose: Mid-prompt injection for media generators (docs/roadmap/MID-PROMPT-INJECTION-PLAN.md, MPI-7..9): a
 //          bounded mailbox per running media stream and the route that fills it,

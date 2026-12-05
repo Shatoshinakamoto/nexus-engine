@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's Pattern Execution &amp; All Flow Manners · NEXUS Engine</title>
+<meta name="description" content="Interactive 3D Rubik&#39;s tensor-cube comparing all 6 flow manners — Cyclic Layer Ring, Orthogonal Slice Commutator, Diagonal Wavefront Pipelining, Multi-Session Latin-Square Interleave, Toroidal Swarm Face-Swap, and Adaptive Memory-Pressure Twist — with RCR-14 benchmarks and group-theory math.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Rubik&#39;s Pattern Execution &amp; All Flow Manners">
+<meta property="og:description" content="Interactive 3D Rubik&#39;s tensor-cube comparing all 6 flow manners — Cyclic Layer Ring, Orthogonal Slice Commutator, Diagonal Wavefront Pipelining, Multi-Session Latin-Square Interleave, Toroidal Swarm Face-Swap, and Adaptive Memory-Pressure Twist — with RCR-14 benchmarks and group-theory math.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>Rubik's Pattern Execution &amp; All Flow Manners</span></p>
+<article class="content prose">
+<h1 id="rubiks-pattern-execution--all-flow-manners">Rubik's Pattern Execution &amp; All Flow Manners</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">RCR-1..6, RCR-8, and RCR-14 benchmarks are implemented and measured; commutator, Latin-square, and toroidal face-swap topologies are architectural schedules modeled from docs/architecture/rubiks-cube-runtime/.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/rubiks-cube.html">See it move: Rubik's Cube runtime scheduler</a><a class="pill pill-lab" href="../lab/sliced-execution.html">See it move: Layer-sliced execution</a><a class="pill" href="../reference/features/rubiks-cube-runtime.html">Full reference: Rubik's Cube runtime: layer-slice lattice</a><a class="pill" href="../reference/roadmap/rubiks-cube-runtime-plan.html">Full reference: Rubik's Cube runtime</a><a class="pill" href="../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">Full reference: 03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></p></div>
+
+<div class="lab-embed" data-lab-scene="rubiks-flow-topologies"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Think of a large neural network as a heavy Rubik's Cube resting on a table. Instead of picking up gigabytes of model weights and hauling them to every user's conversation, NEXUS leaves the weights standing still and moves small conversation tokens through the cube. Depending on whether you care most about predictable reply timing, saturating parallel memory banks, coordinating multiple peer machines, or reacting to sudden laptop RAM pressure, you can turn the cube using six distinct <strong>flow manners</strong>. Switch the <strong>Flow Manner</strong> dropdown above to watch each geometry move in 3D while its coalescing gain, KV fragmentation, and bus utilization update live.</p>
+</div></aside>
+<h2 id="the-3-axis-tensor-cube-coordinate-system">The 3-axis tensor-cube coordinate system</h2>
+<p>Every computation tile in the Rubik's Cube execution model is indexed by an integer lattice point <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>z</mi><mo separator="true">,</mo><mi>x</mi><mo separator="true">,</mo><mi>y</mi><mo stretchy="false">)</mo><mo>∈</mo><msub><mi mathvariant="double-struck">Z</mi><msub><mi>N</mi><mi>Z</mi></msub></msub><mo>×</mo><msub><mi mathvariant="double-struck">Z</mi><msub><mi>N</mi><mi>X</mi></msub></msub><mo>×</mo><msub><mi mathvariant="double-struck">Z</mi><msub><mi>N</mi><mi>Y</mi></msub></msub></mrow><annotation encoding="application/x-tex">(z, x, y) \in \mathbb{Z}_{N_Z} \times \mathbb{Z}_{N_X} \times \mathbb{Z}_{N_Y}</annotation></semantics></math></span>:</p>
+<ul>
+<li><strong>Depth <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>0</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>N</mi><mi>Z</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">Z \in \{0, \dots, N_Z - 1\}</annotation></semantics></math></span></strong>: contiguous layer blocks (implemented today via <code>plan_layer_slices</code> and <code>cube_advance</code> in <code>RCR-1</code>).</li>
+<li><strong>Width <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>0</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>N</mi><mi>X</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">X \in \{0, \dots, N_X - 1\}</annotation></semantics></math></span></strong>: attention-head groups, feed-forward blocks, or MoE expert partitions inside a layer (<code>RCR-9</code> research &amp; parallel experts).</li>
+<li><strong>Time <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>0</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>N</mi><mi>Y</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">Y \in \{0, \dots, N_Y - 1\}</annotation></semantics></math></span></strong>: concurrent session slots (&quot;virtual models&quot; sharing the frozen base weights, with optional per-session LoRA deltas in <code>RCR-5</code>).</li>
+</ul>
+<p>Moving a single token's residual vector across a slice boundary transfers only <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mtext>model</mtext></msub><mo>⋅</mo><msub><mi>b</mi><mtext>act</mtext></msub></mrow><annotation encoding="application/x-tex">d_{\text{model}} \cdot b_{\text{act}}</annotation></semantics></math></span> bytes (for example, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.5</mn><mtext> KiB</mtext></mrow><annotation encoding="application/x-tex">3.5\ \text{KiB}</annotation></semantics></math></span> on a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.5</mn><mtext>B</mtext></mrow><annotation encoding="application/x-tex">0.5\text{B}</annotation></semantics></math></span> model), whereas reading one layer slice from RAM transfers tens to hundreds of megabytes. Coalescing <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span> concurrent sessions at one slice amortizes that read by a factor of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span>.</p>
+<h2 id="all-six-flow-manners">All six flow manners</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/9991a6feb9d229b4-dark.svg" title="Open the diagram at full size"><img src="../diagrams/9991a6feb9d229b4-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../diagrams/9991a6feb9d229b4-light.svg" title="Open the diagram at full size"><img src="../diagrams/9991a6feb9d229b4-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<aside class="callout formula"><p class="callout-title">Group-theory &amp; tensor-slicing equations</p><div class="callout-body">
+<p>Let <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>≤</mo><msub><mi>S</mi><mrow><msub><mi>N</mi><mi>Z</mi></msub><msub><mi>N</mi><mi>X</mi></msub><msub><mi>N</mi><mi>Y</mi></msub></mrow></msub></mrow><annotation encoding="application/x-tex">G \le S_{N_Z N_X N_Y}</annotation></semantics></math></span> be the subgroup of discrete slice permutations acting on the tensor lattice.</p>
+<ol>
+<li><strong>Cyclic Layer Ring</strong> applies the depth shift generator <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>Z</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo separator="true">,</mo><mi>x</mi><mo separator="true">,</mo><mi>y</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mo stretchy="false">(</mo><mi>z</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><mo lspace="0.22em" rspace="0.22em"><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow></mo><mtext> </mtext><msub><mi>N</mi><mi>Z</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>x</mi><mo separator="true">,</mo><mtext> </mtext><mi>y</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">R_Z(z, x, y) = ((z + 1) \bmod N_Z,\ x,\ y)</annotation></semantics></math></span> with subgroup order <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∣</mi><mo stretchy="false">⟨</mo><msub><mi>R</mi><mi>Z</mi></msub><mo stretchy="false">⟩</mo><mi mathvariant="normal">∣</mi><mo>=</mo><msub><mi>N</mi><mi>Z</mi></msub></mrow><annotation encoding="application/x-tex">|\langle R_Z \rangle| = N_Z</annotation></semantics></math></span>.</li>
+<li><strong>Orthogonal Slice Commutator</strong> composes a depth twist <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math></span> and an orthogonal width twist <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span>:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo stretchy="false">[</mo><mi>A</mi><mo separator="true">,</mo><mi>B</mi><mo stretchy="false">]</mo><mo>=</mo><mi>A</mi><mtext> </mtext><mi>B</mi><mtext> </mtext><msup><mi>A</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mtext> </mtext><msup><mi>B</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">[A, B] = A \, B \, A^{-1} \, B^{-1}.</annotation></semantics></math></span></div>
+<p>Because <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span> intersect only along a single column of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>z</mi><mo separator="true">,</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(z, x)</annotation></semantics></math></span> cubies, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mi>A</mi><mo separator="true">,</mo><mi>B</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[A, B]</annotation></semantics></math></span> acts as the identity everywhere outside that intersection and permutes only a localized 3-cycle of sub-slices—allowing hot expert or adapter swaps without evicting the rest of the resident cube.</p>
+<ol start="3">
+<li><strong>Diagonal Wavefront Pipelining</strong> schedules all tiles on the skewed hyperplane</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>W</mi><mi>t</mi></msub><mo>=</mo><mrow><mo fence="true">{</mo><mo stretchy="false">(</mo><mi>z</mi><mo separator="true">,</mo><mi>x</mi><mo stretchy="false">)</mo><mo>∈</mo><msub><mi mathvariant="double-struck">Z</mi><msub><mi>N</mi><mi>Z</mi></msub></msub><mo>×</mo><msub><mi mathvariant="double-struck">Z</mi><msub><mi>N</mi><mi>X</mi></msub></msub><mtext>  </mtext><mo>:</mo><mtext>  </mtext><mo stretchy="false">(</mo><mi>z</mi><mo>+</mo><mi>x</mi><mo stretchy="false">)</mo><mo>≡</mo><mi>t</mi><mspace></mspace><mspace width="1em"/><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow><mspace width="0.3333em"/><mn>2</mn><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo fence="true">}</mo></mrow><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">W_t = \left\{ (z, x) \in \mathbb{Z}_{N_Z} \times \mathbb{Z}_{N_X} \;:\; (z + x) \equiv t \pmod{2N - 1} \right\},</annotation></semantics></math></span></div>
+<p>overlapping attention computation on depth <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi></mrow><annotation encoding="application/x-tex">z</annotation></semantics></math></span> with FFN or MoE computation on depth <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">z - 1</annotation></semantics></math></span>.</p>
+<ol start="4">
+<li>
+<p><strong>Multi-Session Latin-Square Interleave</strong> assigns session <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> at tick <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> to depth <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo stretchy="false">(</mo><mi>i</mi><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mi>i</mi><mo>+</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><mo lspace="0.22em" rspace="0.22em"><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow></mo><mtext> </mtext><msub><mi>N</mi><mi>Z</mi></msub></mrow><annotation encoding="application/x-tex">L(i, t) = (i + t) \bmod N_Z</annotation></semantics></math></span>, guaranteeing bijectivity across both rows (sessions) and columns (memory channels) so no two sessions contend for the same NUMA/DRAM bank simultaneously.</p>
+</li>
+<li>
+<p><strong>Weight Coalescing Factor &amp; Paged-KV Fragmentation</strong>:</p>
+</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>C</mi><mtext>coalesce</mtext></msub><mo>=</mo><mfrac><mtext>session_steps</mtext><mtext>slice_runs</mtext></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mtext>KV</mtext></msub><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>B</mi></munderover><msub><mi>L</mi><mi>i</mi></msub></mrow><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>B</mi></munderover><mo stretchy="false">⌈</mo><msub><mi>L</mi><mi>i</mi></msub><mi mathvariant="normal">/</mi><mi>P</mi><mo stretchy="false">⌉</mo><mo>⋅</mo><mi>P</mi></mrow></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">C_{\text{coalesce}} = \frac{\text{session\_steps}}{\text{slice\_runs}}, \qquad
+F_{\text{KV}} = 1 - \frac{\sum_{i=1}^{B} L_i}{\sum_{i=1}^{B} \lceil L_i / P \rceil \cdot P}.</annotation></semantics></math></span></div>
+<p>With <code>KV_PAGE_TOKENS</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">P = 16</annotation></semantics></math></span>, the partly filled tail page of each active conversation produces an expected waste near <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>P</mi><mo>−</mo><mn>1</mn></mrow><mrow><mn>2</mn><mover accent="true"><mi>L</mi><mo>ˉ</mo></mover></mrow></mfrac></mrow><annotation encoding="application/x-tex">\frac{P - 1}{2 \bar{L}}</annotation></semantics></math></span>, matching the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>14.2</mn><mi mathvariant="normal">%</mi><mtext>–</mtext><mn>14.3</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">14.2\%\text{–}14.3\%</annotation></semantics></math></span> measured across all batch sizes in <code>RCR-14</code>.</p>
+</div></aside>
+<h2 id="comparing-the-six-topologies">Comparing the six topologies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flow Manner</th>
+<th>Throughput Scaling</th>
+<th>Tail Latency (ITL)</th>
+<th>Resident VRAM / RAM</th>
+<th>MoE Behavior</th>
+<th>Implementation Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1 · Cyclic Layer Ring</strong></td>
+<td>High coalescing (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>→</mo><mi>B</mi></mrow><annotation encoding="application/x-tex">C \to B</annotation></semantics></math></span>) when cohorts are full</td>
+<td>Predictable cohort cadence; waits on boundary</td>
+<td>One active slice or full resident cube</td>
+<td>Benefited Granite 3 MoE (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>33.2</mn></mrow><annotation encoding="application/x-tex">33.2</annotation></semantics></math></span> vs <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>17.5</mn></mrow><annotation encoding="application/x-tex">17.5</annotation></semantics></math></span> tok/s) before parallel-expert batching</td>
+<td><code>CubeScheduler::Ring</code> implemented (<code>cube_sched.rs</code>), benchmarked in <code>RCR-2</code> / <code>RCR-14</code></td>
+</tr>
+<tr>
+<td><strong>2 · Orthogonal Commutator</strong></td>
+<td>High for targeted expert/adapter hot-swaps</td>
+<td>Low jitter on untouched slices</td>
+<td>Minimal churn outside intersection column</td>
+<td>Localizes active expert swaps without flushing dense layers</td>
+<td>Architectural topology (Phase 3–4 spec)</td>
+</tr>
+<tr>
+<td><strong>3 · Diagonal Wavefront</strong></td>
+<td>Maximizes multi-core / multi-GPU pipeline occupancy</td>
+<td>Higher single-token pipeline fill latency</td>
+<td>Needs <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> diagonal sub-tiles resident</td>
+<td>Overlaps router + expert dispatch across adjacent stages</td>
+<td>Research topology (<code>RCR-9</code> width axis)</td>
+</tr>
+<tr>
+<td><strong>4 · Latin-Square Interleave</strong></td>
+<td>Near-peak bus saturation across NUMA sockets</td>
+<td>Uniform balanced latency per slot</td>
+<td>Full cube partitioned across <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> NUMA banks</td>
+<td>Spreads expert load uniformly when routing is balanced</td>
+<td>Architectural NUMA topology</td>
+</tr>
+<tr>
+<td><strong>5 · Toroidal Swarm Face-Swap</strong></td>
+<td>Scales model size past any single node's RAM</td>
+<td>Bounded by QUIC RTT (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.2</mn><mtext>–</mtext><mn>2</mn><mtext> ms</mtext></mrow><annotation encoding="application/x-tex">0.2\text{–}2\ \text{ms}</annotation></semantics></math></span> per hop)</td>
+<td>Disjoint slice budget per peer node</td>
+<td>Streams compact residual vectors across peer faces</td>
+<td>Builds on <code>SWM</code> QUIC slice exchange (<code>RCR-7</code> planned)</td>
+</tr>
+<tr>
+<td><strong>6 · Adaptive Memory-Pressure Twist</strong></td>
+<td>Trades coalescing for guaranteed survival under RAM dips</td>
+<td>Brief jitter during slab split</td>
+<td>Dynamically shrinks working set down to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mtext> MiB</mtext></mrow><annotation encoding="application/x-tex">1\ \text{MiB}</annotation></semantics></math></span> slabs</td>
+<td>Splits oversized expert groups before OOM</td>
+<td>Dynamic RAM gate built in <code>big_model.rs</code> (<code>run_slices</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="measured-rcr-14-benchmarks-2026-12-01">Measured RCR-14 benchmarks (2026-12-01)</h2>
+<p>Real hardware runs from <code>benchmarks/cube_bench_report.sh</code> (archived in <code>HistoryTest/</code>) measured continuous batching, mid-prompt injection, undo latency, KV fragmentation, and depth-ring slicing across dense and MoE models:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Machine &amp; Model</th>
+<th>Sessions</th>
+<th>Served <code>tok/s</code></th>
+<th><code>tok/s</code> per GB</th>
+<th>ITL p50 / p95</th>
+<th>Inject / Undo p50</th>
+<th>KV Frag.</th>
+<th>Whole (1 slice) vs 8-Slice Ring</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloud 4 vCPU · Qwen 2.5 0.5B Q8 (<code>0.53 GB</code>)</td>
+<td><code>1 -&gt; 12</code></td>
+<td><code>15.3 -&gt; 25.4</code> (<code>25.7</code> @ 8)</td>
+<td><code>28.9 -&gt; 48.5</code></td>
+<td><code>54/66 -&gt; 357/495 ms</code></td>
+<td><code>161/60 -&gt; 754/341 ms</code></td>
+<td><code>14.3%</code></td>
+<td><strong><code>31.2</code></strong> whole vs <code>20.9</code> (8 slices)</td>
+</tr>
+<tr>
+<td>PC Ryzen 9 5900X · Llama 3.2 1B Q8 (<code>1.32 GB</code>)</td>
+<td><code>1 -&gt; 12</code></td>
+<td><code>10.5 -&gt; 37.0</code></td>
+<td><code>8.0 -&gt; 28.1</code></td>
+<td><code>168/178 -&gt; 245/487 ms</code></td>
+<td><code>191/173 -&gt; 713/238 ms</code></td>
+<td><code>14.2–14.3%</code></td>
+<td><strong><code>46.4</code></strong> whole vs <code>23.3</code> (8 slices)</td>
+</tr>
+<tr>
+<td>Cloud 4 vCPU · Granite 3 MoE 1B (GGUF direct)</td>
+<td><code>8</code> (<code>cube_bench</code>)</td>
+<td><code>4.5 -&gt; 10.1</code> (short EOT)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td><code>~14.3%</code></td>
+<td><code>17.5</code> -&gt; <strong><code>33.2</code></strong> (8-slice) -&gt; <strong><code>28.7</code></strong> whole after parallel experts (<code>28.6</code> ring)</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">Honest status &amp; why parallel experts matched the 8-slice MoE ring</p><div class="callout-body">
+<ul>
+<li><strong>Dense models stay fastest on a single whole batched pass</strong> (<code>31.2</code> vs <code>20.9 tok/s</code> on Qwen 2.5 0.5B; <code>46.4</code> vs <code>23.3 tok/s</code> on Llama 3.2 1B) because cutting a memory-resident model on one CPU does not invent extra compute.</li>
+<li><strong>Granite 3 MoE initially ran <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.9</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">1.9\times</annotation></semantics></math></span> faster on the 8-slice ring (<code>33.2</code> vs <code>17.5 tok/s</code>)</strong> only because its batched MoE loop executed small expert matrices sequentially on a single core. Adding parallel-expert execution across threads on the same day raised the whole-pass MoE speed from <code>15.7</code> to <code>28.7 tok/s</code>, virtually identical to the 8-slice ring (<code>28.6 tok/s</code>, bit-identical output).</li>
+<li><strong>Where the cube topologies truly pay off</strong>: serving models larger than local RAM (where one disk/NVMe read of a slice serves an entire cohort of waiting sessions, <code>RCR-7</code>), isolated per-session Safe Mutation Windows (<code>RCR-4</code>), per-session LoRA overlays (<code>RCR-5</code>), and multi-node toroidal peer swarms.</li>
+</ul>
+</div></aside>
+<aside class="callout secure"><p class="callout-title">Security &amp; integrity controls</p><div class="callout-body">
+<ul>
+<li><strong>Deterministic state machine (<code>cube_sched.rs</code>)</strong>: refuses to advance a tick if any session that exited the final slice has not been reported (<code>Continue | Yield | Finished</code>), preventing dropped or double-executed turns (<code>CWE-754</code>).</li>
+<li><strong>Per-session KV page isolation</strong>: writable KV pages are strictly owned by one session id; copy-on-write forks (<code>RCR-6</code>) mask parent tails out of child attention scores (<code>CWE-125</code>, <code>CWE-200</code>).</li>
+<li><strong>Payload SHA-256 verification</strong>: during the 2026-12-01 PC RCR-14 run, a silent 1-bit storage/RAM flip at byte offset <code>1,186,873,468</code> was caught and refused before load by the runtime's SHA-256 payload check (<code>CWE-345</code>, <code>NIST SI-7</code>).</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where this lives in the code</p><div class="callout-body">
+<ul>
+<li><code>crates/nexus-runtime/src/cube.rs</code> — <code>plan_layer_slices</code>, <code>cube_begin</code>, <code>cube_advance</code>, <code>cube_finish</code> (<code>RCR-1</code>).</li>
+<li><code>crates/nexus-runtime/src/cube_sched.rs</code> — deterministic <code>CubeScheduler</code> (<code>Ring</code> and <code>WorkStealing</code>, <code>RCR-2</code>).</li>
+<li><code>crates/nexus-runtime/src/serving.rs</code> — continuous batching scheduler, parallel MoE experts, and Safe Mutation Windows (<code>RCR-4</code>).</li>
+<li><code>crates/nexus-ollama/src/big_model.rs</code> — dynamic memory-pressure re-slicing (<code>run_slices</code>).</li>
+</ul>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="rubiks-cube.html" data-scene-thumb="rubiks-cube"><span class="card-kicker">New execution methods</span><span class="card-title">Rubik's Cube runtime scheduler</span><span class="card-text">Sessions rotate through stationary layer slices; compare Ring (predictable latency) with WorkStealing (throughput) on the same arrivals.</span></a><a class="card card-lab" href="rubiks-flow-topologies.html" data-scene-thumb="rubiks-flow-topologies"><span class="card-kicker">New execution methods</span><span class="card-title">Rubik's Pattern Execution &amp; All Flow Manners</span><span class="card-text">Interactive 3D Rubik's tensor-cube comparing all 6 flow manners — Cyclic Layer Ring, Orthogonal Slice Commutator, Diagonal Wavefront Pipelining, Multi-Session Latin-Square Interleave, Toroidal Swarm Face-Swap, and Adaptive Memory-Pressure Twist — with RCR-14 benchmarks and group-theory math.</span></a><a class="card card-lab" href="omnimodal-cortex-mpx.html" data-scene-thumb="omnimodal-cortex-mpx"><span class="card-kicker">New execution methods</span><span class="card-title">Omnimodal Generative Cortex (OGEC) &amp; Mid-Prompt Extensions (MPX)</span><span class="card-text">Interactive 3D multimodal synthesis nexus visualizing continuous diffusion/audio latent trajectories (OGEC-1..6) synchronized with live Mid-Prompt Extensions (MPX-1..5: after_answer follow-up, context update with carry, extend_tokens, and vision attachment) at exact step boundaries.</span></a><a class="card card-lab" href="mid-prompt-injection.html" data-scene-thumb="mid-prompt-injection"><span class="card-kicker">New execution methods</span><span class="card-title">Mid-prompt injection</span><span class="card-text">Add a new instruction to a reply while it is being generated; see the mailbox, the step boundary and the delta prefill at the next positions.</span></a><a class="card card-lab" href="sweep-modes.html" data-scene-thumb="sweep-modes"><span class="card-kicker">New execution methods</span><span class="card-title">Sweep and cycle modes</span><span class="card-text">A model reads a large document a window at a time. Compare full, cycles, until_answered and incremental sweeps, three visit orders and the grounded stop rule.</span></a><a class="card card-lab" href="neuro-synaptic.html" data-scene-thumb="neuro-synaptic"><span class="card-kicker">New execution methods</span><span class="card-title">Neuro-Synaptic activation gate</span><span class="card-text">Inside one feed-forward block - how the gate keeps only the strongest activations, how much of down_proj it then skips, and what that cost in perplexity on real models.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/rubiks-cube.html"><span>Previous</span>Rubik's Cube runtime scheduler</a><a class="pager-next" href="../lab/omnimodal-cortex-mpx.html"><span>Next</span>Omnimodal Generative Cortex (OGEC) &amp; Mid-Prompt Extensions (MPX)</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

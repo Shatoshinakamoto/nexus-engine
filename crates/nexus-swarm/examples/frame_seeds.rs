@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! Writes the seed corpus for `fuzz_swarm_frame` (peer swarm plan SWM-6).
 //!
 //! Usage: `cargo run -p nexus-swarm --example frame_seeds -- fuzz/corpus/fuzz_swarm_frame`

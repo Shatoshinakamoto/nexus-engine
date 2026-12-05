@@ -1,0 +1,410 @@
+[
+ {
+  "type": "audit",
+  "entry": {
+   "seq": 1,
+   "ts": 1796336798487,
+   "action": "config.set",
+   "target": "settings",
+   "decision": "auto",
+   "detail": "First-run setup finished",
+   "digest": "350c9f1aa2ec74d0c6bfa44ab73e67761e8fbbebe1ea97e5f9e66e89b003f5e3",
+   "prev": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+ },
+ {
+  "type": "service",
+  "status": {
+   "id": "proxy",
+   "label": "NEXUS Proxy",
+   "state": "external",
+   "managed": false,
+   "port": 11435,
+   "url": "http://127.0.0.1:11435",
+   "pid": null,
+   "restarts": 0,
+   "startedAt": null,
+   "lastError": null,
+   "version": "0.1.0",
+   "adopted": false
+  }
+ },
+ {
+  "type": "log",
+  "entry": {
+   "ts": 1796336798494,
+   "service": "proxy",
+   "stream": "system",
+   "line": "Something already answers on 127.0.0.1:11435; it was started outside NEXUS Desktop and is left alone."
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_9fe638ce30a39e47",
+   "type": "meta",
+   "headers": {
+    "x-nexus-inject-mode": "native",
+    "x-nexus-prefix-hash": "0173c209f5825182425ce59e6be7e6f9b1287a2dc1f131e461706c1e69467b96",
+    "x-nexus-original-tokens": "14",
+    "x-nexus-packed-tokens": "289",
+    "x-nexus-tokens-saved": "0",
+    "x-nexus-vision-images-deduped": "0",
+    "x-nexus-execution-mode": "live"
+   }
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_9fe638ce30a39e47",
+   "type": "inject-ready",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_9fe638ce30a39e47",
+   "type": "follow-up",
+   "atChars": 149
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_9fe638ce30a39e47",
+   "type": "delta",
+   "content": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40BANANA"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_9fe638ce30a39e47",
+   "type": "injected",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_9fe638ce30a39e47",
+   "type": "done",
+   "stats": {
+    "promptTokens": 320,
+    "completionTokens": 121,
+    "totalMs": 18749
+   },
+   "followUpsDropped": 0
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_ca0e15fdef9f07c7",
+   "type": "meta",
+   "headers": {
+    "x-nexus-inject-mode": "native",
+    "x-nexus-prefix-hash": "0173c209f5825182425ce59e6be7e6f9b1287a2dc1f131e461706c1e69467b96",
+    "x-nexus-original-tokens": "78",
+    "x-nexus-packed-tokens": "393",
+    "x-nexus-tokens-saved": "0",
+    "x-nexus-vision-images-deduped": "0",
+    "x-nexus-execution-mode": "live"
+   }
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_ca0e15fdef9f07c7",
+   "type": "inject-ready",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_ca0e15fdef9f07c7",
+   "type": "delta",
+   "content": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_ca0e15fdef9f07c7",
+   "type": "delta",
+   "content": ", 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_ca0e15fdef9f07c7",
+   "type": "delta",
+   "content": ", 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_ca0e15fdef9f07c7",
+   "type": "injected",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_ca0e15fdef9f07c7",
+   "type": "done",
+   "stats": {
+    "promptTokens": 486,
+    "completionTokens": 298,
+    "totalMs": 47947
+   },
+   "followUpsDropped": 0
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_3015ef30d473ae33",
+   "type": "meta",
+   "headers": {
+    "x-nexus-inject-mode": "native",
+    "x-nexus-prefix-hash": "0173c209f5825182425ce59e6be7e6f9b1287a2dc1f131e461706c1e69467b96",
+    "x-nexus-original-tokens": "208",
+    "x-nexus-packed-tokens": "563",
+    "x-nexus-tokens-saved": "0",
+    "x-nexus-vision-images-deduped": "0",
+    "x-nexus-execution-mode": "live"
+   }
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_3015ef30d473ae33",
+   "type": "inject-ready",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_3015ef30d473ae33",
+   "type": "delta",
+   "content": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_3015ef30d473ae33",
+   "type": "delta",
+   "content": ", 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_3015ef30d473ae33",
+   "type": "delta",
+   "content": ", 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_3015ef30d473ae33",
+   "type": "delta",
+   "content": ", 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_3015ef30d473ae33",
+   "type": "delta",
+   "content": ", 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_3015ef30d473ae33",
+   "type": "delta",
+   "content": ", 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_3015ef30d473ae33",
+   "type": "done",
+   "stats": {
+    "promptTokens": 832,
+    "completionTokens": 598,
+    "totalMs": 86334
+   },
+   "followUpsDropped": 0
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_47490aa89ae23fa6",
+   "type": "meta",
+   "headers": {
+    "x-nexus-inject-mode": "native",
+    "x-nexus-prefix-hash": "0173c209f5825182425ce59e6be7e6f9b1287a2dc1f131e461706c1e69467b96",
+    "x-nexus-original-tokens": "417",
+    "x-nexus-packed-tokens": "792",
+    "x-nexus-tokens-saved": "0",
+    "x-nexus-vision-images-deduped": "0",
+    "x-nexus-execution-mode": "live"
+   }
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_47490aa89ae23fa6",
+   "type": "inject-ready",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_47490aa89ae23fa6",
+   "type": "delta",
+   "content": "The moon is Earth's only natural satellite. It is approximately 2,15"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_47490aa89ae23fa6",
+   "type": "delta",
+   "content": "9 miles (3,475 kilometers) in diameter. The moon has no atmosphere, which means it does not have weather or sound.MANGO"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_47490aa89ae23fa6",
+   "type": "injected",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_47490aa89ae23fa6",
+   "type": "done",
+   "stats": {
+    "promptTokens": 1448,
+    "completionTokens": 44,
+    "totalMs": 54365
+   },
+   "followUpsDropped": 0
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "meta",
+   "headers": {
+    "x-nexus-inject-mode": "native",
+    "x-nexus-prefix-hash": "0173c209f5825182425ce59e6be7e6f9b1287a2dc1f131e461706c1e69467b96",
+    "x-nexus-original-tokens": "487",
+    "x-nexus-packed-tokens": "902",
+    "x-nexus-tokens-saved": "0",
+    "x-nexus-vision-images-deduped": "0",
+    "x-nexus-execution-mode": "live"
+   }
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "inject-ready",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "delta",
+   "content": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "delta",
+   "content": ", 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "delta",
+   "content": ", 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "delta",
+   "content": ", 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "delta",
+   "content": ", 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "delta",
+   "content": ", 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "injected",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_84da51e189d6ecdc",
+   "type": "done",
+   "stats": {
+    "promptTokens": 1538,
+    "completionTokens": 598,
+    "totalMs": 129787
+   },
+   "followUpsDropped": 0
+  }
+ }
+]

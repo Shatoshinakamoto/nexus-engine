@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling · NEXUS Engine</title>
+<meta name="description" content="Plan and verify models larger than RAM with nexus-ollama slice-plan and slice-run, evaluate hardware rooflines across Low/Balanced/High/Ultra cycle modes via POST /v1/nexus/tune-for-device, run benchmarks/cube_bench_report.sh, and profile signed .nxn Neuro-Synaptic gates.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Dynamic big-model slicing, cycle modes &amp; Rubik&#39;s Cube scheduling">
+<meta property="og:description" content="Plan and verify models larger than RAM with nexus-ollama slice-plan and slice-run, evaluate hardware rooflines across Low/Balanced/High/Ultra cycle modes via POST /v1/nexus/tune-for-device, run benchmarks/cube_bench_report.sh, and profile signed .nxn Neuro-Synaptic gates.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">3</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">4</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html" aria-current="page">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Advanced runtime</span><span class="sep">/</span><span>Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</span></p>
+<article class="content prose">
+<h1 id="dynamic-big-model-slicing-cycle-modes--rubiks-cube-scheduling">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/rubiks-flow-topologies.html">See it move: Rubik's Pattern Execution &amp; All Flow Manners</a><a class="pill pill-lab" href="../lab/cycle-modes.html">See it move: Cycle Modes &amp; Hardware Roofline Dynamics</a><a class="pill pill-lab" href="../lab/dynamic-slicing.html">See it move: Dynamic slicing under a RAM budget</a><a class="pill" href="../reference/features/big-model-slicing.html">Full reference: Big-model slicing, dynamic slicing and sliced fusing</a><a class="pill" href="../reference/features/rubiks-cube-runtime.html">Full reference: Rubik's Cube runtime: layer-slice lattice</a><a class="pill" href="../reference/features/neuro-synaptic-nxn.html">Full reference: Neuro-Synaptic .nxn profiles</a><a class="pill" href="../api/runtime.html#family-v1-nexus-tune-for-device">API routes: Tune for device</a></p></div>
+
+<p>Running models that approach or exceed physical RAM requires three interlocking pieces: <strong>bounded sliced verification</strong>
+so 400 GB+ files never blow past your RAM ceiling, <strong>hardware roofline feasibility planning</strong> across
+<code>Low</code> / <code>Balanced</code> / <code>High</code> / <code>Ultra</code> cycle modes, and <strong>depth-sliced execution + Neuro-Synaptic profiling</strong> so weights
+stay stationary while sessions rotate through them.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A 671B model is roughly 400 GB on disk, far bigger than a desktop's RAM. NEXUS splits big-model engineering into clear
+tools: <code>nexus-ollama</code> cuts the file into forward-order slices and verifies every byte under a live RAM budget (even
+halving slices mid-run if another app eats RAM); <code>/v1/nexus/tune-for-device</code> checks whether a target model size and
+tokens/sec goal are physically possible on your CPU, RAM, GPU, and SSD; <code>benchmarks/cube_bench_report.sh</code> measures real
+throughput across slice counts; and <code>nexus-runtime nxn</code> calibrates signed per-layer sparsity profiles.</p>
+</div></aside>
+<p>Explore the live 3D simulations alongside this guide:</p>
+<ul>
+<li><a href="../lab/dynamic-slicing.html">Visual Lab: Dynamic slicing under a RAM budget</a></li>
+<li><a href="../lab/cycle-modes.html">Visual Lab: Cycle modes &amp; hardware roofline</a></li>
+<li><a href="../lab/rubiks-flow-topologies.html">Visual Lab: Rubik's flow topologies</a></li>
+</ul>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Plan a big-model slice layout with nexus-ollama slice-plan<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Build the <code>nexus-ollama</code> binary and inspect how any single <code>.gguf</code>, split GGUF shard set (<code>*-00001-of-0000N.gguf</code>), or
+linked <code>.nxm</code> v2.1 composite divides into forward-order slices (<code>head</code>, per-layer <code>core</code> + MoE <code>experts[a..b)</code>, and
+<code>tail</code>). <code>slice-plan</code> reads only file headers, so planning even a 400 GB 9-shard model finishes in milliseconds
+(<a href="../reference/commands/nexus-ollama-big-model.html"><code>docs/commands/nexus-ollama-big-model.md</code></a>):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-ollama --bin nexus-ollama
+
+<span class="hljs-comment"># Plan a single GGUF or the first shard of a multi-shard set</span>
+./target/release/nexus-ollama slice-plan \
+  --model ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --max-slice-mib 256 \
+  --out ./slice-plan.json
+
+<span class="hljs-comment"># Plan a linked .nxm v2.1 composite without duplicating weights on disk</span>
+./target/release/nexus-ollama slice-plan \
+  --model ~/models/big-composite.nxm \
+  --store ~/models/store \
+  --root src=~/models/shards \
+  --max-slice-mib 2048</code></pre></div>
+<p>Oversized tensors are split cleanly on row or expert boundaries so every slice remains independently decodable.</p>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Stream and verify slices under a live RAM budget (slice-run)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Run <code>slice-run</code> to load every slice with positional reads (<code>read_at</code> / <code>seek_read</code>, not mmap, so measured private RAM is
+exact), compute a SHA-256 digest per slice, decode quantized weights, and verify every float is finite across multiple
+sweeps:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./target/release/nexus-ollama slice-run \
+  --model ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --budget auto \
+  --auto-fraction 0.5 \
+  --workers 4 \
+  --sweeps 2 \
+  --min-free-mib 4096 \
+  --out ./slice-report.json</code></pre></div>
+<p>Before admitting every slice, each worker re-samples physical free RAM and enforces the dynamic byte gate in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/big_model.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama/src/big_model.rs</code></a>. If another process consumes memory
+mid-run, the effective budget shrinks (<code>budget-shrink</code>); if a slice no longer fits even with zero slices in flight,
+<code>slice-run</code> splits it in half (<code>re-slice</code>) down to <code>1 MiB</code> and re-queues both halves.</p>
+<aside class="callout formula"><p class="callout-title">Dynamic byte gate and slice sizing</p><div class="callout-body">
+<p>Given configured budget <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span>, minimum free RAM floor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>min</mi><mo>⁡</mo></msub></mrow><annotation encoding="application/x-tex">F_{\min}</annotation></semantics></math></span>, live free RAM <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mtext>avail</mtext></msub></mrow><annotation encoding="application/x-tex">F_{\text{avail}}</annotation></semantics></math></span>, current bytes in
+flight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">I</annotation></semantics></math></span>, and worker count <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span>, a slice of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> bytes is admitted when</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>effective</mtext><mo>=</mo><mi>min</mi><mo>⁡</mo><mtext> ⁣</mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>B</mi><mo separator="true">,</mo><mtext>  </mtext><mi>I</mi><mo>+</mo><msub><mi>F</mi><mtext>avail</mtext></msub><mo>−</mo><msub><mi>F</mi><mi>min</mi><mo>⁡</mo></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>I</mi><mo>+</mo><mi>s</mi><mo>≤</mo><mtext>effective</mtext><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">\text{effective} = \min\!\big(B,\; I + F_{\text{avail}} - F_{\min}\big), \qquad I + s \le \text{effective},</annotation></semantics></math></span></div>
+<p>with initial planned slice ceiling <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>max_slice</mtext><mo>=</mo><mi mathvariant="normal">clamp</mi><mo>⁡</mo><mtext> ⁣</mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>B</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>W</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext>  </mtext><mn>1</mn><mtext> </mtext><mtext>MiB</mtext><mo separator="true">,</mo><mtext>  </mtext><mi>B</mi><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">\text{max\_slice} = \operatorname{clamp}\!\big(B / (W + 1),\; 1\,\text{MiB},\; B\big)</annotation></semantics></math></span>.</p>
+</div></aside>
+<p>See this byte gate react live to memory pressure in <a href="../lab/dynamic-slicing.html">Visual Lab: dynamic slicing</a>.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Evaluate Low / Balanced / High / Ultra cycle modes via POST /v1/nexus/tune-for-device<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p><code>nexus-runtime</code> exposes an analytic hardware roofline planner at <code>POST /v1/nexus/tune-for-device</code>
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/hardware.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/hardware.rs</code></a>). It evaluates all 4 execution
+modes (<code>standard_proxy</code>, <code>native_nexus</code>, <code>mamba_hybrid</code>, <code>fourth_mode</code>) across all 4 resource/cycle tiers (<code>low</code>,
+<code>medium</code> — labeled <strong>Balanced</strong> in the Visual Lab — <code>high</code>, and <code>ultra</code>) against your host's detected CPU SIMD, RAM,
+GPU bandwidth, and SSD read speed.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cycle mode (<code>QualityTier</code>)</th>
+<th>RAM fraction</th>
+<th>Thread share</th>
+<th>GPU offload target</th>
+<th>Lookahead horizon <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span></th>
+<th>Default KV dtype</th>
+<th>Typical role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>low</code> (<strong>Low</strong>)</td>
+<td>~28%</td>
+<td>~35%</td>
+<td>0%</td>
+<td>2</td>
+<td><code>q4</code></td>
+<td>Edge, battery, tight shared machines</td>
+</tr>
+<tr>
+<td><code>medium</code> (<strong>Balanced</strong>)</td>
+<td>~48%</td>
+<td>~60%</td>
+<td>50%</td>
+<td>4</td>
+<td><code>q8</code></td>
+<td>Default interactive workstation balance</td>
+</tr>
+<tr>
+<td><code>high</code> (<strong>High</strong>)</td>
+<td>~68%</td>
+<td>~85%</td>
+<td>85%</td>
+<td>6</td>
+<td><code>q8</code></td>
+<td>High-throughput local serving</td>
+</tr>
+<tr>
+<td><code>ultra</code> (<strong>Ultra</strong>)</td>
+<td>82%</td>
+<td>100%</td>
+<td>100%</td>
+<td>8</td>
+<td><code>f16</code></td>
+<td>Full bandwidth, max context window (16,384+)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Query the planner with <code>&quot;apply&quot;: false</code> first (read-only evaluation; requires <code>Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN</code>
+when a management token is configured):</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/tune-for-device&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;model_size_b\&quot;: 7.0,\n  \&quot;target_tps\&quot;: 15.0,\n  \&quot;min_context_tokens\&quot;: 4096,\n  \&quot;apply\&quot;: false\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/tune-for-device" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
+  "model_size_b": 7.0,
+  "target_tps": 15.0,
+  "min_context_tokens": 4096,
+  "apply": false
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Test both a realistic local target (7B @ 15 tok/s) and an impossible consumer target (671B @ 100 tok/s) to observe the
+explicit <code>not_feasible_on_this_profile</code> verdict and bottleneck breakdown:</p>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="curl"><div class="code-title">curl</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Feasible target check (7B model, 15 tok/s, dry run)</span>
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/tune-for-device \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">${NEXUS_MANAGEMENT_TOKEN}</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model_size_b&quot;: 7.0, &quot;target_tps&quot;: 15.0, &quot;min_context_tokens&quot;: 4096, &quot;apply&quot;: false}&#x27;</span> \
+  | jq <span class="hljs-string">&#x27;{recommended: .plan.recommended.profile.quality_tier, verdict: .plan.verdict, bound_tps: .plan.recommended.analytic_optimistic_tps_bound}&#x27;</span>
+
+<span class="hljs-comment"># Impossible single-node target check (671B @ 100 tok/s -&gt; explicit bottleneck report)</span>
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/tune-for-device \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">${NEXUS_MANAGEMENT_TOKEN}</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model_size_b&quot;: 671.0, &quot;target_tps&quot;: 100.0, &quot;min_context_tokens&quot;: 4096, &quot;apply&quot;: false}&#x27;</span> \
+  | jq <span class="hljs-string">&#x27;{verdict: .plan.verdict, bottlenecks: .plan.recommended.bottlenecks}&#x27;</span></code></pre></div>
+<div class="code" data-lang="javascript" data-title="JavaScript (browser fetch)"><div class="code-title">JavaScript (browser fetch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">evaluateRoofline</span>(<span class="hljs-params">modelSizeB, targetTps, token</span>) {
+  <span class="hljs-keyword">const</span> headers = { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> };
+  <span class="hljs-keyword">if</span> (token) headers.<span class="hljs-property">Authorization</span> = <span class="hljs-string">`Bearer <span class="hljs-subst">${token}</span>`</span>;
+
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">&#x27;http://127.0.0.1:11436/v1/nexus/tune-for-device&#x27;</span>, {
+    <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+    headers,
+    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
+      <span class="hljs-attr">model_size_b</span>: modelSizeB,
+      <span class="hljs-attr">target_tps</span>: targetTps,
+      <span class="hljs-attr">min_context_tokens</span>: <span class="hljs-number">4096</span>,
+      <span class="hljs-attr">apply</span>: <span class="hljs-literal">false</span>,
+    }),
+  });
+  <span class="hljs-keyword">const</span> data = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Verdict:&#x27;</span>, data.<span class="hljs-property">plan</span>?.<span class="hljs-property">verdict</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> c <span class="hljs-keyword">of</span> data.<span class="hljs-property">plan</span>?.<span class="hljs-property">candidates</span> || []) {
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(
+      <span class="hljs-string">`<span class="hljs-subst">${c.profile.model_mode}</span> / <span class="hljs-subst">${c.profile.quality_tier}</span>: feasible=<span class="hljs-subst">${c.feasible}</span> bound=<span class="hljs-subst">${c.analytic_optimistic_tps_bound.toFixed(<span class="hljs-number">1</span>)}</span> tok/s`</span>,
+    );
+  }
+}</code></pre></div>
+<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> urllib.request
+
+token = os.environ.get(<span class="hljs-string">&quot;NEXUS_MANAGEMENT_TOKEN&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+headers = {<span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>}
+<span class="hljs-keyword">if</span> token:
+    headers[<span class="hljs-string">&quot;Authorization&quot;</span>] = <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{token}</span>&quot;</span>
+
+body = json.dumps({
+    <span class="hljs-string">&quot;model_size_b&quot;</span>: <span class="hljs-number">7.0</span>,
+    <span class="hljs-string">&quot;target_tps&quot;</span>: <span class="hljs-number">15.0</span>,
+    <span class="hljs-string">&quot;min_context_tokens&quot;</span>: <span class="hljs-number">4096</span>,
+    <span class="hljs-string">&quot;apply&quot;</span>: <span class="hljs-literal">False</span>,
+}).encode(<span class="hljs-string">&quot;utf-8&quot;</span>)
+
+req = urllib.request.Request(
+    <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/nexus/tune-for-device&quot;</span>,
+    data=body,
+    headers=headers,
+    method=<span class="hljs-string">&quot;POST&quot;</span>,
+)
+<span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
+    out = json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
+
+plan = out[<span class="hljs-string">&quot;plan&quot;</span>]
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Verdict:&quot;</span>, plan.get(<span class="hljs-string">&quot;verdict&quot;</span>))
+<span class="hljs-keyword">for</span> c <span class="hljs-keyword">in</span> plan.get(<span class="hljs-string">&quot;candidates&quot;</span>, []):
+    p = c[<span class="hljs-string">&quot;profile&quot;</span>]
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;  <span class="hljs-subst">{p[<span class="hljs-string">&#x27;model_mode&#x27;</span>]:15s}</span> <span class="hljs-subst">{p[<span class="hljs-string">&#x27;quality_tier&#x27;</span>]:7s}</span> feasible=<span class="hljs-subst">{<span class="hljs-built_in">str</span>(c[<span class="hljs-string">&#x27;feasible&#x27;</span>]):5s}</span> bound=<span class="hljs-subst">{c[<span class="hljs-string">&#x27;analytic_optimistic_tps_bound&#x27;</span>]:<span class="hljs-number">.1</span>f}</span> tok/s&quot;</span>)</code></pre></div>
+</div>
+<aside class="callout formula"><p class="callout-title">Analytic roofline upper bound</p><div class="callout-body">
+<p>Each candidate's optimistic throughput bound is governed by the smaller of peak compute throughput and effective memory
+bandwidth over active weight bytes per token:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mtext>TPS</mtext><mtext>bound</mtext></msub><mo>=</mo><mi>min</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mfrac><msub><mi>π</mi><mtext>peak</mtext></msub><msub><mi>F</mi><mtext>tok</mtext></msub></mfrac><mo separator="true">,</mo><mtext>  </mtext><mfrac><msub><mi>β</mi><mtext>mem</mtext></msub><msub><mi>B</mi><mtext>active</mtext></msub></mfrac><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{TPS}_{\text{bound}} = \min\!\left(\frac{\pi_{\text{peak}}}{F_{\text{tok}}},\; \frac{\beta_{\text{mem}}}{B_{\text{active}}}\right).</annotation></semantics></math></span></div>
+<p>Explore every tier interactively in <a href="../lab/cycle-modes.html">Visual Lab: cycle modes</a>.</p>
+</div></aside>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Benchmark Rubik's Cube scheduling with benchmarks/cube_bench_report.sh<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>In the Rubik's Cube execution model (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/cube_sched.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/cube_sched.rs</code></a>),
+model weights sit stationary across depth slices (<code>0..L</code>) while concurrent sessions advance through slices, sharing one
+weight read across every session standing at a slice (<code>Ring</code> vs <code>WorkStealing</code> modes, plus 6 algebraic flow topologies in
+<a href="../lab/rubiks-flow-topologies.html">Visual Lab: Rubik's flow topologies</a> and
+<a href="../lab/rubiks-cube.html">Visual Lab: Rubik's Cube scheduler</a>).</p>
+<p>Build the real benchmark binaries and run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/benchmarks/cube_bench_report.sh" rel="noopener noreferrer" class="src-link"><code>benchmarks/cube_bench_report.sh</code></a>
+against your local <code>.nexus</code> or direct-loadable <code>.gguf</code> model:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-runtime --example serve_bench --example cube_bench
+
+<span class="hljs-comment"># Full RCR-14 benchmark matrix (64 generated tokens per session)</span>
+benchmarks/cube_bench_report.sh ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf 64
+
+<span class="hljs-comment"># Run serve_bench directly: 8 sessions, 128 tokens, mid-stream inject+undo at token 8</span>
+./target/release/examples/serve_bench ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf 8 128 8
+
+<span class="hljs-comment"># Compare bit-identical token hashes (ids_sha256) across serial, whole, and 4-slice pipeline</span>
+./target/release/examples/cube_bench ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf whole 4 32
+./target/release/examples/cube_bench ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf pipeline 4 32 4</code></pre></div>
+<p>What to inspect in the JSONL output:</p>
+<ul>
+<li><code>ids_sha256</code>: proves sliced execution (<code>pipeline</code>) is <strong>bit-identical</strong> to the uncut forward pass (<code>whole</code> / <code>serial</code>).</li>
+<li><code>ttft_ms_p50/p95</code>, <code>itl_ms_p50/p95</code>, <code>inject_ms_p50/p95</code>, <code>undo_ms_p50/p95</code>: real served-path latency distributions.</li>
+<li><code>kv_pages_peak</code> and <code>kv_fragmentation_avg_permille</code>: paged KV cache efficiency.</li>
+<li>Final <code>{&quot;auto_tune&quot;:{&quot;sessions&quot;:8,&quot;best_slices&quot;:N,&quot;tokens_per_second&quot;:X}}</code> summary line.</li>
+</ul>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Profile and inspect signed .nxn Neuro-Synaptic sparsity profiles<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>The Neuro-Synaptic gate skips near-zero feed-forward activations per token, trading a measured perplexity budget for
+faster matvecs. Use <code>nexus-runtime nxn</code> (<a href="../reference/commands/nxn.html"><code>docs/commands/nxn.md</code></a>) to calibrate a signed <code>.nxn</code>
+profile against a <code>.nexus</code> model that carries a payload digest:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Calibrate per-layer keep fractions within a 3% perplexity rise cap and sign with Ed25519</span>
+./target/release/nexus-runtime nxn profile \
+  --model ~/models/qwen05.nexus \
+  --eps 0.05 \
+  --percentile 0.9 \
+  --max-rise-percent 3.0
+
+<span class="hljs-comment"># 2. Verify signature + base payload digest binding and print the suggested profile</span>
+./target/release/nexus-runtime nxn inspect --model ~/models/qwen05.nexus
+
+<span class="hljs-comment"># 3. Verify a profile signed by another installation (explicit 16-hex key id)</span>
+./target/release/nexus-runtime nxn inspect \
+  --model ~/models/qwen05.nexus \
+  --file ./shared.nxn \
+  --trust 0123456789abcdef</code></pre></div>
+<p>Loading a <code>.nxn</code> file <strong>only suggests</strong> sparsity levels; it never turns gating on silently. Inspect or apply a model's
+active gate on a running server via <code>GET /v1/nexus/neuro</code> and the management route <code>POST /v1/nexus/neuro/set</code>. See how
+element gating works inside a layer in <a href="../lab/neuro-synaptic.html">Visual Lab: Neuro-Synaptic gate</a>.</p>
+</div></section>
+<aside class="callout honest"><p class="callout-title">Measured realities and analytic bounds</p><div class="callout-body">
+<ul>
+<li><code>analytic_optimistic_tps_bound</code> from <code>/v1/nexus/tune-for-device</code> is strictly a <strong>theoretical hardware ceiling</strong>, never
+a promise of measured throughput. Always confirm real numbers with <code>benchmarks/cube_bench_report.sh</code>.</li>
+<li>On a single CPU socket, <code>CubeScheduler</code> and self-speculative cube folding (<code>NEXUS_SPECULATIVE=early-exit</code>) did not beat
+continuous batching in archived measurements, so production serving runs continuous batching with the <code>RCR-4</code> mailbox
+today while the cube architecture delivers exact mid-prompt injection, checkpoints, and the foundation for out-of-RAM
+multi-session slicing (<code>RCR-7</code>).</li>
+<li><code>slice-run</code> verifies weights under a strict RAM budget; full text generation from 600B-class models still relies on
+memory-mapped <code>Q4_0</code>/<code>Q8_0</code> shards bounded by NVMe bandwidth (~9–12 s/token measured on DeepSeek-V3 671B).</li>
+</ul>
+</div></aside>
+<aside class="callout secure"><p class="callout-title">Safety invariants across slicing, tuning, and .nxn</p><div class="callout-body">
+<ul>
+<li><code>slice-run</code> uses <code>try_reserve_exact</code> and fails closed on non-finite weights or cross-sweep SHA-256 mismatches (exit 1,
+CWE-400, CWE-754).</li>
+<li>Composite <code>--root ALIAS=DIR</code> canonicalizes paths and refuses symlink escapes (CWE-22).</li>
+<li><code>.nxn</code> files carry Ed25519 signatures bound to the base model's payload digest, contain zero weights or code, and
+refuse symlinks or files over 4 MiB.</li>
+<li>Both <code>POST /v1/nexus/tune-for-device</code> and <code>POST /v1/nexus/neuro/set</code> require a loopback origin and management token
+when <code>NEXUS_MANAGEMENT_TOKEN</code> is set (CWE-306).</li>
+</ul>
+</div></aside>
+<p>Further reading: <a href="../learn/rubiks-cube-runtime.html">Learn: The Rubik's Cube runtime</a> ·
+<a href="../learn/big-models.html">Learn: Running models bigger than your RAM</a> ·
+<a href="../reference/commands/cube-bench-report.html">Command reference: cube-bench-report.md</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/model-workshop-lora-and-fusion.html"><span>Previous</span>Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a><a class="pager-next" href="../tutorials/mid-prompt-extensions-and-omnimodal.html"><span>Next</span>Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Plan a big-model slice layout with nexus-ollama slice-plan</a></li><li class="toc-l3"><a href="#step-2">2. Stream and verify slices under a live RAM budget (slice-run)</a></li><li class="toc-l3"><a href="#step-3">3. Evaluate Low / Balanced / High / Ultra cycle modes via POST /v1/nexus/tune-for-device</a></li><li class="toc-l3"><a href="#step-4">4. Benchmark Rubik's Cube scheduling with benchmarks/cube_bench_report.sh</a></li><li class="toc-l3"><a href="#step-5">5. Profile and inspect signed .nxn Neuro-Synaptic sparsity profiles</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

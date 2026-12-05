@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! tests/lora_native.rs -- NRT-9: native LoRA training inside NEXUS.
 //!
 //! Purpose: prove that (1) the trainer's forward pass is the same model the inference engine runs, (2) its gradients

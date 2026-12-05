@@ -2,15 +2,20 @@
 
 
 *Generated 2026-11-26. This page is the single index of every planning, specification, ledger and
-reference document in the repository: all 155 Markdown files outside `HistoryTest/` are linked from
-the sections below, and `scripts/master-roadmap-check.py` (run in CI's docs job) fails the build if
-a file is missing from this index, a link is broken, an unregistered feature id appears, or a link
-points into `HistoryTest/` (whose historical content is deliberately not part of this roadmap).*
+reference document in the repository: it links every `294` Markdown files outside `HistoryTest/` and
+outside itself — including `docs/cross-project-index.md` — and `scripts/master-roadmap-check.py` (run in CI's
+docs job) fails the build if a file is missing from this index, a link is broken, an unregistered
+feature id appears, or a link points into `HistoryTest/` (whose historical content is deliberately
+not part of this roadmap).*
 
 **How to read this page.** The engineering register and the documentation handbook say what is true
 today. The universal-NXM roadmap says what should be true next, with task ids. The superseded root
 specs and the Track 2 frontier pages are inputs and history — honest about their status, never
 silent. Nothing on this page links into `HistoryTest/`.
+
+For the status of each repository's own index and of this project's other repositories under
+`../` (P2P-AI, P2P-AI-Private, P2P-AI-IDE, arena-nexus-engine, TandemForge and KernelPatch), see the
+[cross-project index](../cross-project-index.md), which is the map for resuming any of them.
 
 For the recursively combined inventory, see the [master checklist](MASTER-ROADMAP-CHECKLIST.txt)
 and [numerical totals](MASTER-ROADMAP-TOTALS.txt); the [initial source review](MASTER-ROADMAP-INITIAL-REVIEW.txt)
@@ -103,6 +108,7 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 - [NEXUS Engine — Scope Coverage Matrix](../COVERAGE.md)
 - [Security Log (`docs/SECURITY-LOG.md`)](../SECURITY-LOG.md)
 - [Fuzz targets and the hostile-file corpus (`UNX-SEC-02`)](../security/fuzzing.md)
+- [GPU safety rules and VRAM guardrails](../security/gpu-safety-rules.md)
 - [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
 - [MCP gateway](../MCP-GATEWAY.md)
 
@@ -127,6 +133,15 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, OGEC-1/OGEC-2 (2026-12-01)](../features/omnimodal-generative-cortex.md)
 - [Neuro-Synaptic exact reuse caches, NNS-4 (2026-12-01)](../features/neuro-synaptic-reuse-cache.md)
 - [Neuro-Synaptic `.nxn` profiles, NNS-6 (2026-12-01)](../features/neuro-synaptic-nxn.md), [format](../files/nxn-format.md), [command](../commands/nxn.md)
+- [Neuro-Synaptic elastic adaptive gating (`NNS`)](../features/neuro-synaptic-elastic.md)
+- [Neuro-Synaptic step cache (`NNS`)](../features/neuro-synaptic-step-cache.md)
+- [Neuro-Synaptic thalamus router (`NNS`)](../features/neuro-synaptic-thalamus.md)
+- [Native audio input (`NRT`)](../features/native-audio-input.md)
+- [Native multi-step diffusion (`OGEC` / `NRT`)](../features/native-multistep-diffusion.md)
+- [Native Qwen 3.5 architecture support (`NRT`)](../features/native-qwen35.md)
+- [GPU safety & VRAM protection](../features/gpu-safety.md)
+- [NEXUS Desktop command-line tools](../features/desktop-command-line-tools.md)
+- [Public documentation website (`site/`)](../features/public-website.md)
 - [Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)](../features/growth-limits.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
@@ -216,6 +231,11 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`scripts/unx-fetch-headers.py` - header-only fixtures for the structural fingerprints](../commands/unx-fetch-headers.md)
 - [`scripts/unx-plan-check.py` - consistency check for the unified `.nxm` plan](../commands/unx-plan-check.md)
 - [`scripts/verify-registry-attestations.py` - cryptographic attestation & policy gate for public registries](../commands/verify-registry-attestations.md)
+- [`benchmarks/cube_bench_report.sh` - Rubik's Cube benchmark report (`RCR-14`)](../commands/cube-bench-report.md)
+- [`nexus-runtime elastic` - elastic neuro-synaptic command](../commands/elastic.md)
+- [`nexus-stuns` - STUN transport helper command (`SWM`)](../commands/nexus-stuns.md)
+- [`ogec-sd-decode-check` - OGEC Stable Diffusion decode verifier](../commands/ogec-sd-decode-check.md)
+- [`site/tools/` - public website build, check, serve, vendor and capture tools](../commands/site-tools.md)
 
 ## Configuration reference
 
@@ -248,6 +268,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [`.nxz` compressed update format (v1)](../files/nxz-format.md)
 - [Supporting File Specification: `.nexus-ir` Manifest Schema](../files/nexus-ir-manifest.md)
 - [Public Registry Attestation Manifest (`registry/REGISTRY_MANIFEST.json`)](../files/registry-manifest.md)
+- [Public site publication & redaction rules (`site/tools/lib/docs.mjs`)](../files/site-publication-rules.md)
 - [SignPath artifact configuration (`claude-rust/signpath/artifact-configuration.xml`)](../files/signpath-artifact-configuration.md)
 - [Supporting File Specification: SQLite State Schema (`nexus_state.db`)](../files/sqlite-schema.md)
 - [Supporting File Specification: ToolCard Schema](../files/tool-card-schema.md)
@@ -319,6 +340,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Validation addendum: tool execution, persistence and evidence gaps](../reports/20261120-tool-path-evidence-addendum.md)
 - [Validation and source audit: 20261120-154538](../reports/20261120-validation-audit.md)
 - [Windows validation follow-up: 20261121-050658](../reports/20261121-050658-validation-followup.md)
+- [Rubik's Cube runtime benchmarks (`RCR-14`, 2026-12-01)](../reports/20261201-rubiks-cube-benchmarks.md)
 - [N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware](../research/n10-feasibility-notebook.md)
 - [Study: the lossless GGML-ternary to Nexus-ternary bridge (`UNX-FMT-13`)](../research/ggml-ternary-bridge-study.md)
 - [Study: low-bit quantisation of diffusion transformer blocks (`UNX-RSH-02`)](../research/lowbit-dit-study.md)
@@ -422,7 +444,9 @@ Per-area READMEs for the deprecated desktop shells, the format registry, the Win
 - `scripts/master-roadmap-check.py` (also wired into CI's docs job through `scripts/docs-tests.py`)
   fails when: a non-`HistoryTest/` Markdown file is not linked here; a link on this page does not
   resolve; a link here points into `HistoryTest/`; or a feature id `F-NN` appears that the ledger in
-  [PROJECT.md](../../PROJECT.md) does not register.
+  [PROJECT.md](../../PROJECT.md) does not register. It also skips `.claude/worktrees/` checkouts, so
+  46 temporary worktrees never produce 9,000 duplicate findings.
+- `docs/cross-project-index.md` is the map of every repository under `../` (the P2P-AI family, arena-nexus-engine, TandemForge and KernelPatch): which file is each one's index, what state it is in, where its `CLAUDE.md` lives, and the cross-project gaps found on 2026-12-04.
 - New documents must be added to the matching section above in the same change that adds the file.
 - Research pages are linked as research: a claim becomes "shipped" only when the parity map row and
   the ledger say so, with the code path named.

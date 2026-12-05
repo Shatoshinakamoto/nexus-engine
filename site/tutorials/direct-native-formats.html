@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting · NEXUS Engine</title>
+<meta name="description" content="Enable NEXUS_DIRECT_LOAD=1, inspect /v1/nexus/direct-load and /api/tags, understand zero-copy memmap2 views versus one-time RAM transcoding, and layer NEXUS capabilities over existing models without duplicating gigabytes on disk.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting">
+<meta property="og:description" content="Enable NEXUS_DIRECT_LOAD=1, inspect /v1/nexus/direct-load and /api/tags, understand zero-copy memmap2 views versus one-time RAM transcoding, and layer NEXUS capabilities over existing models without duplicating gigabytes on disk.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">3</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html" aria-current="page">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">4</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Run and shape models</span><span class="sep">/</span><span>Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</span></p>
+<article class="content prose">
+<h1 id="run-native-gguf-safetensors-ollama--lm-studio-models-without-converting">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill" href="../reference/features/direct-model-loading.html">Full reference: Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a><a class="pill" href="../api/runtime.html#family-v1-nexus-direct-load">API routes: Direct model loading</a></p></div>
+
+<p>If you already keep GGUF weights, Hugging Face safetensors checkpoints, or models downloaded by Ollama or LM Studio on
+your SSD, you do not need to duplicate tens or hundreds of gigabytes into <code>.nexus</code> files before running them. With
+<strong>direct loading</strong> enabled, <code>nexus-runtime</code> reads those weights straight from disk in-process — no Ollama daemon, no
+<code>llama.cpp</code> sidecar, and no conversion copy.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Direct loading lets NEXUS act like a universal native player for model files you already have. Where a tensor's number
+format matches what NEXUS's CPU/GPU kernels run natively (<code>F32</code>, <code>F16</code>, <code>Q8_0</code>, <code>Q4_0</code>), NEXUS maps the bytes straight
+from the file with zero extra disk or RAM copies. Where a tensor uses a foreign format (such as <code>Q4_K_M</code> or <code>BF16</code>),
+NEXUS converts that tensor once in memory when loading and never touches your original file on disk.</p>
+</div></aside>
+<p>See every tensor decision animated in 3D: <a href="../lab/direct-loading.html">Visual Lab: direct loading</a>.</p>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Start nexus-runtime with direct loading enabled<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Launch <code>nexus-runtime serve</code> with <code>NEXUS_DIRECT_LOAD=1</code> pointed at your existing models folder. Optionally set
+<code>NEXUS_DIRECT_TRANSCODE</code> (<code>q8_0</code>, <code>q4_0</code>, or <code>f16</code>) and <code>NEXUS_DIRECT_MAX_RAM_MB</code> to bound RAM used for transcoded
+tensors:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_DIRECT_LOAD=1 \
+NEXUS_DIRECT_TRANSCODE=q8_0 \
+NEXUS_DIRECT_MAX_RAM_MB=8192 \
+./target/release/nexus-runtime serve \
+  --host 127.0.0.1 \
+  --port 11436 \
+  --models-dir ~/models/qwen2.5-0.5b-instruct-gguf</code></pre></div>
+<p>Direct loading automatically discovers five local sources and assigns deterministic HTTP model names (never raw file
+paths):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Where <code>nexus-runtime</code> scans</th>
+<th>Model name in HTTP requests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single <code>.gguf</code> file</td>
+<td>Directly inside <code>--models-dir</code></td>
+<td>File stem, e.g. <code>qwen2.5-0.5b-instruct-q4_k_m</code></td>
+</tr>
+<tr>
+<td>Split GGUF shard set (<code>*-00001-of-0000N.gguf</code>)</td>
+<td>Inside <code>--models-dir</code></td>
+<td>Set name (listed once with total shard bytes)</td>
+</tr>
+<tr>
+<td>Hugging Face safetensors folder</td>
+<td>Direct child folder of <code>--models-dir</code></td>
+<td>Folder name</td>
+</tr>
+<tr>
+<td>Installed Ollama models</td>
+<td><code>OLLAMA_MODELS</code> or <code>~/.ollama/models</code></td>
+<td><code>ollama--&lt;name&gt;--&lt;tag&gt;</code>, e.g. <code>ollama--qwen2.5--0.5b</code></td>
+</tr>
+<tr>
+<td>Installed LM Studio models</td>
+<td><code>LMSTUDIO_MODELS</code> or <code>~/.lmstudio/models</code></td>
+<td><code>lmstudio--&lt;publisher&gt;__&lt;repo&gt;__&lt;file&gt;.gguf</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Note that if a saved <code>&lt;models_dir&gt;/direct-load.json</code> file exists (created by <code>POST /v1/nexus/direct-load</code>), its saved
+settings take precedence over <code>NEXUS_DIRECT_*</code> environment variables.</p>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Inspect direct-load settings (GET /v1/nexus/direct-load)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Query the runtime's active direct-load policy. The live route is <code>GET /v1/nexus/direct-load</code> (recorded in transcript
+<code>direct-load-settings</code>):</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/direct-load&quot;,&quot;id&quot;:&quot;direct-load-settings&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/direct-load" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:21:11Z · engine commit 0b7c3a04 · HTTP 200 in 3 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;ok&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;settings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;lmstudio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;max_transcoded_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;ollama&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;transcode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;q8_0&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;verify_ollama_digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>What it controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td><code>true</code> (when <code>NEXUS_DIRECT_LOAD=1</code>)</td>
+<td>Master switch for loading GGUF, safetensors, Ollama, and LM Studio models directly</td>
+</tr>
+<tr>
+<td><code>transcode</code></td>
+<td><code>&quot;q8_0&quot;</code></td>
+<td>Target quantization (<code>q8_0</code>, <code>q4_0</code>, or <code>f16</code>) for tensor types native kernels do not run directly</td>
+</tr>
+<tr>
+<td><code>max_transcoded_mb</code></td>
+<td><code>null</code></td>
+<td>Hard RAM cap in MiB for transcoded tensors; refuses loads that would exceed it</td>
+</tr>
+<tr>
+<td><code>ollama</code></td>
+<td><code>true</code></td>
+<td>Discover models inside <code>OLLAMA_MODELS</code> / <code>~/.ollama/models</code></td>
+</tr>
+<tr>
+<td><code>lmstudio</code></td>
+<td><code>true</code></td>
+<td>Discover models inside <code>LMSTUDIO_MODELS</code> / <code>~/.lmstudio/models</code></td>
+</tr>
+<tr>
+<td><code>verify_ollama_digest</code></td>
+<td><code>false</code></td>
+<td>Hash the entire Ollama blob with SHA-256 against its manifest digest before loading</td>
+</tr>
+</tbody>
+</table></div>
+<p>If you also want the complete direct-load inventory with sizes and source kinds (without exposing absolute host paths),
+call the management read route <code>GET /v1/nexus/direct-load/models</code> with your <code>NEXUS_MANAGEMENT_TOKEN</code>.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>List discovered models via GET /api/tags and GET /v1/models<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Check how directly loaded models appear in Ollama-compatible <code>/api/tags</code>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/api/tags&quot;,&quot;id&quot;:&quot;runtime-tags&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/api/tags" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:30Z · engine commit 0b7c3a04 · HTTP 200 in 4 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;details&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;family&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf-direct&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;nexus_direct_label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;quantization_level&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;source&quot;</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">491400032</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;details&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;family&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf-direct&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;nexus_direct_label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0.gguf&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;quantization_level&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;source&quot;</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">675710816</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;provider_declared_hidden_offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
+<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Look closely at the metadata:</p>
+<ul>
+<li><code>details.format: &quot;gguf-direct&quot;</code> confirms the file is served straight from its native GGUF bytes with no <code>.nexus</code> copy.</li>
+<li><code>details.quantization_level: &quot;source&quot;</code> means the runtime preserves the source file untouched on disk.</li>
+<li><code>details.nexus_direct_label</code> shows the exact source file name while keeping host directories private.</li>
+<li><code>offline: true</code> reports that no remote registry lookup occurred.</li>
+</ul>
+<p>Inspect both <code>/v1/nexus/direct-load</code> and <code>/api/tags</code> from your terminal, browser JS, or Python:</p>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="curl"><div class="code-title">curl</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Active direct-load settings</span>
+curl -s http://127.0.0.1:11436/v1/nexus/direct-load | jq .
+
+<span class="hljs-comment"># 2. Ollama-shape model list with direct-load format metadata</span>
+curl -s http://127.0.0.1:11436/api/tags | jq <span class="hljs-string">&#x27;.models[] | {name, size, format: .details.format, label: .details.nexus_direct_label}&#x27;</span>
+
+<span class="hljs-comment"># 3. OpenAI-shape model list showing nexus_direct.source</span>
+curl -s http://127.0.0.1:11436/v1/models | jq <span class="hljs-string">&#x27;.data[] | {id, nexus_direct}&#x27;</span></code></pre></div>
+<div class="code" data-lang="javascript" data-title="JavaScript (browser fetch)"><div class="code-title">JavaScript (browser fetch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">const</span> <span class="hljs-variable constant_">BASE</span> = <span class="hljs-string">&#x27;http://127.0.0.1:11436&#x27;</span>;
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">inspectDirectModels</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [cfgRes, tagsRes] = <span class="hljs-keyword">await</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">all</span>([
+    <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASE}</span>/v1/nexus/direct-load`</span>),
+    <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASE}</span>/api/tags`</span>),
+  ]);
+  <span class="hljs-keyword">const</span> cfg = <span class="hljs-keyword">await</span> cfgRes.<span class="hljs-title function_">json</span>();
+  <span class="hljs-keyword">const</span> tags = <span class="hljs-keyword">await</span> tagsRes.<span class="hljs-title function_">json</span>();
+
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Direct-load policy:&#x27;</span>, cfg.<span class="hljs-property">settings</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> m <span class="hljs-keyword">of</span> tags.<span class="hljs-property">models</span> || []) {
+    <span class="hljs-keyword">const</span> mib = (m.<span class="hljs-property">size</span> / (<span class="hljs-number">1024</span> * <span class="hljs-number">1024</span>)).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">1</span>);
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${m.name}</span> — <span class="hljs-subst">${mib}</span> MiB — format=<span class="hljs-subst">${m.details?.format}</span> (<span class="hljs-subst">${m.details?.nexus_direct_label || <span class="hljs-string">&#x27;native&#x27;</span>}</span>)`</span>);
+  }
+}
+
+<span class="hljs-title function_">inspectDirectModels</span>();</code></pre></div>
+<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> urllib.request
+
+BASE = <span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">get_json</span>(<span class="hljs-params">path: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-keyword">with</span> urllib.request.urlopen(<span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span><span class="hljs-subst">{path}</span>&quot;</span>, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
+        <span class="hljs-keyword">return</span> json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
+
+settings = get_json(<span class="hljs-string">&quot;/v1/nexus/direct-load&quot;</span>)[<span class="hljs-string">&quot;settings&quot;</span>]
+tags = get_json(<span class="hljs-string">&quot;/api/tags&quot;</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Direct load enabled=<span class="hljs-subst">{settings[<span class="hljs-string">&#x27;enabled&#x27;</span>]}</span>, transcode=<span class="hljs-subst">{settings[<span class="hljs-string">&#x27;transcode&#x27;</span>]}</span>, cap=<span class="hljs-subst">{settings[<span class="hljs-string">&#x27;max_transcoded_mb&#x27;</span>]}</span>&quot;</span>)
+<span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> tags.get(<span class="hljs-string">&quot;models&quot;</span>, []):
+    size_mb = m[<span class="hljs-string">&quot;size&quot;</span>] / (<span class="hljs-number">1024</span> * <span class="hljs-number">1024</span>)
+    fmt = m.get(<span class="hljs-string">&quot;details&quot;</span>, {}).get(<span class="hljs-string">&quot;format&quot;</span>, <span class="hljs-string">&quot;native&quot;</span>)
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;  - <span class="hljs-subst">{m[<span class="hljs-string">&#x27;name&#x27;</span>]}</span> (<span class="hljs-subst">{size_mb:<span class="hljs-number">.1</span>f}</span> MiB, <span class="hljs-subst">{fmt}</span>)&quot;</span>)</code></pre></div>
+</div>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Understand zero-copy memmap2 vs one-time RAM transcoding<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Inside <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/direct.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama/src/direct.rs</code></a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/gguf.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama/src/gguf.rs</code></a>, the direct loader opens every shard with a
+read-only <code>memmap2::Mmap</code> and feeds each tensor through the same validated loop as the compiler — just directed at an
+in-memory <code>NexusFile</code> region table instead of a new file on disk.</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/0c0f025d6be85975-dark.svg" title="Open the diagram at full size"><img src="../diagrams/0c0f025d6be85975-dark.svg" alt="Zero-copy memmap2 path versus one-time RAM transcode path" loading="lazy"></a><a class="only-light" href="../diagrams/0c0f025d6be85975-light.svg" title="Open the diagram at full size"><img src="../diagrams/0c0f025d6be85975-light.svg" alt="Zero-copy memmap2 path versus one-time RAM transcode path" loading="lazy"></a></figure>
+<ul>
+<li><strong>Zero-copy formats (<code>F32</code>, <code>F16</code>, <code>Q8_0</code>, <code>Q4_0</code>)</strong>: The kernel reads directly out of the memory-mapped file pages. The
+operating system faults in 4 KiB pages on demand and evicts clean pages automatically under memory pressure, which is
+how NEXUS ran a 377.8 GB 9-shard Q4_0 DeepSeek-V3-0324 model on a 96 GB desktop using only ~2 GB of private process
+RAM (see <a href="../learn/big-models.html">Running models bigger than your RAM</a>).</li>
+<li><strong>Transcoded formats (<code>Q4_K_M</code>, K-quants, <code>IQ4</code>, <code>BF16</code>, <code>MXFP4</code>)</strong>: Converted once at load time into owned RAM buffers
+using your <code>transcode</code> setting (<code>q8_0</code> by default). Nothing is written to disk.</li>
+</ul>
+<aside class="callout formula"><p class="callout-title">Memory footprint of in-RAM transcoding</p><div class="callout-body">
+<p>For <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span> parameters stored in K-quant tensors that require transcoding, <code>q8_0</code> uses 34 bytes per 32 weights and <code>q4_0</code>
+uses 18 bytes per 32 weights:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>M</mi><mtext>q8_0</mtext></msub><mo>=</mo><mi>P</mi><mo>×</mo><mfrac><mn>34</mn><mn>32</mn></mfrac><mtext> B</mtext><mo>≈</mo><mn>1.0625</mn><mtext> </mtext><mi>P</mi><mtext> B</mtext><mo separator="true">,</mo><mspace width="2em"/><msub><mi>M</mi><mtext>q4_0</mtext></msub><mo>=</mo><mi>P</mi><mo>×</mo><mfrac><mn>18</mn><mn>32</mn></mfrac><mtext> B</mtext><mo>=</mo><mn>0.5625</mn><mtext> </mtext><mi>P</mi><mtext> B</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">M_{\text{q8\_0}} = P \times \frac{34}{32}\ \text{B} \approx 1.0625\,P\ \text{B}, \qquad M_{\text{q4\_0}} = P \times \frac{18}{32}\ \text{B} = 0.5625\,P\ \text{B}.</annotation></semantics></math></span></div>
+<p>A 7B <code>Q4_K_M</code> model needs roughly <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.4</mn><mtext> GB</mtext></mrow><annotation encoding="application/x-tex">7.4\ \text{GB}</annotation></semantics></math></span> of RAM transcoded to <code>q8_0</code>, or roughly <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.9</mn><mtext> GB</mtext></mrow><annotation encoding="application/x-tex">3.9\ \text{GB}</annotation></semantics></math></span> transcoded to
+<code>q4_0</code>. Setting <code>max_transcoded_mb</code> refuses any load whose transcoded total would exceed your ceiling before allocation.</p>
+</div></aside>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Update direct-load settings safely over HTTP<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>To switch <code>transcode</code> to <code>&quot;q4_0&quot;</code> or enforce a <code>max_transcoded_mb</code> ceiling at runtime, post to <code>POST /v1/nexus/direct-load</code>.
+Because changing which local files the server opens is a policy change, this is a <strong>management route</strong> (loopback origin
+required, plus <code>Authorization: Bearer &lt;token&gt;</code> whenever <code>NEXUS_MANAGEMENT_TOKEN</code> is set). The runtime validates the body
+strictly (<code>deny_unknown_fields</code>), saves <code>&lt;models_dir&gt;/direct-load.json</code> atomically, and records an audit event.</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/direct-load&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;enabled\&quot;: true,\n  \&quot;transcode\&quot;: \&quot;q4_0\&quot;,\n  \&quot;max_transcoded_mb\&quot;: 4096,\n  \&quot;ollama\&quot;: true,\n  \&quot;lmstudio\&quot;: true,\n  \&quot;verify_ollama_digest\&quot;: false\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/direct-load" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="9">{
+  "enabled": true,
+  "transcode": "q4_0",
+  "max_transcoded_mb": 4096,
+  "ollama": true,
+  "lmstudio": true,
+  "verify_ollama_digest": false
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="curl"><div class="code-title">curl</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -X POST http://127.0.0.1:11436/v1/nexus/direct-load \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">${NEXUS_MANAGEMENT_TOKEN}</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{
+    &quot;enabled&quot;: true,
+    &quot;transcode&quot;: &quot;q4_0&quot;,
+    &quot;max_transcoded_mb&quot;: 4096,
+    &quot;ollama&quot;: true,
+    &quot;lmstudio&quot;: true,
+    &quot;verify_ollama_digest&quot;: false
+  }&#x27;</span></code></pre></div>
+<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> urllib.request
+
+token = os.environ.get(<span class="hljs-string">&quot;NEXUS_MANAGEMENT_TOKEN&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+headers = {<span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>}
+<span class="hljs-keyword">if</span> token:
+    headers[<span class="hljs-string">&quot;Authorization&quot;</span>] = <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{token}</span>&quot;</span>
+
+body = json.dumps({
+    <span class="hljs-string">&quot;enabled&quot;</span>: <span class="hljs-literal">True</span>,
+    <span class="hljs-string">&quot;transcode&quot;</span>: <span class="hljs-string">&quot;q4_0&quot;</span>,
+    <span class="hljs-string">&quot;max_transcoded_mb&quot;</span>: <span class="hljs-number">4096</span>,
+    <span class="hljs-string">&quot;ollama&quot;</span>: <span class="hljs-literal">True</span>,
+    <span class="hljs-string">&quot;lmstudio&quot;</span>: <span class="hljs-literal">True</span>,
+    <span class="hljs-string">&quot;verify_ollama_digest&quot;</span>: <span class="hljs-literal">False</span>,
+}).encode(<span class="hljs-string">&quot;utf-8&quot;</span>)
+
+req = urllib.request.Request(
+    <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/nexus/direct-load&quot;</span>,
+    data=body,
+    headers=headers,
+    method=<span class="hljs-string">&quot;POST&quot;</span>,
+)
+<span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
+    <span class="hljs-built_in">print</span>(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))</code></pre></div>
+</div>
+</div></section>
+<section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Layer NEXUS features directly on native models<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Because the direct loader produces the exact same in-memory <code>NexusFile</code> abstraction as a converted <code>.nexus</code> model, every
+native runtime feature works immediately on your GGUF, safetensors, Ollama, or LM Studio model name — without spending
+extra SSD space:</p>
+<ul>
+<li><strong>OpenAI &amp; Ollama chat + SSE streaming</strong>: <code>POST /v1/chat/completions</code> and <code>POST /api/chat</code></li>
+<li><strong>Mid-prompt injection &amp; extensions (MPI / MPX)</strong>: pass <code>&quot;stream&quot;: true, &quot;nexus_inject&quot;: true</code></li>
+<li><strong>Grounded long-document sweeps</strong>: <code>POST /v1/nexus/sweep/run</code></li>
+<li><strong>Mean-pooled L2 embeddings</strong>: <code>POST /v1/embeddings</code></li>
+<li><strong>Native vision &amp; audio</strong>: place the matching <code>mmproj-*.gguf</code> beside a Gemma 3, SmolVLM, Qwen2-VL, or Voxtral GGUF in
+<code>--models-dir</code> and the direct loader attaches the projector automatically</li>
+<li><strong>Proxy Data Airlock &amp; ToolCard routing</strong>: start <code>nexus-proxy --runtime-url http://127.0.0.1:11436</code> so proxy sessions
+automatically dispatch your direct-loaded models to <code>:11436</code></li>
+</ul>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># One-off native CLI chat directly against a GGUF file (no server needed)</span>
+./target/release/nexus-runtime run ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --chat --prompt <span class="hljs-string">&quot;Explain zero-copy memory mapping in two sentences.&quot;</span> --temperature 0</code></pre></div>
+</div></section>
+<aside class="callout secure"><p class="callout-title">Security controls on untrusted model files</p><div class="callout-body">
+<ul>
+<li><strong>Bounds-checked <code>memmap2</code> readers</strong>: every tensor offset and length is validated at header parse, <code>NexusFile</code> build,
+and read time (CWE-125, CWE-190).</li>
+<li><strong>TOCTOU length check</strong>: the mapped file length must match the parsed file length (CWE-367).</li>
+<li><strong>Zero path traversal</strong>: HTTP model names are resolved only by exact lookup against the scanned inventory, never joined
+into filesystem paths; symlinks escaping <code>--models-dir</code> are skipped and refused (CWE-22, CWE-59).</li>
+<li><strong>No pickle execution</strong>: legacy PyTorch <code>.bin</code> / <code>.pt</code> files are never deserialized in-process (CWE-502).</li>
+<li><strong>Bounded transcode RAM</strong>: <code>max_transcoded_mb</code> checks allocation size before decoding each tensor (CWE-400).</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">When to still convert to .nexus or .nxm</p><div class="callout-body">
+<p>Direct loading is ideal for testing, reusing existing Ollama/LM Studio libraries, and running huge <code>Q4_0</code>/<code>Q8_0</code> shards
+in place. Converting to <code>.nexus</code> (or linked <code>.nxm</code> v2.1 composites) still pays off when you need cryptographic payload
+digests for LoRA training (<code>train-lora</code>), signed <code>.nxn</code> Neuro-Synaptic profiles, or repeated fast cold starts on K-quant
+models without paying the RAM transcode step each load.</p>
+</div></aside>
+<p>Further reading: <a href="../learn/direct-loading.html">Learn: Running GGUF, safetensors, Ollama and LM Studio models directly</a> ·
+<a href="../reference/features/direct-model-loading.html">Feature reference: direct-model-loading.md</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/sweep-long-documents.html"><span>Previous</span>Answer questions over long documents</a><a class="pager-next" href="../tutorials/model-workshop-lora-and-fusion.html"><span>Next</span>Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Start nexus-runtime with direct loading enabled</a></li><li class="toc-l3"><a href="#step-2">2. Inspect direct-load settings (GET /v1/nexus/direct-load)</a></li><li class="toc-l3"><a href="#step-3">3. List discovered models via GET /api/tags and GET /v1/models</a></li><li class="toc-l3"><a href="#step-4">4. Understand zero-copy memmap2 vs one-time RAM transcoding</a></li><li class="toc-l3"><a href="#step-5">5. Update direct-load settings safely over HTTP</a></li><li class="toc-l3"><a href="#step-6">6. Layer NEXUS features directly on native models</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

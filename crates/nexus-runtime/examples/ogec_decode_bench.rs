@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/examples/ogec_decode_bench.rs
 // Purpose: OGEC-1 measurement harness (docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md).
 //          Compares three ways to turn Stable-Diffusion latents into pixels on

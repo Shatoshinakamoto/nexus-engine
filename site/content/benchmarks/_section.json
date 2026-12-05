@@ -1,0 +1,4 @@
+{
+  "title": "Benchmarks",
+  "groups": ["Overview", "Measurements", "Hardware & Roofline"]
+}

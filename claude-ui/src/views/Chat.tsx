@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { activeStream, canUndo, conversationMarkdown, deleteConversation, injectMessage, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, type AddKind } from "../lib/chat";
+import { activeStream, canUndo, conversationMarkdown, deleteConversation, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
@@ -287,8 +287,15 @@ export function ChatView() {
     }
   };
 
-  // RCR-6 follow-up: take back the last added message while the reply still streams (native runtime only). Its text
-  // goes back into an empty composer so it can be edited and added again.
+  const extendAnswer = async () => {
+    if (!conv || !injectMode || injecting) return;
+    setInjecting(true);
+    const err = await keepGoing(bridge, conv.id, KEEP_GOING_TOKENS);
+    setInjecting(false);
+    if (err) toast("danger", "Could not extend reply", err);
+  };
+
+  // RCR-6 / MPX-5 follow-up: take back a queued follow-up or the last added message while the reply still streams (native runtime only).
   const undoable = !!conv && streaming && injectMode === "native" && canUndo(conv.id);
   const undoAdded = async () => {
     if (!conv || injecting) return;
@@ -549,10 +556,11 @@ export function ChatView() {
                   </Badge>
                   <Select
                     aria-label="How to add your message"
-                    value={addKind}
+                    value={injectMode !== "native" && addKind === "boundary" ? "now" : addKind}
                     onChange={(e) => setAddKind(e.target.value as AddKind)}
                     options={[
                       { value: "now", label: "Interrupt now" },
+                      ...(injectMode === "native" ? [{ value: "boundary", label: "At sentence end" }] : []),
                       { value: "context", label: "Add context, keep going" },
                       { value: "after", label: "After this answer" },
                     ]}
@@ -566,14 +574,24 @@ export function ChatView() {
                     title={
                       addKind === "after"
                         ? "Sent when this answer ends and answered in the same reply; not sent if the answer is cut off"
-                        : addKind === "context"
-                          ? "The model takes this as an update and continues the answer it is writing instead of starting over"
-                          : injectMode === "native"
-                            ? "The model reads your message at its next step and continues"
-                            : "The upstream cannot take it live: the reply so far and your message are sent again"
+                        : addKind === "boundary"
+                          ? "Waits for the current sentence or line to finish (at most 32 tokens) before entering"
+                          : addKind === "context"
+                            ? "The model takes this as an update and continues the answer it is writing instead of starting over"
+                            : injectMode === "native"
+                              ? "The model reads your message at its next step and continues"
+                              : "The upstream cannot take it live: the reply so far and your message are sent again"
                     }
                   >
-                    {addKind === "after" ? "Queue follow-up" : addKind === "context" ? "Add context" : "Add to answer"}
+                    {addKind === "after" ? "Queue follow-up" : addKind === "boundary" ? "Add at sentence" : addKind === "context" ? "Add context" : "Add to answer"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    disabled={injecting}
+                    onClick={() => void extendAnswer()}
+                    title={`Ask the model to keep going and raise the reply budget by ${KEEP_GOING_TOKENS} tokens`}
+                  >
+                    Keep going (+{KEEP_GOING_TOKENS})
                   </Button>
                   {undoable ? (
                     <Button
@@ -581,9 +599,13 @@ export function ChatView() {
                       icon="x"
                       disabled={injecting}
                       onClick={() => void undoAdded()}
-                      title="Take back the last added message: the model returns to where it was before reading it and continues"
+                      title={
+                        conv && queuedFollowUps(conv.id) > 0
+                          ? "Remove the newest queued follow-up before it enters the reply"
+                          : "Take back the last added message: the model returns to where it was before reading it and continues"
+                      }
                     >
-                      Undo added message
+                      {conv && queuedFollowUps(conv.id) > 0 ? "Undo queued follow-up" : "Undo added message"}
                     </Button>
                   ) : null}
                 </>

@@ -40,8 +40,8 @@ flowchart LR
 
 | Threat | Control | Reference |
 |---|---|---|
-| A malformed or hostile setting | Allow-list grammar (`off`, `every=2..4`, `adaptive=0.01..1`), at most 32 bytes, non-finite numbers refused; an invalid value leaves the cache off with one warning. | CWE-20, `NNS-SR-2` |
-| Unbounded work or memory | Only one previous prediction (numbers, one latent's size) is kept per run and dropped at the end; skips are capped in a row. | CWE-400 |
+| A malformed or hostile setting | Allow-list grammar (`off`, `every=2..4`, `adaptive=0.01..1`), at most 32 bytes, non-finite numbers refused; an invalid value leaves the cache off with one warning. | CWE-20, NIST SP 800-53 SI-10, OWASP ASVS V5.1, `NNS-SR-2` |
+| Unbounded work or memory | Only one previous prediction (numbers, one latent's size) is kept per run and dropped at the end; skips are capped in a row. | CWE-400, NIST SP 800-53 SC-5 |
 | Data leaking between requests | The state lives for one request only; it holds no prompts or pixels. | CWE-200 |
 | A corrupt trajectory | The pipeline refuses a skip at step 0 and a replacement of the wrong shape; the policy never asks for either. | CWE-754 |
 | Quality silently lower | Off by default; the setting is read only from the operator's environment, never from a request. | `NNS-SR-1` |

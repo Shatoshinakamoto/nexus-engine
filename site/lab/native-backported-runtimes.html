@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backported Native Runtimes &amp; Zero-Reformat Execution · NEXUS Engine</title>
+<meta name="description" content="Interactive 3D multi-track runtime bridge showing GGUF, safetensors, ONNX, MLX, DeepSeek MLA/MoE, Qwen 3.5 Gated DeltaNet, Gemma 3 Vision, and SD 2.1 Multi-step Diffusion flowing through nexus-detect and nexus-ir into native Rust nexus-runtime with live NEXUS overlays.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Backported Native Runtimes &amp; Zero-Reformat Execution">
+<meta property="og:description" content="Interactive 3D multi-track runtime bridge showing GGUF, safetensors, ONNX, MLX, DeepSeek MLA/MoE, Qwen 3.5 Gated DeltaNet, Gemma 3 Vision, and SD 2.1 Multi-step Diffusion flowing through nexus-detect and nexus-ir into native Rust nexus-runtime with live NEXUS overlays.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Formats and loading</span><span class="sep">/</span><span>Backported Native Runtimes &amp; Zero-Reformat Execution</span></p>
+<article class="content prose">
+<h1 id="backported-native-runtimes--zero-reformat-execution">Backported Native Runtimes &amp; Zero-Reformat Execution</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Direct GGUF/safetensors/Ollama/LM Studio loading, DeepSeek MLA/MoE, Qwen 3.5 Gated DeltaNet, Gemma 3 / SmolVLM / Qwen2-VL vision, and SD 2.1 multi-step diffusion run natively in Rust; ONNX helpers run over UNX-RUN-01 pipes and native MLX/FP8/IQ1-IQ3 loaders are phased in NFL-2b/NFL-4.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill pill-lab" href="../lab/file-formats.html">See it move: NEXUS file formats</a><a class="pill" href="../reference/features/direct-model-loading.html">Full reference: Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a><a class="pill" href="../reference/features/native-deepseek.html">Full reference: Native DeepSeek</a><a class="pill" href="../reference/features/native-qwen35.html">Full reference: Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a><a class="pill" href="../reference/features/native-vision.html">Full reference: Native vision: Gemma 3 sees pictures inside NEXUS</a><a class="pill" href="../reference/features/native-multistep-diffusion.html">Full reference: Native multi-step diffusion</a></p></div>
+
+<div class="lab-embed" data-lab-scene="native-backported-runtimes"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Most AI tools force an awkward trade-off: either shell out to a separate C++ or Python engine (losing mid-prompt injection, dynamic slicing, and unified safety controls) or duplicate a 40 GB <code>.gguf</code> file into a proprietary format before you can chat with it. NEXUS takes a third path: <strong>backporting upstream model architectures directly into Rust</strong> inside <code>nexus-runtime</code>, and reading existing <code>.gguf</code>, Ollama, LM Studio, and <code>.safetensors</code> files straight from disk via read-only memory maps. Your original model file never changes by a single byte, yet it immediately gains NEXUS overlays — dynamic slicing, mid-prompt injection, Data Airlock, Safeguards, and peer swarm routing.</p>
+</div></aside>
+<h2 id="why-backport-upstream-architectures-into-rust">Why backport upstream architectures into Rust?</h2>
+<p>When <code>nexus-runtime</code> shells out to an external daemon, the external process owns the KV cache, decode loop, and memory allocator, making atomic mid-prompt injection (<code>MPX</code>), Safe Mutation Windows (<code>RCR-4</code>), per-session LoRA overlays (<code>RCR-5</code>), and exact memory-budget re-slicing impossible without restarting requests.</p>
+<p>By implementing each model family's exact forward-pass math natively in Rust — while sharing one unified <code>TensorSink</code> and region-backed <code>NexusFile</code> (<code>crates/nexus-ollama/src/direct.rs</code>) — a single engine executes foreign checkpoints with zero format lock-in:</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/5aa58d8968b85237-dark.svg" title="Open the diagram at full size"><img src="../diagrams/5aa58d8968b85237-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../diagrams/5aa58d8968b85237-light.svg" title="Open the diagram at full size"><img src="../diagrams/5aa58d8968b85237-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<aside class="callout formula"><p class="callout-title">Zero-copy stride arithmetic &amp; backported architecture equations</p><div class="callout-body">
+<ol>
+<li><strong>Zero-copy region addressing (<code>NexusFile::from_direct_parts</code>)</strong>: Every tensor already stored in a native dtype (<code>F32</code>, <code>F16</code>, <code>Q8_0</code>, <code>Q4_0</code>) stays inside the read-only mapped shard <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> with checked byte offsets:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>addr</mtext><mo stretchy="false">(</mo><mi>r</mi><mo separator="true">,</mo><mi>i</mi><mo separator="true">,</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mtext>base</mtext><mi>r</mi></msub><mo>+</mo><msub><mtext>offset</mtext><mi>t</mi></msub><mo>+</mo><mrow><mo fence="true">(</mo><mi>i</mi><mo>⋅</mo><msub><mi>s</mi><mn>0</mn></msub><mo>+</mo><mi>j</mi><mo>⋅</mo><msub><mi>s</mi><mn>1</mn></msub><mo fence="true">)</mo></mrow><mo>⋅</mo><msub><mi>b</mi><mtext>elem</mtext></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mtext>offset</mtext><mi>t</mi></msub><mo>+</mo><msub><mi>L</mi><mi>t</mi></msub><mo>≤</mo><mi mathvariant="normal">∣</mi><msub><mtext>map</mtext><mi>r</mi></msub><mi mathvariant="normal">∣</mi><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{addr}(r, i, j) = \text{base}_r + \text{offset}_t + \left(i \cdot s_0 + j \cdot s_1\right) \cdot b_{\text{elem}}, \qquad \text{offset}_t + L_t \le |\text{map}_r|.</annotation></semantics></math></span></div>
+<ol start="2">
+<li><strong>DeepSeek Multi-Head Latent Attention (Absorbed MLA, <code>NRT-3</code>)</strong>: Instead of caching separate <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo separator="true">,</mo><mi>V</mi></mrow><annotation encoding="application/x-tex">K, V</annotation></semantics></math></span> vectors across every attention head (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mo>×</mo><mn>320</mn><mo>=</mo><mn>5,120</mn></mrow><annotation encoding="application/x-tex">16 \times 320 = 5{,}120</annotation></semantics></math></span> values on Lite, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>128</mn><mo>×</mo><mn>320</mn><mo>=</mo><mn>40,960</mn></mrow><annotation encoding="application/x-tex">128 \times 320 = 40{,}960</annotation></semantics></math></span> on 671B), <code>run_mla_attention_block</code> caches only the normalized compressed latent <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mtext>KV</mtext></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mn>512</mn></msup></mrow><annotation encoding="application/x-tex">c_{\text{KV}} \in \mathbb{R}^{512}</annotation></semantics></math></span> and shared rotated key <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mtext>pe</mtext></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mn>64</mn></msup></mrow><annotation encoding="application/x-tex">k_{\text{pe}} \in \mathbb{R}^{64}</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>576</mn></mrow><annotation encoding="application/x-tex">576</annotation></semantics></math></span> values/token total), absorbing <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msub></mrow><annotation encoding="application/x-tex">W_{UK}</annotation></semantics></math></span> directly into the query projection:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>q</mi><mtext>abs</mtext></msub><mo>=</mo><msubsup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow><mi mathvariant="normal">⊤</mi></msubsup><msub><mi>q</mi><mtext>nope</mtext></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mtext>score</mtext><mi>t</mi></msub><mo>=</mo><mfrac><msubsup><mi>m</mi><mtext>scale</mtext><mn>2</mn></msubsup><msqrt><msub><mi>d</mi><mtext>qk</mtext></msub></msqrt></mfrac><mrow><mo fence="true">(</mo><msubsup><mi>q</mi><mtext>abs</mtext><mi mathvariant="normal">⊤</mi></msubsup><msub><mi>c</mi><mrow><mtext>KV</mtext><mo separator="true">,</mo><mi>t</mi></mrow></msub><mo>+</mo><msubsup><mi>q</mi><mtext>pe</mtext><mi mathvariant="normal">⊤</mi></msubsup><msub><mi>k</mi><mrow><mtext>pe</mtext><mo separator="true">,</mo><mi>t</mi></mrow></msub><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><msub><mi>o</mi><mi>h</mi></msub><mo>=</mo><msub><mi>W</mi><mrow><mi>U</mi><mi>V</mi></mrow></msub><munder><mo>∑</mo><mi>t</mi></munder><mi mathvariant="normal">softmax</mi><mo>⁡</mo><mo stretchy="false">(</mo><mtext>score</mtext><msub><mo stretchy="false">)</mo><mi>t</mi></msub><mtext> </mtext><msub><mi>c</mi><mrow><mtext>KV</mtext><mo separator="true">,</mo><mi>t</mi></mrow></msub><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">q_{\text{abs}} = W_{UK}^{\top} q_{\text{nope}}, \qquad
+\text{score}_t = \frac{m_{\text{scale}}^2}{\sqrt{d_{\text{qk}}}} \left( q_{\text{abs}}^{\top} c_{\text{KV},t} + q_{\text{pe}}^{\top} k_{\text{pe},t} \right), \qquad
+o_h = W_{UV} \sum_{t} \operatorname{softmax}(\text{score})_t \, c_{\text{KV},t}.</annotation></semantics></math></span></div>
+<ol start="3">
+<li><strong>Qwen 3.5 Gated DeltaNet (<code>NRT-3</code>, <code>gated_delta.rs</code>)</strong>: Three of every four layers maintain a constant-size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> recurrent state matrix <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>t</mi></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><msub><mi>d</mi><mi>k</mi></msub><mo>×</mo><msub><mi>d</mi><mi>v</mi></msub></mrow></msup></mrow><annotation encoding="application/x-tex">S_t \in \mathbb{R}^{d_k \times d_v}</annotation></semantics></math></span> per value head (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>20</mn><mtext> MB</mtext></mrow><annotation encoding="application/x-tex">\approx 20\ \text{MB}</annotation></semantics></math></span>/sequence on <code>0.8B</code>, independent of context length):</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>β</mi><mi>t</mi></msub><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><msub><mi>b</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><mi>A</mi><mo>⋅</mo><mi mathvariant="normal">softplus</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>+</mo><msub><mi>b</mi><mtext>dt</mtext></msub><mo stretchy="false">)</mo><mo>≤</mo><mn>0</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>S</mi><mi>t</mi></msub><mo>=</mo><msup><mi>e</mi><msub><mi>g</mi><mi>t</mi></msub></msup><msub><mi>S</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>k</mi><mi>t</mi></msub><msup><mrow><mo fence="true">(</mo><msub><mi>β</mi><mi>t</mi></msub><mrow><mo fence="true">(</mo><msub><mi>v</mi><mi>t</mi></msub><mo>−</mo><msubsup><mi>S</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow><mi mathvariant="normal">⊤</mi></msubsup><msub><mi>k</mi><mi>t</mi></msub><mo fence="true">)</mo></mrow><mo fence="true">)</mo></mrow><mi mathvariant="normal">⊤</mi></msup><mo separator="true">,</mo><mspace width="2em"/><msub><mi>o</mi><mi>t</mi></msub><mo>=</mo><mi mathvariant="normal">RMSNorm</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><msubsup><mi>S</mi><mi>t</mi><mi mathvariant="normal">⊤</mi></msubsup><msub><mi>q</mi><mi>t</mi></msub><mo fence="true">)</mo></mrow><mo>⊙</mo><mi mathvariant="normal">SiLU</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\beta_t = \sigma(b_t), \quad g_t = A \cdot \operatorname{softplus}(a_t + b_{\text{dt}}) \le 0, \qquad
+S_t = e^{g_t} S_{t-1} + k_t \left(\beta_t \left(v_t - S_{t-1}^{\top} k_t\right)\right)^{\top}, \qquad
+o_t = \operatorname{RMSNorm}\!\left(S_t^{\top} q_t\right) \odot \operatorname{SiLU}(z_t).</annotation></semantics></math></span></div>
+<ol start="4">
+<li>
+<p><strong>Gemma 3 &amp; Qwen2-VL Native Vision (<code>NRT-1</code>, <code>NRT-5</code>)</strong>: Gemma 3 maps an <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>896</mn><mo>×</mo><mn>896</mn></mrow><annotation encoding="application/x-tex">896 \times 896</annotation></semantics></math></span> image through a 27-block SigLIP ViT (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>64</mn><mo>×</mo><mn>64</mn><mo>=</mo><mn>4,096</mn></mrow><annotation encoding="application/x-tex">64 \times 64 = 4{,}096</annotation></semantics></math></span> patches) and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">4 \times 4</annotation></semantics></math></span> average pooling into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>256</mn></mrow><annotation encoding="application/x-tex">256</annotation></semantics></math></span> bidirectional soft tokens; Qwen2-VL applies <code>smart_resize</code> (multiples of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>28</mn></mrow><annotation encoding="application/x-tex">28</annotation></semantics></math></span>, capped at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>560</mn><mo>×</mo><mn>560</mn><mtext>  </mtext><mo>⟹</mo><mtext>  </mtext><mo>≤</mo><mn>400</mn></mrow><annotation encoding="application/x-tex">560 \times 560 \implies \le 400</annotation></semantics></math></span> image tokens) with 3-axis M-RoPE positions <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><mi>t</mi><mo>+</mo><mi>r</mi><mo separator="true">,</mo><mtext> </mtext><mi>t</mi><mo>+</mo><mi>c</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[t,\ t + r,\ t + c]</annotation></semantics></math></span>.</p>
+</li>
+<li>
+<p><strong>SD 2.1 Multi-Step Diffusion (<code>NRT-7</code>)</strong>: Classifier-free guidance combines conditional and unconditional U-Net noise predictions over deterministic DDIM or UniPC steps with <code>StepHook</code> and <code>SkipHook</code> interception:</p>
+</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>ϵ</mi><mo>^</mo></mover><mtext>cfg</mtext></msub><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>ϵ</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi mathvariant="normal">∅</mi><mo stretchy="false">)</mo><mo>+</mo><mi>s</mi><mo>⋅</mo><mrow><mo fence="true">(</mo><msub><mi>ϵ</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi>c</mi><mo stretchy="false">)</mo><mo>−</mo><msub><mi>ϵ</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi mathvariant="normal">∅</mi><mo stretchy="false">)</mo><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><mi>s</mi><mo>∈</mo><mo stretchy="false">[</mo><mn>1.0</mn><mo separator="true">,</mo><mn>20.0</mn><mo stretchy="false">]</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\hat{\epsilon}_{\text{cfg}}(z_t, t) = \epsilon_{\theta}(z_t, t, \varnothing) + s \cdot \left(\epsilon_{\theta}(z_t, t, c) - \epsilon_{\theta}(z_t, t, \varnothing)\right), \qquad s \in [1.0, 20.0].</annotation></semantics></math></span></div>
+</div></aside>
+<h2 id="per-architecture--format-coverage-matrix">Per-architecture &amp; format coverage matrix</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format / Architecture</th>
+<th>Loader / Engine Path</th>
+<th>Zero-Copy mmap?</th>
+<th>Supported Today vs. Phased</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GGUF v3 &amp; Split Shards</strong> (<code>*-0000i-of-0000N.gguf</code>, Ollama, LM Studio)</td>
+<td><code>nexus-ollama::direct</code> + <code>NexusFile::from_direct_parts</code></td>
+<td>Yes (<code>F32</code>, <code>F16</code>, <code>Q8_0</code>, <code>Q4_0</code>); K-quants transcode once to RAM</td>
+<td><strong>Built &amp; tested</strong> (<code>NFL-1</code>); native K-quant kernels (<code>NFL-2</code>) &amp; IQ1–IQ3 (<code>NFL-2b</code>) phased</td>
+</tr>
+<tr>
+<td><strong>DeepSeek-V2 / V3 / R1 (MLA + Group MoE)</strong></td>
+<td><code>engine.rs</code> (<code>run_mla_attention_block</code>, <code>route_experts_with</code>)</td>
+<td>Yes (<code>Q4_0</code>/<code>Q8_0</code>; 1 GiB <code>kv_b_proj</code> cache)</td>
+<td><strong>Built &amp; tested</strong> (<code>NRT-3</code>, parity checked against <code>candle-transformers</code>)</td>
+</tr>
+<tr>
+<td><strong>Qwen 3.5 / 3.6 (<code>qwen35</code>, <code>qwen35moe</code>)</strong></td>
+<td><code>gated_delta.rs</code> (<code>gdn_step</code>) + <code>engine.rs</code></td>
+<td>Yes (checked row-stride splits on fused <code>attn_qkv_gate</code> / <code>ssm_beta_alpha</code>)</td>
+<td><strong>Built &amp; tested</strong> (<code>NRT-3</code>; <code>qwen3next</code> refused cleanly instead of guessed)</td>
+</tr>
+<tr>
+<td><strong>Gemma 3, SmolVLM (<code>idefics3</code>), Qwen2-VL</strong></td>
+<td><code>vision_gemma3.rs</code>, <code>vision_qwen2vl.rs</code></td>
+<td>F16/F32 projector weights from <code>mmproj*.gguf</code> or <code>.nexus</code></td>
+<td><strong>Built &amp; tested</strong> (<code>NRT-1</code>, <code>NRT-5</code>); Pixtral/LLaVA/Qwen2.5-VL planned</td>
+</tr>
+<tr>
+<td><strong>SD-Turbo &amp; SD 2.1 Multi-Step Diffusion</strong></td>
+<td><code>image_diffusion_candle.rs</code>, <code>image_diffusion_sd.rs</code></td>
+<td>Bounded buffered safetensors (zero <code>unsafe</code> mmap)</td>
+<td><strong>Built &amp; tested</strong> (<code>NRT-7</code>, DDIM &amp; UniPC, <code>StepHook</code> / <code>SkipHook</code>)</td>
+</tr>
+<tr>
+<td><strong>Hugging Face <code>.safetensors</code> (Llama / Qwen / SmolLM2)</strong></td>
+<td><code>compiler::emit_safetensors</code> direct sink</td>
+<td>Yes (<code>F32</code>/<code>F16</code>); <code>BF16</code> transcodes once</td>
+<td><strong>Built &amp; tested</strong> (<code>NFL-1</code>); FP8/GPTQ/AWQ planned (<code>NFL-4</code>)</td>
+</tr>
+<tr>
+<td><strong><code>.onnx</code> / <code>.mlx</code> / External Helpers</strong></td>
+<td><code>UNX-RUN-01</code> isolated helper subprocess (<code>supervisor.rs</code>)</td>
+<td>Inherited <code>O_RDONLY</code> FD (<code>fd_table</code>, zero path reopen)</td>
+<td><strong>ONNX isolated helper protocol built</strong>; native in-process MLX loader planned (<code>NFL-4</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout secure"><p class="callout-title">Security boundaries (`UNX-SEC`)</p><div class="callout-body">
+<ul>
+<li><strong>Zero pickle execution (<code>CWE-502</code>)</strong>: PyTorch <code>.bin</code> / <code>.pt</code> files are never loaded in-process; only bounds-checked <code>.gguf</code> and <code>.safetensors</code> enter <code>nexus-runtime</code> (legacy PyTorch conversion stays inside the isolated S2 sandbox).</li>
+<li><strong>Bounds &amp; TOCTOU verification (<code>CWE-125</code>, <code>CWE-190</code>, <code>CWE-367</code>)</strong>: Every tensor offset and split-shard index (<code>split.no</code>, <code>split.count</code>, at most <code>4,096</code> shards) is verified with checked arithmetic, and the mapped file length must match the parsed length on every shard.</li>
+<li><strong>Path &amp; symlink confinement (<code>CWE-22</code>, <code>CWE-59</code>, <code>CWE-73</code>)</strong>: HTTP model names match only the discovered listing — never joined directly into filesystem paths — and symlinks pointing outside the models directory are hidden and refused.</li>
+<li><strong>No remote SSRF in vision (<code>CWE-918</code>)</strong>: <code>image_url</code> entries must be bounded <code>data:image/png;base64,</code> payloads (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>10</mn><mtext> MiB</mtext></mrow><annotation encoding="application/x-tex">\le 10\ \text{MiB}</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>4096</mn><mtext> px</mtext></mrow><annotation encoding="application/x-tex">\le 4096\ \text{px}</annotation></semantics></math></span>/side, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>16</mn><mtext>M</mtext></mrow><annotation encoding="application/x-tex">\le 16\text{M}</annotation></semantics></math></span> pixels, max 8 images/request); remote <code>http(s)</code> URLs are refused.</li>
+<li><strong>Fail-closed refusal (<code>CWE-754</code>)</strong>: Unsupported architectures, non-positive decay violations (<code>A &gt; 0</code> in DeltaNet), or missing MLA/vision tensors fail with an explicit fixed error instead of silently producing corrupt logits.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">Honest scope &amp; trade-offs</p><div class="callout-body">
+<ul>
+<li><strong>Transcoded RAM footprint</strong>: Until native K-quant kernels (<code>NFL-2</code>) and slice-wise transcoding (<code>NFL-3</code>) land, a <code>Q4_K_M</code> GGUF is transcoded once into RAM at <code>Q8_0</code> (<code>~1.06 B/weight</code>) or <code>Q4_0</code> (<code>~0.56 B/weight</code>, configurable via <code>POST /v1/nexus/direct-load</code> with <code>max_transcoded_mb</code> cap).</li>
+<li><strong>Payload digests</strong>: Converted <code>.nexus</code> files embed a verified SHA-256 weight digest; raw direct files do not (Ollama blobs support optional content-address SHA-256 verification via <code>verify_ollama_digest</code>).</li>
+<li><strong>ONNX &amp; MLX</strong>: Foreign runtimes such as ONNX Runtime are never linked in-process (<code>UNX-SR-07</code>); they run behind <code>UNX-RUN-01</code> anonymous pipes with inherited read-only file descriptors, while native in-process MLX/FP8/AWQ support is tracked under <code>NFL-4</code>.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where this lives in the code</p><div class="callout-body">
+<ul>
+<li><code>crates/nexus-ollama/src/direct.rs</code> &amp; <code>crates/nexus-runtime/src/direct_load.rs</code> — zero-copy direct loader and split-shard <code>NexusFile</code>.</li>
+<li><code>crates/nexus-runtime/src/engine.rs</code> &amp; <code>crates/nexus-runtime/src/gated_delta.rs</code> — DeepSeek MLA, Group MoE, and Qwen 3.5 Gated DeltaNet.</li>
+<li><code>crates/nexus-runtime/src/vision_gemma3.rs</code>, <code>vision_qwen2vl.rs</code>, <code>image_diffusion_sd.rs</code> — native Rust vision encoders and multi-step diffusion.</li>
+<li><code>crates/nexus-runtime/src/backend_protocol.rs</code> &amp; <code>supervisor.rs</code> — <code>UNX-RUN-01</code> isolated helper transport.</li>
+</ul>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="file-formats.html" data-scene-thumb="file-formats"><span class="card-kicker">Formats and loading</span><span class="card-title">NEXUS file formats</span><span class="card-text">Byte-level tour of .nexus, .nxm v2, the .nxm v2.1 composite, .nxu, .nxz, .nxn, the swarm manifest, .nexus-ir and .umf, with the checks each reader makes.</span></a><a class="card card-lab" href="native-backported-runtimes.html" data-scene-thumb="native-backported-runtimes"><span class="card-kicker">Formats and loading</span><span class="card-title">Backported Native Runtimes &amp; Zero-Reformat Execution</span><span class="card-text">Interactive 3D multi-track runtime bridge showing GGUF, safetensors, ONNX, MLX, DeepSeek MLA/MoE, Qwen 3.5 Gated DeltaNet, Gemma 3 Vision, and SD 2.1 Multi-step Diffusion flowing through nexus-detect and nexus-ir into native Rust nexus-runtime with live NEXUS overlays.</span></a><a class="card card-lab" href="direct-loading.html" data-scene-thumb="direct-loading"><span class="card-kicker">Formats and loading</span><span class="card-title">Direct loading of foreign model files</span><span class="card-text">Watch a GGUF, Ollama, LM Studio or safetensors model load natively without conversion - zero-copy where the engine has a kernel, transcoded once into RAM where it does not, refused where it cannot be decoded.</span></a><a class="card card-lab" href="model-detection-and-tagging.html" data-scene-thumb="model-detection-and-tagging"><span class="card-kicker">Formats and loading</span><span class="card-title">Universal Model Detection, .nxm v2.1 &amp; Fit Lattice</span><span class="card-text">Interactive 3D header/magic-byte prism scanner over 37 declarative formats, .nxm v2.1 RFC 8785 JCS + RFC 6962 Merkle DAG + ECDSA P-256 verification, structural tensor fingerprinting, and header-only VRAM/RAM fit classification.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/file-formats.html"><span>Previous</span>NEXUS file formats</a><a class="pager-next" href="../lab/direct-loading.html"><span>Next</span>Direct loading of foreign model files</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

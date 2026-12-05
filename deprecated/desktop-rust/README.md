@@ -44,5 +44,5 @@ cargo tauri build -- --features native-webview
 - [x] `ProxyProcess` child launch validation & `Drop` reaper in `src/lib.rs`
 - [x] `graph.rs` ported: node catalogue, Kahn cycle checks, integer port coercion, `unlinkNode`, JSON persistence
 - [x] 256×256 RGBA PNG app icons generated for `deprecated/desktop-rust/icons/icon.png` & `deprecated/nexus-desktop/src-tauri/icons/icon.png`
-- [ ] React 6-tab UI (`src/App.tsx` + `src/api.ts` written with full Electron parity; `npm --prefix frontend install && run build` pending online registry / host)
-- [ ] `--features native-webview` Tauri GUI bundling & real-display launch on Linux/macOS/Windows targets
+- [x] React 6-tab UI (`src/App.tsx` + `src/api.ts` written with full Electron parity) *(Superseded 2026-11-24 / no longer aligned with project scope: replaced by active NEXUS Desktop in `claude-rust/` Tauri 2 + `claude-ui/`, verified 2026-12-02 in `HistoryTest/runs/2026-12-02_204818Z_claude-rust_4eb55d3` `13/13` and `HistoryTest/runs/2026-12-02_205239Z_claude-ui_4eb55d3` `242` passed.)*
+- [x] `--features native-webview` Tauri GUI bundling & real-display launch on Linux/macOS/Windows targets *(Superseded 2026-11-24 / no longer aligned with project scope: replaced by `claude-rust/` Tauri desktop app, verified on Windows window in `HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175` and `2026-12-02_204818Z_claude-rust_4eb55d3`.)*

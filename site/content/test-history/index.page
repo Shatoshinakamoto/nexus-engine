@@ -1,0 +1,31 @@
+---
+title: TestHistory Archive
+description: Complete searchable archive of all HistoryTest runs from the repository — verdicts, subsystem areas, commit SHAs, task IDs, commands, invalidations, and artifact inventories.
+group: Explorer
+order: 1
+layout: wide
+---
+# TestHistory Archive (`HistoryTest/`)
+
+Every test run, real-model verification wave (`W1`–`W8`), desktop click-through, security scan, and benchmark recorded in `HistoryTest/INDEX.csv` and `HistoryTest/runs/` is indexed below. Search by run ID, commit hash, subsystem area, verdict, or task ID (`MPX-1`, `RCR-14`, `UNX-DET-10`, `NNS-6`, `SWM-9`).
+
+:::plain In plain English
+Instead of claiming "tests pass" with no proof, NEXUS saves a permanent, timestamped folder in `HistoryTest/runs/` every time a suite or real-model experiment executes. Even failed or invalidated runs stay archived so you can see exactly what happened, when it broke, and which commit fixed it.
+:::
+
+```gen history-stats
+```
+
+## Interactive archive explorer (all {{history.runs}} runs)
+
+```gen history-explorer
+```
+
+## Browse static views
+
+```gen pages section=test-history group=Views
+```
+
+:::secure Privacy redaction on public archive views
+Every command line, summary, machine note, and invalidation text shown here passes through `site/tools/lib/scrub.mjs` and is re-checked by `site/tools/check.mjs` so local workstation names, personal user paths, private IPs, and tokens never enter public HTML or `assets/history-runs.json`. Full raw logs remain in the repository.
+:::

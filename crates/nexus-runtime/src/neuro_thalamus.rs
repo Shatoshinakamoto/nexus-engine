@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/neuro_thalamus.rs
 // Purpose: Neuro-Synaptic plan task NNS-8 (mechanism NNS-M4, docs/roadmap/NEURO-SYNAPTIC-PLAN.md): `ThalamusMux`, one
 //          event-driven intake for the typed packets of a live session (text, image, audio, video frame, tool

@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! tests/nns_audio_reuse_real.rs -- NNS-11 (audio part): exact per-window reuse for streaming audio on Voxtral.
 //!
 //! Purpose: a client that streams audio usually re-sends the whole clip as it grows. This test plays that: the
