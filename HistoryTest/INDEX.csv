@@ -1218,3 +1218,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_214620Z_runtime-mpx-compact_e1ad583,2026-12-05T21:46:20Z,runtime-mpx-compact,e1ad583,,cloud container,pass,49,0,1,MPX-13 fixture/HTTP tests and earlier MPI/MPX suites
 2026-12-05_214659Z_proxy-mpx-compact_e1ad583,2026-12-05T21:46:59Z,proxy-mpx-compact,e1ad583,,cloud container,pass,72,0,0,MPX-13 proxy nexus_compact check
 2026-12-05_214704Z_runtime-mpx-compact-lib_e1ad583,2026-12-05T21:47:04Z,runtime-mpx-compact-lib,e1ad583,,cloud container,pass,920,0,4,nexus-runtime library tests after MPX-13
+2026-12-05_232729Z_runtime-lfm2_abbba27,2026-12-05T23:27:29Z,runtime-lfm2,abbba27,,cloud container,pass,1,0,0,"LFM2-350M Q8_0 natively: tokenizer vs Hugging Face, logits vs float64 reference (ref prompt), completion and chat"
+2026-12-05_232734Z_runtime-lfm2_abbba27,2026-12-05T23:27:34Z,runtime-lfm2,abbba27,,cloud container,pass,1,0,0,"LFM2-350M Q8_0 natively: tokenizer vs Hugging Face, logits vs float64 reference (refchat prompt), completion and chat"
+2026-12-05_233300Z_runtime_abbba27,2026-12-05T23:33:00Z,runtime,abbba27,,cloud container,fail,1072,1,4,runtime
+2026-12-05_235200Z_runtime-nettrain-flaky_abbba27,2026-12-05T23:52:00Z,runtime-nettrain-flaky,abbba27,,cloud container,pass,20,0,0,runtime-nettrain-flaky

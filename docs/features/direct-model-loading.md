@@ -121,8 +121,8 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - **No payload digest.** Converted files carry a SHA-256 of their weights; a direct model does not. Ollama blobs can
   be checked against their content address (`verify_ollama_digest`); other files are trusted as the operator's own.
 - **Do not change a model file while it is loaded.** As with any mapped model, the bytes are read on demand.
-- **Same architecture coverage as the converter.** Families the converter refuses (LFM2, Qwen3.5, Gemma 4 E-series,
-  BERT, Gemma safetensors) are refused here too, with the same reason. IQ1-IQ3 GGUF types and FP8 / GPTQ / AWQ / MLX
+- **Same architecture coverage as the converter.** Families the converter refuses (Gemma 4 E-series, Qwen3-Next, nomic-bert-moe,
+  Gemma safetensors) are refused here too, with the same reason. IQ1-IQ3 GGUF types and FP8 / GPTQ / AWQ / MLX
   safetensors are refused until `NFL-2b` / `NFL-4`.
 - **Adapters.** A `.nxu` adapter is bound to its base model's digest; for direct models a stable id is `NFL-6`.
 

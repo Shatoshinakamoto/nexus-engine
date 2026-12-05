@@ -1,0 +1,11 @@
+id: 2026-12-05_235200Z_runtime-nettrain-flaky_abbba27
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 6.0
+commit: abbba27c2a0dc4588e08ef648b4ab70941675531
+machine: cloud

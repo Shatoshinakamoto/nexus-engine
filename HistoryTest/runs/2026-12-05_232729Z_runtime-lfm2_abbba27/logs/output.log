@@ -1,0 +1,15 @@
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running tests/lfm2_native.rs (target/release/deps/lfm2_native-81127f30c80787f8)
+
+running 1 test
+layers: ["ShortConv", "ShortConv", "AttentionMlp", "ShortConv", "ShortConv", "AttentionMlp", "ShortConv", "ShortConv", "AttentionMlp", "ShortConv", "AttentionMlp", "ShortConv", "AttentionMlp", "ShortConv", "AttentionMlp", "ShortConv"]
+tokenizer: 4 texts match Hugging Face tokenizers
+ids of the completion prompt: [1, 1098, 5706, 803, 4481, 856]
+reference: 6 positions, worst max |diff| / logit range 2.08e-6
+completion: ":\nA) Paris\nB) Lyon" (0.7 s)
+chat prompt: "<|startoftext|><|im_start|>user\nWhat is the capital of France? Answer with one word.<|im_end|>\n<|im_start|>assistant\n" [1, 6, 6423, 708, 3493, 856, 779, 5706, 803, 4481, 540, 42275, 916, 1235, 2359, 523, 7, 708, 6, 64015, 708]
+chat: "Paris."
+test lfm2_answers_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.33s
+

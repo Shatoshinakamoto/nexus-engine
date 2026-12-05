@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c02577bfaeb6f97c4af9e2e4ff16254259ebe10065b25ffc5e2389c8bf0ba63f",
+   "size": 1358
+  },
+  "command.txt": {
+   "sha256": "0fae06a17322f63ced4c9061d6e0ecc1a419f04823e81e8d0b71c43453e5dc6e",
+   "size": 120
+  },
+  "environment.md": {
+   "sha256": "79ae4bef886619085b95b88ac63f4eb96f87cdb4676370046ba7896024d9bfff",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f9cecd85094bb7afcc6f0eb3c9a44323c4dfd6d41ffcab1963dd02c91599bda1",
+   "size": 3525
+  },
+  "results/summary.txt": {
+   "sha256": "c83f10074f621633fed1a5b823711756dddb4cafdf6984397bb747266d6f5754",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9717e52ea05b8ea010289ce869813c9f5eae740babe4f36098c4b6a8e2ff6c0f",
+  "run_id": "2026-12-05_232734Z_runtime-lfm2_abbba27"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "abbba27c2a0dc4588e08ef648b4ab70941675531",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T23:33:00Z",
+  "dirty": true,
+  "duration_s": 580.2,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_233300Z_runtime_abbba27",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1072,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

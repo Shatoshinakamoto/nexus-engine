@@ -52,6 +52,10 @@ python3 -I scripts/real/fetch_models.py fetch voxtral-mini-3b-gguf
 # NRT-2b (2026-12-05): all-minilm-l6-v2-gguf, all-MiniLM-L6-v2 as llama.cpp 'bert' GGUF F16 + Q8_0 (about 70 MB,
 # Apache-2.0, second-state conversion); fetch it with all-minilm-l6-v2 (the Hugging Face weights the reference uses).
 python3 -I scripts/real/fetch_models.py fetch all-minilm-l6-v2-gguf all-minilm-l6-v2
+# NRT-3 (2026-12-05): lfm2-350m-gguf, LFM2-350M Q8_0 (about 0.4 GB) under the LFM Open License v1.0 (opt-in licence
+# 'lfm1.0': commercial use only below 10M USD annual revenue). Fetched for testing on the owner's decision; the
+# Hub card says 'other' and `pin` records its license_name.
+python3 -I scripts/real/fetch_models.py fetch lfm2-350m-gguf --accept-licence lfm2-350m-gguf
 python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
 ```
 

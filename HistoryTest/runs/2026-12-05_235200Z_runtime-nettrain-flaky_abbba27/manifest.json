@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cbb5beeded50c3876e6ef3c4b82cbb1241183d32bde2f2e312731d386ef6ba38",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "f67105b7638ab080428f5187264c7e3db83ea27451d71692f432ee2b73638e4e",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "5f0f89a852798ba6f422aa5398fea5fb46ea141e5c4d1f8c00065393def42c67",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "c4cc3712417b2518eb2b48f0798fcc59ae89aaa6c53825c457612589ebe5ec38",
+   "size": 1920
+  },
+  "results/summary.txt": {
+   "sha256": "67aaa93c50f031d27e6fb53016219f79b0fbf710eccb6540d3adda00587d6d27",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8728684d9f5d8f6195149107ef06213aa1e64a8e86d05adfbb128f249d50ab6",
+  "run_id": "2026-12-05_233300Z_runtime_abbba27"
+ },
+ "run": {
+  "area": "runtime-nettrain-flaky",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "abbba27c2a0dc4588e08ef648b4ab70941675531",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T23:52:00Z",
+  "dirty": true,
+  "duration_s": 6.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_235200Z_runtime-nettrain-flaky_abbba27",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-nettrain-flaky",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1757,8 +1757,10 @@ mod tests {
         pol.max_new_signers = 16;
         let me = SigningKey::load_or_create_at(&d.join("me.pk8")).unwrap();
         // 7 honest updates (same direction) and 3 crafted ones at the norm cap in the opposite direction.
+        // Every signer is collected so that all ten can be marked established before the round (see below).
+        let mut signers = Vec::new();
         for i in 0..7 {
-            inbox
+            let v = inbox
                 .offer(
                     &pol,
                     &b,
@@ -1769,6 +1771,9 @@ mod tests {
                     now(),
                 )
                 .unwrap();
+            if let Verdict::Accepted { signer, .. } = v {
+                signers.push(signer);
+            }
         }
         for i in 7..10 {
             let v = inbox
@@ -1783,13 +1788,25 @@ mod tests {
                 )
                 .unwrap();
             assert!(matches!(v, Verdict::Accepted { .. }), "{v:?}");
+            if let Verdict::Accepted { signer, .. } = v {
+                signers.push(signer);
+            }
         }
+        assert_eq!(signers.len(), 10, "every update must be accepted");
+        // All ten signers are new, so the NT-10 Sybil cap would admit only `min_updates` of them, picked by
+        // update id among equal arrival times: a random 3 of 10 (fresh keys each run), sometimes 2 crafted
+        // ones, which made this test flaky. Marking all ten as established puts every update in the round,
+        // which is the 7-against-3 case this test is about.
+        pol.trusted_signers = Some(signers);
         let r = inbox
             .round(&pol, &b, "llama", &store, &me, &no_caps(), now())
             .unwrap()
             .unwrap();
         // The merged delta points the honest way: compare with one honest update's dense delta.
         let honest = update(&ks[0], &b, 0, 1.0, Some(3000), now());
+        // The check below reads the round's own output, signed by `me`; with a trusted list set, the verifier
+        // would refuse that signer, so the list is only for the round itself.
+        pol.trusted_signers = None;
         let pol_v = pol.verify_policy(now());
         let (_, hd) = nxu::verified_factors(&honest, &b, &pol_v).unwrap();
         let (_, md) = nxu::verified_factors(&r.bytes, &b, &pol_v).unwrap();

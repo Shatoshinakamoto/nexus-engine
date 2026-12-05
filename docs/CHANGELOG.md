@@ -90,6 +90,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-05_201454Z_dp-ledger_5b18531`](../HistoryTest/runs/2026-12-05_201454Z_dp-ledger_5b18531/RUN.md) (fail, only from `test_fourth_mode_developer_api_endpoints_end_to_end`, which fails the same way on main before this change: expects 13 safeguards, gets 17; every test of this change passed), [`2026-12-05_202418Z_dp-ledger_5b18531`](../HistoryTest/runs/2026-12-05_202418Z_dp-ledger_5b18531/RUN.md) (UI 256, core 186, parity 13), [`2026-12-05_202802Z_network-serve_e8d0c2b`](../HistoryTest/runs/2026-12-05_202802Z_network-serve_e8d0c2b/RUN.md) (invalid: the cloud container has no LAN address)
 
+## 2026-12-05 - LFM2 runs natively (NRT-3)
+
+### Added
+- `LayerKind::ShortConv` and the native LFM2 gated short-convolution block (`run_shortconv_block`, per-sequence conv window), the `shortconv.*` tensor names, NeoX RoPE and the final-norm mapping for `lfm2`; the `lfm2` pre-tokenizer (the Llama 3 split).
+- Pinned test model `lfm2-350m-gguf` (LFM Open License v1.0, opt-in with `--accept-licence lfm2-350m-gguf`; owner decision 2026-12-05) and licence `lfm1.0` in the fetcher's opt-in list; `pin` reads a card's `license_name` when its licence is `other`.
+- Test `crates/nexus-runtime/tests/lfm2_native.rs`; feature page `docs/features/native-lfm2.md`.
+
+### Fixed
+- ChatML chat prompts now start with BOS when the model's template opens with `{{bos_token}}` (LFM2 answered with code fences without it); Qwen templates are unchanged.
+- Test `network_training::tests::a_poisoning_minority_cannot_drag_the_round` was flaky since the NT-10 Sybil cap: with ten new signers the round took a random 3 of the 10 updates, sometimes 2 crafted ones. The test now marks all ten signers established so the round sees the 7-against-3 case it checks. Test-only change.
+
+### Evidence
+- [`233300Z`](../HistoryTest/runs/2026-12-05_233300Z_runtime_abbba27/RUN.md): `nexus-runtime` + `nexus-ollama` regression, 1072 passed, 1 failed (the flaky test above; see its note); [`235200Z`](../HistoryTest/runs/2026-12-05_235200Z_runtime-nettrain-flaky_abbba27/RUN.md): the fixed test passed 20 of 20 runs.
+- [`232729Z`](../HistoryTest/runs/2026-12-05_232729Z_runtime-lfm2_abbba27/RUN.md), [`232734Z`](../HistoryTest/runs/2026-12-05_232734Z_runtime-lfm2_abbba27/RUN.md): ids equal Hugging Face `tokenizers`, logits within 2.1e-6 of the range of a float64 reference, answers Paris.
+
 ## 2026-12-05 - BERT-family embedding models run natively (NRT-2b)
 
 ### Added

@@ -57,6 +57,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** the ledger is local and unsigned; deleting it, or editing the data file's bytes, starts a new budget. Documented in `features/differential-privacy.md`.
 - **Verification:** `HistoryTest/runs/2026-12-05_201454Z_dp-ledger_5b18531` (all tests of this change pass; one unrelated failure that is also on main), `HistoryTest/runs/2026-12-05_202418Z_dp-ledger_5b18531`.
 
+## 2026-12-05 — LFM2 short-conv layers: checked shapes and state (NRT-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400, CWE-754, CWE-787, NIST SI-10
+- **Severity:** n/a (new input path); KEV no
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`load_shortconv_layer_weights`, `run_shortconv_block`, `new_state`), `crates/nexus-ollama/src/arch.rs`, `compiler.rs`; `scripts/real/fetch_models.py` (licence `lfm1.0` opt-in)
+- **What changed:** LFM2 files are read. Short-conv projections and kernels are shape-checked against the hidden size (kernel `2 <= L <= 16`, finite) before the per-sequence window is sized from them; each step re-checks lengths before indexing; a file without its final norm is refused. The test weights are under LFM Open License v1.0, which has a commercial revenue threshold: it is an opt-in licence in the fetcher, used for testing on the owner's decision of 2026-12-05, never bundled.
+- **Why it is secure now:** a crafted model cannot size the conv state or index outside it (CWE-125, CWE-400, CWE-787); a model missing a required tensor fails closed (CWE-754); restricted weights are not fetched without an explicit per-model opt-in.
+- **Verification:** [`232729Z`](../HistoryTest/runs/2026-12-05_232729Z_runtime-lfm2_abbba27/RUN.md), [`232734Z`](../HistoryTest/runs/2026-12-05_232734Z_runtime-lfm2_abbba27/RUN.md).
+
 ## 2026-12-05 — BERT-family embedding models: checked encoder path (NRT-2b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400, CWE-754, NIST SI-10, NIST SC-5

@@ -9,7 +9,7 @@ the converter mapped no DeepSeek attention tensor and the engine had no multi-he
 not count (owner rule, 2026-11-30).
 
 This is the DeepSeek part of stage `NRT-3` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md). The
-other `NRT-3` families (LFM2, Gemma 4 E-series and MoE, Qwen3.5) and LoRA training of DeepSeek models are next.
+other `NRT-3` families (Gemma 4 E-series and MoE; LFM2 and Qwen3.5 are done) and LoRA training of DeepSeek models are next.
 
 ## 2. How it works
 

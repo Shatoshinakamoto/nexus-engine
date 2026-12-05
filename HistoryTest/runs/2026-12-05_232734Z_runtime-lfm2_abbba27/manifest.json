@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "242b71a9e9688c4ff393ac9207af9662616a1afe10e92bf53a1348cb05609428",
+   "size": 3019
+  },
+  "artifacts/lfm2_ref.py": {
+   "sha256": "cd07b508bf89a989a69a31ee251860d47fa49bcbbaea9e0d5cd6203f1d562147",
+   "size": 5298
+  },
+  "artifacts/reference_summary.json": {
+   "sha256": "d3cfc22aceddde0b14518cb62fc4550d8bc65af7e28622856a42d0735b5da2e0",
+   "size": 1869
+  },
+  "command.txt": {
+   "sha256": "fd295849ee9a2d472e16a7aa7f0acc7b9a3b7f484b52c2a73f15f3f41de98b94",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "224a3db16d93b400d6a1a40caf43c8cb1f3da54db22d45c640e7e77088c150c0",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "60b9b51ac895d56ec812bae724ae09fae6b3d8778741a68eac32ce757a4131e0",
+   "size": 1005
+  },
+  "results/summary.txt": {
+   "sha256": "bdac61e18ed60306f321f58b8f6f4b9862e306d51d31558df806e7617622f54c",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "24f471f2313374cb6ef4b445ca79a35d81ca818ad2c52c74ac1861f48114bb53",
+  "run_id": "2026-12-05_232729Z_runtime-lfm2_abbba27"
+ },
+ "run": {
+  "area": "runtime-lfm2",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "abbba27c2a0dc4588e08ef648b4ab70941675531",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T23:27:34Z",
+  "dirty": false,
+  "duration_s": 4.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_232734Z_runtime-lfm2_abbba27",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native runtime thread, NRT-3",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LFM2-350M Q8_0 natively: tokenizer vs Hugging Face, logits vs float64 reference (refchat prompt), completion and chat",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
