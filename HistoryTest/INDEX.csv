@@ -1182,3 +1182,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_201643Z_licence_a6f8a7c,2026-12-05T20:16:43Z,licence,a6f8a7c,,cloud container,pass,,,,LIC-11 real licence texts and Hugging Face cards through licence-detect
 2026-12-05_201648Z_licence_a6f8a7c,2026-12-05T20:16:48Z,licence,a6f8a7c,,cloud container,pass,,,,LIC-6 live: runtime loader licence gate on a real GGUF (7 scenarios)
 2026-12-05_201659Z_licence_a6f8a7c,2026-12-05T20:16:59Z,licence,a6f8a7c,,cloud container,pass,,,,Registry tests after adding 8 licences
+2026-12-05_202751Z_drive-safeguards_b91e77b,2026-12-05T20:27:51Z,drive-safeguards,b91e77b,,cloud container,pass,912,0,4,nexus-runtime full lib suite after fixing the safeguard count assertion (13 -> 19)
