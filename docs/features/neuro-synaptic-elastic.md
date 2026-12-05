@@ -113,6 +113,6 @@ No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar map
 - Granite 4.0 H Tiny: [`2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md); plan section 7.17.
 - 2-bit copies and sidecar on Granite: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) (sidecar 348 ms/token vs 574 for 4-bit RAM copies at 2 GiB); plan section 7.18.
 - DeepSeek 671B on the owner's PC: [`2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83`](../../HistoryTest/runs/2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83/RUN.md) (decode 2.2x faster with the sidecar, first token ~72 s slower, working set unchanged at ~82 GB); plan section 7.18.
-- Faster kernel and opt-in cold start on Granite: [`RUNDIR`](../../HistoryTest/runs/RUNDIR/RUN.md) (sidecar 249 ms/token at 2 GiB, off 256); plan section 7.19.
+- Faster kernel and opt-in cold start on Granite: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md) (sidecar 249 ms/token at 2 GiB, off 256); plan section 7.19.
 - Sidecar tests: [`2026-12-02_065820Z_runtime-nns_1a757ec`](../../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md) (907 passed).
 - Tests: [`2026-12-02_053700Z_runtime-nns_c0c1910`](../../HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) (903 passed).

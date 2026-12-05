@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - `NEXUS_NNS_ELASTIC_COLD_START` and `Engine::set_elastic_cold_start`: experts held by the sidecar start cold until
   the first rebalance, so a huge model's first tokens skip the full-precision read. Off by default; costs quality.
-- `Q2aSidecar::has`. Checks: [`RUNDIR`](../HistoryTest/runs/RUNDIR/RUN.md).
+- `Q2aSidecar::has`. Checks: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
 
 ## 2026-12-02 - Elastic precision releases pages on Windows too (NNS-9)
 

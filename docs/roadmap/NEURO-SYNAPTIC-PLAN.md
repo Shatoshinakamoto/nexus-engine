@@ -783,7 +783,7 @@ With the new kernel the sidecar is as fast as elastic off at 2 GiB and 12 % fast
 as before. Cold start costs 4-8 % more perplexity on Granite, because the hot set is then chosen by the first
 rebalance instead of by first use, so it is off by default (`NNS-SR-1`) and meant for models far larger than RAM.
 Open: the 671B re-run on the owner's PC to measure the first token with both changes.
-Run: [`2026-12-05_151500Z_runtime-nns-elastic-real_RUNCOMMIT`](../../HistoryTest/runs/RUNDIR/RUN.md).
+Run: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
 
 ## 8. Coordination
 
