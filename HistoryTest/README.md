@@ -161,6 +161,11 @@ runs.
 | 2026-12-05 14:34:39 | nexus-develop-mcp | `721c61d` | pass | [nexus-develop MCP transcript (DEV-6)](runs/2026-12-05_143439Z_nexus-develop-mcp_721c61d/RUN.md) |
 | 2026-12-05 14:34:02 | claude-ui | `721c61d` | pass | [claude-ui tests with the Develop tab (DEV-2..DEV-9)](runs/2026-12-05_143402Z_claude-ui_721c61d/RUN.md) |
 | 2026-12-05 14:33:52 | claude-rust | `721c61d` | pass | [claude-rust-core tests with the Develop board (DEV-1, DEV-5)](runs/2026-12-05_143352Z_claude-rust_721c61d/RUN.md) |
+| 2026-12-05 14:32:51 | licence | `2d2aace` | pass | [D31 licence-detect on 8 real Hugging Face model cards](runs/2026-12-05_143251Z_licence_2d2aace/RUN.md) |
+| 2026-12-05 14:32:20 | licence | `2d2aace` | pass | [D31 grow licence inheritance: grow_native integration tests](runs/2026-12-05_143220Z_licence_2d2aace/RUN.md) |
+| 2026-12-05 14:32:01 | licence | `2d2aace` | pass | [D31 grow licence inheritance: nexus-runtime grow_nxm/native_work lib tests](runs/2026-12-05_143201Z_licence_2d2aace/RUN.md) |
+| 2026-12-05 14:32:00 | licence | `2d2aace` | pass | [D31 licence pools: nexus-ollama lib tests](runs/2026-12-05_143200Z_licence_2d2aace/RUN.md) |
+| 2026-12-05 14:31:52 | licence | `2d2aace` | pass | [D31 licence detection + pools: nexus-detect lib tests](runs/2026-12-05_143152Z_licence_2d2aace/RUN.md) |
 | 2026-12-03 22:42:16 | site | `9020dba` | pass | [site](runs/2026-12-03_224216Z_site_9020dba/RUN.md) |
 | 2026-12-03 22:34:10 | claude-ui-mpx-click | `9020dba` | pass | [Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)](runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md) |
 | 2026-12-03 22:26:36 | claude-ui-mpx-click | `9020dba` | fail | [Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)](runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md) |

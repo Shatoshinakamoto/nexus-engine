@@ -1796,6 +1796,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/composites/verify",
             post(crate::unx_routes::handle_v1_nexus_composites_verify),
         )
+        // D31 runtime licence pools: which components a licence set allows.
+        .route(
+            "/v1/nexus/composites/licence-pool",
+            post(crate::unx_routes::handle_v1_nexus_composites_licence_pool),
+        )
         .route(
             "/v1/nexus/composites/add-component",
             post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("add", st, body)),

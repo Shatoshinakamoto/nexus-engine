@@ -30,6 +30,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `scripts/master-roadmap-inventory.py` registers the new plan in `FEATURE_PLANS`.
+## 2026-12-05 - Licence detection across formats, licence inheritance, runtime licence pools (D31, LIC-1..LIC-5)
+
+### Added
+- **`nexus-detect::licence_detect`** (LIC-1/LIC-2): one registry licence id or `unknown` for a model file, model
+  folder or software project, from GGUF / safetensors / ONNX headers, README front matter, LICENSE/COPYING texts
+  (16 phrase fingerprints, one per registry licence), Ollama licence layers and `.nxm` component records, with
+  ordered evidence and fail-closed conflicts.
+- **`nexus-ollama::licence_pool`** (LIC-4): `select_licence_pool` decides which composite components a licence
+  policy (accepted ids, `allow_unknown`, uses) allows: `routed`, `routed_partial`, `licence_pool_denied`,
+  `invalid_policy`.
+- **`POST /v1/nexus/composites/licence-pool`** and the CLI commands **`nexus-runtime licence-detect`** and
+  **`nexus-runtime licence-pool`** ([`commands/licence-detect.md`](commands/licence-detect.md),
+  [`commands/licence-pool.md`](commands/licence-pool.md)).
+- Feature + plan page [`features/licence-detection-and-pools.md`](features/licence-detection-and-pools.md)
+  (LIC-1..LIC-11, shared with P2P-AI).
+
+### Changed
+- **`grow`** (LIC-3): the grown component's `.nxm` licence record is the SPDX `AND` of every source licence
+  (`nxm:` sources from their records, files detected); the grow report has a `licence` object.
+  `grow_nxm::add_grown_to_nxm_licensed` added; `add_grown_to_nxm` keeps its signature.
+- **Production records** (LIC-5, `native_work.rs`): a parent licence the caller did not declare is detected from
+  the input file and its folder instead of always `NOASSERTION`.
+- `docs/ROADMAP_STATUS.md` Next priorities #7, `docs/commands/grow.md`, `docs/README.md`, master roadmap links.
 
 ## 2026-12-04 - Cross-project index, roadmap counts, and the worktree false-failure fix
 
