@@ -2682,3 +2682,8 @@ The rule this section enforces: a behaviour change from section 6 merges togethe
 - Enforced FIPS 140-3 / NIST SP 800-53 SC-13 approved SHA-256 hashing (`sha2`) for `args_hash`, `artifact_id`, and KV-cache `prefix_hash`.
 - Enforced linear-time finite automaton regex execution with `256 KiB` DFA/NFA size limits and `<= 32` AST nesting in `crates/nexus-airlock` (`CWE-1333`).
 - Enforced mandatory non-empty `provenance_id` verification on completed subgoals and distilled `Fact` nodes in `crates/nexus-packer` (`CWE-345`, `NIST AU-10`, `EC-05`).
+
+## 2026-12-05 — D31: runtime licence manifest builder for composites
+- **Type:** hardening
+- **Changed:** `crates/nexus-ollama/src/composite_v21.rs` — new `RuntimeLicenseManifest`/`RuntimeLicenseManifestUnit`/`runtime_license_manifest`/`runtime_scope_for_role`/`MAX_RUNTIME_LICENSE_MANIFEST_UNITS` (256); one entry per loadable component with id, declared licence (kept whole), evidence source (`nexus-component` or `none`), role-derived scope (`model`/`adapter`/`dataset`), mapped flags, UNX-CMP-06 aggregate and `complete` flag. Missing licence records become explicit `unknown` units; >256 components fails closed with an unknown unit; tests cover unknown-fail-closed, merged no-laundering, scope/declaration and oversize. `crates/nexus-ollama/src/lib.rs` — re-exports. `crates/nexus-runtime/src/unx_routes.rs` — verify handler exposes `license_manifest` (ids/scopes/declarations only, no content).
+- **Why:** NEXUS owns parsing + authoritative per-component records + manifest format (D31 §2.5(c)); gateways route on the conjunction without trusting raw metadata.

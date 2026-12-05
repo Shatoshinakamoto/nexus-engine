@@ -1031,6 +1031,283 @@ pub fn license_aggregate_of(identity: &DirectoryIdentity) -> LicenseAggregate {
 }
 
 // =============================================================================
+// 4b. Runtime licence manifest (D31 / UNX-CMP-12, NIST AC-3/CM-7, CWE-863/CWE-20)
+// =============================================================================
+
+/// Maximum runtime-manifest units emitted from one composite. Bounds evaluation
+/// and serialisation work (CWE-770). A composite above this is refused/fail-closed
+/// by the existing MAX_COMPONENTS cap, but the manifest stays independently bounded.
+pub const MAX_RUNTIME_LICENSE_MANIFEST_UNITS: usize = 256;
+
+/// One runtime-loadable unit's licence record. This is the NEXUS-owned manifest
+/// entry that gateways route on (D31): it carries only bounded, non-secret
+/// metadata (id/scope/source/declared licence) and never prompt, secret, or file
+/// content (NIST AU-2/AU-3, CWE-532).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RuntimeLicenseManifestUnit {
+    /// Stable component/unit id (bounded by composite validation).
+    pub id: String,
+    /// Declared SPDX/family expression kept whole as evidence (never rewritten).
+    pub declared: String,
+    /// Evidence/source class (`nexus-component`, `weight-metadata`, `umd`, `none`).
+    /// Unsigned/raw metadata is never upgraded to a stronger class (CWE-345).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub source: String,
+    /// Runtime scope/kind: `model`, `adapter`, `dataset`, `index`,
+    /// `merged-component`, or `pool-member`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub scope: String,
+    /// Registry-mapped flags for the declared licence (may be empty for unknown).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flags: Vec<String>,
+}
+
+/// Bounded runtime licence manifest for one opened composite (D31).
+/// Routing/selection is a conjunction: the model/aggregate must be acceptable AND
+/// every manifest unit must be acceptable for the requested use. An unknown
+/// required unit fails closed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RuntimeLicenseManifest {
+    /// Per-loadable-unit records in component order.
+    pub units: Vec<RuntimeLicenseManifestUnit>,
+    /// Most-restrictive aggregate across all component licences (UNX-CMP-06).
+    pub aggregate: LicenseAggregate,
+    /// False when construction had to fail closed (oversize/invalid); callers
+    /// must treat incomplete manifests as not routable (CWE-863).
+    pub complete: bool,
+}
+
+/// Maps a composite component role to the D31 runtime scope. Unknown roles map
+/// to `model` only when they are the backbone-like default is wrong; instead we
+/// return an empty scope so the gateway labels it generically and policy still
+/// evaluates the licence record. Roles are validated on write; unknown roles are
+/// read-findings (AG-03) but their licence record must still be carried.
+pub fn runtime_scope_for_role(role: &str) -> &'static str {
+    match role {
+        "backbone" | "draft" | "mm-projector" | "tokenizer" => "model",
+        "adapter" => "adapter",
+        "data" => "dataset",
+        _ => "",
+    }
+}
+
+/// Builds a bounded runtime licence manifest from a composite identity.
+///
+/// SECURITY: fail-closed. Missing/unknown licence records are emitted as explicit
+/// unknown units (never dropped). An oversize component set yields an incomplete
+/// manifest so routing cannot treat it as fully evaluated (CWE-770/CWE-863).
+pub fn runtime_license_manifest(identity: &DirectoryIdentity) -> RuntimeLicenseManifest {
+    let aggregate = license_aggregate_of(identity);
+    if identity.components.len() > MAX_RUNTIME_LICENSE_MANIFEST_UNITS {
+        // SECURITY (CWE-770/CWE-863): fail closed. An oversize manifest cannot be
+        // fully evaluated, so emit one explicit unknown unit that forces the
+        // gateway conjunction to refuse rather than routing on a partial view.
+        return RuntimeLicenseManifest {
+            units: vec![RuntimeLicenseManifestUnit {
+                id: "__manifest__".to_string(),
+                declared: "unknown".to_string(),
+                source: "none".to_string(),
+                scope: String::new(),
+                flags: vec!["unknown-license".to_string()],
+            }],
+            aggregate,
+            complete: false,
+        };
+    }
+    let mut units = Vec::with_capacity(identity.components.len());
+    for comp in &identity.components {
+        let lic = identity
+            .licenses
+            .iter()
+            .find(|l| l.component_id == comp.id);
+            // SECURITY (D31/UNX-SR-22): an embedded component licence expression
+        // is NEVER rewritten by this emitter — the raw string stays as evidence
+        // exactly as the composite recorded it (no laundering of a merged part).
+        let (declared, source, flags) = match lic {
+            Some(l) => {
+                let declared = if l.spdx_or_family.trim().is_empty() {
+                    "unknown".to_string()
+                } else {
+                    l.spdx_or_family.clone()
+                };
+                // Evidence class: a per-component record carried by the composite is a
+                // nexus-component record; empty/absent means no evidence.
+                let source = "nexus-component".to_string();
+                let mut flags = l.flags.clone();
+                // Flags are carried as recorded; the gateway resolves the declared
+                // expression against the authoritative registry for the routing
+                // decision (fail-closed on unknown). Do not invent permissive flags.
+                flags.sort();
+                flags.dedup();
+                (declared, source, flags)
+            }
+            None => ("unknown".to_string(), "none".to_string(), vec!["unknown-license".to_string()]),
+        };
+        units.push(RuntimeLicenseManifestUnit {
+            id: comp.id.clone(),
+            declared,
+            source,
+            scope: runtime_scope_for_role(&comp.role).to_string(),
+            flags,
+        });
+    }
+    RuntimeLicenseManifest {
+        units,
+        aggregate,
+        complete: true,
+    }
+}
+
+// =============================================================================
+
+#[cfg(test)]
+mod runtime_license_manifest_tests {
+    use super::*;
+
+    fn empty_identity() -> DirectoryIdentity {
+        DirectoryIdentity {
+            legacy_digests: LegacyDigests { encrypted_segments_mask: 0, segment_sha256: vec![] },
+            blobs: vec![],
+            components: vec![],
+            bindings: vec![],
+            pipelines: vec![],
+            tag_record: serde_json::json!({}),
+            defaults: CompositeDefaults { composite: None, per_component: None },
+            licenses: vec![],
+            productions: vec![],
+        }
+    }
+
+    fn comp(id: &str, role: &str) -> CompositeComponent {
+        CompositeComponent {
+            id: id.into(),
+            name: id.into(),
+            role: role.into(),
+            format: "gguf".into(),
+            blob_sha256: "0".repeat(64),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+        }
+    }
+
+    #[test]
+    fn unknown_unit_fails_closed() {
+        // SECURITY (D31, CWE-863): a component with no recorded licence must be
+        // represented as an explicit unknown unit, never dropped from the manifest.
+        let mut identity = empty_identity();
+        identity.components.push(comp("backbone", "backbone"));
+        let m = runtime_license_manifest(&identity);
+        assert!(m.complete);
+        assert_eq!(m.units.len(), 1);
+        assert_eq!(m.units[0].id, "backbone");
+        assert_eq!(m.units[0].declared, "unknown");
+        assert_eq!(m.units[0].source, "none");
+        assert_eq!(m.units[0].scope, "model");
+        assert!(m.units[0].flags.iter().any(|f| f == "unknown-license"));
+        assert!(m.aggregate.flags.iter().any(|f| f == "unknown-license"));
+    }
+
+    #[test]
+    fn merged_restricted_unit_laundering_prevented() {
+        // SECURITY (D31/UNX-CMP-12): a restrictive/NC component must not be
+        // laundered by a permissive sibling; the aggregate strips commercial-allowed.
+        let mut identity = empty_identity();
+        identity.licenses = vec![
+            ComponentLicense { component_id: "model".into(), spdx_or_family: "Apache-2.0".into(), flags: vec!["permissive".into(), "commercial-allowed".into()] },
+            ComponentLicense { component_id: "merged".into(), spdx_or_family: "CC-BY-NC-4.0".into(), flags: vec!["non-commercial".into()] },
+        ];
+        let m = runtime_license_manifest(&identity);
+        assert!(m.complete);
+        assert!(m.aggregate.flags.iter().any(|f| f == "non-commercial"));
+        assert!(!m.aggregate.flags.iter().any(|f| f == "commercial-allowed"));
+    }
+
+    #[test]
+    fn oversize_manifest_fails_closed() {
+        // SECURITY (CWE-770/CWE-863): a manifest larger than the bound is not
+        // evaluated in full; it must fail closed with an explicit unknown unit.
+        let mut identity = empty_identity();
+        for i in 0..(MAX_RUNTIME_LICENSE_MANIFEST_UNITS + 1) {
+            identity.components.push(comp(&format!("c{i}"), "backbone"));
+        }
+        let m = runtime_license_manifest(&identity);
+        assert!(!m.complete);
+        assert_eq!(m.units.len(), 1);
+        assert_eq!(m.units[0].declared, "unknown");
+        assert!(m.units[0].flags.iter().any(|f| f == "unknown-license"));
+    }
+
+    #[test]
+    fn manifest_records_scope_and_declared_licence() {
+        // SECURITY (D31): manifest units carry id/scope/source/declared licence so the
+        // gateway can make a per-unit conjunction decision; no content is carried.
+        let mut identity = empty_identity();
+        identity.components.push(comp("adapter-a", "adapter"));
+        identity.licenses.push(ComponentLicense {
+            component_id: "adapter-a".into(),
+            spdx_or_family: "MIT".into(),
+            flags: vec!["permissive".into(), "commercial-allowed".into()],
+        });
+        let m = runtime_license_manifest(&identity);
+        assert!(m.complete);
+        assert_eq!(m.units.len(), 1);
+        assert_eq!(m.units[0].scope, "adapter");
+        assert_eq!(m.units[0].declared, "MIT");
+        assert_eq!(m.units[0].source, "nexus-component");
+        assert!(m.units[0].flags.iter().any(|f| f == "permissive"));
+    }
+
+    #[test]
+    fn replacement_without_licence_becomes_unknown_not_laundered() {
+        // SECURITY (D31, CWE-863): removing/replacing a component's licence record must
+        // not preserve the old permissive claim; a component present with no record is an
+        // explicit unknown unit (fail-closed) so merge/replace cannot launder.
+        let mut identity = empty_identity();
+        identity.components.push(comp("backbone", "backbone"));
+        identity.licenses.push(ComponentLicense {
+            component_id: "backbone".into(),
+            spdx_or_family: "Apache-2.0".into(),
+            flags: vec!["permissive".into(), "commercial-allowed".into()],
+        });
+        // Simulate replace/remove path effect: component remains, licence record removed.
+        identity.licenses.clear();
+        let m = runtime_license_manifest(&identity);
+        assert!(m.complete);
+        assert_eq!(m.units[0].declared, "unknown");
+        assert!(m.units[0].flags.iter().any(|f| f == "unknown-license"));
+        assert!(m.aggregate.flags.iter().any(|f| f == "unknown-license"));
+        assert!(!m.aggregate.flags.iter().any(|f| f == "commercial-allowed"));
+    }
+
+    #[test]
+    fn restrictive_added_component_blocks_aggregate() {
+        // SECURITY (D31/UNX-CMP-12): adding a restrictive component to a permissive
+        // composite must make the aggregate refuse commercial routing (AND/conjunction).
+        let mut identity = empty_identity();
+        identity.components.push(comp("model", "backbone"));
+        identity.components.push(comp("ds", "data"));
+        identity.licenses.push(ComponentLicense {
+            component_id: "model".into(),
+            spdx_or_family: "Apache-2.0".into(),
+            flags: vec!["permissive".into(), "commercial-allowed".into()],
+        });
+        // Newly added dataset carries a restrictive licence record.
+        identity.licenses.push(ComponentLicense {
+            component_id: "ds".into(),
+            spdx_or_family: "CC-BY-NC-4.0".into(),
+            flags: vec!["non-commercial".into()],
+        });
+        let m = runtime_license_manifest(&identity);
+        assert_eq!(m.units.len(), 2);
+        let ds = m.units.iter().find(|u| u.id == "ds").unwrap();
+        assert_eq!(ds.scope, "dataset");
+        assert_eq!(ds.declared, "CC-BY-NC-4.0");
+        assert!(m.aggregate.flags.iter().any(|f| f == "non-commercial"));
+        assert!(!m.aggregate.flags.iter().any(|f| f == "commercial-allowed"));
+    }
+}
 // 5. Composite Container Builder, Reader, Verifier, Mutators (`UNX-CON-02`..`14`)
 // =============================================================================
 

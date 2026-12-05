@@ -3044,7 +3044,14 @@ pub async fn handle_v1_nexus_composites_verify(
     ) {
         Ok(rep) => {
             let opened = open_composite(&path).ok();
-            Json(json!({ "report": rep, "composite": opened })).into_response()
+            // D31: expose the runtime licence manifest (per-loadable-unit records +
+            // aggregate) so routing/gateway decisions can evaluate the conjunction
+            // without trusting raw metadata strings. Manifest carries ids/scopes/
+            // declared licence evidence only (no prompt/secret/content, CWE-532).
+            let license_manifest = opened
+                .as_ref()
+                .map(|o| nexus_ollama::runtime_license_manifest(&o.directory.identity));
+            Json(json!({ "report": rep, "composite": opened, "license_manifest": license_manifest })).into_response()
         }
         Err(e) => {
             crate::security_events::record(

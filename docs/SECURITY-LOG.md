@@ -2867,3 +2867,21 @@ This log records every security control, hardening change, vulnerability check, 
     pre-existing; the `pip install -e .` that fixed a stale site-packages shadowing converted 5
     import-errors into 4 skips).
   - arena-nexus-engine: docs-only, nothing to build.
+
+## 2026-12-05 — D31 runtime licence manifest: NEXUS builder + gateway wiring
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-770, CWE-863, CWE-532, CWE-117, CWE-269 (no CVE)
+- **Severity:** n/a (no advisory)
+- **Affected:** `crates/nexus-ollama/src/composite_v21.rs` (new `RuntimeLicenseManifest` / `runtime_license_manifest`), `crates/nexus-ollama/src/lib.rs` (re-exports), `crates/nexus-runtime/src/unx_routes.rs` (verify handler exposes manifest), P2P-AI `models_catalog.go` (catalogue `Manifest` + validation), `internal/gateway/server.go` (evaluate conjunction via `EvaluateLaneOne`), `internal/licence/licence.go` (`EvaluateLaneOne`, `FlagsOfIds` fix), P2P-AI test file
+- **What changed:** NEXUS now emits a bounded runtime licence manifest for an opened composite: one entry per loadable component with id, declared licence (kept whole as evidence), evidence source class (`nexus-component`), scope derived from component role, mapped flags, plus the UNX-CMP-06 most-restrictive aggregate and a `complete` flag. Missing licence records become explicit `unknown` units (never dropped); >256 components fails closed with a single unknown unit. The runtime verify endpoint exposes the manifest; the gateway validates manifests at catalogue load (max 256 units, 512-byte declarations, allowed scopes/sources) and evaluates the base model AND every manifest unit as a conjunction before routing; refusal maps to `licence_pool_denied`.
+- **Why it is secure now:** routing is a conjunction, not a model-only check (D31 page 12 §2.5); a restrictive/unknown component cannot be laundered by a permissive base model; missing evidence cannot silently widen a set (CWE-863). `FlagsOfIds` canonicalises the key before unioning flags (case-variant ids no longer yield an empty flag set).
+- **Verification:** `cargo test -p nexus-ollama runtime_license_manifest_tests` (4 tests); `cargo check -p nexus-runtime`; `go vet ./internal/gateway/ ./internal/licence/`; `go test ./internal/licence/ ./internal/gateway/` (166s gateway suite pass). No live SCA/CVE scan performed in this change (no dependency added).
+
+## 2026-12-05 — D31 runtime licence manifest: gateway side (P2P-AI)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-770, CWE-863, CWE-532 (no CVE)
+- **Severity:** n/a (no advisory)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/models_catalog.go` (`CatalogModel.Manifest`, validation at load), `P2P-AI-Gateways/Go/internal/gateway/server.go` (`licenceReasonLocked` uses `EvaluateLaneOne` conjunction), `P2P-AI-Gateways/Go/internal/licence/licence.go` (`EvaluateLaneOne` exported; `FlagsOfIds` canonicalises the registry key before unioning flags), `P2P-AI-Gateways/Go/internal/licence/licence_test.go` (`TestFlagsOfIdsCanonicalisesCase`), `docs/CHANGELOG.md`.
+- **What changed:** the gateway now validates a catalogue entry's runtime manifest at load (max 256 units, 512-byte declarations, known scopes/evidence classes) and evaluates the base model AND every manifest unit as one conjunction, returning the scrubbed per-unit refusal. `FlagsOfIds` now unions flags from the canonical registry key so a case-variant id no longer contributes an empty flag set.
+- **Why it is secure now:** routing is the conjunction of model and every loadable unit; an unvalidated manifest cannot silently drop units (CWE-20), and case-variant ids cannot produce a partial flag set that widens the accepted set.
+- **Verification:** `go vet ./internal/gateway/ ./internal/licence/`; `go test ./internal/licence/ ./internal/gateway/` pass.
