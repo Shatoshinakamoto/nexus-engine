@@ -280,6 +280,15 @@ fn resolve_program(dir: &Path, file: &str) -> Result<PathBuf, String> {
         if mode & 0o022 != 0 {
             return Err("program must not be writable by group or others".into());
         }
+        // SECURITY (AUD-NEX-04, 2026-12-05): a hard link has no symlink to canonicalise, so a link
+        // placed in the trusted directory would run a file that also lives elsewhere and can be
+        // rewritten there (CWE-59, CWE-62). A program with more than one directory entry is refused.
+        // Found because the refusal test passed only where the hard link could not be created
+        // (non-root, other file system) and failed as root on one file system.
+        use std::os::unix::fs::MetadataExt;
+        if meta.nlink() > 1 {
+            return Err("program must not be a hard link (more than one directory entry)".into());
+        }
     }
     Ok(canon)
 }

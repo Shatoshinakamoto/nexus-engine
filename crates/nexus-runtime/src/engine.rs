@@ -4828,6 +4828,12 @@ impl NexusEngine {
             answer_budget: max_gen,
             answer_start: 0,
             pending_answer_mark: None,
+            min_think: 0,
+            think_markers: self.tokenizer.think_markers(),
+            in_think: false,
+            think_tokens: 0,
+            think_extensions: 0,
+            forced: std::collections::VecDeque::new(),
         })
     }
 
@@ -5369,6 +5375,18 @@ pub struct GenSession<'e> {
     /// MPX-3: where the current assistant answer starts in `history` (0 = right after the prompt; set after each
     /// injected turn). The answer so far is `history[prompt + answer_start..]`.
     answer_start: usize,
+    /// MPX-7 think longer: minimum tokens inside a thinking block before `</think>` is accepted (0 = off).
+    min_think: usize,
+    /// MPX-7: `(<think>, </think>)` ids of this model, when it has a thinking block.
+    think_markers: Option<(u32, u32)>,
+    /// MPX-7: generation is inside a thinking block (opened in the prompt or by the model).
+    in_think: bool,
+    /// MPX-7: tokens emitted inside the current thinking block.
+    think_tokens: usize,
+    /// MPX-7: times `</think>` was replaced by the continuation cue in this answer (bounded).
+    think_extensions: usize,
+    /// MPX-7: cue tokens still to be emitted, in order, instead of sampled tokens.
+    forced: std::collections::VecDeque<u32>,
     /// MPX-3: offset inside `pending_inject` where the answer that follows an injected turn begins (the carried
     /// partial answer, if any); applied to `answer_start` when the injection runs.
     pending_answer_mark: Option<usize>,
@@ -5401,6 +5419,15 @@ pub const MAX_INJECT_TOKENS: usize = 4096;
 /// Largest answer-budget extension one injection may ask for (`CWE-400`, MPX-2). The model's context window bounds
 /// the total as well.
 pub const MAX_EXTEND_TOKENS: usize = 8192;
+
+/// MPX-7: largest minimum thinking budget a request may ask for (`CWE-400`).
+pub const MAX_MIN_THINK_TOKENS: usize = 16384;
+/// MPX-7: most "think longer" cues written into one answer (`CWE-835`).
+pub const MAX_THINK_EXTENSIONS: usize = 16;
+/// MPX-7: a cue is only written while at least this many answer tokens remain after it.
+pub const THINK_ANSWER_ROOM: usize = 64;
+/// MPX-7: fixed continuation cue that replaces an early `</think>` (the "Wait" of s1 budget forcing).
+pub const THINK_CONTINUE_CUE: &str = "\nWait,";
 
 impl<'e> GenSession<'e> {
     /// Saves this session's exact point (RCR-6), so an injection or a drafted branch can be undone with
@@ -5617,19 +5644,30 @@ impl<'e> GenSession<'e> {
         if self.done {
             return Ok(None);
         }
-        let tok = self
-            .sampler
-            .sample(&self.last_logits, &self.history, &self.params)?;
+        // MPX-7: cue tokens of a "think longer" extension are written as if the model had sampled them.
+        let mut tok = match self.forced.pop_front() {
+            Some(t) => t,
+            None => self
+                .sampler
+                .sample(&self.last_logits, &self.history, &self.params)?,
+        };
         if self.step == 0 {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
         }
+        tok = self.think_longer(tok);
         if !self.emit(tok, on_token) {
             return Ok(None);
         }
+        self.track_think(tok);
         let pos = self.prompt_ids.len() + self.injected + self.step - 1;
         let remaining = self.max_gen - self.step;
         let mut tokens = vec![tok];
-        if let Some(d) = &self.drafter {
+        // MPX-7: no drafts while the thinking budget is enforced or a cue is being written: a drafted `</think>`
+        // would enter the context before the budget check could replace it.
+        let think_guard = self.min_think > 0 && (self.in_think || !self.forced.is_empty());
+        if think_guard {
+            // Plain one-token step.
+        } else if let Some(d) = &self.drafter {
             let mut v = d.draft(&self.history);
             v.truncate(remaining);
             tokens.extend_from_slice(&v);
@@ -5647,6 +5685,97 @@ impl<'e> GenSession<'e> {
     /// The sequence state a scheduler passes to `forward_batch` for this session's [`StepPlan`].
     pub fn state_mut(&mut self) -> &mut InferenceState {
         &mut self.state
+    }
+
+    /// MPX-7 think longer (budget forcing): while the model is inside a thinking block, an end-of-thinking token
+    /// that comes before `min_tokens` thinking tokens is replaced by a short continuation cue ("Wait,"), so the
+    /// model keeps reasoning; the cue is written to the output like model text. `0` turns it off. Models without
+    /// `<think>`/`</think>` tokens are refused. Call before the first step: the budget is part of the request, so
+    /// a recomputed (preempted) request reproduces the same output.
+    ///
+    /// # Errors
+    /// `InvalidInput` when the model has no thinking block, generation already started, or `min_tokens` is over
+    /// [`MAX_MIN_THINK_TOKENS`].
+    ///
+    /// # Security
+    /// Bounded: at most [`MAX_THINK_EXTENSIONS`] cues per answer, and a cue is only written while the answer
+    /// budget still has room for it plus [`THINK_ANSWER_ROOM`] tokens, so it cannot hold a request open past its
+    /// `max_tokens` (`CWE-400`, `CWE-835`). The cue is fixed server text, never client text (`CWE-74`).
+    pub fn set_min_think_tokens(&mut self, min_tokens: usize) -> Result<()> {
+        if min_tokens == 0 {
+            self.min_think = 0;
+            return Ok(());
+        }
+        if min_tokens > MAX_MIN_THINK_TOKENS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "min_think_tokens must be 0..={MAX_MIN_THINK_TOKENS}"
+            )));
+        }
+        let Some((open, close)) = self.think_markers else {
+            return Err(RuntimeError::InvalidInput(
+                "this model has no thinking block (<think> ... </think>)".into(),
+            ));
+        };
+        if self.step > 0 {
+            return Err(RuntimeError::InvalidInput(
+                "min_think_tokens must be set before generation starts".into(),
+            ));
+        }
+        // A template that opens the block itself (DeepSeek-R1, Qwen3 with thinking on in some renderers) leaves
+        // an unclosed `<think>` at the end of the prompt.
+        let last_open = self.prompt_ids.iter().rposition(|&t| t == open);
+        let last_close = self.prompt_ids.iter().rposition(|&t| t == close);
+        self.in_think = match (last_open, last_close) {
+            (Some(o), Some(c)) => o > c,
+            (Some(_), None) => true,
+            _ => false,
+        };
+        self.think_tokens = 0;
+        self.min_think = min_tokens;
+        Ok(())
+    }
+
+    /// MPX-7: thinking tokens counted so far in the current (or last) thinking block, and cues written.
+    pub fn think_progress(&self) -> (usize, usize) {
+        (self.think_tokens, self.think_extensions)
+    }
+
+    /// MPX-7: replaces an early `</think>` with the first cue token and queues the rest of the cue.
+    fn think_longer(&mut self, tok: u32) -> u32 {
+        let Some((_, close)) = self.think_markers else {
+            return tok;
+        };
+        if self.min_think == 0
+            || tok != close
+            || !self.in_think
+            || self.think_tokens >= self.min_think
+            || self.think_extensions >= MAX_THINK_EXTENSIONS
+        {
+            return tok;
+        }
+        let cue = self.engine.tokenizer.encode(THINK_CONTINUE_CUE, false);
+        let remaining = self.max_gen.saturating_sub(self.step);
+        if cue.is_empty() || remaining < cue.len() + THINK_ANSWER_ROOM {
+            return tok;
+        }
+        self.think_extensions += 1;
+        self.forced.extend(cue[1..].iter().copied());
+        cue[0]
+    }
+
+    /// MPX-7: follows `<think>` / `</think>` in the emitted tokens.
+    fn track_think(&mut self, tok: u32) {
+        let Some((open, close)) = self.think_markers else {
+            return;
+        };
+        if tok == open {
+            self.in_think = true;
+            self.think_tokens = 0;
+        } else if tok == close {
+            self.in_think = false;
+        } else if self.in_think {
+            self.think_tokens += 1;
+        }
     }
 
     /// Queues token ids to enter this running session at its next step boundary (RCR-4, the spec's Safe Mutation
@@ -5965,6 +6094,7 @@ impl<'e> GenSession<'e> {
             if !self.emit(d, on_token) {
                 return Ok(());
             }
+            self.track_think(d);
         }
         self.last_logits = chain.swap_remove(accepted);
         Ok(())

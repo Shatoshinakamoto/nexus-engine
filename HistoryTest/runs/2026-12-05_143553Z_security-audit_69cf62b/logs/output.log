@@ -1,0 +1,58 @@
+   Compiling nexus-runtime v0.1.0 (/tmp/audit/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.82s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-4d7c931b3371d8ec)
+
+running 50 tests
+test server::desktop_task_routes::tests::task_ids_are_checked ... ok
+test server::desktop_task_routes::tests::output_names_are_one_plain_segment ... ok
+test direct_load::tests::slug_is_a_valid_server_name ... ok
+test server::desktop_routes::tests::model_references_stay_in_the_models_folder_or_are_real_nexus_files ... ok
+test server::desktop_task_routes::tests::updates_dir_refuses_a_link ... ok
+test server::tests::test_cmp09_strict_any_to_any_surface_http ... ok
+test server::tests::test_api09_video_audio_jobs_and_realtime_http ... ok
+test server::tests::a_production_job_needs_a_recorded_tool_review ... ok
+test server::tests::test_cmp10_prompt_help_pipeline_offer_http ... ok
+test server::tests::test_constant_time_eq ... ok
+test server::tests::test_auto_configure_and_runtime_config_endpoints ... ok
+test server::tests::test_cmp13_adapter_lifecycle_http ... ok
+test server::tests::test_cmp12_produced_component_http ... ok
+test server::tests::test_fmt19_ledger_export_http ... ok
+test server::tests::test_custom_quorum_crud_evaluate_and_persistence_http ... ok
+test server::tests::test_fmt17_dataset_format_importers_http ... ok
+test server::tests::test_fourth_mode_snapshot_persistence_roundtrip ... ok
+test server::tests::test_growth_limits_route_caps_live_growth_and_training ... ok
+test server::tests::test_image_backend_contract_generate_and_queue_http ... ok
+test server::tests::test_fourth_mode_developer_api_endpoints_end_to_end ... ok
+test server::tests::test_governor_p2p_sweep_and_format_verify_endpoints ... ok
+test server::tests::test_jobs_convert_and_interrupted_snapshot_http ... ok
+test server::tests::test_localhost_cors_allow_list ... ok
+test server::tests::test_management_request_predicate_scope ... ok
+test server::tests::test_jobs_image_job_progress_and_cancel_http ... ok
+test server::tests::test_qa06_memory_arbitration_switching_http ... ok
+test server::tests::test_remote_records_offline_hiding_http ... ok
+test server::tests::test_run10_video_audio_generation_contracts_http ... ok
+test server::tests::test_run11_realtime_contract_and_channel_http ... ok
+test server::tests::test_run18_capability_graph_executor_http ... ok
+test server::tests::test_run28_text_adapter_job_http ... ok
+test server::tests::test_jobs_scan_progress_cancel_resume_http ... ok
+test server::tests::test_run29_media_adapter_job_http ... ok
+test server::tests::test_run30_voice_finetune_job_http ... ok
+test server::tests::test_run31_merge_job_http ... ok
+test server::tests::test_run27_production_job_http ... ok
+test server::tests::test_run32_quant_convert_job_http ... ok
+test server::tests::test_jobs_queue_previews_and_arrays_http ... ok
+test server::tests::test_run33_production_limits_http ... ok
+test server::tests::test_run34_connector_training_http ... ok
+test server::tests::test_run_api16_production_routes_are_guarded ... ok
+test server::tests::test_run_qa10_eval_gate ... ok
+test server::tests::test_run_sec18_production_consent_gate ... ok
+test server::tests::test_run_sec20_metadata_hygiene ... ok
+test server::tests::test_run_sec19_tool_review_gate ... ok
+test server::tests::test_run_sec21_modification_record ... ok
+test server::tests::test_validate_model_name_rejects_path_traversal_and_nul ... ok
+test server::tests::test_sec17_dataset_intake_rules_http ... ok
+test server::tests::test_sec14_sbom_export_http ... ok
+test server::tests::test_tune_for_device_and_runtime_config_reset_http ... ok
+
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 845 filtered out; finished in 0.37s
+

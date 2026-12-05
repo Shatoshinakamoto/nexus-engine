@@ -1,0 +1,11 @@
+id: 2026-12-05_150942Z_security-scan_1cea493
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.8
+commit: 1cea493321065f27d0835c6953c9dda9ef85f884
+machine: cloud

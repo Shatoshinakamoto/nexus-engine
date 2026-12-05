@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad7af81082c0ef96eb5af3eb73700fce35010f822af201a2a7cc64a1b36511bd",
+   "size": 1652
+  },
+  "command.txt": {
+   "sha256": "13e78b8bd34bdeada723c5e28467f597525714c35ac19ded79a6c3226b5ec168",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "d1fd4b122a1bc34439d31c4e7222e2e3177fe3a95a2af87916e373bebb21c3d1",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "7ecf7205d1e3fc869ea30b2ee62bf1000e33bd19b88af9669162d0d48d0ba79b",
+   "size": 1131
+  },
+  "results/summary.txt": {
+   "sha256": "12051453f360579c354048ffa36c07277d01a857794daf8aa34374f931d3f0ea",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "be66730e4b80affb807dc0ee0fbe62d77ba7e82c567e393801b738a5775962af",
+  "run_id": "2026-12-05_143200Z_licence_2d2aace"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2d2aace5ae62bfb698c6b0b20934160235593ccb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:32:01Z",
+  "dirty": false,
+  "duration_s": 19.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143201Z_licence_2d2aace",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add license-aware routing and detection",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "D31 grow licence inheritance: nexus-runtime grow_nxm/native_work lib tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

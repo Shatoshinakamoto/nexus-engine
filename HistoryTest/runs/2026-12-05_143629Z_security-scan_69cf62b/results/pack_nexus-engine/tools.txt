@@ -1,0 +1,7 @@
+Scanner versions (2026-12-05, cloud container, Linux x86_64):
+cargo-audit 0.23.0 (RustSec advisory DB fetched 2026-12-05)
+govulncheck v1.10.0 (vuln.go.dev, binary mode on binaries built with Go 1.27.x; source mode cannot type-check the go1.27 stdlib with this build)
+npm 10.9.9 audit (registry advisories, --omit=dev)
+pip-audit 2.10.1 (PyPI/OSV)
+gitleaks v8.30.1 (repo .gitleaks.toml where present, --no-git --redact)
+hidden-character scan: Python, bidi controls U+202A-202E, U+2066-2069, zero-width U+200B-200D, U+2060, U+FEFF (not at file start), U+00AD, U+200E/200F; git-tracked text files, HistoryTest excluded

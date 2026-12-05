@@ -231,6 +231,8 @@ pub struct BridgeDeps {
     pub now: NowFn,
     /// The shell's updater (plan section 10.4); crate::updates::NoUpdates when the build has none.
     pub updates: Arc<dyn crate::updates::UpdatePort>,
+    /// Folder of the Develop board (`<data dir>/develop`, crate::develop); owner-only like the rest of the data.
+    pub develop_dir: PathBuf,
 }
 
 /// True when a call comes from the app's own window: label "main", showing the app's own origin
@@ -590,6 +592,10 @@ impl Bridge {
                 self.workspace_read_only(method, &p).await
             }
             "workspace.apply" => self.workspace_apply(&p).await,
+
+            // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed actions.
+            "develop.get" => self.develop_get(&p).await,
+            "develop.act" => self.develop_act(&p).await,
 
             // Connections (desktop plan P26): other services the person added, behind their own switch.
             "connections.list" => match self.connections_state().await {
@@ -1708,6 +1714,11 @@ impl Bridge {
     }
 }
 
+// The Develop tab's bridge handlers live in their own file; remove this line (and the two match arms above) to
+// drop the feature.
+#[path = "develop_bridge.rs"]
+mod develop_bridge;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2015,6 +2026,7 @@ mod tests {
             home: dir.clone(),
             now,
             updates: Arc::new(crate::updates::NoUpdates),
+            develop_dir: dir.join("develop"),
         };
         Setup {
             bridge: Bridge::new(deps),
@@ -3262,5 +3274,66 @@ mod tests {
             s.ok("connections.list", Value::Null).await["items"],
             json!([])
         );
+    }
+
+    /// Develop tab (DEV-4): a model can propose a check but never approve or run it; the person approves the exact
+    /// command in a dialog; the run is confined to the attached folder and counts only for the approved command.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn develop_checks_need_the_persons_approval_and_an_attached_folder() {
+        let s = setup("bridge-develop", vec![]);
+        let project = s.dir.join("proj");
+        std::fs::create_dir_all(project.join(".github/workflows")).unwrap();
+        std::fs::write(
+            project.join(".github/workflows/ci.yml"),
+            "jobs:\n  t:\n    steps:\n      - name: Say\n        run: echo hello\n",
+        )
+        .unwrap();
+        std::fs::write(project.join("a.rs"), "// Attribution: ported from https://github.com/ggml-org/ggml\n").unwrap();
+        let pj = s
+            .ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "P"}}))
+            .await["value"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let ck = s
+            .ok(
+                "develop.act",
+                json!({"action": "checkAdd", "as": "model", "payload": {"projectId": pj, "name": "true", "argv": ["true"]}}),
+            )
+            .await;
+        let cid = ck["value"]["id"].as_str().unwrap().to_string();
+        assert_eq!(ck["value"]["source"], "model");
+        // The model actor cannot approve, run, scan or import.
+        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows"] {
+            assert_eq!(code(&s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"id": cid}})).await), "E_BAD_REQUEST");
+        }
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        // Not approved yet: refused before anything runs.
+        assert_eq!(code(&s.ok("develop.act", json!({"action": "checkRun", "payload": {"id": cid, "workspaceId": ws}})).await), "E_BAD_REQUEST");
+        s.answers(Some(false));
+        assert_eq!(s.ok("develop.act", json!({"action": "checkApprove", "payload": {"id": cid}})).await["declined"], true);
+        s.answers(Some(true));
+        assert_eq!(s.ok("develop.act", json!({"action": "checkApprove", "payload": {"id": cid}})).await["ok"], true);
+        let run = s.ok("develop.act", json!({"action": "checkRun", "payload": {"id": cid, "workspaceId": ws}})).await;
+        assert_eq!(run["run"]["passed"], true, "{run}");
+        let board = s.ok("develop.get", json!({"projectId": pj})).await;
+        assert_eq!(board["board"]["checks"][0]["passed"], true);
+        // A model edit of the command clears the approval and the old pass.
+        s.ok("develop.act", json!({"action": "checkUpdate", "as": "model", "payload": {"id": cid, "argv": ["false"]}})).await;
+        let board = s.ok("develop.get", json!({"projectId": pj})).await;
+        assert_eq!(board["board"]["checks"][0]["approved"], false);
+        assert_eq!(board["board"]["checks"][0]["passed"], false);
+        // Local GitHub Actions import adds unapproved checks; the credit scan finds the attribution line.
+        let imp = s.ok("develop.act", json!({"action": "importWorkflows", "payload": {"projectId": pj, "workspaceId": ws}})).await;
+        assert_eq!(imp["value"]["added"], 1, "{imp}");
+        let scan = s.ok("develop.act", json!({"action": "creditScan", "payload": {"workspaceId": ws}})).await;
+        assert_eq!(scan["scan"]["findings"][0]["url"], "https://github.com/ggml-org/ggml");
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
+        assert!(log.contains("develop.checkRun"), "the run is in the activity log");
     }
 }

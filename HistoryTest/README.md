@@ -160,8 +160,27 @@ runs.
 | 2026-12-05 15:42:31 | runtime-ogec | `b4050fc` | fail | [OGEC-9: full nexus-runtime suite, no fail-fast](runs/2026-12-05_154231Z_runtime-ogec_b4050fc/RUN.md) |
 | 2026-12-05 15:35:49 | runtime-ogec | `b4050fc` | fail | [OGEC-9: full nexus-runtime suite](runs/2026-12-05_153549Z_runtime-ogec_b4050fc/RUN.md) |
 | 2026-12-05 15:26:45 | runtime-ogec | `b4050fc` | pass | [OGEC-9 loop with zero-motion bias (512 px, 3 clips)](runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md) |
+| 2026-12-05 15:18:48 | proxy-mpx-think | `a2d6c5a` | pass | [nexus-proxy tests with the MPX-7 think budget check](runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md) |
+| 2026-12-05 15:16:54 | runtime-mpx-think | `a2d6c5a` | pass | [MPX-7 fixtures plus mid-prompt and serving regression](runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md) |
 | 2026-12-05 15:10:35 | runtime-ogec | `d4b3729` | pass | [OGEC-9 rerun of the loop after the edge and refine-source fixes (512 px, 3 clips)](runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md) |
+| 2026-12-05 15:09:42 | security-scan | `1cea493` | pass | [pip-audit of the hash-locked weight-compiler set (AUD-NEX-03)](runs/2026-12-05_150942Z_security-scan_1cea493/RUN.md) |
+| 2026-12-05 15:08:03 | runtime | `1cea493` | pass | [Supervisor refuses hard-linked programs (AUD-NEX-04)](runs/2026-12-05_150803Z_runtime_1cea493/RUN.md) |
+| 2026-12-05 14:41:01 | runtime-mpx-think-real | `a2d6c5a` | pass | [Think longer (minimum thinking budget) on Qwen3-0.6B, six short counting questions](runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md) |
+| 2026-12-05 14:36:29 | security-scan | `69cf62b` | pass | [Full dependency, secret and hidden-character scan (security audit 2026-12-05)](runs/2026-12-05_143629Z_security-scan_69cf62b/RUN.md) |
+| 2026-12-05 14:35:53 | security-audit | `69cf62b` | pass | [nexus-runtime server unit tests (AUD-NEX-01 Host allow-list)](runs/2026-12-05_143553Z_security-audit_69cf62b/RUN.md) |
+| 2026-12-05 14:34:59 | security-audit | `69cf62b` | fail | [nexus-runtime server tests after the DNS-rebinding guard (AUD-NEX-01)](runs/2026-12-05_143459Z_security-audit_69cf62b/RUN.md) |
+| 2026-12-05 14:34:53 | claude-ui-develop-preview | `721c61d` | pass | [Develop tab in the browser preview (mock bridge), Chromium screenshots](runs/2026-12-05_143453Z_claude-ui-develop-preview_721c61d/RUN.md) |
+| 2026-12-05 14:34:39 | nexus-develop-mcp | `721c61d` | pass | [nexus-develop MCP transcript (DEV-6)](runs/2026-12-05_143439Z_nexus-develop-mcp_721c61d/RUN.md) |
+| 2026-12-05 14:34:02 | claude-ui | `721c61d` | pass | [claude-ui tests with the Develop tab (DEV-2..DEV-9)](runs/2026-12-05_143402Z_claude-ui_721c61d/RUN.md) |
+| 2026-12-05 14:33:52 | claude-rust | `721c61d` | pass | [claude-rust-core tests with the Develop board (DEV-1, DEV-5)](runs/2026-12-05_143352Z_claude-rust_721c61d/RUN.md) |
+| 2026-12-05 14:32:51 | licence | `2d2aace` | pass | [D31 licence-detect on 8 real Hugging Face model cards](runs/2026-12-05_143251Z_licence_2d2aace/RUN.md) |
 | 2026-12-05 14:32:29 | runtime-ogec | `70d2fcb` | pass | [OGEC-9: video-to-video loop vs per-frame SD-Turbo img2img on three fixed 512 px clips](runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md) |
+| 2026-12-05 14:32:20 | licence | `2d2aace` | pass | [D31 grow licence inheritance: grow_native integration tests](runs/2026-12-05_143220Z_licence_2d2aace/RUN.md) |
+| 2026-12-05 14:32:01 | licence | `2d2aace` | pass | [D31 grow licence inheritance: nexus-runtime grow_nxm/native_work lib tests](runs/2026-12-05_143201Z_licence_2d2aace/RUN.md) |
+| 2026-12-05 14:32:00 | licence | `2d2aace` | pass | [D31 licence pools: nexus-ollama lib tests](runs/2026-12-05_143200Z_licence_2d2aace/RUN.md) |
+| 2026-12-05 14:31:56 | kernels-q8lab | `66f341b` | pass | [Q8_0 matvec lab: shipped kernel vs deferred-hsum (A) and int8-dot (B), 1 GiB weights](runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md) |
+| 2026-12-05 14:31:52 | licence | `2d2aace` | pass | [D31 licence detection + pools: nexus-detect lib tests](runs/2026-12-05_143152Z_licence_2d2aace/RUN.md) |
+| 2026-12-05 14:25:13 | runtime-fit | `66f341b` | pass | [Fit predictor: one bandwidth probe + GGUF header vs real native decode speed, 8 models](runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md) |
 | 2026-12-03 22:42:16 | site | `9020dba` | pass | [site](runs/2026-12-03_224216Z_site_9020dba/RUN.md) |
 | 2026-12-03 22:34:10 | claude-ui-mpx-click | `9020dba` | pass | [Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)](runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md) |
 | 2026-12-03 22:26:36 | claude-ui-mpx-click | `9020dba` | fail | [Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)](runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md) |

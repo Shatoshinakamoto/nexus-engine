@@ -58,6 +58,8 @@ pub mod chat;
 pub mod config_store;
 pub mod connections;
 pub mod crypto;
+// Develop tab board (owner 2026-12-05, plan DEV-1..DEV-9); remove this line to drop the feature.
+pub mod develop;
 pub mod diagnostics;
 pub mod fsutil;
 pub mod http;

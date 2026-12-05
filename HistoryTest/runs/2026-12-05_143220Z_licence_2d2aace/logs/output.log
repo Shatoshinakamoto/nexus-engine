@@ -1,0 +1,17 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.98s
+     Running tests/grow_native.rs (target/debug/deps/grow_native-7b16e6683599e7e0)
+
+running 9 tests
+test incompatible_sources_are_refused ... ok
+test depth_stacks_layer_ranges_in_order ... ok
+test moe_stacks_expert_ffns_and_adds_a_router ... ok
+test net2net_widen_of_one_model_is_function_preserving ... ok
+test growth_limits_refuse_before_writing_and_allow_an_exact_fit ... ok
+test qwen2_moe_relabels_to_llama_with_rope_row_order ... ok
+test widen_concatenates_neurons_and_scales_down ... ok
+test unrelated_sources_are_refused_unless_allowed ... ok
+test grow_from_and_into_an_nxm_composite ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+

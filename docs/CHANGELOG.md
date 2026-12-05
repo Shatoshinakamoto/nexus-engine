@@ -15,6 +15,112 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`143229Z`](../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md), [`151035Z`](../HistoryTest/runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md), [`152645Z`](../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md): still clip 7.7x faster than per-frame SD-Turbo, pan 2.3x and steadier (29.7 vs 19.6 dB), moving object 2.6x but leaves a trail (follow-up `OGEC-9b`).
 
+## 2026-12-05 - Think longer: minimum thinking budget (MPX-7)
+
+### Added
+- Request field `nexus_min_think_tokens` (0..=16384) on the runtime's `/v1/chat/completions`, `/api/chat` and
+  `/api/generate`: for models with a `<think>` block, an early `</think>` is replaced by the cue "\nWait," so the
+  model thinks at least that long. Streamed final frames carry `nexus_think {tokens, cues}`.
+- Engine: `GenSession::set_min_think_tokens`, `think_progress`; `Injector::set_min_think_tokens`, `min_think_tokens`,
+  `think_report`; `RuntimeTokenizer::think_markers`; constants `MAX_MIN_THINK_TOKENS`, `MAX_THINK_EXTENSIONS`,
+  `THINK_ANSWER_ROOM`, `THINK_CONTINUE_CUE`.
+- Proxy: range check of `nexus_min_think_tokens`; refused for Ollama-served models.
+- Qwen3-0.6B GGUF in the pinned real-model list (`scripts/real/fetch_models.py`).
+- Tests `crates/nexus-runtime/tests/mpx_think.rs`. Runs: [real](../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md), [fixtures](../HistoryTest/runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md).
+
+## 2026-12-05 - Supervisor refuses hard-linked programs; hash-locked research deps (AUD-NEX-03, AUD-NEX-04)
+
+### Security
+- `supervised_service::resolve_program` refuses a program with more than one directory entry on Unix, so a hard
+  link in the trusted directory can no longer run a file that lives (and can be rewritten) elsewhere (CWE-59/62).
+  Run: `HistoryTest/runs/2026-12-05_150803Z_runtime_1cea493` (6/6 supervisor tests, as root).
+- `research/weight-compiler/requirements.lock.txt`: hash-locked install set; pip-audit clean
+  (`HistoryTest/runs/2026-12-05_150942Z_security-scan_1cea493`).
+
+### Fixed
+- `docs/ROADMAP_STATUS.md`: the Pass 6 link pointed at a local `P2P-AI-main` folder; it now links the public P2P-AI page.
+
+## 2026-12-05 - Develop tab in NEXUS Desktop, `nexus-develop` board command and MCP server, NEXUS CLI plan
+
+### Added
+- **Develop tab** (Experimental) in NEXUS Desktop: Threads (Claude-projects layout, context meter and
+  "context shrank" notice), Agents & swarm, Brainstorm / Research split, Plan · Todos · Goals · Roadmap
+  (FocusQueue-style "Today's focus" plus queue, review, blocked), Checks (local GitHub-Actions-style
+  validation with **Import GitHub Actions**), Credits (local scan + code-search links on GitHub and
+  alternatives, AI review on a local model), Routing (all routing modes and tier ladders, shown with a
+  P2P-AI connection or dev-orchestrator) and Project (workspaces, MCP setup). See
+  [`features/develop-tab.md`](features/develop-tab.md).
+- Models drive the board from chat with fenced `nexus-develop` blocks or through MCP; the person never has to
+  click to update goals. Model limits: cannot approve or run checks, change routing, remove projects, force
+  done or confirm credits; "done" without a passing check goes to review.
+- `claude-rust/core/src/develop.rs` (board core), `develop_bridge.rs` (bridge calls `develop.get`,
+  `develop.act`; bridge methods 52 → 54), `src/bin/nexus-develop.rs` (`show`, `act`, `mcp`, `actions`).
+  See [`commands/nexus-develop.md`](commands/nexus-develop.md) and [`files/develop-board.md`](files/develop-board.md).
+- **IDE / ADE** placeholder tab ("Soon") for the later P2P-AI-IDE drop-in.
+- Plan [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md)
+  (`DEV-1`..`DEV-12`, `CLI-1`..`CLI-10`), including the NEXUS terminal CLI for code, image, music, voice and video.
+- `CREDITS.md`: designs followed for the Develop tab and CLI (Claude Projects / Claude Code, Antigravity,
+  FocusQueue, Hermes Agent Kanban, Kimi Code CLI, GitHub Actions syntax, MCP).
+
+### Changed
+- `scripts/master-roadmap-inventory.py` registers the new plan in `FEATURE_PLANS`.
+## 2026-12-05 - Licence detection across formats, licence inheritance, runtime licence pools (D31, LIC-1..LIC-5)
+
+### Added
+- **`nexus-detect::licence_detect`** (LIC-1/LIC-2): one registry licence id or `unknown` for a model file, model
+  folder or software project, from GGUF / safetensors / ONNX headers, README front matter, LICENSE/COPYING texts
+  (16 phrase fingerprints, one per registry licence), Ollama licence layers and `.nxm` component records, with
+  ordered evidence and fail-closed conflicts.
+- **`nexus-ollama::licence_pool`** (LIC-4): `select_licence_pool` decides which composite components a licence
+  policy (accepted ids, `allow_unknown`, uses) allows: `routed`, `routed_partial`, `licence_pool_denied`,
+  `invalid_policy`.
+- **`POST /v1/nexus/composites/licence-pool`** and the CLI commands **`nexus-runtime licence-detect`** and
+  **`nexus-runtime licence-pool`** ([`commands/licence-detect.md`](commands/licence-detect.md),
+  [`commands/licence-pool.md`](commands/licence-pool.md)).
+- Feature + plan page [`features/licence-detection-and-pools.md`](features/licence-detection-and-pools.md)
+  (LIC-1..LIC-11, shared with P2P-AI).
+
+### Changed
+- **`grow`** (LIC-3): the grown component's `.nxm` licence record is the SPDX `AND` of every source licence
+  (`nxm:` sources from their records, files detected); the grow report has a `licence` object.
+  `grow_nxm::add_grown_to_nxm_licensed` added; `add_grown_to_nxm` keeps its signature.
+- **Production records** (LIC-5, `native_work.rs`): a parent licence the caller did not declare is detected from
+  the input file and its folder instead of always `NOASSERTION`.
+- `docs/ROADMAP_STATUS.md` Next priorities #7, `docs/commands/grow.md`, `docs/README.md`, master roadmap links.
+## 2026-12-05 - Runtime methods plan, fit predictor and Q8 kernel lab (experimental)
+
+### Added
+- **`docs/research/runtime-methods-brainstorm.md`** and **`docs/roadmap/RUNTIME-METHODS-PLAN.md`**
+  (`RTM-0`..`RTM-19`, registered in `FEATURE_PLANS` and the master roadmap): measured brainstorm of runtime-only
+  methods for faster, more parallel and smaller execution and an evidence-based "Auto"; builds on the arena
+  `computer-llm`, `beyond-single-shot` and `einsum-core` brainstorms and the RCR/NNS/MPI/MPX/NFL/SWP plans.
+- **`nexus-fit`** (`crates/nexus-runtime/src/bin/nexus-fit.rs`, experimental, self-contained): bandwidth probe by
+  thread count with the knee, header-only model facts in the NEXUS layout (resident, active bytes per token,
+  KV per token, MoE and fused QKV), roofline and calibrated predictions, fit verdicts. Docs:
+  `docs/features/fit-predictor.md`, `docs/commands/nexus-fit.md`.
+- **`q8_kernel_lab`** example (`crates/nexus-ternary-kernels/examples/`): shipped Q8_0 matvec vs an exact
+  vector-accumulation variant (1.53 to 1.60x) and an int8-dot variant (1.81 to 1.83x).
+- **`tests/real/runtime/fit_predict_real.py`**: real-model check of the predictor with leave-one-out and the
+  batched-width cost curve.
+- HistoryTest runs `2026-12-05_142513Z_runtime-fit_66f341b` and `2026-12-05_143156Z_kernels-q8lab_66f341b`.
+
+### Findings recorded (no code behaviour changed)
+- CPU decode reaches about 21 % of the memory-bandwidth ceiling (kernel-bound); F16 models run 3.9x slower than
+  their Q8_0 twins; K-quant GGUFs occupy Q8_0 size in RAM (transcoded); a batched pass over 4 tokens costs 2.04x
+  one decode step on Qwen2.5 0.5B.
+
+---
+
+## 2026-12-05 - Security and source audit
+
+### Added
+- **`docs/security/audit-2026-12-05.md`**: dependency, secret and hidden-character scans plus a manual review; findings AUD-NEX-01..05 and the open checklist. Evidence: `HistoryTest/runs/2026-12-05_143629Z_security-scan_69cf62b`.
+
+### Security
+- **DNS-rebinding guard (AUD-NEX-01):** tokenless management routes now refuse a non-local `Host` header (`foreign_host_refused`), in `crates/nexus-runtime/src/server.rs`. Tests: `HistoryTest/runs/2026-12-05_143553Z_security-audit_69cf62b`, `HistoryTest/runs/2026-12-05_143459Z_security-audit_69cf62b`.
+
+---
+
 ## 2026-12-04 - Cross-project index, roadmap counts, and the worktree false-failure fix
 
 ### Added

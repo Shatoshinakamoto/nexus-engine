@@ -50,6 +50,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/MCP-GATEWAY.md`](./MCP-GATEWAY.md) | Operator deployment guide for the authenticated MCP Gateway, policy configuration, and current verification boundary. |
 | [`docs/roadmap/SWEEP-MODES-ROADMAP.md`](./roadmap/SWEEP-MODES-ROADMAP.md) | Sweep modes and selective retrieval roadmap/TODO (`SWP-*`): data-slice modes, three-level retrieval config, research and weight-slice items, benchmarks. |
 | [`docs/research/selective-retrieval-plan.md`](./research/selective-retrieval-plan.md) | Cited forward plan for smarter selective retrieval: BM25, HyDE, ColBERT, Mamba, RAPTOR, Quest, Self-RAG, CALM, LayerSkip, MoE offloading; experiments EXP-SWP-01..06. |
+| [`docs/research/runtime-methods-brainstorm.md`](./research/runtime-methods-brainstorm.md) | Measured brainstorm (2026-12-05): kernel-bound CPU decode (`eta` about 0.21), width cost, assembly-line and thermodynamic framing, Gaussian/Fibonacci/Pythagorean jobs, shared-prefix attention, 1-bit deltas, mid-prompt repair flows, predict-then-confirm Auto. Plan: [`roadmap/RUNTIME-METHODS-PLAN.md`](./roadmap/RUNTIME-METHODS-PLAN.md) (`RTM-0`..`RTM-19`). |
 | [`docs/roadmap/NEURO-SYNAPTIC-PLAN.md`](./roadmap/NEURO-SYNAPTIC-PLAN.md) | Nexus Neuro-Synaptic Runtime and `.nxn` container: what each mechanism means, applicability per model architecture (diffusers included) and per file format, where it would be implemented, corrected `.nxn` layout, decisions `NNS-D1`..`D4`, tasks `NNS-0`..`NNS-13`, first real measurement. |
 | [`docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`](./roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md) | Omnimodal Generative Efferent Cortex (`OGEC-*`): each spec mechanism in engineering terms with published work, spec claims to measure (`OGEC-C*`), applicability per architecture and format, goals, decisions, tasks `OGEC-0`..`OGEC-14`, measured results. |
 | [`docs/roadmap/NATIVE-RUNTIME-PLAN.md`](./roadmap/NATIVE-RUNTIME-PLAN.md) | Native NEXUS runtime: per-modality coverage audit and staged plan `NRT-1`..`NRT-8` (every capability proven by a native run on a real model). |
@@ -111,6 +112,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | [`docs/security/gpu-safety-rules.md`](./security/gpu-safety-rules.md) | Standing GPU safety rules for all GPU code (owner rule 2026-12-01): assume the GPU draws the screen, consent first, shared `gpu_safety` helpers, bounded jobs and waits, one job at a time. |
 | [`docs/security/fuzzing.md`](./security/fuzzing.md) | Fuzz targets and the hostile-file corpus for every `nexus-detect` parser (`UNX-SEC-02`) and for `.nxu` updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI `fuzz` job and how to run and extend the corpus. |
+| [`docs/security/audit-2026-12-05.md`](./security/audit-2026-12-05.md) | Security and source audit of 2026-12-05: scanners run, findings AUD-NEX-01..05 (DNS-rebinding guard fixed), open checklist. |
 
 ## 2. Exported Architecture & Roadmap Specifications (`docs/specs/`)
 
@@ -131,6 +133,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/develop-tab.md`](./features/develop-tab.md) | NEXUS Desktop Develop tab (Experimental): threads, agents & swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](./roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md). |
 | [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
 | [`docs/features/gpu-safety.md`](./features/gpu-safety.md) | GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path. |
 | [`docs/features/desktop-command-line-tools.md`](./features/desktop-command-line-tools.md) | NEXUS Desktop screens for tools that were command-line only: Peer swarm, Big models (slice plan/run/fuse), Runtime › GPU, `.nxu` sign/pack/unpack, Studio music and speech; runtime desktop tasks (2026-12-01). |
@@ -197,11 +200,13 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`features/native-vision.md`](features/native-vision.md) - native vision (NRT-1): Gemma 3, SmolVLM and Qwen2-VL encoders in-process, pictures in `/v1/chat/completions` and `/api/chat`.
 - [`features/native-audio-input.md`](features/native-audio-input.md) - native audio input (NRT-8): Voxtral's Whisper-style encoder and projector in-process, `input_audio` WAV parts in `/v1/chat/completions`, `run --audio`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
+- [`features/licence-detection-and-pools.md`](features/licence-detection-and-pools.md) - licence detection across every model format and projects, licence inheritance in grow/merge, and runtime licence pools (D31, LIC-1..LIC-11 plan shared with P2P-AI). Commands: [`commands/licence-detect.md`](commands/licence-detect.md), [`commands/licence-pool.md`](commands/licence-pool.md).
 - [`features/growth-limits.md`](features/growth-limits.md) - growth limits: the most parameters and disk space a grown model may reach and the free space to keep, enforced before and during growth and training. Command: [`commands/growth-limits.md`](commands/growth-limits.md). Config: [`configuration/growth-limits.md`](configuration/growth-limits.md).
 - [`features/nxu-updates.md`](features/nxu-updates.md) - `.nxu` model updates: signed, data-only LoRA deltas for one exact base, with a fail-closed verifier (roadmap NT-01). Command: [`commands/update.md`](commands/update.md). Format: [`files/nxu-format.md`](files/nxu-format.md).
 - [`features/compressed-updates.md`](features/compressed-updates.md) - lossless compressed `.nxu` transport (`.nxz`: byte-shuffle + DEFLATE, round deltas, bomb-safe decode) (roadmap NT-13). Command: [`commands/update.md`](commands/update.md#update-pack).
 - [`features/robust-aggregation.md`](features/robust-aggregation.md) - robust local aggregation: combines verified `.nxu` updates with clipping, trimmed mean / median / Multi-Krum and trust weighting (roadmap NT-04). Command: [`commands/update.md`](commands/update.md#update-aggregate).
 - [`features/auto-tuning.md`](features/auto-tuning.md) - per-model automatic training settings: a learning-rate sweep, then refinement over time, kept under the norm cap. Command: [`commands/passive.md`](commands/passive.md#tune-id).
+- [`features/fit-predictor.md`](features/fit-predictor.md) - experimental fit predictor (bandwidth probe + GGUF header facts predict memory fit and decode speed) and the Q8 kernel lab (roadmap RTM-1..3, RTM-5). Command: [`commands/nexus-fit.md`](commands/nexus-fit.md).
 - [`features/network-training.md`](features/network-training.md) - receive, quarantine, verify, merge and (opt-in) share training updates over the peer swarm; strikes only for provable faults (NT-08). Command: [`commands/network-training.md`](commands/network-training.md); config: [`configuration/network-training.md`](configuration/network-training.md).
 - [`features/adapter-generations.md`](features/adapter-generations.md) - verified LoRA updates kept per `.nexus` model, linked into a provenance chain; the enabled one is applied whenever `serve` loads the model (NT-05). Command: [`commands/generations.md`](commands/generations.md); store format: [`files/adapter-generations-store.md`](files/adapter-generations-store.md).
 - [`features/differential-privacy.md`](features/differential-privacy.md) - DP-SGD training, an RDP privacy accountant checked against Google's dp-accounting, a per-model privacy budget, and the `dp_required` check for shared updates (NT-06).
@@ -215,6 +220,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/commands/nexus-develop.md`](./commands/nexus-develop.md) | `nexus-develop`: read and change the Develop board from a terminal (`show`, `act`, `actions`) and serve it to MCP clients (`mcp`). |
 | [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
@@ -229,6 +235,9 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/train-lora.md`](./commands/train-lora.md) | `nexus-runtime train-lora` and `run --adapter`: native LoRA training and applying a verified adapter. |
 | [`docs/commands/update.md`](./commands/update.md) | `nexus-runtime update sign / verify / inspect`: sign and check `.nxu` model updates offline. |
 | [`docs/commands/passive.md`](./commands/passive.md) | `nexus-runtime passive status / enable / disable / run-once / tune`: passive training of chosen models. |
+| [`docs/commands/licence-detect.md`](./commands/licence-detect.md) | `nexus-runtime licence-detect`: one registry licence id (or unknown) for a model file, folder, `.nxm` or project, with evidence. |
+| [`docs/commands/licence-pool.md`](./commands/licence-pool.md) | `nexus-runtime licence-pool`: which `.nxm` components a licence set lets the runtime load. |
+| [`docs/commands/nexus-fit.md`](./commands/nexus-fit.md) | `nexus-fit` (experimental): predict model fit and decode speed from a bandwidth probe and GGUF headers. |
 | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/unx-fetch-headers.md`](./commands/unx-fetch-headers.md) | `scripts/unx-fetch-headers.py`: header-only download of pinned public model files into the fingerprint fixtures (`UNX-DET-03`). |
@@ -281,6 +290,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/files/develop-board.md`](./files/develop-board.md) | The Develop board file (`develop/board.json`): location, lock, every field and limit, who may change what. |
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |
 | [`docs/files/nexus-ir-manifest.md`](./files/nexus-ir-manifest.md) | JSON manifest schema for zero-copy `.nexus-ir` intermediate representations. |

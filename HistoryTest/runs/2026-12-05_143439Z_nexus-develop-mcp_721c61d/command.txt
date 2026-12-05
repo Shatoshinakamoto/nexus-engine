@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/mcpt/mcp-transcript.sh claude-rust/target/debug/nexus-develop

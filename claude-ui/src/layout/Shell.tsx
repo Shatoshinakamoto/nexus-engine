@@ -90,7 +90,7 @@ function Sidebar() {
                   <span className="nav-label">{n.label}</span>
                   {n.badge ? (
                     <span className="nav-badge">
-                      <Badge tone="warn">Exp</Badge>
+                      <Badge tone={n.badge === "Planned" ? "neutral" : "warn"}>{n.badge === "Planned" ? "Soon" : "Exp"}</Badge>
                     </span>
                   ) : null}
                   {n.id === "activity" && auditCount > 0 ? (

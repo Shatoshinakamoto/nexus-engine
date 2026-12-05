@@ -33,6 +33,9 @@ pub fn method_payload_bytes(method: &str) -> usize {
         // A file path and up to 1 MiB of new text; JSON escaping can grow ordinary text a little, and a text that
         // needs more than the margin is refused as too large rather than cut (CWE-400).
         "workspace.diff" | "workspace.apply" => 2 * MIB + 8 * KIB,
+        // Develop board actions: one note body of at most 64 Ki characters (three bytes each once encoded) plus
+        // the envelope (crate::develop::MAX_BODY).
+        "develop.act" => 3 * 64 * KIB + 4 * KIB,
         _ => DEFAULT_PAYLOAD_BYTES,
     }
 }
@@ -53,8 +56,8 @@ pub const METHODS_WITH_OWN_CAP: [&str; 10] = [
 
 /// Methods added after the Electron shell was frozen (2026-11-24) that have their own cap; the parity test keeps
 /// METHODS_WITH_OWN_CAP equal to the frozen TypeScript list, and this list is checked in this crate's tests.
-pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 4] =
-    ["workspace.attach", "workspace.diff", "workspace.apply", "chat.inject"];
+pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 5] =
+    ["workspace.attach", "workspace.diff", "workspace.apply", "chat.inject", "develop.act"];
 
 /// Payload cap for every other method (they take ids, names, limits or nothing).
 pub const DEFAULT_PAYLOAD_BYTES: usize = 4 * KIB;

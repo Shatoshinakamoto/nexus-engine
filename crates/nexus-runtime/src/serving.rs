@@ -367,6 +367,28 @@ struct Mailbox {
     undone_at: Mutex<Vec<usize>>,
     /// RCR-6: undo requests that found no checkpoint (nothing applied, or its checkpoint was dropped).
     undo_refused: AtomicUsize,
+    /// MPX-7: minimum thinking tokens for this request (0 = off); set before the request starts.
+    min_think: AtomicUsize,
+    /// MPX-7: (thinking tokens in the last block, cues written), recorded when the request ends.
+    think_report: Mutex<Option<(usize, usize)>>,
+}
+
+impl Mailbox {
+    /// MPX-7: see [`Injector::prepare_session`].
+    fn prepare_session(&self, session: &mut GenSession<'_>) -> Result<()> {
+        let n = self.min_think.load(Ordering::Relaxed);
+        if n > 0 {
+            session.set_min_think_tokens(n)?;
+        }
+        Ok(())
+    }
+
+    /// MPX-7: see [`Injector::record_think`].
+    fn record_think(&self, session: &GenSession<'_>) {
+        if self.min_think.load(Ordering::Relaxed) > 0 {
+            *self.think_report.lock().unwrap_or_else(|p| p.into_inner()) = Some(session.think_progress());
+        }
+    }
 }
 
 /// Most undo checkpoints one request keeps (RCR-6, `CWE-400`): each is a session clone whose KV pages are shared
@@ -639,6 +661,46 @@ impl Injector {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .len()
+    }
+
+    /// MPX-7 think longer: asks for at least `min_tokens` tokens inside the model's thinking block before it may
+    /// close it (see [`crate::engine::GenSession::set_min_think_tokens`]). Set it before the request is
+    /// submitted; it applies from the first token and again after a recompute preemption, so the output does not
+    /// depend on timing.
+    ///
+    /// # Errors
+    /// `InvalidInput` above [`crate::engine::MAX_MIN_THINK_TOKENS`] (`CWE-400`). A model without a thinking block
+    /// fails the request when it starts.
+    pub fn set_min_think_tokens(&self, min_tokens: usize) -> Result<()> {
+        if min_tokens > crate::engine::MAX_MIN_THINK_TOKENS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "min_think_tokens must be 0..={}",
+                crate::engine::MAX_MIN_THINK_TOKENS
+            )));
+        }
+        self.mailbox.min_think.store(min_tokens, Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// MPX-7: the minimum thinking budget set with [`Self::set_min_think_tokens`] (0 = off).
+    pub fn min_think_tokens(&self) -> usize {
+        self.mailbox.min_think.load(Ordering::Relaxed)
+    }
+
+    /// MPX-7: `(thinking tokens in the last thinking block, "think longer" cues written)` once the request
+    /// ended with a budget set; `None` before that or without a budget.
+    pub fn think_report(&self) -> Option<(usize, usize)> {
+        *self.mailbox.think_report.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// MPX-7: applies this request's thinking budget to a new session (serial path, scheduler admission).
+    pub(crate) fn prepare_session(&self, session: &mut GenSession<'_>) -> Result<()> {
+        self.mailbox.prepare_session(session)
+    }
+
+    /// MPX-7: records the session's thinking counts when it ends.
+    pub(crate) fn record_think(&self, session: &GenSession<'_>) {
+        self.mailbox.record_think(session);
     }
 
     /// A fresh, empty injector for a model with `vocab_size` tokens (see [`NexusEngine::new_injector`]).
@@ -1175,6 +1237,11 @@ fn scheduler_thread(
                     ),
                     None => engine.begin_session(p.prompt_ids.clone(), &p.params, SpecOptions::off()),
                 };
+                // MPX-7: the request's thinking budget, from its first token (also after a recompute preemption).
+                let started = started.and_then(|mut s| {
+                    p.mailbox.prepare_session(&mut s)?;
+                    Ok(s)
+                });
                 match started {
                     Ok(session) => {
                         active.push((
@@ -1570,6 +1637,7 @@ fn scheduler_thread(
                             }
                             true
                         };
+                        p.mailbox.record_think(&act.session);
                         Event::Done(Ok(act.session.finish(&mut cb)))
                     }
                 };
