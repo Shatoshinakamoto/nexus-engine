@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "32de86ecf0b7681e923a26939d51dad315a29f6907971aea406bc5ee8ed0a42d",
+   "size": 1434
+  },
+  "command.txt": {
+   "sha256": "ef5cc6e45dce7fa4141ca2613bccbf51f41f0034447fb0b86def4e64677c565a",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "c8744ead973ac23bb83967054861c28f9d6fde549f620dc98e205af4b8c895ff",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "14bbd08e6345815161068cc0a8846ca43e565f5305abb5f76ef7d51bfed258a8",
+   "size": 1264
+  },
+  "results/summary.txt": {
+   "sha256": "e6943132babeeee2fec7766fc3e70d6446c6425a5336e693fed30b1cbbd18485",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83e4299b090b6f53ecbeb875d295da3609ac47b103afd46e4d654c199179a6ec",
+  "run_id": "2026-12-05_195640Z_drive-safeguards_e8d0c2b"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e8d0c2be287c76c69a8ec02551b1d9362b799c7f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T19:56:43Z",
+  "dirty": true,
+  "duration_s": 12.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_195643Z_drive-safeguards_e8d0c2b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-7 registry switches and fuse route: nexus-runtime safeguards and desktop task route tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

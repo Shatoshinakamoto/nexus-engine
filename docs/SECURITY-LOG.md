@@ -21,6 +21,25 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** Project instructions are sent with every chat of the project, so a model that could rewrite them would persist a prompt injection across chats; the shell refuses a model's `instructions`, `knowledge` and `archived` changes in `projectCreate` / `projectUpdate` (OWASP LLM01, NIST AC-3/AC-6). Knowledge entries must be https links or relative paths that stay inside the workspace (CWE-22). `starred` and `archived` accept only booleans and note `format` only a closed list (CWE-20). Artifacts are model output: Markdown goes through the safe renderer and every other format is shown as plain text; nothing is executed or rendered as HTML (CWE-79, CWE-94).
 - **Why it is secure now:** standing instructions stay under the person's control, and saved artifacts cannot run code in the window.
 - **Verification:** `cargo test -p claude-rust-core` (new `project_knowledge_and_artifacts`), `npm test` in `claude-ui` (new layout-helper and person-only tests), and the browser-preview click-through; runs archived in `HistoryTest/runs/` (see the plan's DEV-2 row).
+
+## 2026-12-05 — Fuse writes stop before the drive fills; Windows drive-type query is read-only (DRV-7, DRV-4b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-190, CWE-158, CWE-22, CWE-73, CWE-772
+- **Severity:** none (safeguards against a self-inflicted denial of service on the person's own machine)
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs` (new), `big_model.rs` (fuse), `storage_guard.rs`, `main.rs`,
+  `Cargo.toml` (`libc =0.2.191` on unix and `windows-sys =0.61.2` on Windows, both already in `Cargo.lock`),
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`
+- **What changed:** the fuse checks the output drive's free space before each shard and every 4 GiB and stops
+  before it would cross a floor; write cool-downs are capped (30 s each, 20 per run) and slept in 100 ms steps that
+  honour Cancel; settings are range-checked and refused, never clamped; the switches come only from the audited
+  safeguard registry. The Windows drive-type query opens `\\.\<letter>:` built from an allow-listed drive root
+  the OS returns, with no read or write access, and closes the handle on every path.
+- **Why it is secure now:** resource limits (NIST SP 800-53 SC-5, SC-6), input validation (SI-10), least privilege
+  (AC-6), audited configuration (CM-5, AU-2).
+- **Verification:** [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md),
+  [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md).
+  OSV has no advisory for `windows-sys` 0.61.2 or `libc` 0.2.191 (queried 2026-12-05).
+
 ## 2026-12-05 — nexus-stuns stops cleanly on every Windows console event (SWM-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-404 (improper shutdown), NIST AU-12 (the shutdown counters are the server's audit record)

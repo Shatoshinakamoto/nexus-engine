@@ -1165,3 +1165,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_195020Z_claude-rust_521a685,2026-12-05T19:50:20Z,claude-rust,521a685,claude/project-thread-lyy4qa,cloud container,pass,200,0,0,claude-rust-core tests after the Claude-desktop Develop redesign (DEV-2)
 2026-12-05_195029Z_claude-ui_521a685,2026-12-05T19:50:29Z,claude-ui,521a685,claude/project-thread-lyy4qa,cloud container,pass,260,0,0,claude-ui tests after the Claude-desktop Develop redesign (DEV-2)
 2026-12-05_195046Z_claude-ui-develop-preview_521a685,2026-12-05T19:50:46Z,claude-ui-develop-preview,521a685,claude/project-thread-lyy4qa,cloud container,pass,,,,Claude-desktop Develop layout click-through in the browser preview (DEV-2)
+2026-12-05_195640Z_drive-safeguards_e8d0c2b,2026-12-05T19:56:40Z,drive-safeguards,e8d0c2b,,cloud container,pass,32,0,0,"DRV-7 write guard and DRV-4b: nexus-ollama write_guard, storage_guard, big_model (fuse) tests"
+2026-12-05_195643Z_drive-safeguards_e8d0c2b,2026-12-05T19:56:43Z,drive-safeguards,e8d0c2b,,cloud container,pass,9,0,0,DRV-7 registry switches and fuse route: nexus-runtime safeguards and desktop task route tests
+2026-12-05_195656Z_desktop-ui_e8d0c2b,2026-12-05T19:56:56Z,desktop-ui,e8d0c2b,,cloud container,pass,260,0,1,claude-ui tests and typecheck after the fuse Drive safeguards line
+2026-12-05_195707Z_desktop-ui_e8d0c2b,2026-12-05T19:57:07Z,desktop-ui,e8d0c2b,,cloud container,pass,,,,claude-ui typecheck after the fuse Drive safeguards line

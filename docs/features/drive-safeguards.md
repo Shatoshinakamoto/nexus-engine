@@ -51,6 +51,8 @@ cancelled.
 | DRV-1 | Drive Read-Rate Cap for Sliced Models (`storage_read_rate_cap`) | off | Token bucket with one second of credit: sustained reads stay at or below the cap (1 GiB/s from the desktop, any 1..=65536 MiB/s from the request or CLI). Each wait is at most 30 s |
 | DRV-2 | Drive Slowdown Cool-Down for Sliced Models (`storage_slowdown_cooldown`) | on | Read speed of all readers together is measured in 2-second windows (at least 64 MiB). The best of the first three windows is the baseline. Two windows in a row under half the baseline record a `slowdown` event and pause reads 3 s. At most 20 cool-downs per run; after that the guard records `slowdown-persistent` and only reports. Time the guard itself paused is not counted as drive time |
 | DRV-3 | Drive Read-Volume Budget Warning (`storage_read_volume_budget`) | on | Counts every byte read; one `volume-warning` event when a run passes 2 TiB (CLI: any GiB). Never stops the run |
+| DRV-7a | Free-Space Floor for Model Writes (`storage_write_free_floor`) | on | Fuse only. Before each output shard, and every 4 GiB written, the free space of the output drive must cover what is still to be written plus 16 GiB (CLI: any GiB). Otherwise the fuse stops with `disk-floor`; the shards already written stay for `--resume` |
+| DRV-7b | Pause Model Writes When the Drive Slows (`storage_write_slowdown_pause`) | on | Fuse only. Write speed is measured over the time spent inside write calls (not the merge maths), in windows of 256 MiB. The best of the first three is the baseline; two windows in a row under half of it record `write-slowdown` and pause writes 5 s, at most 20 times |
 | DRV-4 | One Ordered Reader on Spinning Disks (`storage_hdd_single_reader`) | on | Reads the drive type of the model's first file (Linux: `/sys/dev/block/<major>:<minor>/queue/rotational`; Windows since 2026-12-05: the volume's seek penalty, DRV-4b). On an HDD, the run uses one reader in plan order instead of several |
 
 ```mermaid
@@ -72,6 +74,9 @@ Where it applies today:
   the four `storage_*` switches from its safeguard registry (Runtime › Safeguards, category "storage health"); the
   request can only choose the cap's rate (`read_rate_mib`, 1..=65536, default 1024). The run summary shows a
   "Drive safeguards" line, and the full report has a `storage` object.
+- **Desktop, fuse:** Model Workshop › Big models › fuse (`POST /v1/nexus/tasks/slice-fuse`) reads the two
+  `storage_write_*` switches; the fuse summary has a "Drive safeguards" line and the report a `storage_write` object.
+- **CLI, fuse:** `nexus-ollama slice-fuse ... --min-free-gib N --write-slowdown-pause` (off unless given).
 - **CLI:** `nexus-ollama slice-run --read-rate-mib N --slowdown-cooldown --read-volume-warn-gib N --hdd-single-reader`
   (all off unless given), see [commands/nexus-ollama-big-model.md](../commands/nexus-ollama-big-model.md).
 - **Profiles:** "Enterprise Air-Gapped Strict" turns every safeguard on, including the rate cap; "Standard Safe"
@@ -79,8 +84,8 @@ Where it applies today:
 
 Not covered yet (planned, see the plan's DRV rows): the native runtime's memory-mapped per-token reads of models
 larger than RAM (the operating system pages them in, so there is no read call to pace; DRV-5 and DRV-6 add a RAM
-cache for hot experts and one ordered reader per drive), fuse and conversion writes (DRV-7 free-space floor and
-write pacing), macOS drive-type detection (rest of DRV-4b), and drive temperature and health readings (DRV-8, through the
+cache for hot experts and one ordered reader per drive), conversion and growth writes (the
+rest of DRV-7: so far only the fuse writer has the write safeguards), macOS drive-type detection (rest of DRV-4b), and drive temperature and health readings (DRV-8, through the
 opt-in diagnostics).
 
 ## 3. How it is secure
@@ -94,6 +99,7 @@ denial of service against their own machine), and must never become a way to han
 | All settings range-checked (`StorageGuardConfig::validate`); out-of-range values are refused, never clamped silently; the HTTP route checks `read_rate_mib` first | CWE-20, ASVS V5.1 |
 | The on/off state comes only from the runtime's registry, never from a request; switching one off is audited like every safeguard (`nxguard_` receipts) | NIST AC-3, AU-2, CM-5 |
 | Saturating byte counters | CWE-190 |
+| The fuse checks free space before it writes and stops before the drive fills (fail closed); an unreadable free-space figure is recorded, not trusted | CWE-400, NIST SC-5 |
 | Drive detection reads fixed sysfs paths built from two integers (Linux), or opens `\\.\<letter>:` built from an allow-listed drive root the OS returns, with no read or write access, for one property query (Windows); never a path from input | CWE-22, CWE-73, NIST AC-6 |
 | A poisoned lock or an unreadable sysfs entry turns the safeguard into a no-op for that call (fail-safe for availability; the run's own checks are unchanged) | NIST SI-17 |
 | The safeguards change when bytes are read, never what is read: digests, coverage and determinism checks are untouched | CWE-345 |
@@ -150,6 +156,8 @@ library; the runtime route uses crates it already had.
 | `read_rate_mib must be 1 to 65536` | The request's rate is out of range |
 | `slowdown-persistent` event | 20 cool-downs did not restore the speed: check the drive's temperature, free space and health (SMART), and whether another program is using it |
 | Drive type "unknown" | macOS, a network or virtual drive, or on Windows a path on a mount folder or a volume without a drive letter; DRV-4 does nothing there |
+| `disk-floor: ... GiB free, ... still to write plus a ... floor` | The fuse stopped before the drive filled. Free space (or choose another drive), then run the same fuse with `--resume`; or switch "Free-Space Floor for Model Writes" off |
+| `write-slowdown` events in a fuse | The drive's fast write cache filled or it got hot. Expected on long fuses; a drive that stays slow (`write-slowdown-persistent`) may be nearly full or worn |
 | `volume-warning` | The run read more than the budget; consider fewer sweeps, a RAM cache, or moving the model to a drive meant for heavy reads |
 
 ## 8. Test evidence
@@ -157,4 +165,10 @@ library; the runtime route uses crates it already had.
 Unit tests in `storage_guard.rs` (11) and `fourth_mode_safeguards.rs` (`storage_safeguards_have_their_defaults_and_toggle`),
 archived in [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md)
 (22 passed) and [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md)
-(9 passed). Not yet measured on a real drive: the 24-hour soak on the owner's PC is `DRV-12`.
+(9 passed). DRV-7 and DRV-4b (2026-12-05): `write_guard.rs` (9 tests), the fuse test
+`fuse_write_guard_reports_and_stops_at_the_floor` and the two new registry switches in
+[`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md) (32 passed) and
+[`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) (9 passed);
+desktop summary lines in [`2026-12-05_195656Z_desktop-ui_e8d0c2b`](../../HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md)
+(260 of 261 passed, 1 skipped). The Windows drive-type query was type-checked for Windows in the cloud, not yet run
+on Windows. Not yet measured on a real drive: the PC soak is `DRV-12`.
