@@ -200,6 +200,13 @@ enum Commands {
         /// DP target delta (with --dp-noise; at most 0.001, keep it below 1 / rows).
         #[arg(long, default_value_t = 1e-5)]
         dp_delta: f64,
+        /// Privacy budget for the training data (with --dp-noise): epsilon of all DP runs on the same data file
+        /// (matched by content hash) together; a run that would pass it is refused before training (0.1-100).
+        #[arg(long, default_value_t = 8.0)]
+        dp_max_epsilon: f64,
+        /// Folder of the privacy ledgers (default: `dp-ledger` next to the growth limits file).
+        #[arg(long)]
+        dp_ledger: Option<PathBuf>,
     },
 
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
@@ -1708,7 +1715,7 @@ fn train_lora_command(
     max_resident_mb: Option<u64>,
     export_dtype: &str,
     auto: Option<AutoTune>,
-    dp: Option<nexus_runtime::dp::DpParams>,
+    dp: Option<(nexus_runtime::dp::DpParams, f64, Option<PathBuf>)>,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
     use nexus_runtime::lora_train::{
@@ -1728,7 +1735,7 @@ fn train_lora_command(
         return Err(RuntimeError::InvalidInput("lifetime must be 1..=720 hours".into()));
     }
     // SECURITY: DP ranges are allow-listed before any weight is read (CWE-20).
-    if let Some(d) = &dp {
+    if let Some((d, _, _)) = &dp {
         d.validate().map_err(|e| RuntimeError::InvalidInput(e.into()))?;
         if auto.is_some() {
             return Err(RuntimeError::InvalidInput("--dp-noise cannot be combined with --lr auto".into()));
@@ -1872,9 +1879,26 @@ fn train_lora_command(
     );
     // SECURITY: with DP each batch is Poisson-sampled from the OS CSPRNG and each example clipped before noise, so
     // the signed epsilon is what the accountant proves (NT-06).
-    let dp = match dp {
-        Some(p) => Some(nexus_runtime::lora_train::LoraDp::new(p, batch, train.len())?),
-        None => None,
+    let (dp, ledger) = match dp {
+        Some((p, max_eps, dir)) => {
+            let d = nexus_runtime::lora_train::LoraDp::new(p, batch, train.len())?;
+            // SECURITY: one privacy budget per data file (by content hash) across runs; refused before training.
+            let dir = match dir {
+                Some(p) => p,
+                None => nexus_runtime::dp_ledger::default_dir()
+                    .ok_or_else(|| RuntimeError::InvalidInput("no folder for the privacy ledger; pass --dp-ledger".into()))?,
+            };
+            let sha = file_sha256(data)?;
+            let l = nexus_runtime::dp_ledger::load(&dir, &sha).map_err(RuntimeError::InvalidInput)?;
+            let run = nexus_runtime::dp::DpRun { q: d.q, sigma: p.noise_multiplier, steps: steps as u64 };
+            let plan = nexus_runtime::dp_ledger::check(&l, run, p.delta, max_eps).map_err(RuntimeError::InvalidInput)?;
+            eprintln!(
+                "[nexus-runtime] train-lora: privacy budget {:.2}; earlier runs on this data spent {:.2}, after this run {:.2}",
+                plan.max_epsilon, plan.spent, plan.total
+            );
+            (Some(d), Some((dir, l, run, plan)))
+        }
+        None => (None, None),
     };
     let t0 = std::time::Instant::now();
     let mut losses = Vec::with_capacity(steps);
@@ -1956,6 +1980,10 @@ fn train_lora_command(
     let verified = nxu::verify(&bytes, &base, &policy)
         .map_err(|r| RuntimeError::Security(format!("trained update refused by the verifier: {}", r.code())))?;
     nxu::write_update_file(out, &bytes).map_err(RuntimeError::InvalidInput)?;
+    if let Some((dir, mut l, run, _)) = ledger.clone() {
+        nexus_runtime::dp_ledger::record(&dir, &mut l, nexus_runtime::dp::DpRun { steps: tr.steps(), ..run })
+            .map_err(RuntimeError::InvalidInput)?;
+    }
     let max_rel = verified.rel_norms.values().fold(0f64, |m, v| m.max(*v));
     println!(
         "{}",
@@ -1991,6 +2019,8 @@ fn train_lora_command(
                 "delta": d.params.delta,
                 "sample_rate": d.q,
                 "epsilon": d.epsilon(tr.steps()).ok(),
+                "epsilon_total": ledger.as_ref().map(|(_, _, _, p)| p.total),
+                "max_epsilon": ledger.as_ref().map(|(_, _, _, p)| p.max_epsilon),
             })),
         })
     );
@@ -2198,6 +2228,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             dp_noise,
             dp_clip,
             dp_delta,
+            dp_max_epsilon,
+            dp_ledger,
         } => {
             // SECURITY: `auto` or a plain finite number; anything else is refused (CWE-20). The range is checked by
             // LoraConfig::validate.
@@ -2238,7 +2270,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 max_resident_mb,
                 &export_dtype,
                 auto.then_some(AutoTune { profile: tune_profile, rank_given: rank.is_some(), alpha_given: alpha.is_some() }),
-                dp_noise.map(|n| nexus_runtime::dp::DpParams { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta }),
+                dp_noise.map(|n| {
+                    (nexus_runtime::dp::DpParams { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta }, dp_max_epsilon, dp_ledger)
+                }),
             )
         }
         Commands::Serve {

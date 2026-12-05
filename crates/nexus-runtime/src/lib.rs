@@ -48,6 +48,7 @@ pub mod adapter_generations;
 pub mod auto_tune;
 pub mod network_training;
 pub mod dp;
+pub mod dp_ledger;
 pub mod connector_training;
 pub mod conversion_lineage;
 pub mod cube_sched;
