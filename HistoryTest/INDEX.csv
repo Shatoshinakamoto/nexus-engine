@@ -1092,7 +1092,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_071111Z_claude-rust-mpx_4304ee0,2026-12-02T07:11:11Z,claude-rust-mpx,4304ee0,,cloud container,pass,187,0,0,Desktop app core: chat.inject options and follow-up events (MPX-5)
 2026-12-02_071115Z_claude-ui-mpx_4304ee0,2026-12-02T07:11:15Z,claude-ui-mpx,4304ee0,,cloud container,pass,243,0,0,claude-ui unit tests with MPX-5 chat controller tests
 2026-12-02_071134Z_claude-ui-mpx-click_4304ee0,2026-12-02T07:11:34Z,claude-ui-mpx-click,4304ee0,,cloud container,fail,0,1,0,"Desktop click-through of follow-ups and context updates (MPX-5), cloud"
+2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3,2026-12-02T07:15:00Z,runtime-nns-elastic-671b,72bace3,461,user PC (Windows),partial,3,0,3,DeepSeek 671B on the owner's PC: 2-bit sidecar build and verify; timing runs paused
 2026-12-02_071625Z_claude-ui-mpx-click_7e32dab,2026-12-02T07:16:25Z,claude-ui-mpx-click,7e32dab,,cloud container,pass,,,,"Desktop click-through of follow-ups and context updates (MPX-5), cloud, fresh data folder"
+2026-12-02_074343Z_runtime-nns_ae959ee,2026-12-02T07:43:43Z,runtime-nns,ae959ee,claude/project-thread-d4u7oq,cloud container,partial,16,0,,Windows page release: Linux tests plus a Windows-target compile check
+2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83,2026-12-02T09:49:42Z,runtime-nns-elastic-671b,f724e83,463,user PC (Windows),partial,3,0,,DeepSeek 671B on the owner's PC: elastic off vs 2-bit sidecar at 40 and 8 GiB
 2026-12-02_204405Z_e2e_4eb55d3,2026-12-02T20:44:05Z,e2e,4eb55d3,,user PC (Windows),fail,,,,"Full 4-tier opaque-box E2E suite (Windows pc, 2026-12-02)"
 2026-12-02_204705Z_security-tier5_4eb55d3,2026-12-02T20:47:05Z,security-tier5,4eb55d3,,user PC (Windows),pass,1,0,0,"Tier 5 security adversarial suite (Windows pc, 2026-12-02)"
 2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3,2026-12-02T20:48:11Z,proxy-gateway-bridge,4eb55d3,,user PC (Windows),pass,,,,"Gateway-to-proxy integration suite (Windows pc, 2026-12-02)"
@@ -1127,6 +1130,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_143553Z_security-audit_69cf62b,2026-12-05T14:35:53Z,security-audit,69cf62b,,cloud container,pass,50,0,0,nexus-runtime server unit tests (AUD-NEX-01 Host allow-list)
 2026-12-05_143629Z_security-scan_69cf62b,2026-12-05T14:36:29Z,security-scan,69cf62b,,cloud container,pass,9,0,,"Full dependency, secret and hidden-character scan (security audit 2026-12-05)"
 2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a,2026-12-05T14:41:01Z,runtime-mpx-think-real,a2d6c5a,,cloud container,pass,1,0,0,"Think longer (minimum thinking budget) on Qwen3-0.6B, six short counting questions"
+2026-12-05_150644Z_runtime-nns-elastic-real_43c06de,2026-12-05T15:06:44Z,runtime-nns-elastic-real,43c06de,claude/project-thread-d4u7oq,cloud container,partial,949,1,5,Granite 4 Tiny: faster Q2A kernel and opt-in sidecar cold start; nexus-runtime crate tests
 2026-12-05_150803Z_runtime_1cea493,2026-12-05T15:08:03Z,runtime,1cea493,,cloud container,pass,6,0,0,Supervisor refuses hard-linked programs (AUD-NEX-04)
 2026-12-05_150942Z_security-scan_1cea493,2026-12-05T15:09:42Z,security-scan,1cea493,,cloud container,pass,,,,pip-audit of the hash-locked weight-compiler set (AUD-NEX-03)
 2026-12-05_151035Z_runtime-ogec_d4b3729,2026-12-05T15:10:35Z,runtime-ogec,d4b3729,,cloud container,pass,,,,"OGEC-9 rerun of the loop after the edge and refine-source fixes (512 px, 3 clips)"
@@ -1135,3 +1139,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_152645Z_runtime-ogec_b4050fc,2026-12-05T15:26:45Z,runtime-ogec,b4050fc,,cloud container,pass,,,,"OGEC-9 loop with zero-motion bias (512 px, 3 clips)"
 2026-12-05_153549Z_runtime-ogec_b4050fc,2026-12-05T15:35:49Z,runtime-ogec,b4050fc,,cloud container,fail,947,1,4,OGEC-9: full nexus-runtime suite
 2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"
+2026-12-05_190854Z_runtime-nns_71aebbd,2026-12-05T19:08:54Z,runtime-nns,71aebbd,merge claude/project-thread-d4u7oq into main,cloud container,partial,1188,8,8,"nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main"

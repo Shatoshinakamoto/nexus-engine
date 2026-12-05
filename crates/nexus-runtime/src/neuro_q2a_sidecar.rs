@@ -385,6 +385,11 @@ impl Q2aSidecar {
         self.entries.is_empty()
     }
 
+    /// True when the sidecar holds `(layer, expert)`.
+    pub fn has(&self, layer: usize, expert: usize) -> bool {
+        self.entries.contains_key(&(layer, expert))
+    }
+
     /// The `Q2A` copy of `(layer, expert)`, viewing the mapping, if the sidecar has it.
     pub fn copy(&self, layer: usize, expert: usize) -> Option<ExpertCopy> {
         let (r, _) = self.entries.get(&(layer, expert))?;

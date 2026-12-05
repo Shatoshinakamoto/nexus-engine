@@ -1,0 +1,11 @@
+id: 2026-12-05_190854Z_runtime-nns_71aebbd
+verdict: partial
+verdict_reason: not recorded
+passed: 1188
+failed: 8
+skipped: 8
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 900.0
+commit: 71aebbd3
+machine: cloud

@@ -121,6 +121,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Faster 2-bit expert kernel and opt-in sidecar cold start (NNS-9 part 3)
+
+### Changed
+- `Q2A` matvec (elastic precision 2-bit copies) uses a 256-entry lookup table and parallel rows on large matrices:
+  9.1 ms to 1.9 ms per expert matrix, same results. Granite with a sidecar: 348 to 249 ms/token at 2 GiB (off: 256).
+
+### Added
+- `NEXUS_NNS_ELASTIC_COLD_START` and `Engine::set_elastic_cold_start`: experts held by the sidecar start cold until
+  the first rebalance, so a huge model's first tokens skip the full-precision read. Off by default; costs quality.
+- `Q2aSidecar::has`. Checks: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
+
+## 2026-12-02 - Elastic precision releases pages on Windows too (NNS-9)
+
+### Fixed
+- `neuro_elastic::release_range` was a no-op on Windows, so elastic precision and `nexus-runtime elastic sidecar`
+  kept every model page they touched in the working set (83 of 96 GB during the 671B sidecar build on the owner's
+  PC). It now calls `VirtualUnlock` on the whole pages inside the range, which moves them to the standby cache;
+  `windows-sys` gains the `Win32_System_Memory` and `Win32_System_SystemInformation` features (same 0.61.2 crate).
+  Checks: [`2026-12-02_074343Z_runtime-nns_ae959ee`](../HistoryTest/runs/2026-12-02_074343Z_runtime-nns_ae959ee/RUN.md) (Windows effect not yet measured).
+
 ## 2026-12-04 - Cross-project index, roadmap counts, and the worktree false-failure fix
 
 ### Added

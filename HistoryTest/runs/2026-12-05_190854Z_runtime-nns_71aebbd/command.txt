@@ -1,0 +1,1 @@
+cargo test -q --release --no-fail-fast -p nexus-runtime
