@@ -1019,7 +1019,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DRV-4 | One ordered reader on spinning disks; switch `storage_hdd_single_reader` (on); Linux detection
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:48 | source-claims-done | independently-verified=no | status=`[x]` Linux
 [ ] DRV-4b | Windows and macOS drive-type detection (Windows: storage seek-penalty property query; macOS: IOKit medium type)
-    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:49 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:49 | source-partial | independently-verified=no | status=`[~]` Windows code 2026-12-05; PC check and macOS open
 [ ] DRV-5 | RAM cache for hot slices and hot MoE experts within the RAM budget, so repeated sweeps and per-token expert reads come from RAM
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:50 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] DRV-6 | One ordered reader per drive for memory-mapped models larger than RAM (replaces the competing page-in prefetch, which measured slower); paced by the DRV-1/DRV-2 guard

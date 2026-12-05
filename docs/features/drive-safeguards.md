@@ -51,7 +51,7 @@ cancelled.
 | DRV-1 | Drive Read-Rate Cap for Sliced Models (`storage_read_rate_cap`) | off | Token bucket with one second of credit: sustained reads stay at or below the cap (1 GiB/s from the desktop, any 1..=65536 MiB/s from the request or CLI). Each wait is at most 30 s |
 | DRV-2 | Drive Slowdown Cool-Down for Sliced Models (`storage_slowdown_cooldown`) | on | Read speed of all readers together is measured in 2-second windows (at least 64 MiB). The best of the first three windows is the baseline. Two windows in a row under half the baseline record a `slowdown` event and pause reads 3 s. At most 20 cool-downs per run; after that the guard records `slowdown-persistent` and only reports. Time the guard itself paused is not counted as drive time |
 | DRV-3 | Drive Read-Volume Budget Warning (`storage_read_volume_budget`) | on | Counts every byte read; one `volume-warning` event when a run passes 2 TiB (CLI: any GiB). Never stops the run |
-| DRV-4 | One Ordered Reader on Spinning Disks (`storage_hdd_single_reader`) | on | Reads the drive type of the model's first file (Linux: `/sys/dev/block/<major>:<minor>/queue/rotational`). On an HDD, the run uses one reader in plan order instead of several |
+| DRV-4 | One Ordered Reader on Spinning Disks (`storage_hdd_single_reader`) | on | Reads the drive type of the model's first file (Linux: `/sys/dev/block/<major>:<minor>/queue/rotational`; Windows since 2026-12-05: the volume's seek penalty, DRV-4b). On an HDD, the run uses one reader in plan order instead of several |
 
 ```mermaid
 sequenceDiagram
@@ -80,7 +80,7 @@ Where it applies today:
 Not covered yet (planned, see the plan's DRV rows): the native runtime's memory-mapped per-token reads of models
 larger than RAM (the operating system pages them in, so there is no read call to pace; DRV-5 and DRV-6 add a RAM
 cache for hot experts and one ordered reader per drive), fuse and conversion writes (DRV-7 free-space floor and
-write pacing), Windows drive-type detection (DRV-4b), and drive temperature and health readings (DRV-8, through the
+write pacing), macOS drive-type detection (rest of DRV-4b), and drive temperature and health readings (DRV-8, through the
 opt-in diagnostics).
 
 ## 3. How it is secure
@@ -94,7 +94,7 @@ denial of service against their own machine), and must never become a way to han
 | All settings range-checked (`StorageGuardConfig::validate`); out-of-range values are refused, never clamped silently; the HTTP route checks `read_rate_mib` first | CWE-20, ASVS V5.1 |
 | The on/off state comes only from the runtime's registry, never from a request; switching one off is audited like every safeguard (`nxguard_` receipts) | NIST AC-3, AU-2, CM-5 |
 | Saturating byte counters | CWE-190 |
-| Drive detection reads fixed sysfs paths built from two integers, never a path from input | CWE-22 |
+| Drive detection reads fixed sysfs paths built from two integers (Linux), or opens `\\.\<letter>:` built from an allow-listed drive root the OS returns, with no read or write access, for one property query (Windows); never a path from input | CWE-22, CWE-73, NIST AC-6 |
 | A poisoned lock or an unreadable sysfs entry turns the safeguard into a no-op for that call (fail-safe for availability; the run's own checks are unchanged) | NIST SI-17 |
 | The safeguards change when bytes are read, never what is read: digests, coverage and determinism checks are untouched | CWE-345 |
 
@@ -123,7 +123,10 @@ curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: app
 
 ## 5. Dependencies
 
-None added. `storage_guard.rs` uses only the Rust standard library; the runtime route uses crates it already had.
+`windows-sys` `=0.61.2` (Windows builds only; features `Win32_Foundation`, `Win32_Security`, `Win32_Storage_FileSystem`,
+`Win32_System_IO`, `Win32_System_Ioctl`) for the drive-type query. It was already in `Cargo.lock` (through tokio, mio
+and nexus-runtime), so no new crate enters the build. Everything else in `storage_guard.rs` is the Rust standard
+library; the runtime route uses crates it already had.
 
 ## 6. Limitations and known risks
 
@@ -134,7 +137,10 @@ None added. `storage_guard.rs` uses only the Rust standard library; the runtime 
 - No temperature reading: the guard infers heat from speed. Reading NVMe temperature and SMART data needs
   privileged OS interfaces and is planned behind opt-in diagnostics (DRV-8).
 - Memory-mapped per-token reads in the native runtime are not paced yet (see section 2).
-- On Windows and macOS the drive type reads as unknown, so DRV-4 keeps the requested readers there.
+- On macOS, and on Windows for mount folders, network shares and volumes without a drive letter, the drive type
+  reads as unknown, so DRV-4 keeps the requested readers there.
+- A Windows volume spanning several disks (Storage Spaces, RAID) reports the seek penalty the volume driver gives,
+  which may not match every member disk.
 
 ## 7. Troubleshooting
 
@@ -143,7 +149,7 @@ None added. `storage_guard.rs` uses only the Rust standard library; the runtime 
 | Run slower than before | The read-rate cap is on, or cool-downs fired: check the `storage` events in the report. Turn the cap off for a fast, well-cooled drive |
 | `read_rate_mib must be 1 to 65536` | The request's rate is out of range |
 | `slowdown-persistent` event | 20 cool-downs did not restore the speed: check the drive's temperature, free space and health (SMART), and whether another program is using it |
-| Drive type "unknown" | Not Linux, or a network or virtual drive; DRV-4 does nothing there |
+| Drive type "unknown" | macOS, a network or virtual drive, or on Windows a path on a mount folder or a volume without a drive letter; DRV-4 does nothing there |
 | `volume-warning` | The run read more than the budget; consider fewer sweeps, a RAM cache, or moving the model to a drive meant for heavy reads |
 
 ## 8. Test evidence
