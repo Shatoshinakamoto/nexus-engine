@@ -782,7 +782,11 @@ Granite 4.0 H Tiny Q8_0, same test as 7.17 (off: 10.794, 256 ms/token):
 With the new kernel the sidecar is as fast as elastic off at 2 GiB and 12 % faster at 4 GiB, with the same answers
 as before. Cold start costs 4-8 % more perplexity on Granite, because the hot set is then chosen by the first
 rebalance instead of by first use, so it is off by default (`NNS-SR-1`) and meant for models far larger than RAM.
-Open: the 671B re-run on the owner's PC to measure the first token with both changes.
+671B on the owner's PC (main 5c997777, 8 GiB + sidecar, run [`2026-12-05_212000Z_runtime-nns-elastic-671b_5c99777`](../../HistoryTest/runs/2026-12-05_212000Z_runtime-nns-elastic-671b_5c99777/RUN.md)):
+cold start off 381.6 s first token, ~0.034 tok/s; on 339.7 s, ~0.014 tok/s; same answer. Not comparable with 7.18:
+another process held ~16.5 GB and committed memory started at 51-58 GB (25 GB on 2026-12-02), so both runs read
+~230 GB instead of ~66 GB. Cold start cut the first token by 42 s but slowed decoding 2.4x. Open: a clean re-run
+with nothing else loaded, and printing the elastic counters from the CLI.
 Run: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
 
 ## 8. Coordination

@@ -165,6 +165,7 @@ runs.
 | 2026-12-05 21:27:57 | proxy-mpx-authors | `63c4a04` | pass | [MPX-12 proxy authors and feeds](runs/2026-12-05_212757Z_proxy-mpx-authors_63c4a04/RUN.md) |
 | 2026-12-05 21:27:30 | runtime-mpx-authors | `63c4a04` | pass | [MPX-12 HTTP tests and earlier MPI/MPX suites](runs/2026-12-05_212730Z_runtime-mpx-authors_63c4a04/RUN.md) |
 | 2026-12-05 21:27:21 | runtime-mpx-authors-real | `63c4a04` | pass | [MPX-12 authors and a context feed on real Qwen 2.5 0.5B over HTTP](runs/2026-12-05_212721Z_runtime-mpx-authors-real_63c4a04/RUN.md) |
+| 2026-12-05 21:20:00 | runtime-nns-elastic-671b | `5c99777` | partial | [DeepSeek 671B first token with the faster Q2A kernel, cold start off vs on](runs/2026-12-05_212000Z_runtime-nns-elastic-671b_5c99777/RUN.md) |
 | 2026-12-05 21:12:58 | runtime-mpx-rewind-lib | `4c2ff94` | fail | [nexus-runtime library tests after MPX-11](runs/2026-12-05_211258Z_runtime-mpx-rewind-lib_4c2ff94/RUN.md) |
 | 2026-12-05 21:12:54 | proxy-mpx-rewind | `4c2ff94` | pass | [MPX-11 proxy relay of rewind and branch](runs/2026-12-05_211254Z_proxy-mpx-rewind_4c2ff94/RUN.md) |
 | 2026-12-05 21:12:27 | runtime-mpx-rewind | `4c2ff94` | pass | [MPX-11 fixture tests and earlier MPI/MPX suites](runs/2026-12-05_211227Z_runtime-mpx-rewind_4c2ff94/RUN.md) |

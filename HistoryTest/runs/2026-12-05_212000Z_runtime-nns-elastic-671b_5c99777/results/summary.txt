@@ -1,0 +1,11 @@
+id: 2026-12-05_212000Z_runtime-nns-elastic-671b_5c99777
+verdict: partial
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1400.0
+commit: 5c997777730b56ab07bf998cf9afd957b96472b0
+machine: pc
