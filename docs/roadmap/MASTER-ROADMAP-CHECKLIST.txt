@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18062. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18070. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 564.
+      field: only 3 item(s) are marked independently verified, not 566.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -288,7 +288,7 @@ docs/research/runtime-methods-brainstorm.md | checkbox-only | total=0 | source-c
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
-docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=7 | needs review=16 | independently verified=0 | not independently verified=23
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=31 | source-claimed complete=9 | needs review=22 | independently verified=0 | not independently verified=31
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=6 | needs review=8 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
@@ -743,7 +743,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=283 | source-claimed complete=102 | needs review=181 | independently verified=0 | not independently verified=283 =====
+===== Feature-plan task rows | total=291 | source-claimed complete=104 | needs review=187 | independently verified=0 | not independently verified=291 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -796,26 +796,42 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:68 | source-unchecked | independently-verified=no | status=not started
 [ ] DEV-12 | Web scraping for credits beyond links: fetch candidate upstream files (allow-listed hosts, robots-aware, size caps) and compare by fingerprint (winnowing) to find copied code; AI scraper mode summarises pages with a local model.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:69 | source-unchecked | independently-verified=no | status=not started
-[x] CLI-1 | `nexus-develop`: the board from a terminal (first CLI piece).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:70 | source-claims-done | independently-verified=no | status=done
-[ ] CLI-2 | `nexus` agent loop: read/edit/search files, run approved commands, plan with the Develop board, on local NEXUS runtime or Ollama models through the proxy; permission modes (ask, auto-edit, plan-only) like Claude Code and Kimi Code.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:71 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-3 | Sandboxed command runs in the CLI with the ported Codex sandbox (`sandbox_windows.rs`, Linux namespaces / seccomp, macOS seatbelt).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:72 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-4 | Mid-prompt injection from the terminal (type while the model answers: interrupt, add context, after this answer).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:73 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-5 | `nexus image` (SD-Turbo / SD 2.1 native), `nexus music` (MusicGen), `nexus voice` (Parler-TTS, Voxtral), `nexus video` (when the runtime has a video backend); outputs signed with media provenance.
+[x] DEV-13 | Context window like Claude: a ring in the composer, and a panel (Claude Code's `/context`) that splits the window into board rules and mode, project instructions and knowledge, board summary, compacted summary, messages, reply reserve and free, with what would be left out; measured numbers when the runtime reports them.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:70 | source-claims-done | independently-verified=no | status=done in the browser preview (RUNLINK2)
+[ ] DEV-14 | Compact (Claude Code's `/compact`): the model writes a summary, the chat continues in a fresh conversation with the summary in its system prompt; the board, instructions and knowledge are always resent.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:71 | source-partial | independently-verified=no | status=partial: built; real model run open
+[x] DEV-15 | Composer environment bar: model picker, **Ask / Plan / Auto** mode (Claude Code permission modes; Plan lists the reply's board changes for review, applied with the model's rights), run settings (Google AI Studio: temperature, context size), attached folders and knowledge count.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:72 | source-claims-done | independently-verified=no | status=done in the browser preview (RUNLINK2)
+[ ] DEV-16 | Message actions: Copy, Retry the last reply, Edit and resend (ChatGPT's edit, kept linear), reply token and time line; while a reply streams the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as context, after this answer).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:73 | source-partial | independently-verified=no | status=partial: built on lib/chat; real runtime run open
+[ ] DEV-17 | Compare two models side by side on one prompt (Google AI Studio compare mode, Arena), with the receipts, and "use this one" for the chat.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:74 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-6 | MCP client in the CLI (uses the gateway's ToolCards, token-thrifty tool routing).
+[ ] DEV-18 | Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:75 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-7 | Auto setup: benchmark the machine once, pick the model and settings ("run with Auto"), reuse the desktop's auto-tune.
+[ ] DEV-19 | Task cards with diffs (Codex): a chat working on an item shows the files it changed as a diff with Keep / Undo, and runs the item's checks before it may move to done.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:76 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-8 | Sessions, resume, `/compact` with board summaries, cost and token receipts like the desktop's.
+[ ] DEV-20 | Reach the board from other channels (OpenClaw-style personal assistant): optional, off by default, through the MCP server (`nexus-develop mcp`) so any channel bot is the model actor with the same limits.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:77 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-9 | Packaging: one signed binary per OS with the desktop installers; `nexus` on PATH.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:78 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-10 | Docs and HistoryTest runs for each CLI piece.
+[x] CLI-1 | `nexus-develop`: the board from a terminal (first CLI piece).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:78 | source-claims-done | independently-verified=no | status=done
+[ ] CLI-2 | `nexus` agent loop: read/edit/search files, run approved commands, plan with the Develop board, on local NEXUS runtime or Ollama models through the proxy; permission modes (ask, auto-edit, plan-only) like Claude Code and Kimi Code.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:79 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-3 | Sandboxed command runs in the CLI with the ported Codex sandbox (`sandbox_windows.rs`, Linux namespaces / seccomp, macOS seatbelt).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:80 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-4 | Mid-prompt injection from the terminal (type while the model answers: interrupt, add context, after this answer).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:81 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-5 | `nexus image` (SD-Turbo / SD 2.1 native), `nexus music` (MusicGen), `nexus voice` (Parler-TTS, Voxtral), `nexus video` (when the runtime has a video backend); outputs signed with media provenance.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:82 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-6 | MCP client in the CLI (uses the gateway's ToolCards, token-thrifty tool routing).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:83 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-7 | Auto setup: benchmark the machine once, pick the model and settings ("run with Auto"), reuse the desktop's auto-tune.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:84 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-8 | Sessions, resume, `/compact` with board summaries, cost and token receipts like the desktop's.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:85 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-9 | Packaging: one signed binary per OS with the desktop installers; `nexus` on PATH.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:86 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-10 | Docs and HistoryTest runs for each CLI piece.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:87 | source-unchecked | independently-verified=no | status=not started
 [x] MPX-0 | This plan: design space, tradeoffs, decisions, linked from the master roadmap.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:110 | source-claims-done | independently-verified=no | status=done (#458)
 [x] MPX-1 | Queue until finish, then attach (V3): `when: "after_answer"` in the engine (serial and batching paths), HTTP routes, undo, replay after preemption.

@@ -363,3 +363,150 @@ export const PROMPT_CARDS: Record<"chat" | "planning" | "brainstorm" | "research
     { title: "Check a dependency", prompt: "Which dependencies of this project need an attribution notice? Suggest credits for them." },
   ],
 };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Context window, compaction and chat modes (Claude desktop's context indicator and /context breakdown, Claude
+// Code's /compact, and the Ask / Plan / Auto permission modes). Owner request 2026-12-05.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** How a Develop chat may change the board: answer only, propose for review, or apply (as the model actor). */
+export type ChatMode = "ask" | "plan" | "auto";
+
+export const CHAT_MODE_LABEL: Record<ChatMode, string> = {
+  ask: "Ask",
+  plan: "Plan",
+  auto: "Auto",
+};
+
+export const CHAT_MODE_HINT: Record<ChatMode, string> = {
+  ask: "Answers only. Board blocks in replies are ignored.",
+  plan: "The model proposes board changes; you review and apply them.",
+  auto: "Board changes in replies are applied with the model's limited rights.",
+};
+
+/** The system prompt's size limit in lib/chat.ts sendMessage (characters). */
+export const SYSTEM_PROMPT_CHARS = 8000;
+/** Most characters of a compaction summary carried in the system prompt. */
+export const SUMMARY_CHARS = 2400;
+/** Tokens kept free for the model's reply when the app decides what fits. */
+export const REPLY_RESERVE = 1024;
+
+/** The instruction sent to make the model write a compaction summary (no board block, plain text). */
+export const COMPACT_PROMPT =
+  "Compact this conversation: write a summary you can continue from later. Include decisions, open questions, files and items mentioned (with ids), and the next steps. Plain text, at most 300 words. Do not include a nexus-develop block.";
+
+const MODE_HINT_FOR_MODEL: Record<ChatMode, string> = {
+  ask: "Mode: Ask. Do not change the board; do not write nexus-develop blocks.",
+  plan: "Mode: Plan. Propose board changes in one nexus-develop block; the person reviews them before anything changes.",
+  auto: "Mode: Auto. Board changes in your nexus-develop block are applied directly (with your limited rights).",
+};
+
+/**
+ * Builds a chat's system prompt within the size limit, in priority order: rules and mode, the compaction summary
+ * (capped), then the board summary with whatever room is left (the board summary also carries the project's
+ * instructions and knowledge first). Returns the prompt and the parts' character counts for the context panel.
+ */
+export function chatSystemPrompt(
+  focus: ThreadFocus,
+  mode: ChatMode,
+  board: DevBoard,
+  projectId: string,
+  summary: string,
+): { prompt: string; rulesChars: number; summaryChars: number; boardChars: number } {
+  const rules = `${developSystemPrompt(focus, "", projectId).replace(/\n\(empty\)$/, "")}\n${MODE_HINT_FOR_MODEL[mode]}`;
+  const sum = summary ? `Summary of the earlier conversation (compacted):\n${summary.slice(0, SUMMARY_CHARS)}` : "";
+  const room = Math.max(0, SYSTEM_PROMPT_CHARS - rules.length - sum.length - 4);
+  const boardText = boardSummary(board, projectId, room);
+  const prompt = [rules, boardText || "(empty)", sum].filter(Boolean).join("\n");
+  return { prompt: prompt.slice(0, SYSTEM_PROMPT_CHARS), rulesChars: rules.length, summaryChars: sum.length, boardChars: boardText.length };
+}
+
+export interface ContextPart {
+  key: "rules" | "instructions" | "board" | "summary" | "messages" | "reserve" | "free";
+  label: string;
+  tokens: number;
+}
+
+export interface ContextBreakdown {
+  parts: ContextPart[];
+  /** Tokens the next request will use (everything but reserve and free). */
+  used: number;
+  limit: number;
+  share: number;
+  /** Messages that no longer fit and would be left out of the next request. */
+  dropped: number;
+  level: "ok" | "near" | "shrinking";
+  /** True when the runtime reported the last prompt's real token count. */
+  measured: boolean;
+}
+
+/**
+ * What fills a chat's context window, by part (Claude Code's /context, Claude desktop's context indicator).
+ * Messages are counted newest first until the window minus the fixed parts and the reply reserve is full; older
+ * ones count as dropped. Token counts are estimates (four characters a token) unless `measuredPrompt` is given.
+ */
+export function contextBreakdown(input: {
+  rulesChars: number;
+  instructions: string;
+  knowledge: string[];
+  boardChars: number;
+  summaryChars: number;
+  messages: { content: string }[];
+  limit: number;
+  measuredPrompt?: number | null;
+}): ContextBreakdown {
+  const limit = input.limit > 0 ? input.limit : DEFAULT_CONTEXT;
+  const tok = (n: number) => Math.ceil(n / 4);
+  const instr = tok(input.instructions.slice(0, 2000).length + (input.knowledge.join(", ").length || 0));
+  const rules = tok(input.rulesChars);
+  const board = Math.max(0, tok(input.boardChars) - instr);
+  const summary = tok(input.summaryChars);
+  const fixed = rules + instr + board + summary;
+  const reserve = Math.min(REPLY_RESERVE, Math.floor(limit / 4));
+  let room = Math.max(0, limit - fixed - reserve);
+  let messages = 0;
+  let kept = 0;
+  for (let i = input.messages.length - 1; i >= 0; i--) {
+    const t = estimateTokens(input.messages[i].content);
+    if (kept > 0 && t > room) break;
+    messages += t;
+    room -= t;
+    kept += 1;
+  }
+  const dropped = input.messages.length - kept;
+  let used = fixed + messages;
+  const measured = typeof input.measuredPrompt === "number" && input.measuredPrompt > 0;
+  if (measured) used = Math.max(used, input.measuredPrompt as number);
+  const free = Math.max(0, limit - used - reserve);
+  const share = Math.min(1, used / limit);
+  return {
+    parts: [
+      { key: "rules", label: "Board rules and mode", tokens: rules },
+      { key: "instructions", label: "Project instructions and knowledge", tokens: instr },
+      { key: "board", label: "Board summary (memory)", tokens: board },
+      { key: "summary", label: "Compacted summary", tokens: summary },
+      { key: "messages", label: "Messages", tokens: measured ? Math.max(messages, used - fixed) : messages },
+      { key: "reserve", label: "Kept free for the reply", tokens: reserve },
+      { key: "free", label: "Free", tokens: free },
+    ],
+    used,
+    limit,
+    share,
+    dropped,
+    level: share >= 0.9 || dropped > 0 ? "shrinking" : share >= 0.7 ? "near" : "ok",
+    measured,
+  };
+}
+
+/** Board actions in a reply, as a list the person can review (Plan mode). Same parser and limits as Auto. */
+export function proposalsOf(reply: string): ParsedAction[] {
+  return parseDevelopBlocks(reply).actions;
+}
+
+/** One-line description of a proposed action for the review list (text only). */
+export function describeAction(a: ParsedAction): string {
+  const p = a.payload as Record<string, unknown>;
+  const name = typeof p.title === "string" ? p.title : typeof p.name === "string" ? p.name : typeof p.id === "string" ? p.id : "";
+  const extra = typeof p.state === "string" ? ` → ${p.state}` : typeof p.kind === "string" ? ` (${p.kind})` : "";
+  return `${a.action}${name ? `: ${name.slice(0, 120)}` : ""}${extra}`;
+}

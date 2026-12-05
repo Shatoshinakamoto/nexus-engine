@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Develop chat modes and compaction keep the model actor's limits
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, OWASP LLM01, OWASP LLM06
+- **Severity:** none (new UI features built with controls)
+- **Affected:** `claude-ui/src/components/develop/DevelopThreads.tsx`, `claude-ui/src/lib/develop.ts`
+- **What changed:** Plan mode lists a reply's board actions; pressing Apply sends them with `as: "model"`, so a person's click never raises model text to person rights (NIST AC-6). Ask mode ignores board blocks. Compaction replies are never parsed for actions, and the summary is capped (2,400 characters in the prompt, 16 KiB on the board). The system prompt is assembled within its 8,000-character cap with the rules first, so a long summary cannot push the board rules out. Temperature and context size come from fixed lists (CWE-20); text added to a streaming reply is capped by `injectMessage` and the shell (CWE-400).
+- **Why it is secure now:** new ways to send and apply model output all go through the same allow-list and actor limits as before.
+- **Verification:** `npm test` in `claude-ui` (context breakdown, prompt cap and mode tests) and the browser-preview click-through; runs archived in `HistoryTest/runs/` (see the plan's DEV-13 row).
+
 ## 2026-12-05 — Develop redesign: person-only project instructions and knowledge, text-only artifacts
 
 - **Type:** hardening

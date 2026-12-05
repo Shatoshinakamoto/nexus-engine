@@ -85,9 +85,7 @@ export default function DevelopRail({ board, projectId, section, selectedThread,
   const [query, setQuery] = useState("");
   const [archived, setArchived] = useState(false);
   // Archived view: archived projects, plus live projects that hold archived chats (Claude keeps both under Archived).
-  const projects = archived
-    ? board.projects.filter((p) => p.archived || board.threads.some((t) => t.projectId === p.id && t.status === "archived"))
-    : board.projects.filter((p) => !p.archived);
+  const projects = archived ? board.projects.filter((p) => p.archived || board.threads.some((t) => t.projectId === p.id && t.status === "archived")) : board.projects.filter((p) => !p.archived);
   const starredProjects = board.projects.filter((p) => p.starred && !p.archived);
   const starredThreads = board.threads.filter((t) => t.starred && t.status !== "archived");
   const recents = useMemo(() => recentThreads(board), [board]);

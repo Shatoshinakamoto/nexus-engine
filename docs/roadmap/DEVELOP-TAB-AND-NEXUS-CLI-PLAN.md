@@ -67,6 +67,14 @@ One board, four ways in. The **actor** decides the rights:
 | `DEV-10` | Small models and big projects: a "work loop" that splits a project too big for one prompt into queue items, runs one item per fresh context with the board summary as memory, uses mid-prompt injection (MPI/MPX) to feed test failures back mid-answer, and re-runs checks until they pass. | A 0.5B-3B model finishes a multi-file change that does not fit its context, checks passing. | not started |
 | `DEV-11` | Real-app click-through of DEV-2..DEV-7 in the Tauri window (cloud harness and the owner's Windows PC on A:). | Both pass. | not started |
 | `DEV-12` | Web scraping for credits beyond links: fetch candidate upstream files (allow-listed hosts, robots-aware, size caps) and compare by fingerprint (winnowing) to find copied code; AI scraper mode summarises pages with a local model. | Finds a planted copied function in a fixture. | not started |
+| `DEV-13` | Context window like Claude: a ring in the composer, and a panel (Claude Code's `/context`) that splits the window into board rules and mode, project instructions and knowledge, board summary, compacted summary, messages, reply reserve and free, with what would be left out; measured numbers when the runtime reports them. | The panel's parts add up to the window; dropped messages match what the chat leaves out. | done in the browser preview (RUNLINK2) |
+| `DEV-14` | Compact (Claude Code's `/compact`): the model writes a summary, the chat continues in a fresh conversation with the summary in its system prompt; the board, instructions and knowledge are always resent. | A compacted chat keeps working on the same goals with a real model. | partial: built; real model run open |
+| `DEV-15` | Composer environment bar: model picker, **Ask / Plan / Auto** mode (Claude Code permission modes; Plan lists the reply's board changes for review, applied with the model's rights), run settings (Google AI Studio: temperature, context size), attached folders and knowledge count. | Plan mode changes nothing until Apply; Ask mode never changes the board. | done in the browser preview (RUNLINK2) |
+| `DEV-16` | Message actions: Copy, Retry the last reply, Edit and resend (ChatGPT's edit, kept linear), reply token and time line; while a reply streams the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as context, after this answer). | Adding to a streaming reply works against the native runtime from the Develop chat. | partial: built on lib/chat; real runtime run open |
+| `DEV-17` | Compare two models side by side on one prompt (Google AI Studio compare mode, Arena), with the receipts, and "use this one" for the chat. | Two local models answer the same prompt side by side. | not started |
+| `DEV-18` | Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources. | Research toggle produces research notes with links. | not started |
+| `DEV-19` | Task cards with diffs (Codex): a chat working on an item shows the files it changed as a diff with Keep / Undo, and runs the item's checks before it may move to done. | A change made from a chat is reviewed as a diff and its check runs. | not started |
+| `DEV-20` | Reach the board from other channels (OpenClaw-style personal assistant): optional, off by default, through the MCP server (`nexus-develop mcp`) so any channel bot is the model actor with the same limits. | A local channel bot adds a goal through MCP. | not started |
 | `CLI-1` | `nexus-develop`: the board from a terminal (first CLI piece). | See DEV-6. | done |
 | `CLI-2` | `nexus` agent loop: read/edit/search files, run approved commands, plan with the Develop board, on local NEXUS runtime or Ollama models through the proxy; permission modes (ask, auto-edit, plan-only) like Claude Code and Kimi Code. | Edits a file and runs tests in a sample repo with a local model. | not started |
 | `CLI-3` | Sandboxed command runs in the CLI with the ported Codex sandbox (`sandbox_windows.rs`, Linux namespaces / seccomp, macOS seatbelt). | Network and write access outside the project refused in a test. | not started |
@@ -77,6 +85,26 @@ One board, four ways in. The **actor** decides the rights:
 | `CLI-8` | Sessions, resume, `/compact` with board summaries, cost and token receipts like the desktop's. | Resume a session after restart. | not started |
 | `CLI-9` | Packaging: one signed binary per OS with the desktop installers; `nexus` on PATH. | Installed by the MSI/NSIS/deb. | not started |
 | `CLI-10` | Docs and HistoryTest runs for each CLI piece. | Pages under `docs/commands/`. | not started |
+
+## 3a. Feature map: what we take from other apps, and why (2026-12-05)
+
+The base is the Claude desktop layout (owner's choice). Features from other apps are added only where they help a
+person plan and build with local models, and only in a form that keeps the model actor's limits.
+
+| From | Feature | Where it lands in Develop | Why it fits | Row |
+|---|---|---|---|---|
+| Claude desktop / Claude Code | Sidebar with projects, Starred, Recents; project knowledge and instructions; artifacts pane; context indicator; `/context`; `/compact`; permission modes | Rail, project page, chat, composer | The owner's base layout; small local models run out of context fast, so seeing and compacting it matters most | DEV-2, DEV-13..DEV-15 |
+| ChatGPT | Edit a sent message and resend; memory; projects; canvas | Edit and resend on messages; the board is the memory; artifacts pane is the canvas | Fixing a prompt is the most common correction; memory stays inspectable on the board instead of hidden | DEV-16 |
+| Google AI Studio | Run settings (temperature, limits); token counts; compare mode | Run settings in the composer; token line under replies; side-by-side compare | Local models differ a lot; compare picks the right one for a task | DEV-15, DEV-17 |
+| Grok | Think and DeepSearch modes | Think and Research toggles | Maps to the runtime's thinking budget (MPX-7) and research chats that must cite sources | DEV-18 |
+| OpenAI Codex | Parallel tasks; diff review before changes are kept; repo instructions file | Agents & swarm view; task cards with diffs and checks | Keeps code changes reviewable and tied to the goal's checks | DEV-2b, DEV-19 |
+| Hermes Agent | Kanban the model drives with tools; review before done | Plan · Todos · Goals · Roadmap, `nexus-develop` tools | Already the board's model; done needs a passing check | DEV-1, DEV-4, DEV-6 |
+| OpenClaw | Personal assistant reachable from chat channels; skills | Optional channel access through the MCP server | Lets the person text a goal from a phone, with the same limits as in the app | DEV-20 |
+| Antigravity | Agent manager with subagents | Agents & swarm | Shows who is working on what | DEV-2b |
+| NEXUS itself | Mid-prompt injection | "Add to the answer" while a reply streams | Steer a small model mid-answer instead of re-asking | DEV-16 |
+
+Left out on purpose: voice mode and image generation in the Develop chat (Studio has them), shared links and
+public galleries (projects stay local), and browsing agents that act on websites (no sandbox for them here yet).
 
 ## 4. Decisions taken (owner rule: go with the recommended option)
 

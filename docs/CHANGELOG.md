@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Develop chats: context window, Compact, Ask / Plan / Auto, add to the answer
+
+### Added
+- **Context window** ring in the Develop composer and a panel like Claude Code's `/context`: board rules, project
+  instructions and knowledge, board summary, compacted summary, messages, reply reserve and free, with what would
+  be left out (measured numbers when the runtime reports them). **Compact** summarises the chat and continues it
+  from the summary (DEV-13, DEV-14).
+- **Environment bar**: model picker, **Ask / Plan / Auto** modes, run settings (temperature, context size), folders
+  and knowledge counts (DEV-15). **Copy, Retry, Edit and resend**, reply token lines, and **Add to the answer** while
+  a reply streams (DEV-16).
+- Feature map of what Develop takes from ChatGPT, Google AI Studio, Grok, Codex, Hermes, OpenClaw and Antigravity on
+  top of the Claude layout, with rows DEV-13..DEV-20 in the plan.
+
+### Changed
+- Develop chat messages look like Claude's (your messages in a bubble, replies in a serif face).
+- The chat system prompt is built within its 8,000-character limit: rules and mode first, then the compacted
+  summary, then the board summary.
+
 ## 2026-12-05 - Develop tab redesigned like the Claude desktop app
 
 ### Changed

@@ -127,8 +127,8 @@ export function ProjectHome(props: DevPanelProps & { openSection: (s: DevSection
   const cards = PROMPT_CARDS[kind === "planning" || kind === "brainstorm" || kind === "research" || kind === "credits" ? kind : "chat"];
   const knowledge = project.knowledge ?? [];
 
-  const start = (prompt: string) => {
-    const title = prompt.split("\n")[0].slice(0, 80) || "New chat";
+  const start = (prompt: string, cardTitle?: string) => {
+    const title = cardTitle || prompt.split("\n")[0].slice(0, 80) || "New chat";
     void props.startThread(kind, title, null, prompt);
     setText("");
   };
@@ -218,7 +218,7 @@ export function ProjectHome(props: DevPanelProps & { openSection: (s: DevSection
         <div className="dev-prompt-cards" role="list" aria-label="Suggested prompts">
           {cards.map((c) => (
             <div key={c.title} role="listitem">
-              <button type="button" className="dev-prompt-card" onClick={() => start(c.prompt)}>
+              <button type="button" className="dev-prompt-card" onClick={() => start(c.prompt, c.title)}>
                 <strong>{c.title}</strong>
                 <span className="muted small">{c.prompt}</span>
               </button>

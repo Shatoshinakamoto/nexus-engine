@@ -17,8 +17,19 @@ desktop app (2026-12-05 redesign, owner request):
   **Project knowledge** column: **Instructions** (sent with every chat; only you can change them), **Knowledge**
   (files in the project folders and https links), folders, the board as the project's memory, and recent
   artifacts. Star, Settings and **Archive** sit in the project menu.
-- **The open chat**: a context meter and the **"Context shrank"** notice, subthreads, prompt cards while empty, and
-  an **artifacts pane** on the right for the documents and code the model saved (`noteAdd` with kind `artifact`).
+- **The open chat**: Claude-style messages (your messages in a bubble, replies in a serif face) with Copy, Retry
+  and **Edit and resend**; the **"Context shrank"** notice with **Compact now**; subthreads; prompt cards while
+  empty; and an **artifacts pane** on the right for the documents and code the model saved (`noteAdd` with kind
+  `artifact`).
+- **The composer's environment bar**: model, **Ask / Plan / Auto** mode (Ask never changes the board; Plan lists the
+  reply's board changes for you to apply; Auto applies them), run settings (temperature, context size), attached
+  folders and knowledge, and a **context ring**. The ring opens the **Context window** panel: what fills the window
+  by part (board rules, instructions and knowledge, board summary, compacted summary, messages, reply reserve, free)
+  and what would be left out. **Compact** has the model summarise the chat and continues from the summary.
+- **Add to the answer**: while a reply is being written, the composer adds your text to it (interrupt now, add as
+  context, or after this answer), using NEXUS mid-prompt injection.
+- What came from which app, and why, is in the plan's feature map
+  ([`DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) §3a).
 
 It keeps, per project:
 
@@ -95,6 +106,8 @@ sequenceDiagram
 | A model rewrites the project's standing instructions (persistent prompt injection) or hides work | Project instructions, knowledge and archiving are person-only in the shell; models may star and add artifacts only | OWASP LLM01, NIST AC-6 |
 | Artifact content (model output) | Markdown through the safe renderer (no raw HTML); every other format shown as plain text; nothing executed, mermaid shown as source | CWE-79, CWE-94 |
 | Knowledge entries | https links, or relative paths without `..`; files are still read only from attached folders | CWE-22 |
+| Plan mode's Apply button turns model text into person-level changes | Apply always uses the model actor, so a click never widens what the reply may do; Ask mode ignores blocks | NIST AC-6, OWASP LLM06 |
+| A compaction reply carries board actions | Compaction replies are never parsed for actions; the summary is capped in the system prompt | OWASP LLM01, CWE-400 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
 
 This is code written to these controls; it is not an assessment or a compliance claim.

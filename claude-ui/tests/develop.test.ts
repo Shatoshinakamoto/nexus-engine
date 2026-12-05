@@ -28,6 +28,10 @@ import {
   recentThreads,
   searchLinks,
   threadTree,
+  chatSystemPrompt,
+  contextBreakdown,
+  describeAction,
+  SYSTEM_PROMPT_CHARS,
 } from "../src/lib/develop";
 import { knowledgeOk } from "../src/components/develop/DevelopHome";
 
@@ -227,5 +231,34 @@ describe("Claude-desktop layout helpers", () => {
     const summary = boardSummary(mockDevelopGet().board, pj);
     assert.ok(summary.includes("[instructions from the person]"));
     assert.ok(developSystemPrompt("chat", summary, pj).includes("artifact"));
+  });
+});
+
+describe("context window, compaction and modes", () => {
+  it("splits the window into parts that add up and drops the oldest messages first", () => {
+    const msgs = Array.from({ length: 40 }, (_, i) => ({ content: `${i} `.padEnd(800, "x") }));
+    const b = contextBreakdown({ rulesChars: 1600, instructions: "be brief", knowledge: ["a.md"], boardChars: 2000, summaryChars: 0, messages: msgs, limit: 4096 });
+    const total = b.parts.reduce((n, p) => n + p.tokens, 0);
+    assert.ok(Math.abs(total - b.limit) <= 2, `parts ${total} vs limit ${b.limit}`);
+    assert.ok(b.dropped > 0 && b.level === "shrinking");
+    const small = contextBreakdown({ rulesChars: 400, instructions: "", knowledge: [], boardChars: 400, summaryChars: 0, messages: [{ content: "hi" }], limit: 8192 });
+    assert.equal(small.dropped, 0);
+    assert.equal(small.level, "ok");
+    const measured = contextBreakdown({ rulesChars: 400, instructions: "", knowledge: [], boardChars: 400, summaryChars: 0, messages: [{ content: "hi" }], limit: 8192, measuredPrompt: 3000 });
+    assert.ok(measured.measured && measured.used >= 3000);
+  });
+  it("keeps the system prompt within the limit, rules first, and tells the model its mode", () => {
+    const { board: b } = mockDevelopGet();
+    const pj = b.projects[0].id;
+    const long = "s".repeat(50_000);
+    const out = chatSystemPrompt("planning", "plan", b, pj, long);
+    assert.ok(out.prompt.length <= SYSTEM_PROMPT_CHARS);
+    assert.ok(out.prompt.includes("Mode: Plan"));
+    assert.ok(out.prompt.includes("Summary of the earlier conversation"));
+    assert.ok(chatSystemPrompt("chat", "ask", b, pj, "").prompt.includes("do not write nexus-develop blocks"));
+  });
+  it("describes proposed actions as plain text", () => {
+    assert.equal(describeAction({ action: "itemMove", payload: { id: "it_1", state: "now" } }), "itemMove: it_1 → now");
+    assert.equal(describeAction({ action: "itemAdd", payload: { title: "Ship", kind: "goal" } }), "itemAdd: Ship (goal)");
   });
 });
