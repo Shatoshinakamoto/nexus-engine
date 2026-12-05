@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3efc26c7c93569458f9c831ab214c3da013cceec111638f22de7c206ea2ada54",
+   "size": 1633
+  },
+  "command.txt": {
+   "sha256": "0e49aa30cba251d5fd0e5ee476494719f8b0c517cd7a6a1fe242ae6a3006fb32",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "c155d60aa9f0adf1076cdf5876d46d506926ee43be575ce3d56c5fbb318b4394",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "fb37f2e9c68c7bfb13dddc3b26c1aff8be345b69a2b1775483b63f5d3e11ffcc",
+   "size": 1415
+  },
+  "results/summary.txt": {
+   "sha256": "40d7f5b0dc5213f2e807e28a23d4fb20df89a2a68a64ae01a8cdfab9a4537c00",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7d61caa32b981a84a7b281917593cf8198ff285bca3881550543f5835dc6ba4c",
+  "run_id": "2026-12-05_212802Z_runtime-mpx-authors-lib_63c4a04"
+ },
+ "run": {
+  "area": "runtime-mpx-compact-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e1ad583a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T21:45:58Z",
+  "dirty": false,
+  "duration_s": 21.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_214558Z_runtime-mpx-compact-real_e1ad583",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-13 context compaction on real Qwen 2.5 0.5B",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

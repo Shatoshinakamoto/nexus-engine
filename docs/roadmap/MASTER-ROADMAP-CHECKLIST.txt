@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 573.
+      field: only 3 item(s) are marked independently verified, not 574.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -291,7 +291,7 @@ docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=31 | source-claimed complete=9 | needs review=22 | independently verified=0 | not independently verified=31
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=11 | needs review=3 | independently verified=0 | not independently verified=14
+docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=12 | needs review=2 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=1 | needs review=19 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
@@ -744,7 +744,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=291 | source-claimed complete=111 | needs review=180 | independently verified=0 | not independently verified=291 =====
+===== Feature-plan task rows | total=291 | source-claimed complete=112 | needs review=179 | independently verified=0 | not independently verified=291 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -859,8 +859,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:121 | source-claims-done | independently-verified=no | status=done 2026-12-05: `.../rewind` and `.../branch` routes, `GenSession::rewind` / `branch_point`; real Qwen 2.5 0.5B rewind kept 633 of 648 tokens, same answer as a
 [x] MPX-12 | Several authors (V14) and streaming context feeds (V15): per-author sub-capabilities, rate limits.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:122 | source-claims-done | independently-verified=no | status=done 2026-12-05: author/feed sub-capabilities in runtime and proxy (`authors.rs`), labelled `[label]` turns, 5 per 10 s and 64 KiB per author; revoked author 40
-[ ] MPX-13 | Context compaction (V13), labelled lossy, on request only.
-    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:123 | source-unchecked | independently-verified=no | status=not started
+[x] MPX-13 | Context compaction (V13), labelled lossy, on request only.
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:123 | source-claims-done | independently-verified=no | status=done 2026-12-05: `nexus_compact`, head + fixed marker + tail, `nexus_compacted` notice (`lossy: true`); session, serial and batched with preemption equal; real
 [x] MPI-0 | This plan, the matrix, and coordination with the Rubik's Cube, Neuro-Synaptic, cortex, native runtime and formats threads.
     source=docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:102 | source-claims-done | independently-verified=no | status=done (#379)
 [x] MPI-1 | Turn markers for Gemma 2/3, Phi 3/4, Mistral (`[INST]`), Granite, GLM-4, DeepSeek, gpt-oss Harmony.

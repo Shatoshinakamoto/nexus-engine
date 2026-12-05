@@ -1,0 +1,11 @@
+id: 2026-12-05_214659Z_proxy-mpx-compact_e1ad583
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 72
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.7
+commit: e1ad583a
+machine: cloud

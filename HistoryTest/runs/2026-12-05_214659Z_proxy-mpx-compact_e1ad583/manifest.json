@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "83ed912036a5b76788822ee0f1a2e1241bb32b2b21fb65cadb33d867160fe033",
+   "size": 1415
+  },
+  "command.txt": {
+   "sha256": "086b64b46593bd6ad5aad76cea9a9b031fee2710dfe3ec50beb0e6c51f6b18c5",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "bff16c815ad327f7b7c15e0635d62927ad956a8e49107f58a95ee7050e0dba84",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "dac38499e3345f2d630b7d6908fa40c16f023f9ac0e5ab545f80ca7c0c3d7b3d",
+   "size": 187
+  },
+  "results/summary.txt": {
+   "sha256": "88ec5736728491fec24a427a1011f48ad9ec39ab65b91d873567c794f58a092b",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6150bd6b784d557bc7a7e055aee9752d9bcdc9e64d4db4879a0ac145bed49343",
+  "run_id": "2026-12-05_214620Z_runtime-mpx-compact_e1ad583"
+ },
+ "run": {
+  "area": "proxy-mpx-compact",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e1ad583a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T21:46:59Z",
+  "dirty": false,
+  "duration_s": 4.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_214659Z_proxy-mpx-compact_e1ad583",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 72,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-13 proxy nexus_compact check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

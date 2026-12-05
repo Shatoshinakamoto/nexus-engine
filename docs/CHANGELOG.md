@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Context compaction (MPX-13)
+
+### Added
+- Request field `nexus_compact` (`true` or `{"keep_head", "keep_tail"}`) on the OpenAI chat, Ollama chat and generate
+  routes (and through the proxy for runtime models): when the context window is nearly full the middle is left out
+  behind a fixed marker and the answer goes on up to `max_tokens`. Stream notice `nexus_compacted` (`lossy: true`),
+  final-frame `nexus_compactions`. `GenSession::set_compaction` / `wants_compaction` / `compact`,
+  `Injector::set_compaction` / `compactions`, `CompactReport`.
+
+### Fixed
+- (During development) a request compacted and then preempted on the batching scheduler would have returned only
+  the text after the compaction; the earlier output is now kept with the request and put back in front.
+
+---
+
 ## 2026-12-05 - Several authors and context feeds on one stream (MPX-12)
 
 ### Added

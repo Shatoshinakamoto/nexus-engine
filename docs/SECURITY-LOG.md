@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Context compaction is opt-in, bounded and always reported (MPX-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-835, CWE-74, CWE-754
+- **Severity:** none (new feature, controls built in)
+- **Affected:** `crates/nexus-runtime/src/{engine.rs,serving.rs,mid_prompt.rs,server.rs,inject_routes.rs,stream.rs}`, `crates/nexus-proxy/src/routes/chat.rs`
+- **What changed:** an answer can now go past the context window by leaving out the middle of the context. Because that changes what the model sees, it happens only when the request asks (`nexus_compact`), and every compaction is reported in the stream (`nexus_compacted`, `lossy: true`) and in every final frame (`nexus_compactions`), so the answer cannot be taken for one written with the whole context. Sizes are checked against the window, compactions are capped at 32 per answer (no endless loop), and the marker is fixed server text. The proxy allow-lists the field's shape and refuses it for Ollama-served models, and audio prompts refuse it, instead of silently ignoring it.
+- **Why it is secure now:** input validation (NIST SI-10), bounded resources (NIST SC-5), transparent processing (the client is told of the lossy step).
+- **Verification:** `tests/mpx_compact.rs` (`off_by_default_and_bad_sizes_refused`), `mpi_inject_http.rs` `compaction_is_requested_checked_and_reported`, proxy `compact_field_is_checked_and_refused_for_ollama`; runs `HistoryTest/runs/2026-12-05_214620Z_runtime-mpx-compact_e1ad583`, `2026-12-05_214659Z_proxy-mpx-compact_e1ad583`, `2026-12-05_214558Z_runtime-mpx-compact-real_e1ad583`.
+
 ## 2026-12-05 — Authors and feeds are revocable, rate-limited sub-capabilities (MPX-12)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-330, CWE-639, CWE-204, CWE-20, CWE-74, CWE-400, CWE-613

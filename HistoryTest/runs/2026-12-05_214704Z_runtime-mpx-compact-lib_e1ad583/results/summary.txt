@@ -1,0 +1,11 @@
+id: 2026-12-05_214704Z_runtime-mpx-compact-lib_e1ad583
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 920
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 94.0
+commit: e1ad583a
+machine: cloud

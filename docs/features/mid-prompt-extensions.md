@@ -25,6 +25,7 @@ A tool result can be injected too (2026-12-05):
 | `MPX-10` | `nexus_linger_secs`, `nexus_resume` | **Hot session.** When an answer ends, its KV (prompt and answer) is kept for up to 10 minutes under a random id. The next turn names that id and starts from it, so the whole earlier conversation is not prefilled again, even though the follow-up was written after the stream ended. |
 | `MPX-11` | `POST .../rewind`, `POST .../branch` | **Rewind and branch.** *Rewind:* edit the prompt while the answer is written; the answer starts over for the edited prompt, keeping the KV of the part that did not change. *Branch:* ask "what if I added this here?" at the current point; the running answer goes on unchanged and the branch's answer comes back separately, starting from the shared KV (A/B comparison without a second prefill). |
 | `MPX-12` | `POST .../authors`, `POST /v1/nexus/authors/{id}/inject` | **Several authors and context feeds.** The stream's owner hands out author ids: a person (pair work, agent + human) adds turns, a feed (file watcher, clipboard, retrieval) adds context chunks, each shown as `[label] text`. Every author has its own rate limit and the owner can revoke it at any time. |
+| `MPX-13` | `nexus_compact` | **Context compaction (lossy, on request only).** When the context window is nearly full, the middle of the context is left out (a fixed marker says how many tokens) and the answer goes on up to `max_tokens` instead of ending at the window. The stream says so (`nexus_compacted`, `lossy: true`). |
 
 A sixth knob is set when the request starts rather than injected (2026-12-05):
 
@@ -155,6 +156,19 @@ content gate and text-only encoding). A feed's chunks always go in as context up
 stream are removed when it ends. The proxy has the same routes under `/api/nexus/...` and runs them itself, so they
 work for runtime and Ollama (restart) streams.
 
+**Context compaction (`MPX-13`).** A request with `nexus_compact: true` (or `{"keep_head", "keep_tail"}`; defaults
+an eighth and a quarter of the window, together at most half) is checked at every step boundary: when at most 8
+positions of the window are left and the answer still wants more than fits, `GenSession::compact` builds a new
+context. That context is the first `keep_head` tokens (system prompt, start of the first turn), then the fixed
+marker `[... N earlier tokens were left out here to fit the context window ...]`, then the last `keep_tail` tokens.
+It reuses the KV of the head and computes the marker and tail again. Sampling state, output, stop strings, live
+settings and timing carry over, so the stream just goes on; the answer is then bounded by `max_tokens`. It never
+compacts while text is held back for a stop string or a split character. On the batching scheduler the ledger is cut
+and re-charged, and a recompute after preemption starts from the compacted context, putting the earlier output back
+in front of its result. The stream gets a `nexus_compacted` notice (`tokens`, `dropped`, `kept`, `lossy: true`) and
+every final frame lists `nexus_compactions`. At most 32 compactions per answer. It is not a summary: the middle is
+dropped, not rewritten.
+
 **Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
 applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
 there.
@@ -180,6 +194,7 @@ silent loss of a queued message.
 | Hot sessions: the linger id is 128 bits from the OS CSPRNG, returned only to the requesting client, compared in constant time and used once; there is no lookup by content, so another client cannot reuse or probe the conversation (the shared prefix cache can be timed; this store cannot). Idle time is capped at 600 s and the store at 16 entries and a token budget; entries are dropped when weights or gates change. `nexus_resume` is format-checked (32 lower-case hex) at the runtime and the proxy; the proxy refuses both fields for Ollama-served models. An unknown or used id reuses nothing and the request runs normally. | CWE-330, CWE-639, CWE-208, CWE-200, CWE-400, CWE-664, CWE-20 |
 | Rewind and branch use the stream's capability id and the uniform 404. A rewind body is at most 512 KiB of text in 1..=256 messages with allow-listed roles (`system`, `user`, `assistant`, `tool`), every text passes the prompt content gate and is rendered by the model's own template; the new prompt is capped at 131072 tokens and charged to the KV ledger. A branch's content is capped like an injection, `as` is allow-listed, the branch's answer passes the output gate, at most 4 branch requests wait per stream and each waits at most 30 s. The branch point's id stays inside the runtime and is used once. The proxy relays both only for runtime streams, rebuilds the body from allow-listed fields, caps the rewind body and refuses Ollama-served streams. | CWE-639, CWE-204, CWE-20, CWE-400, CWE-74, OWASP LLM01 |
 | Authors: each author id is its own 128-bit CSPRNG capability that reaches one stream and only the labelled inject action (no raw text, pictures, budget changes, undo, params, rewind, branch or new authors). Only the owner can add, list or revoke, and a list never shows ids. Revoked, unknown, malformed and ended ids get the same 404. Labels are allow-listed (1..=32 of letters, digits, space, `-`, `_`, `.`), so a label cannot hold turn markers or new lines. Limits are at most 8 authors per stream and 1024 overall, and 5 injections and 64 KiB per author per 10 s (`429` with `Retry-After`). Authors end with their stream. | CWE-330, CWE-639, NIST AC-6, CWE-204, CWE-20, CWE-74, CWE-400, NIST SC-5, CWE-613 |
+| Compaction only happens when the request asks for it (it changes what the model sees). Sizes are checked against the window (tail at least 32, head plus tail at most half), at most 32 compactions per answer, the marker is fixed server text, and every compaction is reported (stream notice and final frame) so a client cannot mistake the answer for one written with the whole context. The proxy allow-lists the field's shape and refuses it for Ollama-served models; audio prompts refuse it. | CWE-20, CWE-400, CWE-835, CWE-74, CWE-754 |
 
 This follows the project's secure-coding rules; it is not a formal compliance assessment.
 
@@ -356,6 +371,22 @@ curl -X DELETE http://127.0.0.1:11436/v1/nexus/sessions/<id>/authors/9be1...    
 Through the proxy the same routes are under `/api/nexus/sessions/<id>/authors` and `/api/nexus/authors/<id>/inject`,
 for runtime and Ollama-served streams.
 
+Context compaction (`MPX-13`), on any chat or generate route of the runtime, or through the proxy for runtime models:
+
+```bash
+curl -N http://127.0.0.1:11436/api/generate -d '{"model":"qwen2.5-0.5b","stream":true,
+  "prompt":"<a long text>","options":{"num_predict":4000},
+  "nexus_compact":{"keep_head":256,"keep_tail":8192}}'
+# ... {"nexus_compacted":{"tokens":<answer tokens so far>,"dropped":<n>,"kept":8448,"lossy":true}, ...}
+# last line: {"done":true, ..., "nexus_compactions":[{"tokens":...,"dropped":...,"kept":8448,"recomputed":...}]}
+```
+
+```rust
+inj.set_compaction(256, 8192)?;                 // MPX-13, before the request starts
+let r = engine.generate_ids_injectable(ids, &params, &inj, |_, _| true)?;
+for (at, c) in inj.compactions() { /* at = answer tokens so far, c.dropped / c.kept */ }
+```
+
 Think longer (`MPX-7`), on any chat or generate route of the runtime, or through the proxy for runtime models:
 
 ```bash
@@ -425,6 +456,11 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   The rate limits are fixed (5 per 10 s, 64 KiB); a revoked author's already queued turns stay queued (the owner can
   undo them). Authors live in the process that issued them: a proxy author id works only through the proxy, a
   runtime author id only on the runtime.
+- Compaction is lossy: the model no longer sees the middle and may repeat itself or lose track of what was dropped.
+  It keeps the start and the end only (no summary). Every compaction recomputes `keep_tail` tokens, which takes time
+  on a CPU. It is not done for recurrent or hybrid models, adapters or pictures (the answer then ends at the window
+  as before). The real-model check compacted by hand on a 655-token chat; a full 32k window was not filled on the
+  4-core cloud machine (too slow).
 
 ## 7. Troubleshooting
 
@@ -440,6 +476,8 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 | Author inject `429 rate_limited` | Over 5 injections or 64 KiB in 10 s; wait `Retry-After` seconds or merge chunks. |
 | Author inject `404` | Revoked, ended stream or wrong id (the answers are the same on purpose). |
 | Author inject `400 ... no user-turn injection` | The model has no chat template; authors cannot add raw text. |
+| `400 nexus_compact: keep_tail must be at least 32 ...` | Use a tail of at least 32 tokens and keep head + tail within half the window. |
+| The answer still ends with `length` at the window | The model cannot compact (recurrent, adapter, pictures), or 32 compactions were used. |
 
 ## 8. Test evidence
 
@@ -492,3 +530,8 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - Several authors and feeds (`MPX-12`): `crates/nexus-runtime/src/authors.rs` unit tests, `mpi_inject_http.rs`
   `authors_and_feeds_are_revocable_rate_limited_sub_capabilities`, proxy `authors_inject_labelled_turns_and_are_revocable`
   and `routes::authors` unit test, real model `tests/mpx_authors_real.rs` (`NEXUS_REAL_AUTHORS_MODEL`). Runs: [real Qwen 2.5 0.5B over HTTP: feed's note obeyed (list stopped at ten), Ana's queued question answered "Paris"](../../HistoryTest/runs/2026-12-05_212721Z_runtime-mpx-authors-real_63c4a04/RUN.md), [integration 45 passed](../../HistoryTest/runs/2026-12-05_212730Z_runtime-mpx-authors_63c4a04/RUN.md), [library 920 passed](../../HistoryTest/runs/2026-12-05_212802Z_runtime-mpx-authors-lib_63c4a04/RUN.md), [proxy 71 passed](../../HistoryTest/runs/2026-12-05_212757Z_proxy-mpx-authors_63c4a04/RUN.md).
+- Context compaction (`MPX-13`): `crates/nexus-runtime/tests/mpx_compact.rs` (past the window to `max_tokens`;
+  before the first compaction equal to the plain run; after it equal to a fresh run on the compacted context; serial and
+  batched with preemption give the same tokens, streamed and returned), `mpi_inject_http.rs`
+  `compaction_is_requested_checked_and_reported`, proxy `compact_field_is_checked_and_refused_for_ollama`, real model
+  `tests/mpx_compact_real.rs` (`NEXUS_REAL_COMPACT_MODEL`). Runs: [real Qwen 2.5 0.5B: answer goes on after a hand-made compaction (483 tokens dropped) and equals a fresh run on the compacted context](../../HistoryTest/runs/2026-12-05_214558Z_runtime-mpx-compact-real_e1ad583/RUN.md), [integration 49 passed](../../HistoryTest/runs/2026-12-05_214620Z_runtime-mpx-compact_e1ad583/RUN.md), [library 920 passed](../../HistoryTest/runs/2026-12-05_214704Z_runtime-mpx-compact-lib_e1ad583/RUN.md), [proxy 72 passed](../../HistoryTest/runs/2026-12-05_214659Z_proxy-mpx-compact_e1ad583/RUN.md).
