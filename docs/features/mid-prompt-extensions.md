@@ -22,6 +22,7 @@ A tool result can be injected too (2026-12-05):
 |---|---|---|
 | `MPX-8` | `"as": "tool_result"` | **Late tool result.** The output of a tool the model called is added as the template's own tool turn (Qwen's `<tool_response>` inside a user turn, Llama 3's tool header, each structured template's form) and the model answers with it. With `"when": "after_answer"` it waits for the tool-call turn to end and is answered in the same stream: an agent loop without re-sending the conversation. |
 | `MPX-9` | `POST .../params` | **Live parameter update.** Change temperature, top-k, top-p, repetition penalty, the stop strings or a logit bias while the answer is written. No token is added; the answer continues from the same point under the new settings (for example "stop after item 5" or "never write this word again"). |
+| `MPX-10` | `nexus_linger_secs`, `nexus_resume` | **Hot session.** When an answer ends, its KV (prompt and answer) is kept for up to 10 minutes under a random id. The next turn names that id and starts from it, so the whole earlier conversation is not prefilled again, even though the follow-up was written after the stream ended. |
 
 A sixth knob is set when the request starts rather than injected (2026-12-05):
 
@@ -115,6 +116,19 @@ copy of the logits before sampling. Speculative drafts are exact only for plain 
 adds a temperature, a repetition penalty or a bias turns drafting off for the rest of the answer. `max_tokens` and
 `seed` cannot change here (use `extend_tokens`). The stream's first line carries `nexus_params_url`.
 
+**Hot sessions (`MPX-10`).** A request with `nexus_linger_secs` (1..=600) keeps its session when the answer ends:
+`GenSession::linger` stores the token ids that are in the KV cache (prompt plus answer) and the KV pages (shared
+copy-on-write, no copy) in a per-model `LingerStore` next to the prefix cache, under a 128-bit id from the OS random
+source. The final frame (streamed or not) returns `nexus_linger {id, tokens, expires_in_secs}`. The next request
+sends `nexus_resume: "<id>"`; before its prompt is prefilled, the session takes that entry (once), cuts the KV to the
+tokens its prompt shares with the stored conversation (the last prompt token is always recomputed) and prefills only
+the rest. The final frame reports `nexus_resumed_tokens`. On the batching scheduler the taken KV is kept with the
+request, so a recompute after preemption reuses it again. Unlike the prefix cache, an entry is reachable only by its
+id, so one client cannot reuse or time another's conversation. Entries expire, are bounded by count
+(`NEXUS_LINGER_SESSIONS`, default 4, at most 16) and tokens (`NEXUS_LINGER_TOKENS`, default 65536), and are dropped
+whenever weights, adapters or gates change. SSM and hybrid models, session adapters and picture prompts do not
+linger (their state cannot be cut back to a shared prefix).
+
 **Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
 applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
 there.
@@ -137,6 +151,7 @@ silent loss of a queued message.
 | `nexus_min_think_tokens` is capped at 16384 (route, injector, session); at most 16 cues per answer and only while 64 answer tokens remain, so it cannot loop or hold a request past `max_tokens`. The cue is fixed server text. A model without a thinking block refuses the field; the proxy range-checks it and refuses it for Ollama-served models instead of ignoring it. A request without an open injection gets a private injector with no capability id. | CWE-400, CWE-835, CWE-74, CWE-754, CWE-20 |
 
 | Live parameter updates pass the same validation as a new request and are applied all or nothing; `seed` and `max_tokens` cannot change; logit-bias keys must be decimal token ids inside the vocabulary, at most 300 entries, values finite within -100..100; unknown fields are refused (the proxy rebuilds the body from allow-listed fields and passes back only allow-listed answer fields). An update adds no content to the context, so there is nothing for the content gate to read. | CWE-20, CWE-129, CWE-400, NIST SI-10 |
+| Hot sessions: the linger id is 128 bits from the OS CSPRNG, returned only to the requesting client, compared in constant time and used once; there is no lookup by content, so another client cannot reuse or probe the conversation (the shared prefix cache can be timed; this store cannot). Idle time is capped at 600 s and the store at 16 entries and a token budget; entries are dropped when weights or gates change. `nexus_resume` is format-checked (32 lower-case hex) at the runtime and the proxy; the proxy refuses both fields for Ollama-served models. An unknown or used id reuses nothing and the request runs normally. | CWE-330, CWE-639, CWE-208, CWE-200, CWE-400, CWE-664, CWE-20 |
 
 This follows the project's secure-coding rules; it is not a formal compliance assessment.
 
@@ -248,6 +263,27 @@ inj.set_params(LiveParams { stop_sequences: Some(vec!["\n6.".into()]), ..LivePar
 Through the proxy the same body goes to `/api/nexus/sessions/<id>/params` for runtime models; Ollama-served (restart
 mode) streams refuse it with `400 unsupported_in_restart_mode`. An update can be undone like an injection.
 
+Hot session (`MPX-10`): keep the answer's KV, then resume it with the next turn:
+
+```bash
+curl http://127.0.0.1:11436/api/chat -d '{"model":"qwen2.5-0.5b","stream":false,"nexus_linger_secs":120,
+  "messages":[{"role":"user","content":"<long text> Which station logged the most rain?"}]}'
+# ... "nexus_linger":{"id":"3f9c...","tokens":674,"expires_in_secs":120}
+curl http://127.0.0.1:11436/api/chat -d '{"model":"qwen2.5-0.5b","stream":false,"nexus_resume":"3f9c...",
+  "messages":[{"role":"user","content":"<long text> ..."},{"role":"assistant","content":"<answer>"},
+              {"role":"user","content":"And which was the warmest?"}]}'
+# ... "nexus_resumed_tokens":674   (time to first token 0.55 s instead of 14 s on Qwen 2.5 0.5B, same answer)
+```
+
+```rust
+inj.set_linger_secs(120)?;            // request 1
+let (id, kept) = inj.linger_report().unwrap();
+inj2.set_resume(&id)?;                // request 2
+```
+
+Both fields work on the OpenAI and Ollama chat routes and `/api/generate`, streamed or not, and through the proxy
+for runtime models.
+
 Think longer (`MPX-7`), on any chat or generate route of the runtime, or through the proxy for runtime models:
 
 ```bash
@@ -273,8 +309,8 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - A follow-up is attached only when the answer ends on the model's stop token. If the answer is cut by `max_tokens`,
   a stop string or a cancel, the follow-up is reported as dropped; send it as a new request (or raise the budget with
   `extend_tokens` first).
-- A follow-up must be queued while the stream is open; once the stream has ended its id answers 404 (hot sessions
-  that linger are `MPX-10`).
+- A follow-up must be queued while the stream is open; once the stream has ended its id answers 404. To continue
+  later without re-prefilling, use a hot session (`MPX-10`).
 - Carrying the answer stops restarts, but how well a model folds the update into the rest of its answer depends on
   the model: in the 2026-12-02 run the three small models (0.27B to 0.5B) continued without restarting but obeyed
   "write END after 12" by writing END at once. Larger models are expected to do better; this is not yet measured.
@@ -294,6 +330,10 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - Two tool results injected one after the other become two tool turns, while the template would group adjacent
   results in one turn; send several results as one injection when order matters. In restart mode Ollama's parsed
   `tool_calls` of the answer so far are not carried, only its text.
+- A hot session helps only when the next prompt starts with the same tokens: the client must send the earlier
+  answer back unchanged. Re-encoding the answer can split a few tokens differently; reuse then stops there (on Qwen
+  2.5 674 of 697 tokens were reused; on the synthetic test model fewer). Lingering holds KV memory while idle (up to
+  the token budget); keep `nexus_linger_secs` short. An id resumes once; the resumed request can linger again.
 - A live stop string only checks text from the switch on: text already sent is not searched again. A logit bias
   needs token ids, which depend on the model's vocabulary (read them from `/api/tokenize` or the tokenizer). An
   update that leaves greedy decoding ends speculative drafting for the rest of the answer, so it may decode slower.
@@ -346,3 +386,10 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   [integration 33 passed](../../HistoryTest/runs/2026-12-05_202723Z_runtime-mpx-params_e6545e3/RUN.md),
   [library 903/904, the failure exists on main without this change](../../HistoryTest/runs/2026-12-05_202829Z_runtime-mpx-params-lib_e6545e3/RUN.md),
   [proxy 67 passed](../../HistoryTest/runs/2026-12-05_202825Z_proxy-mpx-params_e6545e3/RUN.md).
+- Hot session (`MPX-10`): `crates/nexus-runtime/tests/mpx_linger.rs` (session API equality, serial chat, batching
+  scheduler with preemption, single use, unknown and malformed ids, drop on gate change), `linger.rs` unit tests,
+  `mpi_inject_http.rs` `chat_lingers_and_the_next_turn_resumes`, proxy `linger_fields_are_checked_and_refused_for_ollama`,
+  real model `tests/mpx_linger_real.rs` (`NEXUS_REAL_LINGER_MODEL`). Runs: [Qwen 2.5 0.5B: 674 of 697 tokens reused, first token 0.56 s vs 13.9 s, same answer](../../HistoryTest/runs/2026-12-05_204840Z_runtime-mpx-linger-real_a280f4d/RUN.md),
+  [integration 38 passed](../../HistoryTest/runs/2026-12-05_204918Z_runtime-mpx-linger_a280f4d/RUN.md),
+  [library 917/918, the failure is a known flaky test on main](../../HistoryTest/runs/2026-12-05_204941Z_runtime-mpx-linger-lib_a280f4d/RUN.md),
+  [proxy 68 passed](../../HistoryTest/runs/2026-12-05_205120Z_proxy-mpx-linger_a280f4d/RUN.md).

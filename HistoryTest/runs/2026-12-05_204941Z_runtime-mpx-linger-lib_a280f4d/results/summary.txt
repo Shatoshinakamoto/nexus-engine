@@ -1,0 +1,11 @@
+id: 2026-12-05_204941Z_runtime-mpx-linger-lib_a280f4d
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 917
+failed: 1
+skipped: 4
+count_unit: tests
+exit_code: 101
+duration_s: 98.1
+commit: a280f4d92d877d20d236e009ea5196ab3c78ac88
+machine: cloud

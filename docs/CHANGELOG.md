@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Hot sessions (MPX-10)
+
+### Added
+- Request fields `nexus_linger_secs` (1..=600) and `nexus_resume` on the OpenAI chat, Ollama chat and generate
+  routes (runtime; checked and passed on by the proxy for runtime models, refused for Ollama). Final frames carry
+  `nexus_linger {id, tokens, expires_in_secs}` and `nexus_resumed_tokens`.
+- `crates/nexus-runtime/src/linger.rs` (`LingerStore`, `LingerStats`, `MAX_LINGER_SECS`), `GenSession::linger` /
+  `resume_lingering`, `Injector::set_linger_secs` / `set_resume` / `linger_report` / `resumed_tokens`,
+  `NexusEngine::linger_stats`, `NexusEngine::submit_batched_with_injector`.
+- Environment variables `NEXUS_LINGER_SESSIONS` (default 4, at most 16; 0 turns lingering off) and
+  `NEXUS_LINGER_TOKENS` (default 65536).
+
+### Changed
+- Serial injectable generation applies the request's session settings before the prompt is prefilled (needed to
+  start from a lingering session).
+
 ## 2026-12-05 - Live parameter updates (MPX-9)
 
 ### Added

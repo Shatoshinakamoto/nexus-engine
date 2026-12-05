@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Hot sessions are single-use capabilities, not a content cache (MPX-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-330, CWE-639, CWE-208, CWE-200, CWE-400, CWE-664, CWE-20
+- **Severity:** none (new feature, controls built in)
+- **Affected:** `crates/nexus-runtime/src/{linger.rs,engine.rs,serving.rs,mid_prompt.rs,server.rs}`, `crates/nexus-proxy/src/routes/chat.rs`
+- **What changed:** a finished answer's KV can be kept briefly for the client's next turn. A shared prefix cache keyed by content lets one client detect (by timing) or reuse another's conversation; the hot-session store is instead reachable only by a 128-bit id from the OS CSPRNG, returned only in the requesting client's response, compared in constant time and consumed on first use. Idle time is capped at 600 s, the store at 16 entries and a token budget with oldest-first eviction, and entries are dropped with the prefix cache whenever weights, adapters or gates change. The resume id is allow-listed (32 lower-case hex) at the runtime and the proxy; idle times above the cap are refused; Ollama-served models refuse both fields; audio prompts refuse them instead of ignoring them. KV is applied only when its layer layout matches and it lies inside the new prompt.
+- **Why it is secure now:** capability-based access (NIST AC-3, AC-4 data separation between clients), bounded resources (NIST SC-5), input validation (NIST SI-10).
+- **Verification:** `tests/mpx_linger.rs` (single use, unknown/malformed ids, gate change), `linger.rs` unit tests, `mpi_inject_http.rs` `chat_lingers_and_the_next_turn_resumes`, proxy `linger_fields_are_checked_and_refused_for_ollama`; runs `HistoryTest/runs/2026-12-05_204918Z_runtime-mpx-linger_a280f4d`, `2026-12-05_205120Z_proxy-mpx-linger_a280f4d`.
+
 ## 2026-12-05 — Live parameter updates are validated like a request (MPX-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400

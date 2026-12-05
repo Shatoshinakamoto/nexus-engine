@@ -329,6 +329,12 @@ user's prefix is faster, a timing signal that can reveal that a prompt prefix wa
 default and meant for a single-user or single-tenant server; do not enable it where mutually distrusting users share
 one model without accepting that.
 
+**Hot sessions (`MPX-10`, `NEXUS_LINGER_SESSIONS`, `NEXUS_LINGER_TOKENS`).** A request can also keep its finished
+answer's KV for its own next turn (`nexus_linger_secs`, then `nexus_resume`). That store has no content lookup: an
+entry is found only by its single-use random id, so it carries none of the timing risk above and is on by default
+(4 sessions, 65536 tokens; `NEXUS_LINGER_SESSIONS=0` turns it off). See
+[mid-prompt extensions](mid-prompt-extensions.md).
+
 ### Limitations
 Whole 16-token pages only. The batching scheduler still counts a shared prefix in its own KV budget (conservative).
 Entries live as long as the engine; there is no TTL. Not used for SSM or hybrid models.

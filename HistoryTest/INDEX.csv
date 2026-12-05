@@ -1201,3 +1201,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_203546Z_runtime_03f4022,2026-12-05T20:35:46Z,runtime,03f4022,,cloud container,fail,1248,3,9,nexus-runtime + nexus-ternary-kernels test suites with the new default exact CPU kernels
 2026-12-05_204149Z_runtime_03f4022,2026-12-05T20:41:49Z,runtime,03f4022,,cloud container,fail,0,3,0,Re-run of the 3 failing runtime tests with NEXUS_CPU_KERNELS=classic
 2026-12-05_204303Z_network-serve_94700b6,2026-12-05T20:43:03Z,network-serve,94700b6,main,user PC (Windows),pass,1,0,,"Five serve processes exchange DP updates over the swarm (owner's PC, A:)"
+2026-12-05_204840Z_runtime-mpx-linger-real_a280f4d,2026-12-05T20:48:40Z,runtime-mpx-linger-real,a280f4d,,cloud container,pass,1,0,0,MPX-10 hot session on Qwen 2.5 0.5B Instruct Q4_K_M
+2026-12-05_204918Z_runtime-mpx-linger_a280f4d,2026-12-05T20:49:18Z,runtime-mpx-linger,a280f4d,,cloud container,pass,38,0,1,"MPX-10 fixtures, HTTP and regression integration tests"
+2026-12-05_204941Z_runtime-mpx-linger-lib_a280f4d,2026-12-05T20:49:41Z,runtime-mpx-linger-lib,a280f4d,,cloud container,fail,917,1,4,nexus-runtime library tests after MPX-10
+2026-12-05_205120Z_proxy-mpx-linger_a280f4d,2026-12-05T20:51:20Z,proxy-mpx-linger,a280f4d,,cloud container,pass,68,0,0,MPX-10 proxy linger field checks and full proxy unit tests
