@@ -1,0 +1,12 @@
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"nexus-develop","version":"0.1.0"},"instructions":"Use develop_read first, then develop_act. You cannot approve or run checks; ask the person."}}
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"develop_read","description":"Read the NEXUS Develop board: projects, threads, notes, plan/todo/goal/roadmap items, checks and credits. Default is a short summary; set full=true for JSON.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string","description":"pj_ id; omit for all projects"},"full":{"type":"boolean"}},"additionalProperties":false}},{"name":"develop_act","description":"Change the NEXUS Develop board. Items: itemAdd {projectId, kind: plan|todo|goal|roadmap, title, detail?, priority 0-3, dependsOn?, checklist?}, itemMove {id, state: triage|queued|now|blocked|review|done|cancelled}, itemUpdate {id, ...}. Notes: noteAdd {projectId, kind: brainstorm|research|credits, title, body, sources?}. Checks: checkAdd {projectId, name, argv[]} (the person approves and runs them). Credits: creditAdd {projectId, name, url, licence, kind, usedIn[]} (suggestions). Done without a passed check becomes review.","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["projectCreate","projectUpdate","threadCreate","threadUpdate","threadRemove","noteAdd","noteUpdate","noteRemove","itemAdd","itemUpdate","itemMove","itemRemove","checkAdd","checkUpdate","checkRemove","creditAdd","creditUpdate","creditRemove"]},"payload":{"type":"object"}},"required":["action","payload"],"additionalProperties":false}}]}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"ok\":true,\"value\":{\"id\":\"it_6b0b1d6d5b6cdf30\",\"projectId\":\"pj_1480491259413769\",\"kind\":\"todo\",\"title\":\"Write the CLI agent loop\",\"detail\":\"\",\"state\":\"queued\",\"priority\":1,\"order\":1.0,\"parentId\":null,\"dependsOn\":[],\"threadIds\":[],\"checkIds\":[],\"checklist\":[],\"milestone\":\"\",\"author\":\"model\",\"createdAt\":1796481279172.0,\"updatedAt\":1796481279172.0},\"rev\":2}"}],"isError":false}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"Only the person can do that."}],"isError":true}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error."}}
+PASS initialize
+PASS tools-list
+PASS item-add
+PASS routing-refused
+PASS parse-error
+PASS show
+passed 6 failed 0

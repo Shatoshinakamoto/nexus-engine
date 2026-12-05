@@ -1,0 +1,11 @@
+id: 2026-12-05_143439Z_nexus-develop-mcp_721c61d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.1
+commit: 721c61d13428d6d3e28a4eb43863c78f294206b9
+machine: cloud

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4953dca8cfefb74b478ebad63af64b13a7f15321d0905d2624713f9d282d3266",
+   "size": 1813
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "e7d645191bd15fc953be88d5309ac78f39c1d29800a77d2b3a426cabbf89519f",
+   "size": 2638
+  },
+  "command.txt": {
+   "sha256": "7cd860d6a914c5b0a10ee75777b41a837ebaea392fb7c4974eab13f5eebd2a80",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "23db3b489054e8389380e019aac660e280ce6feaaef921049faedbcfa98a0a33",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "479c70bf09b7f1f4cb2b1759c93be2e2e7ed9923ce119d520ebd659ef561bd6b",
+   "size": 905
+  },
+  "results/summary.txt": {
+   "sha256": "d84903c23b9d7b54f6e24840fadf6bd065716a51ae5fe986aa13fda7226dca7f",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c5eb30803ad17d8573361dbd5e321f37aaf5ac777b4be0fe3811fd508489ab52",
+  "run_id": "2026-12-05_143439Z_nexus-develop-mcp_721c61d"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "claude/project-thread-lyy4qa",
+  "collected_utc": "",
+  "commit": "721c61d13428d6d3e28a4eb43863c78f294206b9",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:34:53Z",
+  "dirty": false,
+  "duration_s": 8.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143453Z_claude-ui-develop-preview_721c61d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Develop tab thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop tab in the browser preview (mock bridge), Chromium screenshots",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

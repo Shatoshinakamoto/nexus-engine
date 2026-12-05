@@ -1111,3 +1111,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_222636Z_claude-ui-mpx-click_9020dba,2026-12-03T22:26:36Z,claude-ui-mpx-click,9020dba,,user PC (Windows),fail,0,1,0,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
 2026-12-03_223410Z_claude-ui-mpx-click_9020dba,2026-12-03T22:34:10Z,claude-ui-mpx-click,9020dba,,user PC (Windows),pass,,,,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
 2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site
+2026-12-05_143352Z_claude-rust_721c61d,2026-12-05T14:33:52Z,claude-rust,721c61d,claude/project-thread-lyy4qa,cloud container,pass,199,0,0,"claude-rust-core tests with the Develop board (DEV-1, DEV-5)"
+2026-12-05_143402Z_claude-ui_721c61d,2026-12-05T14:34:02Z,claude-ui,721c61d,claude/project-thread-lyy4qa,cloud container,pass,256,0,0,claude-ui tests with the Develop tab (DEV-2..DEV-9)
+2026-12-05_143439Z_nexus-develop-mcp_721c61d,2026-12-05T14:34:39Z,nexus-develop-mcp,721c61d,claude/project-thread-lyy4qa,cloud container,pass,6,0,,nexus-develop MCP transcript (DEV-6)
+2026-12-05_143453Z_claude-ui-develop-preview_721c61d,2026-12-05T14:34:53Z,claude-ui-develop-preview,721c61d,claude/project-thread-lyy4qa,cloud container,pass,,,,"Develop tab in the browser preview (mock bridge), Chromium screenshots"
