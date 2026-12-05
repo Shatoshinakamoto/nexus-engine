@@ -1072,7 +1072,12 @@ pub(crate) fn emit_gguf<S: TensorSink>(
             }
             continue;
         }
-        let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        let (mut canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        // LFM2 (NRT-3): llama.cpp names the model's final norm `token_embd_norm` (Hugging Face `embedding_norm`, applied
+        // after the last layer), so it is the graph's `output_norm`.
+        if architecture.family == "lfm2" && info.name == "token_embd_norm.weight" {
+            canon_name = "output_norm.weight".to_string();
+        }
         if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
             if sink.borrow(&canon_name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
                 tally.borrowed(canon_name, dt, info.num_elements, info.byte_len as u64);

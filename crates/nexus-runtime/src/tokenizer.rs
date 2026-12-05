@@ -132,6 +132,9 @@ pub struct RuntimeTokenizer {
     add_bos: bool,
     /// Generic ChatML models (`<|im_start|>`/`<|im_end|>` in both the template and the vocabulary), e.g. SmolLM2, Qwen2.5.
     uses_chatml: bool,
+    /// The ChatML template opens with `{{bos_token}}` (LFM2, NRT-3): the rendered chat starts with the BOS token.
+    /// Qwen's ChatML templates do not, so they are unchanged.
+    chatml_bos: bool,
     /// Default system turn taken from the chat template's literal text (used when the caller sends no system message).
     chatml_default_system: Option<String>,
     /// Gemma turns (`<start_of_turn>role\n...<end_of_turn>\n`, assistant role `model`; MA-23).
@@ -380,7 +383,8 @@ impl RuntimeTokenizer {
             && ((token_to_id.contains_key("<|start_header_id|>")
                 && token_to_id.contains_key("<|end_header_id|>")
                 && token_to_id.contains_key("<|eot_id|>"))
-                || matches!(spec.pre_tokenizer.as_deref(), Some("dbrx" | "glm4" | "chatglm-bpe")));
+                // LFM2 (NRT-3): its `tokenizer.json` Split regex is the Llama 3 one, character for character.
+                || matches!(spec.pre_tokenizer.as_deref(), Some("dbrx" | "glm4" | "chatglm-bpe" | "lfm2")));
 
         let mut merge_ranks = HashMap::with_capacity(spec.merges.len());
         for (rank, line) in spec.merges.iter().enumerate() {
@@ -520,6 +524,14 @@ impl RuntimeTokenizer {
                 && spec.merges.is_empty(),
             add_bos: spec.add_bos.unwrap_or(true),
             uses_chatml,
+            chatml_bos: uses_chatml
+                && bos_token_id.is_some()
+                && spec.chat_template.as_deref().is_some_and(|t| {
+                    let t = t.trim_start();
+                    ["{{bos_token}}", "{{ bos_token }}", "{{- bos_token }}", "{{-bos_token}}", "{{- bos_token -}}"]
+                        .iter()
+                        .any(|p| t.starts_with(p))
+                }),
             uses_gemma_turns,
             phi_turns,
             uses_harmony,
@@ -1412,6 +1424,11 @@ impl RuntimeTokenizer {
         let start = self.token_to_id["<|im_start|>"];
         let end = self.token_to_id["<|im_end|>"];
         let mut ids = Vec::new();
+        // LFM2 (NRT-3): without the BOS its template writes, the model answers with garbage (measured against the
+        // float64 reference: "```" instead of "42").
+        if self.chatml_bos {
+            ids.extend(self.bos_token_id);
+        }
         let has_system = messages
             .iter()
             .any(|m| m.role.eq_ignore_ascii_case("system"));

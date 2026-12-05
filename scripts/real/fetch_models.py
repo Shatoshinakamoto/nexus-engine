@@ -80,6 +80,11 @@ OPT_IN_LICENCES = {
     "gemma": "Gemma Terms of Use: use, modify and share allowed, with the Gemma Prohibited Use Policy passed on to every user and "
              "the terms travelling with copies; Google may restrict use that breaks the policy. "
              "Text: https://ai.google.dev/gemma/terms. Not bundled by this project.",
+    # Decision 2026-12-05 (owner, NRT-3 LFM2 short-conv graph): LFM2 weights are accepted as a test input only,
+    # fetched on the explicit per-run opt-in, never bundled or redistributed by this project.
+    "lfm1.0": "LFM Open License v1.0 (Liquid AI): use, modify and share allowed, with the licence text and change notices travelling "
+              "with copies; commercial use only below 10 million USD annual revenue (above it, a licence from Liquid AI is needed); "
+              "research and non-commercial use free. Text: LICENSE in the model repository. Not bundled by this project.",
 }
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 REL_RE = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
@@ -120,6 +125,9 @@ SPEC = {
                                   files=["all-MiniLM-L6-v2-ggml-model-f16.gguf", "all-MiniLM-L6-v2-Q8_0.gguf"],
                                   role="the embedding model above as llama.cpp 'bert' GGUF F16 / Q8_0 (plain BERT: learned positions, "
                                        "Q/K/V biases, GELU) for the native encoder (NRT-2b)"),
+    "lfm2-350m-gguf": dict(repo="LiquidAI/LFM2-350M-GGUF", files=["LFM2-350M-Q8_0.gguf", "LICENSE"],
+                           role="LFM2-350M (Liquid AI hybrid: gated short-conv blocks + GQA attention) as GGUF Q8_0 for the native "
+                                "short-conv graph (NRT-3); fetched only with --accept-licence lfm2-350m-gguf (owner decision 2026-12-05)"),
     "piper-ljspeech-medium": dict(repo="rhasspy/piper-voices",
                                   files=["en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx", "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json"],
                                   role="text-to-speech voice for Piper (LJSpeech, public-domain recordings)",
@@ -317,6 +325,9 @@ def cmd_pin(a: argparse.Namespace) -> int:
         lic_note = s.get("licence_note", "")
         if not lic and "licence_override" in s:
             lic, lic_note = s["licence_override"]
+        # A card that says `other` names its licence in `license_name` (LFM2: lfm1.0); that name is what the gate checks.
+        if lic == "other" and isinstance(card.get("license_name"), str):
+            lic = card["license_name"]
         by_name = {x["rfilename"]: x for x in info["siblings"]}
         files = []
         for p in s["files"]:

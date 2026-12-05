@@ -1078,6 +1078,25 @@
           "sha256": "263215c3cadd6e16740741a7624ab4cbb6c8e777688bd5331ecfbf5681c2f8ed"
         }
       ]
+    },
+    "lfm2-350m-gguf": {
+      "repo": "LiquidAI/LFM2-350M-GGUF",
+      "revision": "8fdc9d526b7ed346b19257551b05816c7912ecc2",
+      "licence": "lfm1.0",
+      "licence_note": "",
+      "role": "LFM2-350M (Liquid AI hybrid: gated short-conv blocks + GQA attention) as GGUF Q8_0 for the native short-conv graph (NRT-3); fetched only with --accept-licence lfm2-350m-gguf (owner decision 2026-12-05)",
+      "files": [
+        {
+          "path": "LFM2-350M-Q8_0.gguf",
+          "size": 379214784,
+          "sha256": "b7bfeab6495a1ae3ae78811c1297df9f301b35261ff9580d42fb30dc4dc9034b"
+        },
+        {
+          "path": "LICENSE",
+          "size": 10596,
+          "git_blob": "d24c9208b10e63d317589bc8d6fc34967c3068d3"
+        }
+      ]
     }
   }
 }

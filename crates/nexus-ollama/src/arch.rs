@@ -583,6 +583,10 @@ pub enum LayerKind {
     /// Gated DeltaNet linear attention ([`GatedDeltaSpec`]) behind the `attn_norm` pre-norm, then the layer's FFN
     /// (dense SwiGLU, or MoE with a gated shared expert) behind `ffn_norm` (Qwen3.5; llama.cpp `qwen35`).
     GatedDeltaNet,
+    /// LFM2 gated short convolution (NRT-3, llama.cpp `lfm2`) behind the `attn_norm` pre-norm: `in_proj` gives
+    /// `B, C, x`; `C * causal_depthwise_conv(B * x)` (kernel `L`, no bias) goes through `out_proj`; then the dense
+    /// SwiGLU FFN behind `ffn_norm`. Roles `sc_in`, `sc_conv`, `sc_out`.
+    ShortConv,
 }
 
 /// Declarative per-layer execution descriptor referencing canonical `.nexus` tensor names.
@@ -848,6 +852,10 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "ffn_gate_inp.weight" => Some((format!("layers.{idx}.moe.router.weight"), "router".into())),
         // Qwen2-MoE / Qwen3.5-MoE shared-expert gate: one vector, `sigmoid(w . x)` scales the shared expert.
         "ffn_gate_inp_shexp.weight" => Some((format!("layers.{idx}.moe.shared.gate_inp"), "shared.gate_inp".into())),
+        // LFM2 gated short convolution (NRT-3): input projection to `B, C, x`, depthwise causal conv, output projection.
+        "shortconv.in_proj.weight" => Some((format!("layers.{idx}.shortconv.in_proj.weight"), "sc_in".into())),
+        "shortconv.conv.weight" => Some((format!("layers.{idx}.shortconv.conv.weight"), "sc_conv".into())),
+        "shortconv.out_proj.weight" => Some((format!("layers.{idx}.shortconv.out_proj.weight"), "sc_out".into())),
         // Gated DeltaNet (Qwen3.5), separate-tensor layout: output gate `z`, write strength `beta`, decay `alpha`.
         "attn_gate.weight" => Some((format!("layers.{idx}.gdn.in_proj_z.weight"), "gdn_z".into())),
         "ssm_beta.weight" => Some((format!("layers.{idx}.gdn.in_proj_b.weight"), "gdn_beta".into())),
@@ -1070,7 +1078,21 @@ fn build_layers_from_roles(
         let is_moe =
             tensors.contains_key("router") || tensors.keys().any(|k| k.starts_with("expert."));
 
-        if gated_delta && tensors.contains_key("gdn_qkv") {
+        if tensors.contains_key("sc_in") {
+            // LFM2 short-conv block (NRT-3): `attn_norm` pre-norm, the gated conv, then `ffn_norm` and the dense FFN.
+            has_ssm = true;
+            layers.push(LayerDescriptor {
+                index,
+                kind: LayerKind::ShortConv,
+                tensors,
+                num_experts: None,
+                top_k: None,
+                ssm_d_inner: None,
+                ssm_d_conv: None,
+                ssm_d_state: None,
+                ssm_dt_rank: None,
+            });
+        } else if gated_delta && tensors.contains_key("gdn_qkv") {
             // Gated DeltaNet (Qwen3.5): `attn_norm` pre-norm, the DeltaNet mixer, then `ffn_norm` and the FFN.
             has_ssm = true;
             if is_moe {
@@ -1280,6 +1302,8 @@ fn gguf_rope_interleaved(family: &str) -> bool {
             // it is NeoX pairing over `rope.dimension_count` (the first 64 of 256 head dims).
             | "qwen35"
             | "qwen35moe"
+            // LFM2 (NRT-3): llama.cpp NEOX rope type; Hugging Face `rotate_half`.
+            | "lfm2"
     )
 }
 
@@ -2126,6 +2150,10 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
         matches!(family.as_str(), "qwen35" | "qwen35moe"),
     );
 
+    // LFM2 (NRT-3): the final norm is stored as `token_embd_norm`; without it the graph would skip a norm (CWE-754).
+    if family == "lfm2" && !gguf.tensors.iter().any(|t| t.name == "token_embd_norm.weight") {
+        return fmt_err("LFM2 file has no final norm ('token_embd_norm.weight')");
+    }
     let num_layers = if main_layers != usize::MAX { main_layers } else { layers.len().max(1) };
     let hidden_size = meta_usize("embedding_length").unwrap_or(inferred_hidden);
     if hidden_size == 0 {

@@ -610,6 +610,8 @@ pub struct NexusEngine {
     mamba2_weights: HashMap<usize, OwnedMamba2Weights>,
     /// Small parameters of each Gated DeltaNet layer (Qwen3.5), by layer position.
     gdn_weights: HashMap<usize, crate::gated_delta::GdnWeights>,
+    /// LFM2 short-conv kernels per layer position: `(weights [hidden * L], L)` (NRT-3).
+    shortconv_weights: HashMap<usize, (Vec<f32>, usize)>,
     gpu_q8: Option<GpuQ8Offload>,
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
@@ -1028,6 +1030,7 @@ impl NexusEngine {
         let mut ssm_weights = HashMap::new();
         let mut mamba2_weights = HashMap::new();
         let mut gdn_weights = HashMap::new();
+        let mut shortconv_weights = HashMap::new();
         for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
             for role in [
                 "attn_norm",
@@ -1074,6 +1077,9 @@ impl NexusEngine {
             if layer.kind == LayerKind::GatedDeltaNet {
                 gdn_weights.insert(layer_pos, load_gdn_layer_weights(&file, layer)?);
             }
+            if layer.kind == LayerKind::ShortConv {
+                shortconv_weights.insert(layer_pos, load_shortconv_layer_weights(&file, layer)?);
+            }
         }
 
         Ok(Self {
@@ -1087,6 +1093,7 @@ impl NexusEngine {
             ssm_weights,
             mamba2_weights,
             gdn_weights,
+            shortconv_weights,
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
@@ -1766,6 +1773,21 @@ impl NexusEngine {
                     kv_caches.push(None);
                     ssm_states.push(Some(st));
                 }
+                LayerKind::ShortConv => {
+                    let (_, l) = self.shortconv_weights.get(&layer_pos).ok_or_else(|| {
+                        RuntimeError::Format(format!("missing short-conv weights for layer {}", layer.index))
+                    })?;
+                    let h = self.file.manifest().architecture.hidden_size;
+                    // The last `L - 1` gated inputs `B * x` per channel, oldest first (zero before the first token).
+                    kv_caches.push(None);
+                    ssm_states.push(Some(SsmLayerState {
+                        d_inner: h,
+                        d_conv: *l,
+                        d_state: 1,
+                        conv_state: vec![0.0f32; (l - 1) * h],
+                        ssm_state: Vec::new(),
+                    }));
+                }
             }
         }
 
@@ -1959,6 +1981,10 @@ impl NexusEngine {
                     } else if layer.tensors.contains_key("gate_proj") {
                         self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
                     }
+                }
+                LayerKind::ShortConv => {
+                    self.run_shortconv_block(layer, layer_pos, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
                 }
                 LayerKind::GatedDeltaNet => {
                     let t0 = layer_profile::start();
@@ -4550,6 +4576,63 @@ impl NexusEngine {
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
             *h += rs * p;
+        }
+        Ok(())
+    }
+
+    /// Runs one LFM2 gated short convolution (NRT-3; Hugging Face `Lfm2ShortConv.slow_forward`, llama.cpp
+    /// `build_shortconv_block`): `attn_norm`, `in_proj` into `B, C, x`, `B * x` through a causal depthwise conv of
+    /// kernel `L` over this sequence's last `L - 1` inputs, times `C`, `out_proj`, and the residual add.
+    ///
+    /// # Security
+    /// Every length is checked against the hidden size before indexing (CWE-125, CWE-787); the kernel and the state
+    /// were sized from the same validated tensor shape at load and at `new_state`.
+    fn run_shortconv_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let h = arch.hidden_size;
+        let norm = self.get_norm(require_role(layer, "attn_norm")?)?;
+        rmsnorm(hidden, norm, arch.rms_norm_eps, norm_buf)?;
+        let (kernel, l) = self.shortconv_weights.get(&layer_pos).ok_or_else(|| {
+            RuntimeError::Format(format!("missing short-conv weights for layer {}", layer.index))
+        })?;
+        let mut bcx = vec![0.0f32; 3 * h];
+        self.linear(require_role(layer, "sc_in")?, norm_buf, &mut bcx, state)?;
+        let st = state.ssm_states[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!("missing short-conv state for layer {}", layer.index))
+        })?;
+        // SECURITY: the state must match the kernel it was built for (CWE-125).
+        if st.conv_state.len() != (l - 1) * h || kernel.len() != l * h {
+            return Err(RuntimeError::Format("short-conv state does not match its kernel".into()));
+        }
+        let (b, rest) = bcx.split_at(h);
+        let (c, x) = rest.split_at(h);
+        let mut y = vec![0.0f32; h];
+        for ch in 0..h {
+            let bx = b[ch] * x[ch];
+            let w = &kernel[ch * l..(ch + 1) * l];
+            // Window oldest first: state[0..l-1] then the current input, which meets the last tap.
+            let mut acc = w[l - 1] * bx;
+            for k in 0..l - 1 {
+                acc += w[k] * st.conv_state[k * h + ch];
+            }
+            y[ch] = c[ch] * acc;
+            // Shift the window by one token.
+            for k in 0..l.saturating_sub(2) {
+                st.conv_state[k * h + ch] = st.conv_state[(k + 1) * h + ch];
+            }
+            st.conv_state[(l - 2) * h + ch] = bx;
+        }
+        self.linear(require_role(layer, "sc_out")?, &y, proj_buf, state)?;
+        for (hv, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+            *hv += p;
         }
         Ok(())
     }
@@ -7366,6 +7449,32 @@ fn load_gdn_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<cra
         a,
         spec,
     })
+}
+
+/// Reads and checks one LFM2 short-conv layer (NRT-3): `sc_in` is `[3 * hidden, hidden]`, `sc_out` is
+/// `[hidden, hidden]` and the depthwise kernel `sc_conv` is `[hidden, L]` with `2 <= L <= 16`.
+///
+/// # Security
+/// Shapes come from the untrusted model file and are checked before any state is sized from them (CWE-20, CWE-400).
+fn load_shortconv_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<(Vec<f32>, usize)> {
+    let h = nf.manifest().architecture.hidden_size;
+    let bad = |what: &str| RuntimeError::Format(format!("short-conv layer {}: {what}", layer.index));
+    let shape = |role: &str| -> Result<Vec<usize>> {
+        nf.tensor_entry(require_role(layer, role)?).map(|e| e.shape.clone()).ok_or_else(|| bad("missing tensor"))
+    };
+    if shape("sc_in")? != [3 * h, h] || shape("sc_out")? != [h, h] {
+        return Err(bad("projection shapes do not match the hidden size"));
+    }
+    let conv = shape("sc_conv")?;
+    let l = match conv.as_slice() {
+        [rows, l] if *rows == h && (2..=16).contains(l) => *l,
+        _ => return Err(bad("conv kernel must be [hidden, L] with 2 <= L <= 16")),
+    };
+    let w = nf.read_tensor_f32(require_role(layer, "sc_conv")?)?;
+    if w.len() != h * l || w.iter().any(|v| !v.is_finite()) {
+        return Err(bad("conv kernel values are invalid"));
+    }
+    Ok((w, l))
 }
 
 fn load_mamba2_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<OwnedMamba2Weights> {

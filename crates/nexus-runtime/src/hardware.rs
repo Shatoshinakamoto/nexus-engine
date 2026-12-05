@@ -414,6 +414,7 @@ impl TierPlanner {
                 LayerKind::MambaSsm => "mamba_ssm",
                 LayerKind::Mamba2 => "mamba2",
                 LayerKind::GatedDeltaNet => "gated_deltanet",
+                LayerKind::ShortConv => "shortconv",
             }
             .to_string();
 
