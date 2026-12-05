@@ -20,6 +20,8 @@ use std::fmt;
 use thiserror::Error;
 
 pub mod block_sparse;
+// RTM-5/RTM-7 faster CPU kernels; remove this line (and two lines in ops.rs) to drop them.
+pub mod fast_kernels;
 pub mod gpu_q8;
 pub mod gpu_safety;
 pub mod grouped;
