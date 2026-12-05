@@ -10841,7 +10841,8 @@ mod tests {
             sg_list["active_profile"],
             serde_json::json!("standard_safe")
         );
-        assert_eq!(sg_list["total_safeguards"], serde_json::json!(13));
+        // 13 original safeguards plus the four storage safeguards (drive safeguards, commit 0cb14f69).
+        assert_eq!(sg_list["total_safeguards"], serde_json::json!(17));
 
         let Json(sg_profile) = handle_v1_nexus_safeguards_profile(
             State(Arc::clone(&state)),
