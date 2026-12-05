@@ -160,9 +160,55 @@ pub struct RuntimeTokenizer {
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
+    /// WordPiece (BERT) tokenizer for GGUF tokenizer kind `bert` (NRT-2b), built from the manifest vocabulary.
+    wordpiece: Option<std::sync::Arc<tokenizers::Tokenizer>>,
     chat_renderer: Option<String>,
     chat_template: Option<String>,
     system_prompt: Option<String>,
+}
+
+/// Builds a Hugging Face WordPiece tokenizer from a llama.cpp `bert` vocabulary (NRT-2b).
+///
+/// llama.cpp stores a word-start piece `x` as `\u{2581}x` and a continuation piece `##x` as bare `x`; bracketed
+/// specials (`[CLS]`, `[unused0]`) are kept as they are. This maps them back to the original WordPiece spelling. The
+/// normaliser lowercases and strips accents, as uncased BERT models (nomic-embed, MiniLM, BGE) were trained.
+///
+/// Returns `None` when the vocabulary is empty or the library refuses it; the tokenizer then falls back to the
+/// generic path (and the embedding answer would be poor, never out of range).
+///
+/// # Security
+/// Only the model's own vocabulary is read; no files, no network (CWE-829). Words over 100 characters become
+/// `[UNK]`, which bounds the matching work per word (CWE-400).
+fn build_wordpiece(vocab: &[String], unk_id: u32) -> Option<tokenizers::Tokenizer> {
+    use tokenizers::models::wordpiece::WordPiece;
+    use tokenizers::normalizers::bert::BertNormalizer;
+    use tokenizers::pre_tokenizers::bert::BertPreTokenizer;
+    let unk = vocab.get(unk_id as usize)?.clone();
+    let mut map = serde_json::Map::with_capacity(vocab.len());
+    for (i, tok) in vocab.iter().enumerate() {
+        let original = if tok.starts_with('[') && tok.ends_with(']') {
+            tok.clone()
+        } else if let Some(word) = tok.strip_prefix(SPIECE_UNDERLINE) {
+            word.to_string()
+        } else {
+            format!("##{tok}")
+        };
+        // The first id wins for a duplicated spelling, as in the source vocabulary file.
+        map.entry(original).or_insert(serde_json::Value::from(i as u32));
+    }
+    // The model's serialised form is the library's public constructor that takes a plain vocabulary map. (`type` is
+    // optional and is left out: the library reads it as a borrowed string, which a `serde_json::Value` cannot lend.)
+    let model: WordPiece = serde_json::from_value(serde_json::json!({
+        "unk_token": unk,
+        "continuing_subword_prefix": "##",
+        "max_input_chars_per_word": 100,
+        "vocab": map,
+    }))
+    .ok()?;
+    let mut tok = tokenizers::Tokenizer::new(model);
+    tok.with_normalizer(Some(BertNormalizer::new(true, true, None, true))).ok()?;
+    tok.with_pre_tokenizer(Some(BertPreTokenizer));
+    Some(tok)
 }
 
 #[derive(Debug)]
@@ -441,6 +487,11 @@ impl RuntimeTokenizer {
                 .all(|t| token_to_id.contains_key(*t)))
         .then(|| template.contains("'|>' + '\\n'") || template.contains("|>\n"));
 
+        let wordpiece = if spec.kind == "bert" {
+            build_wordpiece(&vocab, unk_token_id).map(std::sync::Arc::new)
+        } else {
+            None
+        };
         Self {
             kind: spec.kind.clone(),
             vocab,
@@ -487,6 +538,7 @@ impl RuntimeTokenizer {
             bos_token_id,
             eos_token_id,
             unk_token_id,
+            wordpiece,
             chat_renderer: spec.chat_renderer.clone(),
             chat_template: spec.chat_template.clone(),
             system_prompt: spec.system_prompt.clone(),
@@ -540,6 +592,11 @@ impl RuntimeTokenizer {
         if text.is_empty() {
             return out;
         }
+        // NRT-2b: BERT WordPiece (normalisation and word splitting differ from every other kind).
+        if let Some(wp) = &self.wordpiece {
+            self.encode_wordpiece(wp, text, &mut out);
+            return out;
+        }
 
         let normalized = if self.uses_spiece_underline && !self.uses_gpt2_byte_encoding {
             let text = text.replace(' ', &SPIECE_UNDERLINE.to_string());
@@ -561,6 +618,26 @@ impl RuntimeTokenizer {
         }
 
         out
+    }
+
+    /// BERT WordPiece encoding (NRT-2b): Hugging Face `BertNormalizer` (clean control characters, space around CJK
+    /// characters, lowercase, strip accents), `BertPreTokenizer` (split on whitespace and punctuation), then greedy
+    /// longest-match WordPiece with `[UNK]` for a word that cannot be matched or is longer than 100 characters.
+    ///
+    /// # Security
+    /// Ids come from the vocabulary map built from the manifest, so each is `< vocab_size()`; an id that is not (or
+    /// a library error) becomes `[UNK]` instead of an out-of-range index (CWE-125, CWE-754).
+    fn encode_wordpiece(&self, wp: &tokenizers::Tokenizer, text: &str, out: &mut Vec<u32>) {
+        match wp.encode(text, false) {
+            Ok(enc) => out.extend(enc.get_ids().iter().map(|&id| {
+                if (id as usize) < self.vocab.len() {
+                    id
+                } else {
+                    self.unk_token_id
+                }
+            })),
+            Err(_) => out.push(self.unk_token_id),
+        }
     }
 
     /// SentencePiece BPE merges adjacent Unicode symbols by highest token score,
@@ -2534,6 +2611,38 @@ mod tests {
             vec!["I", " have", " ", "1", "2", "3", " apples", ",", " ", " ok"]
         );
         assert_eq!(smollm_pretokenize(text).concat(), text);
+    }
+
+    /// NRT-2b: WordPiece over a llama.cpp `bert` vocabulary (word starts carry `\u{2581}`, continuations are bare):
+    /// lowercase, accents stripped, punctuation split, longest match, `[UNK]` for an unmatched or over-long word.
+    #[test]
+    fn wordpiece_matches_bert_rules() {
+        let vocab: Vec<String> = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", "\u{2581}hello", "\u{2581},", "\u{2581}cafe", "\u{2581}un", "aff", "able", "\u{2581}!"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let spec = NexusTokenizer {
+            kind: "bert".into(),
+            pre_tokenizer: None,
+            add_bos: Some(true),
+            add_space_prefix: None,
+            vocab,
+            scores: Vec::new(),
+            merges: Vec::new(),
+            bos_token_id: Some(2),
+            eos_token_id: Some(3),
+            unk_token_id: Some(1),
+            stop_sequences: Vec::new(),
+            chat_renderer: None,
+            chat_template: None,
+            system_prompt: None,
+        };
+        let tok = RuntimeTokenizer::from_manifest(&spec, 11);
+        // Uppercase and accents are folded ("Café" -> "cafe"); "Unaffable" splits into un ##aff ##able.
+        assert_eq!(tok.encode("HELLO, Café Unaffable!", true), vec![2, 4, 5, 6, 7, 8, 9, 10]);
+        assert_eq!(tok.encode("zzz", false), vec![1]);
+        // SECURITY: an over-long word is one [UNK], not a long search (CWE-400).
+        assert_eq!(tok.encode(&"a".repeat(5000), false), vec![1]);
     }
 
     /// NRT-8: the Tekken split keeps case runs together, puts every digit on its own and keeps `/` and newlines

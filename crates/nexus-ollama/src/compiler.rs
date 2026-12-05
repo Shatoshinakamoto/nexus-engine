@@ -925,6 +925,13 @@ pub(crate) fn emit_gguf<S: TensorSink>(
     sink: &mut S,
 ) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
     let (mut architecture, layers) = classify_gguf(gguf)?;
+    // NRT-2b: a BERT-family encoder (every tensor already matched by name and shape in `classify_gguf`).
+    if architecture.variant.encoder.is_some() {
+        if mmproj.is_some() {
+            return Err(Error::Unsupported("an embedding encoder takes no projector file".into()));
+        }
+        return emit_encoder_gguf(gguf, architecture, layers, opts, sink);
+    }
     let mut audio_renderer = false;
     if let Some(mm) = mmproj {
         // NRT-8: a projector file carries a vision encoder or an audio encoder (each validated on its own).
@@ -1104,6 +1111,64 @@ pub(crate) fn emit_gguf<S: TensorSink>(
             tally.encoded(info.name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
             sink.push(info.name.clone(), info.row_major_shape.clone(), encoded)?;
         }
+    }
+    Ok((architecture, layers, tokenizer, tally))
+}
+
+/// Sends every tensor of a BERT-family encoder (NRT-2b) to `sink` under its GGUF name, and builds its WordPiece
+/// tokenizer description (`[CLS]` as BOS, `[SEP]` as EOS).
+///
+/// F16 / F32 / Q8_0 / Q4_0 tensors are used in place; any other type is widened to F16 (the encoder reads every
+/// weight as f32 at load).
+///
+/// # Security
+/// Names and shapes were matched against `expected_encoder_tensors` by `classify_gguf` (CWE-20, CWE-754); the
+/// tokenizer must name its `[CLS]` / `[SEP]` / `[UNK]` tokens inside the vocabulary (CWE-125).
+fn emit_encoder_gguf<S: TensorSink>(
+    gguf: &GgufFile,
+    architecture: ArchitectureConfig,
+    layers: Vec<LayerDescriptor>,
+    opts: &CompileOptions,
+    sink: &mut S,
+) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
+    let mut tokenizer = gguf
+        .extract_tokenizer()
+        .ok_or_else(|| Error::Format("embedding encoder has no tokenizer".into()))?;
+    if tokenizer.kind != "bert" {
+        return Err(Error::Unsupported(format!(
+            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert' is)",
+            tokenizer.kind
+        )));
+    }
+    let id = |key: &str| gguf.get_meta(key).and_then(|v| v.as_usize()).and_then(|v| u32::try_from(v).ok());
+    let vocab = tokenizer.vocab.len();
+    let cls = id("tokenizer.ggml.cls_token_id").or(tokenizer.bos_token_id);
+    let sep = id("tokenizer.ggml.seperator_token_id").or(tokenizer.eos_token_id);
+    let (Some(cls), Some(sep), Some(unk)) = (cls, sep, tokenizer.unk_token_id) else {
+        return Err(Error::Format("embedding encoder tokenizer lacks [CLS], [SEP] or [UNK]".into()));
+    };
+    // SECURITY: special ids index the vocabulary and the embedding table (CWE-125).
+    if [cls, sep, unk].iter().any(|&t| t as usize >= vocab) || vocab != architecture.vocab_size {
+        return Err(Error::Format("embedding encoder special tokens or vocabulary size are inconsistent".into()));
+    }
+    tokenizer.bos_token_id = Some(cls);
+    tokenizer.eos_token_id = Some(sep);
+    tokenizer.add_bos = Some(true);
+    tokenizer.chat_template = None;
+
+    let mut tally = ConversionTally { metrics: Vec::with_capacity(gguf.tensors.len()), ..Default::default() };
+    let f16 = CompileOptions { policy: QuantPolicy::F16, group_size: opts.group_size, verify_digest: false };
+    for info in &gguf.tensors {
+        if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
+            if sink.borrow(&info.name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
+                tally.borrowed(info.name.clone(), dt, info.num_elements, info.byte_len as u64);
+                continue;
+            }
+        }
+        let data = gguf.read_tensor_f32_by_info(info)?;
+        let encoded = encode_tensor(&info.name, None, &info.row_major_shape, &data, &f16)?;
+        tally.encoded(info.name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+        sink.push(info.name.clone(), info.row_major_shape.clone(), encoded)?;
     }
     Ok((architecture, layers, tokenizer, tally))
 }

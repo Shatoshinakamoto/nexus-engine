@@ -184,6 +184,10 @@ pub struct ArchVariant {
     /// Text-embedding model (NRT-2): how the last hidden states become one vector. `None` for a generative model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embedding: Option<EmbeddingSpec>,
+    /// BERT-family text encoder (NRT-2b: `bert`, `nomic-bert`) that runs on its own bidirectional, post-LayerNorm
+    /// graph instead of the decoder layers (the manifest then has no layers). `None` for every other model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub encoder: Option<crate::encoder::EncoderSpec>,
     /// Multi-head latent attention (NRT-3: DeepSeek-V2/V3, llama.cpp `deepseek2`). `None` for ordinary attention.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mla: Option<MlaSpec>,
@@ -1923,7 +1927,8 @@ fn refused_family_reason(gguf: &GgufFile, family: &str) -> Option<String> {
                     .into(),
             )
         }
-        "bert" | "nomic-bert" | "nomic-bert-moe" | "jina-bert-v2" | "jina-bert-v3" | "modern-bert" | "neo-bert"
+        // `bert` and `nomic-bert` run on the native encoder graph (NRT-2b, `crate::encoder`), reached before this.
+        "nomic-bert-moe" | "jina-bert-v2" | "jina-bert-v3" | "modern-bert" | "neo-bert"
         | "t5encoder" | "gemma-embedding" => {
             return Some(format!(
                 "'{family}' is an embedding model: it turns text into vectors and cannot generate text, so it is not \
@@ -1950,6 +1955,10 @@ fn refused_family_reason(gguf: &GgufFile, family: &str) -> Option<String> {
 
 /// Classifies a [`GgufFile`] into a canonical [`ArchitectureConfig`] and per-layer graph.
 pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>)> {
+    // NRT-2b: BERT-family encoders have their own graph and manifest shape (no decoder layers).
+    if let Some(encoder) = crate::encoder::classify_encoder_gguf(gguf)? {
+        return Ok(encoder);
+    }
     let family = gguf.architecture().unwrap_or("llama").to_lowercase();
     if let Some(why) = refused_family_reason(gguf, &family) {
         return Err(Error::Unsupported(why));
