@@ -35,6 +35,7 @@ slices, largest slice). Exit 0 on success, 1 on any refusal.
 ```
 nexus-ollama slice-run --model <PATH> [--budget auto|MiB] [--auto-fraction F] [--workers N] [--sweeps N]
                        [--min-free-mib N] [--spot-elements N] [--max-slice-mib N] [--limit-slices N] [--pressure-wait-s N]
+                       [--read-rate-mib N] [--slowdown-cooldown] [--read-volume-warn-gib N] [--hdd-single-reader]
                        [--store DIR] [--component ID] [--root ALIAS=DIR ...] [--out FILE]
 ```
 
@@ -57,8 +58,18 @@ than over-allocating.
 | `--max-slice-mib` | integer | budget / (workers + 1) | Planned slice cap |
 | `--limit-slices` | integer | none | Stop each sweep after N slices (quick checks; coverage is then judged on those N) |
 | `--pressure-wait-s` | integer 0..=3600 | `30` | When a slice is already at its smallest useful size (1 MiB) and free RAM is below `--min-free-mib`, wait this long for memory before failing |
+| `--read-rate-mib` | integer 1..=65536 | none (no cap) | Drive safeguard DRV-1: cap sustained reads at this many MiB/s (token bucket with one second of credit; each wait at most 30 s) |
+| `--slowdown-cooldown` | switch | off | Drive safeguard DRV-2: when read speed stays under half of the best early 2-second window for two windows, pause reads 3 s (at most 20 times per run) |
+| `--read-volume-warn-gib` | integer | none | Drive safeguard DRV-3: record a `volume-warning` event once the run has read this many GiB (never stops the run) |
+| `--hdd-single-reader` | switch | off | Drive safeguard DRV-4: on a spinning disk (Linux sysfs detection; unknown elsewhere) use one reader instead of `--workers` |
 | `--store`, `--component`, `--root` | | | As for `slice-plan` |
 | `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
+
+With any drive safeguard on, the report has a `storage` object: drive kind, bytes read, baseline and slowest window
+speed, slow windows, cool-downs, time waited and the guard's events. None of these flags changes what is read, only
+when; they are safe to combine with every other flag. The desktop's slice run (`POST /v1/nexus/tasks/slice-run`)
+takes the same safeguards from the `storage_*` switches on Runtime › Safeguards, see
+[features/drive-safeguards.md](../features/drive-safeguards.md).
 
 Exit codes: 0 when the budget was never exceeded, every sweep covered every planned byte, no slice decoded a
 non-finite value and every repeated slice hashed the same; 1 otherwise (`CWE-754`: a failed check is never exit 0).

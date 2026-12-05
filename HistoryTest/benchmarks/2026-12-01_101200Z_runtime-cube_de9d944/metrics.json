@@ -1,0 +1,63 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-cube",
+  "bench_id": "2026-12-01_101200Z_runtime-cube_de9d944",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "category": "token-speed",
+  "commit": "de9d9445b928398eeafd37a9ac27f14f879a5db6",
+  "date_utc": "2026-12-01T10:12:00Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_101200Z_runtime-cube_de9d944",
+  "title": "RCR-3 real models: batched pass bit-identical, MoE tokens/s",
+  "verdict": "pass"
+ },
+ "headline": "up to 22 tok/s",
+ "metrics": [
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "results/moe_bench.jsonl",
+   "unit": "",
+   "value": 7.03
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "results/moe_bench.jsonl",
+   "unit": "",
+   "value": 12.56
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "results/moe_bench.jsonl",
+   "unit": "",
+   "value": 7.09
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "results/moe_bench.jsonl",
+   "unit": "",
+   "value": 15.86
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "results/moe_bench.jsonl",
+   "unit": "",
+   "value": 7.33
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "results/moe_bench.jsonl",
+   "unit": "",
+   "value": 21.98
+  }
+ ],
+ "schema": 1
+}

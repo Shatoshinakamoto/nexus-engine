@@ -1,0 +1,28 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-cube",
+  "bench_id": "2026-12-01_111818Z_runtime-cube_93bb610",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "category": "token-speed",
+  "commit": "93bb6101",
+  "date_utc": "2026-12-01T11:18:18Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_111818Z_runtime-cube_93bb610",
+  "title": "RCR-8 early-exit self-speculation on real models (Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE)",
+  "verdict": "pass"
+ },
+ "headline": "up to 12.7 tok/s",
+ "metrics": [
+  {
+   "context": "...s accept ~0. Speed on this CPU box is slower than plain decoding in every case (best: Qwen 10.56 vs 12.72 tok/s), because verification here is not cheaper than plain steps. Feature stays off by default....",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 12.72
+  }
+ ],
+ "schema": 1
+}

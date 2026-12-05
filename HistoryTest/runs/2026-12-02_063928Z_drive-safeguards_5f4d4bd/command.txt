@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo clippy -p nexus-ollama -p nexus-runtime --lib --bins

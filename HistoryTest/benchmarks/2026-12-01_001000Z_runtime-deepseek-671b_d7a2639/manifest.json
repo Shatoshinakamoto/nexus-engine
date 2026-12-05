@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-01_001000Z_runtime-deepseek-671b_d7a2639",
+ "files": {
+  "REPORT.md": {
+   "bytes": 4699,
+   "sha256": "21d85a3f4fbf23771ebd3b712916f9f5cba66df2f13ed8e9f6ee6ac30db48f98"
+  },
+  "metrics.json": {
+   "bytes": 1684,
+   "sha256": "a50bab6754b797f63c96358ec5fff1274372ec75b41e9d1cf4016b029c0fc3b1"
+  },
+  "raw.zip": {
+   "bytes": 3566,
+   "sha256": "06cdfcfe39d73691937b682e91d0d9780b7078ba4febe371a0e80b70f5afb8aa"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "bb2d9f2b5a82eb5f34f9d051c721ecb33706428545b1e758b177a560ad95fdea"
+}

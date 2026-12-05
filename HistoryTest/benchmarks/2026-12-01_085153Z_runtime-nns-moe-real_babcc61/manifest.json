@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-01_085153Z_runtime-nns-moe-real_babcc61",
+ "files": {
+  "REPORT.md": {
+   "bytes": 4874,
+   "sha256": "6d1e1b717f7eea61dbd9bcfcdce0fa94f2f3cab54795f2a2dea4a5d12945f01b"
+  },
+  "metrics.json": {
+   "bytes": 2404,
+   "sha256": "9e2fb9ab145007632d97981bc16a9e31edbaf660b8695e0c6971fbd8204e66d2"
+  },
+  "raw.zip": {
+   "bytes": 3348,
+   "sha256": "32fe79a5e225b32bc087141a130eb2d5e9d3cee1f0cc9967794912cce05a27bd"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "d379b0b5f5e31904f503a6a2dad9b5e11cacea960dcb62da149196cbacc982de"
+}

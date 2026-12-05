@@ -1,0 +1,90 @@
+# Benchmark archive backfill list (read by `python3 scripts/bench_archive.py backfill`).
+# One recorded HistoryTest run per line: run_id,category,why it is a benchmark.
+# Added 2026-12-02 by the "Archive benchmarks and protect drives" thread from `bench_archive.py candidates`,
+# reviewed by hand: plain test suites and click-throughs that only mention a speed in passing were left out.
+run_id,category,reason
+2026-11-28_134857Z_w4-benchmarks_3534a17,token-speed,runtime vs proxy HTTP benchmark and q8_0 vs q4_0 speed
+2026-11-28_152853Z_runtime-sharded-greedy_7787623,token-speed,sharded matvec speed with greedy parity
+2026-11-28_163144Z_w1-batched-forward_7b864ac,token-speed,batched multi-sequence pass speed-up
+2026-11-28_170826Z_w7-gpu_d74bd20,gpu,GPU kernel test timings on both cards of the owner's PC
+2026-11-29_060000Z_ollama_df7b3cf,disk-throughput,size ladder 1: sliced load read throughput per model
+2026-11-29_144712Z_grow_b2856d6,disk-throughput,603B grown MoE answering by mmap from A:
+2026-11-29_200000Z_ollama_df7b3cf,disk-throughput,671B linked .nxm two sliced sweeps under a RAM budget
+2026-11-30_033000Z_ollama_df7b3cf,disk-throughput,671B fuse and sliced reload throughput
+2026-11-30_040000Z_ollama_df7b3cf,disk-throughput,size ladder 2 on a quiet PC
+2026-11-30_092102Z_runtime_9cc115a,sweep,sweep modes benchmark on the PC (Llama 3.1 8B)
+2026-11-30_093455Z_runtime_9cc115a,sweep,sweep modes benchmark in the cloud (Phi-4-mini)
+2026-11-30_224743Z_runtime_9ca3e3d,quality-speed,NNS-0/1 gate quality and speed
+2026-11-30_225412Z_runtime-cube_f12f56c,token-speed,RCR-2 serial vs batched vs sliced pipeline
+2026-11-30_233849Z_runtime_4693c38,quality-speed,NNS-1b sparse FFN on Qwen2.5 0.5B
+2026-11-30_234358Z_runtime_4693c38,quality-speed,NNS-1b sparse FFN on Phi-4-mini
+2026-12-01_014503Z_runtime-ogec_70c4366,media-speed,OGEC-1 full vs tiled vs TAESD decode timings
+2026-12-01_031251Z_runtime-ogec_c843874,media-speed,OGEC-4 MusicGen first-audio latency
+2026-12-01_035954Z_runtime-ogec_b7a33ae,media-speed,OGEC-6 native streaming TTS first audio
+2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d,quality-speed,NNS-2 gate inside MoE experts
+2026-12-01_065134Z_runtime-nns-moe-real_3f9161d,quality-speed,NNS-3 expert mass
+2026-12-01_065300Z_runtime-nns-moe-pc_be95632,quality-speed,NNS-2/3 on Qwen3-Coder-30B-A3B (PC)
+2026-12-01_074500Z_runtime-nns-moe-pc_be95632,quality-speed,NNS-2/3 on gpt-oss-20b (PC)
+2026-12-01_085153Z_runtime-nns-moe-real_babcc61,quality-speed,NNS-3 expert mass over 1024 tokens
+2026-12-01_093359Z_runtime-cube_cb207cb,token-speed,RCR-10 slice pipeline on a 12-core PC
+2026-12-01_094445Z_runtime-deepseek_aff73b8,prefill-latency,DeepSeek-Coder-V2-Lite prefill speed
+2026-12-01_094709Z_runtime-ogec_eae11a7,media-speed,OGEC-6b TTS speed-up with cached cross-attention
+2026-12-01_095500Z_runtime-deepseek-671b_aff73b8,prefill-latency,671B batched prefill A/B from disk
+2026-12-01_095915Z_runtime-deepseek_aff73b8,prefill-latency,batched DeepSeek/MoE prefill speed
+2026-12-01_100038Z_runtime-ogec_e0162b9,media-speed,OGEC-6b TTS with Q8_0 decoder speed
+2026-12-01_101200Z_runtime-cube_de9d944,token-speed,RCR-3 batched pass MoE tokens/s
+2026-12-01_101411Z_runtime-nns-pred-real_c494395,quality-speed,NNS-5 low-rank predictor (negative result)
+2026-12-01_101412Z_runtime-nns-pred-real_c494395,quality-speed,NNS-5 gate-guided neurons on Qwen2.5 0.5B
+2026-12-01_101412Z_runtime-nns-pred-real_c494395-2,quality-speed,NNS-5 gate-guided neurons on Phi-4-mini
+2026-12-01_101500Z_runtime-deepseek-671b_ebd4065,disk-throughput,671B prefill profile: disk page faults limit both paths
+2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,quality-speed,Qwen3-Coder-30B-A3B expert mass (PC)
+2026-12-01_103738Z_runtime-ogec_6496fdb,media-speed,OGEC-6b TTS Q8_0 layers with f32 heads
+2026-12-01_104202Z_runtime-deepseek_abf0abd,prefill-latency,batched MLA with forced prefetch: Lite prefill speed
+2026-12-01_111818Z_runtime-cube_93bb610,token-speed,RCR-8 early-exit self-speculation
+2026-12-01_112700Z_runtime-nns-moe-pc_babcc61,quality-speed,Qwen3-Coder-30B-A3B expert mass re-run (PC)
+2026-12-01_144858Z_runtime-deepseek-671b_169dfa6,disk-throughput,671B prefill A/B: page-in prefetch on vs off from disk
+2026-12-01_153100Z_runtime-cube_a179ac3,token-speed,RCR-14 benchmark matrix on the PC
+2026-12-01_153845Z_runtime-cube_a179ac3,token-speed,RCR-14 benchmark matrix in the cloud
+2026-12-01_160040Z_runtime-cube_2d137b9,token-speed,batched MoE experts on parallel threads
+2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11,media-speed,NNS-7 diffusion step cache on SD 2.1
+2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e,token-speed,NNS-10 persistent matvec pool vs scoped threads
+2026-12-02_011000Z_runtime-nns-pool-real_d71fe0e,token-speed,NNS-10 matvec pool first trial
+2026-12-02_044650Z_runtime-nns-duplex-real_7e2eed8,other,NNS-8 duplex voice: idle CPU use (energy-relevant)
+2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910,memory,NNS-9 elastic precision first policy at 2 GiB
+2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910,memory,NNS-9 elastic precision second policy
+2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910,memory,NNS-9 elastic precision final policy
+# Second batch, 2026-12-02 (owner asked to backfill everything possible): every remaining run whose text or result
+# files carry speed, latency, memory or idle-cost numbers, found with the metric extractor and a title search.
+2026-11-28_131527Z_w2-roundtrip_2b59392,token-speed,real-model conversion round trips with load-and-run timings
+2026-11-28_133245Z_w2-roundtrip_f74ecca,token-speed,round trips re-run with timings
+2026-11-28_141857Z_w1-runtime-integrity_9d2f42e,disk-throughput,weight verification at load: hashing cost on a real model
+2026-11-28_154754Z_w1-ram-probe_48a8747,memory,RAM probe of the runtime
+2026-11-28_200128Z_w4-live-model_b44c0dc,token-speed,live-model validation timings with SmolLM2 135M
+2026-11-28_201517Z_w4-live-model_53a11b1,token-speed,live-model validation timings with qwen2.5 1.5B
+2026-11-29_050000Z_ollama_df7b3cf,disk-throughput,612B linked .nxm: slice-load every component
+2026-11-29_053000Z_ollama_df7b3cf,disk-throughput,sliced SLERP fuse of a 36.6B pair: write and read throughput
+2026-11-29_100915Z_grow_269d251,disk-throughput,PC phase 1: model scan and 14B MoE mix timings
+2026-11-29_142851Z_grow_b2856d6,disk-throughput,603B grown MoE: build timings and the failed probe
+2026-11-30_092615Z_runtime-training_1f97185,other,NRT-9 CLI training smoke timings
+2026-11-30_094931Z_runtime-training_1860ed7,memory,NRT-10 slice-swept LoRA training of a 7B model under a 6 GB heap
+2026-11-30_104224Z_local-models-pc_cea255c,token-speed,owner's PC local models: load and answer timings
+2026-11-30_223428Z_runtime-cube_088ac04,token-speed,RCR-1 sliced/staggered runs vs whole pass
+2026-11-30_225738Z_runtime_1189249,disk-throughput,direct model loading of real models: load timings
+2026-12-01_001000Z_runtime-deepseek-671b_d7a2639,disk-throughput,671B generates natively from disk (zero-copy)
+2026-12-01_002651Z_runtime_81f05db,quality-speed,NNS-1c calibrated gate on Qwen2.5 0.5B
+2026-12-01_002930Z_runtime_81f05db,quality-speed,NNS-1c calibrated gate on Phi-4-mini
+2026-12-01_022832Z_runtime_12d05b9,quality-speed,NNS-6 .nxn profile timings
+2026-12-01_082855Z_swarm_0694f1d,other,SWM-8 slice exchange between peers: transfer timings
+2026-12-01_152501Z_desktop-e2e_90c2060,other,Windows PC click-through on A: with task timings
+2026-12-01_192117Z_runtime-ogec_5d8f232,media-speed,OGEC-5 barge-in latency over 20 trials
+2026-12-01_221048Z_runtime-ogec_f6a7b3b,media-speed,OGEC-1b banded VAE decode vs full decode vs tiles
+2026-12-01_231734Z_runtime-ogec_36bf007,memory,OGEC-7 generator engines released when idle: memory readings
+2026-12-01_232648Z_runtime-ogec_36bf007,memory,OGEC-7 rerun: memory readings after settling
+2026-12-02_031536Z_runtime-nns-frames-real_9092b04,quality-speed,NNS-11 near-duplicate frame reuse on SmolVLM-256M
+2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2,quality-speed,NNS-11 near-duplicate frame reuse on Qwen2-VL 2B
+2026-12-02_044930Z_runtime-nns-idle_7e2eed8,other,NNS-8 idle server CPU and RSS (energy-relevant)
+# Third batch, 2026-12-02: results that existed only in written reports and thread messages, recorded first as
+# HistoryTest "reported" runs (no raw logs) and then archived here.
+2026-11-20_120000Z_bench-windows-bundle_0000000,token-speed,pre-HistoryTest Windows bundle: CPU native chat speed (docs/reports 2026-11-20)
+2026-11-21_050658Z_bench-windows-bundle_0000000,token-speed,pre-HistoryTest Windows bundle follow-up: speed and disk use (docs/reports 2026-11-21)
+2026-11-28_135600Z_bench-w1-q4-kernel_e9c1a7b,token-speed,W1 Q4_0 AVX2 kernel 6.9 to 10.2 tok/s and load verification cost (thread + w1-runtime.md)

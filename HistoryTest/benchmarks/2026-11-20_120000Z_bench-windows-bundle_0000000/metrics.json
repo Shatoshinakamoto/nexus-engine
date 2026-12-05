@@ -1,0 +1,56 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "bench-windows-bundle",
+  "bench_id": "2026-11-20_120000Z_bench-windows-bundle_0000000",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "0000000",
+  "date_utc": "2026-11-20T12:00:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:30:55Z",
+  "source_run": "2026-11-20_120000Z_bench-windows-bundle_0000000",
+  "title": "Windows validation bundles: CPU native chat speed of four models (backfilled from the 2026-11-20 reports)",
+  "verdict": "partial"
+ },
+ "headline": "up to 1.56 tok/s",
+ "metrics": [
+  {
+   "context": "Internal output-token/total rates: Llama about 0.159 to 1.556 tokens/s (first sample 4.50 to 6.41 s); Codestral about 0.038 to 0.313 tokens/s (49.36 to 80.18 s); Qwen about 0.067 to 0.715 tokens/s (10.47 to 15.02 s); Gem...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 1.556
+  },
+  {
+   "context": "...rates: Llama about 0.159 to 1.556 tokens/s (first sample 4.50 to 6.41 s); Codestral about 0.038 to 0.313 tokens/s (49.36 to 80.18 s); Qwen about 0.067 to 0.715 tokens/s (10.47 to 15.02 s); Gemma no native timing. Rates...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 0.313
+  },
+  {
+   "context": "...le 4.50 to 6.41 s); Codestral about 0.038 to 0.313 tokens/s (49.36 to 80.18 s); Qwen about 0.067 to 0.715 tokens/s (10.47 to 15.02 s); Gemma no native timing. Rates divide output tokens by a prefill-inclusive total and e...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 0.715
+  },
+  {
+   "context": "...he six prompts Llama showed ~0.159\u20131.556 generated tokens/s and TTFT ~4.50\u20136.41 s; Codestral ~0.038\u20130.313 tokens/s and TTFT ~49.36\u201380.18 s; Qwen ~0.067\u20130.715 tokens/s and TTFT ~10.47\u201315.02 s. These are single trials with...",
+   "name": "tokens_per_s",
+   "source": "results/src.1lfw/20261120-validation-audit.md",
+   "unit": "tok/s",
+   "value": 0.313
+  },
+  {
+   "context": "...okens/s and TTFT ~4.50\u20136.41 s; Codestral ~0.038\u20130.313 tokens/s and TTFT ~49.36\u201380.18 s; Qwen ~0.067\u20130.715 tokens/s and TTFT ~10.47\u201315.02 s. These are single trials with different prompts and output lengths (often 1\u20132 tok...",
+   "name": "tokens_per_s",
+   "source": "results/src.1lfw/20261120-validation-audit.md",
+   "unit": "tok/s",
+   "value": 0.715
+  }
+ ],
+ "schema": 1
+}

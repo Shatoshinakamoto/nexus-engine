@@ -1,0 +1,42 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime",
+  "bench_id": "2026-12-01_002930Z_runtime_81f05db",
+  "branch_or_pr": "",
+  "category": "quality-speed",
+  "commit": "81f05db12255dc44e917faf4e78c2c9747330bc6",
+  "date_utc": "2026-12-01T00:29:30Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-01_002930Z_runtime_81f05db",
+  "title": "NNS-1c real model: per-layer calibrated gate on Phi-4-mini 3.8B",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off: ppl   13.792   384.89 ms/tok",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 384.89
+  },
+  {
+   "context": "eps=0.05 : ppl   14.828  agree 0.879   374.48 ms/tok  speedup 1.028  mean keep in 0.819 down 0.722  calib 234.0s",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 374.48
+  },
+  {
+   "context": "eps=0.1  : ppl   16.815  agree 0.774   411.10 ms/tok  speedup 0.936  mean keep in 0.700 down 0.569  calib 242.4s",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 411.1
+  }
+ ],
+ "schema": 1
+}

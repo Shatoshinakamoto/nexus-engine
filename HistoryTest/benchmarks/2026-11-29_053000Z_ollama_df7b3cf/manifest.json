@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-11-29_053000Z_ollama_df7b3cf",
+ "files": {
+  "REPORT.md": {
+   "bytes": 4066,
+   "sha256": "d0ec639f77ba2ed4f2693ea3c0b72818a9781683ecfe822eaeb1c2ece09b58cf"
+  },
+  "metrics.json": {
+   "bytes": 901,
+   "sha256": "331f20525de36da57e6c9d0177691bfbb61c0a097bda86a9f7aa2c49a0e3cf2b"
+  },
+  "raw.zip": {
+   "bytes": 41441,
+   "sha256": "08e418a3f04926f979c4e5be78e9bc12886eeff7d47bade3533394bd957cd173"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "7dd2770bf2c5176c7cb8a641901eee15e1e7991983412cb08e3e8883de1092a5"
+}

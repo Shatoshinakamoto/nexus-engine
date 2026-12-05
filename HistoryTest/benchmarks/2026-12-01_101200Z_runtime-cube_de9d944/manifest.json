@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-01_101200Z_runtime-cube_de9d944",
+ "files": {
+  "REPORT.md": {
+   "bytes": 4361,
+   "sha256": "b8a3d1704792bd166ed7d42cc2976fd180153feb83cd0fc2d632f21a2293dec0"
+  },
+  "metrics.json": {
+   "bytes": 1503,
+   "sha256": "c623fb9c47a2009b6f69cab1cc0b52055499e613bf0f70a70957f01a9cfb01ce"
+  },
+  "raw.zip": {
+   "bytes": 2910,
+   "sha256": "b0cc57939e59162d774547c82d939308e52dede301e759bd49b7fc7a8f12b494"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "8840211c20c24f6261f5b5a3bc555d6e682840fd381dbbf4f793fe68a4b24029"
+}

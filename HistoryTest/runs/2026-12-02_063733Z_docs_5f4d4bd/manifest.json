@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "05245f95f4fb4c77ad2308bd5fc72a3347e78bce38106be851eef1880fedec56",
+   "size": 1395
+  },
+  "command.txt": {
+   "sha256": "5d68f16e30adb1af8f35f14f2fead1b18cd60b720bdb9e91bc209f643a5bac1e",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "409d7641c48630a114b8420ef11f876097776538782a652f3006dcdd4440df57",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "ed11a8904d49bc86cb2858855e3bc09b83514a8ca08182bf1eaa7282bddce21a",
+   "size": 320
+  },
+  "results/summary.txt": {
+   "sha256": "266d45839f1800d85284fffbc94387752dbf6bc42e02e620c960458a09c8ea0c",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a8539a838099bac1048b11650d12f56b79e1f232adccfa7ae54032fcb83d39d4",
+  "run_id": "2026-12-02_063732Z_bench-archive_5f4d4bd"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5f4d4bdb1873717caac1c3aa5d109060b6a36baf",
+  "count_unit": "packages",
+  "date_utc": "2026-12-02T06:37:33Z",
+  "dirty": true,
+  "duration_s": 1.0,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_063733Z_docs_5f4d4bd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "docs tests after drive safeguards and benchmark archive pages",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

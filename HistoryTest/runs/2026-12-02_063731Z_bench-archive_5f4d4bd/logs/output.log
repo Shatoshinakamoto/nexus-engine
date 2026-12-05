@@ -1,0 +1,23 @@
+test_build_zip_is_deterministic (__main__.MemberNames.test_build_zip_is_deterministic) ... ok
+test_build_zip_refuses_a_bad_name (__main__.MemberNames.test_build_zip_refuses_a_bad_name) ... ok
+test_traversal_and_absolute_names_are_refused (__main__.MemberNames.test_traversal_and_absolute_names_are_refused) ... ok
+test_json_tokens_per_second_key (__main__.Metrics.test_json_tokens_per_second_key) ... ok
+test_key_value_is_taken_once (__main__.Metrics.test_key_value_is_taken_once) ... ok
+test_log_timestamp_is_not_power (__main__.Metrics.test_log_timestamp_is_not_power) ... ok
+test_prose_tokens_per_second (__main__.Metrics.test_prose_tokens_per_second) ... ok
+test_rate_per_gb_is_not_tokens_per_second (__main__.Metrics.test_rate_per_gb_is_not_tokens_per_second) ... ok
+test_changed_report_is_found (__main__.VerifyEntry.test_changed_report_is_found) ... ok
+test_changed_source_run_is_found (__main__.VerifyEntry.test_changed_source_run_is_found) ... ok
+test_extra_and_missing_files_are_found (__main__.VerifyEntry.test_extra_and_missing_files_are_found) ... ok
+test_untouched_copy_is_clean (__main__.VerifyEntry.test_untouched_copy_is_clean) ... ok
+test_clean_zip_passes (__main__.VerifyZip.test_clean_zip_passes) ... ok
+test_garbage_is_not_a_zip (__main__.VerifyZip.test_garbage_is_not_a_zip) ... ok
+test_secret_in_member_is_reported (__main__.VerifyZip.test_secret_in_member_is_reported) ... ok
+test_symlink_member_is_reported (__main__.VerifyZip.test_symlink_member_is_reported) ... ok
+test_zip_bomb_is_not_inflated (__main__.VerifyZip.test_zip_bomb_is_not_inflated) ... ok
+test_zip_slip_member_is_reported (__main__.VerifyZip.test_zip_slip_member_is_reported) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.193s
+
+OK

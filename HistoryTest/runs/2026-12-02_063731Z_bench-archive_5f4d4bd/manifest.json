@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "693d6911915e947c9becc896a388ab95dee2301af7baab55ae8537f7ed62b6bc",
+   "size": 1426
+  },
+  "command.txt": {
+   "sha256": "db24906a24ba8bd33ad26ba9f4fc08f934037665144ac4aaf0de8bc7ee9637a4",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "4699786d3788ed285af2571d329fa2e446fb2dafebac6a8cabe0d9f2f7e91527",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "4164952e2d1fa07d686d3f93fc6e55b5a39b3c438dc3a2b47dbdc84b1fb7c1cb",
+   "size": 1773
+  },
+  "results/summary.txt": {
+   "sha256": "b62705b8226bb0c76aabc43c6394631217e080dd8e4290eb1566d49e6208e73d",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5a5790724a10f8e7f415396a3080ac65ed73c0127bc0e019f800e1e9508df161",
+  "run_id": "2026-12-02_063211Z_drive-safeguards_5f4d4bd"
+ },
+ "run": {
+  "area": "bench-archive",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5f4d4bdb1873717caac1c3aa5d109060b6a36baf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T06:37:31Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_063731Z_bench-archive_5f4d4bd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "bench_archive unit tests (zip-slip, symlink, zip bomb, secrets, tamper, metric false positives)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

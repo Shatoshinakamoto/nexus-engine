@@ -1,0 +1,91 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-moe-real",
+  "bench_id": "2026-12-01_085153Z_runtime-nns-moe-real_babcc61",
+  "branch_or_pr": "",
+  "category": "quality-speed",
+  "commit": "babcc61d",
+  "date_utc": "2026-12-01T08:51:53Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_085153Z_runtime-nns-moe-real_babcc61",
+  "title": "NNS-3: expert mass over 1,024 tokens of WikiText-2 test, Granite 4.0 H Tiny (Q8_0)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off 7.138 ppl, 304 ms/token, 9.4 % experts; mass 0.95: 7.159 (+0.3 %), 304 ms, 9.2 %; 0.9: 7.164 (+0.4 %), 290 ms (-5 %), 8.2 %; 0.8: 7.325 (+2.6 %), 267 ms (-12 %), 6.7 %; 0.7: 7.305 (+2.3 %), 258 ms (-15 %), 5.4 %.",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 304.0
+  },
+  {
+   "context": "off: ppl 7.138  303.8 ms/token  copies 0 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe3.log",
+   "unit": "ms/token",
+   "value": 303.8
+  },
+  {
+   "context": "mass=0.9: ppl 7.164  289.5 ms/token  experts run 8.2 %",
+   "name": "ms_per_token",
+   "source": "logs/moe3.log",
+   "unit": "ms/token",
+   "value": 289.5
+  },
+  {
+   "context": "mass=0.8: ppl 7.325  267.0 ms/token  experts run 6.7 %",
+   "name": "ms_per_token",
+   "source": "logs/moe3.log",
+   "unit": "ms/token",
+   "value": 267.0
+  },
+  {
+   "context": "mass=0.7: ppl 7.305  258.2 ms/token  experts run 5.4 %",
+   "name": "ms_per_token",
+   "source": "logs/moe3.log",
+   "unit": "ms/token",
+   "value": 258.2
+  },
+  {
+   "context": "rows[0].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe3.json",
+   "unit": "",
+   "value": 303.7795865058594
+  },
+  {
+   "context": "rows[1].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe3.json",
+   "unit": "",
+   "value": 303.8205472333985
+  },
+  {
+   "context": "rows[2].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe3.json",
+   "unit": "",
+   "value": 289.50625287109375
+  },
+  {
+   "context": "rows[3].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe3.json",
+   "unit": "",
+   "value": 266.9824381162109
+  },
+  {
+   "context": "rows[4].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe3.json",
+   "unit": "",
+   "value": 258.23257948535155
+  }
+ ],
+ "schema": 1
+}

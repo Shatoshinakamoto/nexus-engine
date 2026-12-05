@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4c8ffa7933f795b57e032bcec4dad7c13968c309f2f12ce3c8d8cd767c4cbc31",
+   "size": 2455
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e4fce1b02a74a4396973cbc667cbb22bbbc37a316f3d892b28e7fa8c38fcfbc3",
+   "size": 170
+  },
+  "results/src.1lfw/20261120-full-log-gpu-format-review.md": {
+   "sha256": "647e196ac4eb98f4c6a28a1a79af4915548f073d17b8c93ff30a929e45794ef3",
+   "size": 44006
+  },
+  "results/src.1lfw/20261120-gpu-timing-source-addendum.md": {
+   "sha256": "619aead45256b3de30ea4aae916ff64f84e67d337f3a7355b4a89476126e117d",
+   "size": 13208
+  },
+  "results/src.1lfw/20261120-validation-audit.md": {
+   "sha256": "9b11c8d89d76b704c0cc1f7eaf598aaba1351ab7d715559d6f94f1c3ab4a1e59",
+   "size": 36059
+  },
+  "results/summary.txt": {
+   "sha256": "051a3fc6fde97e1c53205e352e6782843c14040f1be671825d02d5aa5c57a67c",
+   "size": 304
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68fa40ad65a0f0fbe934141cfaf1bb831a23bcc2ef49294de07f87a1790de441",
+  "run_id": "2026-12-02_053700Z_runtime-nns_c0c1910"
+ },
+ "run": {
+  "area": "bench-windows-bundle",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-02T06:30:44Z",
+  "commit": "0000000",
+  "count_unit": "",
+  "date_utc": "2026-11-20T12:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-20_120000Z_bench-windows-bundle_0000000",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives (backfill)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows validation bundles: CPU native chat speed of four models (backfilled from the 2026-11-20 reports)",
+  "verdict": "partial",
+  "verdict_reason": "Partial: reported numbers only, no matched protocol."
+ },
+ "schema": 1
+}

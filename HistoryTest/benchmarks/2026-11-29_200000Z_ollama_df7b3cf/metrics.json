@@ -1,0 +1,504 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "ollama",
+  "bench_id": "2026-11-29_200000Z_ollama_df7b3cf",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "category": "disk-throughput",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "date_utc": "2026-11-29T20:00:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-29_200000Z_ollama_df7b3cf",
+  "title": "DeepSeek-V3-0324 671B as linked .nxm: digests, verify, plan, two sliced sweeps, memory hog",
+  "verdict": "pass"
+ },
+ "headline": "up to 0.13 GiB/s read",
+ "metrics": [
+  {
+   "context": "first hog run failed closed after the 30 s wait (F4, fixed: --pressure-wait-s); a duplicated plan step hit create_new on plan.json (harness, not product); disk slowed to ~0.07 GiB/s after ~1.3 TB of writes",
+   "name": "read_throughput",
+   "source": "RUN.md",
+   "unit": "GiB/s",
+   "value": 0.07
+  },
+  {
+   "context": "peak_inflight_bytes",
+   "name": "peak_inflight_bytes",
+   "source": "logs/deepseek-671b/04-slice-auto.summary.json",
+   "unit": "",
+   "value": 19758852096.0
+  },
+  {
+   "context": "sweeps[0].wall_s",
+   "name": "wall_s",
+   "source": "logs/deepseek-671b/04-slice-auto.summary.json",
+   "unit": "",
+   "value": 4967.1222375
+  },
+  {
+   "context": "sweeps[0].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/deepseek-671b/04-slice-auto.summary.json",
+   "unit": "",
+   "value": 0.07582861995432472
+  },
+  {
+   "context": "sweeps[1].wall_s",
+   "name": "wall_s",
+   "source": "logs/deepseek-671b/04-slice-auto.summary.json",
+   "unit": "",
+   "value": 6132.9141023
+  },
+  {
+   "context": "sweeps[1].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/deepseek-671b/04-slice-auto.summary.json",
+   "unit": "",
+   "value": 0.06141452792772836
+  },
+  {
+   "context": "peak_inflight_bytes",
+   "name": "peak_inflight_bytes",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 24137410560.0
+  },
+  {
+   "context": "sweeps[0].wall_s",
+   "name": "wall_s",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 938.1639526
+  },
+  {
+   "context": "sweeps[0].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 0.13031115697432272
+  },
+  {
+   "context": "slices[0].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 3008.6360999999997
+  },
+  {
+   "context": "slices[1].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 30641.976599999998
+  },
+  {
+   "context": "slices[2].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 35542.1004
+  },
+  {
+   "context": "slices[3].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 35099.6639
+  },
+  {
+   "context": "slices[4].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 43426.7105
+  },
+  {
+   "context": "slices[5].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 49861.3525
+  },
+  {
+   "context": "slices[6].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 20491.4465
+  },
+  {
+   "context": "slices[7].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 56379.148700000005
+  },
+  {
+   "context": "slices[8].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 56714.2829
+  },
+  {
+   "context": "slices[9].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 71684.8313
+  },
+  {
+   "context": "slices[10].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 43365.292199999996
+  },
+  {
+   "context": "slices[11].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 101443.1211
+  },
+  {
+   "context": "slices[12].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 209897.1514
+  },
+  {
+   "context": "slices[13].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 224305.8542
+  },
+  {
+   "context": "slices[14].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 316992.4259
+  },
+  {
+   "context": "slices[15].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 346698.1751
+  },
+  {
+   "context": "slices[16].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 275759.6138
+  },
+  {
+   "context": "slices[17].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 282362.1174
+  },
+  {
+   "context": "slices[18].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 167020.4074
+  },
+  {
+   "context": "slices[19].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 573732.0012
+  },
+  {
+   "context": "slices[20].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 569261.4094
+  },
+  {
+   "context": "slices[21].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 563849.1757
+  },
+  {
+   "context": "slices[22].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 477219.9679
+  },
+  {
+   "context": "slices[23].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 195229.3167
+  },
+  {
+   "context": "slices[24].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 138559.28710000002
+  },
+  {
+   "context": "slices[25].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 143997.0721
+  },
+  {
+   "context": "slices[26].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 353071.8289
+  },
+  {
+   "context": "slices[27].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 134651.8946
+  },
+  {
+   "context": "slices[28].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 135760.75890000002
+  },
+  {
+   "context": "slices[29].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 43787.1466
+  },
+  {
+   "context": "slices[30].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 45677.8924
+  },
+  {
+   "context": "slices[31].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 241189.5004
+  },
+  {
+   "context": "slices[32].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 46959.3494
+  },
+  {
+   "context": "slices[33].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 45721.5643
+  },
+  {
+   "context": "slices[34].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 38446.5238
+  },
+  {
+   "context": "slices[35].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 33515.9222
+  },
+  {
+   "context": "slices[36].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 37290.5431
+  },
+  {
+   "context": "slices[37].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 228560.9641
+  },
+  {
+   "context": "slices[38].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 115236.764
+  },
+  {
+   "context": "slices[39].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 693.9403
+  },
+  {
+   "context": "slices[40].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 109317.8805
+  },
+  {
+   "context": "slices[41].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 69764.8475
+  },
+  {
+   "context": "slices[42].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 61323.7981
+  },
+  {
+   "context": "slices[43].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 27138.5811
+  },
+  {
+   "context": "slices[44].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 27766.843399999998
+  },
+  {
+   "context": "slices[45].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 27905.3431
+  },
+  {
+   "context": "slices[46].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 36819.8156
+  },
+  {
+   "context": "slices[47].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 28687.183999999997
+  },
+  {
+   "context": "slices[48].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 25404.268900000003
+  },
+  {
+   "context": "slices[49].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 28709.0906
+  },
+  {
+   "context": "slices[50].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 28625.126600000003
+  },
+  {
+   "context": "slices[51].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 26850.0358
+  },
+  {
+   "context": "slices[52].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 31376.367
+  },
+  {
+   "context": "slices[53].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 26195.589300000003
+  },
+  {
+   "context": "slices[54].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 29834.755
+  },
+  {
+   "context": "slices[55].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 54873.7619
+  },
+  {
+   "context": "slices[56].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 63622.6294
+  },
+  {
+   "context": "slices[57].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 43255.7141
+  },
+  {
+   "context": "slices[58].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 36781.5014
+  },
+  {
+   "context": "slices[59].read_ms",
+   "name": "read_ms",
+   "source": "logs/deepseek-671b/runs__671b__06-slice-pressure.json",
+   "unit": "",
+   "value": 30954.7909
+  }
+ ],
+ "schema": 1
+}

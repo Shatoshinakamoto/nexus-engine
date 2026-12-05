@@ -1,4 +1,6 @@
 run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,summary
+2026-11-20_120000Z_bench-windows-bundle_0000000,2026-11-20T12:00:00Z,bench-windows-bundle,0000000,,user PC (Windows),partial,,,,Windows validation bundles: CPU native chat speed of four models (backfilled from the 2026-11-20 reports)
+2026-11-21_050658Z_bench-windows-bundle_0000000,2026-11-21T05:06:58Z,bench-windows-bundle,0000000,,user PC (Windows),partial,,,,Windows validation follow-up bundle: CPU native chat speed and disk use (backfilled from the 2026-11-21 report)
 2026-11-23_135407Z_claude-ui_5900045,2026-11-23T13:54:07Z,claude-ui,5900045,claude/project-thread-4nhwej,cloud container,pass,86,0,0,"Shared UI unit tests (86): validator, routes, approvals, audit chain, links, Markdown, launch plans, bridges"
 2026-11-23_135407Z_history-test_5900045,2026-11-23T13:54:07Z,history-test,5900045,claude/project-thread-4nhwej,cloud container,pass,19,0,0,Recorder self-test after porting it to nexus-engine (19 tests)
 2026-11-23_135408Z_claude-ui_5900045,2026-11-23T13:54:08Z,claude-ui,5900045,claude/project-thread-4nhwej,cloud container,pass,,,,Shared UI type check and production build
@@ -482,6 +484,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_134857Z_w4-benchmarks_3534a17,2026-11-28T13:48:57Z,w4-benchmarks,3534a17,claude/project-thread-lxmm9h,cloud container,pass,3,0,,"Runtime vs proxy HTTP benchmark, native q8_0 vs q4_0, conformance with a real model"
 2026-11-28_134857Z_w4-e2e-4tier_3534a17,2026-11-28T13:48:57Z,w4-e2e-4tier,3534a17,claude/project-thread-lxmm9h,cloud container,pass,234,0,0,4-tier Python E2E suite on a release build
 2026-11-28_134857Z_w4-unit_3534a17,2026-11-28T13:48:57Z,w4-unit,3534a17,claude/project-thread-lxmm9h,cloud container,partial,291,1,4,"Unit tests of proxy, airlock, p2p-profile, npm workspaces, python tests"
+2026-11-28_135600Z_bench-w1-q4-kernel_e9c1a7b,2026-11-28T13:56:00Z,bench-w1-q4-kernel,e9c1a7b,"#249, #256",cloud container,pass,,,,W1: Q4_0 AVX2 matvec kernel speed-up and load-time weight verification cost (backfilled from the thread and w1-runtime.m
 2026-11-28_141304Z_w1-runtime-greedy_9d2f42e,2026-11-28T14:13:04Z,w1-runtime-greedy,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,8,0,1,"RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)"
 2026-11-28_141819Z_w1-runtime-server_9d2f42e,2026-11-28T14:18:19Z,w1-runtime-server,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,11,0,0,RR-W1 real server L2 suite with SmolLM2-135M-Instruct Q8_0
 2026-11-28_141857Z_w1-runtime-integrity_9d2f42e,2026-11-28T14:18:57Z,w1-runtime-integrity,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 weight verification at load on a real compiled model
@@ -1082,7 +1085,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_053700Z_runtime-nns_c0c1910,2026-12-02T05:37:00Z,runtime-nns,c0c1910,claude/project-thread-d4u7oq,cloud container,pass,903,0,3,"nexus-runtime library, nns_moe and lora_native tests after NNS-9"
 2026-12-02_060900Z_runtime-nns_38f17b7,2026-12-02T06:09:00Z,runtime-nns,38f17b7,claude/project-thread-d4u7oq,cloud container,fail,0,1,,NNS-9 RAM-held expert fix: regression test fails without the fix
 2026-12-02_061000Z_runtime-nns_38f17b7,2026-12-02T06:10:00Z,runtime-nns,38f17b7,claude/project-thread-d4u7oq,cloud container,pass,80,0,,NNS-9 RAM-held expert fix: nns_moe and nexus-ollama tests pass
+2026-12-02_063138Z_drive-safeguards_5f4d4bd,2026-12-02T06:31:38Z,drive-safeguards,5f4d4bd,,cloud container,pass,22,0,0,"Drive safeguards: storage_guard, big_model, safeguard registry and slice-run route tests"
+2026-12-02_063211Z_drive-safeguards_5f4d4bd,2026-12-02T06:32:11Z,drive-safeguards,5f4d4bd,,cloud container,pass,9,0,0,nexus-runtime safeguards and desktop task route tests
 2026-12-02_063600Z_runtime-nns-elastic-real_6895482,2026-12-02T06:36:00Z,runtime-nns-elastic-real,6895482,claude/project-thread-d4u7oq,cloud container,partial,7,0,,Granite 4 Tiny: 2-bit expert copies and the on-disk Q2A sidecar vs 4-bit copies
+2026-12-02_063731Z_bench-archive_5f4d4bd,2026-12-02T06:37:31Z,bench-archive,5f4d4bd,,cloud container,pass,18,0,0,"bench_archive unit tests (zip-slip, symlink, zip bomb, secrets, tamper, metric false positives)"
+2026-12-02_063732Z_bench-archive_5f4d4bd,2026-12-02T06:37:32Z,bench-archive,5f4d4bd,,cloud container,pass,81,0,0,bench_archive verify of all 81 entries
+2026-12-02_063733Z_docs_5f4d4bd,2026-12-02T06:37:33Z,docs,5f4d4bd,,cloud container,fail,0,1,0,docs tests after drive safeguards and benchmark archive pages
+2026-12-02_063755Z_desktop-ui_5f4d4bd,2026-12-02T06:37:55Z,desktop-ui,5f4d4bd,,cloud container,pass,,,,claude-ui typecheck after Drive safeguards summary
+2026-12-02_063757Z_desktop-ui_5f4d4bd,2026-12-02T06:37:57Z,desktop-ui,5f4d4bd,,cloud container,pass,237,0,1,claude-ui tests after Drive safeguards summary
+2026-12-02_063808Z_desktop-rust_5f4d4bd,2026-12-02T06:38:08Z,desktop-rust,5f4d4bd,,cloud container,pass,186,0,0,"claude-rust core tests (endpoint parity, read_rate_mib)"
+2026-12-02_063928Z_drive-safeguards_5f4d4bd,2026-12-02T06:39:28Z,drive-safeguards,5f4d4bd,,cloud container,pass,,,,clippy on nexus-ollama and nexus-runtime after drive safeguards
 2026-12-02_065124Z_runtime-mpx-real_450ad13,2026-12-02T06:51:24Z,runtime-mpx-real,450ad13,,cloud container,pass,1,0,0,"MPX-1/3 on real models: follow-up after the answer, context updates"
 2026-12-02_065201Z_runtime-mpx_450ad13,2026-12-02T06:52:01Z,runtime-mpx,450ad13,,cloud container,pass,923,0,4,MPX-1..3 fixtures and mid-prompt injection regression
 2026-12-02_065457Z_proxy-mpx_a6d4acf,2026-12-02T06:54:57Z,proxy-mpx,a6d4acf,,cloud container,pass,70,0,0,"MPX-4 proxy: follow-ups, context updates, extend_tokens"

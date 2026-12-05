@@ -1,0 +1,63 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-deepseek-671b",
+  "bench_id": "2026-12-01_095500Z_runtime-deepseek-671b_aff73b8",
+  "branch_or_pr": "",
+  "category": "prefill-latency",
+  "commit": "aff73b87d3929335481dd6df93643779fbd2d1ac",
+  "date_utc": "2026-12-01T09:55:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_095500Z_runtime-deepseek-671b_aff73b8",
+  "title": "671B DeepSeek-V3 on the PC: batched prefill A/B (batched slower from disk)",
+  "verdict": "fail"
+ },
+ "headline": "up to 0.02 tok/s",
+ "metrics": [
+  {
+   "context": "Batched prefill was about 2x SLOWER than token by token on this model. It is 2.7x faster on the 16B Lite held in RAM (2026-12-01_095915Z_runtime-deepseek_aff73b8), so the loss is specific to weights paged in from disk. T...",
+   "name": "speedup",
+   "source": "RUN.md",
+   "unit": "x",
+   "value": 2.7
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=210413.51 tok/s=0.02 active_ratio=0.057 kv_bytes=7027200 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/pc_ab.log",
+   "unit": "",
+   "value": 210413.51
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=210413.51 tok/s=0.02 active_ratio=0.057 kv_bytes=7027200 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/pc_ab.log",
+   "unit": "",
+   "value": 0.02
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=423336.77 tok/s=0.01 active_ratio=0.057 kv_bytes=7027200 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/pc_ab.log",
+   "unit": "",
+   "value": 423336.77
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=423336.77 tok/s=0.01 active_ratio=0.057 kv_bytes=7027200 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/pc_ab.log",
+   "unit": "",
+   "value": 0.01
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=200235.45 tok/s=0.02 active_ratio=0.057 kv_bytes=7027200 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/pc_ab.log",
+   "unit": "",
+   "value": 200235.45
+  }
+ ],
+ "schema": 1
+}

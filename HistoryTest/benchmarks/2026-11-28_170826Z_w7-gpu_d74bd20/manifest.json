@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-11-28_170826Z_w7-gpu_d74bd20",
+ "files": {
+  "REPORT.md": {
+   "bytes": 2621,
+   "sha256": "09964b2cf55ea8663244e8635bff919aa2de46667e06ecbcd574e597f624fe30"
+  },
+  "metrics.json": {
+   "bytes": 534,
+   "sha256": "0e6c46333851916202a190a486a3e59b9721d1301847cc8ffebd56124fe08d45"
+  },
+  "raw.zip": {
+   "bytes": 3163,
+   "sha256": "d63452f31390eb6b3768844b734afdeddbe168ad5ae8446a94490072c00c1731"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "7a3116e71178c31b4d6b40caccbf9f5033bb5f549befd86aecb426b57f1b500f"
+}

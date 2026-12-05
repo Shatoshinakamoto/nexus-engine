@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-frames-real",
+  "bench_id": "2026-12-02_031536Z_runtime-nns-frames-real_9092b04",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "quality-speed",
+  "commit": "9092b04f",
+  "date_utc": "2026-12-02T03:15:36Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-02_031536Z_runtime-nns-frames-real_9092b04",
+  "title": "NNS-11 near-duplicate frame reuse: SmolVLM-256M, Big Buck Bunny 10 s clip",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

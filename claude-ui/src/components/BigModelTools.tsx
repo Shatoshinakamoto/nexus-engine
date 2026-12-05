@@ -21,6 +21,35 @@ import { TaskStatus, useRuntimeTask } from "./TaskStatus";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, KeyValues, Segmented, Select, fmtBytes, fmtCompact } from "./ui";
 
 /** A local model as the Workshop lists it. */
+/** What the drive safeguards measured and did in one slice run (runtime `storage_guard::StorageReport`). */
+interface StorageReport {
+  drive_kind: "solid_state" | "rotational" | "unknown";
+  bytes_read: number;
+  baseline_bytes_per_s: number;
+  slowest_bytes_per_s: number;
+  slow_windows: number;
+  cooldowns: number;
+  waited_ms: number;
+  volume_warning: boolean;
+  events: { at_ms: number; kind: string; detail: string }[];
+}
+
+/**
+ * One line for the run summary: drive type, slow windows, cool-downs, time waited.
+ * Security: plain text rendered by React (escaped); no HTML from the runtime (CWE-79).
+ */
+export function storageSummary(r: StorageReport | undefined): string {
+  if (!r) return "off for this run";
+  const kind = r.drive_kind === "solid_state" ? "SSD" : r.drive_kind === "rotational" ? "spinning disk" : "drive type unknown";
+  const parts = [kind, `${fmtBytes(r.bytes_read)} read`];
+  if (r.slow_windows) parts.push(`${r.slow_windows} slow windows`);
+  if (r.cooldowns) parts.push(`${r.cooldowns} cool-downs`);
+  if (r.waited_ms >= 1) parts.push(`${(r.waited_ms / 1000).toFixed(1)} s waited`);
+  if (r.volume_warning) parts.push("read-volume warning");
+  if (r.events.some((e) => e.kind === "hdd-single-reader")) parts.push("one reader");
+  return parts.join(" · ");
+}
+
 export interface PathModel {
   name: string;
   path: string;
@@ -89,7 +118,14 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
     }
   };
 
-  const runRes = runTask.view?.result as { checks_passed?: boolean; budget_bytes?: number; peak_inflight_bytes?: number; planned_slices?: number; sweeps?: { wall_s: number; gib_per_s: number }[] } | null;
+  const runRes = runTask.view?.result as {
+    checks_passed?: boolean;
+    budget_bytes?: number;
+    peak_inflight_bytes?: number;
+    planned_slices?: number;
+    sweeps?: { wall_s: number; gib_per_s: number }[];
+    storage?: StorageReport;
+  } | null;
   const fuseRes = fuseTask.view?.result as { output_folder?: string; tensors?: number; min_cos_quant?: number; mean_cos_out_a?: number; mean_cos_out_b?: number; wall_s?: number } | null;
 
   return (
@@ -119,6 +155,9 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
           </Field>
         </div>
         {runProblem && model ? <span className="small muted">{runProblem}</span> : null}
+        <span className="small muted">
+          Drive safeguards (Runtime › Safeguards › storage health) apply to this run: slowdown cool-down, read-volume warning and one reader on spinning disks are on by default; the read-rate cap is off.
+        </span>
         <div className="row" style={{ gap: 8 }}>
           <Button icon="layers" busy={planning} disabled={!runtimeUp || !ggufPath(model)} onClick={() => void makePlan()}>
             Plan slices
@@ -151,6 +190,7 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
                 ["Peak in flight", fmtBytes(runRes.peak_inflight_bytes ?? 0)],
                 ["Slices", String(runRes.planned_slices ?? 0)],
                 ["Speed", (runRes.sweeps ?? []).map((s) => `${s.gib_per_s.toFixed(2)} GiB/s in ${s.wall_s.toFixed(1)} s`).join(" · ")],
+                ["Drive safeguards", storageSummary(runRes.storage)],
               ]}
             />
             <CodeBlock code={JSON.stringify(runRes, null, 2)} label="Slice run report" />
