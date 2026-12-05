@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Develop board: person/model gates, approved local checks, MCP server
+
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-78, CWE-284, CWE-362, CWE-400, CWE-532, CWE-863
+- **Severity:** none (new code; no known vulnerability fixed)
+- **Affected:** `claude-rust/core/src/{develop.rs,develop_bridge.rs,bin/nexus-develop.rs,bridge.rs,limits.rs,methods.rs}`, `claude-ui/src/{views/Develop.tsx,components/develop/*,lib/develop.ts}`
+- **What changed:** One board file per data folder, written with an O_EXCL lock, revision bump and atomic replace (CWE-362). Every action is on a closed allow-list with typed, length-capped fields (CWE-20, ASVS V5.1). Two actors: the model actor is refused person-only actions (approve/run checks, routing, project removal, forced done, credit confirmation) server-side, not only in the UI (CWE-284, CWE-863, NIST AC-3, AC-6). Checks run only after a native approval dialog bound to the SHA-256 of argv + working folder; any change clears it. Runs are argv-only (no shell unless the imported step needs one, then a fixed `bash -eo pipefail -c` / `pwsh -NoProfile -Command`), confined to an attached workspace, with an environment allow-list, a time limit, kill on drop, one run at a time and a 64 KiB control-stripped output tail (CWE-78, CWE-22, CWE-400). Approvals, runs and imports go to the audit log (NIST AU-2, AU-12). The bridge caps `develop.act` bodies; chat blocks are capped at 24 actions and 64 KiB. The MCP server only reaches the board as the model actor.
+- **Why it is secure now:** a model can plan and report but cannot execute commands or change trust settings without the person's approval in a native dialog; tampering with a command after approval voids it.
+- **Verification:** `cargo test -p claude-rust-core` (develop unit tests and the bridge test `develop_checks_need_the_persons_approval_and_an_attached_folder`), `npm test` in `claude-ui`, and an MCP transcript (routingSet refused, malformed JSON answered -32700). Runs archived in `HistoryTest/runs/` (see the plan's DEV-1 row).
+
 ## 2026-12-04 — Security audit: cross-spawn critical fixed, Windows test-compile portability, and pre-existing failures documented
 
 - **Type:** dependency vulnerability remediation & test portability fix

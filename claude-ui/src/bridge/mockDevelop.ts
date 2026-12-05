@@ -1,0 +1,440 @@
+/**
+ * File: claude-ui/src/bridge/mockDevelop.ts
+ * Purpose: The browser demo's Develop board (`npm run dev`, UI tests and screenshots). It keeps a small board in
+ *          memory and follows the same rules as the shell's crate::develop for the cases the UI shows (model done
+ *          goes to review, dependencies block, a changed check needs a new approval). It never runs commands.
+ * Inputs: bridge calls from the views. Outputs: demo board values.
+ * Security: demo only; nothing leaves the page and no command is run (the "run" result is made up and says so).
+ * Dependencies: bridge/develop-types.
+ */
+
+import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevProject, RoutingPolicy } from "./develop-types";
+
+const now = () => Date.now();
+let seq = 0;
+const id = (p: string) => `${p}_${(Date.now().toString(16) + (++seq).toString(16).padStart(4, "0")).slice(-16).padStart(16, "0")}`;
+
+export const DEFAULT_ROUTING: RoutingPolicy = {
+  mode: "auto",
+  backends: ["ollama", "nexus", "nexus-sliced", "nexus-proxy"],
+  tiers: [
+    { name: "Tier 1 small", backends: ["ollama", "nexus"], escalateBelow: 0.6 },
+    { name: "Tier 2 medium", backends: ["nexus", "ollama"], escalateBelow: 0.7 },
+    { name: "Tier 3 large", backends: ["nexus-sliced", "nexus"], escalateBelow: 0.8 },
+    { name: "Tier 4 apex cluster", backends: ["nexus-sliced", "nexus-proxy"], escalateBelow: 0 },
+  ],
+  maxPasses: 2,
+  lightShare: 0.5,
+  licences: [],
+  devOrchestrator: false,
+};
+
+function seed(): DevBoard {
+  const t = now();
+  const pj: DevProject = { id: "pj_00000000000000d1", name: "NEXUS Engine", description: "Demo project", workspaces: ["~/src/nexus-engine"], docsFolder: "docs/develop", createdAt: t, updatedAt: t };
+  const item = (k: DevItem["kind"], title: string, state: DevItem["state"], priority: DevItem["priority"], extra: Partial<DevItem> = {}): DevItem => ({
+    id: id("it"),
+    projectId: pj.id,
+    kind: k,
+    title,
+    detail: "",
+    state,
+    priority,
+    order: ++seq,
+    parentId: null,
+    dependsOn: [],
+    threadIds: [],
+    checkIds: [],
+    checklist: [],
+    milestone: "",
+    author: "person",
+    createdAt: t,
+    updatedAt: t,
+    ...extra,
+  });
+  const goal = item("goal", "Ship the Develop tab", "now", 3, {
+    checklist: [
+      { text: "Board core", done: true },
+      { text: "Queue view", done: false },
+    ],
+  });
+  const check: DevCheck = {
+    id: id("ck"),
+    projectId: pj.id,
+    name: "ci › Unit tests",
+    argv: ["cargo", "test"],
+    workdir: "",
+    timeoutSecs: 600,
+    source: "github-actions",
+    approvedDigest: null,
+    lastRun: null,
+    approved: false,
+    passed: false,
+    createdAt: t,
+    updatedAt: t,
+  };
+  goal.checkIds = [check.id];
+  const th = {
+    id: id("th"),
+    projectId: pj.id,
+    parentId: null,
+    title: "Plan the Develop tab",
+    kind: "planning" as const,
+    status: "active" as const,
+    conversationId: null,
+    model: "",
+    contextTokens: 6100,
+    contextLimit: 8192,
+    shrunkAt: null,
+    summary: "",
+    createdAt: t,
+    updatedAt: t,
+  };
+  const sub = { ...th, id: id("th"), parentId: th.id, title: "Subagent: credits scan", kind: "subagent" as const, contextTokens: 900 };
+  return {
+    version: 1,
+    rev: 1,
+    projects: [pj],
+    threads: [th, sub],
+    notes: [
+      {
+        id: id("nt"),
+        projectId: pj.id,
+        kind: "brainstorm",
+        title: "Route hard work to ternary nodes",
+        body: "Light prompts go to Ollama nodes using at most half a volunteer's capacity; long-context work goes to NEXUS Mamba-hybrid nodes.",
+        sources: [],
+        threadId: th.id,
+        author: "model",
+        createdAt: t,
+        updatedAt: t,
+      },
+      {
+        id: id("nt"),
+        projectId: pj.id,
+        kind: "research",
+        title: "Hermes Kanban states",
+        body: "triage, todo, ready, running, blocked, review, done, archived.",
+        sources: ["https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"],
+        threadId: null,
+        author: "person",
+        createdAt: t,
+        updatedAt: t,
+      },
+    ],
+    items: [
+      goal,
+      item("todo", "Credits scan for ported code", "queued", 2),
+      item("roadmap", "NEXUS terminal CLI (code + media)", "queued", 1, { milestone: "CLI-1" }),
+      item("plan", "Routing tiers UI", "review", 1),
+    ],
+    checks: [check],
+    credits: [
+      {
+        id: id("cr"),
+        projectId: pj.id,
+        name: "FocusQueue",
+        url: "https://github.com/haelyra/FocusQueue",
+        licence: "",
+        kind: "idea",
+        usedIn: ["claude-ui/src/views/Develop.tsx"],
+        evidence: "Queue layout",
+        status: "confirmed",
+        source: "person",
+        createdAt: t,
+        updatedAt: t,
+      },
+    ],
+    routing: { ...DEFAULT_ROUTING },
+    activity: [{ at: t, actor: "person", text: "Demo board loaded" }],
+  };
+}
+
+let board: DevBoard | null = null;
+
+function b(): DevBoard {
+  if (!board) board = seed();
+  return board;
+}
+
+function fail(error: string): DevelopActResult {
+  return { ok: false, error, code: "E_BAD_REQUEST" };
+}
+
+function str(v: unknown, fallback = ""): string {
+  return typeof v === "string" ? v : fallback;
+}
+
+/** The demo's develop.get. */
+export function mockDevelopGet(projectId?: string): { ok: true; board: DevBoard } {
+  const x = b();
+  const keep = <T extends { projectId: string }>(l: T[]) => (projectId ? l.filter((r) => r.projectId === projectId) : l);
+  return {
+    ok: true,
+    board: JSON.parse(
+      JSON.stringify({
+        ...x,
+        projects: projectId ? x.projects.filter((p) => p.id === projectId) : x.projects,
+        threads: keep(x.threads),
+        notes: keep(x.notes),
+        items: keep(x.items),
+        checks: keep(x.checks),
+        credits: keep(x.credits),
+      }),
+    ),
+  };
+}
+
+/** The demo's develop.act (a subset of the shell's rules). */
+export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>, as?: "person" | "model"): DevelopActResult {
+  const x = b();
+  const model = as === "model";
+  const t = now();
+  const done = (value: unknown): DevelopActResult => {
+    x.rev += 1;
+    return { ok: true, value, rev: x.rev };
+  };
+  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "checkApprove", "checkRun", "creditScan", "importWorkflows"].includes(action))
+    return fail("Only the person can do that.");
+  switch (action) {
+    case "projectCreate": {
+      const pr: DevProject = { id: id("pj"), name: str(p.name, "Project").slice(0, 200), description: str(p.description), workspaces: [], docsFolder: "docs/develop", createdAt: t, updatedAt: t };
+      x.projects.push(pr);
+      return done(pr);
+    }
+    case "projectRemove":
+      x.projects = x.projects.filter((r) => r.id !== p.id);
+      return done({ removed: p.id });
+    case "threadCreate": {
+      const th = {
+        id: id("th"),
+        projectId: str(p.projectId),
+        parentId: str(p.parentId) || null,
+        title: str(p.title, "New thread"),
+        kind: (str(p.kind) || "chat") as never,
+        status: "active" as const,
+        conversationId: str(p.conversationId) || null,
+        model: str(p.model),
+        contextTokens: 0,
+        contextLimit: 0,
+        shrunkAt: null,
+        summary: "",
+        createdAt: t,
+        updatedAt: t,
+      };
+      x.threads.push(th);
+      return done(th);
+    }
+    case "threadUpdate": {
+      const th = x.threads.find((r) => r.id === p.id);
+      if (!th) return fail("No such thread.");
+      Object.assign(th, Object.fromEntries(Object.entries(p).filter(([k]) => ["title", "status", "contextTokens", "contextLimit", "summary", "model", "conversationId"].includes(k))), {
+        updatedAt: t,
+      });
+      if (p.shrunk) th.shrunkAt = t;
+      return done(th);
+    }
+    case "threadRemove":
+      x.threads = x.threads.filter((r) => r.id !== p.id);
+      return done({ removed: p.id });
+    case "noteAdd": {
+      const n = {
+        id: id("nt"),
+        projectId: str(p.projectId),
+        kind: (str(p.kind) || "brainstorm") as never,
+        title: str(p.title, "Note"),
+        body: str(p.body),
+        sources: Array.isArray(p.sources) ? (p.sources as string[]).filter((s) => /^https?:\/\//.test(s)) : [],
+        threadId: str(p.threadId) || null,
+        author: model ? ("model" as const) : ("person" as const),
+        createdAt: t,
+        updatedAt: t,
+      };
+      x.notes.push(n);
+      return done(n);
+    }
+    case "noteUpdate": {
+      const n = x.notes.find((r) => r.id === p.id);
+      if (!n) return fail("No such note.");
+      if (typeof p.title === "string") n.title = p.title;
+      if (typeof p.body === "string") n.body = p.body;
+      if (typeof p.appendBody === "string") n.body = n.body ? `${n.body}\n${p.appendBody}` : p.appendBody;
+      n.updatedAt = t;
+      return done(n);
+    }
+    case "noteRemove":
+      x.notes = x.notes.filter((r) => r.id !== p.id);
+      return done({ removed: p.id });
+    case "itemAdd": {
+      const it: DevItem = {
+        id: id("it"),
+        projectId: str(p.projectId),
+        kind: (str(p.kind) || "todo") as never,
+        title: str(p.title, "Item"),
+        detail: str(p.detail),
+        state: (str(p.state) || "queued") as never,
+        priority: (typeof p.priority === "number" ? Math.max(0, Math.min(3, p.priority)) : 1) as never,
+        order: ++seq,
+        parentId: null,
+        dependsOn: Array.isArray(p.dependsOn) ? (p.dependsOn as string[]) : [],
+        threadIds: Array.isArray(p.threadIds) ? (p.threadIds as string[]) : [],
+        checkIds: [],
+        checklist: Array.isArray(p.checklist) ? (p.checklist as unknown[]).map((l) => (typeof l === "string" ? { text: l, done: false } : (l as { text: string; done: boolean }))) : [],
+        milestone: str(p.milestone),
+        author: model ? "model" : "person",
+        createdAt: t,
+        updatedAt: t,
+      };
+      x.items.push(it);
+      return done(it);
+    }
+    case "itemUpdate": {
+      const it = x.items.find((r) => r.id === p.id);
+      if (!it) return fail("No such item.");
+      for (const k of ["title", "detail", "kind", "priority", "milestone", "dependsOn", "threadIds", "checkIds", "checklist"] as const)
+        if (k in p) (it as unknown as Record<string, unknown>)[k] = p[k];
+      const tick = p.tick as { index: number; done: boolean } | undefined;
+      if (tick && it.checklist[tick.index]) it.checklist[tick.index].done = tick.done;
+      it.updatedAt = t;
+      return done(it);
+    }
+    case "itemMove": {
+      const it = x.items.find((r) => r.id === p.id);
+      if (!it) return fail("No such item.");
+      let state = str(p.state) as DevItem["state"];
+      let note: string | null = null;
+      if (state === "now" && it.dependsOn.some((d) => x.items.find((y) => y.id === d && y.state !== "done"))) {
+        state = "blocked";
+        note = "Its dependencies are not done, so it waits as blocked.";
+      }
+      if (state === "done" && !p.force) {
+        const failing = it.checkIds.map((c) => x.checks.find((y) => y.id === c)).find((c) => !c?.passed);
+        const open = it.checklist.some((l) => !l.done);
+        if (failing || open || (model && it.checkIds.length === 0)) {
+          if (!model) return fail(`${failing ? `Check “${failing.name}” has not passed with its approved command.` : "Some checklist lines are not ticked."} Run the checks, or mark it done anyway.`);
+          state = "review";
+          note = "Moved to review: no passing check proves it, so the person confirms.";
+        }
+      }
+      it.state = state;
+      it.updatedAt = t;
+      x.activity.unshift({ at: t, actor: model ? "model" : "person", text: `${it.kind} → ${state}: ${it.title}` });
+      return done({ item: it, note, unblocked: [] });
+    }
+    case "itemRemove":
+      x.items = x.items.filter((r) => r.id !== p.id);
+      return done({ removed: p.id });
+    case "checkAdd": {
+      const argv = Array.isArray(p.argv) ? (p.argv as string[]) : [];
+      if (!argv.length) return fail("argv must be a list of words, the program first.");
+      const c: DevCheck = {
+        id: id("ck"),
+        projectId: str(p.projectId),
+        name: str(p.name, "check"),
+        argv,
+        workdir: str(p.workdir),
+        timeoutSecs: 600,
+        source: model ? "model" : "person",
+        approvedDigest: null,
+        lastRun: null,
+        approved: false,
+        passed: false,
+        createdAt: t,
+        updatedAt: t,
+      };
+      x.checks.push(c);
+      return done(c);
+    }
+    case "checkUpdate": {
+      const c = x.checks.find((r) => r.id === p.id);
+      if (!c) return fail("No such check.");
+      if (typeof p.name === "string") c.name = p.name;
+      if (Array.isArray(p.argv) && JSON.stringify(p.argv) !== JSON.stringify(c.argv)) {
+        c.argv = p.argv as string[];
+        c.approved = false;
+        c.passed = false;
+        c.approvedDigest = null;
+        c.lastRun = null;
+      }
+      return done(c);
+    }
+    case "checkApprove": {
+      const c = x.checks.find((r) => r.id === p.id);
+      if (!c) return fail("No such check.");
+      c.approved = true;
+      c.approvedDigest = "demo";
+      return done(c);
+    }
+    case "checkRevoke": {
+      const c = x.checks.find((r) => r.id === p.id);
+      if (!c) return fail("No such check.");
+      c.approved = false;
+      c.approvedDigest = null;
+      return done(c);
+    }
+    case "checkRun": {
+      const c = x.checks.find((r) => r.id === p.id);
+      if (!c) return fail("No such check.");
+      if (!c.approved) return fail("Approve this check before it runs.");
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      const run = { at: t, exitCode: 0, passed: true, timedOut: false, durationMs: 1200, digest: "demo", outputTail: "(demo: nothing was run; the desktop app runs the real command)\n" };
+      c.lastRun = run;
+      c.passed = true;
+      x.rev += 1;
+      return { ok: true, value: c, run, rev: x.rev };
+    }
+    case "checkRemove":
+      x.checks = x.checks.filter((r) => r.id !== p.id);
+      return done({ removed: p.id });
+    case "creditAdd": {
+      const c = {
+        id: id("cr"),
+        projectId: str(p.projectId),
+        name: str(p.name, "credit"),
+        url: str(p.url),
+        licence: str(p.licence),
+        kind: (str(p.kind) || "code") as never,
+        usedIn: Array.isArray(p.usedIn) ? (p.usedIn as string[]) : [],
+        evidence: str(p.evidence),
+        status: model ? ("suggested" as const) : ((str(p.status) || "confirmed") as never),
+        source: model ? ("model" as const) : ((str(p.source) || "person") as never),
+        createdAt: t,
+        updatedAt: t,
+      };
+      x.credits.push(c);
+      return done(c);
+    }
+    case "creditUpdate": {
+      const c = x.credits.find((r) => r.id === p.id);
+      if (!c) return fail("No such credit.");
+      if (model && p.status && p.status !== "suggested") return fail("Only the person can confirm or reject a credit.");
+      for (const k of ["name", "url", "licence", "kind", "usedIn", "evidence", "status"] as const) if (k in p) (c as unknown as Record<string, unknown>)[k] = p[k];
+      return done(c);
+    }
+    case "creditRemove":
+      x.credits = x.credits.filter((r) => r.id !== p.id);
+      return done({ removed: p.id });
+    case "creditScan":
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      return {
+        ok: true,
+        scan: {
+          findings: [
+            { path: "crates/nexus-ternary-kernels/src/dequant.rs", line: 3, text: "// Attribution: ported from https://github.com/ggml-org/ggml (MIT)", url: "https://github.com/ggml-org/ggml" },
+          ],
+          truncated: false,
+          filesRead: 42,
+        },
+      };
+    case "importWorkflows":
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      return done({ found: 0, added: 0 });
+    case "routingSet":
+      x.routing = { ...DEFAULT_ROUTING, ...(p.policy as Partial<RoutingPolicy>) };
+      return done(x.routing);
+    case "activityClear":
+      x.activity = [];
+      return done({ cleared: true });
+  }
+  return fail("Unknown Develop action.");
+}

@@ -2,18 +2,18 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-295 reachable local Markdown documents traced recursively from
+299 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
 Also included: all UNX section-3 task rows, the task rows of the registered
-feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP; see FEATURE_PLANS
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DEV, CLI; see FEATURE_PLANS
 in the generator), PAR/BR/DR requirement rows, and selected explicitly
 registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 17953. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 17976. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 542.
+      field: only 3 item(s) are marked independently verified, not 549.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -46,16 +46,33 @@ checkboxes=all files; registered plans/UNX/parity also have special extractors.
 .github/PULL_REQUEST_TEMPLATE.md | checkbox-only | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
 .github/workflows/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 Brainstormed.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-chatlogs.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 CLAUDE.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 CODE_OF_CONDUCT.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 CONTRIBUTING.md | checkbox-only | total=7 | source-claimed complete=0 | needs review=7 | independently verified=0 | not independently verified=7
 CREDITS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+HANDOFF.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+OldDeprecated_NEXUS_Architecture_and_Tech_Stack_Spec.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+OldDeprecated_NEXUS_Master_Context_and_Handoff_Guide.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md | checkbox-only | total=19 | source-claimed complete=19 | needs review=0 | independently verified=0 | not independently verified=19
+PROJECT.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+RELEASE_CHECKLIST.md | checkbox-only | total=67 | source-claimed complete=56 | needs review=11 | independently verified=0 | not independently verified=67
+SECURITY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+TEST_INFRA.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+TEST_READY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+chatlogs.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+deprecated/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/desktop-electron/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/desktop-rust/README.md | checkbox-only | total=8 | source-claimed complete=8 | needs review=0 | independently verified=0 | not independently verified=8
 deprecated/desktop-shells-README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/nexus-desktop/src-tauri/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-deprecated/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/CHANGELOG.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/COVERAGE.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/MCP-GATEWAY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/RELEASE-VALIDATION.md | checkbox-only | total=20 | source-claimed complete=16 | needs review=4 | independently verified=0 | not independently verified=20
+docs/ROADMAP_STATUS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/SECURITY-LOG.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/chat-template-and-tool-call-rendering.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/claude-desktop-redesign-plan.md | checkboxes + registered plan section | total=35 | source-claimed complete=8 | needs review=27 | independently verified=0 | not independently verified=35
 docs/architecture/network-training-design.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -69,7 +86,6 @@ docs/architecture/rubiks-cube-runtime/nexus_engine_integration_blueprint_core_al
 docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md | checkbox-only | total=5 | source-claimed complete=5 | needs review=0 | independently verified=0 | not independently verified=5
 docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md | checkbox-only | total=5 | source-claimed complete=4 | needs review=1 | independently verified=0 | not independently verified=5
 docs/architecture/rubiks-cube-runtime/rubik_s_cube_execution_architecture_tensor_slicing_theory.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/CHANGELOG.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/advisory-scan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/baseline-runner.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/benchmark-http.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -96,6 +112,7 @@ docs/commands/growth-limits.md | checkbox-only | total=0 | source-claimed comple
 docs/commands/history-test.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-cli.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-develop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ir.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ollama-big-model.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-proxy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -136,7 +153,6 @@ docs/configuration/network-training.md | checkbox-only | total=0 | source-claime
 docs/configuration/passive-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/retrieval-settings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/swarm-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/COVERAGE.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/cross-project-index.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/adapter-generations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/auto-tuning.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -148,6 +164,7 @@ docs/features/desktop-app.md | checkbox-only | total=0 | source-claimed complete
 docs/features/desktop-command-line-tools.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-model-intake.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-native-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/develop-tab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/differential-privacy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -204,6 +221,7 @@ docs/files/claude-desktop-data-folder.md | checkbox-only | total=0 | source-clai
 docs/files/claude-desktop-entitlements.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/claude-rust-capabilities.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/credits-and-citations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/develop-board.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitattributes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitleaks-ignore.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nexus-ir-manifest.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -220,11 +238,10 @@ docs/files/unx-header-fixtures.md | checkbox-only | total=0 | source-claimed com
 docs/files/unx-license-flag-table.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-registries-and-corpora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-taxonomy-and-format-registries.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/MCP-GATEWAY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/advisory-scan-log.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/mock-audit-2026-11-29.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/qa/real-run/bug-ledger.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/bug-ledger.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w1-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w2-formats.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w3-merge.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -238,10 +255,8 @@ docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complet
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/release/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/release/signpath-application.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/RELEASE-VALIDATION.md | checkbox-only | total=20 | source-claimed complete=16 | needs review=4 | independently verified=0 | not independently verified=20
 docs/reports/20261120-comprehensive-remediation-plan.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
 docs/reports/20261120-deep-source-followup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261120-full-log-gpu-format-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -261,6 +276,7 @@ docs/research/n10-feasibility-notebook.md | checkbox-only | total=0 | source-cla
 docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=7 | needs review=16 | independently verified=0 | not independently verified=23
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=5 | needs review=9 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
@@ -273,6 +289,7 @@ docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan tas
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
 docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=21 | needs review=24 | independently verified=0 | not independently verified=45
+docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
 docs/roadmap/universal-nxm/01-current-state-and-gaps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/02-model-format-landscape.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -288,11 +305,8 @@ docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed 
 docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/review/data/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
-docs/ROADMAP_STATUS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/security/fuzzing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/security/gpu-safety-rules.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/SECURITY-LOG.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/00_NEXUS_Master_Context_and_Handoff_Guide.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md | checkbox-only | total=20 | source-claimed complete=20 | needs review=0 | independently verified=0 | not independently verified=20
@@ -301,11 +315,12 @@ docs/specs/unx-backend-protocol-and-isolation.md | checkbox-only | total=0 | sou
 docs/specs/unx-composite-container-v2-1.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/unx-model-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/unx-tag-record.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 | source-claimed complete=27 | needs review=0 | independently verified=0 | not independently verified=27
+docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=0 | needs review=16860 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
-docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 | source-claimed complete=27 | needs review=0 | independently verified=0 | not independently verified=27
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
 docs/track2/nexus-brain-desktop-continuous-learning.md | checkboxes + registered plan section | total=12 | source-claimed complete=0 | needs review=12 | independently verified=0 | not independently verified=12
@@ -316,26 +331,15 @@ docs/track2/nexus-native-frontier-architecture.md | checkboxes + registered plan
 docs/track2/nexus-native-model-research.md | checkboxes + registered plan section | total=5 | source-claimed complete=0 | needs review=5 | independently verified=0 | not independently verified=5
 docs/track2/nexus-relational-reasoning-frontier.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
 docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
-docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/unified-nxm-format-consolidation-plan.md | checkboxes + registered plan section | total=13 | source-claimed complete=0 | needs review=13 | independently verified=0 | not independently verified=13
 docs/track2/universal-model-design.md | checkboxes + registered plan section | total=7 | source-claimed complete=0 | needs review=7 | independently verified=0 | not independently verified=7
 docs/track2/weight-compiler.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/user-guide/deployment-and-security.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/user-guide/getting-started.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/user-guide/using-with-clients.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-HANDOFF.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-OldDeprecated_NEXUS_Architecture_and_Tech_Stack_Spec.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-OldDeprecated_NEXUS_Master_Context_and_Handoff_Guide.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md | checkbox-only | total=19 | source-claimed complete=19 | needs review=0 | independently verified=0 | not independently verified=19
-PROJECT.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 registry/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-RELEASE_CHECKLIST.md | checkbox-only | total=67 | source-claimed complete=56 | needs review=11 | independently verified=0 | not independently verified=67
 scripts/windows/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-SECURITY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-TEST_INFRA.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-TEST_READY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
@@ -723,7 +727,53 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=180 | source-claimed complete=84 | needs review=96 | independently verified=0 | not independently verified=180 =====
+===== Feature-plan task rows | total=203 | source-claimed complete=91 | needs review=112 | independently verified=0 | not independently verified=203 =====
+[x] DEV-1 | Board core `claude-rust/core/src/develop.rs`: projects (multi-workspace list, docs folder), threads (tree), notes, items with FocusQueue states, checks, credits, routing policy, activity; allow-listed actions, model-actor limits, dependency gating, done needs evidence; one owner-only file with an O_EXCL lock and atomic writes.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:57 | source-claims-done | independently-verified=no | status=done: 11 unit tests pass ([run](../../HistoryTest/runs/))
+[ ] DEV-2 | Threads sub-tab (Claude-projects layout): thread tree with subagents, thread chat with a context meter and the "context shrank" notice, "Save a summary note", "Open in Chat" for mid-prompt injection.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:58 | source-partial | independently-verified=no | status=partial: built and checked in the browser preview; real model run open
+[x] DEV-2b | Agents & swarm sub-tab: orchestrators with their subagent / swarm workers, status, context use, and the board's activity feed as the swarm overview.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:59 | source-claims-done | independently-verified=no | status=done in the browser preview
+[ ] DEV-3 | Brainstorm & Research split view: notes with sources, "Discuss in a thread", "Make a todo", "Save to folder" (Markdown into the project's docs folder through the Workspace diff + native confirmation).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:60 | source-partial | independently-verified=no | status=partial: built; save path needs a real-app run
+[x] DEV-4 | Plan · Todos · Goals · Roadmap: "Today's focus" (in progress, then top queued, five at most), rest of queue, review, blocked & triage, plus the four-column split; checklists, dependencies, linked threads and checks; "Start a thread on it".
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:61 | source-claims-done | independently-verified=no | status=done in the browser preview; shell gates covered by tests
+[x] DEV-5 | Checks: add by hand, propose from a model, **Import GitHub Actions** (`run:` steps of `.github/workflows/*.yml`, multi-line blocks through `bash -eo pipefail -c` / `pwsh -Command`), approve in a native dialog bound to the argv SHA-256, run confined to the attached folder with a reduced environment, time limit and 64 KiB output tail, one at a time.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:62 | source-claims-done | independently-verified=no | status=done: bridge test passes
+[x] DEV-6 | `nexus-develop` command and MCP server (`show`, `act`, `mcp`, `actions`): two MCP tools (`develop_read`, `develop_act`) so any MCP client drives the board as the model actor.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:63 | source-claims-done | independently-verified=no | status=done: transcript archived
+[ ] DEV-7 | Credits: local scan (attribution lines and code-host links), code-search links for GitHub (opens), GitLab, Codeberg, Sourcegraph, Bitbucket, Software Heritage (copy), AI review on a local model through a Credits thread, confirm/reject, CREDITS.md export.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:64 | source-partial | independently-verified=no | status=partial: scan tested on a fixture folder; real repository scan and AI review open
+[ ] DEV-8 | Routing sub-tab (P2P-AI gateway or dev-orchestrator): modes auto, single, tier ladder, repeating ladder, till solved, fan-out, prompt tiers to the Tier 4 apex cluster; backends Ollama, NEXUS, NEXUS sliced, NEXUS proxy; tier ladder editor with escalation thresholds; light-work share; licence filter (SPDX). Stored on the board, exported as JSON.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:65 | source-partial | independently-verified=no | status=partial: desktop side built; gateway side belongs to the P2P-AI roadmap
+[x] DEV-9 | IDE / ADE placeholder tab ("Soon") for the P2P-AI-IDE, which will reuse the Develop board, chat, workspaces and runtime.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:66 | source-claims-done | independently-verified=no | status=done
+[ ] DEV-10 | Small models and big projects: a "work loop" that splits a project too big for one prompt into queue items, runs one item per fresh context with the board summary as memory, uses mid-prompt injection (MPI/MPX) to feed test failures back mid-answer, and re-runs checks until they pass.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:67 | source-unchecked | independently-verified=no | status=not started
+[ ] DEV-11 | Real-app click-through of DEV-2..DEV-7 in the Tauri window (cloud harness and the owner's Windows PC on A:).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:68 | source-unchecked | independently-verified=no | status=not started
+[ ] DEV-12 | Web scraping for credits beyond links: fetch candidate upstream files (allow-listed hosts, robots-aware, size caps) and compare by fingerprint (winnowing) to find copied code; AI scraper mode summarises pages with a local model.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:69 | source-unchecked | independently-verified=no | status=not started
+[x] CLI-1 | `nexus-develop`: the board from a terminal (first CLI piece).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:70 | source-claims-done | independently-verified=no | status=done
+[ ] CLI-2 | `nexus` agent loop: read/edit/search files, run approved commands, plan with the Develop board, on local NEXUS runtime or Ollama models through the proxy; permission modes (ask, auto-edit, plan-only) like Claude Code and Kimi Code.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:71 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-3 | Sandboxed command runs in the CLI with the ported Codex sandbox (`sandbox_windows.rs`, Linux namespaces / seccomp, macOS seatbelt).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:72 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-4 | Mid-prompt injection from the terminal (type while the model answers: interrupt, add context, after this answer).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:73 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-5 | `nexus image` (SD-Turbo / SD 2.1 native), `nexus music` (MusicGen), `nexus voice` (Parler-TTS, Voxtral), `nexus video` (when the runtime has a video backend); outputs signed with media provenance.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:74 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-6 | MCP client in the CLI (uses the gateway's ToolCards, token-thrifty tool routing).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:75 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-7 | Auto setup: benchmark the machine once, pick the model and settings ("run with Auto"), reuse the desktop's auto-tune.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:76 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-8 | Sessions, resume, `/compact` with board summaries, cost and token receipts like the desktop's.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:77 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-9 | Packaging: one signed binary per OS with the desktop installers; `nexus` on PATH.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:78 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-10 | Docs and HistoryTest runs for each CLI piece.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:79 | source-unchecked | independently-verified=no | status=not started
 [x] MPX-0 | This plan: design space, tradeoffs, decisions, linked from the master roadmap.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:110 | source-claims-done | independently-verified=no | status=done (#458)
 [x] MPX-1 | Queue until finish, then attach (V3): `when: "after_answer"` in the engine (serial and batching paths), HTTP routes, undo, replay after preemption.
@@ -2282,46 +2332,6 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md:303 | source-checked | independently-verified=no | section=Phase 4: Merging, Hybrid Fusion Lab & Security Audit (Weeks 11–14)
 
 ===== Release checkboxes | total=87 | source-claimed complete=72 | needs review=15 | independently verified=0 | not independently verified=87 =====
-[ ] docs/RELEASE-VALIDATION.md:238 | `README.md` quick start works verbatim on a clean machine *(verified via unit/E2E suites; clean Docker/container smoke not run in sandbox)*
-    source=docs/RELEASE-VALIDATION.md:238 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:239 | `docs/README.md` index links resolve *(verified by `T2-F20-04` and `coverage-audit.py --check` on 2026-11-22)*
-    source=docs/RELEASE-VALIDATION.md:239 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:240 | `LICENSE-MIT` and `LICENSE-APACHE` present (dual license, matches `license = "MIT OR Apache-2.0"` in `Cargo.toml`)
-    source=docs/RELEASE-VALIDATION.md:240 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:241 | `SECURITY.md` reporting path verified
-    source=docs/RELEASE-VALIDATION.md:241 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:242 | `CONTRIBUTING.md` instructions match the actual toolchain versions (Rust >= 1.75, Node >= 22.5, Python >= 3.10)
-    source=docs/RELEASE-VALIDATION.md:242 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[ ] docs/RELEASE-VALIDATION.md:243 | `docs/CHANGELOG.md` has the final `0.1.0` release tag entry *(currently tracks `[Unreleased]` and `[0.1.0-m4]` prior to tagging `v0.1.0`)*
-    source=docs/RELEASE-VALIDATION.md:243 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:244 | no machine-specific Antigravity paths remain in tracked source/docs: `grep -RInE '/home/antigravity|jetski/scratch' --exclude-dir=.git --exclude-dir=.agents --exclude-dir=node_modules --exclude-dir=target --exclude-dir=e2e-reports --exclude-dir=scratch --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results
-    source=docs/RELEASE-VALIDATION.md:244 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:245 | no secrets or `.env` values committed *(verified by `T2-F20-03` on 2026-11-22)*
-    source=docs/RELEASE-VALIDATION.md:245 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[ ] docs/RELEASE-VALIDATION.md:246 | `cargo audit` results recorded in `docs/SECURITY-LOG.md` *(release-tag gate remains open until `cargo-audit` runs against the final `v0.1.0` tag; interim lockfile coverage is archived in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus `osv-scanner` 2.3.1 over `site/tools/package-lock.json` on 2026-12-01)*
-    source=docs/RELEASE-VALIDATION.md:246 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:247 | `npm audit` and `npm audit --omit=dev` report zero findings (`found 0 vulnerabilities` verified on 2026-11-22); remediation and verification are in `docs/SECURITY-LOG.md`
-    source=docs/RELEASE-VALIDATION.md:247 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:295 | MCP allow-list defaults (fail-closed empty list), empty/duplicate/case-confusable entries, and authorization bypass attempts (`mcp-gateway` `96/96` + `run_gateway_proxy_integration.mjs`).
-    source=docs/RELEASE-VALIDATION.md:295 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:296 | Caller-controlled `side_effect_level`, `approved`, `allow_write`, and `allow_destructive` fields cannot grant permissions or downgrade registered tool risk; authorization comes from trusted server-side policy (`tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution` + live bridge).
-    source=docs/RELEASE-VALIDATION.md:296 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:297 | stdio child-process environment leakage (platform essentials only; no cloud/API secrets or `NODE_OPTIONS`).
-    source=docs/RELEASE-VALIDATION.md:297 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:298 | Filesystem sandbox traversal, absolute paths, symlink escapes (`nexus-desktop` & proxy tests), and path normalization.
-    source=docs/RELEASE-VALIDATION.md:298 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:299 | Mock-mode environment parsing and invalid configuration fail-closed behavior (`T2-F20-05`, `nexus-desktop` env/CLI validation).
-    source=docs/RELEASE-VALIDATION.md:299 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:300 | Proxy exposure checks: loopback defaults (`127.0.0.1`), Studio CSP/CSRF/SSRF guards (`CWE-918`).
-    source=docs/RELEASE-VALIDATION.md:300 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:301 | Oversized JSON/tool outputs, bounded RE2 regex, SSE event limits, and rate-limiter key cardinality (`mcp-gateway` `96/96`).
-    source=docs/RELEASE-VALIDATION.md:301 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:302 | SQLite injection/FTS edge cases, WAL recovery, session-scoped `ToolCache` isolation (`T2-F13-04`, `T4-04`), idempotency rejection, and provenance/approval bypass attempts (`33/33` `nexus-proxy` + `17/17` `nexus-store` + `14/14` `nexus-airlock` contracts & `verifier.rs` local `#/` `$ref`/composition/RE2 `pattern`).
-    source=docs/RELEASE-VALIDATION.md:302 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:303 | GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions (`T2-F17-*`, `T2-F18-*`, `T2-F19-*`, `test_gguf_reader.py`).
-    source=docs/RELEASE-VALIDATION.md:303 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[ ] docs/RELEASE-VALIDATION.md:304 | Full container-based runtime isolation + `cargo-audit` CVE report recorded prior to final tagged `v0.1.0` public release *(open until `v0.1.0` tagging; interim dependency coverage is logged in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` across 795 packages with 0 new vulnerabilities and 0 secrets)*.
-    source=docs/RELEASE-VALIDATION.md:304 | source-unchecked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
 [x] RELEASE_CHECKLIST.md:11 | Root README with container + native quick starts and real endpoints
     source=RELEASE_CHECKLIST.md:11 | source-checked | independently-verified=no | section=Pre-flight (scaffolding — complete)
 [x] RELEASE_CHECKLIST.md:12 | End-user guides (`docs/user-guide/`)
@@ -2456,24 +2466,48 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=RELEASE_CHECKLIST.md:162 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
 [ ] RELEASE_CHECKLIST.md:163 | Release notes mention the dual license and security reporting path
     source=RELEASE_CHECKLIST.md:163 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
+[ ] docs/RELEASE-VALIDATION.md:238 | `README.md` quick start works verbatim on a clean machine *(verified via unit/E2E suites; clean Docker/container smoke not run in sandbox)*
+    source=docs/RELEASE-VALIDATION.md:238 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:239 | `docs/README.md` index links resolve *(verified by `T2-F20-04` and `coverage-audit.py --check` on 2026-11-22)*
+    source=docs/RELEASE-VALIDATION.md:239 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:240 | `LICENSE-MIT` and `LICENSE-APACHE` present (dual license, matches `license = "MIT OR Apache-2.0"` in `Cargo.toml`)
+    source=docs/RELEASE-VALIDATION.md:240 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:241 | `SECURITY.md` reporting path verified
+    source=docs/RELEASE-VALIDATION.md:241 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:242 | `CONTRIBUTING.md` instructions match the actual toolchain versions (Rust >= 1.75, Node >= 22.5, Python >= 3.10)
+    source=docs/RELEASE-VALIDATION.md:242 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[ ] docs/RELEASE-VALIDATION.md:243 | `docs/CHANGELOG.md` has the final `0.1.0` release tag entry *(currently tracks `[Unreleased]` and `[0.1.0-m4]` prior to tagging `v0.1.0`)*
+    source=docs/RELEASE-VALIDATION.md:243 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:244 | no machine-specific Antigravity paths remain in tracked source/docs: `grep -RInE '/home/antigravity|jetski/scratch' --exclude-dir=.git --exclude-dir=.agents --exclude-dir=node_modules --exclude-dir=target --exclude-dir=e2e-reports --exclude-dir=scratch --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results
+    source=docs/RELEASE-VALIDATION.md:244 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:245 | no secrets or `.env` values committed *(verified by `T2-F20-03` on 2026-11-22)*
+    source=docs/RELEASE-VALIDATION.md:245 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[ ] docs/RELEASE-VALIDATION.md:246 | `cargo audit` results recorded in `docs/SECURITY-LOG.md` *(release-tag gate remains open until `cargo-audit` runs against the final `v0.1.0` tag; interim lockfile coverage is archived in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus `osv-scanner` 2.3.1 over `site/tools/package-lock.json` on 2026-12-01)*
+    source=docs/RELEASE-VALIDATION.md:246 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:247 | `npm audit` and `npm audit --omit=dev` report zero findings (`found 0 vulnerabilities` verified on 2026-11-22); remediation and verification are in `docs/SECURITY-LOG.md`
+    source=docs/RELEASE-VALIDATION.md:247 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:295 | MCP allow-list defaults (fail-closed empty list), empty/duplicate/case-confusable entries, and authorization bypass attempts (`mcp-gateway` `96/96` + `run_gateway_proxy_integration.mjs`).
+    source=docs/RELEASE-VALIDATION.md:295 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:296 | Caller-controlled `side_effect_level`, `approved`, `allow_write`, and `allow_destructive` fields cannot grant permissions or downgrade registered tool risk; authorization comes from trusted server-side policy (`tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution` + live bridge).
+    source=docs/RELEASE-VALIDATION.md:296 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:297 | stdio child-process environment leakage (platform essentials only; no cloud/API secrets or `NODE_OPTIONS`).
+    source=docs/RELEASE-VALIDATION.md:297 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:298 | Filesystem sandbox traversal, absolute paths, symlink escapes (`nexus-desktop` & proxy tests), and path normalization.
+    source=docs/RELEASE-VALIDATION.md:298 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:299 | Mock-mode environment parsing and invalid configuration fail-closed behavior (`T2-F20-05`, `nexus-desktop` env/CLI validation).
+    source=docs/RELEASE-VALIDATION.md:299 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:300 | Proxy exposure checks: loopback defaults (`127.0.0.1`), Studio CSP/CSRF/SSRF guards (`CWE-918`).
+    source=docs/RELEASE-VALIDATION.md:300 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:301 | Oversized JSON/tool outputs, bounded RE2 regex, SSE event limits, and rate-limiter key cardinality (`mcp-gateway` `96/96`).
+    source=docs/RELEASE-VALIDATION.md:301 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:302 | SQLite injection/FTS edge cases, WAL recovery, session-scoped `ToolCache` isolation (`T2-F13-04`, `T4-04`), idempotency rejection, and provenance/approval bypass attempts (`33/33` `nexus-proxy` + `17/17` `nexus-store` + `14/14` `nexus-airlock` contracts & `verifier.rs` local `#/` `$ref`/composition/RE2 `pattern`).
+    source=docs/RELEASE-VALIDATION.md:302 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:303 | GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions (`T2-F17-*`, `T2-F18-*`, `T2-F19-*`, `test_gguf_reader.py`).
+    source=docs/RELEASE-VALIDATION.md:303 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[ ] docs/RELEASE-VALIDATION.md:304 | Full container-based runtime isolation + `cargo-audit` CVE report recorded prior to final tagged `v0.1.0` public release *(open until `v0.1.0` tagging; interim dependency coverage is logged in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` across 795 packages with 0 new vulnerabilities and 0 secrets)*.
+    source=docs/RELEASE-VALIDATION.md:304 | source-unchecked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
 
 ===== Historical/deprecated checkboxes | total=27 | source-claimed complete=27 | needs review=0 | independently verified=0 | not independently verified=27 =====
-[x] deprecated/desktop-rust/README.md:41 | `cargo test` green headlessly (`12/12` across `models`, `catalog`, `graph`, `proxy_client`, `lib`)
-    source=deprecated/desktop-rust/README.md:41 | source-checked | independently-verified=no | section=Port checklist
-[x] deprecated/desktop-rust/README.md:42 | `scan_models` mirrors the JS registry rules and avoids `-awq`/`-alpha` MoE false positives
-    source=deprecated/desktop-rust/README.md:42 | source-checked | independently-verified=no | section=Port checklist
-[x] deprecated/desktop-rust/README.md:43 | pure-std `proxy_client` (`TcpStream`) with loopback guard and header capture
-    source=deprecated/desktop-rust/README.md:43 | source-checked | independently-verified=no | section=Port checklist
-[x] deprecated/desktop-rust/README.md:44 | `ProxyProcess` child launch validation & `Drop` reaper in `src/lib.rs`
-    source=deprecated/desktop-rust/README.md:44 | source-checked | independently-verified=no | section=Port checklist
-[x] deprecated/desktop-rust/README.md:45 | `graph.rs` ported: node catalogue, Kahn cycle checks, integer port coercion, `unlinkNode`, JSON persistence
-    source=deprecated/desktop-rust/README.md:45 | source-checked | independently-verified=no | section=Port checklist
-[x] deprecated/desktop-rust/README.md:46 | 256×256 RGBA PNG app icons generated for `deprecated/desktop-rust/icons/icon.png` & `deprecated/nexus-desktop/src-tauri/icons/icon.png`
-    source=deprecated/desktop-rust/README.md:46 | source-checked | independently-verified=no | section=Port checklist
-[x] deprecated/desktop-rust/README.md:47 | React 6-tab UI (`src/App.tsx` + `src/api.ts` written with full Electron parity) *(Superseded 2026-11-24 / no longer aligned with project scope: replaced by active NEXUS Desktop in `claude-rust/` Tauri 2 + `claude-ui/`, verified 2026-12-02 in `HistoryTest/runs/2026-12-02_204818Z_claude-rust_4eb55d3` `13/13` and `HistoryTest/runs/2026-12-02_205239Z_claude-ui_4eb55d3` `242` passed.)*
-    source=deprecated/desktop-rust/README.md:47 | source-checked | independently-verified=no | section=Port checklist
-[x] deprecated/desktop-rust/README.md:48 | `--features native-webview` Tauri GUI bundling & real-display launch on Linux/macOS/Windows targets *(Superseded 2026-11-24 / no longer aligned with project scope: replaced by `claude-rust/` Tauri desktop app, verified on Windows window in `HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175` and `2026-12-02_204818Z_claude-rust_4eb55d3`.)*
-    source=deprecated/desktop-rust/README.md:48 | source-checked | independently-verified=no | section=Port checklist
 [x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:32 | Create Google Drive project workspace (`NEXUS-Engine-Project`) and core specification documents.
     source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:32 | source-checked | independently-verified=no | section=**Phase 0: Workspace Setup & Baseline Benchmark Harness**
 [x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:33 | **Task 0.1**: Initialize local Git monorepo (`nexus-engine`) with Cargo workspace (`crates/`) and Node/TypeScript workspace (`packages/`). *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md); verified in `HistoryTest/runs/2026-12-02_204405Z_e2e_4eb55d3`.)*
@@ -2512,6 +2546,22 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:84 | source-checked | independently-verified=no | section=**Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph & Dynamic Micro-Routing (R\&D Stage 2\)**
 [x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:85 | **Task 5.3 (`benchmarks/`)**: Full comparative evaluation of NEXUS-CT \+ NEXUS-Compiler against baseline Ollama across token cost, latency, RAM footprint, and task completion accuracy. *(Completed & reconciled 2026-12-02 — see [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md) Tasks 5.3a/5.3b; archived real-model runs in `HistoryTest/runs/2026-11-28_134857Z_w4-benchmarks_3534a17`, `2026-11-29_060000Z_ollama_df7b3cf`, `2026-12-01_160040Z_runtime-cube_2d137b9`, `2026-12-02_063600Z_runtime-nns-elastic-real_6895482`, and `2026-12-02_204405Z_e2e_4eb55d3`; `600B @ 100 tok/s` stays honestly `NOT_FEASIBLE_ON_THIS_PROFILE`.)*
     source=OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:85 | source-checked | independently-verified=no | section=**Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph & Dynamic Micro-Routing (R\&D Stage 2\)**
+[x] deprecated/desktop-rust/README.md:41 | `cargo test` green headlessly (`12/12` across `models`, `catalog`, `graph`, `proxy_client`, `lib`)
+    source=deprecated/desktop-rust/README.md:41 | source-checked | independently-verified=no | section=Port checklist
+[x] deprecated/desktop-rust/README.md:42 | `scan_models` mirrors the JS registry rules and avoids `-awq`/`-alpha` MoE false positives
+    source=deprecated/desktop-rust/README.md:42 | source-checked | independently-verified=no | section=Port checklist
+[x] deprecated/desktop-rust/README.md:43 | pure-std `proxy_client` (`TcpStream`) with loopback guard and header capture
+    source=deprecated/desktop-rust/README.md:43 | source-checked | independently-verified=no | section=Port checklist
+[x] deprecated/desktop-rust/README.md:44 | `ProxyProcess` child launch validation & `Drop` reaper in `src/lib.rs`
+    source=deprecated/desktop-rust/README.md:44 | source-checked | independently-verified=no | section=Port checklist
+[x] deprecated/desktop-rust/README.md:45 | `graph.rs` ported: node catalogue, Kahn cycle checks, integer port coercion, `unlinkNode`, JSON persistence
+    source=deprecated/desktop-rust/README.md:45 | source-checked | independently-verified=no | section=Port checklist
+[x] deprecated/desktop-rust/README.md:46 | 256×256 RGBA PNG app icons generated for `deprecated/desktop-rust/icons/icon.png` & `deprecated/nexus-desktop/src-tauri/icons/icon.png`
+    source=deprecated/desktop-rust/README.md:46 | source-checked | independently-verified=no | section=Port checklist
+[x] deprecated/desktop-rust/README.md:47 | React 6-tab UI (`src/App.tsx` + `src/api.ts` written with full Electron parity) *(Superseded 2026-11-24 / no longer aligned with project scope: replaced by active NEXUS Desktop in `claude-rust/` Tauri 2 + `claude-ui/`, verified 2026-12-02 in `HistoryTest/runs/2026-12-02_204818Z_claude-rust_4eb55d3` `13/13` and `HistoryTest/runs/2026-12-02_205239Z_claude-ui_4eb55d3` `242` passed.)*
+    source=deprecated/desktop-rust/README.md:47 | source-checked | independently-verified=no | section=Port checklist
+[x] deprecated/desktop-rust/README.md:48 | `--features native-webview` Tauri GUI bundling & real-display launch on Linux/macOS/Windows targets *(Superseded 2026-11-24 / no longer aligned with project scope: replaced by `claude-rust/` Tauri desktop app, verified on Windows window in `HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175` and `2026-12-02_204818Z_claude-rust_4eb55d3`.)*
+    source=deprecated/desktop-rust/README.md:48 | source-checked | independently-verified=no | section=Port checklist
 
 ===== Contributor template checkboxes | total=13 | source-claimed complete=0 | needs review=13 | independently verified=0 | not independently verified=13 =====
 [ ] .github/PULL_REQUEST_TEMPLATE.md:11 | `cargo test --workspace`

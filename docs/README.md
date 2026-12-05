@@ -131,6 +131,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/develop-tab.md`](./features/develop-tab.md) | NEXUS Desktop Develop tab (Experimental): threads, agents & swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](./roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md). |
 | [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
 | [`docs/features/gpu-safety.md`](./features/gpu-safety.md) | GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path. |
 | [`docs/features/desktop-command-line-tools.md`](./features/desktop-command-line-tools.md) | NEXUS Desktop screens for tools that were command-line only: Peer swarm, Big models (slice plan/run/fuse), Runtime › GPU, `.nxu` sign/pack/unpack, Studio music and speech; runtime desktop tasks (2026-12-01). |
@@ -215,6 +216,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/commands/nexus-develop.md`](./commands/nexus-develop.md) | `nexus-develop`: read and change the Develop board from a terminal (`show`, `act`, `actions`) and serve it to MCP clients (`mcp`). |
 | [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
@@ -281,6 +283,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/files/develop-board.md`](./files/develop-board.md) | The Develop board file (`develop/board.json`): location, lock, every field and limit, who may change what. |
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |
 | [`docs/files/nexus-ir-manifest.md`](./files/nexus-ir-manifest.md) | JSON manifest schema for zero-copy `.nexus-ir` intermediate representations. |

@@ -30,7 +30,9 @@ export type ViewId =
   | "swarm"
   | "fourth"
   | "research"
-  | "studio";
+  | "studio"
+  | "develop"
+  | "ide";
 
 export interface Toast {
   id: number;

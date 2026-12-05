@@ -1,0 +1,438 @@
+//! File: claude-rust/core/src/develop_bridge.rs (a child module of crate::bridge)
+//!
+//! Purpose: the bridge handlers of the Develop tab: `develop.get` (read the board) and `develop.act` (one
+//! allow-listed action). Plain board actions go to crate::develop; four actions need the window's powers and are
+//! handled here: `checkApprove` (native confirmation of an exact command), `checkRun` (run an approved check in an
+//! attached workspace folder), `creditScan` (scan an attached folder for attribution lines) and `importWorkflows`
+//! (turn `.github/workflows` `run:` steps into unapproved checks: local GitHub Actions).
+//! Inputs: window payloads (untrusted). Outputs: `{ok, ...}` envelopes; activity-log entries.
+//!
+//! Security controls:
+//! - `as: "model"` lowers the caller to the model actor (used when the window applies a model's reply); there is
+//!   no way to raise it (NIST AC-6).
+//! - Commands run only after the person approved the exact argv + folder in a native dialog whose body binds the
+//!   SHA-256 digest (CWE-78 mitigated by argv without a shell unless the approved argv itself names one; CWE-862;
+//!   NIST CM-7). The digest is checked again just before the run (CWE-367).
+//! - Runs are confined to an attached folder (canonical path must stay inside it, CWE-22/CWE-59), get a reduced
+//!   environment without keys (crate::develop::CHECK_ENV_ALLOW, CWE-526), no stdin, a time limit, killed on
+//!   timeout or drop, and keep only the last 64 KiB of output with control characters removed (CWE-400, CWE-150).
+//!   One run at a time (CWE-770).
+//! - Approvals, revocations and runs are written to the hash-chained activity log (NIST AU-2, AU-10).
+//!
+//! Dependencies: tokio::process (workspace), crate::develop, crate::workspace.
+
+use super::*;
+use crate::describe::ApprovalRequest;
+use crate::develop::{self, Actor, CheckRun, DevelopStore};
+use std::sync::atomic::AtomicBool;
+use tokio::io::AsyncReadExt;
+
+/// True while a check runs (one at a time).
+static CHECK_RUNNING: AtomicBool = AtomicBool::new(false);
+
+struct RunFlag;
+impl Drop for RunFlag {
+    fn drop(&mut self) {
+        CHECK_RUNNING.store(false, Ordering::SeqCst);
+    }
+}
+
+fn bad_request(msg: impl Into<String>) -> Value {
+    json!({ "ok": false, "error": msg.into(), "code": "E_BAD_REQUEST" })
+}
+
+impl Bridge {
+    fn develop_store(&self) -> DevelopStore {
+        DevelopStore::new(self.deps.develop_dir.clone())
+    }
+
+    /// `develop.get {projectId?}`: the board (or one project's part).
+    pub(super) async fn develop_get(&self, p: &Value) -> Result<Value, BridgeError> {
+        let project = match field(p, "projectId") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(s)) if develop::is_id(s) => Some(s.clone()),
+            Some(_) => return Ok(bad_request("Unknown project.")),
+        };
+        let store = self.develop_store();
+        let r = blocking(move || Ok(store.load())).await?;
+        Ok(match r {
+            Ok(b) => json!({ "ok": true, "board": develop::view(&b, project.as_deref()) }),
+            Err(e) => bad_request(e),
+        })
+    }
+
+    /// `develop.act {action, payload, as?}`.
+    pub(super) async fn develop_act(&self, p: &Value) -> Result<Value, BridgeError> {
+        let Some(action) = field(p, "action")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+        else {
+            return Ok(bad_request("Name a Develop action."));
+        };
+        let payload = field(p, "payload")
+            .cloned()
+            .unwrap_or(Value::Object(Default::default()));
+        if !payload.is_object() {
+            return Ok(bad_request("The action's payload must be an object."));
+        }
+        // SECURITY: the window may only lower its rights to the model actor (AC-6).
+        let actor = match field(p, "as").and_then(Value::as_str) {
+            Some("model") => Actor::Model,
+            None | Some("person") => Actor::Person,
+            Some(_) => return Ok(bad_request("Unknown actor.")),
+        };
+        match action.as_str() {
+            "checkApprove" | "checkRun" | "creditScan" | "importWorkflows"
+                if actor == Actor::Model =>
+            {
+                Ok(bad_request("Only the person can do that."))
+            }
+            "checkApprove" => self.develop_check_approve(&payload).await,
+            "checkRun" => self.develop_check_run(&payload).await,
+            "creditScan" => self.develop_credit_scan(&payload).await,
+            "importWorkflows" => self.develop_import_workflows(&payload).await,
+            _ => {
+                let store = self.develop_store();
+                let a2 = action.clone();
+                let r = blocking(move || Ok(store.act(actor, &a2, &payload))).await?;
+                Ok(match r {
+                    Ok((value, rev)) => json!({ "ok": true, "value": value, "rev": rev }),
+                    Err(e) => bad_request(e),
+                })
+            }
+        }
+    }
+
+    fn develop_workspace(&self, p: &Value) -> Result<Workspace, Value> {
+        field(p, "workspaceId")
+            .and_then(Value::as_str)
+            .filter(|id| is_workspace_id(id))
+            .and_then(|id| self.workspaces.get(id))
+            .ok_or_else(|| bad_request("Attach the project's folder first (Chat › Workspace)."))
+    }
+
+    async fn develop_check_approve(&self, p: &Value) -> Result<Value, BridgeError> {
+        let Some(id) = field(p, "id")
+            .and_then(Value::as_str)
+            .filter(|s| develop::is_id(s))
+            .map(str::to_string)
+        else {
+            return Ok(bad_request("Unknown check."));
+        };
+        let store = self.develop_store();
+        let board = match blocking(move || Ok(store.load())).await? {
+            Ok(b) => b,
+            Err(e) => return Ok(bad_request(e)),
+        };
+        let Some(c) = board.checks.iter().find(|c| c.id == id).cloned() else {
+            return Ok(bad_request("No such check."));
+        };
+        let digest = develop::check_digest(&c.argv, &c.workdir);
+        let shell = c.argv.first().is_some_and(|a| {
+            let base = a
+                .rsplit(['/', '\\'])
+                .next()
+                .unwrap_or(a)
+                .to_ascii_lowercase();
+            matches!(
+                base.trim_end_matches(".exe"),
+                "bash" | "sh" | "zsh" | "pwsh" | "powershell" | "cmd"
+            )
+        });
+        let mut detail = vec![
+            format!("Check: {}", crate::describe::quote(&c.name, 120)),
+            format!("Proposed by: {}", c.source),
+            format!(
+                "Folder: {}",
+                if c.workdir.is_empty() {
+                    "the attached project folder".to_string()
+                } else {
+                    crate::describe::quote(&c.workdir, 200)
+                }
+            ),
+            format!("Time limit: {} s", c.timeout_secs),
+        ];
+        for (i, a) in c.argv.iter().enumerate().take(24) {
+            detail.push(format!(
+                "{} {}",
+                if i == 0 { "Program:" } else { "  arg:" },
+                crate::describe::quote(a, 300)
+            ));
+        }
+        if shell {
+            // SECURITY-WARNING: a shell runs whatever the script says; the person sees the whole text first.
+            detail.push(
+                "Warning: this runs a shell script. Read every line before you allow it.".into(),
+            );
+        }
+        let req = ApprovalRequest {
+            action: "develop.checkApprove".into(),
+            target: utf16_prefix(&c.name, 200),
+            title: format!(
+                "Allow the check {} to run?",
+                crate::describe::quote(&c.name, 80)
+            ),
+            detail,
+            body: json!({ "id": c.id, "argv": c.argv, "workdir": c.workdir, "sha256": digest }),
+            allow_label: Some("Approve".into()),
+        };
+        let answer = self.deps.approvals.request(&req).await?;
+        if answer.decision != Decision::Allowed {
+            return Ok(declined(answer.decision, "The check was not approved."));
+        }
+        let store = self.develop_store();
+        let (id2, d2) = (id.clone(), digest.clone());
+        let r = blocking(move || {
+            Ok(store.update(|b, now| {
+                let c = b
+                    .checks
+                    .iter_mut()
+                    .find(|c| c.id == id2)
+                    .ok_or("No such check.")?;
+                // SECURITY: the command must still be the one the person saw (CWE-367).
+                if develop::check_digest(&c.argv, &c.workdir) != d2 {
+                    return Err(
+                        "The check changed while the dialog was open. Look at it again."
+                            .to_string(),
+                    );
+                }
+                c.approved_digest = Some(d2.clone());
+                c.updated_at = now;
+                Ok(serde_json::to_value(&*c).unwrap_or(Value::Null))
+            }))
+        })
+        .await?;
+        match r {
+            Ok((v, rev)) => Ok(json!({ "ok": true, "value": v, "rev": rev })),
+            Err(e) => Ok(bad_request(e)),
+        }
+    }
+
+    async fn develop_check_run(&self, p: &Value) -> Result<Value, BridgeError> {
+        let w = match self.develop_workspace(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let Some(id) = field(p, "id")
+            .and_then(Value::as_str)
+            .filter(|s| develop::is_id(s))
+            .map(str::to_string)
+        else {
+            return Ok(bad_request("Unknown check."));
+        };
+        let store = self.develop_store();
+        let board = match blocking(move || Ok(store.load())).await? {
+            Ok(b) => b,
+            Err(e) => return Ok(bad_request(e)),
+        };
+        let Some(c) = board.checks.iter().find(|c| c.id == id).cloned() else {
+            return Ok(bad_request("No such check."));
+        };
+        let digest = develop::check_digest(&c.argv, &c.workdir);
+        // SECURITY: only the exact approved command runs (CWE-862, CWE-367).
+        if c.approved_digest.as_deref() != Some(digest.as_str()) {
+            return Ok(bad_request("Approve this check before it runs."));
+        }
+        let dir = if c.workdir.is_empty() {
+            w.root.clone()
+        } else {
+            match w.root.join(&c.workdir).canonicalize() {
+                Ok(d) if d.starts_with(&w.root) && d.is_dir() => d,
+                _ => {
+                    return Ok(bad_request(
+                        "The check's folder is not inside the attached folder.",
+                    ))
+                }
+            }
+        };
+        if CHECK_RUNNING.swap(true, Ordering::SeqCst) {
+            return Ok(bad_request("Another check is running. Wait for it to end."));
+        }
+        let _flag = RunFlag;
+        let mut cmd = tokio::process::Command::new(&c.argv[0]);
+        cmd.args(&c.argv[1..])
+            .current_dir(&dir)
+            .env_clear()
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .kill_on_drop(true);
+        // SECURITY: only the allow-listed environment reaches the check; keys and tokens stay out (CWE-526).
+        for k in develop::CHECK_ENV_ALLOW {
+            if let Ok(v) = std::env::var(k) {
+                cmd.env(k, v);
+            }
+        }
+        cmd.env("CI", "true").env("NEXUS_DEVELOP_CHECK", "1");
+        let started = std::time::Instant::now();
+        let mut child = match cmd.spawn() {
+            Ok(ch) => ch,
+            Err(_) => {
+                return Ok(bad_request(
+                    "The program could not be started. Check that it is installed and on PATH.",
+                ))
+            }
+        };
+        let mut out = child.stdout.take();
+        let mut err = child.stderr.take();
+        let cap = develop::MAX_CHECK_OUTPUT;
+        let read_all = async move {
+            let mut buf = Vec::new();
+            let mut a = [0u8; 8192];
+            let mut b2 = [0u8; 8192];
+            let (mut o_done, mut e_done) = (out.is_none(), err.is_none());
+            while !(o_done && e_done) {
+                tokio::select! {
+                    r = async { match out.as_mut() { Some(s) => s.read(&mut a).await, None => Ok(0) } }, if !o_done => {
+                        match r { Ok(0) | Err(_) => o_done = true, Ok(n) => buf.extend_from_slice(&a[..n]) }
+                    }
+                    r = async { match err.as_mut() { Some(s) => s.read(&mut b2).await, None => Ok(0) } }, if !e_done => {
+                        match r { Ok(0) | Err(_) => e_done = true, Ok(n) => buf.extend_from_slice(&b2[..n]) }
+                    }
+                }
+                // SECURITY: keep only the tail so a chatty command cannot fill memory (CWE-400).
+                if buf.len() > cap * 2 {
+                    let cut = buf.len() - cap;
+                    buf.drain(0..cut);
+                }
+            }
+            buf
+        };
+        let limit = Duration::from_secs(c.timeout_secs.min(develop::MAX_CHECK_SECS));
+        let (status, output, timed_out) = match tokio::time::timeout(limit, async {
+            let buf = read_all.await;
+            let st = child.wait().await.ok();
+            (st, buf)
+        })
+        .await
+        {
+            Ok((st, buf)) => (st, buf, false),
+            Err(_) => (None, b"(stopped: time limit reached)".to_vec(), true),
+        };
+        let exit_code = status.and_then(|s| s.code());
+        let passed = !timed_out && status.is_some_and(|s| s.success());
+        let run = CheckRun {
+            at: (self.deps.now)(),
+            exit_code,
+            passed,
+            timed_out,
+            duration_ms: started.elapsed().as_millis() as u64,
+            digest: digest.clone(),
+            output_tail: develop::tail_text(&output, cap),
+        };
+        self.audit(NewAuditEntry {
+            action: "develop.checkRun".into(),
+            target: utf16_prefix(&c.name, 200),
+            decision: "auto".into(),
+            detail: format!(
+                "{} (exit {})",
+                if passed { "Passed" } else { "Failed" },
+                exit_code.map_or("none".into(), |c| c.to_string())
+            ),
+            digest: NO_DIGEST.into(),
+        })
+        .await;
+        let store = self.develop_store();
+        let (id2, run2) = (id.clone(), run.clone());
+        let r = blocking(move || {
+            Ok(store.update(|b, _| {
+                let c = b
+                    .checks
+                    .iter_mut()
+                    .find(|c| c.id == id2)
+                    .ok_or("No such check.")?;
+                if develop::check_digest(&c.argv, &c.workdir) == run2.digest {
+                    c.last_run = Some(run2.clone());
+                }
+                Ok(serde_json::to_value(&*c).unwrap_or(Value::Null))
+            }))
+        })
+        .await?;
+        match r {
+            Ok((v, rev)) => Ok(json!({ "ok": true, "value": v, "run": run, "rev": rev })),
+            Err(e) => Ok(bad_request(e)),
+        }
+    }
+
+    async fn develop_credit_scan(&self, p: &Value) -> Result<Value, BridgeError> {
+        let w = match self.develop_workspace(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let root = w.root.clone();
+        let r = blocking(move || Ok(develop::scan_credits(&root))).await?;
+        Ok(json!({ "ok": true, "scan": r }))
+    }
+
+    async fn develop_import_workflows(&self, p: &Value) -> Result<Value, BridgeError> {
+        let w = match self.develop_workspace(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let Some(project) = field(p, "projectId")
+            .and_then(Value::as_str)
+            .filter(|s| develop::is_id(s))
+            .map(str::to_string)
+        else {
+            return Ok(bad_request("Unknown project."));
+        };
+        let root = w.root.clone();
+        let found = blocking(move || {
+            let dir = root.join(".github").join("workflows");
+            let mut runs = Vec::new();
+            // SECURITY: the folder itself must not be a link out of the project (CWE-59).
+            let Ok(meta) = std::fs::symlink_metadata(&dir) else {
+                return Ok(runs);
+            };
+            if !meta.is_dir() {
+                return Ok(runs);
+            }
+            let mut names: Vec<String> = std::fs::read_dir(&dir)
+                .map(|rd| {
+                    rd.filter_map(Result::ok)
+                        .map(|e| e.file_name().to_string_lossy().into_owned())
+                        .collect()
+                })
+                .unwrap_or_default();
+            names.sort();
+            for name in names
+                .into_iter()
+                .filter(|n| n.ends_with(".yml") || n.ends_with(".yaml"))
+                .take(50)
+            {
+                let rel = format!(".github/workflows/{name}");
+                if let Ok(doc) = crate::workspace::read(&root, &rel) {
+                    for (step, cmd) in develop::workflow_runs(doc["text"].as_str().unwrap_or("")) {
+                        runs.push((name.clone(), step, cmd));
+                    }
+                }
+            }
+            Ok(runs)
+        })
+        .await?;
+        let store = self.develop_store();
+        let r = blocking(move || {
+            Ok(store.update(|b, now| {
+                let mut added = 0usize;
+                for (file, step, cmd) in &found {
+                    let (argv, _) = develop::workflow_argv(cmd);
+                    if b.checks.iter().any(|c| c.project_id == project && c.argv == argv) {
+                        continue;
+                    }
+                    let name: String = format!("{} \u{203a} {}", file.trim_end_matches(".yml").trim_end_matches(".yaml"), if step.is_empty() { "run" } else { step }).chars().take(develop::MAX_TITLE).collect();
+                    let payload = json!({ "projectId": project, "name": name, "argv": argv, "source": "github-actions" });
+                    // Imported steps go through the same validation as any other check; bad ones are skipped.
+                    if develop::apply(b, Actor::Person, "checkAdd", &payload, now).is_ok() {
+                        added += 1;
+                    }
+                }
+                Ok(json!({ "found": found.len(), "added": added }))
+            }))
+        })
+        .await?;
+        match r {
+            Ok((v, rev)) => Ok(json!({ "ok": true, "value": v, "rev": rev })),
+            Err(e) => Ok(bad_request(e)),
+        }
+    }
+}
