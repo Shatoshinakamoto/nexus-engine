@@ -322,7 +322,42 @@ async fn shutdown_signal() {
             _ = term.recv() => {}
         }
     }
-    #[cfg(not(unix))]
+    // Windows: Ctrl-C, Ctrl-Break, closing the console and system shutdown all stop cleanly and print the
+    // `stopped` counters (console close and shutdown come from the window or a service wrapper; SWM-13 found that only
+    // Ctrl-C was handled). If a handler cannot be installed, that event is simply not awaited.
+    #[cfg(windows)]
+    {
+        use tokio::signal::windows;
+        let (tx, mut rx) = tokio::sync::mpsc::channel::<()>(1);
+        if let Ok(mut sig) = windows::ctrl_break() {
+            let tx = tx.clone();
+            tokio::spawn(async move {
+                sig.recv().await;
+                let _ = tx.send(()).await;
+            });
+        }
+        if let Ok(mut sig) = windows::ctrl_close() {
+            let tx = tx.clone();
+            tokio::spawn(async move {
+                sig.recv().await;
+                let _ = tx.send(()).await;
+            });
+        }
+        if let Ok(mut sig) = windows::ctrl_shutdown() {
+            let tx = tx.clone();
+            tokio::spawn(async move {
+                sig.recv().await;
+                let _ = tx.send(()).await;
+            });
+        }
+        // `tx` stays alive until here, so `rx` waits rather than ending when no handler was installed.
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {}
+            _ = rx.recv() => {}
+        }
+        drop(tx);
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = tokio::signal::ctrl_c().await;
     }

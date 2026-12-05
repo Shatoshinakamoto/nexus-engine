@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6449b6ae09e0da82f02556b2cb9d453d2d325aa57ce51d856b47b6cb32780517",
+   "size": 1708
+  },
+  "command.txt": {
+   "sha256": "9f8e5eecc97b36f6e6e864d81990cc321f4ba5ef63a7bcde7863b6dc36c960df",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "0b2bc1d390dcb5e8d203c520e55e8c43994c8b118c35a9a2eba75425bc4a567e",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "1c7292df23a1df67459034791869155086a72d556e0631973d8dc043033c4b5f",
+   "size": 844
+  },
+  "results/summary.txt": {
+   "sha256": "32367d2aa4a7174a696b7d6859c7e890be13b055aecaba84d69a747e4bca6ed8",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a7fd3ebcb94d020efff539c944fdcd886ec037a9239fb27f80517f834416e7e",
+  "run_id": "2026-12-05_141005Z_swarm_69cf62b"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6d9c6845ffa4b9cab992d26b9fe9e9649158f84e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:31:45Z",
+  "dirty": true,
+  "duration_s": 551.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143145Z_swarm_6d9c684",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-13 cloud: real Qwen3-0.6B Q8_0 GGUF shared directly and through a NEXUS relay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

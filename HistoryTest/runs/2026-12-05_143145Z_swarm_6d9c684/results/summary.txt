@@ -1,0 +1,11 @@
+id: 2026-12-05_143145Z_swarm_6d9c684
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 551.4
+commit: 6d9c6845ffa4b9cab992d26b9fe9e9649158f84e
+machine: cloud
