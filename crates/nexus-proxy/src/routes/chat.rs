@@ -2520,6 +2520,92 @@ mod tests {
         ol.abort();
     }
 
+    /// MPX-9: live parameter updates are relayed to the runtime of a native stream with only allow-listed fields;
+    /// unknown fields, empty updates and restart (Ollama) streams are refused; the runtime's URL never leaks.
+    #[tokio::test]
+    async fn params_are_relayed_for_native_streams_only() {
+        const RSID: &str = "00112233445566778899aabbccddeeff";
+        let bodies: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let rec = Arc::clone(&bodies);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    let mut lines = vec![format!("{}\n", json!({"model": "m", "done": false, "nexus_session": RSID, "nexus_params_url": format!("/v1/nexus/sessions/{RSID}/params"), "message": {"role": "assistant", "content": ""}}))];
+                    lines.extend((1..=20).map(|i| piece(&format!("{i}, "))));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/params",
+                post(move |Json(v): Json<Value>| {
+                    let rec = Arc::clone(&rec);
+                    async move {
+                        rec.lock().unwrap().push(v);
+                        (StatusCode::ACCEPTED, Json(json!({"params": "queued", "when": "now", "internal": "x"})))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        assert_eq!(seen[0]["nexus_params_url"], format!("/api/nexus/sessions/{sid}/params"));
+        let call = |b: Value| {
+            let st = st.clone();
+            let sid = sid.clone();
+            async move {
+                let bytes = axum::body::Bytes::from(serde_json::to_vec(&b).unwrap());
+                crate::routes::inject::params_handler(State(st), axum::extract::Path(sid), bytes).await
+            }
+        };
+        for bad in [json!({"temperature": 0.5, "seed": 1}), json!({"when": "now"}), json!([1, 2])] {
+            assert_eq!(call(bad.clone()).await.status(), StatusCode::BAD_REQUEST, "{bad}");
+        }
+        let r = call(json!({"temperature": 0.8, "logit_bias": {"42": -100}, "stop": ["END"]})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        // SECURITY: only allow-listed answer fields pass (CWE-20).
+        assert_eq!(v, json!({"params": "queued", "when": "now", "mode": "native"}));
+        assert_eq!(
+            bodies.lock().unwrap().clone(),
+            vec![json!({"temperature": 0.8, "logit_bias": {"42": -100}, "stop": ["END"]})]
+        );
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        // SECURITY: neither the runtime's id nor its params URL reaches the client (CWE-639).
+        assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
+        assert_eq!(call(json!({"temperature": 0.8})).await.status(), StatusCode::NOT_FOUND);
+        rt.abort();
+
+        // Restart mode (Ollama): settings cannot change mid-answer; the first line offers no params URL.
+        let ollama = Router::new().route(
+            "/api/chat",
+            post(|Json(_): Json<Value>| async move { slow_ndjson((1..=30).map(|i| piece(&format!("{i} "))).collect()) }),
+        );
+        let (ol_url, ol) = serve_app(ollama).await;
+        let mut st = test_state(false);
+        st.config.ollama_url = ol_url;
+        let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| !v.is_empty()).await;
+        assert!(seen[0].get("nexus_params_url").is_none());
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        let bytes = axum::body::Bytes::from_static(b"{\"temperature\": 0.5}");
+        let r = crate::routes::inject::params_handler(State(st.clone()), axum::extract::Path(sid), bytes).await;
+        assert_eq!(r.status(), StatusCode::BAD_REQUEST);
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        ol.abort();
+    }
+
     #[tokio::test]
     async fn inject_flag_needs_a_live_stream() {
         for (mock, stream) in [(true, true), (false, false)] {

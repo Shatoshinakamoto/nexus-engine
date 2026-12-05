@@ -484,6 +484,17 @@ pub fn build_router(state: AppState) -> Router {
         // no body, so the default body limit applies).
         .route("/api/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
         .route("/v1/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
+        // MPX-9: live sampling-parameter updates for a running native stream (small, capped body).
+        .route(
+            "/api/nexus/sessions/:id/params",
+            post(crate::routes::inject::params_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::PARAMS_MAX_BODY_BYTES)),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/params",
+            post(crate::routes::inject::params_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::PARAMS_MAX_BODY_BYTES)),
+        )
         .route("/api/generate", post(api_generate_handler))
         .route(
             "/v1/chat/completions",

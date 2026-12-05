@@ -1378,6 +1378,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/sessions/:id/undo",
             post(crate::inject_routes::handle_session_undo),
         )
+        // MPX-9: change sampling settings of a running streamed chat (same capability id; adds no tokens).
+        .route(
+            "/v1/nexus/sessions/:id/params",
+            post(crate::inject_routes::handle_session_params),
+        )
         // MPI-8 / MPI-9: edit a running music or speech stream (capability id from the stream's start line).
         .route(
             "/v1/nexus/media/:id/inject",
@@ -2691,6 +2696,7 @@ pub(crate) async fn handle_v1_chat_completions(
                         "nexus_session": sid,
                         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
                         "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
+                        "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
                     });
                     let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
                 }
@@ -2819,6 +2825,7 @@ pub(crate) async fn handle_v1_chat_completions(
                     "nexus_session": sid,
                     "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
                     "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
+                    "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
                 });
                 let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
             }
@@ -3658,6 +3665,7 @@ fn inject_first_line(model: &str, sid: &str, chat: bool) -> String {
         "nexus_session": sid,
         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
         "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
+        "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
     });
     if chat {
         v["message"] = serde_json::json!({ "role": "assistant", "content": "" });

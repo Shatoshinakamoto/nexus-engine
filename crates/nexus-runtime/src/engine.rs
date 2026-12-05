@@ -4888,6 +4888,8 @@ impl NexusEngine {
             think_tokens: 0,
             think_extensions: 0,
             forced: std::collections::VecDeque::new(),
+            logit_bias: Vec::new(),
+            live_updates: 0,
         })
     }
 
@@ -5444,6 +5446,10 @@ pub struct GenSession<'e> {
     /// MPX-3: offset inside `pending_inject` where the answer that follows an injected turn begins (the carried
     /// partial answer, if any); applied to `answer_start` when the injection runs.
     pending_answer_mark: Option<usize>,
+    /// MPX-9: `(token id, bias)` added to the logits before each sampled token (validated; empty = off).
+    logit_bias: Vec<(u32, f32)>,
+    /// MPX-9: live parameter updates applied to this session.
+    live_updates: usize,
 }
 
 /// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
@@ -5701,9 +5707,21 @@ impl<'e> GenSession<'e> {
         // MPX-7: cue tokens of a "think longer" extension are written as if the model had sampled them.
         let mut tok = match self.forced.pop_front() {
             Some(t) => t,
-            None => self
+            None if self.logit_bias.is_empty() => self
                 .sampler
                 .sample(&self.last_logits, &self.history, &self.params)?,
+            None => {
+                // MPX-9: the bias is added to a copy, so the logits a checkpoint or a draft check sees stay raw.
+                let mut biased = self.last_logits.clone();
+                for &(id, b) in &self.logit_bias {
+                    // SECURITY: ids were range-checked against the vocabulary; `get_mut` keeps a model whose head
+                    // is narrower than its manifest from indexing past the end (CWE-129).
+                    if let Some(v) = biased.get_mut(id as usize) {
+                        *v += b;
+                    }
+                }
+                self.sampler.sample(&biased, &self.history, &self.params)?
+            }
         };
         if self.step == 0 {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
@@ -5739,6 +5757,56 @@ impl<'e> GenSession<'e> {
     /// The sequence state a scheduler passes to `forward_batch` for this session's [`StepPlan`].
     pub fn state_mut(&mut self) -> &mut InferenceState {
         &mut self.state
+    }
+
+    /// MPX-9 live parameter update (V12): changes temperature, top-k, top-p, repetition penalty, the request's stop
+    /// strings and the logit bias from the next sampled token on. No token is added and nothing in the KV cache
+    /// changes; the random stream continues, so the result equals a run that switched settings at the same step.
+    /// The whole update is checked before anything changes (all or nothing).
+    ///
+    /// Speculative drafts are exact only for plain greedy decoding, so an update that leaves greedy decoding (a
+    /// temperature, a repetition penalty or a logit bias) turns them off for the rest of the session.
+    ///
+    /// # Errors
+    /// `InvalidInput` for an empty update, a value out of range, bad stop strings or a bad logit bias.
+    ///
+    /// # Security
+    /// The patched parameters pass the same validation as a new request (`GenParams::validate`: CWE-20, NIST
+    /// SI-10); stop strings keep the model's own stops and their caps; logit-bias ids are range-checked and the
+    /// entry count is bounded (CWE-129, CWE-400). The output token cap cannot be raised here.
+    pub fn set_live_params(&mut self, update: &crate::sampler::LiveParams) -> Result<()> {
+        if update.is_empty() {
+            return Err(RuntimeError::InvalidInput("the parameter update changes nothing".into()));
+        }
+        let next = update.applied_to(&self.params)?;
+        let vocab = self.engine.manifest().architecture.vocab_size;
+        update.validate_logit_bias(vocab)?;
+        let stops = match &update.stop_sequences {
+            Some(s) => Some(combined_stop_sequences(&self.engine.file.manifest().tokenizer.stop_sequences, s)?),
+            None => None,
+        };
+        // Everything is valid: commit.
+        self.params = next;
+        if let Some(stops) = stops {
+            self.output.set_stops(stops);
+        }
+        if let Some(bias) = &update.logit_bias {
+            self.logit_bias = bias.iter().copied().filter(|&(_, b)| b != 0.0).collect();
+        }
+        let greedy = self.params.temperature <= 0.0
+            && (self.params.repetition_penalty - 1.0).abs() <= 1e-6
+            && self.logit_bias.is_empty();
+        if !greedy {
+            self.drafter = None;
+            self.early_exit = None;
+        }
+        self.live_updates += 1;
+        Ok(())
+    }
+
+    /// MPX-9: the sampling parameters in force now (after any live updates) and how many updates were applied.
+    pub fn live_params(&self) -> (&GenParams, usize) {
+        (&self.params, self.live_updates)
     }
 
     /// MPX-7 think longer (budget forcing): while the model is inside a thinking block, an end-of-thinking token

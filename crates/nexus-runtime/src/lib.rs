@@ -259,7 +259,7 @@ pub use hardware::{
     LayerResidency, LayerTierAssignment, ModelExecutionMode, QualityTier, StorageKind,
     StorageProfile, TierPlan, TierPlanner, TuneVerdict,
 };
-pub use sampler::{GenParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS};
+pub use sampler::{GenParams, LiveParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS, MAX_LOGIT_BIAS, MAX_LOGIT_BIAS_ENTRIES};
 pub use server::{
     build_router, build_router_with_limit, is_allowed_localhost_origin, resolve_model_path,
     serve_runtime, validate_convert_source, validate_model_name, RuntimeAppState, ServerConfig,
