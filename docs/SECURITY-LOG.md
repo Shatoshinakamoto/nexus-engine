@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Licence detection, licence inheritance and runtime licence pools (D31, LIC-1..LIC-5)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-116, CWE-200, CWE-367, CWE-400, CWE-502, CWE-532, CWE-770, CWE-863
+- **Severity:** n/a (no vulnerability; closes a licence-laundering gap: grown components had no licence record and merge records defaulted to `NOASSERTION` without looking)
+- **Affected:** `crates/nexus-detect/src/licence_detect.rs` (new), `crates/nexus-ollama/src/licence_pool.rs` (new), `crates/nexus-runtime/src/{grow_nxm.rs,native_work.rs,unx_routes.rs,server.rs,main.rs}`
+- **What changed:** format-wide licence detection with ordered evidence; grown components inherit the SPDX `AND` of every source (any unknown source → `NOASSERTION`); production records detect missing parent licences; a read-only licence-pool selection (route + CLI) says which composite components a licence policy allows.
+- **Why it is secure now:** registry-only ids and fail-closed `unknown`/conflict (CWE-20/116, NIST CM-7); no permissive-laundering of restrictive or unknown parts (CWE-863, NIST AC-3); fixed file names, links refused, handles re-checked (CWE-22/59/367); 256 KiB / 32 evidence / 256 component / 64 policy caps (CWE-400/770); pickle never opened (CWE-502, UNX-SR-01); file names only and no licence text in output (CWE-200/532); strict policy JSON and refusals recorded as security events (NIST AC-6, AU-2).
+- **Dependencies:** none added or changed; no new SCA surface.
+- **Verification:** `cargo test -p nexus-detect --lib` 165 passed; `cargo test -p nexus-ollama --lib` 86 passed; `cargo test -p nexus-runtime --lib -- grow_nxm native_work` 9 passed; `cargo test -p nexus-runtime --test grow_native` 9 passed; `scripts/master-roadmap-check.py` pass; real check of 8 Hugging Face model cards (see the feature page). HistoryTest runs: area `licence`, 2026-12-05 (see `HistoryTest/INDEX.csv`).
+
 ## 2026-12-04 — Security audit: cross-spawn critical fixed, Windows test-compile portability, and pre-existing failures documented
 
 - **Type:** dependency vulnerability remediation & test portability fix

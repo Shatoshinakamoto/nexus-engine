@@ -287,6 +287,35 @@ enum Commands {
         min_free_gib: Option<f64>,
     },
 
+    /// Detect the licence of a model file, a model folder, a `.nxm` composite
+    /// or (with --project) a software project. Prints JSON: one registry
+    /// licence id or `unknown`, the evidence and any conflict (D31).
+    /// See docs/commands/licence-detect.md.
+    LicenceDetect {
+        /// Model file, model folder, `.nxm` composite or project folder.
+        path: PathBuf,
+        /// Treat PATH as a software project (LICENSE, package.json, Cargo.toml, pyproject.toml).
+        #[arg(long)]
+        project: bool,
+    },
+
+    /// Show which components of a `.nxm` composite a licence set allows the
+    /// runtime to load (D31 runtime licence pools). Read-only.
+    /// See docs/commands/licence-pool.md.
+    LicencePool {
+        /// The `.nxm` composite.
+        container: PathBuf,
+        /// An accepted licence id (repeat, or comma-separate). Registry or SPDX ids.
+        #[arg(long = "accept", value_delimiter = ',')]
+        accept: Vec<String>,
+        /// Allow components whose licence is unknown (explicit exception).
+        #[arg(long)]
+        allow_unknown: bool,
+        /// A use this run needs: train, redistribute, copy-outputs (repeatable).
+        #[arg(long = "use", value_delimiter = ',')]
+        uses: Vec<String>,
+    },
+
     /// Show or change the growth limits policy: the most parameters and disk
     /// bytes a grown model may reach, and the free space to keep. Used by
     /// `grow`, the runtime server's live-growth routes and training jobs.
@@ -2299,6 +2328,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 (None, true) => return Err(fail("nxm: sources and --into need --store".into())),
                 (None, false) => None,
             };
+            // D31: compute the inherited licence from the plan as written, so
+            // `nxm:` sources are read from their component licence records.
+            let (grown_licence, source_licences) = nexus_runtime::grow_nxm::grown_licence(&plan);
             if let Some(st) = &store {
                 let n = nexus_runtime::grow_nxm::resolve_plan_sources(&mut plan, st).map_err(fail)?;
                 if n > 0 {
@@ -2322,15 +2354,68 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             .map_err(fail)?;
             let mut j = serde_json::to_value(&report).map_err(|_| fail("report".into()))?;
             j["seconds"] = serde_json::json!(started.elapsed().as_secs_f64());
+            j["licence"] = serde_json::json!({
+                "spdx": grown_licence.spdx_or_family,
+                "flags": grown_licence.flags,
+                "sources": source_licences,
+            });
             if let (Some(c), Some(st)) = (&into, &store) {
-                let generation = nexus_runtime::grow_nxm::add_grown_to_nxm(
+                let generation = nexus_runtime::grow_nxm::add_grown_to_nxm_licensed(
                     c, st, &roots, &out, &component_id, replace.as_deref(), &report,
+                    Some(grown_licence.clone()),
                 )
                 .map_err(fail)?;
                 j["nxm_generation"] = serde_json::json!(generation);
                 j["nxm_component_id"] = serde_json::json!(component_id);
             }
             println!("{}", serde_json::to_string_pretty(&j).unwrap_or_default());
+            Ok(())
+        }
+        Commands::LicenceDetect { path, project } => {
+            let vocab = nexus_detect::record::Vocabulary::builtin();
+            let limits = nexus_detect::acquire::Limits::default();
+            let is_nxm = path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("nxm"));
+            let det = if project {
+                nexus_detect::licence_detect::detect_project_licence(vocab, &path, &limits)
+            } else if is_nxm {
+                // The composite's component records are authoritative (D31).
+                let opened = nexus_ollama::composite_v21::open_composite(&path)
+                    .map_err(|_| nexus_runtime::RuntimeError::Format("the .nxm composite could not be opened".into()))?;
+                let manifest = nexus_ollama::runtime_license_manifest(&opened.directory.identity);
+                let evidence = manifest
+                    .units
+                    .iter()
+                    .map(|u| nexus_detect::licence_detect::LicenceEvidence {
+                        source: nexus_detect::licence_detect::LicenceSource::NxmComponent,
+                        file: u.id.clone(),
+                        declared: u.declared.chars().take(200).collect(),
+                        id: nexus_detect::licence_detect::resolve_declared(vocab, &u.declared),
+                    })
+                    .collect::<Vec<_>>();
+                let mut d = nexus_detect::licence_detect::resolve_evidence(vocab, evidence);
+                if manifest.units.len() > 1 {
+                    d.notes.push("composite: see licence-pool for per-component decisions".into());
+                }
+                d
+            } else {
+                nexus_detect::licence_detect::detect_model_licence(vocab, &path, &limits)
+            };
+            println!("{}", serde_json::to_string_pretty(&det).unwrap_or_default());
+            Ok(())
+        }
+        Commands::LicencePool { container, accept, allow_unknown, uses } => {
+            let opened = nexus_ollama::composite_v21::open_composite(&container)
+                .map_err(|_| nexus_runtime::RuntimeError::Format("the .nxm composite could not be opened".into()))?;
+            let policy = nexus_ollama::licence_pool::LicencePoolPolicy { accepted: accept, allow_unknown, uses };
+            let sel = nexus_ollama::licence_pool::select_licence_pool(
+                nexus_detect::record::Vocabulary::builtin(),
+                &opened.directory.identity,
+                &policy,
+            );
+            println!("{}", serde_json::to_string_pretty(&sel).unwrap_or_default());
+            if sel.outcome == "licence_pool_denied" || sel.outcome == "invalid_policy" {
+                std::process::exit(3);
+            }
             Ok(())
         }
         Commands::GrowthLimits { file, set_max_params_b, set_max_storage_gib, set_min_free_gib, reset } => {
