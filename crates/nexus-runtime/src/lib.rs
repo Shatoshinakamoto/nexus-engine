@@ -48,6 +48,7 @@ pub mod adapter_generations;
 pub mod auto_tune;
 pub mod network_training;
 pub mod dp;
+pub mod dp_ledger;
 pub mod connector_training;
 pub mod conversion_lineage;
 pub mod cube_sched;
@@ -75,6 +76,8 @@ mod gpu_inference;
 pub mod gpu_model_check;
 pub mod grow_native;
 pub mod grow_nxm;
+/// LIC-6: opt-in licence gate for the model loader (`NEXUS_LICENCE_ACCEPTED`).
+pub mod licence_gate;
 /// User-settable growth caps: parameters, storage and a free-disk floor (owner 2026-11-30).
 pub mod growth_limits;
 pub mod handoff;
@@ -128,6 +131,7 @@ pub mod nxu;
 pub mod nxu_wire;
 pub mod ogec_barge;
 pub mod ogec_lazy;
+pub mod ogec_profile;
 pub mod ogec_video;
 pub mod ogec_decode;
 pub mod ogec_output;
@@ -166,6 +170,8 @@ pub mod speculative;
 pub mod speech;
 pub mod speech_asr_candle;
 pub mod audio_voxtral;
+/// NRT-2b: native BERT-family text encoders (`bert`, `nomic-bert`) for embeddings.
+pub mod encoder_bert;
 pub mod speech_measure;
 pub mod speech_production_backend;
 pub mod speech_synthesize;
@@ -253,7 +259,7 @@ pub use hardware::{
     LayerResidency, LayerTierAssignment, ModelExecutionMode, QualityTier, StorageKind,
     StorageProfile, TierPlan, TierPlanner, TuneVerdict,
 };
-pub use sampler::{GenParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS};
+pub use sampler::{GenParams, LiveParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS, MAX_LOGIT_BIAS, MAX_LOGIT_BIAS_ENTRIES};
 pub use server::{
     build_router, build_router_with_limit, is_allowed_localhost_origin, resolve_model_path,
     serve_runtime, validate_convert_source, validate_model_name, RuntimeAppState, ServerConfig,

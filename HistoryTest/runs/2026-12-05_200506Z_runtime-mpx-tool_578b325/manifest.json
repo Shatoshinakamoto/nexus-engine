@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dfa0722bc0b479c9bae34637b1a9c89db9105355a5860a9a76157278814b38a2",
+   "size": 1926
+  },
+  "command.txt": {
+   "sha256": "b671fcaef942fcee8315f0fb32d603730d3974f423360b199f502d3616d5fca6",
+   "size": 185
+  },
+  "environment.md": {
+   "sha256": "909f71d49edcdac8ce6267a37c1d62a35a921bd128b2001b09df22d0f7980bda",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "13bcd23e61594bcf9c278d67257e423b4ee3f5df38f8b690bea87c99b1b67b64",
+   "size": 82941
+  },
+  "results/summary.txt": {
+   "sha256": "e22cc30751785acede4c02b049888feb9ad891dc4d94e090686ef99e213dcc8e",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6e519e827f13855471e853eab4f61d7c61483488ad4fb0b6cd401cd5070d166b",
+  "run_id": "2026-12-05_200449Z_runtime-mpx-tool-real_578b325"
+ },
+ "run": {
+  "area": "runtime-mpx-tool",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "578b3259aa011acfea372209029ac00bf58fe88e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:05:06Z",
+  "dirty": false,
+  "duration_s": 26.9,
+  "exit_code": 101,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_200506Z_runtime-mpx-tool_578b325",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 902,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 38
+   }
+  },
+  "requested_by": "Mid-prompt extensions thread, MPX-8",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-8 fixtures plus runtime library and mid-prompt regression",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

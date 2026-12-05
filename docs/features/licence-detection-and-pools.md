@@ -105,6 +105,48 @@ Merge / fine-tune / quantise production records (`native_work.rs`): a licence th
 This is what lets one composite built from parts under different licences serve different people: an
 Apache-only request gets the Apache backbone without the CC-BY-NC expert; a request that accepts both gets both.
 
+### 2.5 Loader licence gate (LIC-6, opt-in)
+
+`crates/nexus-runtime/src/licence_gate.rs`. When the operator sets `NEXUS_LICENCE_ACCEPTED` (comma-separated
+registry ids), `serve` checks every model **before any weight is read** and refuses one whose licence is not in
+the set (HTTP 400, `security_error`, a `licence-gate-refused` security event). Without the variable nothing
+changes.
+
+| Model | How its licence is decided |
+|---|---|
+| `.nxm` v2.1 composite | Component records through the licence pool (2.4): `routed` and `routed_partial` load, `licence_pool_denied` refuses |
+| `.nexus`, compiled `.nxm`, GGUF, safetensors, ONNX, LM Studio | `detect_model_licence` (weight header, model card, LICENSE next to it) |
+| Ollama (direct load) | Its licence layer (`application/vnd.ollama.image.license`) through the same fingerprints |
+
+`unknown` and conflicting licences are refused unless `NEXUS_LICENCE_ALLOW_UNKNOWN=1`. A list that names a
+non-registry id (or `unknown`) refuses **every** load (`invalid_policy`) instead of silently widening. The
+variables are read once, at the first load.
+
+### 2.6 Licence report in `/api/show` (LIC-7)
+
+`POST /api/show` now carries `nexus_licence`: `{id, source, conflict, components}` (registry ids and evidence
+class only; for a composite `id` is `composite` and `components` lists `{component, licence, scope}`). A P2P-AI
+node passes it on as `licence_hint` and the gateway shows it as `licence_advisory` with `routes: false`; the
+gateway's catalogue stays the routing authority.
+
+### 2.7 Registry licences added 2026-12-05 (LIC-11)
+
+Flags follow each published text, checked 2026-12-05. A licence that allows commercial use only under a
+user-count or revenue threshold is **not** marked `commercial-allowed` (same rule as `llama3.2`).
+
+| Id | SPDX | Flags | Fingerprint phrase | Hugging Face card |
+|---|---|---|---|---|
+| `llama3.1` | `LicenseRef-Llama-3.1-Community` | use-restrictions, attribution | "llama 3.1 community license" | `license: llama3.1` |
+| `llama3.3` | `LicenseRef-Llama-3.3-Community` | use-restrictions, attribution | "llama 3.3 community license" | `license: llama3.3` |
+| `llama4` | `LicenseRef-Llama-4-Community` | use-restrictions, attribution | "llama 4 community license" | `license: llama4` |
+| `qwen` | `LicenseRef-Qwen-License` | use-restrictions, attribution | "qwen license agreement" | `license: other` + `license_name: qwen` |
+| `qwen-research` | `LicenseRef-Qwen-Research-License` | non-commercial, use-restrictions, attribution | "qwen research license agreement" | `license_name: qwen-research` |
+| `stabilityai-ai-community` | `LicenseRef-Stability-AI-Community` | use-restrictions, attribution | "stability ai community license agreement" | `license_name: stabilityai-ai-community` |
+| `deepseek` | `LicenseRef-DeepSeek-License` | commercial-allowed, use-restrictions, rail, attribution | "deepseek license agreement" | `license_name: deepseek` |
+| `mrl` | `LicenseRef-Mistral-Research-License` | non-commercial, use-restrictions | "mistral ai research license" | `license_name: mrl` |
+
+Cards that say `license: other` are now read through `license_name`; an unrecognised name stays `unknown`.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -153,18 +195,25 @@ standing `cargo audit` results apply (see [`../SECURITY-LOG.md`](../SECURITY-LOG
 - DDUF archives are not opened for a README/LICENSE inside; their licence comes from the folder around them.
 - `.nxm` licence records are as good as the evidence used when the component was added; the composite signature
   (UNX-SEC) protects them from later edits, not from a wrong first declaration.
-- The runtime server does not yet refuse to *load* an excluded component on its own (LIC-6): the selection is
-  advisory to the caller and enforced by the P2P-AI gateway.
+- The loader gate (LIC-6) is off unless `NEXUS_LICENCE_ACCEPTED` is set. Chat loads only a composite's compiled
+  text weights, never its optional components, so `routed_partial` cannot load an excluded part today; a future
+  loader that runs optional components must take the pool's `allowed` list.
+- A model with no card or LICENSE next to it is `unknown` to the gate; native `.nexus` files carry no licence
+  field yet, so they need a card in their folder (or `NEXUS_LICENCE_ALLOW_UNKNOWN=1`).
+- Licence pools across the network (LIC-10) are built in the P2P-AI gateway but no node advertises
+  `licence_pool_v1` yet: the node, nexus-proxy and runtime must first pass and honour the exclusion (LIC-10b).
 
 ## 7. Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `"id": "unknown", "conflict": true` | Two sources name different licences | Fix the model card or LICENSE; the notes list both |
-| `unknown` for a well-known model | Its licence is not one of the 17 registry ids | Add a registry entry + fingerprint (both repos, CI sync-check) |
+| `unknown` for a well-known model | Its licence is not one of the 25 registry ids | Add a registry entry + fingerprint (both repos, CI sync-check) |
 | Grow output says `NOASSERTION` | A source had no readable licence | Put the licence in the source folder's README front matter, or use an `.nxm` source with a record |
 | `invalid_policy` | An accepted entry is not one registry id, or an unknown use | Use ids such as `apache-2.0`; uses are `train`, `redistribute`, `copy-outputs` |
 | Exit code 3 from `licence-pool` | `licence_pool_denied` or `invalid_policy` | Read `reason` and the per-unit outcomes |
+| `licence gate (licence_unknown)` on every model | `NEXUS_LICENCE_ACCEPTED` set, models have no card | Add a README with `license:` next to the model, or `NEXUS_LICENCE_ALLOW_UNKNOWN=1` |
+| `licence gate (invalid_policy)` | The list names a non-registry id or `unknown` | Use registry ids only (section 2.7 and the registry file) |
 
 ## 8. Test evidence
 
@@ -178,6 +227,16 @@ Runs archived 2026-12-05 against commit `2d2aace` (all `pass`):
 | `HistoryTest/runs/2026-12-05_143220Z_licence_2d2aace` | grow_native integration tests, 9 passed |
 | `HistoryTest/runs/2026-12-05_143251Z_licence_2d2aace` | licence-detect on 8 real Hugging Face model cards (results in section 2.2) |
 
+Runs archived 2026-12-05 against commit `a6f8a7c` (LIC-6, LIC-7, LIC-11):
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-05_201243Z_licence_a6f8a7c` | nexus-detect lib tests, 167 passed (2 new LIC-11 tests) | pass |
+| `HistoryTest/runs/2026-12-05_201307Z_licence_a6f8a7c` | nexus-runtime lib tests: 908 passed, 1 failed (a safeguard-count test broken by another thread's DRV-7 commit, see its note), all 6 licence_gate tests pass | fail (not caused by this change) |
+| `HistoryTest/runs/2026-12-05_201643Z_licence_a6f8a7c` | 8 published licence texts + 3 real `license_name` cards: 11/11 detected correctly | pass |
+| `HistoryTest/runs/2026-12-05_201648Z_licence_a6f8a7c` | Live loader gate on a real GGUF: 7/7 scenarios as expected (off, unknown refused/allowed, MIT loads, Qwen Research denied/accepted, invalid list) | pass |
+| `HistoryTest/runs/2026-12-05_201659Z_licence_a6f8a7c` | Registry Python tests 3/3 | pass |
+
 ## 9. Plan and task ids (shared with P2P-AI)
 
 | Id | Task | Repo | Status (2026-12-05) |
@@ -187,9 +246,11 @@ Runs archived 2026-12-05 against commit `2d2aace` (all `pass`):
 | LIC-3 | Grown `.nxm` components inherit every source's licence | nexus-engine | Done |
 | LIC-4 | Runtime licence pools: selection, HTTP route, CLI | nexus-engine | Done |
 | LIC-5 | Merge/train/quantise records detect missing parent licences | nexus-engine | Done |
-| LIC-6 | Runtime loader refuses excluded components on its own (opt-in `NEXUS_LICENCE_ACCEPTED`) | nexus-engine | Planned |
-| LIC-7 | Nodes advertise a digest-bound licence record + NEXUS runtime manifest; gateway uses it only as `weight-metadata`/`nexus-component` evidence when signed, otherwise advisory | P2P-AI + nexus-engine | Planned (design in P2P-AI licence-routing.md) |
+| LIC-6 | Runtime loader refuses models outside the accepted set on its own (opt-in `NEXUS_LICENCE_ACCEPTED`, section 2.5) | nexus-engine | Done |
+| LIC-7 | NEXUS `/api/show` reports `nexus_licence`; node passes it as `licence_hint`; gateway shows it as advisory (section 2.6) | P2P-AI + nexus-engine | Done (advisory) |
+| LIC-7b | Gateway may use a node's licence report for routing when the operator trusts that node for attestations and it is bound to the catalogue digest | P2P-AI | Planned |
 | LIC-8 | Project auto-detect pre-ticks the checkboxes: CLI `--licence-from-project`, desktop + web panels | P2P-AI | Done |
 | LIC-9 | Per-project licence block stored on the project and sent with every run (web) | P2P-AI | Done |
-| LIC-10 | Gateway routes `routed_partial` requests to the licence pool a NEXUS node reports (sends the allowed component list) | P2P-AI + nexus-engine | Planned |
-| LIC-11 | More registry licences (Llama 3.x, Qwen, Stability, DeepSeek, Mistral) with fingerprints in all four tables | both | Planned |
+| LIC-10 | Gateway licence pools: optional manifest units left out (`GATEWAY_LICENCE_POOLS`, nodes with `licence_pool_v1` only), exclusion sent in the node body | P2P-AI | Done (gateway; nodes refuse pool jobs until LIC-10b) |
+| LIC-10b | Node, nexus-proxy and runtime pass and honour `licence_pool.exclude`; node then lists `licence_pool_v1` | P2P-AI + nexus-engine | Planned |
+| LIC-11 | 8 more registry licences (section 2.7) with fingerprints in all four tables, `license_name` on cards | both | Done |

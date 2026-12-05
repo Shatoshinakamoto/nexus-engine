@@ -276,6 +276,7 @@ export interface LoraDpFields {
   dp_noise: number;
   dp_clip: number;
   dp_delta: number;
+  dp_max_epsilon: number;
 }
 
 /**
@@ -284,11 +285,12 @@ export interface LoraDpFields {
  * @param noise noise multiplier text (0.3 to 20).
  * @param clip per-example clip norm text (above 0, at most 100).
  * @param delta delta text (above 0, at most 0.001; plain or 1e-5 notation).
+ * @param budget privacy budget text: epsilon of all DP runs on the same data together (0.1 to 100; default 8).
  * @returns `{ fields }` to spread into the body (empty when off), or `{ problem }` with a plain reason.
  * Security: allow-listed numeric ranges before a request is built (CWE-20); the runtime checks again and refuses a
  * clip or delta sent without the noise multiplier, so DP is never silently off (CWE-693).
  */
-export function loraDpFields(on: boolean, noise: string, clip: string, delta: string): { fields: Partial<LoraDpFields>; problem: null } | { fields: null; problem: string } {
+export function loraDpFields(on: boolean, noise: string, clip: string, delta: string, budget = "8"): { fields: Partial<LoraDpFields>; problem: null } | { fields: null; problem: string } {
   if (!on) return { fields: {}, problem: null };
   // SECURITY: strict number syntax (no hex, no blanks read as 0), then the runtime's ranges (CWE-20).
   const num = (t: string): number | null => (/^\s*\d+(\.\d+)?([eE]-?\d+)?\s*$/.test(t) ? Number(t.trim()) : null);
@@ -298,5 +300,7 @@ export function loraDpFields(on: boolean, noise: string, clip: string, delta: st
   if (c === null || !(c > 0 && c <= 100)) return { fields: null, problem: "DP clip norm: a number above 0, at most 100." };
   const d = num(delta);
   if (d === null || !(d > 0 && d <= 1e-3)) return { fields: null, problem: "DP delta: a number above 0, at most 0.001 (keep it below 1 / number of rows)." };
-  return { fields: { dp_noise: n, dp_clip: c, dp_delta: d }, problem: null };
+  const b = num(budget);
+  if (b === null || !(b >= 0.1 && b <= 100)) return { fields: null, problem: "DP privacy budget: a number from 0.1 to 100 (ε of every DP run on this data together)." };
+  return { fields: { dp_noise: n, dp_clip: c, dp_delta: d, dp_max_epsilon: b }, problem: null };
 }

@@ -25,6 +25,7 @@
 pub mod arch;
 pub mod big_model;
 pub mod storage_guard;
+pub mod write_guard;
 pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod composite_sbom;
@@ -40,6 +41,7 @@ pub use composite_v21::{
 pub mod container;
 pub mod crypto_p256_jcs;
 pub mod direct;
+pub mod encoder;
 pub mod error;
 pub mod ggml_ternary_bridge;
 pub mod gguf;
@@ -59,6 +61,7 @@ pub use arch::{
     ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec, AudioSpec, SUPPORTED_AUDIO_PROJECTORS, EmbeddingSpec, gguf_embedding_spec, NATIVE_EMBEDDING_FAMILIES,
     MlaSpec, MoeRouting, GatedDeltaSpec,
 };
+pub use encoder::{classify_encoder_gguf, encoder_spec_from_gguf, expected_encoder_tensors, EncoderSpec, SUPPORTED_ENCODER_FAMILIES};
 pub use compile_nxm_v2::{
     assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
     reject_input_output_alias, verify_nxm_v2_preimage_sha256, FidelityEntry, NxMCompileReport,

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b64548649d7ab3bb49540bee5c5d1b746f99f104e85dea37b286de4469dbaf48",
+   "size": 1461
+  },
+  "command.txt": {
+   "sha256": "31e2f51ce97f31f7dc855b00720eebfe1b2e2e98c3ac24ee5093b1fbfebafd10",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "45c0439c081af5d10f46dd972d8a5bc44d5b1f7c5fbf35660a240d2aebc8bb68",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "93be1ee93fc16e584eb35e21e3f323313201a1880f566f4df4a4a9d82aa8db4c",
+   "size": 10921
+  },
+  "results/summary.txt": {
+   "sha256": "7fe49af981436bb20a89fa8b89bcbc714a59e26eab98f62ec62f7e9da7d3d0ef",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ca9c0a815d07ee5451f870210990499d31a90b7f813d365f94af0d2a6fc065f4",
+  "run_id": "2026-12-05_202825Z_proxy-mpx-params_e6545e3"
+ },
+ "run": {
+  "area": "runtime-mpx-params-lib",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e6545e3f3b5f182cb2a9f69fcd7cfaf6ea50ffa4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:28:29Z",
+  "dirty": false,
+  "duration_s": 103.1,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202829Z_runtime-mpx-params-lib_e6545e3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 903,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime library tests after MPX-9",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

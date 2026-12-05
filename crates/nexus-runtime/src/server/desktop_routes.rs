@@ -69,6 +69,9 @@ pub(super) struct LoraTrainStartRequest {
     /// DP delta (above 0, at most 0.001; default 1e-5). Only with `dp_noise`.
     #[serde(default)]
     pub dp_delta: Option<f64>,
+    /// Privacy budget of the training data across DP runs (0.1..=100; default 8). Only with `dp_noise`.
+    #[serde(default)]
+    pub dp_max_epsilon: Option<f64>,
     #[serde(default)]
     pub caps: Option<crate::production_job::ProductionCaps>,
     #[serde(default)]
@@ -143,6 +146,7 @@ pub(super) async fn handle_jobs_lora_train_post(
         dp_noise: req.dp_noise,
         dp_clip: req.dp_clip,
         dp_delta: req.dp_delta,
+        dp_max_epsilon: req.dp_max_epsilon,
     };
     // SECURITY: ranges checked before any file is hashed (CWE-20, CWE-400).
     if let Err(e) = work.validate() {

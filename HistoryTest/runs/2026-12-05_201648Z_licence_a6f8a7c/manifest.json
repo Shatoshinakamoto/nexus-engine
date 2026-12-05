@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4d96b3a6d5977dd25bdc009664363bbc889cc0e61fda0ea2be5d3080a022a787",
+   "size": 1670
+  },
+  "artifacts/run.sh": {
+   "sha256": "1de5d1cf829b9eff60bb8cce1865370278cbd75eb02458a71256bbef212edacb",
+   "size": 1824
+  },
+  "command.txt": {
+   "sha256": "77a6539726681488c34a4e41ddac06b17512e071c7c211fd172883bab00ef126",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "b9f913a8fc9a889ac085dd69b8f507fd7e94c1d0e83d9192f4039e6538fadba2",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "b6319f9468077ce61d1201820b5a92eb671ba7197e477225dfb235c2a1ea5606",
+   "size": 2057
+  },
+  "results/summary.txt": {
+   "sha256": "7247a1e05b400d98db155b39aef902f75428964c7f8bf8ae384f0033d158afbe",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "641274b6609d1b39fa448d9249413757efd773a1dadc9e21cad615ab37834dcc",
+  "run_id": "2026-12-05_201643Z_licence_a6f8a7c"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a6f8a7ce005f6e71931ef023573b5d9e177a31d7",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:16:48Z",
+  "dirty": false,
+  "duration_s": 7.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201648Z_licence_a6f8a7c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-6 live: runtime loader licence gate on a real GGUF (7 scenarios)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

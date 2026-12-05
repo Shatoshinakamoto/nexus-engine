@@ -1,0 +1,22 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2.10s
+     Running tests/encoder_bert_real.rs (target/release/deps/encoder_bert_real-b5ea6c38ea21cddd)
+
+running 1 test
+family nomic-bert layers 12 hidden 768 pooling mean
+"search_query: What is the capital of France?" (13 tokens, 0.08 s) -> [0.87171596, 0.49347827, 0.44405973]
+"search_query: What part of a cell makes energy?" (14 tokens, 0.09 s) -> [0.48022223, 0.761109, 0.646057]
+"search_query: Which fruit has a lot of potassium?" (14 tokens, 0.08 s) -> [0.46717066, 0.57228404, 0.7584701]
+ref 0: 13 tokens, cosine 0.9999998, max |diff| 0.000000
+ref 1: 16 tokens, cosine 1.0000000, max |diff| 0.000000
+ref 2: 18 tokens, cosine 1.0000011, max |diff| 0.000000
+ref 3: 17 tokens, cosine 0.9999998, max |diff| 0.000000
+ref 4: 14 tokens, cosine 0.9999996, max |diff| 0.000000
+ref 5: 14 tokens, cosine 0.9999990, max |diff| 0.000000
+ref 6: 37 tokens, cosine 0.9999995, max |diff| 0.000000
+ref 7: 3 tokens, cosine 0.9999996, max |diff| 0.000000
+reference: 8 texts, worst cosine 0.9999990, max |diff| 0.000000
+test bert_encoder_embeds_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+

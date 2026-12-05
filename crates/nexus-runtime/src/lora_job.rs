@@ -52,6 +52,10 @@ pub struct LoraJobSettings {
     /// Differential privacy (DP-SGD with Poisson sampling, NT-06 for the LLM trainer). `None` trains without DP and
     /// the update carries no DP claim; `Some` clips each example, adds noise and signs the accountant's epsilon.
     pub dp: Option<crate::dp::DpParams>,
+    /// Privacy budget for the training data across all DP runs on it (0.1..=100; default 8). Only with `dp`.
+    pub dp_max_epsilon: Option<f64>,
+    /// Folder of the privacy ledgers (`dp_ledger`); `None` uses the default next to the growth limits file.
+    pub dp_ledger_dir: Option<std::path::PathBuf>,
 }
 
 impl Default for LoraJobSettings {
@@ -69,6 +73,8 @@ impl Default for LoraJobSettings {
             export_dtype: "bf16".into(),
             lifetime_hours: 168,
             dp: None,
+            dp_max_epsilon: None,
+            dp_ledger_dir: None,
         }
     }
 }
@@ -110,6 +116,9 @@ impl LoraJobSettings {
         // SECURITY: DP noise, clip and delta are allow-listed ranges (CWE-20).
         if self.dp.as_ref().is_some_and(|d| d.validate().is_err()) {
             return Err("lora-dp-out-of-range");
+        }
+        if self.dp_max_epsilon.is_some_and(|e| !(0.1..=100.0).contains(&e)) {
+            return Err("lora-dp-budget-out-of-range");
         }
         Ok(())
     }
@@ -156,6 +165,11 @@ pub struct LoraJobReport {
     pub dp_delta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dp_sample_rate: Option<f64>,
+    /// Epsilon of every DP run on this training data, this one included (the privacy ledger).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dp_epsilon_total: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dp_max_epsilon: Option<f64>,
 }
 
 /// Trains a LoRA adapter on `model` and writes the signed `.nxu` update to `out`.
@@ -230,6 +244,23 @@ pub fn train_lora_job(
         Some(p) => Some(crate::lora_train::LoraDp::new(p, settings.batch, train.len()).map_err(|e| e.to_string())?),
         None => None,
     };
+    // SECURITY: one privacy budget per training data (by content hash) across runs; a run that would pass it is
+    // refused before any step (fail closed, NIST SP 800-226).
+    let ledger = match &dp {
+        Some(d) => {
+            let dir = match &settings.dp_ledger_dir {
+                Some(p) => p.clone(),
+                None => crate::dp_ledger::default_dir().ok_or("no folder for the privacy ledger on this machine")?,
+            };
+            let sha = file_sha256(data).map_err(|e| e.to_string())?;
+            let l = crate::dp_ledger::load(&dir, &sha)?;
+            let run = crate::dp::DpRun { q: d.q, sigma: d.params.noise_multiplier, steps: settings.steps as u64 };
+            let max = settings.dp_max_epsilon.unwrap_or(crate::dp_ledger::DEFAULT_MAX_EPSILON);
+            let plan = crate::dp_ledger::check(&l, run, d.params.delta, max)?;
+            Some((dir, l, run, plan))
+        }
+        None => None,
+    };
     let t0 = std::time::Instant::now();
     let mut losses = Vec::with_capacity(settings.steps);
     for step in 0..settings.steps {
@@ -295,6 +326,10 @@ pub fn train_lora_job(
             code => format!("the trained update was refused by the verifier: {code}"),
         })?;
     nxu::write_update_file(out, &bytes)?;
+    // The run is spent once its update exists (recorded with the steps actually taken).
+    if let Some((dir, mut l, run, _)) = ledger.clone() {
+        crate::dp_ledger::record(&dir, &mut l, crate::dp::DpRun { steps: tr.steps(), ..run })?;
+    }
     Ok(LoraJobReport {
         update_id: verified.update_id.clone(),
         targets: verified.manifest.targets.len(),
@@ -316,6 +351,8 @@ pub fn train_lora_job(
         dp_epsilon,
         dp_delta: dp.as_ref().map(|d| d.params.delta),
         dp_sample_rate: dp.as_ref().map(|d| d.q),
+        dp_epsilon_total: ledger.as_ref().map(|(_, _, _, p)| p.total),
+        dp_max_epsilon: ledger.as_ref().map(|(_, _, _, p)| p.max_epsilon),
     })
 }
 
@@ -351,6 +388,8 @@ mod tests {
         assert!(bad(&|s| s.dp = dp(1.0, 0.0, 1e-5)));
         assert!(bad(&|s| s.dp = dp(1.0, 1.0, 0.5)));
         assert!(bad(&|s| s.dp = dp(f64::NAN, 1.0, 1e-5)));
+        assert!(bad(&|s| s.dp_max_epsilon = Some(0.0)));
+        assert!(bad(&|s| s.dp_max_epsilon = Some(101.0)));
     }
 
     #[test]

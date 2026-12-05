@@ -2,6 +2,103 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Live parameter updates are validated like a request (MPX-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400
+- **Severity:** none (new feature, controls built in)
+- **Affected:** `crates/nexus-runtime/src/{sampler.rs,engine.rs,serving.rs,inject_routes.rs,server.rs,stream.rs}`, `crates/nexus-proxy/src/routes/inject.rs`, `crates/nexus-proxy/src/server.rs`
+- **What changed:** a stream's holder can change sampling settings mid-answer. The update is checked on its own when queued and again, as a whole, against the session's current settings with `GenParams::validate` before anything switches (all or nothing). Logit-bias keys must be decimal token ids inside the model's vocabulary, at most 300 entries, finite values within -100..100, no duplicates; the bias is applied to a copy of the logits with bounds-checked indexing. `seed` and `max_tokens` cannot be changed through this route. The proxy accepts only allow-listed fields (32 KiB body cap), rebuilds the body, forwards it only to the runtime that serves the stream through the offline switch, and returns only allow-listed answer fields; Ollama streams refuse it.
+- **Why it is secure now:** input validation at both trust boundaries (NIST SI-10, ASVS V5.1), bounded resources (CWE-400), same capability id and uniform 404 as injection (CWE-639, CWE-204).
+- **Verification:** `tests/mpx_live_params.rs` refusal test, `mpi_inject_http.rs` params route test, proxy `params_are_relayed_for_native_streams_only`; runs `HistoryTest/runs/2026-12-05_202723Z_runtime-mpx-params_e6545e3`, `2026-12-05_202825Z_proxy-mpx-params_e6545e3`.
+
+## 2026-12-05 — One privacy budget across differentially private LoRA runs on the same data
+- **Type:** hardening (privacy control)
+- **CVE / CWE / advisory:** none; CWE-359, CWE-636, CWE-22, CWE-400
+- **Severity:** not scored. Before, each DP `train-lora` run reported its own ε; repeated runs on the same rows added up with nothing to stop them.
+- **Affected:** `crates/nexus-runtime/src/dp_ledger.rs` (new), `lora_job.rs`, `native_work.rs`, `server/desktop_routes.rs`, `main.rs`, desktop Train LoRA card and both endpoint tables
+- **What changed:** a per-data ledger keyed by the data file's SHA-256 records each DP run (q, σ, steps); runs compose through the RDP accountant; a run that would pass `dp_max_epsilon` (default 8, range 0.1-100) is refused before training. The file name is a validated hash (no caller text in paths). A linked, oversized, malformed or mismatched ledger refuses the run (fail closed). At most 4096 runs; atomic writes. A budget sent without `dp_noise` is refused.
+- **Why it is secure now:** the guarantee the user sees covers all released adapters from that data, not one run (NIST SP 800-226; NIST SP 800-53 PT-2, SI-12).
+- **Accepted risk:** the ledger is local and unsigned; deleting it, or editing the data file's bytes, starts a new budget. Documented in `features/differential-privacy.md`.
+- **Verification:** `HistoryTest/runs/2026-12-05_201454Z_dp-ledger_5b18531` (all tests of this change pass; one unrelated failure that is also on main), `HistoryTest/runs/2026-12-05_202418Z_dp-ledger_5b18531`.
+
+## 2026-12-05 — BERT-family embedding models: checked encoder path (NRT-2b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400, CWE-754, NIST SI-10, NIST SC-5
+- **Severity:** n/a (new input path); KEV no
+- **Affected:** `crates/nexus-ollama/src/encoder.rs`, `compiler.rs` (`emit_encoder_gguf`), `arch.rs`; `crates/nexus-runtime/src/encoder_bert.rs`, `tokenizer.rs` (`build_wordpiece`, `encode_wordpiece`), `engine.rs` (`embed_text`), `embed_rerank.rs`
+- **What changed:** `bert` / `nomic-bert` GGUFs, previously refused, are now read. The family is allow-listed; geometry is bounded (48 layers, width 4096, MLP 16384, 8192 positions, 16 token types, heads divide the width); every tensor is matched by name and shape and unknown tensors are refused by name; `[CLS]` / `[SEP]` / `[UNK]` must lie inside the vocabulary; the runtime re-validates the manifest before building the encoder and refuses non-finite hidden states. WordPiece maps words over 100 characters to one `[UNK]` and checks every id against the vocabulary size.
+- **Why it is secure now:** a crafted or mismatched model file fails closed with a fixed message before any allocation sized by it (CWE-20, CWE-400, CWE-754); no out-of-range embedding row can be read (CWE-125); hostile text cannot make the tokenizer do unbounded work per word (CWE-400). No `unsafe`, no new crates (candle 0.11.1 and tokenizers 0.23.2 were already pinned).
+- **Verification:** unit tests `encoder::tests`, `encoder_bert::tests`, `tokenizer::tests::wordpiece_matches_bert_rules`; real runs [`201713Z`](../HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md), [`201728Z`](../HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md), [`201729Z`](../HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md), [`201737Z`](../HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md).
+## 2026-12-05 — Efferent profile section in signed `.nxn` files (OGEC-13)
+- **Type:** hardening (new signed data format section)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-347, CWE-125, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `nxn.rs` (kind 7, flag bit 1, shared `verify_container`, `build_sections`), new `ogec_profile.rs`, `main.rs` (`nxn efferent`, `nxn inspect-efferent`)
+- **What changed:** a generator's measured defaults are stored as a fixed 32-byte numbers-only record in the same signed container as gate profiles. All container checks (size cap, CRC, aligned non-overlapping sections, per-section SHA-256, Ed25519 signature, trusted key, base digest) run before the record is read; the record is then checked for exact length, version, zero reserved bytes and every range. A gate reader refuses efferent files and the other way round; a flag without its section is refused; readers older than this change refuse kind 7 as unknown. The CLI never overwrites and binds to the U-Net file's SHA-256.
+- **Why it is secure now:** integrity and origin (NIST SI-7, CWE-345/347), deny-by-default key trust (NIST AC-3), input validation (NIST SI-10, CWE-20); refusals are fixed codes (CWE-209). A profile only suggests; nothing applies it automatically.
+- **Dependencies:** none added.
+- **Verification:** `nxn::tests` (13 pass, including every flipped byte refused), `ogec_profile::tests`, `nns_nxn` (3 pass); run [`200129Z`](../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md).
+
+## 2026-12-05 — Opt-in loader licence gate, licence report in /api/show, 8 registry licences (LIC-6, LIC-7, LIC-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-117, CWE-200, CWE-400, CWE-532, CWE-770, CWE-863
+- **Severity:** no vulnerability (new control)
+- **Affected:** `crates/nexus-runtime/src/{licence_gate.rs,server.rs,direct_load.rs,unx_routes.rs,lib.rs}`, `crates/nexus-detect/src/licence_detect.rs`, `registry/unx-license-flags.json`
+- **What changed:** with `NEXUS_LICENCE_ACCEPTED` set, the loader refuses models outside the accepted set before reading weights; unknown/conflicting licences need an explicit allow flag; an invalid list refuses every load; `/api/show` reports registry ids only; 8 licences with flags taken from their published texts.
+- **Why it is secure now:** deny by default once enabled (NIST AC-3, AC-6, CWE-863); policy is an allow-list of registry ids read once (CWE-20, NIST CM-6); detection reads are bounded and refuse links (CWE-22/59/400); refusals and reports carry ids, never paths or licence text (CWE-200, CWE-532); refusals are logged as security events (NIST AU-2).
+- **Dependencies:** none added.
+- **Verification:** HistoryTest `2026-12-05_201243Z_licence_a6f8a7c` (detect 167 pass), `..._201307Z_...` (runtime 908 pass, 1 unrelated fail from DRV-7, noted), `..._201643Z_...` (11/11 real texts), `..._201648Z_...` (live gate 7/7), `..._201659Z_...` (registry 3/3).
+
+## 2026-12-05 — Tool results enter as text inside the template's tool turn (MPX-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-20, OWASP LLM01
+- **Severity:** none (new feature built with its controls)
+- **Affected:** `crates/nexus-runtime/src/tokenizer.rs`, `inject_routes.rs`; `crates/nexus-proxy/src/routes/inject.rs`
+- **What changed:** `as: "tool_result"` is allow-listed at the proxy and the runtime and takes no picture. Tool output
+  (untrusted) passes the prompt content gate and is encoded as ordinary text; the `<tool_response>` tags and turn
+  markers are inserted only by the renderer from the vocabulary, so a tool cannot close its own tag or the turn
+  (checked with a forged `</tool_response><|im_end|>` in the output).
+- **Why it is secure now:** prompt-injection containment by structure (OWASP LLM01, CWE-74) and input validation
+  (ASVS V5.1).
+- **Verification:** runs [integration](../HistoryTest/runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md), [real](../HistoryTest/runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md).
+
+## 2026-12-05 — Develop chat modes and compaction keep the model actor's limits
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, OWASP LLM01, OWASP LLM06
+- **Severity:** none (new UI features built with controls)
+- **Affected:** `claude-ui/src/components/develop/DevelopThreads.tsx`, `claude-ui/src/lib/develop.ts`
+- **What changed:** Plan mode lists a reply's board actions; pressing Apply sends them with `as: "model"`, so a person's click never raises model text to person rights (NIST AC-6). Ask mode ignores board blocks. Compaction replies are never parsed for actions, and the summary is capped (2,400 characters in the prompt, 16 KiB on the board). The system prompt is assembled within its 8,000-character cap with the rules first, so a long summary cannot push the board rules out. Temperature and context size come from fixed lists (CWE-20); text added to a streaming reply is capped by `injectMessage` and the shell (CWE-400).
+- **Why it is secure now:** new ways to send and apply model output all go through the same allow-list and actor limits as before.
+- **Verification:** `npm test` in `claude-ui` (context breakdown, prompt cap and mode tests) and the browser-preview click-through; runs archived in `HistoryTest/runs/` (see the plan's DEV-13 row).
+
+## 2026-12-05 — Develop redesign: person-only project instructions and knowledge, text-only artifacts
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-79, CWE-94, CWE-284
+- **Severity:** none (new fields built with controls)
+- **Affected:** `claude-rust/core/src/develop.rs`, `claude-ui/src/components/develop/{DevelopRail,DevelopHome,DevelopThreads}.tsx`, `claude-ui/src/bridge/mockDevelop.ts`
+- **What changed:** Project instructions are sent with every chat of the project, so a model that could rewrite them would persist a prompt injection across chats; the shell refuses a model's `instructions`, `knowledge` and `archived` changes in `projectCreate` / `projectUpdate` (OWASP LLM01, NIST AC-3/AC-6). Knowledge entries must be https links or relative paths that stay inside the workspace (CWE-22). `starred` and `archived` accept only booleans and note `format` only a closed list (CWE-20). Artifacts are model output: Markdown goes through the safe renderer and every other format is shown as plain text; nothing is executed or rendered as HTML (CWE-79, CWE-94).
+- **Why it is secure now:** standing instructions stay under the person's control, and saved artifacts cannot run code in the window.
+- **Verification:** `cargo test -p claude-rust-core` (new `project_knowledge_and_artifacts`), `npm test` in `claude-ui` (new layout-helper and person-only tests), and the browser-preview click-through; runs archived in `HistoryTest/runs/` (see the plan's DEV-2 row).
+
+## 2026-12-05 — Fuse writes stop before the drive fills; Windows drive-type query is read-only (DRV-7, DRV-4b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-190, CWE-158, CWE-22, CWE-73, CWE-772
+- **Severity:** none (safeguards against a self-inflicted denial of service on the person's own machine)
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs` (new), `big_model.rs` (fuse), `storage_guard.rs`, `main.rs`,
+  `Cargo.toml` (`libc =0.2.191` on unix and `windows-sys =0.61.2` on Windows, both already in `Cargo.lock`),
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`
+- **What changed:** the fuse checks the output drive's free space before each shard and every 4 GiB and stops
+  before it would cross a floor; write cool-downs are capped (30 s each, 20 per run) and slept in 100 ms steps that
+  honour Cancel; settings are range-checked and refused, never clamped; the switches come only from the audited
+  safeguard registry. The Windows drive-type query opens `\\.\<letter>:` built from an allow-listed drive root
+  the OS returns, with no read or write access, and closes the handle on every path.
+- **Why it is secure now:** resource limits (NIST SP 800-53 SC-5, SC-6), input validation (SI-10), least privilege
+  (AC-6), audited configuration (CM-5, AU-2).
+- **Verification:** [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md),
+  [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md).
+  OSV has no advisory for `windows-sys` 0.61.2 or `libc` 0.2.191 (queried 2026-12-05).
 ## 2026-12-05 — Bounds-checked unsafe SIMD kernels (RTM-5, RTM-6, RTM-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-125, CWE-787 (out-of-bounds read/write), CWE-758 (illegal instruction), CWE-362 (shared scratch buffers)

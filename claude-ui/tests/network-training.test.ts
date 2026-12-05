@@ -143,8 +143,10 @@ test("display helpers", () => {
 
 test("LoRA DP fields: off sends nothing; on checks the runtime's ranges", () => {
   assert.deepEqual(loraDpFields(false, "junk", "", ""), { fields: {}, problem: null });
-  assert.deepEqual(loraDpFields(true, "1.0", "1", "1e-5"), { fields: { dp_noise: 1, dp_clip: 1, dp_delta: 1e-5 }, problem: null });
-  assert.deepEqual(loraDpFields(true, " 0.3 ", "100", "0.001").fields, { dp_noise: 0.3, dp_clip: 100, dp_delta: 0.001 });
+  assert.deepEqual(loraDpFields(true, "1.0", "1", "1e-5"), { fields: { dp_noise: 1, dp_clip: 1, dp_delta: 1e-5, dp_max_epsilon: 8 }, problem: null });
+  assert.equal(loraDpFields(true, "1", "1", "1e-5", "100").fields?.dp_max_epsilon, 100);
+  for (const b of ["0", "0.05", "101", "x", ""]) assert.equal(loraDpFields(true, "1", "1", "1e-5", b).fields, null, b);
+  assert.deepEqual(loraDpFields(true, " 0.3 ", "100", "0.001").fields, { dp_noise: 0.3, dp_clip: 100, dp_delta: 0.001, dp_max_epsilon: 8 });
   for (const [n, c, d] of [["0.2", "1", "1e-5"], ["21", "1", "1e-5"], ["", "1", "1e-5"], ["0x1", "1", "1e-5"], ["1", "0", "1e-5"], ["1", "101", "1e-5"], ["1", "-1", "1e-5"], ["1", "1", "0"], ["1", "1", "0.01"], ["1", "1", "NaN"], ["Infinity", "1", "1e-5"]]) {
     const r = loraDpFields(true, n, c, d);
     assert.equal(r.fields, null, `${n} ${c} ${d}`);
@@ -153,9 +155,9 @@ test("LoRA DP fields: off sends nothing; on checks the runtime's ranges", () => 
 });
 
 test("loraTrain forwards the DP keys and nothing else", () => {
-  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "loraTrain", { model: "m", data: "/d.jsonl", output_name: "o", dp_noise: 1, dp_clip: 1, dp_delta: 1e-5, dp_seed: 3, confirmed: true }), {
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "loraTrain", { model: "m", data: "/d.jsonl", output_name: "o", dp_noise: 1, dp_clip: 1, dp_delta: 1e-5, dp_max_epsilon: 8, dp_seed: 3, confirmed: true }), {
     method: "POST",
     path: "/v1/nexus/jobs/lora-train",
-    body: { model: "m", data: "/d.jsonl", output_name: "o", dp_noise: 1, dp_clip: 1, dp_delta: 1e-5, confirmed: true },
+    body: { model: "m", data: "/d.jsonl", output_name: "o", dp_noise: 1, dp_clip: 1, dp_delta: 1e-5, dp_max_epsilon: 8, confirmed: true },
   });
 });

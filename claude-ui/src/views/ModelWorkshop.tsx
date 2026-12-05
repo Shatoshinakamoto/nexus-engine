@@ -708,6 +708,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
   const [dpNoise, setDpNoise] = useState("1.0");
   const [dpClip, setDpClip] = useState("1.0");
   const [dpDelta, setDpDelta] = useState("0.00001");
+  const [dpBudget, setDpBudget] = useState("8");
   const [busy, setBusy] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [inspect, setInspect] = useState<Record<string, unknown> | null>(null);
@@ -724,7 +725,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
     if (runtimeUp) void refreshAdapters();
   }, [runtimeUp, refreshAdapters]);
 
-  const dp = loraDpFields(dpOn, dpNoise, dpClip, dpDelta);
+  const dp = loraDpFields(dpOn, dpNoise, dpClip, dpDelta, dpBudget);
   const problem = !chosen
     ? "Choose a .nexus model (convert one in Convert with Output “.nexus”)."
     : !jsonlPath(data)
@@ -852,11 +853,12 @@ function TrainLora({ models }: { models: LocalModel[] }) {
         <span className="small">Train with differential privacy: each example is clipped and noise is added, so the adapter reveals little about any one row; the signed update states its ε</span>
       </div>
       {dpOn ? (
-        <Field label="Privacy settings" hint="Noise multiplier (0.3-20; more noise, smaller ε), per-example clip norm, and δ (below 1 / number of rows). Batches are sampled at random, so the batch size is an average">
+        <Field label="Privacy settings" hint="Noise multiplier (0.3-20; more noise, smaller ε), per-example clip norm, δ (below 1 / number of rows), and the privacy budget: ε of every DP run on the same data file together (default 8); a run that would pass it is refused. Batches are sampled at random, so the batch size is an average">
           <div className="row" style={{ gap: 8 }}>
             <Input aria-label="DP noise multiplier" value={dpNoise} onChange={(e) => setDpNoise(e.target.value)} />
             <Input aria-label="DP clip norm" value={dpClip} onChange={(e) => setDpClip(e.target.value)} />
             <Input aria-label="DP delta" value={dpDelta} onChange={(e) => setDpDelta(e.target.value)} />
+            <Input aria-label="DP privacy budget" value={dpBudget} onChange={(e) => setDpBudget(e.target.value)} />
           </div>
         </Field>
       ) : null}
@@ -882,6 +884,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
             {report.eval_loss_before != null ? <span className="small">{`Held-out ${Number(report.eval_loss_before).toFixed(4)} → ${Number(report.eval_loss_after).toFixed(4)}`}</span> : null}
             <span className="small muted">{`${String(report.mode)} · ${String(report.trainable_params)} trainable parameters · ${Number(report.seconds ?? 0).toFixed(1)} s`}</span>
             {typeof report.dp_epsilon === "number" ? <Badge tone="ok">{`Private: ${dpLabel(Math.ceil(report.dp_epsilon * 1000))} at δ ${String(report.dp_delta)}`}</Badge> : null}
+            {typeof report.dp_epsilon_total === "number" ? <span className="small muted">{`This data so far: ε ${report.dp_epsilon_total.toFixed(2)} of ${String(report.dp_max_epsilon)}`}</span> : null}
           </div>
           <div className="row" style={{ gap: 8 }}>
             <Button icon="search" variant="ghost" onClick={() => void doInspect()}>Inspect update</Button>

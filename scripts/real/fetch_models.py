@@ -116,6 +116,10 @@ SPEC = {
                              files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json",
                                     "vocab.txt", "modules.json", "sentence_bert_config.json", "1_Pooling/config.json"],
                              role="embedding model"),
+    "all-minilm-l6-v2-gguf": dict(repo="second-state/All-MiniLM-L6-v2-Embedding-GGUF",
+                                  files=["all-MiniLM-L6-v2-ggml-model-f16.gguf", "all-MiniLM-L6-v2-Q8_0.gguf"],
+                                  role="the embedding model above as llama.cpp 'bert' GGUF F16 / Q8_0 (plain BERT: learned positions, "
+                                       "Q/K/V biases, GELU) for the native encoder (NRT-2b)"),
     "piper-ljspeech-medium": dict(repo="rhasspy/piper-voices",
                                   files=["en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx", "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json"],
                                   role="text-to-speech voice for Piper (LJSpeech, public-domain recordings)",

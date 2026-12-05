@@ -314,6 +314,8 @@ async fn inject_route_takes_when_and_extend_tokens() {
         serde_json::json!({ "content": "x", "when": "later" }),
         serde_json::json!({ "content": "x", "as": "bogus" }),
         serde_json::json!({ "content": "x", "as": "text", "when": "after_answer" }),
+        // MPX-8: a tool result is a turn; it takes no picture.
+        serde_json::json!({ "content": "x", "as": "tool_result", "images": ["aGk="] }),
         serde_json::json!({ "content": "x", "extend_tokens": nexus_runtime::MAX_EXTEND_TOKENS + 1 }),
         serde_json::json!({ "content": "x", "extend_tokens": -1 }),
     ] {
@@ -323,6 +325,7 @@ async fn inject_route_takes_when_and_extend_tokens() {
     for ok in [
         serde_json::json!({ "content": "x", "as": "context", "when": "after_answer", "extend_tokens": 16 }),
         serde_json::json!({ "content": "x", "as": "text", "extend_tokens": 16 }),
+        serde_json::json!({ "content": "{\"temp_c\": 21}", "as": "tool_result", "when": "after_answer" }),
     ] {
         let r = client.post(&ghost).json(&ok).send().await.unwrap();
         assert_eq!(r.status(), 404, "{ok}");
@@ -363,4 +366,66 @@ async fn inject_route_takes_when_and_extend_tokens() {
     assert_eq!(last["done"], true);
     assert!(last["nexus_follow_ups_applied"].as_array().is_some_and(Vec::is_empty));
     assert_eq!(last["nexus_follow_ups_dropped"], 0);
+}
+
+/// MPX-9: the params route validates every field before the id lookup (400, not 404), takes valid updates for a
+/// live stream (202) and the stream advertises the route in its first line.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn params_route_validates_and_takes_live_updates() {
+    let s = scratch("mpx9");
+    let base = serve(&s.0).await;
+    let client = reqwest::Client::new();
+    let ghost = format!("{base}/v1/nexus/sessions/0123456789abcdef0123456789abcdef/params");
+    for bad in [
+        serde_json::json!({ "temperature": 0.5, "seed": 7 }),
+        serde_json::json!({ "temperature": 0.5, "when": "after_answer" }),
+        serde_json::json!({ "logit_bias": { "abc": 1.0 } }),
+        serde_json::json!({ "logit_bias": { "-1": 1.0 } }),
+        serde_json::json!({ "logit_bias": { "99999999999": 1.0 } }),
+        serde_json::json!({ "temperature": "hot" }),
+    ] {
+        let r = client.post(&ghost).json(&bad).send().await.unwrap();
+        assert!(r.status().is_client_error() && r.status() != 404, "{bad} gave {}", r.status());
+    }
+    let r = client.post(&ghost).json(&serde_json::json!({ "temperature": 0.7 })).send().await.unwrap();
+    assert_eq!(r.status(), 404);
+    let mut resp = client
+        .post(format!("{base}/api/generate"))
+        .json(&serde_json::json!({
+            "model": "tiny", "prompt": "hello there", "stream": true,
+            "options": {"num_predict": 200, "temperature": 0.0}, "nexus_inject": true
+        }))
+        .send()
+        .await
+        .unwrap();
+    let mut text = String::new();
+    while !text.contains('\n') {
+        let chunk = resp.chunk().await.unwrap().expect("stream ended early");
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    let first = lines(&text)[0].clone();
+    let sid = first["nexus_session"].as_str().unwrap().to_string();
+    assert_eq!(first["nexus_params_url"], format!("/v1/nexus/sessions/{sid}/params"));
+    let url = format!("{base}/v1/nexus/sessions/{sid}/params");
+    // A value out of range for this stream is refused by the injector (400) while the stream runs (or 404 once
+    // it ended).
+    let r = client.post(&url).json(&serde_json::json!({ "top_p": 0.0 })).send().await.unwrap();
+    let st = r.status().as_u16();
+    assert!(st == 400 || st == 404, "unexpected status {st}");
+    let r = client
+        .post(&url)
+        .json(&serde_json::json!({ "temperature": 0.9, "repeat_penalty": 1.1, "logit_bias": { "5": -100 }, "stop": ["zz"] }))
+        .send()
+        .await
+        .unwrap();
+    let st = r.status().as_u16();
+    assert!(st == 202 || st == 404, "unexpected status {st}");
+    if st == 202 {
+        let v: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(v, serde_json::json!({ "params": "queued", "when": "now" }));
+    }
+    while let Some(chunk) = resp.chunk().await.unwrap() {
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    assert_eq!(lines(&text).pop().unwrap()["done"], true);
 }

@@ -1,0 +1,11 @@
+id: 2026-12-05_201454Z_dp-ledger_5b18531
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 919
+failed: 1
+skipped: 4
+count_unit: tests
+exit_code: 101
+duration_s: 355.1
+commit: 5b185318
+machine: cloud

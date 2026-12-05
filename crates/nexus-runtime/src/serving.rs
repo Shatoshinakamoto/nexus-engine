@@ -257,6 +257,16 @@ fn observe_queued_piece(q: &mut [Queued], piece: &str) {
     }
 }
 
+/// Charges `n` injected tokens of sequence `id` to the shared paged-KV ledger; `0` (an MPX-9 parameter update)
+/// charges nothing, since the ledger treats a zero append as a caller bug.
+fn kv_charge(cache: &mut crate::paged_kv::PagedKvCache, id: &str, n: usize) -> std::result::Result<(), String> {
+    if n == 0 {
+        return Ok(());
+    }
+    // SECURITY: `n` is at most MAX_INJECT_TOKENS (checked at queue time), so the cast cannot truncate (CWE-681).
+    cache.append(id, n as u32).map(|_| ())
+}
+
 /// When an injection enters the running generation (MPX-1, MPX-6).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum InjectWhen {
@@ -314,6 +324,8 @@ pub(crate) struct Queued {
     pub(crate) waited: usize,
     /// MPX-6: bounded tail of decoded text emitted since this boundary injection was queued.
     pub(crate) seen_text: String,
+    /// MPX-9: a live parameter update instead of tokens (`ids` is then empty and takes no KV rows).
+    pub(crate) params: Option<crate::sampler::LiveParams>,
 }
 
 impl Queued {
@@ -328,6 +340,10 @@ impl Queued {
     /// MPX-1: a follow-up first re-opens the session (only after a stop-token end; anything else fails closed).
     /// MPX-2/3: the budget change is applied after the tokens are queued, so the context window check sees them.
     pub(crate) fn apply(&self, session: &mut GenSession<'_>) -> Result<()> {
+        // MPX-9: a parameter update adds no tokens; it changes sampling from the next token on.
+        if let Some(p) = &self.params {
+            return session.set_live_params(p);
+        }
         if self.follow_up {
             session.reopen_for_follow_up()?;
         }
@@ -492,6 +508,7 @@ impl Injector {
             boundary: when == InjectWhen::Boundary,
             waited: 0,
             seen_text: String::new(),
+            params: None,
         };
         if images.is_empty() {
             self.push(entry)
@@ -517,6 +534,7 @@ impl Injector {
             boundary: false,
             waited: 0,
             seen_text: String::new(),
+            params: None,
         };
         self.inject_with_images_inner(entry, images)
     }
@@ -535,10 +553,49 @@ impl Injector {
         self.push(entry)
     }
 
+    /// MPX-9: queues a live parameter update (temperature, top-k, top-p, repetition penalty, stop strings, logit
+    /// bias) for the next step boundary (`Now`) or the next sentence or line end (`Boundary`). It goes through the
+    /// same ordered mailbox as injections, so it is replayed at the same point after a preemption and can be
+    /// undone like one.
+    ///
+    /// # Errors
+    /// An empty update, values out of range, a bad logit bias, `AfterAnswer`, or a full mailbox.
+    ///
+    /// # Security
+    /// Checked here against the request rules and the vocabulary before it is queued, and again by the session
+    /// against its current parameters (CWE-20, CWE-129); bounded mailbox (CWE-400).
+    pub fn set_params(&self, update: crate::sampler::LiveParams, when: InjectWhen) -> Result<()> {
+        if update.is_empty() {
+            return Err(RuntimeError::InvalidInput("the parameter update changes nothing".into()));
+        }
+        if when == InjectWhen::AfterAnswer {
+            return Err(RuntimeError::InvalidInput(
+                "a parameter update applies \"now\" or at a \"boundary\", not after the answer".into(),
+            ));
+        }
+        // SECURITY: each new value must be valid on its own (the defaults are valid, so any error is the update's).
+        update.applied_to(&crate::sampler::GenParams::default())?;
+        update.validate_logit_bias(self.vocab_size)?;
+        self.push(Queued {
+            ids: Vec::new(),
+            images: Vec::new(),
+            follow_up: false,
+            budget: InjectBudget::default(),
+            turn: false,
+            carry_answer: false,
+            boundary: when == InjectWhen::Boundary,
+            waited: 0,
+            seen_text: String::new(),
+            params: Some(update),
+        })
+    }
+
     /// Checks and queues one injection under a single lock, so the scheduler sees it whole or not at all.
     fn push(&self, entry: Queued) -> Result<()> {
         let ids = &entry.ids;
-        if ids.is_empty() || ids.len() > crate::engine::MAX_INJECT_TOKENS {
+        // MPX-9: only a parameter update may carry no tokens.
+        let empty_ok = entry.params.is_some() && ids.is_empty();
+        if (ids.is_empty() && !empty_ok) || ids.len() > crate::engine::MAX_INJECT_TOKENS {
             return Err(RuntimeError::InvalidInput(
                 "injection size out of range".into(),
             ));
@@ -1383,7 +1440,8 @@ fn scheduler_thread(
                         let ids = ids.clone();
                         // SECURITY: injected tokens occupy KV rows, so they are charged to the shared paged-KV
                         // ledger like prompt tokens; a request that no longer fits fails visibly (CWE-400).
-                        if let Err(e) = sched.cache_mut().append(&id, ids.len() as u32) {
+                        // MPX-9: a parameter update takes no KV rows (the ledger refuses a zero append).
+                        if let Err(e) = kv_charge(sched.cache_mut(), &id, ids.len()) {
                             inject_err = Some(RuntimeError::InvalidInput(format!(
                                 "replayed injection does not fit the batching KV budget: {e}"
                             )));
@@ -1415,7 +1473,7 @@ fn scheduler_thread(
                             let checkpoint = session.checkpoint();
                             // A fresh injection that does not fit the KV pool this tick stays queued (in order)
                             // and is retried at a later step boundary, when other requests have freed pages.
-                            if sched.cache_mut().append(&id, ids.len() as u32).is_err() {
+                            if kv_charge(sched.cache_mut(), &id, ids.len()).is_err() {
                                 if from_deferred {
                                     // The follow-up goes back to the head of its queue (order kept).
                                     p.mailbox.deferred.lock().unwrap_or_else(|e| e.into_inner()).push_front(ids);

@@ -122,6 +122,13 @@ variables in this version.
 | `NEXUS_CPU_KERNELS` | nexus-runtime (any program using `nexus-ternary-kernels`), first Q8_0/F16 matvec | `exact` | `classic`, `exact`, `fast`, `int8` ([feature page](../features/cpu-kernel-modes.md), plan `RTM-5`) | Which CPU kernels run Q8_0 and F16 weights. `exact` gives bit-identical results to `classic` but faster (F16C conversions, each Q8_0 block decoded once per batch). `fast` (reassociated sums) and `int8` (activations quantised to 8 bits, llama.cpp-style, lossy) are faster opt-ins that can change answers. Needs AVX2+FMA+F16C, else `classic` is used. Unknown values use `exact` with one warning. Secure default: `exact`. |
 | `NEXUS_ASR_SKIP_SILENT` | nexus-runtime, when a Whisper model loads | unset | `1` | Skips 30-second windows with no speech; can drop very quiet speech, so opt-in. |
 
+## Added 2026-12-05 (loader licence gate, LIC-6)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_LICENCE_ACCEPTED` | nexus-runtime server (`serve`), once at the first model load | unset (gate off) | comma-separated registry licence ids, at most 64 (`registry/unx-license-flags.json`), SPDX spellings accepted | When set, a model whose licence is not listed is refused before any weight is read (NIST AC-3, CWE-863). A non-registry id or `unknown` in the list refuses every load (fail closed). ([feature page](../features/licence-detection-and-pools.md) 2.5) |
+| `NEXUS_LICENCE_ALLOW_UNKNOWN` | same | off | `1`, `true`, `yes` | Lets models with an unidentified or conflicting licence load while the gate is on. Leave off unless every model in the folder is known to you. |
+
 ## Added 2026-12-01 (image decoding, OGEC-1b)
 
 | Variable | Read by | Default | Values | Security note |

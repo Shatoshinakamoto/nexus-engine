@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+scripts/real/ogec_efferent_check.sh target/release/nexus-runtime /home/user/ogecmodels/sd-turbo

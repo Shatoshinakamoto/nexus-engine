@@ -199,6 +199,8 @@ pub fn open_stream(
         if mode == InjectMode::Native {
             // Undo (RCR-6 follow-up) needs the runtime's checkpoints, so only native streams offer it.
             first["nexus_undo_url"] = json!(format!("/api/nexus/sessions/{id}/undo"));
+            // MPX-9: live parameter updates need the runtime's own sampler, so only native streams offer them.
+            first["nexus_params_url"] = json!(format!("/api/nexus/sessions/{id}/params"));
         }
         if tx.send(Ok(ndjson(&first))).await.is_err() {
             return;
@@ -335,6 +337,7 @@ async fn run_native(
                     o.remove("nexus_inject_url");
                     // SECURITY: the runtime's undo URL names its own capability id; the client uses the proxy's.
                     o.remove("nexus_undo_url");
+                    o.remove("nexus_params_url");
                 }
                 if tx.send(Ok(ndjson(&v))).await.is_err() {
                     return; // client went away: dropping `lines` closes the upstream stream
@@ -473,7 +476,10 @@ fn append_turn(forward: &mut Map<String, Value>, partial: &str, turn: Turn) {
             a.push(json!({ "role": "assistant", "content": partial }));
         }
         // MPI-3: a picture rides on the re-prompted user turn in Ollama's own `images` field.
-        if turn.images.is_empty() {
+        if turn.tool {
+            // MPX-8: Ollama renders a `tool` message with the model's own tool-response template.
+            a.push(json!({ "role": "tool", "content": content }));
+        } else if turn.images.is_empty() {
             a.push(json!({ "role": "user", "content": content }));
         } else {
             a.push(json!({ "role": "user", "content": content, "images": turn.images }));
@@ -519,6 +525,8 @@ pub(crate) struct Turn {
     after_answer: bool,
     /// MPX-4: a context update (framed text).
     context: bool,
+    /// MPX-8: a tool result, re-prompted as an Ollama `tool` message.
+    tool: bool,
     /// MPX-4: raise `num_predict` by this much on the next request.
     extend_tokens: u64,
 }
@@ -548,8 +556,12 @@ pub async fn inject_handler(
     }
     let as_mode = body.r#as.as_deref().unwrap_or("user_turn");
     // SECURITY: allow-listed modes (CWE-20).
-    if !matches!(as_mode, "user_turn" | "text" | "context") {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_as", "as must be \"user_turn\", \"context\" or \"text\"");
+    if !matches!(as_mode, "user_turn" | "text" | "context" | "tool_result") {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_as",
+            "as must be \"user_turn\", \"context\", \"tool_result\" or \"text\"",
+        );
     }
     let when = body.when.as_deref().unwrap_or("now");
     if !matches!(when, "now" | "boundary" | "after_answer") {
@@ -568,7 +580,7 @@ pub async fn inject_handler(
     if body.images.len() > MAX_INJECT_IMAGES || body.images.iter().any(|b| b.is_empty() || b.len() > INJECT_MAX_BODY_BYTES) {
         return refuse(StatusCode::BAD_REQUEST, "invalid_images", "at most 1 base64 image per injection");
     }
-    if !body.images.is_empty() && as_mode == "text" {
+    if !body.images.is_empty() && matches!(as_mode, "text" | "tool_result") {
         return refuse(StatusCode::BAD_REQUEST, "invalid_images", "images need \"as\": \"user_turn\" or \"context\"");
     }
     let (mode, queue, native) = {
@@ -599,6 +611,7 @@ pub async fn inject_handler(
                 images: body.images,
                 after_answer: when == "after_answer",
                 context: as_mode == "context",
+                tool: as_mode == "tool_result",
                 extend_tokens,
             };
             match queue.try_send(turn) {
@@ -673,6 +686,28 @@ pub fn open_sessions() -> usize {
 mod tests {
     use super::*;
 
+    /// MPX-8: a restart-mode tool result is re-prompted as an Ollama `tool` message after the partial answer.
+    #[test]
+    fn restart_tool_result_becomes_a_tool_message() {
+        let mut fwd = serde_json::json!({"model": "m", "messages": [{"role": "user", "content": "weather?"}]})
+            .as_object()
+            .unwrap()
+            .clone();
+        let turn = Turn {
+            content: "{\"temp_c\": 21}".into(),
+            images: Vec::new(),
+            after_answer: true,
+            context: false,
+            tool: true,
+            extend_tokens: 0,
+        };
+        append_turn(&mut fwd, "<tool_call>...</tool_call>", turn);
+        let m = fwd["messages"].as_array().unwrap();
+        assert_eq!(m.len(), 3);
+        assert_eq!(m[1]["role"], "assistant");
+        assert_eq!(m[2], serde_json::json!({"role": "tool", "content": "{\"temp_c\": 21}"}));
+    }
+
     #[test]
     fn ids_are_allow_listed_and_random() {
         let a = new_id().unwrap();
@@ -736,6 +771,78 @@ pub async fn undo_handler(State(state): State<AppState>, Path(id): Path<String>)
                 o.insert("mode".into(), json!("native"));
             }
             (status, Json(v)).into_response()
+        }
+        Err(_) => refuse(StatusCode::BAD_GATEWAY, "upstream_unreachable", "the runtime did not answer"),
+    }
+}
+
+/// Fields the proxy passes on to the runtime's params route (MPX-9); anything else is refused.
+const PARAMS_FIELDS: &[&str] = &["temperature", "top_k", "top_p", "repetition_penalty", "repeat_penalty", "stop", "logit_bias", "when"];
+
+/// Largest body of the params route (300 logit-bias entries and 16 stop strings fit easily).
+pub const PARAMS_MAX_BODY_BYTES: usize = 32 * 1024;
+
+/// `POST /api/nexus/sessions/{id}/params` (alias `/v1/nexus/sessions/{id}/params`): change the sampling settings of
+/// a running native stream from its next token on (MPX-9). Answers `202 {"params": "queued", "when", "mode":
+/// "native"}` as the runtime does; the runtime validates every value.
+///
+/// Security: the same 128-bit capability id, allow-list and uniform `404` as inject (CWE-639, CWE-204); the body is
+/// size-capped by the router and must be an object with only allow-listed fields, which are rebuilt into a new
+/// body (CWE-20); the request goes only to the runtime serving the stream, through the offline switch (CWE-918).
+/// Restart-mode streams (Ollama) cannot change settings mid-answer, so the route is refused there.
+pub async fn params_handler(State(state): State<AppState>, Path(id): Path<String>, body: axum::body::Bytes) -> Response {
+    let not_found = || refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+    if !valid_id(&id) {
+        return not_found();
+    }
+    let Ok(Value::Object(obj)) = serde_json::from_slice::<Value>(&body) else {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_request", "the body must be a JSON object");
+    };
+    // SECURITY: allow-listed fields only, copied into a fresh body (CWE-20).
+    if let Some(k) = obj.keys().find(|k| !PARAMS_FIELDS.contains(&k.as_str())) {
+        let msg = format!("unknown field {:?}", k.chars().take(40).collect::<String>());
+        return refuse(StatusCode::BAD_REQUEST, "invalid_request", &msg);
+    }
+    if obj.keys().all(|k| k == "when") {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_request", "the parameter update changes nothing");
+    }
+    let forward: Map<String, Value> = obj.into_iter().collect();
+    let (mode, native) = {
+        let map = sessions();
+        let Some(e) = map.get(&id) else { return not_found() };
+        (e.mode, Arc::clone(&e.native))
+    };
+    if mode == InjectMode::Restart {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "unsupported_in_restart_mode",
+            "this upstream re-prompts instead of continuing, so its settings cannot change mid-answer",
+        );
+    }
+    let target = native.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    let Some((base, rsid)) = target else {
+        return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; try again in a moment");
+    };
+    let url = format!("{base}/v1/nexus/sessions/{rsid}/params");
+    if state.gate_upstream(&url).await.is_err() {
+        return refuse(StatusCode::SERVICE_UNAVAILABLE, "offline", "upstream is blocked by the offline switch");
+    }
+    match state.http_client.post(&url).json(&Value::Object(forward)).send().await {
+        Ok(r) => {
+            let status = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+            if status == StatusCode::NOT_FOUND {
+                return not_found();
+            }
+            let v: Value = r.json().await.unwrap_or_else(|_| json!({}));
+            // SECURITY: only allow-listed fields of the runtime's answer are passed on (CWE-20, CWE-209).
+            let mut out = Map::new();
+            for k in ["params", "when", "error"] {
+                if let Some(x) = v.get(k) {
+                    out.insert(k.into(), x.clone());
+                }
+            }
+            out.insert("mode".into(), json!("native"));
+            (status, Json(Value::Object(out))).into_response()
         }
         Err(_) => refuse(StatusCode::BAD_GATEWAY, "upstream_unreachable", "the runtime did not answer"),
     }

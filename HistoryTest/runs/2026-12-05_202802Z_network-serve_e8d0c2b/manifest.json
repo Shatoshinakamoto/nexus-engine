@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09f4dbfb557d4a43752dd4a9a9b6a98c4e82e3df4d8da00edb2db5e83b433bf7",
+   "size": 2085
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0175f5e16841a670c3b271f23f21eb63222d8ca49a7ea8ce5e3e38efe7c5183a",
+   "size": 132
+  },
+  "logs/b07ewko9z.output": {
+   "sha256": "94b40b14003b3aab451c68f4e21fabadfe426f1befa357c50b6b9030b31fb33f",
+   "size": 1792
+  },
+  "results/summary.txt": {
+   "sha256": "240953dc3811acf740dbf41ff6086369d71156a72efbbf3ef488f4b22793cc86",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "744437c66b285dbc6e6c252fedea733758bc0910429c2da7064a08ca72dd9f62",
+  "run_id": "2026-12-05_202418Z_dp-ledger_5b18531"
+ },
+ "run": {
+  "area": "network-serve",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-05T20:28:02Z",
+  "commit": "e8d0c2b",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:28:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202802Z_network-serve_e8d0c2b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Five serve processes exchange DP updates over the swarm (cloud trial)",
+  "verdict": "invalid",
+  "verdict_reason": "Test the serve loop end to end with real processes"
+ },
+ "schema": 1
+}

@@ -149,6 +149,9 @@ pub(crate) struct InjectRequest {
     /// `"text"`: add plain text inside the current assistant turn.
     /// `"context"` (MPX-3): a user turn framed as a context update for the answer being written, with a fresh
     /// answer budget, so the same prompt keeps going longer with the new context.
+    /// `"tool_result"` (MPX-8): the result of a tool call the model made, added as the template's tool turn (Qwen's
+    /// `<tool_response>`, Llama 3's tool header, ...); the model then answers with it. With `"when": "after_answer"`
+    /// it waits for the tool-call turn to end and is answered in the same stream.
     #[serde(default)]
     r#as: Option<String>,
     /// MPX-1: `"now"` (default, next step boundary) or `"after_answer"` (queue until the answer ends on its stop
@@ -218,9 +221,9 @@ pub(crate) async fn handle_session_inject(
     }
     let mode = req.r#as.as_deref().unwrap_or("user_turn");
     // SECURITY: allow-listed modes (CWE-20).
-    if !matches!(mode, "user_turn" | "text" | "context") {
+    if !matches!(mode, "user_turn" | "text" | "context" | "tool_result") {
         return Err(ApiError(RuntimeError::InvalidInput(
-            "as must be \"user_turn\", \"context\" or \"text\"".into(),
+            "as must be \"user_turn\", \"context\", \"tool_result\" or \"text\"".into(),
         )));
     }
     let when = match req.when.as_deref().unwrap_or("now") {
@@ -271,7 +274,7 @@ pub(crate) async fn handle_session_inject(
             "at most {MAX_INJECT_IMAGES} image per injection"
         ))));
     }
-    if !req.images.is_empty() && mode == "text" {
+    if !req.images.is_empty() && matches!(mode, "text" | "tool_result") {
         return Err(ApiError(RuntimeError::InvalidInput(
             "images need \"as\": \"user_turn\" or \"context\"".into(),
         )));
@@ -309,7 +312,17 @@ pub(crate) async fn handle_session_inject(
             .into_response());
     }
     // SECURITY: content is encoded as plain text; turn markers come only from the vocabulary (CWE-74, LLM01).
-    let ids = if mode != "text" {
+    let ids = if mode == "tool_result" {
+        // MPX-8: the template's own tool turn; the tool output is encoded as text (CWE-74).
+        engine
+            .tokenizer()
+            .tool_result_injection(&content)
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput(
+                    "this model's chat format has no tool turn; use \"as\": \"user_turn\"".into(),
+                )
+            })?
+    } else if mode != "text" {
         engine
             .tokenizer()
             .chat_turn_injection(&content)
@@ -355,6 +368,106 @@ pub(crate) async fn handle_session_undo(
         UndoRequest::Scheduled => "scheduled",
     };
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({ "undo": what }))).into_response())
+}
+
+/// Body of `POST /v1/nexus/sessions/{id}/params` (MPX-9). Every field is optional; at least one must be set.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ParamsRequest {
+    /// New temperature (`0` = greedy).
+    #[serde(default)]
+    temperature: Option<f32>,
+    /// New top-k (`0` turns it off).
+    #[serde(default)]
+    top_k: Option<usize>,
+    /// New top-p in `(0, 1]`.
+    #[serde(default)]
+    top_p: Option<f32>,
+    /// New repetition penalty (`repeat_penalty` is Ollama's name for it).
+    #[serde(default, alias = "repeat_penalty")]
+    repetition_penalty: Option<f32>,
+    /// Replaces the request's stop strings (`[]` clears them; the model's own stops always stay).
+    #[serde(default)]
+    stop: Option<Vec<String>>,
+    /// Replaces the logit bias: `{"<token id>": bias}` as in OpenAI's `logit_bias` (`{}` clears it).
+    #[serde(default)]
+    logit_bias: Option<std::collections::BTreeMap<String, f32>>,
+    /// `"now"` (default, next step boundary) or `"boundary"` (next sentence or line end, MPX-6).
+    #[serde(default)]
+    when: Option<String>,
+}
+
+/// `POST /v1/nexus/sessions/{id}/params`: change the sampling settings of a running streamed chat from its next
+/// token on (MPX-9 live parameter update). Answers `202 {"params": "queued", "when": ...}`. The change goes through
+/// the same ordered mailbox as injections, is replayed at the same point after a preemption, and is undone by
+/// `undo` like an injection.
+///
+/// # Security
+/// Same capability id and uniform 404 as `inject` (CWE-639, CWE-204). Values pass the same validation as a new
+/// request (CWE-20, NIST SI-10); logit-bias keys must be decimal token ids inside the vocabulary and the entry count
+/// is capped (CWE-129, CWE-400). Stop strings are matched as text, never interpreted, and no content is added to
+/// the context, so there is nothing for the content gate to read.
+pub(crate) async fn handle_session_params(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<ParamsRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) {
+        return Ok(not_found());
+    }
+    let when = match req.when.as_deref().unwrap_or("now") {
+        "now" => InjectWhen::Now,
+        "boundary" => InjectWhen::Boundary,
+        _ => {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "when must be \"now\" or \"boundary\"".into(),
+            )))
+        }
+    };
+    let logit_bias = match &req.logit_bias {
+        None => None,
+        Some(map) => {
+            // SECURITY: bounded before parsing every key (CWE-400).
+            if map.len() > crate::sampler::MAX_LOGIT_BIAS_ENTRIES {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "logit_bias may hold at most {} entries",
+                    crate::sampler::MAX_LOGIT_BIAS_ENTRIES
+                ))));
+            }
+            let mut v = Vec::with_capacity(map.len());
+            for (k, &b) in map {
+                // SECURITY: keys are allow-listed as short decimal ids (CWE-20); the range check follows.
+                if k.is_empty() || k.len() > 10 || !k.bytes().all(|c| c.is_ascii_digit()) {
+                    return Err(ApiError(RuntimeError::InvalidInput(
+                        "logit_bias keys must be token ids (decimal numbers)".into(),
+                    )));
+                }
+                let id: u32 = k.parse().map_err(|_| {
+                    RuntimeError::InvalidInput("logit_bias token id out of range".into())
+                })?;
+                v.push((id, b));
+            }
+            Some(v)
+        }
+    };
+    let update = crate::sampler::LiveParams {
+        temperature: req.temperature,
+        top_k: req.top_k,
+        top_p: req.top_p,
+        repetition_penalty: req.repetition_penalty,
+        stop_sequences: req.stop.clone(),
+        logit_bias,
+    };
+    let Some((injector, _)) = state.inject_sessions.get(&id) else {
+        return Ok(not_found());
+    };
+    injector.set_params(update, when)?;
+    let when_label = if when == InjectWhen::Boundary { "boundary" } else { "now" };
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "params": "queued", "when": when_label })),
+    )
+        .into_response())
 }
 
 /// Follows undos of one streamed response (RCR-6): remembers how much text each token added, so that when the

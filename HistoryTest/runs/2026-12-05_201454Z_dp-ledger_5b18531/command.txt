@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test --release -p nexus-runtime --test lora_dp --test desktop_routes --test lora_native; cargo test --release -p nexus-runtime --lib --bins; (cd claude-ui && npm test 2>&1 | tail -8); claude-ui/node_modules/.bin/tsx claude-rust/parity/generate-fixtures.ts --check

@@ -92,6 +92,103 @@ impl GenParams {
     }
 }
 
+/// MPX-9: most logit-bias entries one live update may carry (`CWE-400`; the same cap as OpenAI's `logit_bias`).
+pub const MAX_LOGIT_BIAS_ENTRIES: usize = 300;
+/// MPX-9: largest absolute logit bias (`-100` effectively bans a token, `+100` effectively forces it).
+pub const MAX_LOGIT_BIAS: f32 = 100.0;
+
+/// MPX-9 live parameter update (V12): sampling settings a client changes while its answer is being written. Every
+/// field is optional; `None` keeps the current value. Applied at a step boundary like an injection, so no token is
+/// added and the KV cache is untouched; the answer continues from the same point under the new settings.
+///
+/// `max_tokens` and `seed` are not here on purpose: the budget changes through `extend_tokens` (MPX-2), and the
+/// random stream keeps going so the run stays reproducible from the switch point.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct LiveParams {
+    /// New temperature (`0.0` = greedy).
+    pub temperature: Option<f32>,
+    /// New top-k (`0` disables it).
+    pub top_k: Option<usize>,
+    /// New top-p in `(0.0, 1.0]`.
+    pub top_p: Option<f32>,
+    /// New repetition penalty (`> 0.0`).
+    pub repetition_penalty: Option<f32>,
+    /// Replaces the request's stop strings (the model's own stop strings always stay). `Some(vec![])` clears them.
+    pub stop_sequences: Option<Vec<String>>,
+    /// Replaces the logit bias: `(token id, bias)` pairs added to the logits before sampling. `Some(vec![])`
+    /// clears it.
+    pub logit_bias: Option<Vec<(u32, f32)>>,
+}
+
+impl LiveParams {
+    /// True when the update changes nothing.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// The request parameters after this update, validated as a whole (`GenParams::validate`).
+    ///
+    /// # Errors
+    /// Any value outside its range (same rules as the request itself).
+    pub fn applied_to(&self, base: &GenParams) -> Result<GenParams> {
+        let mut next = base.clone();
+        if let Some(t) = self.temperature {
+            next.temperature = t;
+        }
+        if let Some(k) = self.top_k {
+            next.top_k = k;
+        }
+        if let Some(p) = self.top_p {
+            next.top_p = p;
+        }
+        if let Some(r) = self.repetition_penalty {
+            next.repetition_penalty = r;
+        }
+        if let Some(s) = &self.stop_sequences {
+            next.stop_sequences = s.clone();
+        }
+        // SECURITY: the patched set passes the same validation as a new request (CWE-20, NIST SI-10).
+        next.validate()?;
+        Ok(next)
+    }
+
+    /// Checks the logit bias against a vocabulary of `vocab` tokens.
+    ///
+    /// # Errors
+    /// Too many entries, an id outside the vocabulary, a duplicate id, or a bias that is not finite or above
+    /// [`MAX_LOGIT_BIAS`] in size.
+    ///
+    /// # Security
+    /// Bounded count and range-checked ids before any logits are indexed (CWE-20, CWE-129, CWE-400).
+    pub fn validate_logit_bias(&self, vocab: usize) -> Result<()> {
+        let Some(bias) = &self.logit_bias else {
+            return Ok(());
+        };
+        if bias.len() > MAX_LOGIT_BIAS_ENTRIES {
+            return Err(RuntimeError::InvalidInput(format!(
+                "logit_bias may hold at most {MAX_LOGIT_BIAS_ENTRIES} entries"
+            )));
+        }
+        let mut seen = std::collections::HashSet::with_capacity(bias.len());
+        for &(id, b) in bias {
+            if id as usize >= vocab {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "logit_bias token id {id} is outside the vocabulary ({vocab})"
+                )));
+            }
+            if !seen.insert(id) {
+                return Err(RuntimeError::InvalidInput(format!("logit_bias lists token id {id} twice")));
+            }
+            if !b.is_finite() || b.abs() > MAX_LOGIT_BIAS {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "logit_bias values must be finite and within -{MAX_LOGIT_BIAS}..={MAX_LOGIT_BIAS}"
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Deterministic SplitMix64 PRNG for reproducible token sampling (non-cryptographic).
 #[derive(Debug, Clone)]
 pub struct SplitMix64 {

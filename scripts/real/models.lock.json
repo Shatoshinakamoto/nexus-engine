@@ -1059,6 +1059,25 @@
           "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
         }
       ]
+    },
+    "all-minilm-l6-v2-gguf": {
+      "repo": "second-state/All-MiniLM-L6-v2-Embedding-GGUF",
+      "revision": "544f204f2eaa2d71361ffc74d6df7170285b286a",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "the embedding model above as llama.cpp 'bert' GGUF F16 / Q8_0 (plain BERT: learned positions, Q/K/V biases, GELU) for the native encoder (NRT-2b)",
+      "files": [
+        {
+          "path": "all-MiniLM-L6-v2-ggml-model-f16.gguf",
+          "size": 45949216,
+          "sha256": "797b70c4edf85907fe0a49eb85811256f65fa0f7bf52166b147fd16be2be4662"
+        },
+        {
+          "path": "all-MiniLM-L6-v2-Q8_0.gguf",
+          "size": 25008064,
+          "sha256": "263215c3cadd6e16740741a7624ab4cbb6c8e777688bd5331ecfbf5681c2f8ed"
+        }
+      ]
     }
   }
 }

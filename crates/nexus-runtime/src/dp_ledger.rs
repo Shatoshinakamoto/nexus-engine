@@ -1,0 +1,199 @@
+//! File: crates/nexus-runtime/src/dp_ledger.rs
+//!
+//! Purpose: one privacy budget across several differentially private `train-lora` runs (and `lora-train` jobs) on the
+//! same training data (roadmap NT-06 follow-up, 2026-12-05). Every DP run on a data file is recorded under the file's
+//! SHA-256; before a new run starts, the epsilon of all earlier runs plus this one is computed with the RDP accountant
+//! (`dp::epsilon_composed`, RDP added per order, one conversion) and the run is refused when it would pass the budget.
+//! Passive training already keeps such a budget per model (`passive_train.rs`); this ledger does the same for LLM runs.
+//!
+//! Inputs: the data file's SHA-256 (computed by the caller from the exact bytes trained on), the planned run
+//! (sampling rate, noise, steps), delta and the budget. Ledger files live in a folder the caller picks (default
+//! `<config>/nexus/dp-ledger/`, next to the growth limits file).
+//! Outputs: the spent and planned epsilon; after a run, an updated ledger file.
+//!
+//! Security:
+//!  - The key is the content hash, so renaming or copying the data file does not reset its budget (NIST SP 800-226).
+//!  - Fail closed: an unreadable, oversized, linked or malformed ledger refuses the run instead of treating the data as
+//!    unspent (CWE-636); every recorded run is range-checked again by the accountant.
+//!  - Bounded: at most 4096 runs per data file and a 256 KiB file cap (CWE-400); atomic writes (temp + rename).
+//!  - Accepted risk: the ledger is local and unsigned; deleting it resets the budget, as for passive training. Treat a
+//!    data set as spent when its budget runs out. `TODO(security)`: sign ledgers with the node key.
+//!
+//! Dependencies: `dp` (accountant), `passive_train` (small-file read and atomic write helpers), serde_json.
+
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::dp::DpRun;
+
+/// Most runs recorded for one data file.
+pub const MAX_LEDGER_RUNS: usize = 4096;
+
+/// The default budget for one data file (the design's per-model default).
+pub const DEFAULT_MAX_EPSILON: f64 = 8.0;
+
+/// The ledger of one data file.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ledger {
+    pub version: u32,
+    /// SHA-256 of the data file (64 lowercase hex).
+    pub data_sha256: String,
+    /// Every DP run on that data, oldest first.
+    pub runs: Vec<DpRun>,
+}
+
+/// The default ledger folder: `dp-ledger` next to the growth limits file.
+pub fn default_dir() -> Option<PathBuf> {
+    Some(crate::growth_limits::default_policy_path()?.parent()?.join("dp-ledger"))
+}
+
+fn is_hex64(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn path_for(dir: &Path, data_sha256: &str) -> Result<PathBuf, String> {
+    // SECURITY: the file name is a validated hash, never caller text (CWE-22).
+    if !is_hex64(data_sha256) {
+        return Err("the data hash must be 64 lowercase hex characters".into());
+    }
+    Ok(dir.join(format!("{data_sha256}.json")))
+}
+
+/// Reads the ledger of `data_sha256` (empty when none exists yet).
+///
+/// # Errors
+/// A linked, oversized or malformed file, or one recorded for another hash (fail closed).
+pub fn load(dir: &Path, data_sha256: &str) -> Result<Ledger, String> {
+    let path = path_for(dir, data_sha256)?;
+    let Some(text) = crate::passive_train::read_small(&path, "privacy ledger")? else {
+        return Ok(Ledger { version: 1, data_sha256: data_sha256.into(), runs: Vec::new() });
+    };
+    let l: Ledger = serde_json::from_str(&text).map_err(|_| "the privacy ledger file is not valid".to_string())?;
+    // SECURITY: a ledger copied over from other data must not lend this data its (smaller) spend (CWE-345).
+    if l.version != 1 || l.data_sha256 != data_sha256 || l.runs.len() > MAX_LEDGER_RUNS {
+        return Err("the privacy ledger file is not valid".into());
+    }
+    Ok(l)
+}
+
+/// What a planned run would spend.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Plan {
+    /// Epsilon of the earlier runs together (0 when there are none).
+    pub spent: f64,
+    /// Epsilon of the earlier runs and this one together.
+    pub total: f64,
+    pub max_epsilon: f64,
+    /// Earlier runs on this data.
+    pub earlier_runs: usize,
+}
+
+/// Checks that `run` fits the budget `max_epsilon` on top of the ledger.
+///
+/// # Errors
+/// The budget would be passed, the ledger is full, the budget is out of range (0.1..=100), or the accountant fails.
+///
+/// # Security
+/// Refuses before any training, so a run that would pass the budget never touches the data (fail closed).
+pub fn check(ledger: &Ledger, run: DpRun, delta: f64, max_epsilon: f64) -> Result<Plan, String> {
+    if !(0.1..=100.0).contains(&max_epsilon) {
+        return Err("the DP budget (max epsilon) must be within 0.1..=100".into());
+    }
+    if ledger.runs.len() >= MAX_LEDGER_RUNS {
+        return Err("the privacy ledger for this data is full".into());
+    }
+    let spent = if ledger.runs.is_empty() { 0.0 } else { crate::dp::epsilon_composed(&ledger.runs, delta)?.0 };
+    let mut all = ledger.runs.clone();
+    all.push(run);
+    let total = crate::dp::epsilon_composed(&all, delta)?.0;
+    if total > max_epsilon {
+        return Err(format!(
+            "this run would bring the privacy spend on this data to epsilon {total:.2}, above the budget of \
+             {max_epsilon:.2} (already spent {spent:.2} in {} earlier runs); use new data, more noise or fewer steps",
+            ledger.runs.len()
+        ));
+    }
+    Ok(Plan { spent, total, max_epsilon, earlier_runs: ledger.runs.len() })
+}
+
+/// Records a finished run and writes the ledger. Call only after the update was written.
+///
+/// # Errors
+/// The ledger is full or cannot be written.
+pub fn record(dir: &Path, ledger: &mut Ledger, run: DpRun) -> Result<(), String> {
+    if ledger.runs.len() >= MAX_LEDGER_RUNS {
+        return Err("the privacy ledger for this data is full".into());
+    }
+    ledger.version = 1;
+    ledger.runs.push(run);
+    let path = path_for(dir, &ledger.data_sha256)?;
+    let body = serde_json::to_string(ledger).map_err(|_| "the privacy ledger could not be written".to_string())?;
+    crate::passive_train::write_atomic(&path, &body, "privacy ledger")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SHA: &str = "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12";
+
+    fn dir(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("dp-ledger-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn runs_compose_and_the_budget_stops_the_next_one() {
+        let d = dir("compose");
+        let run = DpRun { q: 0.25, sigma: 1.0, steps: 16 };
+        let mut l = load(&d, SHA).unwrap();
+        assert!(l.runs.is_empty());
+        let one = check(&l, run, 1e-5, 50.0).unwrap();
+        assert_eq!(one.spent, 0.0);
+        assert!((one.total - crate::dp::epsilon(0.25, 1.0, 16, 1e-5).unwrap().0).abs() < 1e-9);
+        record(&d, &mut l, run).unwrap();
+        let l2 = load(&d, SHA).unwrap();
+        assert_eq!(l2.runs, vec![run]);
+        let two = check(&l2, run, 1e-5, 50.0).unwrap();
+        assert!((two.spent - one.total).abs() < 1e-9);
+        // Composition through RDP is tighter than adding the epsilons, and larger than one run.
+        assert!(two.total > one.total && two.total < 2.0 * one.total, "{two:?}");
+        // A budget between one and two runs refuses the second, before training.
+        let err = check(&l2, run, 1e-5, (one.total + two.total) / 2.0).unwrap_err();
+        assert!(err.contains("above the budget"), "{err}");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn bad_ledgers_and_settings_fail_closed() {
+        let d = dir("bad");
+        std::fs::create_dir_all(&d).unwrap();
+        assert!(load(&d, "../etc/passwd").is_err());
+        assert!(load(&d, &SHA.to_uppercase()).is_err());
+        let p = d.join(format!("{SHA}.json"));
+        std::fs::write(&p, "not json").unwrap();
+        assert!(load(&d, SHA).is_err());
+        // A ledger recorded for other data is refused, not reused.
+        let other = "cd".repeat(32);
+        std::fs::write(&p, format!("{{\"version\":1,\"data_sha256\":\"{other}\",\"runs\":[]}}")).unwrap();
+        assert!(load(&d, SHA).is_err());
+        // An out-of-range recorded run stops the accountant.
+        std::fs::write(&p, format!("{{\"version\":1,\"data_sha256\":\"{SHA}\",\"runs\":[{{\"q\":2.0,\"sigma\":1.0,\"steps\":1}}]}}"))
+            .unwrap();
+        let l = load(&d, SHA).unwrap();
+        assert!(check(&l, DpRun { q: 0.5, sigma: 1.0, steps: 1 }, 1e-5, 8.0).is_err());
+        let empty = Ledger { version: 1, data_sha256: SHA.into(), runs: Vec::new() };
+        assert!(check(&empty, DpRun { q: 0.5, sigma: 1.0, steps: 1 }, 1e-5, 0.0).is_err());
+        assert!(check(&empty, DpRun { q: 0.5, sigma: 1.0, steps: 1 }, 1e-5, 1000.0).is_err());
+        #[cfg(unix)]
+        {
+            std::fs::remove_file(&p).unwrap();
+            std::os::unix::fs::symlink("/etc/hostname", &p).unwrap();
+            assert!(load(&d, SHA).is_err(), "a linked ledger is refused");
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}
