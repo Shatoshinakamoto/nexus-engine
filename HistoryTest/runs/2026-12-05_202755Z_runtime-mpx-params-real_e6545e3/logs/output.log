@@ -1,0 +1,11 @@
+
+running 1 test
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+MPX-PARAMS model=[REDACTED:hostname]/mpimodels/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf
+MPX-PARAMS base="1. Apple\n2. Banana\n3. Cherry\n4. Date\n5. Fig\n6. Grape\n7. Kiwi\n8. Lemon\n9. Melon\n10. Orange"
+MPX-PARAMS stop applied_at=[8] text="1. Apple\n2. Banana\n3. Cherry\n4. Date\n5. Fig"
+MPX-PARAMS warm applied_at=[8] text="1. Apple\n2. Banana\n3. Cherry\n4. Date\n5. Fig\n6. Grapes\n7. Hawthorn\n8. Kiwi\n9. Mango\n10. Pineapple"
+MPX-PARAMS ban token=18 piece="3" applied_at=[8] text="1. Apple\n2. Banana\n4. Orange\n5. Kiwi\n6. Grape\n7. Pineapple\n8. Mango\n9. Strawberry\n10. Papaya"
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.31s
+

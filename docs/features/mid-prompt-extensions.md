@@ -21,6 +21,7 @@ A tool result can be injected too (2026-12-05):
 | Task | Field | What you get |
 |---|---|---|
 | `MPX-8` | `"as": "tool_result"` | **Late tool result.** The output of a tool the model called is added as the template's own tool turn (Qwen's `<tool_response>` inside a user turn, Llama 3's tool header, each structured template's form) and the model answers with it. With `"when": "after_answer"` it waits for the tool-call turn to end and is answered in the same stream: an agent loop without re-sending the conversation. |
+| `MPX-9` | `POST .../params` | **Live parameter update.** Change temperature, top-k, top-p, repetition penalty, the stop strings or a logit bias while the answer is written. No token is added; the answer continues from the same point under the new settings (for example "stop after item 5" or "never write this word again"). |
 
 A sixth knob is set when the request starts rather than injected (2026-12-05):
 
@@ -104,6 +105,16 @@ templates with Hermes tools (Qwen 2.5), tool messages are now rendered as the mo
 results grouped in one user turn, each in `<tool_response>` tags that are vocabulary tokens, with the tool output
 encoded as text. Before this change a ChatML conversation with a `tool` message fell back to the free-text format.
 
+**Live parameter updates (`MPX-9`).** `POST /v1/nexus/sessions/{id}/params` queues a `LiveParams` value in the same
+ordered mailbox as injections (`Injector::set_params`, `"when": "now"` or `"boundary"`). At the step boundary the
+session checks the whole update against the request rules (`GenParams::validate`, the model's stop strings plus the
+new ones, the logit-bias ids against the vocabulary) and only then switches (all or nothing). No token enters the
+context and the random stream continues, so the answer equals a session that switched at the same step (fixture and
+real-model checks, also on the batching scheduler with preemption replaying the update). A logit bias is added to a
+copy of the logits before sampling. Speculative drafts are exact only for plain greedy decoding, so an update that
+adds a temperature, a repetition penalty or a bias turns drafting off for the rest of the answer. `max_tokens` and
+`seed` cannot change here (use `extend_tokens`). The stream's first line carries `nexus_params_url`.
+
 **Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
 applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
 there.
@@ -124,6 +135,8 @@ silent loss of a queued message.
 | Same capability ids, uniform 404 and RAII removal as MPI. | CWE-330, CWE-639, CWE-204, CWE-613 |
 | A tool result is untrusted text: it passes the prompt content gate, is encoded as text inside the template's tool turn (a typed `</tool_response>` or `<|im_end|>` stays text), and takes no picture. | CWE-74, OWASP LLM01, CWE-20 |
 | `nexus_min_think_tokens` is capped at 16384 (route, injector, session); at most 16 cues per answer and only while 64 answer tokens remain, so it cannot loop or hold a request past `max_tokens`. The cue is fixed server text. A model without a thinking block refuses the field; the proxy range-checks it and refuses it for Ollama-served models instead of ignoring it. A request without an open injection gets a private injector with no capability id. | CWE-400, CWE-835, CWE-74, CWE-754, CWE-20 |
+
+| Live parameter updates pass the same validation as a new request and are applied all or nothing; `seed` and `max_tokens` cannot change; logit-bias keys must be decimal token ids inside the vocabulary, at most 300 entries, values finite within -100..100; unknown fields are refused (the proxy rebuilds the body from allow-listed fields and passes back only allow-listed answer fields). An update adds no content to the context, so there is nothing for the content gate to read. | CWE-20, CWE-129, CWE-400, NIST SI-10 |
 
 This follows the project's secure-coding rules; it is not a formal compliance assessment.
 
@@ -219,6 +232,22 @@ curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
 Through the proxy, runtime models get it passed through; for Ollama (restart mode) the result is re-prompted as an
 Ollama `tool` message after the answer so far.
 
+Live parameter update (`MPX-9`): while the list is being written, end it after item 5 and ban a token:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/params \
+  -d '{"stop":["\n6."],"logit_bias":{"18":-100},"temperature":0.7}'
+# 202 {"params":"queued","when":"now"}; fields: temperature, top_k, top_p, repetition_penalty (or
+# repeat_penalty), stop ([] clears), logit_bias ({} clears), when ("now" | "boundary")
+```
+
+```rust
+inj.set_params(LiveParams { stop_sequences: Some(vec!["\n6.".into()]), ..LiveParams::default() }, InjectWhen::Now)?;
+```
+
+Through the proxy the same body goes to `/api/nexus/sessions/<id>/params` for runtime models; Ollama-served (restart
+mode) streams refuse it with `400 unsupported_in_restart_mode`. An update can be undone like an injection.
+
 Think longer (`MPX-7`), on any chat or generate route of the runtime, or through the proxy for runtime models:
 
 ```bash
@@ -265,6 +294,9 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - Two tool results injected one after the other become two tool turns, while the template would group adjacent
   results in one turn; send several results as one injection when order matters. In restart mode Ollama's parsed
   `tool_calls` of the answer so far are not carried, only its text.
+- A live stop string only checks text from the switch on: text already sent is not searched again. A logit bias
+  needs token ids, which depend on the model's vocabulary (read them from `/api/tokenize` or the tokenizer). An
+  update that leaves greedy decoding ends speculative drafting for the rest of the answer, so it may decode slower.
 - Tool-enabled streams buffer the whole turn: follow-ups are listed in `nexus_injections_applied` but there is no
   in-stream `nexus_follow_up` line.
 
@@ -305,3 +337,12 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   `restart_tool_result_becomes_a_tool_message`. Runs: [Qwen 2.5 0.5B tool call then result, exact](../../HistoryTest/runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md),
   [integration + tokenizer](../../HistoryTest/runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md), [library 902/904, the 2 failures exist on main without this change](../../HistoryTest/runs/2026-12-05_200506Z_runtime-mpx-tool_578b325/RUN.md),
   [proxy](../../HistoryTest/runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md).
+- Live parameter update (`MPX-9`): `crates/nexus-runtime/tests/mpx_live_params.rs` (8 fixture tests: switch
+  equality on the session API, serial path and batching scheduler with 5 preemptions and 4 replays, drafting
+  session, stop string, banned token, undo, refusals), `mpi_inject_http.rs` `params_route_validates_and_takes_live_updates`,
+  proxy `params_are_relayed_for_native_streams_only`, real model `tests/mpx_live_params_real.rs`
+  (`NEXUS_REAL_PARAMS_MODEL`). Runs: [Qwen 2.5 0.5B: stop after item 5, warm switch exact, banned "3" skipped to 4](../../HistoryTest/runs/2026-12-05_202755Z_runtime-mpx-params-real_e6545e3/RUN.md)
+  ([an earlier try skipped because the model variable was not exported; marked invalid](../../HistoryTest/runs/2026-12-05_202722Z_runtime-mpx-params-real_e6545e3/RUN.md)),
+  [integration 33 passed](../../HistoryTest/runs/2026-12-05_202723Z_runtime-mpx-params_e6545e3/RUN.md),
+  [library 903/904, the failure exists on main without this change](../../HistoryTest/runs/2026-12-05_202829Z_runtime-mpx-params-lib_e6545e3/RUN.md),
+  [proxy 67 passed](../../HistoryTest/runs/2026-12-05_202825Z_proxy-mpx-params_e6545e3/RUN.md).

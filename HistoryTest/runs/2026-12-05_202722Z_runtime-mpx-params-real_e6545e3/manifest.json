@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4534832c42933bbaa2c7fbc12774e1924c0ecd630bb3c1776e940fb9d3ea041",
+   "size": 1632
+  },
+  "command.txt": {
+   "sha256": "53ee8603496d6f344833c06b4b618cfdbc95d063964e162696ec686bacafaf9c",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "2f14a578b08330342aee64a55a892dd896d408c1895208c145ff66cb8cf7a81d",
+   "size": 335
+  },
+  "logs/output.log": {
+   "sha256": "54ec42580c59e22359e9f6ff2a117fcda1d266ab43be98a4c52dbacfc0dca4ed",
+   "size": 151
+  },
+  "results/summary.txt": {
+   "sha256": "09f3b81eb64264c3598385141fff4d4309c42ef37aa17aea762a795694292425",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8c876985a07424be21a48923c945625020518a20c1cc40d2eb371e6eecc3161b",
+  "run_id": "2026-12-05_200808Z_runtime-mpx-tool_578b325"
+ },
+ "run": {
+  "area": "runtime-mpx-params-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e6545e3f3b5f182cb2a9f69fcd7cfaf6ea50ffa4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:27:22Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202722Z_runtime-mpx-params-real_e6545e3",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-9 live parameter updates on Qwen 2.5 0.5B Instruct Q4_K_M",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

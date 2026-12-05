@@ -1190,5 +1190,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_201752Z_runtime_8576f21,2026-12-05T20:17:52Z,runtime,8576f21,,cloud container,fail,1047,1,4,Regression: nexus-runtime + nexus-ollama test suites after NRT-2b
 2026-12-05_202418Z_dp-ledger_5b18531,2026-12-05T20:24:18Z,dp-ledger,5b18531,main,cloud container,pass,256,0,0,"DP ledger: bin tests, UI unit suite, parity"
 2026-12-05_202509Z_runtime_8c51869,2026-12-05T20:25:09Z,runtime,8c51869,,cloud container,pass,1,0,0,Rerun of the one regression failure after correcting its stale safeguard count
+2026-12-05_202722Z_runtime-mpx-params-real_e6545e3,2026-12-05T20:27:22Z,runtime-mpx-params-real,e6545e3,,cloud container,invalid,1,0,0,"INVALID (The model path variable was not exported to the test process, so the real test skipped (SKIP line in the log); it proves nothing. Rerun with the variable exported: next run.): MPX-9 live para"
+2026-12-05_202723Z_runtime-mpx-params_e6545e3,2026-12-05T20:27:23Z,runtime-mpx-params,e6545e3,,cloud container,pass,33,0,1,"MPX-9 fixtures, HTTP and regression integration tests"
 2026-12-05_202751Z_drive-safeguards_b91e77b,2026-12-05T20:27:51Z,drive-safeguards,b91e77b,,cloud container,pass,912,0,4,nexus-runtime full lib suite after fixing the safeguard count assertion (13 -> 19)
+2026-12-05_202755Z_runtime-mpx-params-real_e6545e3,2026-12-05T20:27:55Z,runtime-mpx-params-real,e6545e3,,cloud container,pass,1,0,0,MPX-9 live parameter updates on Qwen 2.5 0.5B Instruct Q4_K_M
 2026-12-05_202802Z_network-serve_e8d0c2b,2026-12-05T20:28:02Z,network-serve,e8d0c2b,main,cloud container,invalid,0,1,,Five serve processes exchange DP updates over the swarm (cloud trial)
+2026-12-05_202825Z_proxy-mpx-params_e6545e3,2026-12-05T20:28:25Z,proxy-mpx-params,e6545e3,,cloud container,pass,67,0,0,MPX-9 proxy params relay and full proxy unit tests
+2026-12-05_202829Z_runtime-mpx-params-lib_e6545e3,2026-12-05T20:28:29Z,runtime-mpx-params-lib,e6545e3,,cloud container,fail,903,1,4,nexus-runtime library tests after MPX-9

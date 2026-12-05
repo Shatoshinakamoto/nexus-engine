@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e68fbd44e2bc825872b36667f97054b284ed24526da4784d976dfcebebdd19d2",
+   "size": 1482
+  },
+  "command.txt": {
+   "sha256": "62d2cfe1e367a89ad5642724171c467b612806124514310dd021afd24a4f727a",
+   "size": 260
+  },
+  "environment.md": {
+   "sha256": "52ba841b4b14a57946fa1aba73741466cf4ef164bee466d7a3e4931dac086fae",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "2cc06d25926cbf9ae92f7711b3ed3150ae044b3bd05f9bd92ce1e76a03117b4c",
+   "size": 825
+  },
+  "results/summary.txt": {
+   "sha256": "1a1bf883a3e2a7eee392fd4246a0dd98795f72330bd678cf4b875402190ad529",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e12e7a4f49aaa77dbc2e7dfc5f67b49ff47b3141d7b949acaf414179ebb8a96b",
+  "run_id": "2026-12-05_202722Z_runtime-mpx-params-real_e6545e3"
+ },
+ "run": {
+  "area": "runtime-mpx-params",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e6545e3f3b5f182cb2a9f69fcd7cfaf6ea50ffa4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:27:23Z",
+  "dirty": false,
+  "duration_s": 21.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202723Z_runtime-mpx-params_e6545e3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-9 fixtures, HTTP and regression integration tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

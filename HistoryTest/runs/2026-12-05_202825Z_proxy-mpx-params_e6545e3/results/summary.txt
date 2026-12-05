@@ -1,0 +1,11 @@
+id: 2026-12-05_202825Z_proxy-mpx-params_e6545e3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 67
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.9
+commit: e6545e3f3b5f182cb2a9f69fcd7cfaf6ea50ffa4
+machine: cloud

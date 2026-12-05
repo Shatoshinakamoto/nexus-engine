@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Live parameter updates are validated like a request (MPX-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400
+- **Severity:** none (new feature, controls built in)
+- **Affected:** `crates/nexus-runtime/src/{sampler.rs,engine.rs,serving.rs,inject_routes.rs,server.rs,stream.rs}`, `crates/nexus-proxy/src/routes/inject.rs`, `crates/nexus-proxy/src/server.rs`
+- **What changed:** a stream's holder can change sampling settings mid-answer. The update is checked on its own when queued and again, as a whole, against the session's current settings with `GenParams::validate` before anything switches (all or nothing). Logit-bias keys must be decimal token ids inside the model's vocabulary, at most 300 entries, finite values within -100..100, no duplicates; the bias is applied to a copy of the logits with bounds-checked indexing. `seed` and `max_tokens` cannot be changed through this route. The proxy accepts only allow-listed fields (32 KiB body cap), rebuilds the body, forwards it only to the runtime that serves the stream through the offline switch, and returns only allow-listed answer fields; Ollama streams refuse it.
+- **Why it is secure now:** input validation at both trust boundaries (NIST SI-10, ASVS V5.1), bounded resources (CWE-400), same capability id and uniform 404 as injection (CWE-639, CWE-204).
+- **Verification:** `tests/mpx_live_params.rs` refusal test, `mpi_inject_http.rs` params route test, proxy `params_are_relayed_for_native_streams_only`; runs `HistoryTest/runs/2026-12-05_202723Z_runtime-mpx-params_e6545e3`, `2026-12-05_202825Z_proxy-mpx-params_e6545e3`.
+
 ## 2026-12-05 — One privacy budget across differentially private LoRA runs on the same data
 - **Type:** hardening (privacy control)
 - **CVE / CWE / advisory:** none; CWE-359, CWE-636, CWE-22, CWE-400

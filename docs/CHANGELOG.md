@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Live parameter updates (MPX-9)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/params` (runtime) and `/api/nexus/sessions/{id}/params` (proxy, runtime models):
+  change temperature, top-k, top-p, repetition penalty, stop strings or a logit bias while an answer is streamed;
+  `"when": "now"` or `"boundary"`. Streams advertise `nexus_params_url`.
+- `LiveParams`, `Injector::set_params`, `GenSession::set_live_params` / `live_params`; constants
+  `MAX_LOGIT_BIAS_ENTRIES` (300) and `MAX_LOGIT_BIAS` (100).
+- Tests `tests/mpx_live_params.rs`, `tests/mpx_live_params_real.rs`, HTTP and proxy cases.
+
+### Changed
+- The batching scheduler charges no KV rows for an injection without tokens (a parameter update).
+
 ## 2026-12-05 - One privacy budget across DP LoRA runs; serve-process network test
 
 ### Added

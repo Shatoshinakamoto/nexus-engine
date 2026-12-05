@@ -194,6 +194,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/chat/completions` | v1 chat completions (streamed: optional `"nexus_timestamps": true` adds `nexus_clock` {seq, tokens, t_ms} to every chunk, OGEC-3) |
 | `POST` | `/v1/nexus/sessions/{id}/inject` | add a user turn or text to a running streamed chat opened with `nexus_inject` ([Rubik's Cube runtime](rubiks-cube-runtime.md)); `when: "after_answer"`, `as: "context"` and `extend_tokens` queue a follow-up, add a context update or raise the budget ([mid-prompt extensions](mid-prompt-extensions.md)) |
 | `POST` | `/v1/nexus/sessions/{id}/undo` | take back the last injection of that stream; the stream sends a `nexus_rollback` notice saying how much text to keep ([Rubik's Cube runtime](rubiks-cube-runtime.md)) |
+| `POST` | `/v1/nexus/sessions/{id}/params` | change temperature, top-k/p, repetition penalty, stop strings or a logit bias of that stream from its next token on, adding no tokens (MPX-9, [mid-prompt extensions](mid-prompt-extensions.md)) |
 | `POST` | `/v1/completions` | v1 completions |
 | `POST` | `/v1/embeddings` | v1 embeddings |
 | `POST` | `/v1/rerank` | v1 rerank |
