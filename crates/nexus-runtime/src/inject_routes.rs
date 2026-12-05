@@ -149,6 +149,9 @@ pub(crate) struct InjectRequest {
     /// `"text"`: add plain text inside the current assistant turn.
     /// `"context"` (MPX-3): a user turn framed as a context update for the answer being written, with a fresh
     /// answer budget, so the same prompt keeps going longer with the new context.
+    /// `"tool_result"` (MPX-8): the result of a tool call the model made, added as the template's tool turn (Qwen's
+    /// `<tool_response>`, Llama 3's tool header, ...); the model then answers with it. With `"when": "after_answer"`
+    /// it waits for the tool-call turn to end and is answered in the same stream.
     #[serde(default)]
     r#as: Option<String>,
     /// MPX-1: `"now"` (default, next step boundary) or `"after_answer"` (queue until the answer ends on its stop
@@ -218,9 +221,9 @@ pub(crate) async fn handle_session_inject(
     }
     let mode = req.r#as.as_deref().unwrap_or("user_turn");
     // SECURITY: allow-listed modes (CWE-20).
-    if !matches!(mode, "user_turn" | "text" | "context") {
+    if !matches!(mode, "user_turn" | "text" | "context" | "tool_result") {
         return Err(ApiError(RuntimeError::InvalidInput(
-            "as must be \"user_turn\", \"context\" or \"text\"".into(),
+            "as must be \"user_turn\", \"context\", \"tool_result\" or \"text\"".into(),
         )));
     }
     let when = match req.when.as_deref().unwrap_or("now") {
@@ -271,7 +274,7 @@ pub(crate) async fn handle_session_inject(
             "at most {MAX_INJECT_IMAGES} image per injection"
         ))));
     }
-    if !req.images.is_empty() && mode == "text" {
+    if !req.images.is_empty() && matches!(mode, "text" | "tool_result") {
         return Err(ApiError(RuntimeError::InvalidInput(
             "images need \"as\": \"user_turn\" or \"context\"".into(),
         )));
@@ -309,7 +312,17 @@ pub(crate) async fn handle_session_inject(
             .into_response());
     }
     // SECURITY: content is encoded as plain text; turn markers come only from the vocabulary (CWE-74, LLM01).
-    let ids = if mode != "text" {
+    let ids = if mode == "tool_result" {
+        // MPX-8: the template's own tool turn; the tool output is encoded as text (CWE-74).
+        engine
+            .tokenizer()
+            .tool_result_injection(&content)
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput(
+                    "this model's chat format has no tool turn; use \"as\": \"user_turn\"".into(),
+                )
+            })?
+    } else if mode != "text" {
         engine
             .tokenizer()
             .chat_turn_injection(&content)
