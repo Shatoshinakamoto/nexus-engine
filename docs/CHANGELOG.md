@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - One privacy budget across DP LoRA runs; serve-process network test
+
+### Added
+- `dp_ledger.rs`: every differentially private `train-lora` run and `lora-train` job is recorded under the SHA-256 of its training data. Before a run starts, the ε of all earlier runs plus this one is composed with the RDP accountant; a run that would pass the budget is refused before training. `train-lora --dp-max-epsilon` (default 8) and `--dp-ledger DIR`; job and route field `dp_max_epsilon`; reports add `epsilon_total` / `dp_epsilon_total` and `max_epsilon`. Desktop Train LoRA card: "privacy budget" field and the data's spend after a run.
+- `tests/real/runtime/test_network_serve_real.py`: five real `serve` processes (three DP senders, one non-DP sender, one receiver) find each other by LAN discovery and exchange signed updates through the serve loop; the receiver must run a round and store it disabled. It skips with a clear reason on a machine without a private LAN address.
+
+### Evidence
+- [`2026-12-05_201454Z_dp-ledger_5b18531`](../HistoryTest/runs/2026-12-05_201454Z_dp-ledger_5b18531/RUN.md) (fail, only from `test_fourth_mode_developer_api_endpoints_end_to_end`, which fails the same way on main before this change: expects 13 safeguards, gets 17; every test of this change passed), [`2026-12-05_202418Z_dp-ledger_5b18531`](../HistoryTest/runs/2026-12-05_202418Z_dp-ledger_5b18531/RUN.md) (UI 256, core 186, parity 13), [`2026-12-05_202802Z_network-serve_e8d0c2b`](../HistoryTest/runs/2026-12-05_202802Z_network-serve_e8d0c2b/RUN.md) (invalid: the cloud container has no LAN address)
+
 ## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
 
 ### Added

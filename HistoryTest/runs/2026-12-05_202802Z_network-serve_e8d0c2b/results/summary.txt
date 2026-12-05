@@ -1,0 +1,11 @@
+id: 2026-12-05_202802Z_network-serve_e8d0c2b
+verdict: invalid
+verdict_reason: Test the serve loop end to end with real processes
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e8d0c2b
+machine: cloud

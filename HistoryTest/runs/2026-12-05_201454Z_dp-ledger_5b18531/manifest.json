@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9b68b8f286a881b58e0a3e1a8f545203ae4e983b7e291d2dc82b4a736c227f6f",
+   "size": 1689
+  },
+  "command.txt": {
+   "sha256": "3fb646233450cf2994cc24e99a14df9a57421b0c4e114208a3808950bacb1907",
+   "size": 360
+  },
+  "environment.md": {
+   "sha256": "97295ceacbff1c2a1437c29d70ec1b226a26f73f2bcfb0352111c2469ca8fa29",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "2e25031ecaed7b7464ac0228246486d2f14c4a9706ebfc2c26d753ff060c5ef6",
+   "size": 75473
+  },
+  "results/summary.txt": {
+   "sha256": "97a0668f9c355de393eb041df83792406882a0b623799589bda3787c6e27107f",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51cd7fe2c0df3863cbfded6f13e30ecf03869389ad6dd8f5b52cb07f8d3988c9",
+  "run_id": "2026-12-05_190854Z_runtime-nns_71aebbd"
+ },
+ "run": {
+  "area": "dp-ledger",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "5b185318",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:14:54Z",
+  "dirty": false,
+  "duration_s": 355.1,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201454Z_dp-ledger_5b18531",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 919,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 37
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DP privacy ledger across train-lora runs, LoRA DP, desktop routes, runtime unit tests, UI",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

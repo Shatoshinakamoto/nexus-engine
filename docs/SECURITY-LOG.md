@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — One privacy budget across differentially private LoRA runs on the same data
+- **Type:** hardening (privacy control)
+- **CVE / CWE / advisory:** none; CWE-359, CWE-636, CWE-22, CWE-400
+- **Severity:** not scored. Before, each DP `train-lora` run reported its own ε; repeated runs on the same rows added up with nothing to stop them.
+- **Affected:** `crates/nexus-runtime/src/dp_ledger.rs` (new), `lora_job.rs`, `native_work.rs`, `server/desktop_routes.rs`, `main.rs`, desktop Train LoRA card and both endpoint tables
+- **What changed:** a per-data ledger keyed by the data file's SHA-256 records each DP run (q, σ, steps); runs compose through the RDP accountant; a run that would pass `dp_max_epsilon` (default 8, range 0.1-100) is refused before training. The file name is a validated hash (no caller text in paths). A linked, oversized, malformed or mismatched ledger refuses the run (fail closed). At most 4096 runs; atomic writes. A budget sent without `dp_noise` is refused.
+- **Why it is secure now:** the guarantee the user sees covers all released adapters from that data, not one run (NIST SP 800-226; NIST SP 800-53 PT-2, SI-12).
+- **Accepted risk:** the ledger is local and unsigned; deleting it, or editing the data file's bytes, starts a new budget. Documented in `features/differential-privacy.md`.
+- **Verification:** `HistoryTest/runs/2026-12-05_201454Z_dp-ledger_5b18531` (all tests of this change pass; one unrelated failure that is also on main), `HistoryTest/runs/2026-12-05_202418Z_dp-ledger_5b18531`.
+
 ## 2026-12-05 — nexus-stuns stops cleanly on every Windows console event (SWM-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-404 (improper shutdown), NIST AU-12 (the shutdown counters are the server's audit record)

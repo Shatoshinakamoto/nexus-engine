@@ -1,0 +1,11 @@
+id: 2026-12-05_202418Z_dp-ledger_5b18531
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 256
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 214.2
+commit: 5b18531
+machine: cloud

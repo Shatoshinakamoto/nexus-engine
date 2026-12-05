@@ -1,0 +1,42 @@
+    "signers_established": 0,
+    "waiting_new_signers": 0
+  },
+  "live": {
+    "base_sha256": "057285108d82ae00ce026fdd147e333a0ef9393aaae706e9f501b0940054dd9a",
+    "last_error": null,
+    "subscribed": true
+  },
+  "sender0": {
+    "published": 1,
+    "last_error": null
+  },
+  "sender1": {
+    "published": 1,
+    "last_error": null
+  },
+  "sender2": {
+    "published": 1,
+    "last_error": null
+  },
+  "plain": {
+    "published": 0,
+    "last_error": null
+  }
+}
+FAIL
+
+======================================================================
+FAIL: test_round_between_serve_processes (__main__.NetworkServeReal.test_round_between_serve_processes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<home>/nexus-engine/tests/real/runtime/test_network_serve_real.py", line 214, in test_round_between_serve_processes
+    self.assertGreaterEqual(inbox.get("rounds", 0), 1, f"no round within {TIMEOUT_S} s: {summary}")
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 not greater than or equal to 1 : no round within 300 s: {'receiver_inbox': {'accepted': 0, 'duplicates': 0, 'refused': {}, 'strikes_reported': 0, 'rounds': 0, 'signers_known': 0, 'signers_established': 0, 'waiting_new_signers': 0}, 'live': {'base_sha256': '057285108d82ae00ce026fdd147e333a0ef9393aaae706e9f501b0940054dd9a', 'last_error': None, 'subscribed': True}, 'sender0': {'published': 1, 'last_error': None}, 'sender1': {'published': 1, 'last_error': None}, 'sender2': {'published': 1, 'last_error': None}, 'plain': {'published': 0, 'last_error': None}}
+
+----------------------------------------------------------------------
+Ran 1 test in 623.786s
+
+FAILED (failures=1)
+
+[exited with code 0]

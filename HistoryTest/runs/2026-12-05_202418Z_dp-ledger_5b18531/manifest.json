@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae553d292cc829c7a94a7b2a8bb4a2631ce5fc4f750499bb102f1e1f5aa4b1da",
+   "size": 1472
+  },
+  "command.txt": {
+   "sha256": "01e6adb1c7d91b9b88362e7e18c9f35ecf92f5cc5e734198634238c54d79d372",
+   "size": 439
+  },
+  "environment.md": {
+   "sha256": "fbfbb1b4f5db10fc0cf9b50137a519bd4fcce107953b53a15476f91bae326c4d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "e2ca38a02dce6c4c186d26592507656798228376ed6c687e60da0915f42a335f",
+   "size": 803
+  },
+  "results/summary.txt": {
+   "sha256": "28f649f70367069fc79eced21e2b1db612b828e0effb72ff789bd25873b76b30",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5dfa24e7a01507d97b7b3137fa40a3bcdc868e6be9108b22d0d749f1649e9309",
+  "run_id": "2026-12-05_201454Z_dp-ledger_5b18531"
+ },
+ "run": {
+  "area": "dp-ledger",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "5b18531",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:24:18Z",
+  "dirty": false,
+  "duration_s": 214.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202418Z_dp-ledger_5b18531",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 256,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DP ledger: bin tests, UI unit suite, parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
