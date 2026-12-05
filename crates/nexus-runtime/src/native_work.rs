@@ -1707,11 +1707,27 @@ pub async fn run_native_job(
             Sha256::digest(serde_json::to_vec(&result_json["report"]).unwrap_or_default())
         )
     };
+    // D31 licence inheritance: a licence the caller declared wins; otherwise
+    // the input file (and its folder's model card / LICENSE) is detected with
+    // the bounded `nexus_detect` readers. Anything unresolved, conflicting or
+    // multi-licence stays `NOASSERTION` (fail closed, CWE-20/CWE-863), so the
+    // produced record never claims a licence its parents do not show.
+    let input_files = job.work.input_files();
     let lic = |i: usize| {
-        job.parent_licenses
-            .get(i)
-            .cloned()
-            .unwrap_or_else(|| "NOASSERTION".to_string())
+        job.parent_licenses.get(i).cloned().unwrap_or_else(|| {
+            input_files
+                .get(i)
+                .map(|(p, _)| {
+                    nexus_detect::licence_detect::detect_model_licence(
+                        nexus_detect::record::Vocabulary::builtin(),
+                        std::path::Path::new(p),
+                        &nexus_detect::acquire::Limits::default(),
+                    )
+                })
+                .filter(|d| d.id != "unknown")
+                .map(|d| d.spdx)
+                .unwrap_or_else(|| "NOASSERTION".to_string())
+        })
     };
     let mut parents = Vec::new();
     let mut datasets = Vec::new();

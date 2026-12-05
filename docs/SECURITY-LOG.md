@@ -12,6 +12,46 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** none (tokio's Windows signal API).
 - **Verification:** Linux build and tests in the cloud runs; the Windows build and a Ctrl-Break stop are checked in the next PC run (not yet done).
 
+## 2026-12-05 — Develop board: person/model gates, approved local checks, MCP server
+
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-78, CWE-284, CWE-362, CWE-400, CWE-532, CWE-863
+- **Severity:** none (new code; no known vulnerability fixed)
+- **Affected:** `claude-rust/core/src/{develop.rs,develop_bridge.rs,bin/nexus-develop.rs,bridge.rs,limits.rs,methods.rs}`, `claude-ui/src/{views/Develop.tsx,components/develop/*,lib/develop.ts}`
+- **What changed:** One board file per data folder, written with an O_EXCL lock, revision bump and atomic replace (CWE-362). Every action is on a closed allow-list with typed, length-capped fields (CWE-20, ASVS V5.1). Two actors: the model actor is refused person-only actions (approve/run checks, routing, project removal, forced done, credit confirmation) server-side, not only in the UI (CWE-284, CWE-863, NIST AC-3, AC-6). Checks run only after a native approval dialog bound to the SHA-256 of argv + working folder; any change clears it. Runs are argv-only (no shell unless the imported step needs one, then a fixed `bash -eo pipefail -c` / `pwsh -NoProfile -Command`), confined to an attached workspace, with an environment allow-list, a time limit, kill on drop, one run at a time and a 64 KiB control-stripped output tail (CWE-78, CWE-22, CWE-400). Approvals, runs and imports go to the audit log (NIST AU-2, AU-12). The bridge caps `develop.act` bodies; chat blocks are capped at 24 actions and 64 KiB. The MCP server only reaches the board as the model actor.
+- **Why it is secure now:** a model can plan and report but cannot execute commands or change trust settings without the person's approval in a native dialog; tampering with a command after approval voids it.
+- **Verification:** `cargo test -p claude-rust-core` (develop unit tests and the bridge test `develop_checks_need_the_persons_approval_and_an_attached_folder`), `npm test` in `claude-ui`, and an MCP transcript (routingSet refused, malformed JSON answered -32700). Runs archived in `HistoryTest/runs/` (see the plan's DEV-1 row).
+## 2026-12-05 — Licence detection, licence inheritance and runtime licence pools (D31, LIC-1..LIC-5)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-116, CWE-200, CWE-367, CWE-400, CWE-502, CWE-532, CWE-770, CWE-863
+- **Severity:** n/a (no vulnerability; closes a licence-laundering gap: grown components had no licence record and merge records defaulted to `NOASSERTION` without looking)
+- **Affected:** `crates/nexus-detect/src/licence_detect.rs` (new), `crates/nexus-ollama/src/licence_pool.rs` (new), `crates/nexus-runtime/src/{grow_nxm.rs,native_work.rs,unx_routes.rs,server.rs,main.rs}`
+- **What changed:** format-wide licence detection with ordered evidence; grown components inherit the SPDX `AND` of every source (any unknown source → `NOASSERTION`); production records detect missing parent licences; a read-only licence-pool selection (route + CLI) says which composite components a licence policy allows.
+- **Why it is secure now:** registry-only ids and fail-closed `unknown`/conflict (CWE-20/116, NIST CM-7); no permissive-laundering of restrictive or unknown parts (CWE-863, NIST AC-3); fixed file names, links refused, handles re-checked (CWE-22/59/367); 256 KiB / 32 evidence / 256 component / 64 policy caps (CWE-400/770); pickle never opened (CWE-502, UNX-SR-01); file names only and no licence text in output (CWE-200/532); strict policy JSON and refusals recorded as security events (NIST AC-6, AU-2).
+- **Dependencies:** none added or changed; no new SCA surface.
+- **Verification:** `cargo test -p nexus-detect --lib` 165 passed; `cargo test -p nexus-ollama --lib` 86 passed; `cargo test -p nexus-runtime --lib -- grow_nxm native_work` 9 passed; `cargo test -p nexus-runtime --test grow_native` 9 passed; `scripts/master-roadmap-check.py` pass; real check of 8 Hugging Face model cards (see the feature page). HistoryTest runs: area `licence`, 2026-12-05 (see `HistoryTest/INDEX.csv`).
+## 2026-12-05 — Experimental fit predictor and kernel lab: bounded parsing and probes
+
+- **Type:** hardening (new opt-in tools reviewed before commit)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-78, CWE-119, CWE-125, CWE-190, CWE-200, CWE-400, CWE-532, CWE-770
+- **Severity:** not applicable (no vulnerability; new code that reads untrusted model headers)
+- **Affected:** `crates/nexus-runtime/src/bin/nexus-fit.rs`, `crates/nexus-ternary-kernels/examples/q8_kernel_lab.rs`, `tests/real/runtime/fit_predict_real.py`
+- **What changed:** `nexus-fit` parses GGUF headers only through the bounded `nexus_detect::gguf` reader (no tensor data read), uses checked/saturating arithmetic, clamps its bandwidth-probe buffer to 16..1024 MiB and 1/8 of available RAM, caps threads at 64, range-checks every numeric flag, and names files by base name only. The kernel lab asserts buffer sizes before its `unsafe` SIMD loops and detects CPU features at runtime. The Python harness runs subprocesses with argument lists (no shell) and timeouts. No new third-party dependency.
+- **Why it is secure now:** untrusted input stays behind the existing reviewed parser (ASVS V5, NIST SI-10); resource use is bounded (NIST SC-5); output carries no paths (NIST AU-9).
+- **Verification:** `cargo build --release -p nexus-runtime --bin nexus-fit` and `cargo clippy --release -p nexus-ternary-kernels --example q8_kernel_lab` (no warnings in the new files); real runs `2026-12-05_142513Z_runtime-fit_66f341b`, `2026-12-05_143156Z_kernels-q8lab_66f341b`; `python3 scripts/history_test.py verify` (1114 runs, 0 problems).
+
+## 2026-12-05 — Security audit: DNS-rebinding guard on tokenless management routes
+
+- **Type:** hardening (audit [`docs/security/audit-2026-12-05.md`](security/audit-2026-12-05.md))
+- **CVE / CWE / advisory:** none; CWE-350 (reliance on reverse DNS / host name), CWE-346 (origin validation error); OWASP A01; NIST SP 800-53 SC-7, AC-3.
+- **Severity:** medium (no CVSS scored): a malicious web page could read job, production, dataset, task and GPU state of a tokenless local runtime through DNS rebinding. No exploitation observed.
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`management_guard_middleware`, new `is_local_host_header`), `crates/nexus-runtime/tests/runtime_integration.rs`.
+- **What changed:** when no management token is configured, a management request whose `Host` header is not `localhost`, `127.0.0.1`, `[::1]` or `tauri.localhost` (with an optional numeric port) is refused with 403 `foreign_host_refused`. With a token, the token decides as before.
+- **Why it is secure now:** a rebound page keeps its own host name in `Host`, so it can no longer reach state-bearing routes even though the browser treats it as same-origin; look-alikes such as `127.0.0.1.evil.com` are refused.
+- **Also scanned (no change needed):** cargo-audit (0 vulnerabilities, warnings only), npm audit (0), pip-audit, gitleaks (23 reviewed false positives), hidden characters (0).
+- **Verification:** `HistoryTest/runs/2026-12-05_143553Z_security-audit_69cf62b` (server unit tests, pass); `HistoryTest/runs/2026-12-05_143459Z_security-audit_69cf62b` (runtime_integration 59 pass, 1 pre-existing root-only failure AUD-NEX-04; the rebinding test passes); scans `HistoryTest/runs/2026-12-05_143629Z_security-scan_69cf62b`.
+
 ## 2026-12-04 — Security audit: cross-spawn critical fixed, Windows test-compile portability, and pre-existing failures documented
 
 - **Type:** dependency vulnerability remediation & test portability fix

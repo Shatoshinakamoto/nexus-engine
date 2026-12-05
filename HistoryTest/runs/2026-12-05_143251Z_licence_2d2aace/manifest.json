@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "85e0678f3b95a0b1cca4d8a20983734e76f9991a126daa79ce857f2f6c6d475a",
+   "size": 2197
+  },
+  "artifacts/hf_inputs.sha256": {
+   "sha256": "186e38cfddf91615516e143df3fe72232da775c977f737eed464312b3f70cb5e",
+   "size": 993
+  },
+  "command.txt": {
+   "sha256": "45d97bfb34c9d4c609ee2138d79b9dc1a3ba87e70e10a088ee82c336f30193ad",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "9ea04840dca047d02dbc97f7be4ffd85ab8a441b63c93353089902023add0973",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "bb4a6bd3cf8ca798269d60c8c41e470e084528b18a1350d4642950d3f17cf5ca",
+   "size": 532
+  },
+  "results/summary.txt": {
+   "sha256": "b01108be9cc8f11638ecce10a794b5c949acbf573f1c542fecc67e445bee8e38",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "85a5f71bcfc2cc6e65a61914b2f56b3a0babeb64381883f945687594d94d6cb8",
+  "run_id": "2026-12-05_143220Z_licence_2d2aace"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2d2aace5ae62bfb698c6b0b20934160235593ccb",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:32:51Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143251Z_licence_2d2aace",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add license-aware routing and detection",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "D31 licence-detect on 8 real Hugging Face model cards",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

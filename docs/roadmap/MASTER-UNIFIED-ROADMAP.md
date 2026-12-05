@@ -60,6 +60,8 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
+| [Develop tab and NEXUS CLI](DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) (`DEV-1`..`DEV-12`, `CLI-1`..`CLI-10`) | 23 | 7 | 4 | 12 | Develop board core and bridge (`claude-rust/core/src/develop.rs`), `nexus-develop` command and MCP server, Develop tab UI, IDE/ADE placeholder |
+| [Runtime methods](RUNTIME-METHODS-PLAN.md) (`RTM-0`..`RTM-19`) | 20 | 1 | 5 | 14 | Experimental `nexus-fit` predictor (bandwidth probe + header facts), `q8_kernel_lab`; research page [runtime methods brainstorm](../research/runtime-methods-brainstorm.md) (2026-12-05) |
 
 The numbers in this table are a dated copy; [the totals file](MASTER-ROADMAP-TOTALS.txt) is regenerated from the
 plans and is the live source. Goal rows (`RCR-G*`), decisions (`SWM-D*`), security rules (`SWM-SR-*`) and mechanism
@@ -109,6 +111,7 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 - [Security Log (`docs/SECURITY-LOG.md`)](../SECURITY-LOG.md)
 - [Fuzz targets and the hostile-file corpus (`UNX-SEC-02`)](../security/fuzzing.md)
 - [GPU safety rules and VRAM guardrails](../security/gpu-safety-rules.md)
+- [Security and source audit 2026-12-05 (AUD-NEX ids, open findings checklist)](../security/audit-2026-12-05.md)
 - [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
 - [MCP gateway](../MCP-GATEWAY.md)
 
@@ -118,6 +121,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 
 - [Feature Specification: Comparative Benchmark Runner (`benchmarks/baseline-runner`)](../features/baseline-runner.md)
 - [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
+- [NEXUS Desktop Develop tab: board, checks, credits, routing](../features/develop-tab.md)
 - [Desktop Command Center (`deprecated/`) — F-29 · F-30 · F-31](../features/desktop-app.md)
 - [Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)](../features/mcp-gateway.md)
 - [Feature Documentation: Data Airlock Interceptor & Query Engine (`crates/nexus-airlock`)](../features/nexus-airlock.md)
@@ -147,11 +151,15 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
 - [Growth limits: parameter cap, storage cap and free-space floor (2026-11-30)](../features/growth-limits.md)
 - [growth-limits command (2026-11-30)](../commands/growth-limits.md)
+- [Licence detection, grow/merge licence inheritance and runtime licence pools, LIC plan (2026-12-05)](../features/licence-detection-and-pools.md)
+- [licence-detect command (2026-12-05)](../commands/licence-detect.md)
+- [licence-pool command (2026-12-05)](../commands/licence-pool.md)
 - [growth-limits.json configuration (2026-11-30)](../configuration/growth-limits.md)
 - [`.nxu` model updates: signed, data-only LoRA deltas (2026-11-30)](../features/nxu-updates.md)
 - [update command: sign, verify, inspect `.nxu` (2026-11-30)](../commands/update.md)
 - [Passive (background) training (2026-11-30)](../features/passive-training.md)
 - [Per-model automatic training settings (2026-12-01)](../features/auto-tuning.md)
+- [Fit predictor and Q8 kernel lab, experimental (2026-12-05)](../features/fit-predictor.md)
 - [Differential privacy for training (2026-12-01)](../features/differential-privacy.md)
 - [Adapter generations applied at model load (2026-12-01)](../features/adapter-generations.md)
 - [Network training over the swarm (2026-12-01)](../features/network-training.md)
@@ -162,6 +170,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Robust local aggregation of `.nxu` updates (2026-11-30)](../features/robust-aggregation.md)
 - [Compressed `.nxu` transport and round deltas (2026-11-30)](../features/compressed-updates.md)
 - [passive command (2026-11-30)](../commands/passive.md)
+- [nexus-fit command, experimental (2026-12-05)](../commands/nexus-fit.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
 - [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)
@@ -182,6 +191,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 One page per user-facing command or script: usage, inputs, outputs and the security notes that go with it.
 
 - [Command Reference: `nexus-benchmark` (`baseline-runner`)](../commands/baseline-runner.md)
+- [Command reference: `nexus-develop` (Develop board and MCP server)](../commands/nexus-develop.md)
 - [Command Reference: tagger accuracy report over the pinned corpus (`UNX-QA-02`)](../commands/unx-qa02-evaluate.md)
 - [Command Reference: lockfile advisory, KEV and secret scan (`UNX-SEC-11`)](../commands/advisory-scan.md)
 - [Run log: advisory scan verdicts with dates, targets and findings](../qa/advisory-scan-log.md)
@@ -258,6 +268,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 Per-file references for the registry manifests, header fixtures, schemas, allowlists and signing configurations the build depends on.
 
 - [NEXUS Desktop (redesign): allow-lists and deny-lists](../files/claude-desktop-allowlists.md)
+- [Develop board file (`develop/board.json`)](../files/develop-board.md)
 - [NEXUS Desktop (redesign): the data folder](../files/claude-desktop-data-folder.md)
 - [macOS entitlements of NEXUS Desktop: `claude-rust/src-tauri/gateway.entitlements.plist`](../files/claude-desktop-entitlements.md)
 - [claude-rust window capability (`capabilities/main.json`)](../files/claude-rust-capabilities.md)
@@ -313,6 +324,7 @@ The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orche
 The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10 feasibility notebook. Findings feed the universal-NXM pages; each report is a dated snapshot.
 
 - [Research plan: smarter selective retrieval for sliced sweeps (2026-11-30)](../research/selective-retrieval-plan.md)
+- [Runtime methods brainstorm: faster, more parallel, smaller, Auto, measured (2026-12-05)](../research/runtime-methods-brainstorm.md)
 - [Tagger accuracy on the pinned corpus: static cross-check report of `UNX-QA-02` (2026-11-26)](../qa/unx-tagger-accuracy.md)
 - [Real-run results W2: format detection, conversion round trips, TQ bridge, sandbox, fuzz (2026-11-28)](../qa/real-run/w2-formats.md)
 - [Real-run results W1: runtime with real models, parity with transformers, findings and not-run list (2026-11-28)](../qa/real-run/w1-runtime.md)
@@ -356,6 +368,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 
 - [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
 - [Sweep modes and selective retrieval — roadmap and TODO (SWP-*)](SWEEP-MODES-ROADMAP.md)
+- [Runtime methods plan (RTM-*)](RUNTIME-METHODS-PLAN.md)
 - [Native NEXUS runtime: coverage audit and staged plan (`NRT-1`..`NRT-8`)](NATIVE-RUNTIME-PLAN.md)
 - [Rubik's Cube runtime: per-architecture plan, goals and tasks (`RCR-1`..`RCR-15`)](RUBIKS-CUBE-RUNTIME-PLAN.md)
 - [Neuro-Synaptic runtime and `.nxn` container: applicability per architecture and format, goals and tasks (`NNS-0`..`NNS-13`)](NEURO-SYNAPTIC-PLAN.md)

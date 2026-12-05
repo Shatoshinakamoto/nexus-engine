@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "69246260a5fe4744470e6de03809f49f9a6d8a3a4be4dec75f49995e787a179d",
+   "size": 1623
+  },
+  "command.txt": {
+   "sha256": "04618728aa9f714b2768b5ae75a93dd9f34c712ae236cd74ae56ae1dde084d16",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "5ba8e4a590d0cface831e1ef1a5791aba28bc8f6de4728aae3f215c035e402fc",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "d043aa16c2daac0a54aab455af2854f4daa7e280641f1d161a1d58fe3f6092e8",
+   "size": 14189
+  },
+  "results/summary.txt": {
+   "sha256": "56df87d901c16da87b06e03c726fc769647409d3ba963ff18180dd32736b992d",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96b9c5af8970812b30ecd78c584a4003dfc80698eafb615ac152239ef153966a",
+  "run_id": "2026-12-03_224216Z_site_9020dba"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-lyy4qa",
+  "collected_utc": "",
+  "commit": "721c61d13428d6d3e28a4eb43863c78f294206b9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:33:52Z",
+  "dirty": false,
+  "duration_s": 5.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143352Z_claude-rust_721c61d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 199,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Develop tab thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core tests with the Develop board (DEV-1, DEV-5)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

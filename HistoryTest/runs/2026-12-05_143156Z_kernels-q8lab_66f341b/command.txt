@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; for i in 1 2; do cargo run -q --release -p nexus-ternary-kernels --example q8_kernel_lab -- 1024; done

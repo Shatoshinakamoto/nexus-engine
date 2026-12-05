@@ -107,6 +107,16 @@ Plan for a 600B target from the models installed on this machine:
 nexus-runtime grow-scan --ollama --lmstudio --target-b 600 > scan.json
 ```
 
+## Licence of the grown model (D31, LIC-3, added 2026-12-05)
+
+The grow report JSON has a `licence` object: `spdx` (the SPDX `AND` of every distinct source licence, or
+`NOASSERTION` when any source is unknown), `flags` (union; `permissive` / `commercial-allowed` only when every
+source has them) and `sources[]` (`source` file name or `<container>#<component>`, `declared`, `flags`,
+`evidence`). With `--into`, the same record is written as the grown component's licence in the `.nxm`, so the
+runtime licence manifest and `licence-pool` see it. `nxm:` sources use their component licence record; file
+sources are detected from the GGUF header and the folder's README/LICENSE. See
+[`../features/licence-detection-and-pools.md`](../features/licence-detection-and-pools.md).
+
 ## Related
 
 - Quality measurement: `tests/real/production/live_grow_quality.py`, which runs llama.cpp perplexity and one greedy

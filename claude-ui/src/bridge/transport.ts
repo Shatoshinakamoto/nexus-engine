@@ -115,6 +115,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       setEnabled: (enabled) => c("connections.setEnabled", { enabled }),
       test: (id) => c("connections.test", { id }),
     },
+    develop: {
+      get: (projectId) => c("develop.get", projectId ? { projectId } : {}),
+      act: (action, payload, as) => c("develop.act", as ? { action, payload, as } : { action, payload }),
+    },
     events: {
       on(handler) {
         return transport.subscribe((raw) => {

@@ -10,6 +10,8 @@
  * Dependencies: none.
  */
 
+import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
+
 /** Services the desktop app can supervise or detect. */
 export type ServiceId = "proxy" | "runtime" | "gateway" | "ollama";
 
@@ -761,6 +763,15 @@ export interface Bridge {
     remove(id: string): Promise<{ ok: true } | WorkspaceFail>;
     setEnabled(enabled: boolean): Promise<{ ok: true; enabled: boolean } | WorkspaceFail>;
     test(id: string): Promise<{ ok: true; status: number; models: string[] } | (WorkspaceFail & { status?: number })>;
+  };
+  /**
+   * The Develop board (owner 2026-12-05, plan DEV-1..DEV-9). `act` runs one allow-listed action; `as: "model"`
+   * applies a model's reply with the model's reduced rights. `checkApprove` asks in a native dialog that shows the
+   * exact command; `checkRun`, `creditScan` and `importWorkflows` need an attached workspace folder.
+   */
+  develop: {
+    get(projectId?: string): Promise<{ ok: true; board: DevBoard } | DevelopFail>;
+    act(action: DevelopAction, payload: Record<string, unknown>, as?: "person" | "model"): Promise<DevelopActResult>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }

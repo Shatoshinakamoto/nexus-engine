@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 52] = [
+pub const BRIDGE_METHODS: [&str; 54] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -68,6 +68,8 @@ pub const BRIDGE_METHODS: [&str; 52] = [
     "connections.test",
     // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
     "models.pick",
+    "develop.get",
+    "develop.act",
 ];
 
 /// True when `name` is a bridge method (exact match).

@@ -801,6 +801,7 @@ impl App {
                 .updates
                 .clone()
                 .unwrap_or_else(|| Arc::new(crate::updates::NoUpdates)),
+            develop_dir: l.root.join("develop"),
         });
 
         // Settings side effects: stopped services move to their new ports, and the shell re-registers Quick Ask.
