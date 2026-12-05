@@ -121,7 +121,18 @@ async fn desktop_tasks_cover_slices_gpu_updates_and_media() {
     #[cfg(unix)]
     {
         let link = dir.join("link.gguf");
-        std::os::unix::fs::symlink(&gguf, &link).unwrap();
+        // SECURITY: hard_link first (works on Windows without dev mode; same
+        // directory-entry semantics the gateway must treat as "not listed by
+        // name"); fall back to a Unix symlink only where hard links are
+        // unavailable. A Windows symlink needs developer mode or
+        // SeCreateSymbolicLinkPrivilege, so the helper must not require it
+        // (CWE-59, CWE-73).
+        if std::fs::hard_link(&gguf, &link).is_err() {
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(&gguf, &link).unwrap();
+            #[cfg(not(unix))]
+            panic!("hard link unavailable and this platform has no symlink fallback");
+        }
         let (s, _) = call(&c, &base, "POST", "/v1/nexus/slices/plan", Some(json!({"model": link})), true).await;
         assert_eq!(s, 422);
     }

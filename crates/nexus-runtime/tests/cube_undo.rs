@@ -417,7 +417,15 @@ async fn real_model_http_undo_restores_the_plain_answer() {
     fs::create_dir_all(&models).unwrap();
     let link = models.join(format!("real.{ext}"));
     if fs::hard_link(&model, &link).is_err() {
+        // SECURITY: symlink fallback is Unix-only. Windows hard links suffice for
+        // the file/folder cases this test needs; if hard_link fails there, the
+        // model is simply skipped rather than requiring a dev-mode symlink
+        // target that Windows would refuse without privilege (CWE-59,
+        // CWE-73). Guards the test from failing to compile on Windows.
+        #[cfg(unix)]
         std::os::unix::fs::symlink(&model, &link).unwrap();
+        #[cfg(not(unix))]
+        return;
     }
     let state = Arc::new(RuntimeAppState::new(&models, Some(2048)));
     let app = build_router(state);

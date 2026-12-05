@@ -1,0 +1,12 @@
+---
+title: Real-Run Verification Waves (W1–W8)
+description: Archived runs from the real-model and real-hardware verification waves W1 through W8 (runtime, formats, merge, middleware/benchmarks, production, desktop, Windows, and 600B+).
+group: Views
+order: 30
+---
+# Real-Run Verification Waves (`W1`–`W8`)
+
+Wave runs exercise real binaries and real model weights end-to-end across runtime (`W1`), format detection/conversion (`W2`), merge/quantize/LoRA (`W3`), proxy/MCP/benchmarks (`W4`), media safeguards & production (`W5`), desktop UI (`W6`), Windows packaging & isolation (`W7`), and 600B+ sliced execution (`W8`).
+
+```gen history-waves
+```

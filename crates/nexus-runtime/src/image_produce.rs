@@ -657,7 +657,10 @@ mod tests {
         std::fs::create_dir_all(&m).unwrap();
         // The folder itself must be a real directory (symlinked model folders are skipped); its parts may link.
         for part in ["text_encoder", "tokenizer", "unet", "vae", "scheduler"] {
+            #[cfg(unix)]
             std::os::unix::fs::symlink(std::path::Path::new(&src).join(part), m.join(part)).unwrap();
+            #[cfg(windows)]
+            std::os::windows::fs::symlink_dir(std::path::Path::new(&src).join(part), m.join(part)).unwrap();
         }
         let state = Arc::new(RuntimeAppState::new(&base, Some(2048)));
         {

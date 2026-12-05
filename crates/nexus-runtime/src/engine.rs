@@ -585,6 +585,9 @@ pub struct GenerationResult {
     pub speculative: SpecReport,
 }
 
+/// Whether the sidecar setting was consulted, and the open sidecar (NNS-9 part 2).
+type SidecarSlot = std::sync::Mutex<(bool, Option<std::sync::Arc<crate::neuro_q2a_sidecar::Q2aSidecar>>)>;
+
 /// Native zero-copy `.nexus` v1 inference engine.
 pub struct NexusEngine {
     file: NexusFile,
@@ -633,6 +636,9 @@ pub struct NexusEngine {
     nns_expert_mass: std::sync::RwLock<Option<f32>>,
     /// NNS-9 elastic precision (`None` = off, the default): cold routed experts run from 4-bit RAM copies.
     nns_elastic: std::sync::Mutex<Option<crate::neuro_elastic::ElasticExperts>>,
+    /// NNS-9 part 2: the 2-bit expert sidecar. `.0` = `NEXUS_NNS_ELASTIC_SIDECAR` already consulted (lazily, on
+    /// the first elastic expert, so engines without elastic precision never touch it).
+    nns_elastic_sidecar: SidecarSlot,
     /// Bytes held by `nns_input_major`, kept under [`crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES`] (NNS-2).
     nns_input_major_bytes: std::sync::atomic::AtomicUsize,
     /// NNS-5 low-rank FFN predictors, built per dense layer on first use of the `pred=<keep>` gate. `None` marks a
@@ -1087,8 +1093,10 @@ impl NexusEngine {
             nns_predictors: std::sync::Mutex::new(HashMap::new()),
             nns_predictor_bytes: std::sync::atomic::AtomicUsize::new(0),
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
+            nns_elastic_sidecar: std::sync::Mutex::new((false, None)),
             nns_elastic: std::sync::Mutex::new(
-                crate::neuro_elastic::budget_from_env().map(crate::neuro_elastic::ElasticExperts::new),
+                crate::neuro_elastic::setting_from_env()
+                    .map(|(b, bits)| crate::neuro_elastic::ElasticExperts::new(b).with_bits(bits)),
             ),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
@@ -1326,18 +1334,57 @@ impl NexusEngine {
     /// # Errors
     /// A budget under 64 KiB or over 4096 GiB (CWE-20).
     pub fn set_elastic_budget(&self, budget: Option<u64>) -> Result<()> {
+        self.set_elastic(budget, 4)
+    }
+
+    /// [`Self::set_elastic_budget`] with the precision of copies of `Q8_0` experts: `bits` 4 (`Q4_0`) or 2 (`Q2A`).
+    /// Copies of `Q4_0` experts are always 2-bit.
+    ///
+    /// # Errors
+    /// A budget under 64 KiB or over 4096 GiB, or `bits` other than 2 or 4 (CWE-20).
+    pub fn set_elastic(&self, budget: Option<u64>, bits: u8) -> Result<()> {
+        if bits != 2 && bits != 4 {
+            return Err(RuntimeError::InvalidInput("elastic bits must be 2 or 4".into()));
+        }
         if let Some(b) = budget {
             let gib = b as f64 / (1u64 << 30) as f64;
             if b < crate::neuro_elastic::MIN_BUDGET_BYTES || gib > crate::neuro_elastic::MAX_BUDGET_GIB {
                 return Err(RuntimeError::InvalidInput("elastic budget must be 64 KiB to 4096 GiB".into()));
             }
         }
-        *self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()) = budget.map(crate::neuro_elastic::ElasticExperts::new);
+        *self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()) =
+            budget.map(|b| crate::neuro_elastic::ElasticExperts::new(b).with_bits(bits));
         if let Ok(mut c) = self.prefix_cache.lock() {
             c.clear();
         }
         self.reuse_texts.clear();
         Ok(())
+    }
+
+    /// Sets (or with `None` removes) the 2-bit expert sidecar cold experts read from when elastic precision is on
+    /// (NNS-9 part 2). Overrides `NEXUS_NNS_ELASTIC_SIDECAR`.
+    ///
+    /// # Errors
+    /// The file is refused by [`crate::neuro_q2a_sidecar::Q2aSidecar::open`] (wrong model, damaged index, bad
+    /// ranges); the previous setting stays.
+    pub fn set_elastic_sidecar(&self, path: Option<&Path>) -> Result<()> {
+        let sc = match path {
+            Some(p) => Some(std::sync::Arc::new(
+                crate::neuro_q2a_sidecar::Q2aSidecar::open(p, &self.file).map_err(RuntimeError::InvalidInput)?,
+            )),
+            None => None,
+        };
+        *self.nns_elastic_sidecar.lock().unwrap_or_else(|e| e.into_inner()) = (true, sc);
+        Ok(())
+    }
+
+    /// The open sidecar, consulting `NEXUS_NNS_ELASTIC_SIDECAR` on first call.
+    fn elastic_sidecar(&self) -> Option<std::sync::Arc<crate::neuro_q2a_sidecar::Q2aSidecar>> {
+        let mut g = self.nns_elastic_sidecar.lock().unwrap_or_else(|e| e.into_inner());
+        if !g.0 {
+            *g = (true, crate::neuro_q2a_sidecar::from_env(&self.file));
+        }
+        g.1.clone()
     }
 
     /// NNS-9 counters, or `None` when elastic precision is off.
@@ -1364,7 +1411,9 @@ impl NexusEngine {
             for l in &self.file.manifest().layers {
                 for (role, name) in &l.tensors {
                     if role.starts_with("expert.") && role.ends_with("_proj") {
-                        if let Some(e) = self.file.tensor_entry(name) {
+                        // SECURITY: only file-backed pages are dropped; RAM buffers (tensors transcoded at load)
+                        // would read back as zeros (CWE-119).
+                        if let Some(e) = self.file.tensor_entry(name).filter(|e| self.file.tensor_is_file_backed(e)) {
                             if let Ok(b) = self.file.tensor_bytes(e) {
                                 freed += crate::neuro_elastic::release_pages(b);
                             }
@@ -1376,15 +1425,26 @@ impl NexusEngine {
         }
         let mut slices: [&[u8]; 3] = [&[], &[], &[]];
         let mut bytes = 0u64;
+        let mut file_backed = true;
+        // All three projections share one source type: `Q8_0` (4- or 2-bit copies) or `Q4_0` (2-bit copies).
+        let mut source = None;
         for (i, n) in names.iter().enumerate() {
             let Some(e) = self.file.tensor_entry(n) else { return Ok(None) };
-            if e.dtype != NexusTensorDtype::Q8_0 || e.shape.len() != 2 || e.shape[1] % 32 != 0 {
+            if !matches!(e.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0)
+                || source.is_some_and(|d| d != e.dtype)
+                || e.shape.len() != 2
+                || e.shape[1] % 32 != 0
+            {
                 return Ok(None);
             }
+            source = Some(e.dtype);
+            file_backed &= self.file.tensor_is_file_backed(e);
             slices[i] = self.file.tensor_bytes(e)?;
             bytes = bytes.saturating_add(slices[i].len() as u64);
         }
-        let ranges = slices.map(|s| (s.as_ptr() as usize, s.len()));
+        // SECURITY: RAM-held experts (transcoded at load) record empty ranges, so nothing of theirs is ever advised
+        // away (CWE-119); they still run cold from copies, which saves nothing but stays correct.
+        let ranges = if file_backed { slices.map(|s| (s.as_ptr() as usize, s.len())) } else { [(0usize, 0usize); 3] };
         let hot = el.note(layer, expert, bytes, ranges);
         // Experts that just left the hot set give their full-precision pages back (ranges of this engine's own
         // mapping, still mapped).
@@ -1396,12 +1456,19 @@ impl NexusEngine {
         if hot {
             return Ok(None);
         }
+        // NNS-9 part 2: a cold expert in the 2-bit sidecar reads its copy from there (validated ranges of a
+        // read-only mapping; nothing is built or held in RAM).
+        if let Some(c) = self.elastic_sidecar().and_then(|sc| sc.copy(layer, expert)) {
+            el.count_sidecar();
+            return Ok(Some(std::sync::Arc::new(c)));
+        }
         if let Some(c) = el.copy(layer, expert) {
             return Ok(Some(c));
         }
-        let q = |b: &[u8]| crate::neuro_elastic::requant_q8_0_to_q4_0(b).map_err(RuntimeError::Format);
-        let copy = crate::neuro_elastic::ExpertCopy { gate: q(slices[0])?, up: q(slices[1])?, down: q(slices[2])? };
-        let released: u64 = slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum();
+        let copy = crate::neuro_elastic::build_copy(source == Some(NexusTensorDtype::Q8_0), el.bits, slices)
+            .map_err(RuntimeError::Format)?;
+        let released: u64 =
+            if file_backed { slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum() } else { 0 };
         Ok(Some(el.insert(layer, expert, copy, released)))
     }
 
@@ -4325,10 +4392,11 @@ impl NexusEngine {
             } else {
                 None
             };
-            let kerr = |e: nexus_ternary_kernels::TernaryError| RuntimeError::Format(format!("elastic expert: {e}"));
+            let kerr = |e: String| RuntimeError::Format(format!("elastic expert: {e}"));
             if let Some(c) = &cold {
-                nexus_ternary_kernels::matvec_q4_0(inter, norm_buf.len(), &c.gate, norm_buf, &mut gate).map_err(kerr)?;
-                nexus_ternary_kernels::matvec_q4_0(inter, norm_buf.len(), &c.up, norm_buf, &mut up).map_err(kerr)?;
+                let mv = crate::neuro_elastic::copy_matvec;
+                mv(c.kind, inter, norm_buf.len(), c.gate(), norm_buf, &mut gate).map_err(kerr)?;
+                mv(c.kind, inter, norm_buf.len(), c.up(), norm_buf, &mut up).map_err(kerr)?;
             } else {
                 // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
                 self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
@@ -4347,7 +4415,8 @@ impl NexusEngine {
                 _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
             }
             match &cold {
-                Some(c) => nexus_ternary_kernels::matvec_q4_0(proj_buf.len(), inter, &c.down, &swiglu, proj_buf).map_err(kerr)?,
+                Some(c) => crate::neuro_elastic::copy_matvec(c.kind, proj_buf.len(), inter, c.down(), &swiglu, proj_buf)
+                    .map_err(kerr)?,
                 None => self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?,
             }
             self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
@@ -4755,6 +4824,10 @@ impl NexusEngine {
             pending_inject: Vec::new(),
             pending_inject_images: Vec::new(),
             injected: 0,
+            ended_on_stop_token: false,
+            answer_budget: max_gen,
+            answer_start: 0,
+            pending_answer_mark: None,
         })
     }
 
@@ -5287,6 +5360,18 @@ pub struct GenSession<'e> {
     pending_inject_images: Vec<ImageSpan>,
     /// Tokens injected and already in the KV cache; shifts the position of every later token (RCR-4).
     injected: usize,
+    /// MPX-1: the answer ended on the model's own stop token. That token was sampled but never written to the KV
+    /// cache, so the session stands exactly at "reply written, turn not closed" and a follow-up turn can be appended.
+    ended_on_stop_token: bool,
+    /// MPX-1/3: the token budget one answer gets (`max_tokens` as clamped at the start); a follow-up or a context
+    /// update gives the answer this much again from where it enters.
+    answer_budget: usize,
+    /// MPX-3: where the current assistant answer starts in `history` (0 = right after the prompt; set after each
+    /// injected turn). The answer so far is `history[prompt + answer_start..]`.
+    answer_start: usize,
+    /// MPX-3: offset inside `pending_inject` where the answer that follows an injected turn begins (the carried
+    /// partial answer, if any); applied to `answer_start` when the injection runs.
+    pending_answer_mark: Option<usize>,
 }
 
 /// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
@@ -5312,6 +5397,10 @@ pub const MAX_EARLY_EXIT_DRAFT: usize = 16;
 
 /// Most tokens one session may have waiting in its injection mailbox (`CWE-400`, RCR-4).
 pub const MAX_INJECT_TOKENS: usize = 4096;
+
+/// Largest answer-budget extension one injection may ask for (`CWE-400`, MPX-2). The model's context window bounds
+/// the total as well.
+pub const MAX_EXTEND_TOKENS: usize = 8192;
 
 impl<'e> GenSession<'e> {
     /// Saves this session's exact point (RCR-6), so an injection or a drafted branch can be undone with
@@ -5465,6 +5554,8 @@ impl<'e> GenSession<'e> {
         if self.engine.tokenizer.is_stop_token(tok) {
             self.finish_reason = "stop".to_string();
             self.done = true;
+            // MPX-1: the stop token is not written to the KV cache or the history, so this end can be continued.
+            self.ended_on_stop_token = true;
             return false;
         }
         let piece = self.decoder.push(tok);
@@ -5687,6 +5778,102 @@ impl<'e> GenSession<'e> {
     }
 
     /// Tokens waiting in the injection mailbox.
+    /// MPX-1: true when the answer ended on the model's own stop token (not by length, cancel, a stop string or an
+    /// error), so a follow-up turn can be appended with [`Self::reopen_for_follow_up`] and equals the longer
+    /// conversation exactly (every template's user-turn injection starts with the end-of-turn marker).
+    pub fn can_follow_up(&self) -> bool {
+        self.done && self.ended_on_stop_token && !self.matched_stop && self.finish_reason == "stop"
+    }
+
+    /// MPX-1: re-opens a session that ended on its stop token so a follow-up can be injected; the follow-up answer
+    /// gets a fresh budget of [`Self::answer_budget`] tokens (bounded by the context window when it is applied).
+    ///
+    /// # Errors
+    /// `InvalidInput` when the session did not end on its stop token (fails closed: a cut answer would need a
+    /// recompute, so it is never continued by guessing, `CWE-754`).
+    pub fn reopen_for_follow_up(&mut self) -> Result<()> {
+        if !self.can_follow_up() {
+            return Err(RuntimeError::InvalidInput(
+                "the answer did not end on its stop token; a follow-up cannot be attached".into(),
+            ));
+        }
+        self.done = false;
+        self.ended_on_stop_token = false;
+        self.finish_reason = "length".to_string();
+        self.max_gen = self.step.saturating_add(self.answer_budget);
+        Ok(())
+    }
+
+    /// MPX-3: gives the running answer a fresh budget of [`Self::answer_budget`] tokens from here (never lowers it).
+    /// The context window still bounds it when the next injection is applied.
+    pub fn refresh_budget(&mut self) {
+        self.max_gen = self.max_gen.max(self.step.saturating_add(self.answer_budget));
+    }
+
+    /// MPX-2: raises the answer's token budget by `n` (the request then runs longer as one prompt). Returns the new
+    /// budget. The context window bounds it (`apply_injection` and `inject_tokens` keep generation inside it).
+    ///
+    /// # Errors
+    /// `InvalidInput` when the session ended or `n` exceeds [`MAX_EXTEND_TOKENS`].
+    ///
+    /// # Security
+    /// Bounded per call and by the context window, so a client cannot keep a stream running without end (`CWE-400`).
+    pub fn extend_budget(&mut self, n: usize) -> Result<usize> {
+        if self.done {
+            return Err(RuntimeError::InvalidInput("session already ended".into()));
+        }
+        // SECURITY: bounded extension (CWE-400).
+        if n > MAX_EXTEND_TOKENS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "extend_tokens must be 0..={MAX_EXTEND_TOKENS}"
+            )));
+        }
+        let max_seq = self.engine.manifest().architecture.max_seq_len;
+        let room = max_seq.saturating_sub(self.prompt_ids.len() + self.injected + self.pending_inject.len());
+        self.max_gen = self.max_gen.saturating_add(n).min(room);
+        Ok(self.max_gen)
+    }
+
+    /// MPX-3: queues a turn (the template's "close the answer, user turn, open the next answer" ids, `turn`) and,
+    /// with `carry_answer`, a copy of the answer written so far right after it, so the model's new answer starts
+    /// with the old one and continues it instead of starting over (a context update). Without `carry_answer` this is
+    /// a plain turn injection that also marks where the next answer starts. Returns the number of carried tokens.
+    ///
+    /// The carried copy is a delta prefill of tokens already known (nothing earlier is recomputed). When the answer
+    /// is longer than the mailbox allows, only its last tokens are carried (`MAX_INJECT_TOKENS` overall).
+    ///
+    /// # Errors
+    /// As [`Self::inject_tokens`] / [`Self::inject_tokens_with_images`].
+    ///
+    /// # Security
+    /// The carried tokens are this session's own output, already in its history; picture spans are checked as for
+    /// any injection; the mailbox stays bounded (`CWE-20`, `CWE-400`).
+    pub fn inject_turn(&mut self, turn: &[u32], images: Vec<ImageSpan>, carry_answer: bool) -> Result<usize> {
+        let from = (self.prompt_ids.len() + self.answer_start).min(self.history.len());
+        let answer = &self.history[from..];
+        let room = MAX_INJECT_TOKENS.saturating_sub(self.pending_inject.len() + turn.len());
+        let carried: Vec<u32> = if carry_answer {
+            answer[answer.len().saturating_sub(room)..].to_vec()
+        } else {
+            Vec::new()
+        };
+        let mut ids = turn.to_vec();
+        ids.extend_from_slice(&carried);
+        let mark = self.pending_inject.len() + turn.len();
+        if images.is_empty() {
+            self.inject_tokens(&ids)?;
+        } else {
+            self.inject_tokens_with_images(&ids, images)?;
+        }
+        self.pending_answer_mark = Some(mark);
+        Ok(carried.len())
+    }
+
+    /// The token budget one answer gets (`max_tokens` as clamped at the start, MPX-3).
+    pub fn answer_budget(&self) -> usize {
+        self.answer_budget
+    }
+
     pub fn pending_injection(&self) -> usize {
         self.pending_inject.len()
     }
@@ -5722,7 +5909,12 @@ impl<'e> GenSession<'e> {
         }
         self.last_logits = last.ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
         self.injected += ids.len();
+        let before = self.history.len();
         self.history.extend_from_slice(&ids);
+        // MPX-3: the next answer starts at the mark of the last injected turn (its carried copy included).
+        if let Some(mark) = self.pending_answer_mark.take() {
+            self.answer_start = (before + mark).saturating_sub(self.prompt_ids.len());
+        }
         // Generated tokens plus context must stay inside the model's window.
         let max_seq = self.engine.manifest().architecture.max_seq_len;
         let room = max_seq.saturating_sub(self.prompt_ids.len() + self.injected);

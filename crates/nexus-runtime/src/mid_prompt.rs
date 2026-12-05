@@ -24,6 +24,9 @@ use crate::tokenizer::ChatMessageInput;
 
 /// Drives a prefilled session to its end, applying queued injections before each step (serial path).
 ///
+/// MPX-1: when the answer ends on the model's stop token and a follow-up is waiting (`InjectWhen::AfterAnswer`),
+/// the follow-up is appended and generation continues in the same session; the batching scheduler does the same.
+///
 /// The rule matches the batching scheduler's: an injection that is queued while token `n` is being produced
 /// enters after `n` emitted tokens, and `Injector::record_applied(n)` records it.
 ///
@@ -38,20 +41,47 @@ where
     F: FnMut(u32, &str) -> bool,
 {
     let mut emitted = 0usize;
-    let mut points: Vec<(SessionCheckpoint<'_>, usize)> = Vec::new();
-    while !session.is_done() {
+    // Undo points: (checkpoint, emitted tokens, was a follow-up).
+    let mut points: Vec<(SessionCheckpoint<'_>, usize, bool)> = Vec::new();
+    loop {
+        if session.is_done() {
+            // MPX-1: an answer that ended on its stop token attaches the oldest waiting follow-up and keeps going in
+            // the same session (no re-prefill); any other end, or no follow-up, finishes the request.
+            if !session.can_follow_up() {
+                break;
+            }
+            let Some(q) = injector.take_follow_up() else { break };
+            // The checkpoint holds the finished answer, so undoing the follow-up ends the request there again.
+            let cp = session.checkpoint();
+            // SECURITY: `apply` re-opens only after a stop-token end and re-checks the tokens (CWE-20, CWE-754).
+            q.apply(&mut session)?;
+            injector.record_applied(emitted);
+            injector.record_follow_up(emitted);
+            if points.len() >= MAX_UNDO_POINTS {
+                points.remove(0);
+            }
+            points.push((cp, emitted, true));
+            continue;
+        }
         for _ in 0..injector.take_undo_requests() {
             match points.pop() {
-                Some((cp, at)) => {
+                Some((cp, at, follow_up)) => {
                     // The checkpoint was made by this same session, so rollback cannot fail on a model mismatch.
                     session.rollback(cp)?;
                     emitted = at;
                     injector.record_undone(at);
+                    if follow_up {
+                        injector.record_follow_up_undone();
+                    }
                 }
                 None => injector.record_undo_refused(),
             }
         }
-        for q in injector.take_queued() {
+        if session.is_done() {
+            // Undo returned the session to a finished answer (an undone follow-up): decide again at the top.
+            continue;
+        }
+        for q in injector.take_ready_queued() {
             let cp = session.checkpoint();
             // SECURITY: the session re-checks range, mailbox size, picture spans and context length (CWE-20, CWE-400).
             q.apply(&mut session)?;
@@ -60,13 +90,14 @@ where
             if points.len() >= MAX_UNDO_POINTS {
                 points.remove(0);
             }
-            points.push((cp, emitted));
+            points.push((cp, emitted, false));
         }
         if session.is_done() {
-            break;
+            continue;
         }
         session.step(&mut |t: u32, piece: &str| {
             emitted += 1;
+            injector.observe_emitted_piece(piece);
             on_token(t, piece)
         })?;
     }

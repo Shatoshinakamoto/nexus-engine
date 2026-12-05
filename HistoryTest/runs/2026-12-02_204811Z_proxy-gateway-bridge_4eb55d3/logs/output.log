@@ -1,0 +1,59 @@
+{
+  "suite": "Rust proxy ↔ MCP Gateway live integration smoke test",
+  "status": "passed",
+  "generated_at_utc": "2026-12-02T20:48:12.647Z",
+  "platform": "win32",
+  "node_version": "v24.21.0",
+  "checks": [
+    {
+      "name": "gateway_and_proxy_startup_sync",
+      "status": "passed"
+    },
+    {
+      "name": "gateway_registry_and_trusted_policy_sync",
+      "status": "passed"
+    },
+    {
+      "name": "rust_proxy_to_gateway_single_tool_call",
+      "status": "passed"
+    },
+    {
+      "name": "rust_proxy_to_gateway_sequential_workflow",
+      "status": "passed"
+    },
+    {
+      "name": "caller_approval_cannot_authorize_destructive_tool",
+      "status": "passed"
+    },
+    {
+      "name": "caller_approval_cannot_authorize_destructive_workflow_step",
+      "status": "passed"
+    },
+    {
+      "name": "gateway_rejects_nested_invalid_args_before_side_effect",
+      "status": "passed"
+    },
+    {
+      "name": "gateway_side_effect_idempotency_key_fails_before_dispatch",
+      "status": "passed"
+    },
+    {
+      "name": "gateway_airlock_failure_stops_workflow_but_effect_already_occurred",
+      "status": "passed"
+    },
+    {
+      "name": "gateway_airlock_archives_after_storage_recovery",
+      "status": "passed"
+    },
+    {
+      "name": "gateway_blocks_proxy_calls_after_tool_registry_change",
+      "status": "passed"
+    }
+  ],
+  "logs": [
+    "gateway-stdout.log",
+    "gateway-stderr.log",
+    "proxy-stdout.log",
+    "proxy-stderr.log"
+  ]
+}

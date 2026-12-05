@@ -13,13 +13,15 @@ the math, and the security controls).
 
 | Section | What it holds |
 |---|---|
-| Learn | Guides to each part of NEXUS, each with a plain-English box and full technical detail |
-| Tutorials | Follow-along steps; each request has a "Run against my engine" panel and a recorded real response |
-| Examples | Working web pages (`site/examples/apps/*`) and scripts (`site/examples/scripts/*`), shown with their full source |
-| Visual Lab | Interactive three.js scenes (slicing, swarms, Rubik's Cube runtime, formats, router, tool sandbox ...) |
-| HTTP API | Every runtime and proxy route, generated from the routers |
+| Learn | Full-stack guides (`full-stack-architecture`, `mathematical-foundations`, `native-backends-and-backports`, `sandbox-and-mcp-security`, `configuration-master-guide`, and feature deep-dives), each pairing plain-English explanations with full technical and mathematical rigor |
+| Tutorials | Interactive follow-along tutorials with persisted progress checkboxes, real code tabs, "Run against my engine" panels, and real recorded responses |
+| Examples | Working zero-build web pages (`site/examples/apps/*` including `fullstack-console` and `runtime-inspector`) and scripts (`site/examples/scripts/*`), shown with their full source |
+| Visual Lab | 18 interactive Three.js 3D scenes: all 12 original Claude visualizers preserved untouched plus 18 Gemini 3D mathematical/runtime simulations with a live `[Claude Visualizer | Gemini Visualizer]` switcher bar (including Rubik's flow topologies, cycle modes, backported runtimes, 2-bit ternary kernels, OS sandbox airlock, and OGEC + MPX) |
+| HTTP API | Every runtime and proxy route, generated from the Rust routers |
+| Benchmarks | Measured `RCR-14` Rubik's Cube concurrent/MoE serving charts, size-ladder dynamic slicing tables, W4 native/HTTP runs, harness inventory, and N9/N10 hardware roofline bounds |
+| TestHistory | Interactive searchable archive over all `HistoryTest/runs/` records (`assets/history-runs.json`, scrubbed via `scrub.mjs`) plus area, recent, and W1–W8 real-run wave views |
 | Reference | Allow-listed repository documents |
-| Roadmap | Status counts from the plans and the `HistoryTest/` archive |
+| Roadmap | Status counts across all 10 feature plans (including `MPX`), `M1`–`M10` milestones, `UIP-01`–`UIP-13` desktop parity, `F-01`–`F-NN` capabilities, and the 191-task Universal `.nxm` backlog |
 
 "Real, not mock" is the rule for every example: the example apps and scripts call a running NEXUS runtime, and every
 response shown as "recorded from a real run" was written by `site/tools/capture.mjs` from a real runtime.

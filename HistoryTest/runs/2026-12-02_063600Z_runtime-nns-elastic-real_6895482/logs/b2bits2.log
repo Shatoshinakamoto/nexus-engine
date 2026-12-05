@@ -1,0 +1,1 @@
+elastic budget=2,bits=2: ppl 11.8678, 1016 ms/token, RSS loaded 7094 end 3296 MiB (peak 7097), Some(ElasticStats { budget_bytes: 2147483648, hot_runs: 24945, cold_runs: 22815, copies_built: 3204, copies_evicted: 1991, copy_bytes: 1073184768, hot_experts: 428, released_bytes: 17847853056, bits: 2, sidecar_runs: 0 })

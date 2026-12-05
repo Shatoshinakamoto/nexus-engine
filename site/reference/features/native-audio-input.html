@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native audio input: Voxtral listens inside NEXUS (NRT-8) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Native audio input: Voxtral listens inside NEXUS (NRT-8)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">61</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html" aria-current="page">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native audio input: Voxtral listens inside NEXUS (NRT-8)</span></p>
+<article class="content prose">
+<h1 id="native-audio-input-voxtral-listens-inside-nexus-nrt-8">Native audio input: Voxtral listens inside NEXUS (NRT-8)</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>A Voxtral model loaded with its audio projector <strong>listens to speech natively in NEXUS</strong>: the Whisper-style log-mel
+front end, the audio encoder and Voxtral's projector run in-process (Rust, CPU, candle), and the resulting soft tokens
+go straight into the native text engine. No Ollama, llama.cpp, Whisper binary or Python is involved. The model can
+transcribe a clip, answer questions about it, or follow spoken instructions.</p>
+<p>This is stage <code>NRT-8</code> of <a href="../roadmap/native-runtime-plan.html">the native runtime plan</a>. Before it, speech reached a
+model only as text, through the separate Whisper transcription route.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/e8e08b4d0fd5e0c3-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/e8e08b4d0fd5e0c3-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/e8e08b4d0fd5e0c3-light.svg" title="Open the diagram at full size"><img src="../../diagrams/e8e08b4d0fd5e0c3-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Loading</strong> (<code>crates/nexus-ollama/src/compiler.rs</code>, <code>direct.rs</code>): a llama.cpp <code>clip</code> GGUF with
+<code>clip.has_audio_encoder</code> is read by <code>audio_spec_from_mmproj</code>. The projector type must be on the allow-list
+<code>SUPPORTED_AUDIO_PROJECTORS</code> (<code>voxtral</code>), and every tensor name and shape is checked against
+<code>expected_audio_tensors</code>. The geometry lands in the manifest as <code>architecture.variant.audio</code>. Quantised projector
+tensors (Voxtral's Q8_0) are widened to F16. A GGUF loads directly with the <code>mmproj-*.gguf</code> next to it.</li>
+<li><strong>Encoder</strong> (<code>crates/nexus-runtime/src/audio_voxtral.rs</code>): built on the first clip (about 2.7 GB of f32 weights for
+Voxtral Mini), kept for the life of the engine. Each started 30 s window becomes 375 soft tokens; the clip is padded
+with silence to whole windows, and the log-mel floor is taken over the whole padded clip, as the Hugging Face
+feature extractor does.</li>
+<li><strong>Text side</strong> (<code>crates/nexus-runtime/src/tokenizer.rs</code>, <code>engine.rs</code>): Voxtral GGUFs carry an unrelated chat
+template, so the converter names the <code>voxtral</code> renderer. It writes <code>&lt;s&gt;</code>, an optional
+<code>[SYSTEM_PROMPT]...[/SYSTEM_PROMPT]</code>, and for each user turn <code>[INST]</code>, then <code>[BEGIN_AUDIO]</code> and 375 <code>[AUDIO]</code>
+placeholders per window, then the text, then <code>[/INST]</code>. The <code>tekken</code> pre-tokenizer (case runs, single digits) is
+native too. Audio spans reuse the picture span machinery (<code>ImageSpan</code>, fed causally).</li>
+<li><strong>APIs</strong> (<code>server.rs</code>, <code>embed_rerank.rs</code>, <code>vision_input.rs</code>, <code>main.rs</code>): OpenAI <code>/v1/chat/completions</code> content
+parts <code>{&quot;type&quot;: &quot;input_audio&quot;, &quot;input_audio&quot;: {&quot;data&quot;: &quot;&lt;base64 WAV&gt;&quot;, &quot;format&quot;: &quot;wav&quot;}}</code>; the response carries
+<code>nexus_vision: {&quot;status&quot;: &quot;grounded&quot;, &quot;audio_parts&quot;: n, &quot;encoder&quot;: &quot;native voxtral whisper&quot;}</code>. CLI:
+<code>nexus-runtime run MODEL --audio clip.wav --prompt &quot;...&quot;</code>. Rust: <code>NexusEngine::generate_chat_audio</code>,
+<code>generate_chat_media</code>, <code>encode_audio</code>, <code>audio_token_count</code>.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Huge or endless audio</td>
+<td>base64 capped at 32 MiB per part, at most 4 parts per request; WAV decoder caps length; at most 120 s per clip (4 windows) before any encoder work</td>
+<td>CWE-400, CWE-409, NIST SC-5</td>
+</tr>
+<tr>
+<td>Malformed WAV</td>
+<td>in-tree decoder with checked offsets; only PCM 8/16/24/32-bit and float 32-bit, 1 or 2 channels, 8 to 192 kHz; non-finite samples refused</td>
+<td>CWE-20, CWE-125</td>
+</tr>
+<tr>
+<td>Unsupported formats</td>
+<td>only <code>wav</code> parts are accepted; others are refused by name</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Forged audio boundaries in text</td>
+<td><code>[BEGIN_AUDIO]</code>, <code>[AUDIO]</code>, <code>[INST]</code> are control ids inserted by code; message text is never parsed for control tokens</td>
+<td>CWE-74, OWASP LLM01</td>
+</tr>
+<tr>
+<td>Malformed model file</td>
+<td>projector allow-list; every tensor shape checked; geometry bounds (64 to 256 mel bins, 1500-frame window, stack factor divides it, output width equals the text width); non-finite encoder output refused</td>
+<td>CWE-20, CWE-754, NIST SI-10</td>
+</tr>
+<tr>
+<td>Silent wrong answer</td>
+<td>a model without an audio encoder refuses audio parts instead of answering from the text alone</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td>Cross-request leakage</td>
+<td>prompts with audio bypass the prefix cache (placeholder ids are the same for every clip)</td>
+<td>CWE-200</td>
+</tr>
+<tr>
+<td>Mid-generation injection on audio prompts</td>
+<td><code>nexus_inject</code> is refused with audio input (not supported yet)</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Information in errors</td>
+<td>refusals are fixed strings; no path or client data is echoed</td>
+<td>CWE-209, ASVS V7.4</td>
+</tr>
+</tbody>
+</table></div>
+<p>No <code>unsafe</code> code; weights are plain numbers read from the model file. <code>TODO(security)</code>: audio sent for understanding
+does not pass a safety classifier (there is none for input audio); the text answer still passes the content gate.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Fetch the pinned test model (Apache-2.0, about 3.1 GB) - or use your own Voxtral GGUF + mmproj.</span>
+python3 -I scripts/real/fetch_models.py fetch voxtral-mini-3b-gguf
+
+<span class="hljs-comment"># 2. One-off question about a clip (16 kHz mono WAV is best; other rates are resampled).</span>
+nexus-runtime run ~/models/voxtral-mini-3b-gguf/Voxtral-Mini-3B-2507-Q4_K_M.gguf \
+  --audio speech.wav --prompt <span class="hljs-string">&quot;Transcribe this audio exactly.&quot;</span> --temperature 0
+
+<span class="hljs-comment"># 3. Server: OpenAI shape (put the GGUF and its mmproj in the models folder).</span>
+curl -s localhost:11434/v1/chat/completions -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;Voxtral-Mini-3B-2507-Q4_K_M&quot;, &quot;temperature&quot;: 0, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [
+    {&quot;type&quot;: &quot;input_audio&quot;, &quot;input_audio&quot;: {&quot;data&quot;: &quot;&#x27;</span><span class="hljs-string">&quot;<span class="hljs-subst">$(base64 -w0 speech.wav)</span>&quot;</span><span class="hljs-string">&#x27;&quot;, &quot;format&quot;: &quot;wav&quot;}},
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;What is the speaker asking for?&quot;}]}]}&#x27;</span></code></pre></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>candle-core, candle-nn</td>
+<td>0.11.1 (already pinned)</td>
+<td>CPU matmul, conv1d, LayerNorm, softmax</td>
+<td>no new crate added; see earlier security log entries</td>
+</tr>
+</tbody>
+</table></div>
+<p>No new crates. The NumPy reference used for testing (<code>voxtral_ref.py</code>, archived with the run) needs numpy and scipy
+(for <code>erf</code> only); it is a test tool, not shipped.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Projector <code>voxtral</code> only. Qwen2-Audio, Ultravox and Gemma 3n audio are not supported yet.</li>
+<li>WAV only (no MP3, Ogg, FLAC decoders until a pinned decoder passes a CVE check).</li>
+<li>At most 120 s per clip and 4 clips per request; a request carries pictures or audio, not both.</li>
+<li>CPU speed (4 vCPU cloud, Voxtral Mini 3B Q4_K_M): 60 to 70 s for a one-sentence answer or transcription of an
+11 s clip (one 30 s window: encoder, 375-token prefill and about 15 to 30 answer tokens).</li>
+<li><code>nexus_inject</code> and the Ollama <code>/api/chat</code> route do not take audio yet.</li>
+<li>Every clip is padded to whole 30 s windows (375 tokens each), so short clips cost as much as 30 s ones.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>this model has no audio encoder; it cannot listen to audio</code></td>
+<td>The model was loaded without its <code>mmproj-*.gguf</code>. Put the mmproj next to the GGUF (exactly one).</td>
+</tr>
+<tr>
+<td><code>note: the projector (vision or audio) is not used (...)</code> at load</td>
+<td>The projector type or a tensor shape is not supported; the model runs text-only.</td>
+</tr>
+<tr>
+<td><code>audio parts must be wav</code></td>
+<td>Convert the clip to WAV (for example <code>ffmpeg -i in.mp3 -ar 16000 -ac 1 out.wav</code>).</td>
+</tr>
+<tr>
+<td><code>audio clips must be between 0 and 120 seconds</code></td>
+<td>Split long recordings into clips of at most 120 s.</td>
+</tr>
+<tr>
+<td><code>a request may carry pictures or audio, not both</code></td>
+<td>Send pictures and audio in separate requests.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_020722Z_runtime-audio_b02f455</code></a>:
+<code>tests/audio_voxtral_real.rs</code>, 2 passed. Log-mel features equal the float64 NumPy reference (max |diff| below
+1e-6); the 375 soft tokens match with max |diff| 0.0012 on values up to 2.8, worst cosine 0.999997. Greedy answers on
+the JFK clip: &quot;And so my fellow Americans, ask not what your country can do for you, ask what you can do for your
+country.&quot; (word for word) and &quot;The speaker asks people not to ask what their country can do for them.&quot;</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_021136Z_runtime-audio_b02f455/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_021136Z_runtime-audio_b02f455</code></a>:
+<code>tests/real/runtime/test_audio_real.py</code> through <code>nexus-runtime serve</code>, 4 of 4: transcription, question, a no-audio
+control (the model does not produce the sentence), and hostile parts refused.</li>
+<li>Unit tests: <code>audio_voxtral::tests</code> (log-mel shape and tone peak, hostile input), <code>vision_input::tests:: hostile_audio_is_refused</code>, <code>tokenizer::tests::tekken_pretokenizer_splits_case_runs_and_digits</code>.</li>
+<li>Regression: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_021504Z_runtime_b02f455/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_021504Z_runtime_b02f455</code></a> (regression, 1253 passed, 0 failed).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-audio-input.md"><code>docs/features/native-audio-input.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nexus-runtime.html"><span>Previous</span>Native .nexus Inference Runtime</a><a class="pager-next" href="../../reference/features/native-deepseek.html"><span>Next</span>Native DeepSeek</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

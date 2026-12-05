@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6426eb142933370323d575da610351536b171331ad225cc8277ab62f542ea01e",
+   "size": 1843
+  },
+  "command.txt": {
+   "sha256": "ce0c1f4b402df5f2c750102d18a1e40a36b85310f0c23a5bd5c63609fb8e77f2",
+   "size": 270
+  },
+  "environment.md": {
+   "sha256": "58670fe8bd23fafb759923d59a09f004beafbb3907e8f20ca47897561044c751",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "3d3bc6667a79138d7f900acb049dadb74e91f4804fb76d41333fc587507f4ab4",
+   "size": 1924
+  },
+  "results/summary.txt": {
+   "sha256": "fd553d4f0344549584f0edc7ebfb7e77be09fcc1e6e23ccc0a00f397500a9216",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "13cbb9b95d433269f36c700c2bf7373270a8b40160c0ef52ff71aff3f211519c",
+  "run_id": "2026-12-02_065124Z_runtime-mpx-real_450ad13"
+ },
+ "run": {
+  "area": "runtime-mpx",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "450ad1339f0cfe388d091ae7b218d25e685690d9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T06:52:01Z",
+  "dirty": true,
+  "duration_s": 118.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_065201Z_runtime-mpx_450ad13",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 923,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-1..3 fixtures and mid-prompt injection regression",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -189,11 +189,131 @@ struct Submission {
 /// Most injections one request may queue between two scheduler ticks (`CWE-400`, RCR-4).
 pub const MAX_QUEUED_INJECTIONS: usize = 16;
 
+/// Most tokens a `when: "boundary"` injection waits for a sentence or line end before entering anyway (`MPX-6`, `CWE-400`).
+pub const MAX_BOUNDARY_WAIT_TOKENS: usize = 32;
+
+/// Bounded tail window of decoded text inspected for sentence/line boundaries (`MPX-6`, `CWE-400`).
+const MAX_BOUNDARY_SEEN_BYTES: usize = 256;
+
+/// MPX-6: true once a waiting `when: "boundary"` injection should enter before the next decode step: either
+/// `waited_tokens` reached [`MAX_BOUNDARY_WAIT_TOKENS`] (32), or the text emitted since the injection was queued
+/// hit a line end or sentence punctuation (`.`, `!`, `?`, avoiding decimals like `3.14`).
+pub fn is_boundary_ready(seen_text: &str, waited_tokens: usize) -> bool {
+    if waited_tokens >= MAX_BOUNDARY_WAIT_TOKENS {
+        return true;
+    }
+    if seen_text.contains('\n') {
+        return true;
+    }
+    if seen_text.contains(". ")
+        || seen_text.contains("! ")
+        || seen_text.contains("? ")
+        || seen_text.contains(".\t")
+        || seen_text.contains("!\t")
+        || seen_text.contains("?\t")
+    {
+        return true;
+    }
+    let trimmed = seen_text.trim_end_matches(|c: char| matches!(c, ' ' | '\t' | '\r' | '"' | '\'' | ')' | ']'));
+    trimmed.ends_with('.') || trimmed.ends_with('!') || trimmed.ends_with('?')
+}
+
+/// Pops all injections at the front of `q` that are ready to apply now (preserving FIFO order behind any waiting
+/// `Boundary` injection). Cleared boundary metadata ensures preemption replay applies at the exact recorded step.
+fn take_ready_queued(q: &mut Vec<Queued>) -> Vec<Queued> {
+    let mut ready = 0usize;
+    while ready < q.len() {
+        let e = &q[ready];
+        if !e.boundary || is_boundary_ready(&e.seen_text, e.waited) {
+            ready += 1;
+        } else {
+            break;
+        }
+    }
+    let mut out: Vec<Queued> = q.drain(..ready).collect();
+    for e in &mut out {
+        e.boundary = false;
+        e.waited = 0;
+        e.seen_text.clear();
+    }
+    out
+}
+
+/// Records one emitted token piece for every waiting `Boundary` injection in `q` (bounded window, `CWE-400`).
+fn observe_queued_piece(q: &mut [Queued], piece: &str) {
+    for e in q.iter_mut() {
+        if !e.boundary {
+            continue;
+        }
+        e.waited = e.waited.saturating_add(1);
+        e.seen_text.push_str(piece);
+        if e.seen_text.len() > MAX_BOUNDARY_SEEN_BYTES {
+            let mut cut = e.seen_text.len() - MAX_BOUNDARY_SEEN_BYTES;
+            while cut < e.seen_text.len() && !e.seen_text.is_char_boundary(cut) {
+                cut += 1;
+            }
+            e.seen_text.drain(..cut);
+        }
+    }
+}
+
+/// When an injection enters the running generation (MPX-1, MPX-6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum InjectWhen {
+    /// At the next step boundary (MPI, the default): the answer is interrupted or extended right away.
+    #[default]
+    Now,
+    /// MPX-6 (V5): hold in the mailbox until the answer reaches a sentence or line end, or after
+    /// [`MAX_BOUNDARY_WAIT_TOKENS`] (32) tokens, so the interruption never cuts a word or code line.
+    Boundary,
+    /// Queue until the answer ends on its stop token, then attach it and answer it in the same stream. Several
+    /// follow-ups are applied one per finished answer, in order. Needs an injection that closes the assistant turn
+    /// (a user turn or a context update).
+    AfterAnswer,
+}
+
+/// What an injection's ids are (MPX-3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum InjectKind {
+    /// Raw tokens inside the running answer (`as: "text"`).
+    #[default]
+    Text,
+    /// A turn: closes the answer and opens a new one (`as: "user_turn"`, follow-ups).
+    Turn,
+    /// A context update: a turn after which the answer written so far is carried into the new answer, so the
+    /// model continues it (`as: "context"`).
+    ContextTurn,
+}
+
+/// How an injection changes the answer's token budget (MPX-2, MPX-3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct InjectBudget {
+    /// Extra tokens the answer may write from here (0..=`MAX_EXTEND_TOKENS`).
+    pub extend_tokens: usize,
+    /// Give the answer a fresh budget of the request's `max_tokens` from here (context updates; follow-ups always
+    /// get one).
+    pub fresh: bool,
+}
+
 /// One queued injection: token ids, and picture runs inside them (MPI-3 over HTTP; empty for text).
 #[derive(Clone)]
 pub(crate) struct Queued {
     pub(crate) ids: Vec<u32>,
     pub(crate) images: Vec<crate::engine::ImageSpan>,
+    /// MPX-1: a follow-up that re-opens a session ended on its stop token before it is applied.
+    pub(crate) follow_up: bool,
+    /// MPX-2/3: budget change applied with it.
+    pub(crate) budget: InjectBudget,
+    /// MPX-3: `ids` close the answer and open a new one (a user turn, context update or follow-up).
+    pub(crate) turn: bool,
+    /// MPX-3: carry the answer written so far into the new answer (context update: continue, not restart).
+    pub(crate) carry_answer: bool,
+    /// MPX-6: hold until a sentence or line boundary (or `MAX_BOUNDARY_WAIT_TOKENS`).
+    pub(crate) boundary: bool,
+    /// MPX-6: tokens emitted since this boundary injection was queued.
+    pub(crate) waited: usize,
+    /// MPX-6: bounded tail of decoded text emitted since this boundary injection was queued.
+    pub(crate) seen_text: String,
 }
 
 impl Queued {
@@ -204,12 +324,27 @@ impl Queued {
 
     /// Queues this injection on `session` (text through `inject_tokens`, pictures through
     /// `inject_tokens_with_images`, which re-checks every span: CWE-20).
+    ///
+    /// MPX-1: a follow-up first re-opens the session (only after a stop-token end; anything else fails closed).
+    /// MPX-2/3: the budget change is applied after the tokens are queued, so the context window check sees them.
     pub(crate) fn apply(&self, session: &mut GenSession<'_>) -> Result<()> {
-        if self.images.is_empty() {
-            session.inject_tokens(&self.ids)
-        } else {
-            session.inject_tokens_with_images(&self.ids, self.images.clone())
+        if self.follow_up {
+            session.reopen_for_follow_up()?;
         }
+        if self.turn {
+            session.inject_turn(&self.ids, self.images.clone(), self.carry_answer)?;
+        } else if self.images.is_empty() {
+            session.inject_tokens(&self.ids)?;
+        } else {
+            session.inject_tokens_with_images(&self.ids, self.images.clone())?;
+        }
+        if self.budget.fresh {
+            session.refresh_budget();
+        }
+        if self.budget.extend_tokens > 0 {
+            session.extend_budget(self.budget.extend_tokens)?;
+        }
+        Ok(())
     }
 }
 
@@ -218,6 +353,11 @@ impl Queued {
 struct Mailbox {
     /// Injections waiting for the next step boundary.
     queued: Mutex<Vec<Queued>>,
+    /// MPX-1: follow-ups waiting for the answer to end on its stop token, oldest first (bounded by
+    /// `MAX_QUEUED_INJECTIONS`).
+    deferred: Mutex<std::collections::VecDeque<Queued>>,
+    /// MPX-1: emitted-token counts at which follow-ups entered (a subset of `applied_at`), in order.
+    follow_ups_at: Mutex<Vec<usize>>,
     /// Emitted-token counts at which injections were applied, in order (read by callers and tests). An undone
     /// injection is removed from this list.
     applied_at: Mutex<Vec<usize>>,
@@ -261,7 +401,81 @@ impl Injector {
     /// # Errors
     /// Empty or oversized ids, ids outside the vocabulary, or too many injections waiting.
     pub fn inject(&self, ids: &[u32]) -> Result<()> {
-        self.push(Queued { ids: ids.to_vec(), images: Vec::new() })
+        self.inject_with(ids, Vec::new(), InjectWhen::Now, InjectBudget::default())
+    }
+
+    /// [`Self::inject_with`] for a turn (`kind` other than `Text`): the session marks where the next answer starts,
+    /// and a `ContextTurn` carries the answer so far into it (MPX-3). `AfterAnswer` needs a turn.
+    ///
+    /// # Errors
+    /// As [`Self::inject_with`]; `AfterAnswer` with `InjectKind::Text`.
+    pub fn inject_kind(
+        &self,
+        ids: &[u32],
+        images: Vec<crate::engine::ImageSpan>,
+        kind: InjectKind,
+        when: InjectWhen,
+        budget: InjectBudget,
+    ) -> Result<()> {
+        if when == InjectWhen::AfterAnswer && kind == InjectKind::Text {
+            return Err(RuntimeError::InvalidInput("a follow-up must be a turn, not raw text".into()));
+        }
+        self.queue(ids, images, kind, when, budget)
+    }
+
+    /// Queues an injection with its timing and budget change (MPX-1..3). `images` as in
+    /// [`Injector::inject_with_images`].
+    ///
+    /// # Errors
+    /// As [`Injector::inject_with_images`]; an extension above `MAX_EXTEND_TOKENS`; too many follow-ups waiting.
+    ///
+    /// # Security
+    /// Same checks as every injection (vocabulary range, size, bounded queues: CWE-20, CWE-400); the extension is
+    /// bounded here and again by the session (MPX-SR-2).
+    pub fn inject_with(
+        &self,
+        ids: &[u32],
+        images: Vec<crate::engine::ImageSpan>,
+        when: InjectWhen,
+        budget: InjectBudget,
+    ) -> Result<()> {
+        // A follow-up closes the answer, so it is always a turn.
+        let kind = if when == InjectWhen::AfterAnswer { InjectKind::Turn } else { InjectKind::Text };
+        self.queue(ids, images, kind, when, budget)
+    }
+
+    fn queue(
+        &self,
+        ids: &[u32],
+        images: Vec<crate::engine::ImageSpan>,
+        kind: InjectKind,
+        when: InjectWhen,
+        budget: InjectBudget,
+    ) -> Result<()> {
+        // SECURITY: bounded extension before anything is queued (CWE-400).
+        if budget.extend_tokens > crate::engine::MAX_EXTEND_TOKENS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "extend_tokens must be 0..={}",
+                crate::engine::MAX_EXTEND_TOKENS
+            )));
+        }
+        let follow_up = when == InjectWhen::AfterAnswer;
+        let entry = Queued {
+            ids: ids.to_vec(),
+            images: Vec::new(),
+            follow_up,
+            budget,
+            turn: kind != InjectKind::Text,
+            carry_answer: kind == InjectKind::ContextTurn,
+            boundary: when == InjectWhen::Boundary,
+            waited: 0,
+            seen_text: String::new(),
+        };
+        if images.is_empty() {
+            self.push(entry)
+        } else {
+            self.inject_with_images_inner(entry, images)
+        }
     }
 
     /// Queues a user turn that carries pictures (MPI-3 over HTTP): `ids` with picture runs `images` (starts relative
@@ -271,6 +485,22 @@ impl Injector {
     /// As [`Injector::inject`], or spans that are empty, overlap, run past the ids or are out of order. Widths and
     /// finiteness are checked again by the session when it applies them (CWE-20).
     pub fn inject_with_images(&self, ids: &[u32], images: Vec<crate::engine::ImageSpan>) -> Result<()> {
+        let entry = Queued {
+            ids: ids.to_vec(),
+            images: Vec::new(),
+            follow_up: false,
+            budget: InjectBudget::default(),
+            turn: false,
+            carry_answer: false,
+            boundary: false,
+            waited: 0,
+            seen_text: String::new(),
+        };
+        self.inject_with_images_inner(entry, images)
+    }
+
+    fn inject_with_images_inner(&self, mut entry: Queued, images: Vec<crate::engine::ImageSpan>) -> Result<()> {
+        let ids = &entry.ids;
         let mut end = 0usize;
         for sp in &images {
             let stop = sp.start.checked_add(sp.embeds.len());
@@ -279,7 +509,8 @@ impl Injector {
             }
             end = stop.unwrap_or(0);
         }
-        self.push(Queued { ids: ids.to_vec(), images })
+        entry.images = images;
+        self.push(entry)
     }
 
     /// Checks and queues one injection under a single lock, so the scheduler sees it whole or not at all.
@@ -295,6 +526,15 @@ impl Injector {
             return Err(RuntimeError::InvalidInput(
                 "injected token id out of range".into(),
             ));
+        }
+        if entry.follow_up {
+            let mut d = self.mailbox.deferred.lock().unwrap_or_else(|p| p.into_inner());
+            // SECURITY: bounded follow-up queue (CWE-400).
+            if d.len() >= MAX_QUEUED_INJECTIONS {
+                return Err(RuntimeError::InvalidInput("too many follow-ups waiting".into()));
+            }
+            d.push_back(entry);
+            return Ok(());
         }
         let mut q = self
             .mailbox
@@ -335,6 +575,10 @@ impl Injector {
         if q.pop().is_some() {
             return Ok(UndoRequest::Dequeued);
         }
+        // MPX-D6: then the newest follow-up still waiting for the answer to end.
+        if self.mailbox.deferred.lock().unwrap_or_else(|p| p.into_inner()).pop_back().is_some() {
+            return Ok(UndoRequest::Dequeued);
+        }
         let mut n = self.mailbox.undo_requested.lock().unwrap_or_else(|p| p.into_inner());
         // SECURITY: bounded undo queue (CWE-400).
         if *n >= MAX_QUEUED_INJECTIONS {
@@ -372,6 +616,22 @@ impl Injector {
         self.mailbox.undo_refused.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// MPX-1: follow-ups still waiting for the answer to end. After the request finished, these are the follow-ups
+    /// that could not be attached (the answer ended by length, cancel, a stop string or an error).
+    pub fn follow_ups_pending(&self) -> usize {
+        self.mailbox.deferred.lock().unwrap_or_else(|p| p.into_inner()).len()
+    }
+
+    /// MPX-1: emitted-token counts at which follow-ups entered, in order (also listed in [`Self::applied_at`]).
+    pub fn follow_ups_applied_at(&self) -> Vec<usize> {
+        self.mailbox.follow_ups_at.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    /// MPX-1: takes the oldest waiting follow-up (applied when an answer ended on its stop token).
+    pub(crate) fn take_follow_up(&self) -> Option<Queued> {
+        self.mailbox.deferred.lock().unwrap_or_else(|p| p.into_inner()).pop_front()
+    }
+
     /// Injections queued and not yet applied.
     pub fn pending(&self) -> usize {
         self.mailbox
@@ -389,9 +649,18 @@ impl Injector {
         }
     }
 
-    /// Takes every queued injection, oldest first (serial generation path).
-    pub(crate) fn take_queued(&self) -> Vec<Queued> {
-        std::mem::take(&mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()))
+    /// Takes every ready queued injection, oldest first (serial generation path; `MPX-6` holds `Boundary` items
+    /// until a sentence/line end or `MAX_BOUNDARY_WAIT_TOKENS`).
+    pub(crate) fn take_ready_queued(&self) -> Vec<Queued> {
+        take_ready_queued(&mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()))
+    }
+
+    /// MPX-6: updates waiting `Boundary` injections with the newly emitted token piece (serial generation path).
+    pub(crate) fn observe_emitted_piece(&self, piece: &str) {
+        observe_queued_piece(
+            &mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()),
+            piece,
+        );
     }
 
     /// Records that an injection entered the context after `emitted` tokens.
@@ -401,6 +670,17 @@ impl Injector {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .push(emitted);
+    }
+
+    /// MPX-1: an undone injection was a follow-up; drops it from `follow_ups_applied_at` (call with
+    /// `record_undone`).
+    pub(crate) fn record_follow_up_undone(&self) {
+        self.mailbox.follow_ups_at.lock().unwrap_or_else(|p| p.into_inner()).pop();
+    }
+
+    /// MPX-1: records that a follow-up entered after `emitted` tokens (call with `record_applied`).
+    pub(crate) fn record_follow_up(&self, emitted: usize) {
+        self.mailbox.follow_ups_at.lock().unwrap_or_else(|p| p.into_inner()).push(emitted);
     }
 }
 
@@ -646,6 +926,22 @@ struct UndoPoint<'e> {
     log_len: usize,
     /// Paged-KV ledger length before the injection (rows after it go back to the pool).
     kv_len: u32,
+    /// MPX-1: the injection was a follow-up (undoing it returns the request to its finished answer).
+    follow_up: bool,
+}
+
+/// MPX-1: true when a request whose answer ended on its stop token has a follow-up to attach now: the next logged
+/// injection (replay after a recompute preemption) is a follow-up at this point, or, with the log fully replayed, a
+/// fresh follow-up is waiting in the mailbox. A cancelled request never resumes.
+fn wants_follow_up(p: &Pending, act: &Active<'_>) -> bool {
+    if !act.session.can_follow_up() || p.cancel.load(Ordering::Relaxed) {
+        return false;
+    }
+    if act.replayed < p.injections.len() {
+        let (at, q) = &p.injections[act.replayed];
+        return *at == act.produced && q.follow_up;
+    }
+    !p.mailbox.deferred.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
 }
 
 impl NexusEngine {
@@ -940,7 +1236,11 @@ fn scheduler_thread(
                     continue;
                 }
                 let needs_prefill = active[pos].1.session.needs_prefill();
-                if !needs_prefill && !active[pos].1.session.is_done() {
+                // MPX-1: a request kept after a stop-token end takes part in this tick only to attach its follow-up.
+                let live = !needs_prefill
+                    && (!active[pos].1.session.is_done()
+                        || pending.get(&id).is_some_and(|p| wants_follow_up(p, &active[pos].1)));
+                if live {
                     // Decode needs one KV token of headroom; preempt (latest arrival first) if the pool is dry.
                     for victim in sched.ensure_decode_headroom() {
                         active.retain(|(a, _)| *a != victim);
@@ -967,7 +1267,7 @@ fn scheduler_thread(
                 } = act;
                 // RCR-4 Safe Mutation Window: before this decode step, re-apply logged injections that a recompute
                 // reached again, then take new ones from the caller's mailbox (logged for future recomputes).
-                if !needs_prefill && !session.is_done() {
+                if live {
                     let mut inject_err = None;
                     // RCR-6: undo requests first, and only between replays (a recompute that is still re-applying
                     // logged injections has no checkpoints yet, so its undo is refused below).
@@ -996,6 +1296,9 @@ fn scheduler_thread(
                             // hold pages the request no longer uses (CWE-400).
                             let _ = sched.cache_mut().truncate(&id, up.kv_len);
                             p.mailbox.applied_at.lock().unwrap_or_else(|e| e.into_inner()).pop();
+                            if up.follow_up {
+                                p.mailbox.follow_ups_at.lock().unwrap_or_else(|e| e.into_inner()).pop();
+                            }
                             p.mailbox
                                 .undone_at
                                 .lock()
@@ -1006,6 +1309,8 @@ fn scheduler_thread(
                     while inject_err.is_none()
                         && *replayed < p.injections.len()
                         && p.injections[*replayed].0 == *produced
+                        // MPX-1: a logged follow-up waits until the replay reaches the same stop-token end.
+                        && (!p.injections[*replayed].1.follow_up || session.is_done())
                     {
                         let ids = &p.injections[*replayed].1;
                         let ids = ids.clone();
@@ -1023,16 +1328,32 @@ fn scheduler_thread(
                         *replayed += 1;
                     }
                     if inject_err.is_none() && *replayed == p.injections.len() {
-                        let mut fresh: std::collections::VecDeque<Queued> = std::mem::take(
-                            &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
-                        )
-                        .into();
+                        // MPX-1: an answer that ended on its stop token takes exactly one waiting follow-up (the
+                        // next one waits for the follow-up's own answer to end); a running one takes `now` items.
+                        let from_deferred = session.is_done();
+                        let mut fresh: std::collections::VecDeque<Queued> = if from_deferred {
+                            p.mailbox
+                                .deferred
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .pop_front()
+                                .into_iter()
+                                .collect()
+                        } else {
+                            take_ready_queued(&mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()))
+                                .into()
+                        };
                         while let Some(ids) = fresh.pop_front() {
                             let kv_len = sched.cache_mut().seq_len(&id).unwrap_or(0);
                             let checkpoint = session.checkpoint();
                             // A fresh injection that does not fit the KV pool this tick stays queued (in order)
                             // and is retried at a later step boundary, when other requests have freed pages.
                             if sched.cache_mut().append(&id, ids.len() as u32).is_err() {
+                                if from_deferred {
+                                    // The follow-up goes back to the head of its queue (order kept).
+                                    p.mailbox.deferred.lock().unwrap_or_else(|e| e.into_inner()).push_front(ids);
+                                    break;
+                                }
                                 fresh.push_front(ids);
                                 let mut q =
                                     p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner());
@@ -1051,7 +1372,15 @@ fn scheduler_thread(
                                         produced: *produced,
                                         log_len: p.injections.len(),
                                         kv_len,
+                                        follow_up: ids.follow_up,
                                     });
+                                    if ids.follow_up {
+                                        p.mailbox
+                                            .follow_ups_at
+                                            .lock()
+                                            .unwrap_or_else(|e| e.into_inner())
+                                            .push(*produced);
+                                    }
                                     p.injections.push((*produced, ids));
                                     *replayed += 1;
                                     stats.injected.fetch_add(1, Ordering::Relaxed);
@@ -1075,8 +1404,15 @@ fn scheduler_thread(
                         continue;
                     }
                 }
+                let live_observe = *replayed == p.injections.len();
                 let mut cb = |tok: u32, piece: &str| -> bool {
                     *produced += 1;
+                    if live_observe {
+                        observe_queued_piece(
+                            &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
+                            piece,
+                        );
+                    }
                     if *produced <= p.delivered {
                         return !p.cancel.load(Ordering::Relaxed); // replay after preemption: already sent
                     }
@@ -1175,10 +1511,20 @@ fn scheduler_thread(
                                 continue;
                             };
                             let Active {
-                                session, produced, ..
+                                session,
+                                produced,
+                                replayed,
+                                ..
                             } = act;
+                            let live_observe = *replayed == p.injections.len();
                             let mut cb = |tok: u32, piece: &str| -> bool {
                                 *produced += 1;
+                                if live_observe {
+                                    observe_queued_piece(
+                                        &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
+                                        piece,
+                                    );
+                                }
                                 if *produced <= p.delivered {
                                     return !p.cancel.load(Ordering::Relaxed);
                                 }
@@ -1203,6 +1549,11 @@ fn scheduler_thread(
                 let Some(pos) = active.iter().position(|(i, _)| *i == id) else {
                     continue;
                 };
+                // MPX-1: an answer that ended on its stop token with a follow-up waiting stays admitted; the next tick
+                // attaches the follow-up (its KV rows and checkpoint are handled like any fresh injection).
+                if res.is_ok() && pending.get(&id).is_some_and(|p| wants_follow_up(p, &active[pos].1)) {
+                    continue;
+                }
                 let (_, act) = active.remove(pos);
                 let Some(p) = pending.remove(&id) else {
                     continue;

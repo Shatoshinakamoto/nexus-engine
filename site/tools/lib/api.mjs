@@ -28,7 +28,7 @@
  */
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 /** Read every `.rs` file below `dir` into a Map(path relative to repo -> text). */
 function readRustTree(repo, dir, into) {
@@ -38,7 +38,11 @@ function readRustTree(repo, dir, into) {
     const p = join(abs, name);
     const st = statSync(p);
     if (st.isDirectory()) readRustTree(repo, join(dir, name), into);
-    else if (name.endsWith('.rs')) into.set(relative(repo, p), readFileSync(p, 'utf8'));
+    else if (name.endsWith('.rs')) {
+      // SECURITY/portability: normalise POSIX relative keys and LF newlines across OSes (CWE-22).
+      const relPath = relative(repo, p).split(sep).join('/');
+      into.set(relPath, readFileSync(p, 'utf8').replace(/\r\n/g, '\n'));
+    }
   }
 }
 
@@ -114,10 +118,12 @@ function stringTable(text, name) {
 /** Locate `fn name(` in the sources; returns the doc comment and the parameter list. */
 function findFn(sources, handler, preferDirs) {
   const name = handler.split('::').pop();
+  const needle = `fn ${name}`;
   const re = new RegExp(`((?:[ \\t]*///[^\\n]*\\n)*)((?:[ \\t]*#\\[[^\\n]*\\]\\n)*)[ \\t]*(?:pub(?:\\([a-z]+\\))? )?(?:async )?fn ${name}\\s*(?:<[^>]*>)?\\(`, 'g');
   let best = null;
   for (const [file, text] of sources) {
     if (!preferDirs.some((d) => file.startsWith(d))) continue;
+    if (!text.includes(needle)) continue;
     re.lastIndex = 0;
     const m = re.exec(text);
     if (!m) continue;
@@ -151,9 +157,11 @@ function extractors(params) {
 export function findStruct(sources, typeName, preferDirs = []) {
   const name = typeName.split('::').pop().replace(/<.*$/, '');
   if (!/^[A-Z][A-Za-z0-9_]*$/.test(name)) return null;
+  const needle = `struct ${name}`;
   const re = new RegExp(`((?:[ \\t]*///[^\\n]*\\n)*)((?:[ \\t]*#\\[[^\\n]*\\]\\n)*)[ \\t]*(?:pub(?:\\([a-z]+\\))? )?struct ${name}\\s*\\{`);
   const order = [...sources].sort((a, b) => Number(preferDirs.some((d) => b[0].startsWith(d))) - Number(preferDirs.some((d) => a[0].startsWith(d))));
   for (const [file, text] of order) {
+    if (!text.includes(needle)) continue;
     const m = re.exec(text);
     if (!m) continue;
     const open = m.index + m[0].length;
@@ -220,9 +228,11 @@ function recase(name, rule) {
 export function findEnum(sources, typeName, preferDirs = []) {
   const name = typeName.split('::').pop().replace(/<.*$/, '');
   if (!/^[A-Z][A-Za-z0-9_]*$/.test(name)) return null;
+  const needle = `enum ${name}`;
   const re = new RegExp(`((?:[ \\t]*///[^\\n]*\\n)*)((?:[ \\t]*#\\[[^\\n]*\\]\\n)*)[ \\t]*(?:pub(?:\\([a-z]+\\))? )?enum ${name}\\s*\\{`);
   const order = [...sources].sort((a, b) => Number(preferDirs.some((d) => b[0].startsWith(d))) - Number(preferDirs.some((d) => a[0].startsWith(d))));
   for (const [file, text] of order) {
+    if (!text.includes(needle)) continue;
     const m = re.exec(text);
     if (!m) continue;
     const open = m.index + m[0].length;

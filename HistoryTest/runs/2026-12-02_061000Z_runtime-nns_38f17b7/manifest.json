@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cb35586583ba74cb6a72b4638c601c67b220959349340c5d4825f023a89d87a9",
+   "size": 1704
+  },
+  "command.txt": {
+   "sha256": "1a6f5ae217fb46520519e9004b83f33cae15326fda964420834fcfced7bffd04",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "282aab91faaa3c77c9d9137bc4784c6ca428826daab3868f43c4daba177d10b7",
+   "size": 130
+  },
+  "logs/ollama_lib.log": {
+   "sha256": "2530c638fc1262e914fdcf7dec9d42b02f2c96b599f47fbdf14648e2aed5ed40",
+   "size": 95
+  },
+  "logs/ramfix_after.log": {
+   "sha256": "19d95218db46f4299cc0d70c22a568e79c7b5a63e01182175c18e70273445bf0",
+   "size": 741
+  },
+  "results/summary.txt": {
+   "sha256": "9928d89d33fedbd6762628ca8138497c7bf36300708bd4354d19cf53c8835e2a",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6b9ca2dfd6208789fb2d77c07ad10c9a9d111992980cd7008ee99f14f141685b",
+  "run_id": "2026-12-02_060900Z_runtime-nns_38f17b7"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T06:12:40Z",
+  "commit": "38f17b78",
+  "count_unit": "",
+  "date_utc": "2026-12-02T06:10:00Z",
+  "dirty": false,
+  "duration_s": 90.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_061000Z_runtime-nns_38f17b7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 80,
+  "record": "imported",
+  "redactions": {
+   "logs/ramfix_after.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "NNS-9",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-9 RAM-held expert fix: nns_moe and nexus-ollama tests pass",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

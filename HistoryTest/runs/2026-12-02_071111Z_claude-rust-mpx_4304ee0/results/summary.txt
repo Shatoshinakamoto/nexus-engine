@@ -1,0 +1,11 @@
+id: 2026-12-02_071111Z_claude-rust-mpx_4304ee0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 187
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.0
+commit: 4304ee038563a7e4548862999fd2fe20aa6f1317
+machine: cloud

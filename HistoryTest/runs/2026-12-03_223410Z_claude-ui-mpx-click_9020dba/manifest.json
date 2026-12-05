@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fcdb0c5bcf89b93b2da13b80cf6d88e737c06f547df362ad9dc69e28fb614292",
+   "size": 2918
+  },
+  "artifacts/mpx-click-2/01-home.png": {
+   "sha256": "7bc7fe7aaac488ae9573e0af50b2e1cb1ac147e18140545f8cc00dc79c42cb76",
+   "size": 134911
+  },
+  "artifacts/mpx-click-2/02-chat.png": {
+   "sha256": "e39e99bc94e98ddafa56a73055c2a470e57e0e2e14d5f98c94d0ebe204e54c8a",
+   "size": 94355
+  },
+  "artifacts/mpx-click-2/07-follow-up-queued.png": {
+   "sha256": "e882928c3157ee70e047f72d4a9be30c56dd98dd96512efedbc9719d1da3df06",
+   "size": 113020
+  },
+  "artifacts/mpx-click-2/08-follow-up-done.png": {
+   "sha256": "eef6e7765725d7e515a9d876d903c9067c8b2d61bb6ebe35f96f3f1f217d14ac",
+   "size": 116548
+  },
+  "artifacts/mpx-click-2/09-context-done.png": {
+   "sha256": "e0f0d26652193b17c68afacd9d851290f9696268e69b1fe52312d087d79a971d",
+   "size": 143409
+  },
+  "artifacts/mpx-click-2/10-undo-queued.png": {
+   "sha256": "ff6a771cb0e481c927a2e3d3690fda797f9339877c52c337a565012eb3af227c",
+   "size": 152528
+  },
+  "artifacts/mpx-click-2/11-boundary-done.png": {
+   "sha256": "2ecae96f4b81b815649d08d7e2ec51ff3fcb0e6ef7fdb7bcd42547cd0a41523d",
+   "size": 155826
+  },
+  "artifacts/mpx-click-2/12-keep-going-done.png": {
+   "sha256": "f84487abad3b4f8a17b2248e32cb319bd93c81aebc6d774c6b5886d6777019e6",
+   "size": 149773
+  },
+  "artifacts/mpx-click-2/checks.json": {
+   "sha256": "c92b5d1ba55346c2de433a6883ebf7414fc49045e874454360121e2decc4d323",
+   "size": 4584
+  },
+  "artifacts/mpx-click-2/events.json": {
+   "sha256": "3467f858d75daa62d18a6dfd506d3488ab2109fe35c272c1bf90a794126a3206",
+   "size": 10198
+  },
+  "artifacts/mpx-click-2/report.json": {
+   "sha256": "c51ad2776bf5b92d7fff9dcd3635eae1d1684f270ba8108b4c92da7126d667ff",
+   "size": 10150
+  },
+  "command.txt": {
+   "sha256": "4096f71b36fc874d69e759d9fdada3b9d600b26ecda01f354c2fb248a04adc40",
+   "size": 278
+  },
+  "environment.md": {
+   "sha256": "e780e822d0d9c9814d3ab9301db892a70907e094388ffac14e8b9390189a478b",
+   "size": 180
+  },
+  "logs/output.log": {
+   "sha256": "64dca6769fd3ff42304a3c2a62481dedf72165d0333dc53ede9edf0ad0b2bfc2",
+   "size": 3115
+  },
+  "results/summary.txt": {
+   "sha256": "8cb0426c9e83c9ef3952b33625292497f57d951f4eb7cc70f0dbb721b9d627ed",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cbec475fffab2ec2a24ea95372583a23e36ff3379ece8193c8872c6def243b5d",
+  "run_id": "2026-12-03_222636Z_claude-ui-mpx-click_9020dba"
+ },
+ "run": {
+  "area": "claude-ui-mpx-click",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9020dbad84a5bdeb527902c16662fb40d63f6fb9",
+  "count_unit": "",
+  "date_utc": "2026-12-03T22:34:10Z",
+  "dirty": true,
+  "duration_s": 377.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_223410Z_claude-ui-mpx-click_9020dba",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Mid-prompt extensions thread, MPX-5/MPX-6",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

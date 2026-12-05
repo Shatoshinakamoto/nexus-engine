@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime --lib; cargo test --release -p nexus-runtime --test nns_moe; cargo test --release -p nexus-runtime --lib neuro_thalamus (x3)

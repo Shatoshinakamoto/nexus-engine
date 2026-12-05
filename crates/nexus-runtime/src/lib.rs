@@ -120,6 +120,7 @@ pub mod neuro_predictor;
 pub mod neuro_step_cache;
 pub mod matvec_pool;
 pub mod neuro_elastic;
+pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;
 pub mod neuro_thalamus;
 pub mod nxn;
@@ -204,7 +205,7 @@ pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
     ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
-    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
+    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};
@@ -257,6 +258,7 @@ pub use server::{
     serve_runtime, validate_convert_source, validate_model_name, RuntimeAppState, ServerConfig,
     DEFAULT_HOST, DEFAULT_MAX_BODY_BYTES, DEFAULT_PORT,
 };
+pub use serving::{is_boundary_ready, MAX_BOUNDARY_WAIT_TOKENS};
 pub use sharding::select_top_k_shards;
 pub use structured_ffn::{
     routed_swiglu_ffn, selected_swiglu_ffn, F32ShardRouter, F32SwiGlu, RoutedFfnWork,

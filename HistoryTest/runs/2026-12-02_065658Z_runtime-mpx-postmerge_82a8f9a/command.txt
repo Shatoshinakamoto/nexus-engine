@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -q -p nexus-runtime --test mpx_follow_up --test mpi_inject_http && cargo test -q -p nexus-proxy --lib inject

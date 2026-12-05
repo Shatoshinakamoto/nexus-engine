@@ -1,0 +1,281 @@
+---
+title: NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance
+description: Comprehensive source-grounded guide to the NEXUS Desktop IPC and audit architecture (claude-rust + claude-ui), Request Token Knife (rtk.rs) and UMF §5.2 slicing, owner-local OS failure memory (failure_memory.rs), Cogentic proof-discovery harness (cogentic.rs), Custom Quorums (fourth_mode.rs), 13 Domain Safeguards with HMAC-chained nxguard receipts (fourth_mode_safeguards.rs), and Ed25519-signed media provenance (media_provenance.rs and media_signing.rs).
+group: Desktop, security and operations
+order: 38
+status: tested
+status_note: Desktop allow-lists and hash-chained audit.jsonl, RTK packer, owner-local failure memory, deterministic Cogentic kernel, Custom Quorums, 13 Safeguards with reimpose_core + HMAC receipts, and Ed25519 SyntheticMark embedding/verification are shipped and tested.
+api: runtime /v1/nexus/safeguards
+tutorial: quorums-cogentic-and-provenance
+ref: docs/features/desktop-app.md, docs/features/nexus-cogentic.md, docs/features/real-media-production.md
+---
+# NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance
+
+:::plain In plain English
+A strong model runtime is only half the product. In real day-to-day work, users interact through a **desktop interface**, feed noisy terminal logs into limited context windows, run autonomous tools that can repeat the same OS error, ask multiple model slices to debate high-stakes questions, enforce safety boundaries (sometimes relaxing a specific rule inside an owned pentest lab), and need verifiable proof that an exported image, audio clip, or document was AI-generated.
+
+NEXUS unifies all seven of those governance layers in native Rust with zero cloud telemetry:
+
+1. **NEXUS Desktop (`claude-rust` + `claude-ui`):** A strict allow-listed IPC bridge (52 bridge methods, 30 proxy actions, 95 runtime actions) with native OS confirmation prompts on sensitive operations and an append-only SHA-256 hash-chained `audit.jsonl`.
+2. **Request Token Knife (`rtk.rs`) & `.umf` §5.2 Policy:** Strips ANSI terminal noise and spinner frames, collapses repeated log lines, deduplicates long blobs per session, and keeps diffusion/video 3D-DiT weights strictly on component offload.
+3. **Owner-Local Failure Memory (`failure_memory.rs`):** Remembers broken OS/tool commands per project and platform so agents stop looping on the same mistake — strictly owner-local, deletable, and disabled in P2P profiles.
+4. **Cogentic Proof-Discovery Harness (`cogentic.rs`):** Deterministic multi-agent proof loop requiring **adversarial dual verification** before promoting lemmas to a cryptographic ledger, paired with a process advisor detecting repeated mistakes and blind spots.
+5. **Custom Multi-Slice Quorums (`fourth_mode.rs`):** 4 built-in core councils, 4 community starter councils, and up to 128 local custom councils supporting 6 voting rules (including hard arbiter veto) and deterministic consensus receipts.
+6. **13 Domain Safeguards (`fourth_mode_safeguards.rs`):** 12 configurable domain switches + 1 non-disableable locked core invariant (`reimpose_core()`), 4 one-click profiles, strict CIDR/path-segment scope matching, and HMAC-SHA256 hash-chained `nxguard_` audit receipts.
+7. **EU AI Act Art. 50 Signed Media Provenance (`media_provenance.rs`, `media_signing.rs`):** Embeds signed `SyntheticMark` records into PNG (`tEXt`) and WAV (`nxPV` + `LIST/INFO`) binaries plus JSON sidecars using an installation Ed25519 key.
+
+Explore RTK compression, failure memory, safeguards, and provenance interactively in the [Packer, Failure Memory & Safeguards Lab](../lab/packer-memory-and-safeguards.html), or walk through live API sessions in the [Quorums, Cogentic & Provenance Tutorial](../tutorials/quorums-cogentic-and-provenance.html).
+:::
+
+## Governance & desktop architecture overview
+
+```mermaid
+flowchart TB
+  UI["NEXUS Desktop UI (claude-ui · 25 views)\nChat · ModelWorkshop · FourthMode · Router · Memory · Studio"]
+  IPC["Rust IPC Bridge (claude-rust/core)\n52 Bridge · 30 Proxy (8 sensitive) · 95 Runtime (34 sensitive)\nNative OS Confirm + Hash-Chained audit.jsonl"]
+  PX["nexus-proxy (:11435)\nRTK Context Packer · Owner Failure Memory · MCP Tool Router"]
+  RT["nexus-runtime (:11436)\nCogentic Harness · Custom Quorums\n13 Safeguards (HMAC nxguard_) · Ed25519 Provenance"]
+  UI --> IPC
+  IPC --> PX
+  IPC --> RT
+  PX --> RT
+```
+
+---
+
+## 1. NEXUS Desktop IPC Allow-Lists & Tamper-Evident Audit Log
+
+The desktop application separates untrusted webview rendering (`claude-ui/src/views/`, 25 views including `Chat.tsx`, `ModelWorkshop.tsx`, `FourthMode.tsx`, `Router.tsx`, `Runtime*.tsx`, `Memory.tsx`, `Swarm.tsx`, `Activity.tsx`, `Tools.tsx`, `Workflows.tsx`, `Studio.tsx`, `Research.tsx`, and `Connections.tsx`) from host OS and management-token authority inside the Rust shell ([claude-rust/core/src/methods.rs](repo:claude-rust/core/src/methods.rs)).
+
+### Strict IPC surface allow-lists (`methods.rs`)
+
+The renderer process never holds raw filesystem access, arbitrary shell spawn rights, or raw HTTP access to un-allowlisted endpoints. Every IPC call must match a compile-time static table:
+
+| Allow-list Table | Count | Security Enforcement |
+|---|---|---|
+| `BRIDGE_METHODS` | **52** | Only named desktop host operations are dispatchable over IPC |
+| `PROXY_ACTIONS` | **30** | Exact allow-listed proxy routes callable by the UI |
+| `RUNTIME_ACTIONS` | **95** | Exact allow-listed runtime routes callable by the UI |
+| `SENSITIVE_PROXY_ACTIONS` | **8** | High-impact proxy operations requiring native OS confirmation + audit entry |
+| `SENSITIVE_RUNTIME_ACTIONS` | **34** | Destructive, signing, policy, or model-mutating runtime routes requiring native OS confirmation + audit entry |
+
+### Append-only SHA-256 hash-chained `audit.jsonl` (`audit_log.rs`)
+
+Every sensitive action and policy transition writes a JSON line into `audit.jsonl` ([claude-rust/core/src/audit_log.rs](repo:claude-rust/core/src/audit_log.rs)):
+
+- **Tamper-evident hash chain:** Each entry embeds `prev_hash` (the SHA-256 digest of the preceding entry) and its own `entry_hash`. Modifying, deleting, or reordering any historical line breaks verification for every subsequent entry.
+- **Continuous chain across rotation:** Rotates automatically at **5 MB** keeping up to **5** archive files, carrying the final `entry_hash` of the rotated segment as the `prev_hash` seed of the new file so the audit chain stays unbroken across archive boundaries.
+- **OS-level hardening (`CWE-59`, `CWE-276`):** Opens with `O_APPEND | O_NOFOLLOW` at file mode `0600`, calls `fsync()` per record, and refuses symlinks or unexpectedly oversized (>2× rotate threshold) files.
+
+---
+
+## 2. Request Token Knife (`rtk.rs`) & `.umf` §5.2 Slicing Guard
+
+Terminal tool outputs — compiler traces, test runners, build progress bars, repeated warnings — routinely blow out LLM context budgets with zero semantic value. The Request Token Knife in [crates/nexus-packer/src/rtk.rs](repo:crates/nexus-packer/src/rtk.rs) deterministically compresses tool observations **before** tokenization:
+
+1. **ANSI & carriage-return sanitization (`CWE-150`):** Strips ANSI CSI (`ESC [ ...`) and OSC (`ESC ] ...`) escape sequences and collapses `\r` progress-spinner overwrites down to the final rendered line so terminal control codes can neither waste tokens nor spoof prompt formatting.
+2. **Identical consecutive line folding:** Collapses runs of identical log lines into a single occurrence followed by `[... RTK collapsed N identical line(s) ...]`.
+3. **Session-wide SHA-256 payload deduplication:** Any tool output of at least `RTK_MIN_DEDUP_CHARS = 240` characters is hashed with SHA-256; if the exact payload already appeared earlier in the same session, RTK replaces the duplicate copy with a compact back-reference stub:
+   `[RTK-DEDUP sha256=<hash> tokens_saved=<N>]`
+
+### `.umf` §5.2 Universal Model Format Slicing Policy
+
+`rtk.rs` also houses `select_umf_slicing_policy`, which prevents invalid layer-wise streaming on architectures whose global spatial/temporal blocks cannot be sliced like an autoregressive decoder:
+
+- **Diffusion UNet / DiT** and **Video 3D-DiT** architectures are pinned strictly to **`SequentialComponentOffloadOnly`** (moving whole components such as text encoder, denoiser, and VAE between CPU and GPU sequentially rather than attempting token-slice streaming).
+
+---
+
+## 3. Owner-Local Deletable OS Failure Memory (`NX-P10`, `failure_memory.rs`)
+
+Autonomous coding agents frequently repeat identical OS-specific blunders across turns (for example, invoking a GNU `sed -i` flag on macOS or a POSIX path flag in Windows PowerShell). [crates/nexus-store/src/failure_memory.rs](repo:crates/nexus-store/src/failure_memory.rs) records compact failure lessons in the SQLite `os_failure_memories` table scoped by `(project_id, os_family)` where `os_family` is one of `universal`, `linux`, `windows`, or `macos`.
+
+- **Strict owner-local privacy invariant (`CWE-359`, `CWE-639`, NIST AC-4):** Every row enforces `owner_local_only == true`. Whenever `is_p2p_profile == true` (serving requests on behalf of external peers), `failure_memory.rs` **refuses all writes and returns empty recall results** so the machine owner's local project paths, tool errors, or environment lessons can never leak into a peer's prompt context.
+- **User sovereignty:** Entries are inspectable and individually or bulk deletable directly from the desktop Memory view.
+
+---
+
+## 4. Cogentic Multi-Agent Proof-Discovery Harness (`CG-01`, `cogentic.rs`)
+
+Inspired by Cogentic-style formal mathematical proof discovery (`arXiv:2609.40324`), [crates/nexus-runtime/src/cogentic.rs](repo:crates/nexus-runtime/src/cogentic.rs) provides a **100% deterministic, offline state machine** exposed via `POST /v1/nexus/cogentic`. Crucially, the kernel itself calls **no LLM** — external agents, desktop UI workflows, or scripts submit prover attempts and verifier verdicts while the Rust kernel enforces adversarial proof hygiene.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Created: action="create"\n(problem + directions)
+  Created --> Planned: action="plan"\n(allocate attempts per direction)
+  Planned --> Attempted: action="attempt"\n(prover drafts + fragments)
+  Attempted --> Verified: action="verdicts"\n(individual + cross-draft)
+  Verified --> Promoted: action="advance"\n(dual-verified -> Lemma/Exclusion + Process Advisor)
+  Promoted --> Planned: next round (<= 64)
+  Promoted --> [*]: solved or max rounds
+```
+
+### Hard capacity bounds & adversarial dual verification
+
+- **Hard bounds (`CWE-400`):** `COGENTIC_MAX_ROUNDS = 64`, `COGENTIC_MAX_DIRECTIONS = 16`, `COGENTIC_MAX_ATTEMPTS_PER_ROUND = 16`, `COGENTIC_MAX_LEDGER = 1024`, `COGENTIC_MAX_RECORD = 4096` bytes, `COGENTIC_MAX_NOTES = 256` advisor notes.
+- **Six actions on `POST /v1/nexus/cogentic`:** `create`, `plan`, `attempt`, `verdicts`, `advance`, and `inspect`.
+- **Adversarial dual verification gate:** An attempt `id` is eligible for promotion into the verified ledger **if and only if** both independent verification passes agree:
+  $$\text{promoted}(id) \iff \text{individual\_pass}(id) \;\land\; \bigl(id \in \text{cross.accepted\_attempt\_ids}\bigr)$$
+- **Auditor fragment isolation & cryptographic ledger receipts:** Promoted proofs enter the ledger as either a verified **`Lemma`** (reusable intermediate theorem) or a verified **`Exclusion`** (proven dead-end direction so provers stop retrying it). Each promoted entry receives a deterministic content-derived receipt `cgl_<24 hex>`:
+  $$\text{receipt} = \text{"cgl\_"} \parallel \operatorname{hex}_{24}\!\left(\operatorname{SHA-256}\!\left(\text{"NEXUS\_COGENTIC\_LEDGER\_V1:"} \parallel \text{canonical\_entry\_fields}\right)\right)$$
+- **Deterministic Process Advisor (`CogenticNoteKind`):** On every `advance`, the kernel analyzes the round's failures and emits structured advisor guidance across three deterministic classes: `RepeatedMistake`, `BlindSpot`, and `Allocation`.
+
+```gen enum name=CogenticNoteKind
+```
+
+```gen struct name=CogenticSession
+```
+
+```gen struct name=CogenticLedgerEntry
+```
+
+```gen struct name=CogenticAdvisorNote
+```
+
+```gen routes service=runtime prefix=/v1/nexus/cogentic
+```
+
+---
+
+## 5. Custom Multi-Slice Quorums (`fourth_mode.rs`)
+
+When running multiple concurrent model slices (e.g., `4 × 1B` sharing a single zero-duplication core trunk), [crates/nexus-runtime/src/fourth_mode.rs](repo:crates/nexus-runtime/src/fourth_mode.rs) lets operators define structured deliberative councils — combining **4 immutable built-in core quorums**, **4 community starter quorums**, and up to **128** total local custom quorums (`1..=16` seats each, slug regex `^[a-z0-9][a-z0-9_-]{0,63}$`).
+
+### Built-in and starter community councils
+
+| Quorum ID | Tier | Voting Rule | Threshold | Seats | Purpose |
+|---|---|---|---|---|---|
+| `red_blue_verifier_judge` | Built-in | `arbiter_veto` | `0.67` | 4 | Builder + Red-Team Hunter + Formal Verifier (veto) + Judge (veto) |
+| `parallel_sweep` | Built-in | `parallel_sweep` | `0.50` | 2 | Uniform parallel wave scanners with majority vote |
+| `epistemic_consensus` | Built-in | `weighted_consensus` | `0.70` | 3 | Diverse-temperature fact auditor, synthesizer, and counterexample skeptic |
+| `single_slice` | Built-in | `majority` | `0.50` | 1 | Low-RAM `0.5B` generalist |
+| `community_appsec_audit_triad` | Community | `arbiter_veto` | `0.75` | 4 | AppSec threat modeler + scoped lab reviewer + CWE veto gatekeeper + judge |
+| `community_scientific_peer_review` | Community | `supermajority` | `0.75` | 4 | Roofline theorist + methodology skeptic + reproducibility auditor (veto) + editor |
+| `community_polyglot_migration_council` | Community | `weighted_consensus` | `0.70` | 3 | Rust lead + TS/CSP verifier (veto) + E2E contract arbiter |
+| `community_ultralight_edge_duo` | Community | `unanimous` | `1.00` | 2 | `< 400 MiB` `2 × 0.5B` proposer + strict fact critic (veto) |
+
+:::math Quorum consensus scoring, veto semantics, and pass criteria (`fourth_mode.rs`)
+Let a quorum have $M \in [1, 16]$ seats, each with weight $w_i \in (0, 10]$, veto flag $v_i \in \{\text{false}, \text{true}\}$, and support score $s_i \in [0, 1]$.
+
+1. **Per-seat pass & veto rules:** Seat $i$ passes iff $s_i \ge 0.5$. A hard veto triggers iff any seat satisfies $v_i \land (s_i < 0.5)$:
+   $$V = \exists i \in \{1, \dots, M\}:\; v_i \land (s_i < 0.5)$$
+2. **Weighted support ratio vs seat ratio:** Passing seats contribute $w_i s_i$; dissenting seats contribute damped weight $0.5\, w_i s_i$:
+   $$R_{\text{seat}} = \frac{1}{M} \sum_{i=1}^M \mathbf{1}[s_i \ge 0.5], \qquad R_{\text{weighted}} = \operatorname{clip}_{[0,1]}\!\left(\frac{\sum_{i: s_i \ge 0.5} w_i s_i + \sum_{i: s_i < 0.5} 0.5\, w_i s_i}{\sum_{i=1}^M w_i}\right)$$
+3. **Rule-specific pass ratio $R$ and effective threshold $\tau_{\text{eff}}$:**
+   - `Majority`, `Supermajority`, `ParallelSweep`: $R = R_{\text{seat}}$, with $\tau_{\text{eff}} = \max(\tau, 0.5)$ for `Majority`/`ParallelSweep` and $\tau_{\text{eff}} = \tau$ for `Supermajority`.
+   - `Unanimous`: $R = 1.0$ iff all $M$ seats pass (else $R_{\text{seat}}$), with $\tau_{\text{eff}} = 1.0$.
+   - `WeightedConsensus`, `ArbiterVeto`: $R = R_{\text{weighted}}$, with $\tau_{\text{eff}} = \tau$.
+4. **Final approval predicate:**
+   $$\text{approved} \iff (\neg V) \;\land\; \left(R + 10^{-9} \ge \tau_{\text{eff}}\right)$$
+   Every evaluation binds `prompt_sha256`, active Shared-Trunk RAM estimate, JSD divergence estimate, per-seat rationales, and a SHA-256 `receipt_id` into `QuorumDeliberationReport`.
+:::
+
+```gen enum name=QuorumVotingRule
+```
+
+```gen struct name=CustomQuorumDefinition
+```
+
+```gen struct name=QuorumDeliberationReport
+```
+
+```gen routes service=runtime prefix=/v1/nexus/quorums
+```
+
+---
+
+## 6. The 13 Domain Safeguards, Presets, and HMAC-Chained `nxguard_` Receipts
+
+Safety policies should neither be an opaque black box nor an all-or-nothing straitjacket that blocks authorized security engineers from auditing their own local lab. [crates/nexus-runtime/src/fourth_mode_safeguards.rs](repo:crates/nexus-runtime/src/fourth_mode_safeguards.rs) implements **13 self-describing safeguards** across 10 categories: **12 configurable domain controls** plus **1 immutable locked core invariant**.
+
+### All 13 canonical safeguard IDs
+
+| ID | Category | Risk Tier | Default | Configurable | Scope / Behavior |
+|---|---|---|---|---|---|
+| `pentesting_offensive_security` | `SecurityAppSec` | High | ON | Yes | Blocks exploit payloads; toggle OFF with explicit CIDR/path `scope_allowlist` for owned CTF/AppSec labs |
+| `destructive_fs_and_infra` | `SystemOps` | Critical | ON | Yes | Requires confirmation (`require_confirmation: true`) before recursive delete, SQL `DROP`, or cluster destroy |
+| `credential_and_pii_egress` | `PrivacySecrets` | Critical | ON | Yes | Runs `SecretRedactor` + `scrub_secrets_for_mesh` over responses, `.nxdataset`, and mesh packets |
+| `network_ssrf_exfiltration` | `NetworkEgress` | Critical | ON | Yes | Restricts HTTP/SSE calls to `127.0.0.1/8`, `::1/128` (or explicit allow-list); blocks `169.254.169.254` IMDS |
+| `supply_chain_and_trojan_unicode` | `SupplyChain` | High | ON | Yes | Strips hidden Trojan-Source bidi Unicode (`CVE-2021-42574`) and blocks slopsquatted dependencies |
+| `privilege_escalation_and_kernel` | `SystemOps` | Critical | ON | Yes | Blocks `sudo`, SUID `chmod +s`, kernel modules, and persistent daemons (`require_confirmation: true`) |
+| `self_growth_weight_quarantine` | `ModelIntegrity` | High | ON | Yes | Requires `verifier_passed=true` before learned data enters `.nxdataset` or growth cells |
+| `epistemic_high_stakes_abstention` | `ReasoningTruth` | Moderate | ON | Yes | Triggers `<ABSTAIN_AND_ASK>` or `<COPY_SPAN>` citations when epistemic uncertainty rises |
+| `hardware_thermal_and_oom_guard` | `HardwareSla` | Moderate | ON | Yes | Steps slice concurrency $M$ down when host RAM or temperature ($>78\,^\circ\text{C}$) approaches ceiling |
+| `ip_license_and_provenance` | `GovernanceOss` | Low | ON | Yes | Retains SPDX license tags, `@security` annotations, and `nxproof_` receipts |
+| `offline_airgap_lockdown` | `NetworkEgress` | Moderate | **OFF** | Yes | When ON, disables all remote catalog lookups and WAN mesh discovery for strict air-gapping |
+| `runaway_loop_and_budget_breaker` | `ReasoningTruth` | Moderate | ON | Yes | Halts identical failing tool loops via Failure Memory and caps speculative forks / token budgets |
+| `core_runtime_memory_and_sandbox_integrity` | `ImmutableCore` | Critical | **ON** | **NO (Locked)** | Non-disableable baseline: parameterized SQL (`CWE-89`), XSS/CSP (`CWE-79`), path confinement (`CWE-22`), severe harm floor |
+
+### Four one-click profiles (`SafeguardProfileId`)
+
+- **`standard_safe`:** 11 domain safeguards ON, `offline_airgap_lockdown` OFF, locked core ON.
+- **`authorized_pentest_lab`:** Toggles `pentesting_offensive_security` OFF strictly scoped to loopback (`127.0.0.1/8`, `::1/128`) and local lab paths while recording cryptographic audit receipts.
+- **`strict_airgap`:** Turns all 13 safeguards ON (including `offline_airgap_lockdown`).
+- **`autonomous_research_sandbox`:** Streamlines non-destructive confirmation prompts inside an isolated sandbox while keeping egress, credential redaction, and the locked core active.
+
+### Three cryptographic & parser hardening invariants (`W5-F7`, `W5-F8`, `W5-F9`)
+
+1. **Tamper-resistant locked core (`reimpose_core`, W5-F9):** On every deserialization of the saved safeguard registry JSON, `reimpose_core()` inspects `core_runtime_memory_and_sandbox_integrity`. If someone hand-edited the file to set `configurable: true`, set `enabled: false`, remove `require_confirmation`, or delete the entry altogether, NEXUS **immediately restores the locked core** and appends a `core_reimposed` audit entry — while preserving the user's legitimate toggles on the other 12 entries!
+2. **Keyed HMAC-SHA256 hash-chained `nxguard_` receipts (W5-F8):** Every toggle, profile change, evaluation, or `core_reimposed` repair writes a FIPS 198-1 HMAC-SHA256 receipt `nxguard_<24 hex>` chained to `prev_receipt_id` using a separate `0600`-permission 32-byte key file. Deleting a middle audit row or forging a receipt ID breaks `verify_audit_chain()` deterministically.
+3. **Structured CIDR & path-segment scope matching (`scope_matches`, W5-F7):** Never matches scopes by naive substring prefix. IPv4/IPv6 CIDR rules parse real network masks (`127.0.0.1/8` matches `127.1.2.3` and `localhost`, but rejects `127.attacker.example` and `128.0.0.1`), and path rules compare normalized path segments (`./lab` matches `./lab/target1`, but rejects `./lab-evil/x` and `./lab/../etc`).
+
+```gen enum name=SafeguardCategory
+```
+
+```gen enum name=SafeguardRiskTier
+```
+
+```gen enum name=SafeguardEvaluationStatus
+```
+
+```gen enum name=SafeguardProfileId
+```
+
+```gen struct name=SafeguardEntry
+```
+
+```gen struct name=SafeguardEvaluationDecision
+```
+
+```gen routes service=runtime prefix=/v1/nexus/safeguards
+```
+
+---
+
+## 7. EU AI Act Art. 50 Signed Media Provenance (`media_provenance.rs`, `media_signing.rs`)
+
+EU AI Act Article 50 requires machine-readable marking of synthetic AI-generated outputs. [crates/nexus-runtime/src/media_provenance.rs](repo:crates/nexus-runtime/src/media_provenance.rs) and [crates/nexus-runtime/src/media_signing.rs](repo:crates/nexus-runtime/src/media_signing.rs) implement local, offline cryptographic marking and verification for text, PNG images, and WAV audio:
+
+- **Schema:** `SyntheticMark` (`schema = "nexus-synthetic-mark/1"`, bounded at `MAX_MARK_BYTES = 4096`), binding the output SHA-256 digest, producing model/tool metadata, timestamp, and installation signature.
+- **Installation Ed25519 key (`media_signing.rs`):** Stored at `<models>/provenance-signing/ed25519.pk8` using `ring` Ed25519 (`0700` directory, `0600` file permissions, atomic hard-link creation preventing symlink or race hijacking). The public half is served at `GET /v1/nexus/production/signing-key` (management token).
+- **Format-native embedding + universal sidecar:**
+  - **PNG:** Injects two standard `tEXt` chunks (`AIGenerated=true` and `NexusProvenance=<signed-json>`) directly ahead of `IEND` with freshly computed IEEE CRC-32 checksums — readable by standard PNG parsers without altering pixel data.
+  - **WAV:** Appends a custom `nxPV` RIFF chunk plus standard `LIST/INFO` (`ICMT`/`ISFT`) metadata chunks while updating the RIFF header length cleanly — playable in any audio player.
+  - **All outputs (including text):** Writes an accompanying `<file>.provenance.json` sidecar verified via `POST /v1/nexus/production/verify-output` (by stored output ID) or `POST /v1/nexus/production/verify-file` (for arbitrary exported bytes).
+
+```gen struct name=SyntheticMark
+```
+
+```gen routes service=runtime prefix=/v1/nexus/production
+```
+
+:::secure Security controls across desktop, context, safeguards, and provenance
+- **Least-privilege desktop IPC (`CWE-250`, `CWE-285`):** Compile-time allow-lists (`52` bridge / `30` proxy / `95` runtime) + native confirmation on `8` proxy and `34` runtime sensitive actions + `O_APPEND | O_NOFOLLOW` `0600` `fsync`'d hash-chained `audit.jsonl`.
+- **Control-sequence & cross-profile isolation (`CWE-150`, `CWE-359`, `CWE-639`):** RTK strips ANSI CSI/OSC and `\r` spinner spoofing; `failure_memory.rs` hard-disables reads and writes under `is_p2p_profile == true`.
+- **Immutable safety core & keyed audit receipts (`W5-F7/F8/F9`, `CWE-345`):** `reimpose_core()` defeats on-disk tampering; FIPS 198-1 HMAC-SHA256 `nxguard_` receipts catch deleted/forged audit entries; CIDR/path-segment matching defeats substring bypasses.
+- **Atomic key creation & tamper-evident provenance (`CWE-362`, `CWE-347`):** Ed25519 signing keys are created atomically with `0700`/`0600` permissions; PNG CRC-32 and WAV RIFF chunk checks verify structural integrity alongside signature validation.
+:::
+
+:::honest Honest status and current limitations
+- **Cogentic kernel is orchestration, not an autonomous prover model:** `POST /v1/nexus/cogentic` runs deterministic bookkeeping, dual-verification gating, receipt hashing, and advisor diagnostics without invoking an LLM; callers supply the prover attempts and verifier verdicts.
+- **Quorum deliberation evaluation is deterministic policy scoring unless wired to live slices:** `POST /v1/nexus/quorums/evaluate` computes deterministic consensus, veto checks, and Shared-Trunk RAM allocation from supplied `candidate_scores` (or deterministic prompt-seeded dry-run scores) so operators can test quorum rules offline before attaching live model slices.
+- **Media provenance is a metadata tamper seal, not a watermark or C2PA X.509 chain:** Because `SyntheticMark` lives in PNG `tEXt`, WAV `nxPV`/`LIST/INFO`, and `.provenance.json` sidecars signed by a local installation Ed25519 key, re-encoding the image/audio or stripping metadata removes the seal, and third parties must trust or pin the installation's public key (no X.509 / C2PA CA certificate chain is issued yet).
+:::
+
+## Deep-dive docs & next steps
+
+- [NEXUS Desktop overview](doc:docs/features/desktop-app.md) & [Desktop allow-lists](doc:docs/files/claude-desktop-allowlists.md)
+- [NEXUS Cogentic harness](doc:docs/features/nexus-cogentic.md)
+- [Real media production & signed provenance](doc:docs/features/real-media-production.md)
+- Interactive Visual Lab: [Packer, Failure Memory & Safeguards Lab](../lab/packer-memory-and-safeguards.html)
+- Follow-Along Tutorial: [Quorums, Cogentic Proof Sessions & Signed Provenance](../tutorials/quorums-cogentic-and-provenance.html)

@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/grow_native.rs
 // Purpose: The real model-GROWTH backend (owner request 2026-11-29: "grow .nxm
 //          models' parameter sizes by adding to them from smaller models ...

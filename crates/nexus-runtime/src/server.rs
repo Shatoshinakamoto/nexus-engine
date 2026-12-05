@@ -2713,14 +2713,14 @@ pub(crate) async fn handle_v1_chat_completions(
             let mut blocked: Option<String> = None;
             // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
             let mut rb = crate::inject_routes::RollbackTracker::new();
-            let notice_of = |n: serde_json::Value| { let mut c = chat_chunk(""); c["nexus_rollback"] = n; Event::default().data(c.to_string()) };
+            let notice_of = |key: &str, n: serde_json::Value| { let mut c = chat_chunk(""); c[key] = n; Event::default().data(c.to_string()) };
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
                 }
                 if let Some((_, injector, _)) = &inject {
-                    for n in rb.sync(injector, &mut sg) {
-                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                    for (k, n) in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(k, n))).is_err() {
                             return false;
                         }
                     }
@@ -2748,8 +2748,8 @@ pub(crate) async fn handle_v1_chat_completions(
                 None => engine.generate_chat_media(&messages, &pictures, &clips, &params, on_piece),
             };
             if let Some((_, injector, _)) = &inject {
-                for n in rb.sync(injector, &mut sg) {
-                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                for (k, n) in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(k, n)));
                 }
             }
             if blocked.is_none() {
@@ -2795,6 +2795,9 @@ pub(crate) async fn handle_v1_chat_completions(
                 final_chunk["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
                 final_chunk["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
                 final_chunk["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
+                // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
+                final_chunk["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
+                final_chunk["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
             }
             crate::ogec_output::stamp_into(&mut final_chunk, clock.as_mut());
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
@@ -3606,14 +3609,14 @@ async fn handle_api_chat(
             let mut blocked: Option<String> = None;
             // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
             let mut rb = crate::inject_routes::RollbackTracker::new();
-            let notice_of = |n: serde_json::Value| { let mut l = serde_json::json!({ "model": model_clone, "message": { "role": "assistant", "content": "" }, "done": false, "nexus_rollback": n }).to_string(); l.push('\n'); l };
+            let notice_of = |key: &str, n: serde_json::Value| { let mut v = serde_json::json!({ "model": model_clone, "message": { "role": "assistant", "content": "" }, "done": false }); v[key] = n; let mut l = v.to_string(); l.push('\n'); l };
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
                 }
                 if let Some((_, injector, _)) = &inject {
-                    for n in rb.sync(injector, &mut sg) {
-                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                    for (k, n) in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(k, n))).is_err() {
                             return false;
                         }
                     }
@@ -3639,8 +3642,8 @@ async fn handle_api_chat(
                 None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
             };
             if let Some((_, injector, _)) = &inject {
-                for n in rb.sync(injector, &mut sg) {
-                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                for (k, n) in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(k, n)));
                 }
             }
             if blocked.is_none() {
@@ -3681,6 +3684,9 @@ async fn handle_api_chat(
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
                 final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
                 final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
+                // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
+                final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
+                final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
             }
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
@@ -3807,14 +3813,14 @@ async fn handle_api_generate(
             let mut blocked: Option<String> = None;
             // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
             let mut rb = crate::inject_routes::RollbackTracker::new();
-            let notice_of = |n: serde_json::Value| { let mut l = serde_json::json!({ "model": model_clone, "response": "", "done": false, "nexus_rollback": n }).to_string(); l.push('\n'); l };
+            let notice_of = |key: &str, n: serde_json::Value| { let mut v = serde_json::json!({ "model": model_clone, "response": "", "done": false }); v[key] = n; let mut l = v.to_string(); l.push('\n'); l };
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
                 }
                 if let Some((_, injector, _)) = &inject {
-                    for n in rb.sync(injector, &mut sg) {
-                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                    for (k, n) in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(k, n))).is_err() {
                             return false;
                         }
                     }
@@ -3840,8 +3846,8 @@ async fn handle_api_generate(
                 None => engine.generate(&prompt, &params, on_piece),
             };
             if let Some((_, injector, _)) = &inject {
-                for n in rb.sync(injector, &mut sg) {
-                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                for (k, n) in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(k, n)));
                 }
             }
             if blocked.is_none() {
@@ -3882,6 +3888,9 @@ async fn handle_api_generate(
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
                 final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
                 final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
+                // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
+                final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
+                final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
             }
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();

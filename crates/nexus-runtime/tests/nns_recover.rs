@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/tests/nns_recover.rs
 // Scope: Neuro-Synaptic plan task NNS-1d (sparsity-aware recovery, docs/roadmap/NEURO-SYNAPTIC-PLAN.md).
 // Purpose: Measures whether a short LoRA fine-tune with the `sffn` gate on recovers the perplexity the gate costs.

@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/nxn.rs
 // Purpose: The `.nxn` Neuro-Synaptic profile container, v1 (plan task NNS-6, layout in
 //          docs/roadmap/NEURO-SYNAPTIC-PLAN.md section 5). A small, signed, data-only sidecar that stores what was

@@ -1198,6 +1198,26 @@ impl NexusFile {
         }
     }
 
+    /// True when `entry`'s bytes live in a read-only map of a file (a `.nexus` file, or a source tensor used in
+    /// place by a direct load), false when they live in a RAM buffer (transcoded at load) or cannot be found.
+    ///
+    /// # Security
+    /// Callers that hand pages back to the OS (`madvise(MADV_DONTNEED)`, NNS-9) must check this first: dropping
+    /// pages of a RAM buffer would replace the weights with zeros (CWE-119 / CWE-1188), while a file map re-reads
+    /// them from the file.
+    pub fn tensor_is_file_backed(&self, entry: &NexusTensorEntry) -> bool {
+        match &self.backing {
+            Backing::Mapped(_) => true,
+            Backing::Regions(regions) => {
+                let abs = (self.header.payload_offset as u64).saturating_add(entry.byte_offset);
+                let idx = regions.partition_point(|r| r.start <= abs);
+                idx.checked_sub(1)
+                    .and_then(|i| regions.get(i))
+                    .is_some_and(|r| matches!(r.data, DirectRegionData::Mapped(_)))
+            }
+        }
+    }
+
     /// Returns zero-copy `(scales_le_bytes, packed_bytes, group_size)` slices for a
     /// `Ternary2BitGrouped` tensor directly from `memmap2`.
     pub fn tensor_ternary_slices<'a>(

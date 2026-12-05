@@ -149,8 +149,9 @@ pub trait ChatPort: Send + Sync {
     /// `{ok: true, streamId}` or `{ok: false, error, code}`; events follow through the app's emitter.
     fn start(&self, input: &Value) -> Value;
     fn cancel(&self, stream_id: Option<&Value>) -> Result<(), BridgeError>;
-    /// MPI-12: adds a user turn to a streaming reply; `{ok: true, mode}` or `{ok: false, error}`.
-    fn inject(&self, stream_id: Option<Value>, content: Option<Value>) -> BoxFuture<Value>;
+    /// MPI-12: adds a user turn to a streaming reply; `{ok: true, mode, when}` or `{ok: false, error}`. `options`
+    /// (MPX-5) may carry `as` (`user_turn` | `context`) and `when` (`now` | `after_answer`).
+    fn inject(&self, stream_id: Option<Value>, content: Option<Value>, options: Option<Value>) -> BoxFuture<Value>;
     /// RCR-6 follow-up: takes back the last added message; `{ok: true, undo}` or `{ok: false, error}`.
     fn undo(&self, stream_id: Option<Value>) -> BoxFuture<Value>;
 }
@@ -162,9 +163,9 @@ impl ChatPort for Arc<ChatStreams> {
     fn cancel(&self, stream_id: Option<&Value>) -> Result<(), BridgeError> {
         ChatStreams::cancel(self, stream_id)
     }
-    fn inject(&self, stream_id: Option<Value>, content: Option<Value>) -> BoxFuture<Value> {
+    fn inject(&self, stream_id: Option<Value>, content: Option<Value>, options: Option<Value>) -> BoxFuture<Value> {
         let me = Arc::clone(self);
-        Box::pin(async move { ChatStreams::inject(&me, stream_id.as_ref(), content.as_ref()).await })
+        Box::pin(async move { ChatStreams::inject(&me, stream_id.as_ref(), content.as_ref(), options.as_ref()).await })
     }
     fn undo(&self, stream_id: Option<Value>) -> BoxFuture<Value> {
         let me = Arc::clone(self);
@@ -518,7 +519,7 @@ impl Bridge {
             // MPI-12: the shell keeps the proxy's injection capability; the window names only its stream id.
             "chat.inject" => Ok(d
                 .chat
-                .inject(field(&p, "streamId").cloned(), field(&p, "content").cloned())
+                .inject(field(&p, "streamId").cloned(), field(&p, "content").cloned(), field(&p, "options").cloned())
                 .await),
 
             // RCR-6 follow-up: take back the last added message; the window names only its stream id.
@@ -1785,7 +1786,7 @@ mod tests {
                 _ => Err(BridgeError::bad_request("Unknown stream.")),
             }
         }
-        fn inject(&self, _stream_id: Option<Value>, _content: Option<Value>) -> BoxFuture<Value> {
+        fn inject(&self, _stream_id: Option<Value>, _content: Option<Value>, _options: Option<Value>) -> BoxFuture<Value> {
             Box::pin(async { json!({"ok": false, "error": "This reply has already finished."}) })
         }
         fn undo(&self, _stream_id: Option<Value>) -> BoxFuture<Value> {

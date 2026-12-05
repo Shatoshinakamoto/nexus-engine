@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "207131e9f0080cb3e0c5eaea13c95049e31e8e14cdef15fa65adce37b5326101",
+   "size": 1535
+  },
+  "command.txt": {
+   "sha256": "f47cbc4c87816b4997329543d13e597414b777f51186149dc6e018c9608abf3a",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "a5fe71b18377c6f160889499a5195cb5b3d4ac2d7ae391096e6dab90f3eacc2d",
+   "size": 175
+  },
+  "logs/output.log": {
+   "sha256": "02aa93fa1043e01a6b697facc86a653be998543ce18ac0991d6867cab8a09bd5",
+   "size": 18797
+  },
+  "results/summary.txt": {
+   "sha256": "b54af253311ad164880efd34abd08fc4f6cff9e404e4737246094208fec7a19c",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "82821f9ef056eec087dc74ff70b3f402fee245cc340445d549904a1bbc56a71c",
+  "run_id": "2026-12-02_204405Z_e2e_4eb55d3"
+ },
+ "run": {
+  "area": "security-tier5",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4eb55d342352bdc6997efe1bf65895d1fda2f9ff",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T20:47:05Z",
+  "dirty": true,
+  "duration_s": 62.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_204705Z_security-tier5_4eb55d3",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 6
+   }
+  },
+  "requested_by": "Pass 3 M# reconciliation verification",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tier 5 security adversarial suite (Windows pc, 2026-12-02)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

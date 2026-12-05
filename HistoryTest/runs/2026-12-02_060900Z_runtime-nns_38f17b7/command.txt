@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime --test nns_moe elastic_precision_never

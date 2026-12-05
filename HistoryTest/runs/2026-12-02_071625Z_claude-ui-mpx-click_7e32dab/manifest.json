@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "316131e705994a5ea1ae8e41b55e8d43cfda4a9510c6518b5657b76f1997d4cb",
+   "size": 2624
+  },
+  "artifacts/mpx-click/01-home.png": {
+   "sha256": "2fb474a1ca04dea5fc5c140efb630d7d7a1af219ea0a9658881c5ae1ddcf360f",
+   "size": 196634
+  },
+  "artifacts/mpx-click/02-chat.png": {
+   "sha256": "0a809319ae9d184c5116be53e83463d2cc853ecef3a5f1cc27916f65379c52ee",
+   "size": 140742
+  },
+  "artifacts/mpx-click/07-follow-up-queued.png": {
+   "sha256": "9ff889558f77c11583de5b040bc056048f2a0e43f6edd7269b36845f43bdcd0c",
+   "size": 162350
+  },
+  "artifacts/mpx-click/08-follow-up-done.png": {
+   "sha256": "bc750b61261a37f4716ce7c685f073d0b2b9f329d3b584a3fa74e1031a95665d",
+   "size": 175895
+  },
+  "artifacts/mpx-click/09-context-done.png": {
+   "sha256": "0875c3e52698a887c3d0d3f8f932c8feb2b6bb772c707d27b955f336a1c5312c",
+   "size": 233017
+  },
+  "artifacts/mpx-click/checks.json": {
+   "sha256": "a9b02da58bd39eb78278d15388898d426a6a84f3fd2cad2c0bd8537d7e316d35",
+   "size": 1858
+  },
+  "artifacts/mpx-click/events.json": {
+   "sha256": "2c2130f063c38243ecfb4e53394e49bb3f3e5cfda42def852cafe079b86e11fb",
+   "size": 4949
+  },
+  "artifacts/mpx-click/report.json": {
+   "sha256": "7cd58c4ba24e385081da006d2d8378faa44a60453e191c28ea94940d8554a24f",
+   "size": 3903
+  },
+  "command.txt": {
+   "sha256": "bfba608e3c9ec72259d951c938d47663cc7c384f7085ea23a685e398d283624a",
+   "size": 195
+  },
+  "environment.md": {
+   "sha256": "4b5d8e45737b1f40be4004c9dbd23f4c250fd612ef616db56da32347c8c2916d",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "93ed4ffdd121508e7203c545b52865805d9164d4a0e5cec79df7df7269a14141",
+   "size": 1248
+  },
+  "results/summary.txt": {
+   "sha256": "41b9a52f21bc01e7b381fae8bad8789b8c11d6f5a660b33672cf186d5bd9d992",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ce22b001ea15c81ff8f48e9f25c911b2212a57afcfd31418d620b91abb06b2b",
+  "run_id": "2026-12-02_071134Z_claude-ui-mpx-click_4304ee0"
+ },
+ "run": {
+  "area": "claude-ui-mpx-click",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7e32dabd4eda48d3031e62bd19936a209c8f0a15",
+  "count_unit": "",
+  "date_utc": "2026-12-02T07:16:25Z",
+  "dirty": false,
+  "duration_s": 164.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_071625Z_claude-ui-mpx-click_7e32dab",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt extensions thread, MPX-5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop click-through of follow-ups and context updates (MPX-5), cloud, fresh data folder",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

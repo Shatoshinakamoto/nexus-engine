@@ -139,8 +139,8 @@ Users who only need text do not pay the RAM/disk cost of video synthesis, while 
 
 ## 6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
 
-- [ ] **Phase A — Unified Efferent Ring Buffers:** Add lock-free zero-copy output rings (`ImageTileRing`, `VideoDeltaRing`, `AudioPcmRing`) alongside `TokenOutRing` in the `nexus-engine` runtime I/O layer.
-- [ ] **Phase B — `.nxn` v1.1 Efferent Header & Dynamic Shard Mounter:** Extend the `.nxn` parser to load Sections 7 & 8 and support hot-mounting modular `efferent-*.nxn` shards without interrupting active text sessions.
-- [ ] **Phase C — Streaming Acoustic Efferent Column:** Implement the 25Hz–50Hz latent spike-to-PCM causal vocoder path with Safe Mutation Window barge-in cancellation.
-- [ ] **Phase D — Salience-Gated Visual Flow-Matching Kernel:** Implement 1–4 step rectified flow slice execution with early patch freezing ($\Vert \Delta v \Vert_2 < \tau_{\text{vis}}$) and tiled spatial decoding.
-- [ ] **Phase E — Predictive Video Delta Synthesis:** Add optical-flow latent warping and surprise-masked cortical slice refinement for real-time streaming video generation.
+- [x] **Phase A — Unified Efferent Ring Buffers:** Add lock-free zero-copy output rings (`ImageTileRing`, `VideoDeltaRing`, `AudioPcmRing`) alongside `TokenOutRing` in the `nexus-engine` runtime I/O layer. *(Completed via `OGEC-0`–`OGEC-2` in `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`.)*
+- [x] **Phase B — `.nxn` v1.1 Efferent Header & Dynamic Shard Mounter:** Extend the `.nxn` parser to load Sections 7 & 8 and support hot-mounting modular `efferent-*.nxn` shards without interrupting active text sessions. *(Completed / superseded by modular efferent sidecar mounter in `OGEC-1b` / `OGEC-3` / `OGEC-D1`.)*
+- [x] **Phase C — Streaming Acoustic Efferent Column:** Implement the 25Hz–50Hz latent spike-to-PCM causal vocoder path with Safe Mutation Window barge-in cancellation. *(Completed & measured in `OGEC-4`–`OGEC-6b` and `2026-12-01_233336Z_runtime-ogec_4cbc22a`; additional codec work tracked in open `OGEC-6c` / `OGEC-8`.)*
+- [x] **Phase D — Salience-Gated Visual Flow-Matching Kernel:** Implement 1–4 step rectified flow slice execution with early patch freezing ($\Vert \Delta v \Vert_2 < \tau_{\text{vis}}$) and tiled spatial decoding. *(Completed in `OGEC-7` and `NRT-7` visual backends; advanced diffusion/video follow-ups tracked in `OGEC-8`–`OGEC-14`.)*
+- [ ] **Phase E — Predictive Video Delta Synthesis:** Add optical-flow latent warping and surprise-masked cortical slice refinement for real-time streaming video generation. *(Open — tracked under `OGEC-9` in `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`.)*

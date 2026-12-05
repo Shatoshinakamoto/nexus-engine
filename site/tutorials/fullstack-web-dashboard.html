@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a full-stack web dashboard (HTML + JS) · NEXUS Engine</title>
+<meta name="description" content="Connect a plain index.html, style.css, and app.js dashboard to both nexus-runtime (:11436) and nexus-proxy (:11435), check /health, list /v1/models, stream /v1/chat/completions over SSE with an AbortController Stop button, inspect x-nexus-* token-savings headers, and verify loopback CORS.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Build a full-stack web dashboard (HTML + JS)">
+<meta property="og:description" content="Connect a plain index.html, style.css, and app.js dashboard to both nexus-runtime (:11436) and nexus-proxy (:11435), check /health, list /v1/models, stream /v1/chat/completions over SSE with an AbortController Stop button, inspect x-nexus-* token-savings headers, and verify loopback CORS.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html" aria-current="page">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">3</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">4</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Build with the API</span><span class="sep">/</span><span>Build a full-stack web dashboard (HTML + JS)</span></p>
+<article class="content prose">
+<h1 id="build-a-full-stack-web-dashboard-html--js">Build a full-stack web dashboard (HTML + JS)</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../api/runtime.html#family-v1">API routes: OpenAI-compatible</a></p></div>
+
+<p>You will build a working, zero-dependency web dashboard (<code>index.html</code>, <code>style.css</code>, and <code>app.js</code>) that talks to <strong>both</strong>
+local NEXUS services at once: the native model runtime on <code>http://127.0.0.1:11436</code> and the middleware proxy on
+<code>http://127.0.0.1:11435</code>. You can switch between direct inference and proxy-packed inference, cancel any stream mid-reply
+with an <code>AbortController</code>, and watch the live <code>x-nexus-*</code> token-savings headers come back on every response.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>NEXUS splits local AI into two loopback servers so each stays focused. <strong><code>nexus-runtime</code> (<code>:11436</code>)</strong> loads and runs
+models natively on your machine. <strong><code>nexus-proxy</code> (<code>:11435</code>)</strong> sits in front of it, trims redundant context, deduplicates
+repeated vision images, routes tools, and attaches <code>x-nexus-*</code> headers that report exactly how many tokens it saved.
+A plain browser page served from <code>127.0.0.1</code> can talk to both with <code>fetch()</code> — no Node bundler, no framework, and no
+cloud API keys.</p>
+</div></aside>
+<figure class="diagram"><a class="only-dark" href="../diagrams/5034f1125de7f539-dark.svg" title="Open the diagram at full size"><img src="../diagrams/5034f1125de7f539-dark.svg" alt="Full-stack browser dashboard connected to nexus-runtime and nexus-proxy" loading="lazy"></a><a class="only-light" href="../diagrams/5034f1125de7f539-light.svg" title="Open the diagram at full size"><img src="../diagrams/5034f1125de7f539-light.svg" alt="Full-stack browser dashboard connected to nexus-runtime and nexus-proxy" loading="lazy"></a></figure>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Start both services on loopback<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Build both binaries from the workspace root and start the runtime first, then point <code>nexus-proxy</code> at it with
+<code>--runtime-url</code> (see <a href="../reference/commands/nexus-proxy.html"><code>docs/commands/nexus-proxy.md</code></a>):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-runtime --bin nexus-runtime -p nexus-proxy --bin nexus-proxy
+
+<span class="hljs-comment"># Terminal 1: native runtime on :11436 (direct-loading a GGUF folder)</span>
+NEXUS_DIRECT_LOAD=1 ./target/release/nexus-runtime serve \
+  --host 127.0.0.1 --port 11436 --models-dir ~/models/qwen2.5-0.5b-instruct-gguf
+
+<span class="hljs-comment"># Terminal 2: middleware proxy on :11435 wired to the native runtime</span>
+./target/release/nexus-proxy \
+  --host 127.0.0.1 --port 11435 \
+  --runtime-url http://127.0.0.1:11436 \
+  --db-path ./nexus_state.db</code></pre></div>
+<p>Verify both health endpoints directly from this page when served on localhost:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/health&quot;,&quot;id&quot;:&quot;runtime-health&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/health" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:30Z · engine commit 0b7c3a04 · HTTP 200 in 2 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;api_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;build&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unknown&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;models_available&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;models_loaded&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;service&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;simd&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;avx2&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ok&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;0.1.0&quot;</span>
+<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;proxy&quot;,&quot;path&quot;:&quot;/health&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="proxy">http://127.0.0.1:11435</code><input class="live-path" type="text" value="/health" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Inspect models on both services<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p><code>nexus-runtime</code> lists native <code>.nexus</code>, <code>.nxm</code>, and direct-loaded models at <code>GET /v1/models</code> (OpenAI shape) and
+<code>GET /api/tags</code> (Ollama shape). When <code>nexus-proxy</code> runs with <code>--runtime-url</code>, its <code>GET /api/tags</code> merges runtime models
+first and labels each entry with <code>&quot;nexus_upstream&quot;: &quot;runtime&quot;</code> or <code>&quot;ollama&quot;</code>.</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/models&quot;,&quot;id&quot;:&quot;runtime-models&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/models" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:30Z · engine commit 0b7c3a04 · HTTP 200 in 5 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;nexus_direct&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf&quot;</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;owned_by&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;nexus_direct&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0.gguf&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf&quot;</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;owned_by&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;list&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;provider_declared_hidden_offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
+<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="curl"><div class="code-title">curl</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Native runtime model catalog (OpenAI shape)</span>
+curl -s http://127.0.0.1:11436/v1/models | jq <span class="hljs-string">&#x27;.data[].id&#x27;</span>
+
+<span class="hljs-comment"># Combined proxy catalog (shows nexus_upstream: &quot;runtime&quot; | &quot;ollama&quot;)</span>
+curl -s http://127.0.0.1:11435/api/tags | jq <span class="hljs-string">&#x27;.models[] | {name, nexus_upstream}&#x27;</span></code></pre></div>
+<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">import</span> urllib.request
+
+<span class="hljs-keyword">for</span> label, url <span class="hljs-keyword">in</span> [
+    (<span class="hljs-string">&quot;runtime /v1/models&quot;</span>, <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/models&quot;</span>),
+    (<span class="hljs-string">&quot;proxy /api/tags&quot;</span>, <span class="hljs-string">&quot;http://127.0.0.1:11435/api/tags&quot;</span>),
+]:
+    <span class="hljs-keyword">with</span> urllib.request.urlopen(url, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
+        payload = json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;=== <span class="hljs-subst">{label}</span> ===&quot;</span>)
+        <span class="hljs-built_in">print</span>(json.dumps(payload, indent=<span class="hljs-number">2</span>))</code></pre></div>
+</div>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Create index.html and style.css (strict CSP, zero inline code)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Make a clean folder (<code>mkdir nexus-dashboard &amp;&amp; cd nexus-dashboard</code>) and save these two files. Notice there are <strong>no</strong>
+inline <code>&lt;script&gt;</code> blocks, <strong>no</strong> <code>style=&quot;...&quot;</code> attributes, and <strong>no</strong> <code>onclick=&quot;...&quot;</code> handlers — the page runs cleanly
+under <code>script-src 'self'; style-src 'self'</code>.</p>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="html" data-title="index.html"><div class="code-title">index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">charset</span>=<span class="hljs-string">&quot;utf-8&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">name</span>=<span class="hljs-string">&quot;viewport&quot;</span> <span class="hljs-attr">content</span>=<span class="hljs-string">&quot;width=device-width, initial-scale=1&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>NEXUS Full-Stack Dashboard<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">link</span> <span class="hljs-attr">rel</span>=<span class="hljs-string">&quot;stylesheet&quot;</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;style.css&quot;</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;shell&quot;</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">header</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;top&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>NEXUS Local Dashboard<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;sub&quot;</span>&gt;</span>Direct runtime (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>:11436<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>) + Middleware proxy (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>:11435<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>)<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">header</span>&gt;</span>
+
+    <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;panel&quot;</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Service connections&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;runtimeUrl&quot;</span>&gt;</span>Runtime URL<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;runtimeUrl&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;url&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;runtimeBadge&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;badge&quot;</span>&gt;</span>unchecked<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;proxyUrl&quot;</span>&gt;</span>Proxy URL<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;proxyUrl&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;url&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;http://127.0.0.1:11435&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;proxyBadge&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;badge&quot;</span>&gt;</span>unchecked<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;actions&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;btnHealth&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span>&gt;</span>Check /health<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;btnModels&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span>&gt;</span>Load /v1/models<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;inline-field&quot;</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;routeTarget&quot;</span>&gt;</span>
+          Send chat via
+          <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;routeTarget&quot;</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;proxy&quot;</span>&gt;</span>nexus-proxy (:11435 — emits x-nexus-* headers)<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;runtime&quot;</span>&gt;</span>nexus-runtime (:11436 — direct native)<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;inline-field&quot;</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;modelSelect&quot;</span>&gt;</span>
+          Model
+          <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;modelSelect&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+
+    <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;panel&quot;</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Streaming chat&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;promptInput&quot;</span>&gt;</span>Prompt<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">textarea</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;promptInput&quot;</span> <span class="hljs-attr">rows</span>=<span class="hljs-string">&quot;4&quot;</span> <span class="hljs-attr">placeholder</span>=<span class="hljs-string">&quot;Ask your local NEXUS model...&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">textarea</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;actions&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;btnSend&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;primary&quot;</span>&gt;</span>Stream Answer<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;btnStop&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">disabled</span>&gt;</span>Stop (Abort)<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;streamStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span>Idle<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">pre</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;answerBox&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;output&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">pre</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+
+    <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;panel&quot;</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Proxy token-savings headers&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">h2</span>&gt;</span>Live <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>x-nexus-*<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span> Response Headers<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">dl</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;metrics&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dt</span>&gt;</span>x-nexus-execution-mode<span class="hljs-tag">&lt;/<span class="hljs-name">dt</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dd</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;hdrMode&quot;</span>&gt;</span>—<span class="hljs-tag">&lt;/<span class="hljs-name">dd</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dt</span>&gt;</span>x-nexus-prefix-hash<span class="hljs-tag">&lt;/<span class="hljs-name">dt</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dd</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;hdrPrefix&quot;</span>&gt;</span>—<span class="hljs-tag">&lt;/<span class="hljs-name">dd</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dt</span>&gt;</span>x-nexus-original-tokens<span class="hljs-tag">&lt;/<span class="hljs-name">dt</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dd</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;hdrOrig&quot;</span>&gt;</span>—<span class="hljs-tag">&lt;/<span class="hljs-name">dd</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dt</span>&gt;</span>x-nexus-packed-tokens<span class="hljs-tag">&lt;/<span class="hljs-name">dt</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dd</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;hdrPacked&quot;</span>&gt;</span>—<span class="hljs-tag">&lt;/<span class="hljs-name">dd</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dt</span>&gt;</span>x-nexus-tokens-saved<span class="hljs-tag">&lt;/<span class="hljs-name">dt</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dd</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;hdrSaved&quot;</span>&gt;</span>—<span class="hljs-tag">&lt;/<span class="hljs-name">dd</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dt</span>&gt;</span>x-nexus-vision-images-deduped<span class="hljs-tag">&lt;/<span class="hljs-name">dt</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">dd</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;hdrVision&quot;</span>&gt;</span>—<span class="hljs-tag">&lt;/<span class="hljs-name">dd</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">dl</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span> <span class="hljs-attr">defer</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div>
+<div class="code" data-lang="css" data-title="style.css"><div class="code-title">style.css</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-selector-pseudo">:root</span> {
+  <span class="hljs-attribute">color-scheme</span>: dark;
+  <span class="hljs-attr">--bg</span>: <span class="hljs-number">#0b111b</span>;
+  <span class="hljs-attr">--panel</span>: <span class="hljs-number">#131c2b</span>;
+  <span class="hljs-attr">--border</span>: <span class="hljs-number">#25344d</span>;
+  <span class="hljs-attr">--text</span>: <span class="hljs-number">#e8eef7</span>;
+  <span class="hljs-attr">--muted</span>: <span class="hljs-number">#93a4bc</span>;
+  <span class="hljs-attr">--accent</span>: <span class="hljs-number">#4f8cff</span>;
+  <span class="hljs-attr">--ok</span>: <span class="hljs-number">#3ecf8e</span>;
+  <span class="hljs-attr">--bad</span>: <span class="hljs-number">#f26d7d</span>;
+}
+* { <span class="hljs-attribute">box-sizing</span>: border-box; }
+<span class="hljs-selector-tag">body</span> { <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>; <span class="hljs-attribute">font</span>: <span class="hljs-number">15px</span>/<span class="hljs-number">1.5</span> system-ui, sans-serif; <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--bg); <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--text); }
+<span class="hljs-selector-class">.shell</span> { <span class="hljs-attribute">max-width</span>: <span class="hljs-number">880px</span>; <span class="hljs-attribute">margin</span>: <span class="hljs-number">2rem</span> auto; <span class="hljs-attribute">padding</span>: <span class="hljs-number">0</span> <span class="hljs-number">1rem</span>; <span class="hljs-attribute">display</span>: grid; <span class="hljs-attribute">gap</span>: <span class="hljs-number">1rem</span>; }
+<span class="hljs-selector-class">.sub</span> { <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--muted); <span class="hljs-attribute">margin</span>: <span class="hljs-number">0.25rem</span> <span class="hljs-number">0</span> <span class="hljs-number">0</span>; }
+<span class="hljs-selector-class">.panel</span> { <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--panel); <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border); <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">10px</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">1rem</span> <span class="hljs-number">1.25rem</span>; <span class="hljs-attribute">display</span>: grid; <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.75rem</span>; }
+<span class="hljs-selector-class">.row</span> { <span class="hljs-attribute">display</span>: grid; <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-number">110px</span> <span class="hljs-number">1</span>fr <span class="hljs-number">140px</span>; <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.6rem</span>; <span class="hljs-attribute">align-items</span>: center; }
+<span class="hljs-selector-class">.actions</span> { <span class="hljs-attribute">display</span>: flex; <span class="hljs-attribute">flex-wrap</span>: wrap; <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.6rem</span>; <span class="hljs-attribute">align-items</span>: center; }
+<span class="hljs-selector-class">.inline-field</span> { <span class="hljs-attribute">display</span>: flex; <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.4rem</span>; <span class="hljs-attribute">align-items</span>: center; <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--muted); <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.92rem</span>; }
+<span class="hljs-selector-tag">input</span>, <span class="hljs-selector-tag">select</span>, <span class="hljs-selector-tag">textarea</span>, <span class="hljs-selector-tag">button</span> {
+  <span class="hljs-attribute">font</span>: inherit; <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--text); <span class="hljs-attribute">background</span>: <span class="hljs-number">#0d1522</span>;
+  <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border); <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.45rem</span> <span class="hljs-number">0.65rem</span>;
+}
+<span class="hljs-selector-tag">textarea</span> { <span class="hljs-attribute">width</span>: <span class="hljs-number">100%</span>; <span class="hljs-attribute">resize</span>: vertical; }
+<span class="hljs-selector-tag">button</span> { <span class="hljs-attribute">cursor</span>: pointer; }
+<span class="hljs-selector-tag">button</span><span class="hljs-selector-class">.primary</span> { <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--accent); <span class="hljs-attribute">border-color</span>: <span class="hljs-built_in">var</span>(--accent); <span class="hljs-attribute">color</span>: <span class="hljs-number">#08111f</span>; <span class="hljs-attribute">font-weight</span>: <span class="hljs-number">600</span>; }
+<span class="hljs-selector-tag">button</span><span class="hljs-selector-pseudo">:disabled</span> { <span class="hljs-attribute">opacity</span>: <span class="hljs-number">0.45</span>; <span class="hljs-attribute">cursor</span>: not-allowed; }
+<span class="hljs-selector-class">.badge</span> { <span class="hljs-attribute">text-align</span>: center; <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.85rem</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.25rem</span> <span class="hljs-number">0.5rem</span>; <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">999px</span>; <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border); <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--muted); }
+<span class="hljs-selector-class">.badge</span><span class="hljs-selector-class">.ok</span> { <span class="hljs-attribute">border-color</span>: <span class="hljs-built_in">var</span>(--ok); <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--ok); }
+<span class="hljs-selector-class">.badge</span><span class="hljs-selector-class">.bad</span> { <span class="hljs-attribute">border-color</span>: <span class="hljs-built_in">var</span>(--bad); <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--bad); }
+<span class="hljs-selector-class">.status</span> { <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--muted); <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.9rem</span>; }
+<span class="hljs-selector-class">.output</span> { <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>; <span class="hljs-attribute">min-height</span>: <span class="hljs-number">7rem</span>; <span class="hljs-attribute">white-space</span>: pre-wrap; <span class="hljs-attribute">background</span>: <span class="hljs-number">#090e17</span>; <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border); <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.85rem</span>; }
+<span class="hljs-selector-class">.metrics</span> { <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>; <span class="hljs-attribute">display</span>: grid; <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-built_in">repeat</span>(auto-fit, <span class="hljs-built_in">minmax</span>(<span class="hljs-number">220px</span>, <span class="hljs-number">1</span>fr)); <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.65rem</span>; }
+<span class="hljs-selector-class">.metrics</span> <span class="hljs-selector-tag">div</span> { <span class="hljs-attribute">background</span>: <span class="hljs-number">#090e17</span>; <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border); <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.55rem</span> <span class="hljs-number">0.75rem</span>; }
+<span class="hljs-selector-class">.metrics</span> <span class="hljs-selector-tag">dt</span> { <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.78rem</span>; <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--muted); <span class="hljs-attribute">font-family</span>: ui-monospace, monospace; }
+<span class="hljs-selector-class">.metrics</span> <span class="hljs-selector-tag">dd</span> { <span class="hljs-attribute">margin</span>: <span class="hljs-number">0.2rem</span> <span class="hljs-number">0</span> <span class="hljs-number">0</span>; <span class="hljs-attribute">font-family</span>: ui-monospace, monospace; <span class="hljs-attribute">font-weight</span>: <span class="hljs-number">600</span>; }</code></pre></div>
+</div>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Write app.js: loopback guard, dual health probes, SSE streaming, and header readout<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Save <code>app.js</code> in the same folder. Every target URL is verified to stay on plain <code>http://127.0.0.1</code> or
+<code>http://localhost</code> (preventing SSRF/exfiltration if someone pastes an external URL), every model output string is written
+through <code>textContent</code> (never <code>innerHTML</code>), and pressing <strong>Stop</strong> triggers <code>AbortController.abort()</code> so the runtime halts
+generation immediately.</p>
+<div class="code" data-lang="javascript" data-title="app.js"><div class="code-title">app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&#x27;use strict&#x27;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">$</span> = (<span class="hljs-params">id</span>) =&gt; <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(id);
+<span class="hljs-keyword">let</span> activeAbort = <span class="hljs-literal">null</span>;
+
+<span class="hljs-comment">/** Allow plain http loopback URLs only (CWE-918). */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">assertLoopback</span>(<span class="hljs-params">raw</span>) {
+  <span class="hljs-keyword">let</span> u;
+  <span class="hljs-keyword">try</span> {
+    u = <span class="hljs-keyword">new</span> <span class="hljs-title function_">URL</span>(raw.<span class="hljs-title function_">trim</span>());
+  } <span class="hljs-keyword">catch</span> {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;Invalid URL format.&#x27;</span>);
+  }
+  <span class="hljs-keyword">if</span> (
+    u.<span class="hljs-property">protocol</span> !== <span class="hljs-string">&#x27;http:&#x27;</span> ||
+    ![<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(u.<span class="hljs-property">hostname</span>) ||
+    u.<span class="hljs-property">username</span> ||
+    u.<span class="hljs-property">password</span>
+  ) {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;Only http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt; is allowed.&#x27;</span>);
+  }
+  <span class="hljs-keyword">return</span> <span class="hljs-string">`<span class="hljs-subst">${u.protocol}</span>//<span class="hljs-subst">${u.host}</span>`</span>;
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">setBadge</span>(<span class="hljs-params">id, text, state</span>) {
+  <span class="hljs-keyword">const</span> el = $(id);
+  el.<span class="hljs-property">textContent</span> = text;
+  el.<span class="hljs-property">className</span> = state ? <span class="hljs-string">`badge <span class="hljs-subst">${state}</span>`</span> : <span class="hljs-string">&#x27;badge&#x27;</span>;
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">setHeaders</span>(<span class="hljs-params">headers</span>) {
+  <span class="hljs-keyword">const</span> <span class="hljs-title function_">read</span> = (<span class="hljs-params">name</span>) =&gt; headers.<span class="hljs-title function_">get</span>(name) || <span class="hljs-string">&#x27;—&#x27;</span>;
+  $(<span class="hljs-string">&#x27;hdrMode&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">read</span>(<span class="hljs-string">&#x27;x-nexus-execution-mode&#x27;</span>);
+  $(<span class="hljs-string">&#x27;hdrPrefix&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">read</span>(<span class="hljs-string">&#x27;x-nexus-prefix-hash&#x27;</span>);
+  $(<span class="hljs-string">&#x27;hdrOrig&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">read</span>(<span class="hljs-string">&#x27;x-nexus-original-tokens&#x27;</span>);
+  $(<span class="hljs-string">&#x27;hdrPacked&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">read</span>(<span class="hljs-string">&#x27;x-nexus-packed-tokens&#x27;</span>);
+  $(<span class="hljs-string">&#x27;hdrSaved&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">read</span>(<span class="hljs-string">&#x27;x-nexus-tokens-saved&#x27;</span>);
+  $(<span class="hljs-string">&#x27;hdrVision&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">read</span>(<span class="hljs-string">&#x27;x-nexus-vision-images-deduped&#x27;</span>);
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">probeHealth</span>(<span class="hljs-params">urlInputId, badgeId</span>) {
+  <span class="hljs-keyword">const</span> base = <span class="hljs-title function_">assertLoopback</span>($(urlInputId).<span class="hljs-property">value</span>);
+  <span class="hljs-keyword">const</span> ctl = <span class="hljs-keyword">new</span> <span class="hljs-title class_">AbortController</span>();
+  <span class="hljs-keyword">const</span> timer = <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> ctl.<span class="hljs-title function_">abort</span>(), <span class="hljs-number">5000</span>);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/health`</span>, { <span class="hljs-attr">signal</span>: ctl.<span class="hljs-property">signal</span> });
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+    <span class="hljs-keyword">const</span> data = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
+    <span class="hljs-keyword">const</span> label = <span class="hljs-string">`<span class="hljs-subst">${data.service || <span class="hljs-string">&#x27;ok&#x27;</span>}</span> · <span class="hljs-subst">${data.status || <span class="hljs-string">&#x27;ok&#x27;</span>}</span>`</span>;
+    <span class="hljs-title function_">setBadge</span>(badgeId, label, <span class="hljs-string">&#x27;ok&#x27;</span>);
+    <span class="hljs-keyword">return</span> data;
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-title function_">setBadge</span>(badgeId, err.<span class="hljs-property">name</span> === <span class="hljs-string">&#x27;AbortError&#x27;</span> ? <span class="hljs-string">&#x27;timeout&#x27;</span> : err.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>;
+  } <span class="hljs-keyword">finally</span> {
+    <span class="hljs-built_in">clearTimeout</span>(timer);
+  }
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">loadModels</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> base = <span class="hljs-title function_">assertLoopback</span>($(<span class="hljs-string">&#x27;runtimeUrl&#x27;</span>).<span class="hljs-property">value</span>);
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/models`</span>);
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`GET /v1/models failed: HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+  <span class="hljs-keyword">const</span> payload = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
+  <span class="hljs-keyword">const</span> ids = (payload.<span class="hljs-property">data</span> || []).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">m</span>) =&gt;</span> <span class="hljs-title class_">String</span>(m.<span class="hljs-property">id</span>));
+  <span class="hljs-keyword">const</span> select = $(<span class="hljs-string">&#x27;modelSelect&#x27;</span>);
+  select.<span class="hljs-title function_">replaceChildren</span>(
+    ...ids.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">id</span>) =&gt;</span> {
+      <span class="hljs-keyword">const</span> opt = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;option&#x27;</span>);
+      opt.<span class="hljs-property">value</span> = id;
+      opt.<span class="hljs-property">textContent</span> = id;
+      <span class="hljs-keyword">return</span> opt;
+    }),
+  );
+  $(<span class="hljs-string">&#x27;streamStatus&#x27;</span>).<span class="hljs-property">textContent</span> = ids.<span class="hljs-property">length</span>
+    ? <span class="hljs-string">`Loaded <span class="hljs-subst">${ids.length}</span> model(s) from <span class="hljs-subst">${base}</span>`</span>
+    : <span class="hljs-string">&#x27;No models listed — check --models-dir and NEXUS_DIRECT_LOAD=1.&#x27;</span>;
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">streamChat</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> prompt = $(<span class="hljs-string">&#x27;promptInput&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>().<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">8000</span>);
+  <span class="hljs-keyword">const</span> model = $(<span class="hljs-string">&#x27;modelSelect&#x27;</span>).<span class="hljs-property">value</span>;
+  <span class="hljs-keyword">if</span> (!prompt || !model) {
+    $(<span class="hljs-string">&#x27;streamStatus&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;Load models and enter a prompt first.&#x27;</span>;
+    <span class="hljs-keyword">return</span>;
+  }
+  <span class="hljs-keyword">const</span> target = $(<span class="hljs-string">&#x27;routeTarget&#x27;</span>).<span class="hljs-property">value</span>;
+  <span class="hljs-keyword">const</span> base = <span class="hljs-title function_">assertLoopback</span>($(target === <span class="hljs-string">&#x27;proxy&#x27;</span> ? <span class="hljs-string">&#x27;proxyUrl&#x27;</span> : <span class="hljs-string">&#x27;runtimeUrl&#x27;</span>).<span class="hljs-property">value</span>);
+
+  activeAbort = <span class="hljs-keyword">new</span> <span class="hljs-title class_">AbortController</span>();
+  <span class="hljs-keyword">const</span> hardLimit = <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> activeAbort.<span class="hljs-title function_">abort</span>(), <span class="hljs-number">180000</span>);
+  $(<span class="hljs-string">&#x27;btnSend&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  $(<span class="hljs-string">&#x27;btnStop&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+  $(<span class="hljs-string">&#x27;answerBox&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+  $(<span class="hljs-string">&#x27;streamStatus&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">`Streaming from <span class="hljs-subst">${base}</span>/v1/chat/completions ...`</span>;
+  <span class="hljs-keyword">const</span> t0 = performance.<span class="hljs-title function_">now</span>();
+
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/chat/completions`</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+      <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
+      <span class="hljs-attr">signal</span>: activeAbort.<span class="hljs-property">signal</span>,
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
+        model,
+        <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span>,
+        <span class="hljs-attr">max_tokens</span>: <span class="hljs-number">256</span>,
+        <span class="hljs-attr">temperature</span>: <span class="hljs-number">0.2</span>,
+        <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: prompt }],
+      }),
+    });
+
+    <span class="hljs-comment">// Read CORS-exposed x-nexus-* headers immediately once headers arrive.</span>
+    <span class="hljs-title function_">setHeaders</span>(res.<span class="hljs-property">headers</span>);
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+
+    <span class="hljs-keyword">const</span> reader = res.<span class="hljs-property">body</span>.<span class="hljs-title function_">getReader</span>();
+    <span class="hljs-keyword">const</span> decoder = <span class="hljs-keyword">new</span> <span class="hljs-title class_">TextDecoder</span>();
+    <span class="hljs-keyword">let</span> buf = <span class="hljs-string">&#x27;&#x27;</span>;
+    <span class="hljs-keyword">let</span> finished = <span class="hljs-literal">false</span>;
+
+    <span class="hljs-keyword">while</span> (!finished) {
+      <span class="hljs-keyword">const</span> { value, done } = <span class="hljs-keyword">await</span> reader.<span class="hljs-title function_">read</span>();
+      <span class="hljs-keyword">if</span> (done) <span class="hljs-keyword">break</span>;
+      buf += decoder.<span class="hljs-title function_">decode</span>(value, { <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span> });
+
+      <span class="hljs-keyword">const</span> frames = buf.<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27;\n\n&#x27;</span>);
+      buf = frames.<span class="hljs-title function_">pop</span>() || <span class="hljs-string">&#x27;&#x27;</span>;
+      <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> frame <span class="hljs-keyword">of</span> frames) {
+        <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> line <span class="hljs-keyword">of</span> frame.<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27;\n&#x27;</span>)) {
+          <span class="hljs-keyword">if</span> (!line.<span class="hljs-title function_">startsWith</span>(<span class="hljs-string">&#x27;data:&#x27;</span>)) <span class="hljs-keyword">continue</span>;
+          <span class="hljs-keyword">const</span> raw = line.<span class="hljs-title function_">slice</span>(<span class="hljs-number">5</span>).<span class="hljs-title function_">trim</span>();
+          <span class="hljs-keyword">if</span> (!raw) <span class="hljs-keyword">continue</span>;
+          <span class="hljs-keyword">if</span> (raw === <span class="hljs-string">&#x27;[DONE]&#x27;</span>) {
+            finished = <span class="hljs-literal">true</span>;
+            <span class="hljs-keyword">break</span>;
+          }
+          <span class="hljs-keyword">const</span> chunk = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(raw);
+          <span class="hljs-keyword">const</span> delta = chunk.<span class="hljs-property">choices</span>?.[<span class="hljs-number">0</span>]?.<span class="hljs-property">delta</span>?.<span class="hljs-property">content</span>;
+          <span class="hljs-keyword">if</span> (<span class="hljs-keyword">typeof</span> delta === <span class="hljs-string">&#x27;string&#x27;</span>) {
+            $(<span class="hljs-string">&#x27;answerBox&#x27;</span>).<span class="hljs-property">textContent</span> += delta; <span class="hljs-comment">// SECURITY: textContent only (CWE-79)</span>
+          }
+        }
+      }
+    }
+    <span class="hljs-keyword">const</span> elapsed = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">round</span>(performance.<span class="hljs-title function_">now</span>() - t0);
+    $(<span class="hljs-string">&#x27;streamStatus&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">`Done in <span class="hljs-subst">${elapsed}</span> ms via <span class="hljs-subst">${target}</span>.`</span>;
+  } <span class="hljs-keyword">catch</span> (err) {
+    $(<span class="hljs-string">&#x27;streamStatus&#x27;</span>).<span class="hljs-property">textContent</span> =
+      err.<span class="hljs-property">name</span> === <span class="hljs-string">&#x27;AbortError&#x27;</span> ? <span class="hljs-string">&#x27;Stopped by AbortController.&#x27;</span> : <span class="hljs-string">`Error: <span class="hljs-subst">${err.message}</span>`</span>;
+  } <span class="hljs-keyword">finally</span> {
+    <span class="hljs-built_in">clearTimeout</span>(hardLimit);
+    activeAbort = <span class="hljs-literal">null</span>;
+    $(<span class="hljs-string">&#x27;btnSend&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+    $(<span class="hljs-string">&#x27;btnStop&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  }
+}
+
+$(<span class="hljs-string">&#x27;btnHealth&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> {
+  <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">allSettled</span>([
+    <span class="hljs-title function_">probeHealth</span>(<span class="hljs-string">&#x27;runtimeUrl&#x27;</span>, <span class="hljs-string">&#x27;runtimeBadge&#x27;</span>),
+    <span class="hljs-title function_">probeHealth</span>(<span class="hljs-string">&#x27;proxyUrl&#x27;</span>, <span class="hljs-string">&#x27;proxyBadge&#x27;</span>),
+  ]);
+});
+
+$(<span class="hljs-string">&#x27;btnModels&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> {
+  <span class="hljs-title function_">loadModels</span>().<span class="hljs-title function_">catch</span>(<span class="hljs-function">(<span class="hljs-params">e</span>) =&gt;</span> { $(<span class="hljs-string">&#x27;streamStatus&#x27;</span>).<span class="hljs-property">textContent</span> = e.<span class="hljs-property">message</span>; });
+});
+
+$(<span class="hljs-string">&#x27;btnSend&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, streamChat);
+$(<span class="hljs-string">&#x27;btnStop&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> activeAbort?.<span class="hljs-title function_">abort</span>());</code></pre></div>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Test SSE streaming and inspect x-nexus-* headers<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Try a live SSE completion directly against your runtime first:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/chat/completions&quot;,&quot;id&quot;:&quot;chat-stream&quot;,&quot;stream&quot;:true,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;stream\&quot;: true,\n  \&quot;messages\&quot;: [{ \&quot;role\&quot;: \&quot;user\&quot;, \&quot;content\&quot;: \&quot;Name three primary colours, comma separated.\&quot; }],\n  \&quot;max_tokens\&quot;: 24,\n  \&quot;temperature\&quot;: 0\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/chat/completions" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip">stream</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="8">{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "stream": true,
+  "messages": [{ "role": "user", "content": "Name three primary colours, comma separated." }],
+  "max_tokens": 24,
+  "temperature": 0
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:33Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 1330 ms</p><pre><code class="hljs">data: {"choices":[{"delta":{"content":"Red, Yellow, Blue","role":"assistant"},"finish_reason":null,"index":0}],"created":1796138433,"id":"chatcmpl-nexus-1796138433","model":"qwen2.5-0.5b-instruct-q4_k_m","object":"chat.completion.chunk"}
+
+data: {"choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1796138433,"id":"chatcmpl-nexus-1796138433","model":"qwen2.5-0.5b-instruct-q4_k_m","object":"chat.completion.chunk"}
+
+data: [DONE]
+
+</code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Then serve your dashboard on loopback and verify the exact <code>x-nexus-*</code> response headers from the proxy (<code>:11435</code>) via
+browser, <code>curl</code>, or Python:</p>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="Serve dashboard"><div class="code-title">Serve dashboard</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1
+<span class="hljs-comment"># Open http://127.0.0.1:8080/ in your browser</span>
+<span class="hljs-comment"># 1. Click &quot;Check /health&quot; -&gt; both badges turn green</span>
+<span class="hljs-comment"># 2. Click &quot;Load /v1/models&quot; -&gt; model selector fills</span>
+<span class="hljs-comment"># 3. Click &quot;Stream Answer&quot; -&gt; watch SSE text + x-nexus-* header panel</span></code></pre></div>
+<div class="code" data-lang="sh" data-title="curl (-i shows x-nexus-* headers)"><div class="code-title">curl (-i shows x-nexus-* headers)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -i -N http://127.0.0.1:11435/v1/chat/completions \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{
+    &quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;,
+    &quot;stream&quot;: true,
+    &quot;max_tokens&quot;: 64,
+    &quot;messages&quot;: [
+      {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Summarize why loopback CORS matters in two bullet points.&quot;}
+    ]
+  }&#x27;</span></code></pre></div>
+<div class="code" data-lang="python" data-title="Python (SSE + x-nexus-* headers)"><div class="code-title">Python (SSE + x-nexus-* headers)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> http.client
+<span class="hljs-keyword">import</span> json
+
+conn = http.client.HTTPConnection(<span class="hljs-string">&quot;127.0.0.1&quot;</span>, <span class="hljs-number">11435</span>, timeout=<span class="hljs-number">60</span>)
+body = json.dumps({
+    <span class="hljs-string">&quot;model&quot;</span>: <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span>,
+    <span class="hljs-string">&quot;stream&quot;</span>: <span class="hljs-literal">True</span>,
+    <span class="hljs-string">&quot;max_tokens&quot;</span>: <span class="hljs-number">64</span>,
+    <span class="hljs-string">&quot;messages&quot;</span>: [{<span class="hljs-string">&quot;role&quot;</span>: <span class="hljs-string">&quot;user&quot;</span>, <span class="hljs-string">&quot;content&quot;</span>: <span class="hljs-string">&quot;Name three primary colours.&quot;</span>}],
+})
+conn.request(<span class="hljs-string">&quot;POST&quot;</span>, <span class="hljs-string">&quot;/v1/chat/completions&quot;</span>, body, {<span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>})
+resp = conn.getresponse()
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;--- x-nexus-* headers ---&quot;</span>)
+<span class="hljs-keyword">for</span> k, v <span class="hljs-keyword">in</span> resp.getheaders():
+    <span class="hljs-keyword">if</span> k.lower().startswith(<span class="hljs-string">&quot;x-nexus-&quot;</span>):
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{k}</span>: <span class="hljs-subst">{v}</span>&quot;</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;\n--- streamed text ---&quot;</span>)
+<span class="hljs-keyword">for</span> raw_line <span class="hljs-keyword">in</span> resp:
+    line = raw_line.decode(<span class="hljs-string">&quot;utf-8&quot;</span>).strip()
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> line.startswith(<span class="hljs-string">&quot;data:&quot;</span>):
+        <span class="hljs-keyword">continue</span>
+    data = line[<span class="hljs-number">5</span>:].strip()
+    <span class="hljs-keyword">if</span> data == <span class="hljs-string">&quot;[DONE]&quot;</span>:
+        <span class="hljs-keyword">break</span>
+    chunk = json.loads(data)
+    delta = chunk[<span class="hljs-string">&quot;choices&quot;</span>][<span class="hljs-number">0</span>][<span class="hljs-string">&quot;delta&quot;</span>].get(<span class="hljs-string">&quot;content&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+    <span class="hljs-built_in">print</span>(delta, end=<span class="hljs-string">&quot;&quot;</span>, flush=<span class="hljs-literal">True</span>)
+<span class="hljs-built_in">print</span>()</code></pre></div>
+</div>
+</div></section>
+<h2 id="the-exposed-x-nexus--headers">The exposed <code>x-nexus-*</code> headers</h2>
+<p><code>nexus-proxy</code> explicitly lists six diagnostic headers in <code>Access-Control-Expose-Headers</code>
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/server.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-proxy/src/server.rs</code></a>), which is why browser JavaScript can read
+them with <code>res.headers.get(...)</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Emitted by</th>
+<th>What it tells your dashboard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x-nexus-execution-mode</code></td>
+<td><code>nexus-proxy</code></td>
+<td><code>&quot;live&quot;</code> when forwarded to an upstream runtime/Ollama, or <code>&quot;mock&quot;</code> under <code>--mock-ollama</code></td>
+</tr>
+<tr>
+<td><code>x-nexus-prefix-hash</code></td>
+<td><code>nexus-proxy</code></td>
+<td>Deterministic hash of the packed prompt prefix (tracks KV prefix reuse)</td>
+</tr>
+<tr>
+<td><code>x-nexus-original-tokens</code></td>
+<td><code>nexus-proxy</code></td>
+<td>Estimated prompt token count before context packing</td>
+</tr>
+<tr>
+<td><code>x-nexus-packed-tokens</code></td>
+<td><code>nexus-proxy</code></td>
+<td>Token count actually sent to the upstream model after packing</td>
+</tr>
+<tr>
+<td><code>x-nexus-tokens-saved</code></td>
+<td><code>nexus-proxy</code></td>
+<td>Tokens removed by Active Working Memory packing and vision deduplication</td>
+</tr>
+<tr>
+<td><code>x-nexus-vision-images-deduped</code></td>
+<td><code>nexus-proxy</code></td>
+<td>Count of repeated base64 images deduplicated from conversation history</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout formula"><p class="callout-title">Token savings ratio</p><div class="callout-body">
+<p>When the proxy packs a conversation of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>orig</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{orig}}</annotation></semantics></math></span> estimated tokens down to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>packed</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{packed}}</annotation></semantics></math></span>, the saved token
+count and savings fraction reported to your dashboard are</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>T</mi><mtext>saved</mtext></msub><mo>=</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mtext>  </mtext><msub><mi>T</mi><mtext>orig</mtext></msub><mo>−</mo><msub><mi>T</mi><mtext>packed</mtext></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>η</mi><mo>=</mo><mfrac><msub><mi>T</mi><mtext>saved</mtext></msub><msub><mi>T</mi><mtext>orig</mtext></msub></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">T_{\text{saved}} = \max(0,\; T_{\text{orig}} - T_{\text{packed}}), \qquad \eta = \frac{T_{\text{saved}}}{T_{\text{orig}}}.</annotation></semantics></math></span></div>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">Direct runtime versus proxy headers</p><div class="callout-body">
+<p>When you set <strong>Send chat via</strong> to <code>nexus-runtime (:11436)</code>, the six <code>x-nexus-*</code> packing headers show <code>—</code> because
+<code>nexus-runtime</code> performs raw inference without the proxy's context packer; instead it returns <code>nexus_telemetry</code>
+(<code>ttft_ms</code>, <code>tokens_per_sec</code>, <code>kv_cache_bytes</code>) inside non-streamed JSON bodies. Route through <code>nexus-proxy (:11435)</code>
+whenever you want context packing, Data Airlock, and live <code>x-nexus-*</code> headers.</p>
+</div></aside>
+<aside class="callout secure"><p class="callout-title">Loopback CORS and browser safety</p><div class="callout-body">
+<p>Both <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/server.rs</code></a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/server.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-proxy/src/server.rs</code></a> reflect <code>Access-Control-Allow-Origin</code> <strong>only</strong>
+when the browser's <code>Origin</code> header is a loopback address (<code>http://localhost:&lt;port&gt;</code> or <code>http://127.0.0.1:&lt;port&gt;</code>).
+Opening <code>index.html</code> via <code>file://</code> sends <code>Origin: null</code>, so the browser refuses to expose the response body — always serve
+it via a local HTTP server (<code>python3 -m http.server --bind 127.0.0.1</code>). Any third-party website you visit in another tab
+cannot read your local models or token telemetry (NIST SC-7, OWASP A05). Writing streamed chunks with <code>textContent</code>
+instead of <code>innerHTML</code> prevents malicious model output from executing script inside your dashboard (CWE-79).</p>
+</div></aside>
+<p>Next: <a href="mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/streaming-chat.html"><span>Previous</span>Stream answers into a web page</a><a class="pager-next" href="../tutorials/mcp-airlock-and-sandbox.html"><span>Next</span>Route MCP tools &amp; slice huge outputs with the Data Airlock</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Start both services on loopback</a></li><li class="toc-l3"><a href="#step-2">2. Inspect models on both services</a></li><li class="toc-l3"><a href="#step-3">3. Create index.html and style.css (strict CSP, zero inline code)</a></li><li class="toc-l3"><a href="#step-4">4. Write app.js: loopback guard, dual health probes, SSE streaming, and header readout</a></li><li class="toc-l3"><a href="#step-5">5. Test SSE streaming and inspect x-nexus-* headers</a></li><li class="toc-l2"><a href="#the-exposed-x-nexus--headers">The exposed x-nexus-* headers</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

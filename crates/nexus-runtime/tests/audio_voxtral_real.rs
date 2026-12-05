@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/tests/audio_voxtral_real.rs
 // Scope: plan stage NRT-8 (audio-in LLMs, docs/roadmap/NATIVE-RUNTIME-PLAN.md).
 // Purpose: On a real Voxtral Mini GGUF with its llama.cpp `voxtral` audio projector, prove that the native

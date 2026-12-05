@@ -6900,7 +6900,17 @@ mod serving_supervisor {
         script(&dir, "noexec.sh", "exit 0", 0o644);
         let outside = ScratchDir::new("sup_outside");
         script(outside.path(), "evil.sh", "exit 0", 0o755);
-        std::os::unix::fs::symlink(outside.path().join("evil.sh"), dir.join("link.sh")).unwrap();
+        // SECURITY: hard_link first (works on Windows without dev mode); the
+        // link is the same directory entry the gateway must refuse to execute
+        // from the trusted dir. Fall back to a Unix symlink only where a hard
+        // link is impossible; a Windows symlink needs developer mode or
+        // SeCreateSymbolicLinkPrivilege (CWE-59, CWE-73).
+        if std::fs::hard_link(outside.path().join("evil.sh"), dir.join("link.sh")).is_err() {
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(outside.path().join("evil.sh"), dir.join("link.sh")).unwrap();
+            #[cfg(not(unix))]
+            panic!("hard link unavailable and this platform has no symlink fallback");
+        }
         let sup = ServiceSupervisor::with_dir(Some(dir));
         for bad in [
             "../ok.sh",

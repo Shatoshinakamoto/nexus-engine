@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "011b5bc87c4c2c0972d084f3ec534699580418d8015b3b17d4bae7d087f92ae9",
+   "size": 2396
+  },
+  "command.txt": {
+   "sha256": "c3f45d3a2b1d8b9046b0de86612a0a24bc1cb95dc583ce8118d0f71e1f15890a",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "87c14df2e4f5de47292c548a9123fee5514f0a7aa40d1c488d91ab5dafe83431",
+   "size": 130
+  },
+  "logs/lib3.txt": {
+   "sha256": "f1e3bd124f7bb6a874ad29d75af7d97e5cc5dbb39d617c42b531457e0caed516",
+   "size": 72038
+  },
+  "logs/moe3.txt": {
+   "sha256": "e994aef249705122866c1f6397f99b58193498b9a053814150f7d77df8914a18",
+   "size": 875
+  },
+  "logs/thal.txt": {
+   "sha256": "b994db4efae2d6ff91cc64864811771385e84b8711169df5c9ad5d685318f697",
+   "size": 288
+  },
+  "results/summary.txt": {
+   "sha256": "7f3a68a9c9a7e1a71beb27f161482a88975ec9c1879eceeaceebddc283ca96a5",
+   "size": 317
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3422cf503328e4be5da3f3b85965b64e84ec5db72e1fc9c3387eb1e20518167c",
+  "run_id": "2026-12-02_065820Z_runtime-nns_1a757ec"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "461",
+  "collected_utc": "2026-12-02T07:07:21Z",
+  "commit": "f78be91acf5df1813c457ba00a7b56e69aaf50ac",
+  "count_unit": "",
+  "date_utc": "2026-12-02T07:07:21Z",
+  "dirty": false,
+  "duration_s": 900.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_070721Z_runtime-nns_f78be91",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 906,
+  "record": "imported",
+  "redactions": {
+   "logs/lib3.txt": {
+    "hostname": 1,
+    "secret": 37
+   },
+   "logs/moe3.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "Neuro-Synaptic runtime (NNS-9 part 2, post-merge of main)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime lib + nns_moe after merging main into PR #461; racy thalamus test fixed",
+  "verdict": "pass",
+  "verdict_reason": "Only failure was a test race, fixed and re-run 3 times; everything else passed."
+ },
+ "schema": 1
+}

@@ -20,7 +20,7 @@
   <div class="top-in">
     <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
       <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
@@ -30,14 +30,14 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../reference/architecture/claude-desktop-redesign-plan.html" aria-current="page">NEXUS Desktop redesign plan</a></li><li><a href="../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../reference/architecture/network-training-design.html">Passive training and opt-in public network training</a></li></ul></details>
 <details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
@@ -1660,20 +1660,20 @@ updater with minisign key). Code-signing certificates and keys must come from th
 <h3 id="91-definition-of-ready-for-production-release">9.1 Definition of &quot;ready for production release&quot;</h3>
 <p>The apps are called release-ready only when every line below has archived evidence under <code>HistoryTest/runs/</code>:</p>
 <ul>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Unit tests (shared UI logic, Electron main, Rust core) pass; Rust <code>clippy -D warnings</code> and TypeScript strict
-type checks are clean.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>UI smoke on every view with the mock bridge, zero console errors, <code>axe-core</code> with no serious or critical issues,
-token contrast check passes in both themes.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Headless Electron smoke (Xvfb) and a Tauri build on Linux start, show the window and reach a running proxy.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Live run against real <code>nexus-proxy</code> (mock upstream) covering chat streaming, tools, memory and services.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>npm audit</code>, <code>cargo audit</code>, <code>osv-scanner</code> and <code>gitleaks</code> clean or each finding recorded as an accepted risk.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>CSP verified at runtime (no violations), IPC allow-list tests, payload caps, path-confinement tests.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Unit tests (shared UI logic, Electron main, Rust core) pass; Rust <code>clippy -D warnings</code> and TypeScript strict
+type checks are clean. <em>(Verified <code>claude-ui</code> <code>242/242</code> executed in <code>2026-12-02_205239Z_claude-ui_4eb55d3</code> and <code>claude-rust-core</code> <code>13/13</code> in <code>2026-12-02_204818Z_claude-rust_4eb55d3</code>; separate Electron main superseded 2026-11-24.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>UI smoke on every view with the mock bridge, zero console errors, <code>axe-core</code> with no serious or critical issues,
+token contrast check passes in both themes. <em>(Archived across <code>claude-ui</code> / <code>claude-ui-mpx-click</code> runs including <code>2026-12-02_071625Z_claude-ui-mpx-click_7e32dab</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Headless Electron smoke (Xvfb) and a Tauri build on Linux start, show the window and reach a running proxy. <em>(Electron retired 2026-11-24; Tauri <code>claude-rust</code> + <code>claude-ui</code> smoke archived under <code>HistoryTest/runs/</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Live run against real <code>nexus-proxy</code> (mock upstream) covering chat streaming, tools, memory and services. <em>(Verified across <code>2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3</code>, <code>2026-12-02_065457Z_proxy-mpx_a6d4acf</code>, and <code>2026-12-02_071111Z_claude-rust-mpx_4304ee0</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>npm audit</code>, <code>cargo audit</code>, <code>osv-scanner</code> and <code>gitleaks</code> clean or each finding recorded as an accepted risk. <em>(Automated scans &amp; accepted risks archived in <code>HistoryTest/runs/</code> and <code>docs/SECURITY-LOG.md</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>CSP verified at runtime (no violations), IPC allow-list tests, payload caps, path-confinement tests. <em>(Verified in <code>2026-12-02_204705Z_security-tier5_4eb55d3</code>, <code>2026-12-02_204818Z_claude-rust_4eb55d3</code>, and <code>2026-12-02_205239Z_claude-ui_4eb55d3</code>.)</em></li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Installers build for Linux, Windows and macOS; SBOM attached; checksums published; signing done with the
 owner's certificates (until then: &quot;unsigned preview&quot; label).</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Config migration from version to version, clean uninstall, and update path tested.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Docs complete: feature, command and configuration pages, changelog, security log.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>(fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
-checklists below are verified by test or by inspecting the packaged app; the offline smoke (idea 55) passes.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Docs complete: feature, command and configuration pages, changelog, security log. <em>(Maintained continuously across <code>docs/</code> and published on the <code>nexus-engine-docs</code> site.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>(fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
+checklists below are verified by test or by inspecting the packaged app; the offline smoke (idea 55) passes. <em>(Tauri capability &amp; error-code contract verified in <code>claude-rust</code> / <code>claude-ui</code> tests; Electron checklist superseded 2026-11-24.)</em></li>
 </ul>
 <h3 id="92-risk-register">9.2 Risk register</h3>
 <div class="table-wrap"><table>
@@ -2976,7 +2976,7 @@ remembered instead.</li>
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
-    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

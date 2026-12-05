@@ -1,0 +1,94 @@
+---
+title: "Native runtime, direct-load, retrieval & swarm inspector"
+description: "A zero-build web inspector for nexus-runtime (:11436) covering /api/version, /api/tags, /v1/nexus/direct-load, /v1/nexus/retrieval/settings, /v1/nexus/swarm/status, and /v1/nexus/tune-for-device."
+group: Web pages that call the engine
+order: 26
+---
+# Native runtime, direct-load, retrieval & swarm inspector
+
+A standalone browser inspector for `nexus-runtime` (`http://127.0.0.1:11436`). It queries five live runtime
+inspection endpoints in parallel and includes an interactive non-mutating (`"apply": false`) roofline preflight form
+for `POST /v1/nexus/tune-for-device` that surfaces both `FEASIBLE` recommendations and honest
+`NOT_FEASIBLE_ON_THIS_PROFILE` refusals with explicit hardware bottlenecks.
+
+[Open the page](../examples/apps/runtime-inspector/) (only talks to your runtime when served from your own computer;
+see [how to run](./index.html#how-to-run-any-of-the-web-pages)) · API reference:
+[Runtime API](../api/runtime.html)
+
+## Endpoints inspected
+
+| Section | Real HTTP route | What it returns |
+|---|---|---|
+| Version | `GET /api/version` | Semantic runtime version (`{"version": "0.1.0"}`) |
+| Model inventory | `GET /api/tags` | Discovered native &amp; direct-load GGUF models, formats, sizes, and offline status |
+| Direct-load settings | `GET /v1/nexus/direct-load` | Whether direct GGUF/Ollama/LM Studio loading is on, transcode target (`q8_0`), and digest check |
+| Retrieval settings | `GET /v1/nexus/retrieval/settings` | Persistence status, `allow_model_defaults`, and machine-wide retrieval overrides |
+| Peer swarm status | `GET /v1/nexus/swarm/status` | Swarm state, networking status, `lan_listen`, peer count, and `kill_engaged` latch |
+| Roofline preflight | `POST /v1/nexus/tune-for-device` | Analytic feasibility verdict across all 4 modes × 4 tiers for your RAM GB, model scale, and target tok/s |
+
+## Try the five recorded inspection requests
+
+Every panel below carries a real response captured from `nexus-runtime`. Serve this site locally to re-run them
+against your own engine:
+
+```live GET runtime /api/version id=runtime-version
+```
+
+```live GET runtime /api/tags id=runtime-tags
+```
+
+```live GET runtime /v1/nexus/direct-load id=direct-load-settings
+```
+
+```live GET runtime /v1/nexus/retrieval/settings id=retrieval-settings
+```
+
+```live GET runtime /v1/nexus/swarm/status id=swarm-status
+```
+
+## Architecture
+
+```mermaid alt="Runtime inspector flow against nexus-runtime on loopback"
+flowchart LR
+    B["Browser inspector (127.0.0.1:8080)"] --> C{"checkedBase(): loopback http only"}
+    C -->|GET in parallel| R1["/api/version + /api/tags"]
+    C -->|GET in parallel| R2["/v1/nexus/direct-load + /v1/nexus/retrieval/settings"]
+    C -->|GET in parallel| R3["/v1/nexus/swarm/status"]
+    C -->|"POST apply=false"| R4["/v1/nexus/tune-for-device"]
+    R4 --> V{"plan.verdict"}
+    V -->|FEASIBLE| OK["Recommended mode, tier & peak RAM"]
+    V -->|NOT_FEASIBLE_ON_THIS_PROFILE| NO["Honest refusal + hardware bottlenecks"]
+```
+
+:::secure Preflight safety &amp; loopback controls
+- **Non-mutating preflight:** the roofline form always sends `"apply": false`, so running experiments never modifies
+  the runtime's active config or persisted state.
+- **Optional management token (`CWE-312`):** `POST /v1/nexus/tune-for-device` is a management route. When
+  `NEXUS_MANAGEMENT_TOKEN` is unset on loopback, leave the token box blank; when set, the token is read in memory into
+  the `Authorization: Bearer` header and never persisted or logged.
+- **Strict loopback allow-list (`CWE-918`, `NIST SC-7`):** only `http://127.0.0.1[:port]` and `http://localhost[:port]`
+  origins pass `checkedBase()`, and every request uses `credentials: 'omit'`, `redirect: 'error'`, and an
+  `AbortController` timeout (`CWE-400`).
+- **Zero `innerHTML` &amp; strict CSP (`CWE-79`, `ASVS V14.4`):** every field from JSON responses is written through
+  `textContent` / `createElement`, with zero inline scripts, inline styles, or `on*=` attributes.
+:::
+
+## The page
+
+```gen source path=site/examples/apps/runtime-inspector/index.html lang=html
+```
+
+## The JavaScript
+
+```gen source path=site/examples/apps/runtime-inspector/app.js lang=javascript
+```
+
+## Trying feasible vs. impossible roofline targets
+
+Start `nexus-runtime` (`NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models`), serve
+`site/examples/apps/runtime-inspector` on `http://127.0.0.1:8080/`, and compare the two built-in presets:
+
+- **Feasible preset (`1B @ 10 tok/s, 8 GB`):** returns `verdict: "FEASIBLE"` and ranks candidate execution modes and
+  quality tiers against your host's probed CPU cores, SIMD width, RAM, and storage bandwidth.
+- **Refused preset (`600B @ 100 tok/s, 4 GB`):** returns `verdict: "NOT_FEASIBLE_ON_THIS_PROFILE"` with `feasible: false`
+  and explicit bottlenecks rather than guessing an impossible configuration.

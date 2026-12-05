@@ -20,7 +20,7 @@
   <div class="top-in">
     <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
       <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
@@ -30,13 +30,13 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
 <details class="side-group" open><summary>Configuration <span class="count">13</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
@@ -458,7 +458,7 @@ variables in this version.</p>
 <td>same</td>
 <td>off</td>
 <td><code>on</code>, <code>off</code>, <code>1</code>, <code>0</code> (<a href="../features/neuro-synaptic-reuse-cache.html">reuse page</a>)</td>
-<td>Exact caches of image and text embeddings, capped at 160 MiB. Keep it off on a server shared between users: a cache hit is faster, which can reveal that the same input was sent recently (CWE-208). Unknown values leave it off.</td>
+<td>Exact caches of image and text embeddings and of Voxtral 30 s audio windows (NNS-11), capped at 416 MiB together. Keep it off on a server shared between users: a cache hit is faster, which can reveal that the same input was sent recently (CWE-208). Unknown values leave it off.</td>
 </tr>
 <tr>
 <td><code>NEXUS_NNS_EXPERTS</code></td>
@@ -482,11 +482,81 @@ variables in this version.</p>
 <td>Extra signers trusted for auto-loading, on top of this installation's update key (if its file exists). Widens trust (NIST AC-3): list only verified keys. One malformed entry ignores the whole list (fail closed).</td>
 </tr>
 <tr>
+<td><code>NEXUS_NNS_STEP_CACHE</code></td>
+<td>nexus-runtime, on each SD 2 multi-step picture</td>
+<td><code>off</code></td>
+<td><code>off</code>, <code>every=&lt;2..4&gt;</code>, <code>adaptive=&lt;0.01..1&gt;</code> (<a href="../features/neuro-synaptic-step-cache.html">step cache page</a>)</td>
+<td>Reuses the previous noise prediction on some denoising steps: about 2x faster, pictures change in detail. Invalid values leave it off with one warning (fail safe).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_ELASTIC</code></td>
+<td>nexus-runtime, when a model loads</td>
+<td>unset (off)</td>
+<td><code>off</code>, or <code>budget=&lt;GiB&gt;</code> 0.001..4096 with optional <code>,bits=4</code> (default) or <code>,bits=2</code> (<a href="../roadmap/neuro-synaptic-plan.html">plan 7.17</a>)</td>
+<td>MoE models with <code>Q8_0</code> or <code>Q4_0</code> experts: the most used routed experts stay full precision within half the budget; the others run from <code>Q4_0</code> copies (<code>bits=2</code>, or <code>Q4_0</code> experts: 2-bit <code>Q2A</code> copies) in RAM within the other half, and their file pages are handed back to the OS. Lowers resident memory, changes the answers slightly and runs slower when the budget is tight. Invalid values leave it off with one warning.</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_ELASTIC_SIDECAR</code></td>
+<td>nexus-runtime, at the first cold expert</td>
+<td>unset</td>
+<td>path of a <code>.q2a</code> file from <code>nexus-runtime elastic sidecar</code> (<a href="../commands/elastic.html">command</a>)</td>
+<td>Only with <code>NEXUS_NNS_ELASTIC</code> on: cold experts read their 2-bit copy from this read-only file instead of building it in RAM. The file is checked (index SHA-256, model identity, every range); a refused file prints one warning and is not used.</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_FRAME_REUSE</code></td>
+<td>nexus-runtime, when a model loads</td>
+<td>unset (off)</td>
+<td><code>off</code>, or a tolerance 0.5..32 (<a href="../roadmap/neuro-synaptic-plan.html">plan 7.14</a>)</td>
+<td>Video frames that differ from one of the last 4 encoded frames by less than the tolerance in every 32 px patch reuse its picture tokens: faster, answers can change. Keeps low-resolution thumbnails of recent frames in RAM. Keep it off on a server shared between users (timing reveals a similar picture, CWE-208). Invalid values leave it off with one warning.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MATVEC_POOL</code></td>
+<td>nexus-runtime, first sharded matvec</td>
+<td>on</td>
+<td><code>on</code>/<code>1</code>, <code>off</code>/<code>0</code> (plan section 7.13)</td>
+<td>Runs row-sharded matvecs on one persistent worker pool (at most <code>NEXUS_MATVEC_THREADS</code> workers) instead of new threads per matvec. Results are identical either way; other values keep it on with one warning.</td>
+</tr>
+<tr>
 <td><code>NEXUS_ASR_SKIP_SILENT</code></td>
 <td>nexus-runtime, when a Whisper model loads</td>
 <td>unset</td>
 <td><code>1</code></td>
 <td>Skips 30-second windows with no speech; can drop very quiet speech, so opt-in.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_SD_DECODE</code></td>
+<td>nexus-runtime, when SD-Turbo loads</td>
+<td><code>banded</code></td>
+<td><code>full</code> (candle's VAE decode), anything else = banded</td>
+<td>Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. (<a href="../features/omnimodal-generative-cortex.html">feature page</a>)</td>
+</tr>
+<tr>
+<td><code>NEXUS_GEN_IDLE_SECS</code></td>
+<td>nexus-runtime server (<code>serve</code>), OGEC-7 release loop</td>
+<td><code>600</code></td>
+<td>whole seconds <code>0..=86400</code>; <code>0</code> = never release on idle alone</td>
+<td>Frees idle image / music / speech engines (CWE-400). Invalid values keep 600 with one warning (value not echoed, CWE-117).</td>
+</tr>
+<tr>
+<td><code>NEXUS_GEN_FREE_FLOOR_MB</code></td>
+<td>same</td>
+<td><code>1024</code></td>
+<td>whole MB <code>0..=1048576</code>; <code>0</code> = no memory-pressure release</td>
+<td>When available memory is below the floor, engines idle at least 30 s are released. Never releases an engine in use.</td>
 </tr>
 </tbody>
 </table></div>
@@ -523,7 +593,7 @@ variables in this version.</p>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/environment-variables.md"><code>docs/configuration/environment-variables.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/mcp-servers.html"><span>Previous</span>Configuration Reference</a><a class="pager-next" href="../../reference/configuration/direct-load-json.html"><span>Next</span>direct-load.json (direct model loading setting)</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">
@@ -532,7 +602,7 @@ variables in this version.</p>
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
-    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

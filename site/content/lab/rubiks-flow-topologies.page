@@ -1,0 +1,120 @@
+---
+title: Rubik's Pattern Execution & All Flow Manners
+description: Interactive 3D Rubik's tensor-cube comparing all 6 flow manners — Cyclic Layer Ring, Orthogonal Slice Commutator, Diagonal Wavefront Pipelining, Multi-Session Latin-Square Interleave, Toroidal Swarm Face-Swap, and Adaptive Memory-Pressure Twist — with RCR-14 benchmarks and group-theory math.
+group: New execution methods
+order: 11
+scene: rubiks-flow-topologies
+status: partial
+status_note: RCR-1..6, RCR-8, and RCR-14 benchmarks are implemented and measured; commutator, Latin-square, and toroidal face-swap topologies are architectural schedules modeled from docs/architecture/rubiks-cube-runtime/.
+ref: docs/features/rubiks-cube-runtime.md, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md, docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md
+lab: rubiks-cube, sliced-execution
+---
+# Rubik's Pattern Execution & All Flow Manners
+
+```lab rubiks-flow-topologies
+```
+
+:::plain In plain English
+Think of a large neural network as a heavy Rubik's Cube resting on a table. Instead of picking up gigabytes of model weights and hauling them to every user's conversation, NEXUS leaves the weights standing still and moves small conversation tokens through the cube. Depending on whether you care most about predictable reply timing, saturating parallel memory banks, coordinating multiple peer machines, or reacting to sudden laptop RAM pressure, you can turn the cube using six distinct **flow manners**. Switch the **Flow Manner** dropdown above to watch each geometry move in 3D while its coalescing gain, KV fragmentation, and bus utilization update live.
+:::
+
+## The 3-axis tensor-cube coordinate system
+
+Every computation tile in the Rubik's Cube execution model is indexed by an integer lattice point $(z, x, y) \in \mathbb{Z}_{N_Z} \times \mathbb{Z}_{N_X} \times \mathbb{Z}_{N_Y}$:
+
+- **Depth $Z \in \{0, \dots, N_Z - 1\}$**: contiguous layer blocks (implemented today via `plan_layer_slices` and `cube_advance` in `RCR-1`).
+- **Width $X \in \{0, \dots, N_X - 1\}$**: attention-head groups, feed-forward blocks, or MoE expert partitions inside a layer (`RCR-9` research & parallel experts).
+- **Time $Y \in \{0, \dots, N_Y - 1\}$**: concurrent session slots ("virtual models" sharing the frozen base weights, with optional per-session LoRA deltas in `RCR-5`).
+
+Moving a single token's residual vector across a slice boundary transfers only $d_{\text{model}} \cdot b_{\text{act}}$ bytes (for example, $3.5\ \text{KiB}$ on a $0.5\text{B}$ model), whereas reading one layer slice from RAM transfers tens to hundreds of megabytes. Coalescing $B$ concurrent sessions at one slice amortizes that read by a factor of $B$.
+
+## All six flow manners
+
+```mermaid
+flowchart TD
+    Q["Incoming Sessions S0..Sk"] --> D{"Scheduler Topology Mode"}
+    D --> M1["1. Cyclic Layer Ring<br/>Lock-step Z cohort, 1 weight read/slice"]
+    D --> M2["2. Orthogonal Slice Commutator<br/>[A, B] = A B A^-1 B^-1 local 3-cycle"]
+    D --> M3["3. Diagonal Wavefront Pipelining<br/>Hyperplane (z + x) mod N = t"]
+    D --> M4["4. Latin-Square Interleave<br/>L(z, y) = (z + y) mod N zero bank conflicts"]
+    D --> M5["5. Toroidal Swarm Face-Swap<br/>Periodic Z_N x Z_N QUIC peer wrap"]
+    D --> M6["6. Adaptive Memory-Pressure Twist<br/>Live RAM dip cuts active width slab"]
+    M1 & M2 & M3 & M4 & M5 & M6 --> KV["Per-Session Paged KV Store (P = 16 tok)"]
+```
+
+:::math Group-theory & tensor-slicing equations
+Let $G \le S_{N_Z N_X N_Y}$ be the subgroup of discrete slice permutations acting on the tensor lattice.
+
+1. **Cyclic Layer Ring** applies the depth shift generator $R_Z(z, x, y) = ((z + 1) \bmod N_Z,\ x,\ y)$ with subgroup order $|\langle R_Z \rangle| = N_Z$.
+2. **Orthogonal Slice Commutator** composes a depth twist $A$ and an orthogonal width twist $B$:
+
+$$
+[A, B] = A \, B \, A^{-1} \, B^{-1}.
+$$
+
+Because $A$ and $B$ intersect only along a single column of $(z, x)$ cubies, $[A, B]$ acts as the identity everywhere outside that intersection and permutes only a localized 3-cycle of sub-slices—allowing hot expert or adapter swaps without evicting the rest of the resident cube.
+
+3. **Diagonal Wavefront Pipelining** schedules all tiles on the skewed hyperplane
+
+$$
+W_t = \left\{ (z, x) \in \mathbb{Z}_{N_Z} \times \mathbb{Z}_{N_X} \;:\; (z + x) \equiv t \pmod{2N - 1} \right\},
+$$
+
+overlapping attention computation on depth $z$ with FFN or MoE computation on depth $z - 1$.
+
+4. **Multi-Session Latin-Square Interleave** assigns session $i$ at tick $t$ to depth $L(i, t) = (i + t) \bmod N_Z$, guaranteeing bijectivity across both rows (sessions) and columns (memory channels) so no two sessions contend for the same NUMA/DRAM bank simultaneously.
+
+5. **Weight Coalescing Factor & Paged-KV Fragmentation**:
+
+$$
+C_{\text{coalesce}} = \frac{\text{session\_steps}}{\text{slice\_runs}}, \qquad
+F_{\text{KV}} = 1 - \frac{\sum_{i=1}^{B} L_i}{\sum_{i=1}^{B} \lceil L_i / P \rceil \cdot P}.
+$$
+
+With `KV_PAGE_TOKENS` $P = 16$, the partly filled tail page of each active conversation produces an expected waste near $\frac{P - 1}{2 \bar{L}}$, matching the $14.2\%\text{–}14.3\%$ measured across all batch sizes in `RCR-14`.
+:::
+
+## Comparing the six topologies
+
+| Flow Manner | Throughput Scaling | Tail Latency (ITL) | Resident VRAM / RAM | MoE Behavior | Implementation Status |
+|---|---|---|---|---|---|
+| **1 · Cyclic Layer Ring** | High coalescing ($C \to B$) when cohorts are full | Predictable cohort cadence; waits on boundary | One active slice or full resident cube | Benefited Granite 3 MoE ($33.2$ vs $17.5$ tok/s) before parallel-expert batching | `CubeScheduler::Ring` implemented (`cube_sched.rs`), benchmarked in `RCR-2` / `RCR-14` |
+| **2 · Orthogonal Commutator** | High for targeted expert/adapter hot-swaps | Low jitter on untouched slices | Minimal churn outside intersection column | Localizes active expert swaps without flushing dense layers | Architectural topology (Phase 3–4 spec) |
+| **3 · Diagonal Wavefront** | Maximizes multi-core / multi-GPU pipeline occupancy | Higher single-token pipeline fill latency | Needs $N$ diagonal sub-tiles resident | Overlaps router + expert dispatch across adjacent stages | Research topology (`RCR-9` width axis) |
+| **4 · Latin-Square Interleave** | Near-peak bus saturation across NUMA sockets | Uniform balanced latency per slot | Full cube partitioned across $N$ NUMA banks | Spreads expert load uniformly when routing is balanced | Architectural NUMA topology |
+| **5 · Toroidal Swarm Face-Swap** | Scales model size past any single node's RAM | Bounded by QUIC RTT ($0.2\text{–}2\ \text{ms}$ per hop) | Disjoint slice budget per peer node | Streams compact residual vectors across peer faces | Builds on `SWM` QUIC slice exchange (`RCR-7` planned) |
+| **6 · Adaptive Memory-Pressure Twist** | Trades coalescing for guaranteed survival under RAM dips | Brief jitter during slab split | Dynamically shrinks working set down to $1\ \text{MiB}$ slabs | Splits oversized expert groups before OOM | Dynamic RAM gate built in `big_model.rs` (`run_slices`) |
+
+## Measured RCR-14 benchmarks (2026-12-01)
+
+Real hardware runs from `benchmarks/cube_bench_report.sh` (archived in `HistoryTest/`) measured continuous batching, mid-prompt injection, undo latency, KV fragmentation, and depth-ring slicing across dense and MoE models:
+
+| Machine & Model | Sessions | Served `tok/s` | `tok/s` per GB | ITL p50 / p95 | Inject / Undo p50 | KV Frag. | Whole (1 slice) vs 8-Slice Ring |
+|---|---|---|---|---|---|---|---|
+| Cloud 4 vCPU · Qwen 2.5 0.5B Q8 (`0.53 GB`) | `1 -> 12` | `15.3 -> 25.4` (`25.7` @ 8) | `28.9 -> 48.5` | `54/66 -> 357/495 ms` | `161/60 -> 754/341 ms` | `14.3%` | **`31.2`** whole vs `20.9` (8 slices) |
+| PC Ryzen 9 5900X · Llama 3.2 1B Q8 (`1.32 GB`) | `1 -> 12` | `10.5 -> 37.0` | `8.0 -> 28.1` | `168/178 -> 245/487 ms` | `191/173 -> 713/238 ms` | `14.2–14.3%` | **`46.4`** whole vs `23.3` (8 slices) |
+| Cloud 4 vCPU · Granite 3 MoE 1B (GGUF direct) | `8` (`cube_bench`) | `4.5 -> 10.1` (short EOT) | — | — | — | `~14.3%` | `17.5` -> **`33.2`** (8-slice) -> **`28.7`** whole after parallel experts (`28.6` ring) |
+
+:::honest Honest status & why parallel experts matched the 8-slice MoE ring
+- **Dense models stay fastest on a single whole batched pass** (`31.2` vs `20.9 tok/s` on Qwen 2.5 0.5B; `46.4` vs `23.3 tok/s` on Llama 3.2 1B) because cutting a memory-resident model on one CPU does not invent extra compute.
+- **Granite 3 MoE initially ran $1.9\times$ faster on the 8-slice ring (`33.2` vs `17.5 tok/s`)** only because its batched MoE loop executed small expert matrices sequentially on a single core. Adding parallel-expert execution across threads on the same day raised the whole-pass MoE speed from `15.7` to `28.7 tok/s`, virtually identical to the 8-slice ring (`28.6 tok/s`, bit-identical output).
+- **Where the cube topologies truly pay off**: serving models larger than local RAM (where one disk/NVMe read of a slice serves an entire cohort of waiting sessions, `RCR-7`), isolated per-session Safe Mutation Windows (`RCR-4`), per-session LoRA overlays (`RCR-5`), and multi-node toroidal peer swarms.
+:::
+
+:::secure Security & integrity controls
+- **Deterministic state machine (`cube_sched.rs`)**: refuses to advance a tick if any session that exited the final slice has not been reported (`Continue | Yield | Finished`), preventing dropped or double-executed turns (`CWE-754`).
+- **Per-session KV page isolation**: writable KV pages are strictly owned by one session id; copy-on-write forks (`RCR-6`) mask parent tails out of child attention scores (`CWE-125`, `CWE-200`).
+- **Payload SHA-256 verification**: during the 2026-12-01 PC RCR-14 run, a silent 1-bit storage/RAM flip at byte offset `1,186,873,468` was caught and refused before load by the runtime's SHA-256 payload check (`CWE-345`, `NIST SI-7`).
+:::
+
+:::code Where this lives in the code
+- `crates/nexus-runtime/src/cube.rs` — `plan_layer_slices`, `cube_begin`, `cube_advance`, `cube_finish` (`RCR-1`).
+- `crates/nexus-runtime/src/cube_sched.rs` — deterministic `CubeScheduler` (`Ring` and `WorkStealing`, `RCR-2`).
+- `crates/nexus-runtime/src/serving.rs` — continuous batching scheduler, parallel MoE experts, and Safe Mutation Windows (`RCR-4`).
+- `crates/nexus-ollama/src/big_model.rs` — dynamic memory-pressure re-slicing (`run_slices`).
+:::
+
+## Related scenes
+
+```gen lab-list group="New execution methods"
+```

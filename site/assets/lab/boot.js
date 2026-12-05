@@ -2,41 +2,203 @@
  * File: site/assets/lab/boot.js
  * Purpose: Start every Visual Lab scene on a page. Each `.lab-embed[data-lab-scene]`
  *          element names a scene; its module and three.js load only when the
- *          element comes near the viewport, so a page with many scenes stays light.
+ *          element comes near the viewport. When a scene ships both the original
+ *          Claude visualizer (`scenes/<id>.js`, kept untouched) and a Gemini 3D
+ *          math/runtime simulation (`scenes-gemini/<id>.js`), this loader renders
+ *          a switcher bar so the reader can toggle between both visualizers live.
  *
- * Inputs:  data-lab-scene (scene id), data-lab-autoplay (optional flag).
- * Outputs: a LabPlayer per element (see core.js).
+ * Inputs:  data-lab-scene (scene id), data-lab-autoplay (optional flag),
+ *          optional `?visualizer=claude|gemini` URL query parameter,
+ *          and localStorage key `nexus.lab.visualizer`.
+ * Outputs: a switcher bar (when dual-engine) + a LabPlayer per element (see core.js).
  *
  * Security controls:
- *   - The scene id is checked against an allow-list pattern and loaded from this
- *     site's own folder only, so markup can never make the page import code from
- *     another path or origin (CWE-829, CSP script-src 'self').
- *   - Failures show a plain message; nothing is evaluated from the page.
+ *   - Scene ids are validated against an allow-list regex AND explicit scene sets
+ *     and imported only from fixed same-origin relative folders (`./scenes/` or
+ *     `./scenes-gemini/`) so markup or query params can never cause arbitrary
+ *     module loading (CWE-829, CSP `script-src 'self'`).
+ *   - All DOM nodes use `textContent` and CSS classes, never `innerHTML` or
+ *     inline styles (CWE-79, CSP `style-src 'self'`).
  *
- * Dependencies: core.js, scenes/*.js (same origin).
+ * Dependencies: core.js, scenes/*.js, scenes-gemini/*.js (same origin).
  */
 
 const ID = /^[a-z0-9][a-z0-9-]{0,48}$/;
+const STORAGE_KEY = 'nexus.lab.visualizer';
 
-/** Load one scene into its element. */
+/** Original Claude visualizer scenes (preserved byte-for-byte untouched). */
+const CLAUDE_SCENES = new Set([
+  'capability-router',
+  'direct-loading',
+  'dynamic-slicing',
+  'file-formats',
+  'mid-prompt-injection',
+  'network-training',
+  'neuro-synaptic',
+  'peer-swarm',
+  'rubiks-cube',
+  'sliced-execution',
+  'sweep-modes',
+  'tool-pipeline',
+]);
+
+/** Gemini 3D mathematical & runtime simulation scenes (12 dual-engine + 10 new). */
+const GEMINI_SCENES = new Set([
+  'capability-router',
+  'direct-loading',
+  'dynamic-slicing',
+  'file-formats',
+  'mid-prompt-injection',
+  'network-training',
+  'neuro-synaptic',
+  'peer-swarm',
+  'rubiks-cube',
+  'sliced-execution',
+  'sweep-modes',
+  'tool-pipeline',
+  'rubiks-flow-topologies',
+  'cycle-modes',
+  'native-backported-runtimes',
+  'ternary-absmean-kernels',
+  'sandbox-os-airlock',
+  'omnimodal-cortex-mpx',
+  'model-detection-and-tagging',
+  'paged-kv-speculative-serving',
+  'model-growth-fusion-dp',
+  'packer-memory-and-safeguards',
+]);
+
+/** Read preferred visualizer engine ('claude' | 'gemini'), validated strictly. */
+function readPreferredEngine() {
+  try {
+    const qp = new URLSearchParams(window.location.search).get('visualizer');
+    if (qp === 'claude' || qp === 'gemini') return qp;
+  } catch { /* ignore malformed URL */ }
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === 'claude' || saved === 'gemini') return saved;
+  } catch { /* storage disabled */ }
+  return 'claude';
+}
+
+/** Persist preferred visualizer engine safely. */
+function savePreferredEngine(engine) {
+  if (engine !== 'claude' && engine !== 'gemini') return;
+  try { window.localStorage.setItem(STORAGE_KEY, engine); } catch { /* ignore */ }
+}
+
+/** Create an element with class and text (CWE-79: textContent only). */
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+/** Load one scene into its element, mounting the Claude/Gemini switcher when both exist. */
 async function start(host) {
   if (host.dataset.labStarted) return;
   host.dataset.labStarted = '1';
   const id = host.dataset.labScene || '';
-  // SECURITY: allow-listed id, fixed relative folder (CWE-829).
-  if (!ID.test(id)) { host.textContent = 'Unknown scene.'; return; }
-  try {
-    const [{ LabPlayer }, mod] = await Promise.all([import('./core.js'), import(`./scenes/${id}.js`)]);
-    const player = new LabPlayer(host, mod.default, { autoplay: host.hasAttribute('data-lab-autoplay') });
-    host.labPlayer = player;
-  } catch (err) {
-    host.textContent = '';
-    const p = document.createElement('p');
-    p.className = 'muted';
-    p.textContent = 'This scene could not start in this browser.';
-    host.append(p);
-    console.error('[lab]', id, err);
+  // SECURITY: allow-listed id and fixed relative folder (CWE-829).
+  if (!ID.test(id) || (!CLAUDE_SCENES.has(id) && !GEMINI_SCENES.has(id))) {
+    host.textContent = 'Unknown scene.';
+    return;
   }
+  const hasClaude = CLAUDE_SCENES.has(id);
+  const hasGemini = GEMINI_SCENES.has(id);
+  const autoplay = host.hasAttribute('data-lab-autoplay');
+
+  host.textContent = '';
+  const switcher = el('div', 'lab-switcher');
+  switcher.setAttribute('role', 'toolbar');
+  switcher.setAttribute('aria-label', 'Visualizer engine selector');
+  const stageHost = el('div', 'lab-stage-host');
+
+  let activeEngine = hasClaude && hasGemini ? readPreferredEngine() : (hasClaude ? 'claude' : 'gemini');
+  let player = null;
+  let loadSeq = 0;
+
+  let btnClaude = null;
+  let btnGemini = null;
+  let statusBadge = null;
+
+  if (hasClaude && hasGemini) {
+    switcher.append(el('span', 'lab-switcher-label', 'Visualizer:'));
+    const grp = el('div', 'lab-switcher-group');
+    btnClaude = el('button', 'btn lab-sw-btn', 'Claude Visualizer (Original)');
+    btnClaude.type = 'button';
+    btnClaude.dataset.engine = 'claude';
+    btnGemini = el('button', 'btn lab-sw-btn', 'Gemini Visualizer (3D Math & Runtime Sim)');
+    btnGemini.type = 'button';
+    btnGemini.dataset.engine = 'gemini';
+    grp.append(btnClaude, btnGemini);
+    statusBadge = el('span', 'lab-switcher-note', 'Original Claude visualizer preserved untouched · switch anytime');
+    switcher.append(grp, statusBadge);
+  } else if (hasGemini) {
+    switcher.append(
+      el('span', 'lab-switcher-label', 'Visualizer:'),
+      el('span', 'chip chip-req', 'Gemini 3D Math & Runtime Simulation'),
+      el('span', 'lab-switcher-note', 'Interactive Three.js simulation with live formulas and runtime telemetry'),
+    );
+  }
+
+  if (switcher.childNodes.length) host.append(switcher);
+  host.append(stageHost);
+
+  const syncButtons = () => {
+    if (btnClaude) {
+      btnClaude.classList.toggle('is-on', activeEngine === 'claude');
+      btnClaude.setAttribute('aria-pressed', String(activeEngine === 'claude'));
+    }
+    if (btnGemini) {
+      btnGemini.classList.toggle('is-on', activeEngine === 'gemini');
+      btnGemini.setAttribute('aria-pressed', String(activeEngine === 'gemini'));
+    }
+    host.dataset.labEngine = activeEngine;
+  };
+
+  const mount = async (engine) => {
+    const seq = ++loadSeq;
+    activeEngine = engine;
+    syncButtons();
+    if (player && typeof player.destroy === 'function') {
+      player.destroy();
+      player = null;
+    }
+    stageHost.textContent = '';
+    stageHost.append(el('p', 'muted lab-loading', `Loading ${engine === 'gemini' ? 'Gemini 3D simulation' : 'Claude visualizer'} …`));
+    try {
+      // SECURITY: fixed allow-listed relative module paths only (CWE-829).
+      const modPath = engine === 'gemini' ? `./scenes-gemini/${id}.js` : `./scenes/${id}.js`;
+      const [{ LabPlayer }, mod] = await Promise.all([import('./core.js'), import(modPath)]);
+      if (seq !== loadSeq) return; // superseded by a newer toggle click
+      player = new LabPlayer(stageHost, mod.default, { autoplay });
+      host.labPlayer = player;
+    } catch (err) {
+      if (seq !== loadSeq) return;
+      stageHost.textContent = '';
+      stageHost.append(el('p', 'muted', 'This scene could not start in this browser.'));
+      console.error('[lab]', engine, id, err);
+    }
+  };
+
+  if (btnClaude) {
+    btnClaude.addEventListener('click', () => {
+      if (activeEngine === 'claude') return;
+      savePreferredEngine('claude');
+      mount('claude');
+    });
+  }
+  if (btnGemini) {
+    btnGemini.addEventListener('click', () => {
+      if (activeEngine === 'gemini') return;
+      savePreferredEngine('gemini');
+      mount('gemini');
+    });
+  }
+
+  await mount(activeEngine);
 }
 
 const hosts = [...document.querySelectorAll('.lab-embed[data-lab-scene]')];

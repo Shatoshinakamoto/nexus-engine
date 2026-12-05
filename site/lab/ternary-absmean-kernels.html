@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-Bit Ternary Absmean &amp; Zero-Skipping SIMD/WGPU Kernels · NEXUS Engine</title>
+<meta name="description" content="Interactive 3D walkthrough of Absmean quantization, 4-weights-per-byte 2-bit packing, reserved 0b11 fail-safe decoding, zero-skipping AVX2/NEON/WGPU add/sub accumulator trees with zero multiplications, and GPU safety contracts.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="2-Bit Ternary Absmean &amp; Zero-Skipping SIMD/WGPU Kernels">
+<meta property="og:description" content="Interactive 3D walkthrough of Absmean quantization, 4-weights-per-byte 2-bit packing, reserved 0b11 fail-safe decoding, zero-skipping AVX2/NEON/WGPU add/sub accumulator trees with zero multiplications, and GPU safety contracts.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Inside the engine</span><span class="sep">/</span><span>2-Bit Ternary Absmean &amp; Zero-Skipping SIMD/WGPU Kernels</span></p>
+<article class="content prose">
+<h1 id="2-bit-ternary-absmean--zero-skipping-simdwgpu-kernels">2-Bit Ternary Absmean &amp; Zero-Skipping SIMD/WGPU Kernels</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">crates/nexus-ternary-kernels (scalar, AVX2/NEON SIMD, WGPU compute with gpu_safety GS-1..GS-8) and research/weight-compiler/compile_weights.py pass unit and E2E suites; real-checkpoint QAT parity remains under study.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/neuro-synaptic.html">See it move: Neuro-Synaptic activation gate</a><a class="pill pill-lab" href="../lab/sliced-execution.html">See it move: Layer-sliced execution</a><a class="pill" href="../reference/track2/weight-compiler.html">Full reference: Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a><a class="pill" href="../reference/features/gpu-safety.html">Full reference: GPU safety</a></p></div>
+
+<div class="lab-embed" data-lab-scene="ternary-absmean-kernels"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Standard neural networks store each weight as a 16-bit floating-point number (<code>FP16</code>) and multiply every weight by an input activation millions of times per token. In <strong>1.58-bit ternary execution</strong>, every weight in a block is rounded to just three possibilities: <strong><code>+1</code></strong>, <strong><code>0</code></strong>, or <strong><code>-1</code></strong>, plus one shared scale factor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>. That unlocks two immediate wins: four weights pack tightly into a single byte (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">8\times</annotation></semantics></math></span> smaller than FP16 before group scales), and the inner loop throws away floating-point multiplication completely — it simply <strong>adds</strong> input <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">x_j</annotation></semantics></math></span> when the weight is <code>+1</code>, <strong>subtracts</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">x_j</annotation></semantics></math></span> when the weight is <code>-1</code>, and <strong>skips the column altogether</strong> when the weight is <code>0</code>.</p>
+</div></aside>
+<h2 id="quantization-bit-packing--accumulator-pipeline">Quantization, bit-packing &amp; accumulator pipeline</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/9a8f1306fa817a29-dark.svg" title="Open the diagram at full size"><img src="../diagrams/9a8f1306fa817a29-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../diagrams/9a8f1306fa817a29-light.svg" title="Open the diagram at full size"><img src="../diagrams/9a8f1306fa817a29-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<aside class="callout formula"><p class="callout-title">Linear algebra, bit-packing &amp; sparsity equations</p><div class="callout-body">
+<ol>
+<li><strong>Absmean scaling and ternary quantization (<code>compile_weights.py</code> &amp; <code>nexus-ternary-kernels</code>)</strong>: For a weight tensor (or group) <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>M</mi><mo>×</mo><mi>K</mi></mrow></msup></mrow><annotation encoding="application/x-tex">W \in \mathbb{R}^{M \times K}</annotation></semantics></math></span> with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mi>M</mi><mi>K</mi></mrow><annotation encoding="application/x-tex">N = M K</annotation></semantics></math></span> elements, compute the mean absolute magnitude <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> and quantize each entry into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mn>0</mn><mo separator="true">,</mo><mo>+</mo><mn>1</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\{-1, 0, +1\}</annotation></semantics></math></span>:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>α</mi><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><mrow><mo fence="true">∣</mo><msub><mi>W</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo fence="true">∣</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>W</mi><mo>~</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi mathvariant="normal">Clip</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mi mathvariant="normal">Round</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mfrac><msub><mi>W</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>α</mi></mfrac><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mo>+</mo><mn>1</mn><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>W</mi><mo>^</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>α</mi><mtext> </mtext><msub><mover accent="true"><mi>W</mi><mo>~</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\alpha = \frac{1}{N} \sum_{i=1}^{M} \sum_{j=1}^{K} \left|W_{ij}\right|, \qquad
+\tilde{W}_{ij} = \operatorname{Clip}\!\left(\operatorname{Round}\!\left(\frac{W_{ij}}{\alpha}\right),\ -1,\ +1\right), \qquad
+\hat{W}_{ij} = \alpha \, \tilde{W}_{ij}.</annotation></semantics></math></span></div>
+<p>When <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\alpha = 0</annotation></semantics></math></span> (an all-zero block), the kernel short-circuits cleanly to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>W</mi><mo>~</mo></mover><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\tilde{W} = 0</annotation></semantics></math></span> with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>MSE</mtext><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\text{MSE} = 0</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>cos</mi><mo>⁡</mo><mo>=</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">\cos = 1.0</annotation></semantics></math></span>, avoiding division by zero (<code>CWE-369</code>).</p>
+<ol start="2">
+<li><strong>Information entropy vs. physical 2-bit storage &amp; compression ratio</strong>: Three equiprobable states carry <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>2</mn></msub><mn>3</mn><mo>≈</mo><mn>1.585</mn><mtext> bits/weight</mtext></mrow><annotation encoding="application/x-tex">\log_2 3 \approx 1.585\ \text{bits/weight}</annotation></semantics></math></span> of information. For fast byte-aligned SIMD unpacking, NEXUS packs four ternary weights LSB-first into each <code>u8</code> byte (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌈</mo><mi>N</mi><mi mathvariant="normal">/</mi><mn>4</mn><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\lceil N / 4 \rceil</annotation></semantics></math></span> bytes):</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>2-Bit Code</th>
+<th>Decoded Weight</th>
+<th>Inner-Loop Action</th>
+<th>Security Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0b00</code></td>
+<td><code>0</code></td>
+<td>Skip column (<code>0</code> ops)</td>
+<td>Tail padding &amp; sparse zeros</td>
+</tr>
+<tr>
+<td><code>0b01</code></td>
+<td><code>+1</code></td>
+<td>Accumulate <code>+x_j</code></td>
+<td>Positive add lane</td>
+</tr>
+<tr>
+<td><code>0b10</code></td>
+<td><code>-1</code></td>
+<td>Accumulate <code>-x_j</code></td>
+<td>Negative subtract lane</td>
+</tr>
+<tr>
+<td><code>0b11</code></td>
+<td><code>0</code> (reserved)</td>
+<td>Skip column (<code>0</code> ops)</td>
+<td>Fail-safe decode on corrupt bitstreams (<code>CWE-20</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Relative to <code>FP16</code> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mtext> bits/weight</mtext></mrow><annotation encoding="application/x-tex">16\ \text{bits/weight}</annotation></semantics></math></span>), the raw weight compression ratio is exactly <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mi mathvariant="normal">/</mi><mn>2</mn><mo>=</mo><mn>8.0</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">16 / 2 = 8.0\times</annotation></semantics></math></span>. Including one <code>FP16</code> scale per group of size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span> gives:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>b</mi><mtext>eff</mtext></msub><mo stretchy="false">(</mo><mi>G</mi><mo stretchy="false">)</mo><mo>=</mo><mn>2</mn><mo>+</mo><mfrac><mn>16</mn><mi>G</mi></mfrac><mtext> bits/weight</mtext><mo separator="true">,</mo><mspace width="2em"/><msub><mi>R</mi><mtext>FP16</mtext></msub><mo stretchy="false">(</mo><mi>G</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>16</mn><mrow><mn>2</mn><mo>+</mo><mn>16</mn><mi mathvariant="normal">/</mi><mi>G</mi></mrow></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">b_{\text{eff}}(G) = 2 + \frac{16}{G}\ \text{bits/weight}, \qquad
+R_{\text{FP16}}(G) = \frac{16}{2 + 16/G}.</annotation></semantics></math></span></div>
+<p>For <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>64</mn></mrow><annotation encoding="application/x-tex">G = 64</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mtext>eff</mtext></msub><mo>=</mo><mn>2.25</mn><mtext> bits/weight</mtext></mrow><annotation encoding="application/x-tex">b_{\text{eff}} = 2.25\ \text{bits/weight}</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.11</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">7.11\times</annotation></semantics></math></span> compression vs. FP16); for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>128</mn></mrow><annotation encoding="application/x-tex">G = 128</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mtext>eff</mtext></msub><mo>=</mo><mn>2.125</mn><mtext> bits/weight</mtext></mrow><annotation encoding="application/x-tex">b_{\text{eff}} = 2.125\ \text{bits/weight}</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.53</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">7.53\times</annotation></semantics></math></span>).</p>
+<ol start="3">
+<li><strong>Zero-skipping add/sub matrix-vector product</strong>: With zero-weight sparsity <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><msub><mo>∑</mo><mrow><mi>i</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub><mn mathvariant="bold">1</mn><mo stretchy="false">[</mo><msub><mover accent="true"><mi>W</mi><mo>~</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>0</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">s = \frac{1}{N}\sum_{i,j} \mathbf{1}[\tilde{W}_{ij} = 0]</annotation></semantics></math></span>, a matrix-vector multiply <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mover accent="true"><mi>W</mi><mo>^</mo></mover><mi>x</mi></mrow><annotation encoding="application/x-tex">y = \hat{W} x</annotation></semantics></math></span> replaces <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>K</mi></mrow><annotation encoding="application/x-tex">M K</annotation></semantics></math></span> floating-point multiply-accumulates with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>s</mi><mo stretchy="false">)</mo><mi>M</mi><mi>K</mi></mrow><annotation encoding="application/x-tex">(1 - s) M K</annotation></semantics></math></span> pure additions/subtractions and only <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> scalar multiplications by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>α</mi><mrow><mo fence="true">(</mo><munder><mo>∑</mo><mstyle scriptlevel="1"><mtable rowspacing="0.1em" columnalign="center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="1" displaystyle="false"><mrow><mi>j</mi><mspace width="0.1952em"/><mo>:</mo><mspace width="0.1952em"/><msub><mover accent="true"><mi>W</mi><mo>~</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mo>+</mo><mn>1</mn></mrow></mstyle></mtd></mtr></mtable></mstyle></munder><msub><mi>x</mi><mi>j</mi></msub><mtext>  </mtext><mo>−</mo><mtext>  </mtext><munder><mo>∑</mo><mstyle scriptlevel="1"><mtable rowspacing="0.1em" columnalign="center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="1" displaystyle="false"><mrow><mi>j</mi><mspace width="0.1952em"/><mo>:</mo><mspace width="0.1952em"/><msub><mover accent="true"><mi>W</mi><mo>~</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mo>−</mo><mn>1</mn></mrow></mstyle></mtd></mtr></mtable></mstyle></munder><msub><mi>x</mi><mi>j</mi></msub><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">y_i = \alpha \left( \sum_{\substack{j \,:\, \tilde{W}_{ij} = +1}} x_j \;-\; \sum_{\substack{j \,:\, \tilde{W}_{ij} = -1}} x_j \right).</annotation></semantics></math></span></div>
+<ol start="4">
+<li><strong>Calibration fidelity diagnostics</strong>: Both the Rust compiler (<code>compile_nxm_v2.rs</code>) and Python weight compiler (<code>compile_weights.py</code>) record per-tensor directional fidelity and squared reconstruction error:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>W</mi><mo separator="true">,</mo><mover accent="true"><mi>W</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mo stretchy="false">⟨</mo><mi>W</mi><mo separator="true">,</mo><mover accent="true"><mi>W</mi><mo>^</mo></mover><mo stretchy="false">⟩</mo></mrow><mrow><mi mathvariant="normal">∥</mi><mi>W</mi><msub><mi mathvariant="normal">∥</mi><mn>2</mn></msub><mtext> </mtext><mi mathvariant="normal">∥</mi><mover accent="true"><mi>W</mi><mo>^</mo></mover><msub><mi mathvariant="normal">∥</mi><mn>2</mn></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi mathvariant="normal">MSE</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>W</mi><mo separator="true">,</mo><mover accent="true"><mi>W</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo separator="true">,</mo><mi>j</mi></mrow></munder><msup><mrow><mo fence="true">(</mo><msub><mi>W</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mi>α</mi><msub><mover accent="true"><mi>W</mi><mo>~</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo fence="true">)</mo></mrow><mn>2</mn></msup><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\cos(W, \hat{W}) = \frac{\langle W, \hat{W} \rangle}{\|W\|_2 \, \|\hat{W}\|_2}, \qquad
+\operatorname{MSE}(W, \hat{W}) = \frac{1}{N} \sum_{i,j} \left(W_{ij} - \alpha \tilde{W}_{ij}\right)^2.</annotation></semantics></math></span></div>
+</div></aside>
+<h2 id="backend-dispatch--wgpu-cpu-simd-fallback-contract">Backend dispatch &amp; WGPU CPU-SIMD fallback contract</h2>
+<p>Because a desktop GPU typically also drives the user's monitor, <code>crates/nexus-ternary-kernels</code> separates <strong>default CPU-SIMD execution</strong> from <strong>opt-in, strictly bounded WGPU compute</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>Selection</th>
+<th>Implementation</th>
+<th>Display &amp; Safety Contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>Backend::Auto</code></strong></td>
+<td>Default in CLI &amp; runtime</td>
+<td>Picks AVX2 (<code>x86_64</code>) or NEON (<code>aarch64</code>), else scalar Rust</td>
+<td><strong>Never touches the GPU automatically</strong> (<code>GS-7</code> consent rule)</td>
+</tr>
+<tr>
+<td><strong><code>Backend::Simd</code></strong></td>
+<td>Explicit <code>--backend simd</code></td>
+<td><code>crates/nexus-ternary-kernels/src/simd.rs</code> (<code>has_avx2</code>, <code>has_neon</code>)</td>
+<td>Branchless masked add/sub lanes; bit-identical tolerance to scalar</td>
+</tr>
+<tr>
+<td><strong><code>Backend::Wgpu</code></strong></td>
+<td>Explicit opt-in (<code>--backend wgpu</code> or confirmed UI benchmark)</td>
+<td><code>gpu_q8.rs</code> / <code>q8_matvec.wgsl</code> + <code>gpu_safety.rs</code></td>
+<td>Enforces <code>GS-1..GS-6</code>; falls back cleanly on unsupported adapter or timeout</td>
+</tr>
+<tr>
+<td><strong><code>Backend::Cpu</code></strong></td>
+<td><code>--backend cpu</code></td>
+<td>Scalar Rust reference oracle (<code>lib.rs</code>, <code>grouped.rs</code>)</td>
+<td>Zero platform intrinsics; ground-truth differential reference</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="gpu-safety-safeguards-gpu_safetyrs-gs-1gs-8">GPU safety safeguards (<code>gpu_safety.rs</code>, <code>GS-1..GS-8</code>)</h3>
+<ul>
+<li><strong><code>GS-1</code> Safe backends only</strong>: opens only Vulkan, DX12, and Metal — never OpenGL or browser WebGPU (<code>Instance::default()</code> and <code>Backends::all()</code> are prohibited).</li>
+<li><strong><code>GS-2</code> Process-wide single-job lock</strong>: serializes device creation, buffer uploads, and matvec dispatches so concurrent jobs cannot starve the display compositor.</li>
+<li><strong><code>GS-3</code> Bounded submission cap (<code>256 Mi</code> MACs)</strong>: rejects oversized single dispatches with a clear error so every GPU kernel completes in milliseconds — far below the 2-second Windows TDR display reset limit.</li>
+<li><strong><code>GS-4</code> Bounded polling (<code>1.5 s</code> deadline)</strong>: replaces endless <code>Maintain::Wait</code> calls with a 1.5-second watchdog that drops the device and releases the GPU on timeout.</li>
+<li><strong><code>GS-6</code> Hardware adapters only</strong>: skips software rasterizers; <strong><code>GS-7</code> explicit consent</strong> requires <code>confirmed: true</code> (HTTP <code>428</code> otherwise) before any Desktop GPU test or benchmark runs.</li>
+</ul>
+<aside class="callout secure"><p class="callout-title">Security &amp; memory-safety controls</p><div class="callout-body">
+<ul>
+<li><strong>Corrupt 2-bit bitstream protection (<code>CWE-20</code>)</strong>: <code>TernaryValue::from_two_bit_code</code> masks every input with <code>&amp; 0b11</code> and maps reserved code <code>0b11</code> deterministically to <code>TernaryValue::Zero</code>.</li>
+<li><strong>Divide-by-zero &amp; NaN/Inf rejection (<code>CWE-369</code>, <code>CWE-20</code>)</strong>: <code>compile_weights.py</code> fails closed (exit code 1) if any tensor contains <code>NaN</code> or <code>Inf</code>, and <code>alpha == 0.0</code> never divides by zero.</li>
+<li><strong>Strict bounds checking (<code>CWE-125</code>, <code>CWE-787</code>)</strong>: Every row, column, packed-byte buffer (<code>ceil(rows * cols / 4)</code>), and input vector length is validated before indexing (<code>TernaryError::WeightLengthMismatch</code>, <code>PackedBytesMismatch</code>, <code>InputLengthMismatch</code>).</li>
+<li><strong>Display availability as a security property (<code>CWE-400</code>, <code>CWE-835</code>, <code>NIST SC-5</code>)</strong>: Bounded GPU work and fail-closed timeouts prevent display lockups.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">Honest status &amp; post-training vs. QAT fidelity</p><div class="callout-body">
+<ul>
+<li><strong>What is verified</strong>: <code>crates/nexus-ternary-kernels</code> (scalar, AVX2/NEON SIMD, grouped ternary, block-sparse Q8/Q4/F16/F32, and WGPU kernels under <code>gpu_safety</code>) and <code>research/weight-compiler/compile_weights.py</code> pass their unit and E2E suites.</li>
+<li><strong>Important N10 negative result (2026-11-20)</strong>: Applying uncalibrated post-training Absmean <code>1.58-bit</code> quantization blindly to an already-<code>Q4_K_M</code> checkpoint degrades coherence on sensitive projections (<code>embed_tokens</code>, <code>lm_head</code>, norms). NEXUS therefore uses <strong><code>HybridTiered</code></strong> (<code>ternary-hybrid</code>, keeping embeddings, norms, and <code>lm_head</code> in <code>F16</code>/<code>Q8_0</code>) and notes that lossless real-checkpoint ternary parity requires quantization-aware training (QAT) or activation-calibrated distillation.</li>
+<li><strong>GPU throughput note</strong>: Isolated per-call host-to-GPU buffer uploads are slower than AVX2 CPU SIMD; sustained GPU speedups require persistent pre-uploaded buffers (<code>PreparedGpuQ8</code>) and full-layer residency (<code>EXP-N10-04</code>).</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where this lives in the code</p><div class="callout-body">
+<ul>
+<li><code>crates/nexus-ternary-kernels/src/lib.rs</code> — <code>TernaryValue</code>, <code>QuantizedTernaryMatrix</code>, <code>Backend</code>, Absmean quantizer, and WGPU dispatch.</li>
+<li><code>crates/nexus-ternary-kernels/src/simd.rs</code> &amp; <code>grouped.rs</code> — AVX2/NEON SIMD paths and grouped-scale ternary matrices.</li>
+<li><code>crates/nexus-ternary-kernels/src/gpu_safety.rs</code> &amp; <code>gpu_q8.rs</code> — <code>GS-1..GS-8</code> GPU safeguards and WGSL compute shaders.</li>
+<li><code>research/weight-compiler/compile_weights.py</code> — offline ternary compiler, SVD rank diagnostics, and sparsity profiler (<code>F-18</code>).</li>
+</ul>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="ternary-absmean-kernels.html" data-scene-thumb="ternary-absmean-kernels"><span class="card-kicker">Inside the engine</span><span class="card-title">2-Bit Ternary Absmean &amp; Zero-Skipping SIMD/WGPU Kernels</span><span class="card-text">Interactive 3D walkthrough of Absmean quantization, 4-weights-per-byte 2-bit packing, reserved 0b11 fail-safe decoding, zero-skipping AVX2/NEON/WGPU add/sub accumulator trees with zero multiplications, and GPU safety contracts.</span></a><a class="card card-lab" href="paged-kv-speculative-serving.html" data-scene-thumb="paged-kv-speculative-serving"><span class="card-kicker">Inside the engine</span><span class="card-title">Paged KV CoW, Continuous Batching, Speculation &amp; MLA/DeltaNet</span><span class="card-text">Interactive 3D serving engine simulation covering PKV-01 copy-on-write paged KV &amp; prefix forking, CB-01 watermark-gated continuous batching with deterministic preemption, AG-01 prompt-lookup n-gram drafting &amp; Leviathan/Chen rejection sampling, DeepSeek MLA latent compression, and Qwen3.5 Gated DeltaNet O(1) recurrent state.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/model-growth-fusion-dp.html"><span>Previous</span>Model Growth (Net2Net/MoE), SLERP/TIES Fusion, DP-SGD &amp; Multi-Krum</a><a class="pager-next" href="../lab/paged-kv-speculative-serving.html"><span>Next</span>Paged KV CoW, Continuous Batching, Speculation &amp; MLA/DeltaNet</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

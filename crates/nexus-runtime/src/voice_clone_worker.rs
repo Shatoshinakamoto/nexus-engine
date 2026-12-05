@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/voice_clone_worker.rs
 // Purpose: A real voice-cloning backend: the kNN-VC voice converter (MIT,
 //          github.com/bshall/knn-vc) run as an isolated one-shot worker
@@ -269,7 +270,7 @@ mod tests {
         };
         let a = build_args(&cw, Path::new("/s"));
         assert_eq!(a.len(), 8);
-        assert!(a.contains(&"/s/reference.wav".to_string()));
+        assert!(a.contains(&Path::new("/s").join("reference.wav").to_string_lossy().into_owned()));
         assert!(a.contains(&"/m/voice-clone-knnvc".to_string()));
     }
 

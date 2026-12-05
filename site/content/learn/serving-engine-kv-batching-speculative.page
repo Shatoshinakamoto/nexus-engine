@@ -1,0 +1,278 @@
+---
+title: The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet
+description: Deep architectural and mathematical reference for PagedKvCache (PKV-01), iteration-level Continuous Batching (CB-01 / serving.rs), Leviathan speculative rejection sampling and model-free Prompt Lookup Decoding (N3 / AG-01 / AG-02), Gated DeltaNet recurrent state (NRT-3), the UNX-RUN-25 Memory Arbiter, and the LoRA/Roofline auto-tuners.
+group: The model runtime
+order: 20
+status: partial
+status_note: PagedKvCache, iteration-level batching, mid-prompt steering, Prompt Lookup preview, Gated DeltaNet, Memory Arbiter, and Roofline/LoRA tuners are shipped; cross-request batched GEMM and serving-loop KV prefix sharing remain planned.
+api: runtime /v1/nexus/speculative
+tutorial: speculative-decoding-and-batching
+---
+# The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet
+
+:::plain In plain English
+Running a single prompt to completion in a loop is easy. Serving **many** concurrent users on finite RAM without crashing, starving short requests behind long ones, or wasting memory bandwidth is where a serving engine earns its keep.
+
+`nexus-runtime` combines six modular serving subsystems:
+
+1. **Paged KV Cache (`paged_kv.rs`):** Slices conversation memory into fixed-size 16-token **pages** (like OS virtual memory) instead of pre-allocating one giant contiguous slab per request. Pages can be shared via copy-on-write and truncated instantly when speculative drafts miss.
+2. **Iteration-Level Continuous Batching (`batch.rs` & `serving.rs`):** Interleaves active sessions token-by-token under a hard KV page budget, admits new requests when pages free up, preempts victims under pressure, and supports **mid-prompt steering & undo** via a per-session mailbox.
+3. **Speculative Decoding & Prompt Lookup (`speculative.rs`):** Proposes $k$ draft tokens ahead of the main model — either via a draft/self-draft distribution with exact **lossless rejection sampling**, or **model-free** by copying matching $n$-grams directly out of the prompt and context.
+4. **Gated DeltaNet (`gated_delta.rs`):** Runs linear-attention hybrid models (such as Qwen3.5 / Qwen3.6 / Qwen3-Next) in constant $O(1)$ recurrent state per sequence instead of growing a KV cache linearly with context length.
+5. **Memory Arbiter (`memory_arbiter.rs`):** Fail-closed pre-load device budget accountant that plans evictions (`lru` or `largest_first`) before a model ever touches RAM or VRAM.
+6. **Hardware Roofline & LoRA Auto-Tuners (`server.rs` & `auto_tune.rs`):** Analytically computes feasible execution plans for any `(model_size_b, target_tps, ram_budget)` and bounds LoRA learning rates against relative norm caps.
+
+Experiment with paged KV fragmentation, preemption, and speculative yield visually in the [Paged KV & Speculative Serving Lab](../lab/paged-kv-speculative-serving.html), or walk through live API calls in the [Speculative Decoding & Batching Tutorial](../tutorials/speculative-decoding-and-batching.html).
+:::
+
+## Serving architecture overview
+
+```mermaid
+flowchart TB
+  Req["Incoming HTTP / SSE Requests\n/v1/chat/completions · /v1/completions"]
+  Arb["Memory Arbiter (UNX-RUN-25)\nDevice ceiling + LRU/LargestFirst fit plan"]
+  Sched["BatchScheduler (CB-01 / serving.rs)\nWaiting queue -> Admission -> Running slots\nPreemption + Mid-prompt Mailbox / Undo"]
+  PKV["PagedKvCache (PKV-01)\nFixed P-token pages · Refcounts · COW · Truncate"]
+  Spec["Speculative & Prompt Lookup (N3 / AG-01)\nDraft k tokens -> Verify -> Adaptive k"]
+  Kern["Forward Pass Engine\nAttention (Paged KV) + Gated DeltaNet (NRT-3 O(1) state)"]
+  Req --> Arb --> Sched
+  Sched <--> PKV
+  Sched --> Spec --> Kern
+  Kern --> PKV
+```
+
+---
+
+## 1. Paged KV Cache (`PKV-01`, `paged_kv.rs`)
+
+Traditional inference servers allocate a contiguous `[max_context_len, n_kv_heads, head_dim]` buffer for every active request. If a server allows 8,192-token contexts and an average chat uses 500 tokens, **94% of reserved KV memory sits empty**, crippling concurrency.
+
+[crates/nexus-runtime/src/paged_kv.rs](repo:crates/nexus-runtime/src/paged_kv.rs) eliminates internal reservation waste with virtual-memory-style page tables:
+
+- **Hard limits (`CWE-400`):** `KV_DEFAULT_PAGE_SIZE = 16` tokens per page, `KV_MAX_PAGE_SIZE = 256`, `KV_MAX_PAGES = 16_384`, `KV_MAX_SEQUENCES = 4_096`, `KV_MAX_ID_CHARS = 64`.
+- **Virtual-to-physical translation:** Each sequence holds a compact page table `pages: Vec<usize>` mapping logical token index `pos` onto physical page ID and intra-page slot:
+  $$\text{logical\_to\_physical}(\text{pos}) = \left(\,\text{seq.pages}\!\left[\left\lfloor \frac{\text{pos}}{P} \right\rfloor\right],\; \text{pos} \bmod P\,\right)$$
+- **Reference counting & Copy-on-Write (`fork_prefix`, `ensure_private_tail`):** Multiple sequences sharing a common system prompt increment page refcounts instead of duplicating KV tensors. When any forked sequence appends into a shared tail page (`refcount > 1`), `ensure_private_tail` allocates a fresh physical page and copies only the shared partial page before writing.
+- **Exact rollback (`truncate`):** Speculative decoding and mid-prompt undo frequently need to discard the last $m$ tokens. `truncate(new_len)` drops any trailing pages whose slots fall strictly above `new_len`, decrements their refcounts, and returns zero-refcount pages to the free list in $O(\lceil m / P \rceil)$ time.
+
+:::math Memory waste and fragmentation geometry
+Let a sequence hold $L$ tokens in a cache with page size $P$ tokens, and let total pool capacity be $N_{\text{pages}} \cdot P$ tokens across $S$ active sequences.
+
+- **Per-sequence internal waste:** Only the final page of each sequence can be partially filled, bounding waste strictly below $P - 1$ tokens per sequence:
+  $$\text{pages}(L) = \left\lceil \frac{L}{P} \right\rceil, \qquad \text{waste}(L) = P \cdot \left\lceil \frac{L}{P} \right\rceil - L \in [0,\, P - 1]$$
+- **Pool fragmentation permille (as reported by `BatchingStats`):** With total allocated page capacity $C_{\text{alloc}} = \sum_{s=1}^S P \cdot \text{pages}(L_s)$ and actual tokens held $H = \sum_{s=1}^S L_s$:
+  $$\text{fragmentation\_permille} = \left\lfloor \frac{(C_{\text{alloc}} - H) \cdot 1000}{C_{\text{alloc}}} \right\rfloor \in [0,\, 1000)$$
+  With default $P = 16$, an average sequence of $L = 512$ tokens has expected tail waste $(P - 1)/2 = 7.5$ tokens, or $\approx 1.4\%$ fragmentation — compared to $>90\%$ under contiguous `max_seq_len` pre-allocation.
+:::
+
+```gen struct name=PagedKvConfig
+```
+
+---
+
+## 2. Continuous Batching & Mid-Prompt Steering (`CB-01`, `batch.rs` & `serving.rs`)
+
+While `PagedKvCache` manages physical pages, `BatchScheduler` ([crates/nexus-runtime/src/batch.rs](repo:crates/nexus-runtime/src/batch.rs)) and the runtime serving loop ([crates/nexus-runtime/src/serving.rs](repo:crates/nexus-runtime/src/serving.rs)) govern admission, chunked prefill, preemption, and interactive steering.
+
+### Scheduler bounds, admission, and recompute preemption
+
+- **Hard scheduler limits:** `BATCH_MAX_RUNNING = 128`, `BATCH_MAX_QUEUED = 1024`, `BATCH_MAX_NEW = 4096`, `BATCH_FINISHED_RING = 64` completed records retained for inspection, `MAX_PREEMPTIONS = 4` per sequence before failure, and CLI `--max-sessions` capped at `MAX_CLI_SESSIONS = 64`.
+- **Admission rule:** A queued sequence with prompt length $L_{\text{prompt}}$ is admitted into the running set only when the KV pool retains headroom above `watermark_pages`:
+  $$\text{pages\_free} > \text{watermark\_pages} \quad \land \quad \text{pages\_free} \ge \left\lceil \frac{L_{\text{prompt}}}{P} \right\rceil + 1$$
+  The $+1$ page margin guarantees at least one decode step can append without immediately triggering eviction.
+- **Recompute preemption (`VictimPolicy`):** When running sequences grow and exhaust free pages, the scheduler selects a victim by `VictimPolicy::Fifo` (newest running arrival) or `VictimPolicy::Priority` (lowest priority, ties broken by newest arrival), frees all of the victim's KV pages back to the pool, increments its preemption counter, and re-queues it at the **front** of the waiting queue (preserving already-generated tokens so they are re-prefilled when space returns). Exceeding `MAX_PREEMPTIONS = 4` aborts the request cleanly with an explicit error rather than livelocking.
+
+```gen enum name=VictimPolicy
+```
+
+### Mid-prompt injection and undo mailbox (`MPX-1..3`, `RCR-13/14`)
+
+While a session is actively streaming tokens inside `serving.rs`, operators or desktop users do not have to cancel and restart the entire prompt to redirect the model. Each live session owns a bounded mailbox:
+
+- `MAX_QUEUED_INJECTIONS = 16` pending steering messages per session.
+- `MAX_UNDO_POINTS = 8` rollback checkpoints per session (implemented via `PagedKvCache::truncate` + token-history truncation).
+- `InjectWhen::{Now, AfterAnswer}` controls whether the steering text interrupts mid-stream at the next decode boundary or waits until the current answer completes.
+- `InjectKind::{Text, Turn, ContextTurn}` controls whether injected content is appended inline, formatted as a new chat turn, or spliced into context.
+- `InjectBudget` caps total injected tokens so steering cannot silently blow past context or KV limits.
+
+```gen enum name=InjectWhen
+```
+
+```gen enum name=InjectKind
+```
+
+```gen struct name=BatchingConfig
+```
+
+```gen struct name=BatchingStats
+```
+
+### Batching configuration environment variables
+
+Continuous batching is enabled with `NEXUS_BATCHING=1` (or CLI `nexus-runtime serve --max-sessions N`). Key bounds: `NEXUS_BATCH_KV_TOKENS` is capped at `MAX_BATCH_KV_TOKENS = 4_194_304` (4 Mi tokens), and `NEXUS_BATCH_PREFILL_CHUNK` defaults to `32` tokens (max `4096`) to bound prefill latency jitter across interleaved sessions.
+
+```gen env prefix=NEXUS_BATCH
+```
+
+---
+
+## 3. Speculative Decoding & Model-Free Prompt Lookup (`N3`, `EXP-N10-03`, `AG-01`, `AG-02`)
+
+Autoregressive decoding is overwhelmingly **memory-bandwidth bound**: generating 1 token on a 7B–70B model requires streaming the entire weight matrix from RAM/VRAM into registers, leaving arithmetic units nearly idle. Speculative decoding exploits that idle compute by drafting $k$ candidate tokens cheaply and verifying all $k$ tokens in a **single** parallel target-model pass.
+
+[crates/nexus-runtime/src/speculative.rs](repo:crates/nexus-runtime/src/speculative.rs) implements three cooperating pieces:
+
+1. **Exact greedy and stochastic verification** (`verify_greedy_speculative_step`, `verify_stochastic_speculative_step`).
+2. **Adaptive lookahead controller** (`SpeculativeTelemetry::recommend_draft_k`).
+3. **Model-free Prompt Lookup Decoding** (`PromptLookupDrafter` and `replay_prompt_lookup`, exposed live on `POST /v1/nexus/speculative/preview`).
+
+:::math Proof of lossless stochastic rejection sampling (Leviathan et al., 2023)
+Let $q(x)$ be the draft distribution and $p(x)$ be the target model distribution over vocabulary $\mathcal{V}$ at position $i \in \{0, \dots, k-1\}$, and let $x_i \sim q$ be a drafted token. `verify_stochastic_speculative_step` accepts $x_i$ with probability:
+$$a(x_i) = \min\!\left(1,\; \frac{p(x_i)}{q(x_i)}\right)$$
+At the **first** rejected position $j$ (drawn via uniform $u_j \sim \mathcal{U}[0, 1)$ with $u_j \ge a(x_j)$), all subsequent draft tokens $x_{j+1..k-1}$ are discarded, KV pages are rolled back, and a replacement token is sampled from the normalized **residual distribution**:
+$$p_{\text{res}}(x) = \frac{\max\!\left(0,\; p(x) - q(x)\right)}{\sum_{y \in \mathcal{V}} \max\!\left(0,\; p(y) - q(y)\right)} = \frac{\max(0, p(x) - q(x))}{1 - \beta}$$
+where the total acceptance probability is $\beta = \sum_{y \in \mathcal{V}} \min(p(y), q(y))$.
+
+**Exact distribution invariance theorem:** For every token $x \in \mathcal{V}$, the marginal probability of emitting $x$ equals $p(x)$ **exactly**:
+$$\begin{aligned}
+\Pr[\text{emit } x] &= \underbrace{q(x) \cdot \min\!\left(1, \frac{p(x)}{q(x)}\right)}_{\text{drafted and accepted}} + \underbrace{(1 - \beta) \cdot \frac{\max(0, p(x) - q(x))}{1 - \beta}}_{\text{rejected and resampled from } p_{\text{res}}} \\
+&= \min(p(x), q(x)) + \max(0, p(x) - q(x)) = p(x).
+\end{aligned}$$
+When **all $k$** draft tokens are accepted, the target pass has already computed $p_k(\cdot \mid x_{<t+k})$, yielding a **free bonus token** $x_k \sim p_k$ — producing $k + 1$ verified tokens from one target pass!
+
+**Expected accepted tokens per verification step:** Under average per-token acceptance rate $\alpha \in [0, 1)$ across $k$ drafted tokens, the expected number of tokens emitted per target verification pass is the truncated geometric sum:
+$$\mathbb{E}[\text{tokens per step}] = \sum_{j=0}^{k} \alpha^j = \frac{1 - \alpha^{k+1}}{1 - \alpha} \quad (\text{and } k + 1 \text{ when } \alpha = 1)$$
+Let $c = T_{\text{draft}} / T_{\text{target}}$ be the draft-to-target latency ratio per token. Wall-clock speedup over standard decoding is:
+$$S(k, \alpha, c) = \frac{\mathbb{E}[\text{tokens per step}]}{1 + k \cdot c} = \frac{1 - \alpha^{k+1}}{(1 - \alpha)(1 + k c)}$$
+For model-free Prompt Lookup Decoding ($c \approx 0$), any acceptance $\alpha > 0$ yields strictly positive speedup without loading a second draft model!
+:::
+
+### Adaptive lookahead (`SpeculativeTelemetry`)
+
+Fixed draft lengths waste compute when generation turns creative (low $\alpha$) and leave speed on the table during boilerplate or code edits (high $\alpha$). `SpeculativeTelemetry::recommend_draft_k` adjusts $k$ dynamically within `[min_draft_k = 1, max_draft_k = 8]`:
+
+- If rolling acceptance $\alpha \ge 0.75$, increment $k \leftarrow \min(k + 1, k_{\max})$.
+- If rolling acceptance $\alpha < 0.35$, decrement $k \leftarrow \max(k - 1, k_{\min})$.
+- Otherwise hold $k$ steady.
+- Self-draft early-exit mode defaults to `self_draft_exit_fraction = Some(0.5)` (drafting from the midpoint layer before full-depth verification).
+
+```gen struct name=SpeculativeDecodeConfig
+```
+
+```gen struct name=SpeculativeTelemetry
+```
+
+### Model-free Prompt Lookup Decoding (`PromptLookupDrafter`, `AG-01` / `AG-02`)
+
+In RAG, code editing, document summarization, and multi-turn tool logs, large spans of the model's answer verbatim-quote tokens that already appeared in the prompt. `PromptLookupDrafter` exploits this with **zero extra weights**:
+
+1. Take the last `ngram_n` tokens of the current context (default `ngram_n = 6`, clamped to `1..=16`).
+2. Scan **backward** across earlier context positions to locate the **most recent** identical $n$-gram occurrence.
+3. Propose up to `draft_m` tokens immediately following that earlier match (default `draft_m = 10`, clamped to `1..=64`).
+4. Verify the proposal against the target model (or replay analytically against a reference continuation via `replay_prompt_lookup`, capped at 256 replay steps and returning the first 32 detailed step traces).
+
+`POST /v1/nexus/speculative/preview` exposes `replay_prompt_lookup` directly (capped at `MAX_PROMPT_TOKENS = 8192`, `MAX_CONTINUATION_TOKENS = 512`, `MAX_TOKEN_ID = 500_000`) so operators can benchmark expected lookup yield on real domain prompts before enabling speculative decoding in production.
+
+```gen struct name=PromptLookupConfig
+```
+
+```gen routes service=runtime prefix=/v1/nexus/speculative
+```
+
+---
+
+## 4. Gated DeltaNet Recurrent Layers (`NRT-3`, `gated_delta.rs`)
+
+Next-generation hybrid architectures (including Qwen3.5, Qwen3.6, and Qwen3-Next) interleave standard softmax attention layers with **Gated DeltaNet** linear-attention layers. Unlike attention, whose KV cache grows $O(C)$ with context length $C$, a Gated DeltaNet layer maintains a **fixed-size matrix state** $S_t \in \mathbb{R}^{d_k \times d_v}$ per value head — $O(1)$ memory regardless of whether the conversation is 1,000 or 1,000,000 tokens long.
+
+[crates/nexus-runtime/src/gated_delta.rs](repo:crates/nexus-runtime/src/gated_delta.rs) implements the exact causal token-by-token recurrence in Rust.
+
+:::math Gated DeltaNet state-space recurrence (`gated_delta.rs`)
+For each incoming token projection $(q_t, k_t, v_t)$, short causal depthwise convolution state of width $K - 1$ across `conv_dim` channels, gate projections $(a_t, b_t, z_t)$, learned decay log-rate $A_{\log}$, time-step bias $\Delta_{\text{bias}}$, and RMSNorm weights $w$:
+
+1. **Causal depthwise convolution + SiLU:** Update the $(K - 1) \times \text{conv\_dim}$ shift buffer and apply elementwise $\operatorname{SiLU}(x) = x \cdot \sigma(x)$ to produce convolved $(q_t, k_t, v_t)$.
+2. **$L_2$ normalization & query scaling:** Normalize keys and queries per head and scale queries by $1 / \sqrt{d_k}$:
+   $$\hat{k}_t = \frac{k_t}{\|k_t\|_2 + \varepsilon}, \qquad \hat{q}_t = \frac{q_t}{\sqrt{d_k}\,(\|q_t\|_2 + \varepsilon)}$$
+3. **Update strength $\beta_t$ and non-positive log-decay $g_t$:**
+   $$\beta_t = \sigma(b_t) \in (0, 1), \qquad A = -\exp(A_{\log}) \le 0, \qquad g_t = A \cdot \operatorname{softplus}(a_t + \Delta_{\text{bias}}) \le 0$$
+   Because $g_t \le 0$, the multiplicative decay factor $\exp(g_t) \in (0, 1]$ is guaranteed contractive — the state matrix cannot explode exponentially over long streams.
+4. **Decayed delta-rule rank-1 memory update:** Decay the existing associative memory matrix $S_{t-1} \in \mathbb{R}^{d_k \times d_v}$, retrieve the current prediction $S_{\text{dec}}^T \hat{k}_t$, and write only the **delta error** weighted by $\beta_t$:
+   $$S_{\text{dec}} = \exp(g_t)\, S_{t-1}$$
+   $$S_t = S_{\text{dec}} + \hat{k}_t \left(\beta_t \cdot \left(v_t - S_{\text{dec}}^T \hat{k}_t\right)\right)^T$$
+5. **Readout and gated RMSNorm:**
+   $$o_t = S_t^T \hat{q}_t, \qquad y_t = \operatorname{RMSNorm}(o_t) \odot w \odot \operatorname{SiLU}(z_t)$$
+6. **Exact state footprint per layer:** Across $H_v$ value heads, the recurrent matrix state occupies exactly:
+   $$\text{state\_elements} = H_v \cdot d_k \cdot d_v \quad (+ (K - 1) \cdot \text{conv\_dim}\text{ conv history})$$
+   completely independent of sequence length $t$!
+:::
+
+---
+
+## 5. Pre-Load Memory Arbiter (`UNX-RUN-25`, `memory_arbiter.rs`)
+
+Loading a second large model or a multi-component pipeline onto a GPU without checking resident memory causes silent OOM kills or severe swap thrashing. [crates/nexus-runtime/src/memory_arbiter.rs](repo:crates/nexus-runtime/src/memory_arbiter.rs) acts as a **fail-closed device budget ledger** placed ahead of backend loading:
+
+- **Fail-closed default (`CWE-636`):** Every device (`cpu`, `gpu:0`, etc.) refuses reservations until an explicit byte ceiling in `[1, 2^62]` is registered via `POST /v1/nexus/memory/policy`.
+- **Bounded capacity:** Tracks up to `MAX_DEVICES = 16` devices and `MAX_RESERVATIONS = 256` active owners.
+- **Deterministic eviction planning (`ArbiterPolicy`):** Supports `Lru` (oldest last-used timestamp first) and `LargestFirst` (fewest evictions to reclaim large slabs). Reservations marked `pinned: true` are never selected as victims.
+- **Dry-run arithmetic explanations (`FitPlan`):** `POST /v1/nexus/memory/plan` evaluates whether an owner requesting `bytes` fits directly, fits after evicting a specific `evict` list, or must be refused — returning exact integer byte arithmetic in `explain` so the desktop UI can show the user *why* a load was accepted or declined.
+
+```gen enum name=ArbiterPolicy
+```
+
+```gen struct name=FitPlan
+```
+
+```gen routes service=runtime prefix=/v1/nexus/memory
+```
+
+---
+
+## 6. Hardware Roofline Device Tuner & LoRA Auto-Tuner
+
+### N9/M9 Hardware Roofline Device Tuner (`POST /v1/nexus/tune-for-device`)
+
+Rather than forcing users to guess thread counts, KV cache dtypes, execution modes (`Standard`, `AirLLM`, `SliceSwarm`, `Rubiks`), or RAM budgets, `POST /v1/nexus/tune-for-device` probes the live host (`cpu_logical_cores`, SIMD level, available RAM, storage type) and evaluates candidate execution profiles against an analytic bandwidth/RAM roofline model:
+
+- **Inputs:** `{ model_size_b, target_tps, min_context_tokens?, preferred_mode?, max_ram_budget_mb?, apply? }` (keeping `apply: false` runs a completely read-only preflight check; `apply: true` writes the winning profile to `runtime_config`).
+- **Outputs:** `plan.verdict`, `plan.feasible`, `plan.is_theoretical_roofline`, `plan.recommended`, `plan.candidates[]` (each with `estimated_peak_ram_mb`, `analytic_optimistic_tps_bound`, `context_tokens`, `limiting_factor`), `plan.bottlenecks[]`, and an explicit `measurement_disclaimer` distinguishing theoretical roofline upper bounds from measured runtime benchmarks.
+
+```gen routes service=runtime prefix=/v1/nexus/tune-for-device
+```
+
+```gen routes service=runtime prefix=/v1/nexus/runtime
+```
+
+### Bounded LoRA Hyperparameter Auto-Tuner (`auto_tune.rs`)
+
+When running native LoRA training with `sweep: true`, [crates/nexus-runtime/src/auto_tune.rs](repo:crates/nexus-runtime/src/auto_tune.rs) searches learning rates without blindly blowing past the `.nxu` relative-norm poisoning cap (`max_rel_norm`):
+
+- **Hard search budget:** `MAX_TRIALS = 64`, `EXPLORE_EVERY = 4`, `NORM_MARGIN = 0.8`, `LR_STEP = 1.5`, recent window `RECENT = 3`.
+- **Size-scaled search priors:** Initial maximum LR narrows with base model scale ($\ge 16\text{B} \to 5 \times 10^{-4}$, $\ge 3\text{B} \to 10^{-3}$, $< 3\text{B} \to 2 \times 10^{-3}$).
+- **Three-phase search:**
+  1. **Probe:** Log-spaced initial LRs with early stopping on divergence or norm-cap breach.
+  2. **Refine:** Log-scale half-steps bracketing the lowest held-out loss.
+  3. **Exploit / Explore:** Local refinement around the winner with periodic exploration every 4 trials.
+- **Norm-growth safety ceiling:** From observed trials, the tuner estimates worst-case relative weight growth per unit LR-step:
+  $$\hat{k} = \max_{t} \frac{\text{max\_rel\_norm}_t}{\eta_t \cdot S_t}, \qquad \eta_{\text{limit}} \le \frac{0.8 \cdot \text{norm\_cap}}{\hat{k} \cdot S}$$
+  automatically preventing candidate trials from proposing learning rates that would produce an un-verifiable adapter.
+
+:::secure Security controls in the serving engine
+- **Bounded pools & queues (`CWE-400`):** Fixed ceilings on KV pages (`16,384`), sequences (`4,096`), running/queued batch slots (`128`/`1024`), preemptions (`4`), injections (`16`), undo points (`8`), speculative preview inputs (`8,192` prompt / `512` continuation tokens, token IDs $\le 500{,}000$), and arbiter reservations (`256`).
+- **Fail-closed memory arbitration (`CWE-636`):** Unconfigured devices refuse reservations until an explicit ceiling is registered; pinned system reservations cannot be evicted by untrusted load requests.
+- **Management token separation (`CWE-306`, NIST AC-3):** Read-only introspection (`GET /v1/nexus/runtime/config`, `GET /v1/nexus/memory/state`) answers on loopback, while state-mutating or compute-driving controls (`POST /v1/nexus/speculative/preview`, `POST /v1/nexus/tune-for-device`, `POST /v1/nexus/memory/{policy,plan,reserve,release}`) require the management Bearer token.
+- **Exact distribution fidelity:** Stochastic speculative verification guarantees zero sampling bias relative to the target model, preventing draft-model manipulation from silently altering target outputs.
+:::
+
+:::honest Honest status and current limitations
+- **Iteration-level interleaving, not batched GEMM yet:** `serving.rs` steps one sequence per forward call across interleaved decode iterations. The concrete gains today are **hard KV memory budgeting, fair multi-session interleaving, queue back-pressure, recompute preemption, and live mid-prompt injection/undo** — not cross-request matrix-matrix GPU throughput scaling yet.
+- **KV prefix sharing (`fork_prefix`) wiring:** Reference-counted copy-on-write prefix sharing is implemented and unit-tested inside `PagedKvCache`, but is **not yet wired** into `serving.rs`'s automatic HTTP request intake.
+- **Roofline tuner bounds are analytical, not measured:** `POST /v1/nexus/tune-for-device` explicitly sets `is_theoretical_roofline: true` and attaches `measurement_disclaimer` because real token/s depends on kernel efficiency, quantization format, and thermal throttling.
+- **Speculative preview is an analytic replay:** `POST /v1/nexus/speculative/preview` evaluates `PromptLookupDrafter` deterministically over caller-supplied token IDs without loading weights; it measures expected match ratio on your token distribution rather than live end-to-end GPU latency.
+:::
+
+## Next steps
+
+- Interactive exploration: [Paged KV & Speculative Serving Lab](../lab/paged-kv-speculative-serving.html)
+- Hands-on walkthrough: [Speculative Decoding, Continuous Batching & Roofline Tuning Tutorial](../tutorials/speculative-decoding-and-batching.html)
+- Standalone live app: [MCP Tool Router, Speculative Preview & Roofline Tuner](../examples/router-and-tuner.html)

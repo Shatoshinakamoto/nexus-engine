@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae50fe1d5e3e5e8d57fcb51e2c90b13b162965527a03230c06eb408d890b3416",
+   "size": 1332
+  },
+  "command.txt": {
+   "sha256": "fc6670bc79da3cf50d02a0758d26386bb6769066fd3eb7cc15b5801c8c2074cc",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "9f34fca4835932db52bb65ce2ca2ad65075a4037a61e8cf72bf2bcd2f9db5ab1",
+   "size": 165
+  },
+  "logs/output.log": {
+   "sha256": "86638d0fa55e5db2f3efe274ce36beb1d2fc1218785aa556d75933662b403814",
+   "size": 64
+  },
+  "results/summary.txt": {
+   "sha256": "cb4771e90904703a9a766e2b4011dfae306fc2f1341bc3ae7df8c1b1749c155a",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a7d16f676ccf9c6f6d6dec5a90d10480de159de3d3b1067d2ab67fd3f7c1bc0a",
+  "run_id": "2026-12-03_223410Z_claude-ui-mpx-click_9020dba"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9020dbad84a5bdeb527902c16662fb40d63f6fb9",
+  "count_unit": "",
+  "date_utc": "2026-12-03T22:42:16Z",
+  "dirty": true,
+  "duration_s": 12.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_224216Z_site_9020dba",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "site",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

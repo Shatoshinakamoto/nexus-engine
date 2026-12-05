@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! File: crates/nexus-swarm/examples/manifest_seeds.rs
 //!
 //! Purpose: writes fuzz seeds for `fuzz_swarm_manifest` (peer swarm plan SWM-4) into the folder given as the only

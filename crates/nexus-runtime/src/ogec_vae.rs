@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/ogec_vae.rs
 // Purpose: OGEC-1b of docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md: tiled
 //          Stable-Diffusion VAE decoding that is close to the full decode.

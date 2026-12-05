@@ -1,0 +1,110 @@
+---
+title: Backported Native Runtimes & Zero-Reformat Execution
+description: Interactive 3D multi-track runtime bridge showing GGUF, safetensors, ONNX, MLX, DeepSeek MLA/MoE, Qwen 3.5 Gated DeltaNet, Gemma 3 Vision, and SD 2.1 Multi-step Diffusion flowing through nexus-detect and nexus-ir into native Rust nexus-runtime with live NEXUS overlays.
+group: Formats and loading
+order: 13
+scene: native-backported-runtimes
+status: partial
+status_note: Direct GGUF/safetensors/Ollama/LM Studio loading, DeepSeek MLA/MoE, Qwen 3.5 Gated DeltaNet, Gemma 3 / SmolVLM / Qwen2-VL vision, and SD 2.1 multi-step diffusion run natively in Rust; ONNX helpers run over UNX-RUN-01 pipes and native MLX/FP8/IQ1-IQ3 loaders are phased in NFL-2b/NFL-4.
+ref: docs/features/direct-model-loading.md, docs/features/native-deepseek.md, docs/features/native-qwen35.md, docs/features/native-vision.md, docs/features/native-multistep-diffusion.md
+lab: direct-loading, file-formats
+---
+# Backported Native Runtimes & Zero-Reformat Execution
+
+```lab native-backported-runtimes
+```
+
+:::plain In plain English
+Most AI tools force an awkward trade-off: either shell out to a separate C++ or Python engine (losing mid-prompt injection, dynamic slicing, and unified safety controls) or duplicate a 40 GB `.gguf` file into a proprietary format before you can chat with it. NEXUS takes a third path: **backporting upstream model architectures directly into Rust** inside `nexus-runtime`, and reading existing `.gguf`, Ollama, LM Studio, and `.safetensors` files straight from disk via read-only memory maps. Your original model file never changes by a single byte, yet it immediately gains NEXUS overlays — dynamic slicing, mid-prompt injection, Data Airlock, Safeguards, and peer swarm routing.
+:::
+
+## Why backport upstream architectures into Rust?
+
+When `nexus-runtime` shells out to an external daemon, the external process owns the KV cache, decode loop, and memory allocator, making atomic mid-prompt injection (`MPX`), Safe Mutation Windows (`RCR-4`), per-session LoRA overlays (`RCR-5`), and exact memory-budget re-slicing impossible without restarting requests.
+
+By implementing each model family's exact forward-pass math natively in Rust — while sharing one unified `TensorSink` and region-backed `NexusFile` (`crates/nexus-ollama/src/direct.rs`) — a single engine executes foreign checkpoints with zero format lock-in:
+
+```mermaid
+flowchart LR
+    subgraph SRC["Immutable Source Artifacts (0 Bytes Rewritten)"]
+      F1[".gguf / Split Shards / Ollama"]
+      F2[".safetensors + mmproj"]
+      F3[".onnx / .mlx (UNX / NFL-4)"]
+    end
+    F1 & F2 --> DET["nexus-detect<br/>Bounds-Checked Header & Arch Gate"]
+    DET --> IR["nexus-ir Region Adapter<br/>Zero-Copy mmap (F32/F16/Q8_0/Q4_0)<br/>or Bounded RAM Transcode"]
+    IR --> RUST["Rust nexus-runtime Core<br/>DeepSeek MLA · Qwen 3.5 GDN<br/>Gemma 3 / Qwen2-VL · SD 2.1"]
+    F3 --> UNX["UNX-RUN-01 Isolated Helper<br/>O_RDONLY FD + Length-Prefixed JSON-RPC"]
+    OV["NEXUS Overlays<br/>Slicing · MPX · Airlock · Safeguards · Swarm"] -.-> RUST
+    OV -.-> UNX
+```
+
+:::math Zero-copy stride arithmetic & backported architecture equations
+1. **Zero-copy region addressing (`NexusFile::from_direct_parts`)**: Every tensor already stored in a native dtype (`F32`, `F16`, `Q8_0`, `Q4_0`) stays inside the read-only mapped shard $r$ with checked byte offsets:
+
+$$
+\text{addr}(r, i, j) = \text{base}_r + \text{offset}_t + \left(i \cdot s_0 + j \cdot s_1\right) \cdot b_{\text{elem}}, \qquad \text{offset}_t + L_t \le |\text{map}_r|.
+$$
+
+2. **DeepSeek Multi-Head Latent Attention (Absorbed MLA, `NRT-3`)**: Instead of caching separate $K, V$ vectors across every attention head ($16 \times 320 = 5{,}120$ values on Lite, $128 \times 320 = 40{,}960$ on 671B), `run_mla_attention_block` caches only the normalized compressed latent $c_{\text{KV}} \in \mathbb{R}^{512}$ and shared rotated key $k_{\text{pe}} \in \mathbb{R}^{64}$ ($576$ values/token total), absorbing $W_{UK}$ directly into the query projection:
+
+$$
+q_{\text{abs}} = W_{UK}^{\top} q_{\text{nope}}, \qquad
+\text{score}_t = \frac{m_{\text{scale}}^2}{\sqrt{d_{\text{qk}}}} \left( q_{\text{abs}}^{\top} c_{\text{KV},t} + q_{\text{pe}}^{\top} k_{\text{pe},t} \right), \qquad
+o_h = W_{UV} \sum_{t} \operatorname{softmax}(\text{score})_t \, c_{\text{KV},t}.
+$$
+
+3. **Qwen 3.5 Gated DeltaNet (`NRT-3`, `gated_delta.rs`)**: Three of every four layers maintain a constant-size $O(1)$ recurrent state matrix $S_t \in \mathbb{R}^{d_k \times d_v}$ per value head ($\approx 20\ \text{MB}$/sequence on `0.8B`, independent of context length):
+
+$$
+\beta_t = \sigma(b_t), \quad g_t = A \cdot \operatorname{softplus}(a_t + b_{\text{dt}}) \le 0, \qquad
+S_t = e^{g_t} S_{t-1} + k_t \left(\beta_t \left(v_t - S_{t-1}^{\top} k_t\right)\right)^{\top}, \qquad
+o_t = \operatorname{RMSNorm}\!\left(S_t^{\top} q_t\right) \odot \operatorname{SiLU}(z_t).
+$$
+
+4. **Gemma 3 & Qwen2-VL Native Vision (`NRT-1`, `NRT-5`)**: Gemma 3 maps an $896 \times 896$ image through a 27-block SigLIP ViT ($64 \times 64 = 4{,}096$ patches) and $4 \times 4$ average pooling into $256$ bidirectional soft tokens; Qwen2-VL applies `smart_resize` (multiples of $28$, capped at $560 \times 560 \implies \le 400$ image tokens) with 3-axis M-RoPE positions $[t,\ t + r,\ t + c]$.
+
+5. **SD 2.1 Multi-Step Diffusion (`NRT-7`)**: Classifier-free guidance combines conditional and unconditional U-Net noise predictions over deterministic DDIM or UniPC steps with `StepHook` and `SkipHook` interception:
+
+$$
+\hat{\epsilon}_{\text{cfg}}(z_t, t) = \epsilon_{\theta}(z_t, t, \varnothing) + s \cdot \left(\epsilon_{\theta}(z_t, t, c) - \epsilon_{\theta}(z_t, t, \varnothing)\right), \qquad s \in [1.0, 20.0].
+$$
+:::
+
+## Per-architecture & format coverage matrix
+
+| Format / Architecture | Loader / Engine Path | Zero-Copy mmap? | Supported Today vs. Phased |
+|---|---|---|---|
+| **GGUF v3 & Split Shards** (`*-0000i-of-0000N.gguf`, Ollama, LM Studio) | `nexus-ollama::direct` + `NexusFile::from_direct_parts` | Yes (`F32`, `F16`, `Q8_0`, `Q4_0`); K-quants transcode once to RAM | **Built & tested** (`NFL-1`); native K-quant kernels (`NFL-2`) & IQ1–IQ3 (`NFL-2b`) phased |
+| **DeepSeek-V2 / V3 / R1 (MLA + Group MoE)** | `engine.rs` (`run_mla_attention_block`, `route_experts_with`) | Yes (`Q4_0`/`Q8_0`; 1 GiB `kv_b_proj` cache) | **Built & tested** (`NRT-3`, parity checked against `candle-transformers`) |
+| **Qwen 3.5 / 3.6 (`qwen35`, `qwen35moe`)** | `gated_delta.rs` (`gdn_step`) + `engine.rs` | Yes (checked row-stride splits on fused `attn_qkv_gate` / `ssm_beta_alpha`) | **Built & tested** (`NRT-3`; `qwen3next` refused cleanly instead of guessed) |
+| **Gemma 3, SmolVLM (`idefics3`), Qwen2-VL** | `vision_gemma3.rs`, `vision_qwen2vl.rs` | F16/F32 projector weights from `mmproj*.gguf` or `.nexus` | **Built & tested** (`NRT-1`, `NRT-5`); Pixtral/LLaVA/Qwen2.5-VL planned |
+| **SD-Turbo & SD 2.1 Multi-Step Diffusion** | `image_diffusion_candle.rs`, `image_diffusion_sd.rs` | Bounded buffered safetensors (zero `unsafe` mmap) | **Built & tested** (`NRT-7`, DDIM & UniPC, `StepHook` / `SkipHook`) |
+| **Hugging Face `.safetensors` (Llama / Qwen / SmolLM2)** | `compiler::emit_safetensors` direct sink | Yes (`F32`/`F16`); `BF16` transcodes once | **Built & tested** (`NFL-1`); FP8/GPTQ/AWQ planned (`NFL-4`) |
+| **`.onnx` / `.mlx` / External Helpers** | `UNX-RUN-01` isolated helper subprocess (`supervisor.rs`) | Inherited `O_RDONLY` FD (`fd_table`, zero path reopen) | **ONNX isolated helper protocol built**; native in-process MLX loader planned (`NFL-4`) |
+
+:::secure Security boundaries (`UNX-SEC`)
+- **Zero pickle execution (`CWE-502`)**: PyTorch `.bin` / `.pt` files are never loaded in-process; only bounds-checked `.gguf` and `.safetensors` enter `nexus-runtime` (legacy PyTorch conversion stays inside the isolated S2 sandbox).
+- **Bounds & TOCTOU verification (`CWE-125`, `CWE-190`, `CWE-367`)**: Every tensor offset and split-shard index (`split.no`, `split.count`, at most `4,096` shards) is verified with checked arithmetic, and the mapped file length must match the parsed length on every shard.
+- **Path & symlink confinement (`CWE-22`, `CWE-59`, `CWE-73`)**: HTTP model names match only the discovered listing — never joined directly into filesystem paths — and symlinks pointing outside the models directory are hidden and refused.
+- **No remote SSRF in vision (`CWE-918`)**: `image_url` entries must be bounded `data:image/png;base64,` payloads ($\le 10\ \text{MiB}$, $\le 4096\ \text{px}$/side, $\le 16\text{M}$ pixels, max 8 images/request); remote `http(s)` URLs are refused.
+- **Fail-closed refusal (`CWE-754`)**: Unsupported architectures, non-positive decay violations (`A > 0` in DeltaNet), or missing MLA/vision tensors fail with an explicit fixed error instead of silently producing corrupt logits.
+:::
+
+:::honest Honest scope & trade-offs
+- **Transcoded RAM footprint**: Until native K-quant kernels (`NFL-2`) and slice-wise transcoding (`NFL-3`) land, a `Q4_K_M` GGUF is transcoded once into RAM at `Q8_0` (`~1.06 B/weight`) or `Q4_0` (`~0.56 B/weight`, configurable via `POST /v1/nexus/direct-load` with `max_transcoded_mb` cap).
+- **Payload digests**: Converted `.nexus` files embed a verified SHA-256 weight digest; raw direct files do not (Ollama blobs support optional content-address SHA-256 verification via `verify_ollama_digest`).
+- **ONNX & MLX**: Foreign runtimes such as ONNX Runtime are never linked in-process (`UNX-SR-07`); they run behind `UNX-RUN-01` anonymous pipes with inherited read-only file descriptors, while native in-process MLX/FP8/AWQ support is tracked under `NFL-4`.
+:::
+
+:::code Where this lives in the code
+- `crates/nexus-ollama/src/direct.rs` & `crates/nexus-runtime/src/direct_load.rs` — zero-copy direct loader and split-shard `NexusFile`.
+- `crates/nexus-runtime/src/engine.rs` & `crates/nexus-runtime/src/gated_delta.rs` — DeepSeek MLA, Group MoE, and Qwen 3.5 Gated DeltaNet.
+- `crates/nexus-runtime/src/vision_gemma3.rs`, `vision_qwen2vl.rs`, `image_diffusion_sd.rs` — native Rust vision encoders and multi-step diffusion.
+- `crates/nexus-runtime/src/backend_protocol.rs` & `supervisor.rs` — `UNX-RUN-01` isolated helper transport.
+:::
+
+## Related scenes
+
+```gen lab-list group="Formats and loading"
+```

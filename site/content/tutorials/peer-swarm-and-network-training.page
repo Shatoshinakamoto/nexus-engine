@@ -1,0 +1,297 @@
+---
+title: Inspect peer swarms & federated network training (.nxu / .nxz)
+description: Check /v1/nexus/swarm/status, configure opt-in swarm.json with explicit consent and kill switch, train LoRA adapters natively and passively with DP-SGD clipping, inspect/verify/pack signed .nxu and .nxz deltas, and roll back adapter generations cleanly.
+group: The peer network
+order: 50
+lab: peer-swarm, network-training
+ref: docs/features/peer-swarm.md, docs/features/nxu-updates.md, docs/features/differential-privacy.md, docs/features/adapter-generations.md
+api: runtime /v1/nexus/swarm
+---
+# Inspect peer swarms & federated network training (.nxu / .nxz)
+
+NEXUS ships two peer-network capabilities that are **strictly off by default**: an authenticated QUIC **peer swarm** for
+downloading SHA-256-verified 64 MiB model slices rarest-first, and **federated network training** that exchanges tiny
+Ed25519-signed LoRA deltas (`.nxu` / compressed `.nxz`) with differential privacy bounds and Byzantine-robust
+aggregation — never raw training data.
+
+:::plain In plain English
+A fresh NEXUS installation sends zero packets to any peer. Once you explicitly read the consent notice and opt in, your
+node can pull verified chunks of large models from LAN or internet peers (like a cryptographic BitTorrent), train small
+LoRA adapters locally with mathematically bounded privacy noise (DP-SGD), combine peer updates with outlier-resistant
+math so bad peers cannot poison your model, and roll back to any previous adapter generation in one command.
+:::
+
+Watch both systems step-by-step in 3D: [Visual Lab: peer swarm](../lab/peer-swarm.html) and
+[Visual Lab: network training](../lab/network-training.html).
+
+::::step Inspect live swarm status on a fresh runtime
+Query `GET /v1/nexus/swarm/status` to confirm the default fail-closed posture (`state: "off"`, no node ID exposed,
+zero peers):
+
+```live GET runtime /v1/nexus/swarm/status id=swarm-status
+```
+
+You can inspect the same configuration offline with the CLI:
+
+```sh
+./target/release/nexus-runtime swarm status
+```
+
+| Status field | Default on fresh install | Meaning |
+|---|---|---|
+| `state` | `"off"` | `"off"`, `"on"`, or `"killed"` (after the kill switch fires) |
+| `kill_engaged` | `false` | `true` when the emergency kill switch halted the swarm manager |
+| `networking` | `"not running"` | `"running"` only inside `nexus-runtime serve` after consent + enable |
+| `lan_listen` | `true` | Receive-only LAN multicast listener (`239.255.78.83:37478`); announcing requires consent |
+| `node_id` | `null` | 64-hex Ed25519 public node identifier (created on `swarm identity`) |
+| `peers` / `swarms` | `0` / `[]` | Active authenticated peers and swarm IDs |
+::::
+
+::::step Configure swarm.json with explicit consent, trust, and kill switch
+Swarm policy lives in `swarm.json` (`NEXUS_SWARM_SETTINGS`, or the per-user config folder `%APPDATA%\nexus\swarm.json`
+on Windows / `~/.config/nexus/swarm.json` on Linux/macOS; see
+[`docs/configuration/swarm-json.md`](doc:docs/configuration/swarm-json.md)). Turning the swarm on requires reading and
+explicitly accepting the current consent version:
+
+```sh
+# 1. Generate (or print) this node's Ed25519 identity key (0600 permissions)
+./target/release/nexus-runtime swarm identity
+
+# 2. Read the exact consent notice and version
+./target/release/nexus-runtime swarm consent
+
+# 3. Opt in explicitly (refused with exit 1 if --accept is omitted)
+./target/release/nexus-runtime swarm enable --accept
+
+# 4. Opt in to sharing signed .nxu deltas while keeping compute sharing off
+./target/release/nexus-runtime swarm set share_nxu on
+
+# 5. Trust one friend's 64-hex node id (obtained directly from their `swarm identity`)
+./target/release/nexus-runtime swarm trust add 0000000000000000000000000000000000000000000000000000000000000000
+```
+
+A complete, valid `swarm.json` (the 64-zero `trusted_peers` entry is a placeholder — substitute a real peer's node ID):
+
+```json title="swarm.json"
+{
+  "version": 1,
+  "enabled": true,
+  "consent_version": 1,
+  "lan_listen": true,
+  "seed": true,
+  "share_nxn": false,
+  "share_nxu": true,
+  "inference": { "enabled": false, "peers": "trusted" },
+  "training": { "enabled": false, "peers": "trusted" },
+  "stun_servers": ["stun.cloudflare.com:3478", "stun.l.google.com:19302"],
+  "rendezvous": [],
+  "relays": [],
+  "trusted_peers": ["0000000000000000000000000000000000000000000000000000000000000000"],
+  "port": 0,
+  "max_disk_mb": 51200,
+  "max_upload_kbps": 20000
+}
+```
+
+Fetch a verified model swarm over HTTP or engage the instant kill switch (`NEXUS_MANAGEMENT_TOKEN` required on POST
+management routes):
+
+:::tabs
+```sh title="curl (inspect, fetch slice swarm, kill switch)"
+# Read current settings + consent text (open on loopback)
+curl -s http://127.0.0.1:11436/v1/nexus/swarm/settings | jq .
+
+# Fetch a verified 64-MiB-sliced model by its 64-hex swarm id (management token)
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/swarm/fetch \
+  -H "Authorization: Bearer ${NEXUS_MANAGEMENT_TOKEN}" \
+  -H 'Content-Type: application/json' \
+  -d '{"swarm": "<64-hex-swarm-id>", "names": ["model.gguf"]}'
+
+# Instant kill switch: stops swarm manager immediately & persists enabled=false
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/swarm/kill \
+  -H "Authorization: Bearer ${NEXUS_MANAGEMENT_TOKEN}"
+```
+
+```javascript title="JavaScript (browser fetch)"
+const BASE = 'http://127.0.0.1:11436';
+
+async function checkSwarm() {
+  const [statusRes, settingsRes] = await Promise.all([
+    fetch(`${BASE}/v1/nexus/swarm/status`),
+    fetch(`${BASE}/v1/nexus/swarm/settings`),
+  ]);
+  const status = await statusRes.json();
+  const settings = await settingsRes.json();
+  console.log('Swarm state:', status.state, 'peers:', status.peers, 'kill:', status.kill_engaged);
+  console.log('Consent version:', settings.consent_version);
+}
+
+checkSwarm();
+```
+
+```python title="Python"
+import json
+import os
+import urllib.request
+
+BASE = "http://127.0.0.1:11436"
+with urllib.request.urlopen(f"{BASE}/v1/nexus/swarm/status", timeout=10) as resp:
+    st = json.loads(resp.read().decode("utf-8"))
+print(f"state={st['state']} networking={st['networking']} peers={st['peers']} swarms={len(st['swarms'])}")
+
+# Emergency kill switch via management token
+token = os.environ.get("NEXUS_MANAGEMENT_TOKEN")
+if token and st.get("state") == "on":
+    req = urllib.request.Request(
+        f"{BASE}/v1/nexus/swarm/kill",
+        data=b"{}",
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        print("Kill response:", resp.read().decode("utf-8"))
+```
+:::
+
+During a swarm fetch, slices are 64 MiB (`SWARM_SLICE_BYTES`), pulled rarest-first over QUIC (TLS 1.3 raw public keys,
+RFC 7250), SHA-256 hashed per slice before leaving the partial directory (3 bad slices auto-ban the peer), and
+whole-file SHA-256 verified before publishing into `--models-dir` without overwriting existing files.
+::::
+
+::::step Train a LoRA adapter natively or passively with DP-SGD clipping
+Create a JSONL training file where every line has exact fields `{"prompt": "...", "answer": "..."}` (and a held-out
+evaluation file in the same format), then train a signed `.nxu` adapter directly on a `.nexus` base model with
+differential privacy (`--dp-noise`, `--dp-clip`, `--dp-delta`, see
+[`docs/commands/train-lora.md`](doc:docs/commands/train-lora.md)):
+
+```sh
+# Foreground native LoRA training with DP-SGD (signs epsilon into stats.dp_epsilon_milli)
+./target/release/nexus-runtime train-lora ./models/qwen05.nexus \
+  --data ./data/train.jsonl \
+  --eval ./data/held.jsonl \
+  --out ./updates/gen1.nxu \
+  --rank 8 --alpha 16 --batch 8 --steps 50 \
+  --dp-noise 1.0 --dp-clip 1.0 --dp-delta 1e-5
+
+# Test the trained adapter immediately against the base model
+./target/release/nexus-runtime run ./models/qwen05.nexus \
+  --chat --prompt "Summarize our runbook checklist." --adapter ./updates/gen1.nxu
+```
+
+For unattended idle background training with a composed multi-run privacy budget (`--dp-max-epsilon`), configure
+`nexus-runtime passive` ([`docs/commands/passive.md`](doc:docs/commands/passive.md)):
+
+```sh
+./target/release/nexus-runtime passive status
+./target/release/nexus-runtime passive enable classifier \
+  --base /models/classifier.safetensors \
+  --dataset /data/approved.jsonl \
+  --auto-tune \
+  --dp-noise 1.2 --dp-clip 1.0 --dp-delta 1e-5 --dp-max-epsilon 10.0
+
+# Run one bounded training candidate now (never skips enabled, growth-limits, or DP budget)
+./target/release/nexus-runtime passive run-once classifier
+./target/release/nexus-runtime passive tune classifier
+```
+
+:::math DP-SGD per-row clipping and Rényi DP accounting
+In [`crates/nexus-runtime/src/dp.rs`](repo:crates/nexus-runtime/src/dp.rs), each step Poisson-samples every training row
+independently with probability $q = \text{batch}/N$, clips each row's LoRA gradient $\mathbf g_i$ to L2 norm $C$, and
+adds OS CSPRNG Gaussian noise with standard deviation $\sigma C$:
+
+$$\bar{\mathbf g}_i = \mathbf g_i \cdot \min\!\left(1,\; \frac{C}{\lVert \mathbf g_i \rVert_2}\right), \qquad \tilde{\mathbf g} = \frac{1}{qN}\left(\sum_{i \in S} \bar{\mathbf g}_i + \mathcal N\!\big(\mathbf 0,\; (\sigma C)^2 I\big)\right).$$
+
+The Rényi DP accountant evaluates orders $\alpha \in [2, 256]$, converts to $(\varepsilon, \delta)$, and signs
+$\texttt{dp\_epsilon\_milli} = \lceil 1000\,\varepsilon \rceil$ (rounded up so the signed claim never understates privacy
+loss) into the `.nxu` manifest.
+:::
+::::
+
+::::step Inspect, verify, pack (.nxz), and robustly aggregate .nxu deltas
+Every `.nxu` file is verified before use: Ed25519 signature over canonical JSON, base model SHA-256 digest match,
+validity window, tensor shapes, finite values, and a strict relative Frobenius norm cap (default `0.05`, computed via
+Gram matrices $\lVert BA\rVert_F^2 = \operatorname{tr}((B^\top B)(AA^\top))$ without materializing the dense matrix).
+Use `nexus-runtime update` ([`docs/commands/update.md`](doc:docs/commands/update.md)):
+
+```sh
+# 1. Inspect manifest, signing key id, DP claim, and tensor table
+./target/release/nexus-runtime update inspect ./updates/gen1.nxu
+
+# 2. Verify cryptographically against your trusted base model
+./target/release/nexus-runtime update verify ./updates/gen1.nxu \
+  --base ./models/base.safetensors --max-rel-norm 0.05
+
+# 3. Losslessly compress .nxu -> .nxz for the wire (byte-shuffle stride 2 for BF16/F16)
+./target/release/nexus-runtime update pack ./updates/gen1.nxu --out ./updates/gen1.nxz --stride 2
+
+# 4. Pack a subsequent round as an XOR delta against round 1, then unpack & verify
+./target/release/nexus-runtime update pack ./updates/gen2.nxu --out ./updates/gen2.nxz --against ./updates/gen1.nxu
+./target/release/nexus-runtime update unpack ./updates/gen2.nxz --out ./updates/got2.nxu --against ./updates/gen1.nxu
+
+# 5. Combine >= 3 peer updates robustly (trimmed-mean, median, or multi-krum)
+./target/release/nexus-runtime update aggregate \
+  --inbox ./inbox/ \
+  --base ./models/base.safetensors \
+  --arch qwen2 \
+  --out ./updates/round1.nxu \
+  --method trimmed-mean --trim 0.2 --min-updates 3 --rank 8
+```
+
+To let a running `nexus-runtime serve` receive and merge peer `.nxu` rounds automatically for one model (optionally
+publishing DP-compliant merged rounds when the swarm has consent and `share_nxu` on), manage the per-model policy with
+`nexus-runtime network-training` ([`docs/commands/network-training.md`](doc:docs/commands/network-training.md)):
+
+```sh
+./target/release/nexus-runtime network-training status
+./target/release/nexus-runtime network-training enable tiny
+# Add --publish only when you intend to share signed DP deltas with peers
+```
+::::
+
+::::step Store adapter generations and roll back safely
+Never overwrite a working model in place. Store verified `.nxu` updates as immutable **generations** inside
+`<models_dir>/.nexus-generations/` with `nexus-runtime generations`
+([`docs/commands/generations.md`](doc:docs/commands/generations.md)):
+
+```sh
+# 1. Verify gen1.nxu against tiny.nexus, store a copy, and enable it at load
+./target/release/nexus-runtime generations --models-dir ./models add tiny ./updates/gen1.nxu --enable
+
+# 2. Inspect stored generations and trace provenance chain (newest first)
+./target/release/nexus-runtime generations --models-dir ./models list
+./target/release/nexus-runtime generations --models-dir ./models chain tiny <8+-hex-update-id>
+
+# 3. Roll back immediately to an earlier verified generation, then delete the rejected one
+./target/release/nexus-runtime generations --models-dir ./models enable tiny <previous-8+-hex-id>
+./target/release/nexus-runtime generations --models-dir ./models delete tiny <rejected-8+-hex-id>
+```
+
+On a live server, inspect or switch active generations without restarting via the management routes
+`GET /v1/nexus/adapters/generations` and `POST /v1/nexus/adapters/generations`. `generations delete` refuses to remove
+the currently enabled generation or any generation that is a stored parent of another generation.
+::::
+
+:::secure Cryptographic & privacy guarantees
+- **Consent and kill switch**: nothing announces or uploads until `consent_version` is accepted; `swarm kill` stops the
+  manager immediately and persists `enabled: false` (CISA Secure by Design, NIST CM-7).
+- **CSPRNG differential privacy**: Poisson sampling and Gaussian noise come strictly from `ring::rand::SystemRandom`
+  (never seeded PRNGs, CWE-330/CWE-338); networks with `require_dp` refuse any `.nxu` lacking a valid DP claim at or
+  below `max_dp_epsilon`.
+- **Wire decompression bounds**: `update unpack` checks the declared decoded size against `--max-mib` before decoding,
+  verifies the SHA-256 hash, and runs full `.nxu` structural + Ed25519 signature checks before writing (CWE-409, CWE-345).
+- **Byzantine tolerance**: `trimmed-mean`, coordinate `median`, and `multi-krum` filter poisoned peer updates before
+  signing the combined round.
+:::
+
+:::honest Current boundaries of the peer stack
+- `SWM-1`–`SWM-9`, `SWM-12` (relay), and `SWM-15` are implemented, along with `.nxu`/`.nxz`, DP-SGD, robust
+  aggregation, and adapter generations.
+- Distributed inference across peers (`SWM-11`) and the dual-machine real-model swarm run (`SWM-13`) remain open on the
+  [roadmap](../roadmap/index.html).
+- `train-lora --dp-noise` reports the per-run $\varepsilon$ in the signed `.nxu`; cross-run composed privacy budgets
+  (`--dp-max-epsilon`) currently apply to `nexus-runtime passive`.
+:::
+
+Further reading: [Learn: The peer swarm](../learn/peer-swarm.html) ·
+[Learn: Network training](../learn/network-training.html) ·
+[Command reference: swarm.md](doc:docs/commands/swarm.md).

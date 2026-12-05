@@ -1,0 +1,11 @@
+id: 2026-12-03_092121Z_site_05d9bff
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 11.9
+commit: 05d9bffe9100174d5371b187703308cf48327799
+machine: pc

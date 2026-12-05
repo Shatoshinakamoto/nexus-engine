@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python tests/e2e/run_e2e.py --all

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09ff62799288d21bc93d28f306a26e240ef05f334c38890d2e8216ebfa0d80ee",
+   "size": 1627
+  },
+  "command.txt": {
+   "sha256": "fd3418e380f34363ebe4fcff7ef040ec641746705d478dd353c33eb109bb445e",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "468907b563bfeeab04540ab9f566aacc54e62cba88045e2c5d8a7af36d62afdd",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "5817f4be4d383dc395aee0c2e32c1a7eddcc5470abd85f53b5e3efb976a346d8",
+   "size": 8291
+  },
+  "results/summary.txt": {
+   "sha256": "724dd75d56df023e59d8430732b868edd2d6db09be78837706b624a28378fcb4",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ee11ad556ae81d1586d81e598a60ce7089039ba7de17e5753b6d35b670b7982",
+  "run_id": "2026-12-02_204818Z_claude-rust_4eb55d3"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4eb55d342352bdc6997efe1bf65895d1fda2f9ff",
+  "count_unit": "",
+  "date_utc": "2026-12-02T20:49:39Z",
+  "dirty": true,
+  "duration_s": 122.0,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_204939Z_runtime_4eb55d3",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 6
+   }
+  },
+  "requested_by": "Pass 3 M# reconciliation verification",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime voice_clone_worker SWP-B6 Windows fix verification (2026-12-02)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

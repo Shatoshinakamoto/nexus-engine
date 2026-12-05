@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/tests/voice_clone_real.rs
 // Purpose: Real end-to-end test of the consent-gated voice-cloning route
 //          `POST /v1/nexus/audio/voice-clone` (speech_voice_clone.rs) with the
