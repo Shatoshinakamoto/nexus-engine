@@ -1112,6 +1112,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_223410Z_claude-ui-mpx-click_9020dba,2026-12-03T22:34:10Z,claude-ui-mpx-click,9020dba,,user PC (Windows),pass,,,,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
 2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site
 2026-12-05_141005Z_swarm_69cf62b,2026-12-05T14:10:05Z,swarm,69cf62b,,cloud container,pass,103,0,0,"SWM-13 cloud half: every nexus-swarm test, clippy, runtime swarm routes on main"
+2026-12-05_141543Z_swarm_69cf62b,2026-12-05T14:15:43Z,swarm,69cf62b,,user PC (Windows),pass,88,0,0,SWM-13 PC: cargo test -p nexus-swarm (all suites)
+2026-12-05_141620Z_swarm_69cf62b,2026-12-05T14:16:20Z,swarm,69cf62b,,user PC (Windows),partial,0,0,0,SWM-13 PC: nexus-runtime swarm_routes (0 tests on Windows)
+2026-12-05_141629Z_swarm_69cf62b,2026-12-05T14:16:29Z,swarm,69cf62b,,user PC (Windows),pass,,,,SWM-13 PC: real public STUN probe
+2026-12-05_141725Z_swarm_69cf62b,2026-12-05T14:17:25Z,swarm,69cf62b,,user PC (Windows),pass,,,,"SWM-13 PC: nexus-stuns release binary, lab serve on loopback, Ctrl-C stop"
 2026-12-05_142513Z_runtime-fit_66f341b,2026-12-05T14:25:13Z,runtime-fit,66f341b,,cloud container,pass,,,,"Fit predictor: one bandwidth probe + GGUF header vs real native decode speed, 8 models"
 2026-12-05_143145Z_swarm_6d9c684,2026-12-05T14:31:45Z,swarm,6d9c684,,cloud container,pass,1,0,0,SWM-13 cloud: real Qwen3-0.6B Q8_0 GGUF shared directly and through a NEXUS relay
 2026-12-05_143152Z_licence_2d2aace,2026-12-05T14:31:52Z,licence,2d2aace,,cloud container,pass,165,0,0,D31 licence detection + pools: nexus-detect lib tests
@@ -1128,3 +1132,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_143553Z_security-audit_69cf62b,2026-12-05T14:35:53Z,security-audit,69cf62b,,cloud container,pass,50,0,0,nexus-runtime server unit tests (AUD-NEX-01 Host allow-list)
 2026-12-05_143629Z_security-scan_69cf62b,2026-12-05T14:36:29Z,security-scan,69cf62b,,cloud container,pass,9,0,,"Full dependency, secret and hidden-character scan (security audit 2026-12-05)"
 2026-12-05_144553Z_swarm_58953f3,2026-12-05T14:45:53Z,swarm,58953f3,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main: nexus-swarm tests, clippy, runtime swarm routes"
+2026-12-05_144941Z_swarm_44d5512,2026-12-05T14:49:41Z,swarm,44d5512,claude/project-thread-u4polm,user PC (Windows),pass,2,0,,SWM-13 PC: nexus-stuns Windows clean stop (Ctrl-Break and Ctrl-C)

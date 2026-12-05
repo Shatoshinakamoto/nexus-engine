@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python [REDACTED:hostname]\tools\swm13_windows_stop.py [REDACTED:hostname]\tools\ctrlc_runner.py [REDACTED:hostname]\logs\u4 [REDACTED:hostname]\server\identity.pk8
