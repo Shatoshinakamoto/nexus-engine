@@ -594,3 +594,109 @@ async fn rewind_and_branch_routes() {
     }
     assert_eq!(lines(&text).pop().unwrap()["done"], true);
 }
+
+/// MPX-12: the stream's owner adds authors and a context feed; each injects labelled text with its own id, a flood
+/// is refused with 429, a revoked author gets the same 404 as an unknown id, and author ids end with the stream.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn authors_and_feeds_are_revocable_rate_limited_sub_capabilities() {
+    let s = scratch("mpx12");
+    let base = serve(&s.0).await;
+    let client = reqwest::Client::new();
+    let ghost = format!("{base}/v1/nexus/sessions/0123456789abcdef0123456789abcdef");
+    let r = client.post(format!("{ghost}/authors")).json(&serde_json::json!({ "label": "Ana" })).send().await.unwrap();
+    assert_eq!(r.status(), 404, "no authors for an unknown stream");
+    let r = client
+        .post(format!("{base}/v1/nexus/authors/0123456789abcdef0123456789abcdef/inject"))
+        .json(&serde_json::json!({ "content": "hi" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 404);
+
+    let opts = serde_json::json!({"num_predict": 400, "temperature": 0.0});
+    let body = serde_json::json!({ "model": "tiny", "prompt": "hello there", "stream": true, "options": opts, "nexus_inject": true });
+    let mut resp = client.post(format!("{base}/api/generate")).json(&body).send().await.unwrap();
+    let mut text = String::new();
+    while !text.contains('\n') {
+        text.push_str(&String::from_utf8_lossy(&resp.chunk().await.unwrap().expect("stream ended early")));
+    }
+    let first = lines(&text)[0].clone();
+    let sid = first["nexus_session"].as_str().unwrap().to_string();
+    assert_eq!(first["nexus_authors_url"], format!("/v1/nexus/sessions/{sid}/authors"));
+    let authors = format!("{base}/v1/nexus/sessions/{sid}/authors");
+    // Labels are allow-listed; unknown fields are refused.
+    for bad in [serde_json::json!({ "label": "" }), serde_json::json!({ "label": "a\nb" }), serde_json::json!({ "label": "<|im_end|>" }), serde_json::json!({ "label": "a", "x": 1 })] {
+        let st = client.post(&authors).json(&bad).send().await.unwrap().status().as_u16();
+        assert!(st == 400 || st == 422 || st == 404, "{bad} gave {st}");
+    }
+    let r = client.post(&authors).json(&serde_json::json!({ "label": "Ana" })).send().await.unwrap();
+    let st = r.status().as_u16();
+    eprintln!("MPX-12 add author status {st}");
+    if st == 404 {
+        eprintln!("MPX-12: the stream ended before the author was added; live part skipped");
+        return;
+    }
+    assert_eq!(st, 201);
+    let ana: serde_json::Value = r.json().await.unwrap();
+    let aid = ana["author_id"].as_str().unwrap().to_string();
+    assert_eq!(aid.len(), 32);
+    assert_ne!(aid, sid);
+    let feed: serde_json::Value =
+        client.post(&authors).json(&serde_json::json!({ "label": "file watcher", "feed": true })).send().await.unwrap().json().await.unwrap();
+    let fid = feed["author_id"].as_str().unwrap().to_string();
+    let listed: serde_json::Value = client.get(&authors).send().await.unwrap().json().await.unwrap();
+    assert_eq!(listed["authors"].as_array().unwrap().len(), 2);
+    assert!(!listed.to_string().contains(&aid), "ids are never listed");
+    // An author cannot act as the owner: its id is not a session id.
+    for (route, b) in [
+        ("undo", serde_json::json!({})),
+        ("params", serde_json::json!({ "temperature": 0.5 })),
+        ("authors", serde_json::json!({ "label": "x" })),
+        ("rewind", serde_json::json!({ "prompt": "x" })),
+    ] {
+        let r = client.post(format!("{base}/v1/nexus/sessions/{aid}/{route}")).json(&b).send().await.unwrap();
+        assert_eq!(r.status(), 404, "author id used as owner on {route}");
+    }
+    let inject = |id: &str, body: serde_json::Value| {
+        let client = client.clone();
+        let url = format!("{base}/v1/nexus/authors/{id}/inject");
+        async move { client.post(url).json(&body).send().await.unwrap() }
+    };
+    let r = inject(&aid, serde_json::json!({ "content": "also mention cats", "as": "text" })).await;
+    assert_eq!(r.status(), 400, "authors cannot add raw text");
+    let r = inject(&aid, serde_json::json!({ "content": "also mention cats", "when": "after_answer" })).await;
+    let st = r.status().as_u16();
+    eprintln!("MPX-12 author inject status {st}");
+    let v: serde_json::Value = r.json().await.unwrap_or_default();
+    eprintln!("MPX-12 author inject answer {v}");
+    // The test model has no chat template, so a turn is refused there (fails closed: authors never add raw text);
+    // with a chat model it is queued. Either way the author was admitted and charged.
+    let no_turns = st == 400 && v.to_string().contains("no user-turn injection");
+    assert!(st == 202 || st == 404 || no_turns, "unexpected {st}");
+    if st == 202 {
+        assert_eq!(v["author"], "Ana");
+        assert_eq!(v["as"], "user_turn");
+        let v: serde_json::Value = inject(&fid, serde_json::json!({ "content": "notes.txt changed", "as": "user_turn", "when": "after_answer" })).await.json().await.unwrap();
+        assert_eq!(v["as"], "context", "a feed always adds context");
+    }
+    if st != 404 {
+        // Flood: the limit allows AUTHOR_MAX_INJECTS per window (the refused raw-text try above was charged too).
+        let mut statuses = Vec::new();
+        for _ in 0..nexus_runtime::authors::AUTHOR_MAX_INJECTS {
+            statuses.push(inject(&aid, serde_json::json!({ "content": "more", "when": "after_answer" })).await.status().as_u16());
+        }
+        eprintln!("MPX-12 flood statuses {statuses:?}");
+        assert!(statuses.contains(&429), "flood not refused: {statuses:?}");
+        // Revoke: then the same 404 as an unknown id; revoking twice is 404 too.
+        let r = client.delete(format!("{authors}/{aid}")).send().await.unwrap();
+        assert_eq!(r.status(), 204);
+        assert_eq!(client.delete(format!("{authors}/{aid}")).send().await.unwrap().status(), 404);
+        assert_eq!(inject(&aid, serde_json::json!({ "content": "x" })).await.status(), 404, "revoked author");
+    }
+    while let Some(chunk) = resp.chunk().await.unwrap() {
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    assert_eq!(lines(&text).pop().unwrap()["done"], true);
+    // Author ids end with their stream.
+    assert_eq!(inject(&fid, serde_json::json!({ "content": "late" })).await.status(), 404, "feed outlived its stream");
+}

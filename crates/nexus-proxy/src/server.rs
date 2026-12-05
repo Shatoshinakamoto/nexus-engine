@@ -484,6 +484,33 @@ pub fn build_router(state: AppState) -> Router {
         // no body, so the default body limit applies).
         .route("/api/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
         .route("/v1/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
+        // MPX-12: authors and context feeds (owner adds / lists / revokes; authors inject with their own ids).
+        .route(
+            "/api/nexus/sessions/:id/authors",
+            post(crate::routes::authors::add_author_handler).get(crate::routes::authors::list_authors_handler),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/authors",
+            post(crate::routes::authors::add_author_handler).get(crate::routes::authors::list_authors_handler),
+        )
+        .route(
+            "/api/nexus/sessions/:id/authors/:author",
+            axum::routing::delete(crate::routes::authors::revoke_author_handler),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/authors/:author",
+            axum::routing::delete(crate::routes::authors::revoke_author_handler),
+        )
+        .route(
+            "/api/nexus/authors/:author/inject",
+            post(crate::routes::authors::author_inject_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::MAX_INJECT_BYTES + 4 * 1024)),
+        )
+        .route(
+            "/v1/nexus/authors/:author/inject",
+            post(crate::routes::authors::author_inject_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::MAX_INJECT_BYTES + 4 * 1024)),
+        )
         // MPX-11: rewind (edited prompt) and branch of a running native stream (capped bodies).
         .route(
             "/api/nexus/sessions/:id/rewind",

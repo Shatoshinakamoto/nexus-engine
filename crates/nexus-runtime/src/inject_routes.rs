@@ -58,6 +58,8 @@ struct Target {
 #[derive(Default)]
 pub struct InjectRegistry {
     map: Mutex<HashMap<String, Target>>,
+    /// MPX-12: authors and context feeds of the open streams (sub-capabilities, removed with their stream).
+    authors: crate::authors::AuthorTable,
 }
 
 /// Removes its session from the registry when dropped (the stream ended, failed or was cancelled).
@@ -118,6 +120,13 @@ impl InjectRegistry {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .remove(id);
+        // SECURITY: every author id of the stream ends with it (CWE-613).
+        self.authors.remove_session(id);
+    }
+
+    /// Number of authors across open streams (diagnostics and tests).
+    pub fn authors(&self) -> usize {
+        self.authors.len()
     }
 
     fn get(&self, id: &str) -> Option<(Injector, Arc<NexusEngine>)> {
@@ -662,6 +671,189 @@ pub(crate) async fn handle_session_branch(
         })),
     )
         .into_response())
+}
+
+/// Body of `POST /v1/nexus/sessions/{id}/authors` (MPX-12).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AuthorRequest {
+    /// Shown in front of the author's text: 1..=32 of letters, digits, space, `-`, `_`, `.`.
+    label: String,
+    /// `true` for a context feed (file watcher, clipboard, retrieval): its chunks always go in as context updates.
+    #[serde(default)]
+    feed: bool,
+}
+
+/// Maps an author-table refusal to its HTTP answer.
+fn author_refusal(e: crate::authors::AuthorError) -> Response {
+    use crate::authors::AuthorError;
+    let (status, kind, msg) = match e {
+        AuthorError::NotFound => return not_found(),
+        AuthorError::RateLimited { retry_after_secs } => {
+            let mut r = (
+                StatusCode::TOO_MANY_REQUESTS,
+                Json(serde_json::json!({ "error": { "type": "rate_limited",
+                    "message": "this author sends too much; wait and try again", "retry_after_secs": retry_after_secs } })),
+            )
+                .into_response();
+            if let Ok(v) = axum::http::HeaderValue::from_str(&retry_after_secs.to_string()) {
+                r.headers_mut().insert(axum::http::header::RETRY_AFTER, v);
+            }
+            return r;
+        }
+        AuthorError::BadLabel => (
+            StatusCode::BAD_REQUEST,
+            "invalid_label",
+            "label must be 1..=32 of letters, digits, space, '-', '_' or '.'",
+        ),
+        AuthorError::TooMany => (StatusCode::BAD_REQUEST, "too_many_authors", "this stream already has the most authors allowed"),
+        AuthorError::NoRandom => (StatusCode::SERVICE_UNAVAILABLE, "unavailable", "random source unavailable"),
+    };
+    (status, Json(serde_json::json!({ "error": { "type": kind, "message": msg } }))).into_response()
+}
+
+/// `POST /v1/nexus/sessions/{id}/authors`: the stream's owner adds an author or a context feed (MPX-12, V14/V15)
+/// and gets its id: `201 {"author_id", "label", "feed", "inject_url"}`. Hand the id to that author only.
+///
+/// # Security
+/// Only the session id (the owner's capability) can add authors (CWE-639, NIST AC-6); uniform 404; label
+/// allow-list (CWE-20, CWE-74); bounded count (CWE-400); ids from the OS CSPRNG (CWE-330).
+pub(crate) async fn handle_session_add_author(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<AuthorRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) || state.inject_sessions.get(&id).is_none() {
+        return Ok(not_found());
+    }
+    let aid = match state.inject_sessions.authors.create(&id, &req.label, req.feed) {
+        Ok(a) => a,
+        Err(e) => return Ok(author_refusal(e)),
+    };
+    // A stream that ended between the check and the insert must not leave its author behind (CWE-613).
+    if state.inject_sessions.get(&id).is_none() {
+        state.inject_sessions.authors.remove_session(&id);
+        return Ok(not_found());
+    }
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::json!({
+            "author_id": aid,
+            "label": req.label,
+            "feed": req.feed,
+            "inject_url": format!("/v1/nexus/authors/{aid}/inject"),
+        })),
+    )
+        .into_response())
+}
+
+/// `GET /v1/nexus/sessions/{id}/authors`: labels and kinds of the stream's authors (MPX-12). Ids are not listed.
+///
+/// # Security
+/// Owner's capability only; uniform 404 (CWE-639, CWE-204); author ids never leave this route (CWE-200).
+pub(crate) async fn handle_session_list_authors(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) || state.inject_sessions.get(&id).is_none() {
+        return Ok(not_found());
+    }
+    let list: Vec<serde_json::Value> = state
+        .inject_sessions
+        .authors
+        .list(&id)
+        .into_iter()
+        .map(|(label, feed)| serde_json::json!({ "label": label, "feed": feed }))
+        .collect();
+    Ok((StatusCode::OK, Json(serde_json::json!({ "authors": list }))).into_response())
+}
+
+/// `DELETE /v1/nexus/sessions/{id}/authors/{author}`: the owner revokes an author (MPX-12). `204` when revoked,
+/// the uniform 404 otherwise. Its queued injections stay queued (the owner can take them back with undo).
+///
+/// # Security
+/// Owner's capability only, and only for its own authors (CWE-639); revocation is immediate (NIST AC-2(8) spirit:
+/// access removed when no longer needed).
+pub(crate) async fn handle_session_revoke_author(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path((id, author)): Path<(String, String)>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) || !valid_id(&author) || state.inject_sessions.get(&id).is_none() {
+        return Ok(not_found());
+    }
+    if state.inject_sessions.authors.revoke(&id, &author) {
+        Ok(StatusCode::NO_CONTENT.into_response())
+    } else {
+        Ok(not_found())
+    }
+}
+
+/// Body of `POST /v1/nexus/authors/{author}/inject` (MPX-12): a subset of `inject` (no raw text, no pictures, no
+/// budget changes).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AuthorInjectRequest {
+    /// The text to add; it goes in as `[label] content`.
+    content: String,
+    /// `"user_turn"` (default) or `"context"`; a feed always adds context.
+    #[serde(default)]
+    r#as: Option<String>,
+    /// `"now"` (default), `"boundary"` or `"after_answer"`, as for `inject`.
+    #[serde(default)]
+    when: Option<String>,
+}
+
+/// `POST /v1/nexus/authors/{author}/inject`: an author adds a labelled turn, or a feed a labelled context chunk,
+/// to the stream it was given (MPX-12). Answers like `inject` plus `"author": label`; `429` with `Retry-After`
+/// when the author is over its rate limit.
+///
+/// # Security
+/// The author id is a revocable sub-capability limited to this action (CWE-639, NIST AC-6); rate limited per author
+/// on count and bytes (CWE-400); only labelled turns or context updates (no raw text that could continue the
+/// assistant's words, no control tokens: CWE-74, OWASP LLM01); the text then takes the same path as `inject`
+/// (size cap, content gate, text-only encoding).
+pub(crate) async fn handle_author_inject(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(author): Path<String>,
+    Json(req): Json<AuthorInjectRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&author) {
+        return Ok(not_found());
+    }
+    if req.content.is_empty() || req.content.len() > MAX_INJECT_BYTES - crate::authors::MAX_AUTHOR_LABEL - 3 {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "content must be 1..={} bytes",
+            MAX_INJECT_BYTES - crate::authors::MAX_AUTHOR_LABEL - 3
+        ))));
+    }
+    let a = match state.inject_sessions.authors.admit(&author, req.content.len()) {
+        Ok(a) => a,
+        Err(e) => return Ok(author_refusal(e)),
+    };
+    let mode = if a.feed { "context" } else { req.r#as.as_deref().unwrap_or("user_turn") };
+    // SECURITY: authors may add turns or context only (CWE-20, CWE-74).
+    if !matches!(mode, "user_turn" | "context") {
+        return Err(ApiError(RuntimeError::InvalidInput("as must be \"user_turn\" or \"context\"".into())));
+    }
+    let label = a.label.clone();
+    let inner = InjectRequest {
+        content: crate::authors::labelled(&a.label, &req.content),
+        r#as: Some(mode.to_string()),
+        when: req.when,
+        extend_tokens: None,
+        images: Vec::new(),
+    };
+    let resp = handle_session_inject(State(state), Path(a.session), Json(inner)).await?;
+    if resp.status() != StatusCode::ACCEPTED {
+        return Ok(resp);
+    }
+    // Add the author's label to the answer (the body is our own small JSON).
+    let (parts, body) = resp.into_parts();
+    let bytes = axum::body::to_bytes(body, 64 * 1024).await.unwrap_or_default();
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_else(|_| serde_json::json!({}));
+    v["author"] = serde_json::json!(label);
+    v["as"] = serde_json::json!(mode);
+    Ok((parts.status, Json(v)).into_response())
 }
 
 /// Follows undos of one streamed response (RCR-6): remembers how much text each token added, so that when the

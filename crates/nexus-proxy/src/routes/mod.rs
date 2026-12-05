@@ -6,6 +6,7 @@
 // =============================================================================
 
 pub mod airlock;
+pub mod authors;
 pub mod chat;
 pub mod embed;
 pub mod health;

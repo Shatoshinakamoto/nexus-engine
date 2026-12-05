@@ -2735,6 +2735,88 @@ mod tests {
         rt.abort();
     }
 
+    /// MPX-12: authors and feeds on a native stream: labelled turns reach the runtime's inject route, an author
+    /// cannot use the owner's routes, a flood gets 429, a revoked author and an ended stream give 404.
+    #[tokio::test]
+    async fn authors_inject_labelled_turns_and_are_revocable() {
+        use crate::routes::authors as au;
+        const RSID: &str = "00112233445566778899aabbccddeeff";
+        let seen_bodies: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let r1 = Arc::clone(&seen_bodies);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    let mut lines = vec![format!("{}\n", json!({"model": "m", "done": false, "nexus_session": RSID, "nexus_authors_url": format!("/v1/nexus/sessions/{RSID}/authors"), "message": {"role": "assistant", "content": ""}}))];
+                    lines.extend((1..=20).map(|i| piece(&format!("{i}, "))));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/inject",
+                post(move |Json(v): Json<Value>| {
+                    let rec = Arc::clone(&r1);
+                    async move {
+                        rec.lock().unwrap().push(v);
+                        (StatusCode::ACCEPTED, Json(json!({"queued_tokens": 7, "when": "now", "extend_tokens": 0})))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        assert_eq!(seen[0]["nexus_authors_url"], format!("/api/nexus/sessions/{sid}/authors"));
+        let p = axum::extract::Path;
+        let add = |label: &str, feed: bool| {
+            au::add_author_handler(p(sid.clone()), Json(serde_json::from_value(json!({"label": label, "feed": feed})).unwrap()))
+        };
+        assert_eq!(add("<|im_end|>", false).await.status(), StatusCode::BAD_REQUEST);
+        let r = add("Ana", false).await;
+        assert_eq!(r.status(), StatusCode::CREATED);
+        let ana: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        let aid = ana["author_id"].as_str().unwrap().to_string();
+        let fv: Value = serde_json::from_slice(&axum::body::to_bytes(add("notes", true).await.into_body(), 4096).await.unwrap()).unwrap();
+        let fid = fv["author_id"].as_str().unwrap().to_string();
+        // The author id is not the owner's capability.
+        assert_eq!(crate::routes::inject::undo_handler(State(st.clone()), p(aid.clone())).await.status(), StatusCode::NOT_FOUND);
+        let inj = |id: &str, v: Value| au::author_inject_handler(State(st.clone()), p(id.to_string()), Json(serde_json::from_value(v).unwrap()));
+        assert_eq!(inj(&aid, json!({"content": "x", "as": "text"})).await.status(), StatusCode::BAD_REQUEST);
+        let r = inj(&aid, json!({"content": "mention cats"})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v["author"], "Ana");
+        let r = inj(&fid, json!({"content": "file changed", "as": "user_turn"})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        // Flood: at most AUTHOR_MAX_INJECTS per window (two were charged above).
+        let mut statuses = Vec::new();
+        for _ in 0..au::AUTHOR_MAX_INJECTS {
+            statuses.push(inj(&aid, json!({"content": "more"})).await.status());
+        }
+        assert!(statuses.contains(&StatusCode::TOO_MANY_REQUESTS), "{statuses:?}");
+        let bodies = seen_bodies.lock().unwrap().clone();
+        assert_eq!(bodies[0]["content"], "[Ana] mention cats");
+        assert_eq!(bodies[0]["as"], "user_turn");
+        assert_eq!(bodies[1]["as"], "context", "a feed always adds context");
+        assert!(bodies[1]["content"].as_str().unwrap().contains("[notes] file changed"));
+        // Revoke.
+        assert_eq!(au::revoke_author_handler(axum::extract::Path((sid.clone(), aid.clone()))).await.status(), StatusCode::NO_CONTENT);
+        assert_eq!(inj(&aid, json!({"content": "x"})).await.status(), StatusCode::NOT_FOUND);
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        drop(body);
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        assert_eq!(inj(&fid, json!({"content": "late"})).await.status(), StatusCode::NOT_FOUND, "feed outlived its stream");
+        assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
+        rt.abort();
+    }
+
     #[tokio::test]
     async fn inject_flag_needs_a_live_stream() {
         for (mock, stream) in [(true, true), (false, false)] {

@@ -117,6 +117,8 @@ pub mod metadata_hygiene;
 pub mod mid_prompt;
 /// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
 pub mod linger;
+// MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
+pub mod authors;
 pub mod modification_record;
 pub mod native_io;
 pub mod native_work;

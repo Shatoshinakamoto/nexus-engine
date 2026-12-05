@@ -1388,6 +1388,20 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/sessions/:id/branch",
             post(crate::inject_routes::handle_session_branch),
         )
+        // MPX-12: the stream's owner adds, lists and revokes authors / context feeds (sub-capabilities) ...
+        .route(
+            "/v1/nexus/sessions/:id/authors",
+            post(crate::inject_routes::handle_session_add_author).get(crate::inject_routes::handle_session_list_authors),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/authors/:author",
+            axum::routing::delete(crate::inject_routes::handle_session_revoke_author),
+        )
+        // ... and an author adds labelled turns or context chunks with its own id (rate limited).
+        .route(
+            "/v1/nexus/authors/:author/inject",
+            post(crate::inject_routes::handle_author_inject),
+        )
         // MPX-9: change sampling settings of a running streamed chat (same capability id; adds no tokens).
         .route(
             "/v1/nexus/sessions/:id/params",
@@ -2730,6 +2744,7 @@ pub(crate) async fn handle_v1_chat_completions(
                         "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
                         "nexus_rewind_url": format!("/v1/nexus/sessions/{sid}/rewind"),
                         "nexus_branch_url": format!("/v1/nexus/sessions/{sid}/branch"),
+                        "nexus_authors_url": format!("/v1/nexus/sessions/{sid}/authors"),
                     });
                     let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
                 }
@@ -2861,6 +2876,7 @@ pub(crate) async fn handle_v1_chat_completions(
                     "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
                     "nexus_rewind_url": format!("/v1/nexus/sessions/{sid}/rewind"),
                     "nexus_branch_url": format!("/v1/nexus/sessions/{sid}/branch"),
+                    "nexus_authors_url": format!("/v1/nexus/sessions/{sid}/authors"),
                 });
                 let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
             }
@@ -3745,6 +3761,7 @@ fn inject_first_line(model: &str, sid: &str, chat: bool) -> String {
         "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
         "nexus_rewind_url": format!("/v1/nexus/sessions/{sid}/rewind"),
         "nexus_branch_url": format!("/v1/nexus/sessions/{sid}/branch"),
+        "nexus_authors_url": format!("/v1/nexus/sessions/{sid}/authors"),
     });
     if chat {
         v["message"] = serde_json::json!({ "role": "assistant", "content": "" });

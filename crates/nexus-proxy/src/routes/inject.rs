@@ -120,7 +120,19 @@ struct Guard(String);
 impl Drop for Guard {
     fn drop(&mut self) {
         sessions().remove(&self.0);
+        // SECURITY: author ids of the stream end with it (MPX-12, CWE-613).
+        crate::routes::authors::remove_session(&self.0);
     }
+}
+
+/// True while the proxy stream `id` is open (MPX-12 author routes).
+pub(crate) fn session_open(id: &str) -> bool {
+    sessions().contains_key(id)
+}
+
+/// Builds an inject body for an author's labelled turn (MPX-12); no pictures and no budget change.
+pub(crate) fn author_body(content: String, as_mode: &str, when: Option<String>) -> InjectBody {
+    InjectBody { content, r#as: Some(as_mode.to_string()), when, extend_tokens: None, images: Vec::new() }
 }
 
 /// SECURITY: allow-list of the id format before any lookup (CWE-20).
@@ -195,6 +207,8 @@ pub fn open_stream(
             "nexus_session": id,
             "nexus_inject_url": format!("/api/nexus/sessions/{id}/inject"),
             "nexus_inject_mode": mode.label(),
+            // MPX-12: the owner adds authors / context feeds here (both modes: they inject through this proxy).
+            "nexus_authors_url": format!("/api/nexus/sessions/{id}/authors"),
         });
         if mode == InjectMode::Native {
             // Undo (RCR-6 follow-up) needs the runtime's checkpoints, so only native streams offer it.
@@ -343,6 +357,7 @@ async fn run_native(
                     o.remove("nexus_params_url");
                     o.remove("nexus_rewind_url");
                     o.remove("nexus_branch_url");
+                    o.remove("nexus_authors_url");
                 }
                 if tx.send(Ok(ndjson(&v))).await.is_err() {
                     return; // client went away: dropping `lines` closes the upstream stream
