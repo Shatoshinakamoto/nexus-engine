@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — BERT-family embedding models: checked encoder path (NRT-2b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400, CWE-754, NIST SI-10, NIST SC-5
+- **Severity:** n/a (new input path); KEV no
+- **Affected:** `crates/nexus-ollama/src/encoder.rs`, `compiler.rs` (`emit_encoder_gguf`), `arch.rs`; `crates/nexus-runtime/src/encoder_bert.rs`, `tokenizer.rs` (`build_wordpiece`, `encode_wordpiece`), `engine.rs` (`embed_text`), `embed_rerank.rs`
+- **What changed:** `bert` / `nomic-bert` GGUFs, previously refused, are now read. The family is allow-listed; geometry is bounded (48 layers, width 4096, MLP 16384, 8192 positions, 16 token types, heads divide the width); every tensor is matched by name and shape and unknown tensors are refused by name; `[CLS]` / `[SEP]` / `[UNK]` must lie inside the vocabulary; the runtime re-validates the manifest before building the encoder and refuses non-finite hidden states. WordPiece maps words over 100 characters to one `[UNK]` and checks every id against the vocabulary size.
+- **Why it is secure now:** a crafted or mismatched model file fails closed with a fixed message before any allocation sized by it (CWE-20, CWE-400, CWE-754); no out-of-range embedding row can be read (CWE-125); hostile text cannot make the tokenizer do unbounded work per word (CWE-400). No `unsafe`, no new crates (candle 0.11.1 and tokenizers 0.23.2 were already pinned).
+- **Verification:** unit tests `encoder::tests`, `encoder_bert::tests`, `tokenizer::tests::wordpiece_matches_bert_rules`; real runs [`201713Z`](../HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md), [`201728Z`](../HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md), [`201729Z`](../HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md), [`201737Z`](../HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md).
+
 ## 2026-12-05 — nexus-stuns stops cleanly on every Windows console event (SWM-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-404 (improper shutdown), NIST AU-12 (the shutdown counters are the server's audit record)

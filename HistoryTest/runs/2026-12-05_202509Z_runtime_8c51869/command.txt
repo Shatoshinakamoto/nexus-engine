@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release -p nexus-runtime --lib test_fourth_mode_developer_api_endpoints_end_to_end

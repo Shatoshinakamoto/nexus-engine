@@ -49,6 +49,9 @@ python3 -I scripts/real/fetch_models.py fetch smolvlm-256m-gguf qwen2-vl-2b-gguf
 # NRT-8 (2026-12-02): voxtral-mini-3b-gguf, Voxtral Mini 3B Q4_K_M + Q8_0 audio mmproj (about 3.1 GB). The conversion
 # card has no licence field; the lock records apache-2.0 from the upstream mistralai/Voxtral-Mini-3B-2507 card.
 python3 -I scripts/real/fetch_models.py fetch voxtral-mini-3b-gguf
+# NRT-2b (2026-12-05): all-minilm-l6-v2-gguf, all-MiniLM-L6-v2 as llama.cpp 'bert' GGUF F16 + Q8_0 (about 70 MB,
+# Apache-2.0, second-state conversion); fetch it with all-minilm-l6-v2 (the Hugging Face weights the reference uses).
+python3 -I scripts/real/fetch_models.py fetch all-minilm-l6-v2-gguf all-minilm-l6-v2
 python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
 ```
 

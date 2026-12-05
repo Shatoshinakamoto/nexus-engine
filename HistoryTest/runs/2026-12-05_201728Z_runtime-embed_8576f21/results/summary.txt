@@ -1,0 +1,11 @@
+id: 2026-12-05_201728Z_runtime-embed_8576f21
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.8
+commit: 8576f2171a217f4305f00e0516e89480071d8bce
+machine: cloud

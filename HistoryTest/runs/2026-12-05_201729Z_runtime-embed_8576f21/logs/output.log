@@ -1,0 +1,21 @@
+    Finished `release` profile [optimized] target(s) in 0.30s
+     Running tests/encoder_bert_real.rs (target/release/deps/encoder_bert_real-b5ea6c38ea21cddd)
+
+running 1 test
+family bert layers 6 hidden 384 pooling mean
+"search_query: What is the capital of France?" (13 tokens, 0.03 s) -> [0.686023, 0.14165074, 0.00459198]
+"search_query: What part of a cell makes energy?" (14 tokens, 0.03 s) -> [0.14297678, 0.5534846, 0.2163119]
+"search_query: Which fruit has a lot of potassium?" (14 tokens, 0.03 s) -> [0.015649963, 0.24558386, 0.56546766]
+ref 0: 13 tokens, cosine 0.9998987, max |diff| 0.002143
+ref 1: 16 tokens, cosine 0.9998831, max |diff| 0.002170
+ref 2: 18 tokens, cosine 0.9998331, max |diff| 0.002614
+ref 3: 17 tokens, cosine 0.9998993, max |diff| 0.002318
+ref 4: 14 tokens, cosine 0.9998760, max |diff| 0.002595
+ref 5: 14 tokens, cosine 0.9998686, max |diff| 0.002580
+ref 6: 37 tokens, cosine 0.9998439, max |diff| 0.002891
+ref 7: 3 tokens, cosine 0.9996297, max |diff| 0.004717
+reference: 8 texts, worst cosine 0.9996297, max |diff| 0.004717
+test bert_encoder_embeds_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+

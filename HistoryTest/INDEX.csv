@@ -1162,3 +1162,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"
 2026-12-05_185155Z_swarm_b3c2f9e,2026-12-05T18:51:55Z,swarm,b3c2f9e,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main (2026-12-05 evening): nexus-swarm tests, clippy, runtime swarm routes"
 2026-12-05_190854Z_runtime-nns_71aebbd,2026-12-05T19:08:54Z,runtime-nns,71aebbd,merge claude/project-thread-d4u7oq into main,cloud container,partial,1188,8,8,"nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main"
+2026-12-05_201713Z_runtime-embed_8576f21,2026-12-05T20:17:13Z,runtime-embed,8576f21,,cloud container,pass,1,0,0,nomic-embed-text v1.5 (nomic-bert GGUF F16) on the native encoder vs float64 NumPy reference
+2026-12-05_201728Z_runtime-embed_8576f21,2026-12-05T20:17:28Z,runtime-embed,8576f21,,cloud container,pass,1,0,0,all-MiniLM-L6-v2 (bert GGUF F16) on the native encoder vs float64 reference from the Hugging Face weights
+2026-12-05_201729Z_runtime-embed_8576f21,2026-12-05T20:17:29Z,runtime-embed,8576f21,,cloud container,pass,1,0,0,all-MiniLM-L6-v2 Q8_0 GGUF on the native encoder vs the F32 Hugging Face reference (quantisation bounds)
+2026-12-05_201737Z_runtime-embed_8576f21,2026-12-05T20:17:37Z,runtime-embed,8576f21,,cloud container,pass,4,0,0,"BERT-family encoders through nexus-runtime serve: /v1/embeddings and /api/embed (nomic-embed-text F16, MiniLM Q8_0)"
+2026-12-05_201752Z_runtime_8576f21,2026-12-05T20:17:52Z,runtime,8576f21,,cloud container,fail,1047,1,4,Regression: nexus-runtime + nexus-ollama test suites after NRT-2b
+2026-12-05_202509Z_runtime_8c51869,2026-12-05T20:25:09Z,runtime,8c51869,,cloud container,pass,1,0,0,Rerun of the one regression failure after correcting its stale safeguard count
