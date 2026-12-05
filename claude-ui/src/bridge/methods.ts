@@ -67,6 +67,9 @@ export const BRIDGE_METHODS = [
   "connections.test",
   // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
   "models.pick",
+  // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed board actions.
+  "develop.get",
+  "develop.act",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

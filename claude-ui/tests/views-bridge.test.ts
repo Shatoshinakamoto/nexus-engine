@@ -349,6 +349,8 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.connections.remove("lab"),
     bridge.connections.setEnabled(true),
     bridge.connections.test("lab"),
+    bridge.develop.get(),
+    bridge.develop.act("itemAdd", { projectId: "pj_0123456789abcdef", title: "x" }, "model"),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 

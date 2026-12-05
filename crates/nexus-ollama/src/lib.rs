@@ -42,6 +42,7 @@ pub mod direct;
 pub mod error;
 pub mod ggml_ternary_bridge;
 pub mod gguf;
+pub mod licence_pool;
 pub mod lmstudio;
 pub mod nexus_format;
 pub mod ollama;

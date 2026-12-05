@@ -60,6 +60,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
+| [Develop tab and NEXUS CLI](DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) (`DEV-1`..`DEV-12`, `CLI-1`..`CLI-10`) | 23 | 7 | 4 | 12 | Develop board core and bridge (`claude-rust/core/src/develop.rs`), `nexus-develop` command and MCP server, Develop tab UI, IDE/ADE placeholder |
 | [Runtime methods](RUNTIME-METHODS-PLAN.md) (`RTM-0`..`RTM-19`) | 20 | 1 | 5 | 14 | Experimental `nexus-fit` predictor (bandwidth probe + header facts), `q8_kernel_lab`; research page [runtime methods brainstorm](../research/runtime-methods-brainstorm.md) (2026-12-05) |
 
 The numbers in this table are a dated copy; [the totals file](MASTER-ROADMAP-TOTALS.txt) is regenerated from the
@@ -119,6 +120,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 
 - [Feature Specification: Comparative Benchmark Runner (`benchmarks/baseline-runner`)](../features/baseline-runner.md)
 - [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
+- [NEXUS Desktop Develop tab: board, checks, credits, routing](../features/develop-tab.md)
 - [Desktop Command Center (`deprecated/`) — F-29 · F-30 · F-31](../features/desktop-app.md)
 - [Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)](../features/mcp-gateway.md)
 - [Feature Documentation: Data Airlock Interceptor & Query Engine (`crates/nexus-airlock`)](../features/nexus-airlock.md)
@@ -148,6 +150,9 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
 - [Growth limits: parameter cap, storage cap and free-space floor (2026-11-30)](../features/growth-limits.md)
 - [growth-limits command (2026-11-30)](../commands/growth-limits.md)
+- [Licence detection, grow/merge licence inheritance and runtime licence pools, LIC plan (2026-12-05)](../features/licence-detection-and-pools.md)
+- [licence-detect command (2026-12-05)](../commands/licence-detect.md)
+- [licence-pool command (2026-12-05)](../commands/licence-pool.md)
 - [growth-limits.json configuration (2026-11-30)](../configuration/growth-limits.md)
 - [`.nxu` model updates: signed, data-only LoRA deltas (2026-11-30)](../features/nxu-updates.md)
 - [update command: sign, verify, inspect `.nxu` (2026-11-30)](../commands/update.md)
@@ -185,6 +190,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 One page per user-facing command or script: usage, inputs, outputs and the security notes that go with it.
 
 - [Command Reference: `nexus-benchmark` (`baseline-runner`)](../commands/baseline-runner.md)
+- [Command reference: `nexus-develop` (Develop board and MCP server)](../commands/nexus-develop.md)
 - [Command Reference: tagger accuracy report over the pinned corpus (`UNX-QA-02`)](../commands/unx-qa02-evaluate.md)
 - [Command Reference: lockfile advisory, KEV and secret scan (`UNX-SEC-11`)](../commands/advisory-scan.md)
 - [Run log: advisory scan verdicts with dates, targets and findings](../qa/advisory-scan-log.md)
@@ -261,6 +267,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 Per-file references for the registry manifests, header fixtures, schemas, allowlists and signing configurations the build depends on.
 
 - [NEXUS Desktop (redesign): allow-lists and deny-lists](../files/claude-desktop-allowlists.md)
+- [Develop board file (`develop/board.json`)](../files/develop-board.md)
 - [NEXUS Desktop (redesign): the data folder](../files/claude-desktop-data-folder.md)
 - [macOS entitlements of NEXUS Desktop: `claude-rust/src-tauri/gateway.entitlements.plist`](../files/claude-desktop-entitlements.md)
 - [claude-rust window capability (`capabilities/main.json`)](../files/claude-rust-capabilities.md)

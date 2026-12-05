@@ -6,6 +6,53 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Develop tab in NEXUS Desktop, `nexus-develop` board command and MCP server, NEXUS CLI plan
+
+### Added
+- **Develop tab** (Experimental) in NEXUS Desktop: Threads (Claude-projects layout, context meter and
+  "context shrank" notice), Agents & swarm, Brainstorm / Research split, Plan · Todos · Goals · Roadmap
+  (FocusQueue-style "Today's focus" plus queue, review, blocked), Checks (local GitHub-Actions-style
+  validation with **Import GitHub Actions**), Credits (local scan + code-search links on GitHub and
+  alternatives, AI review on a local model), Routing (all routing modes and tier ladders, shown with a
+  P2P-AI connection or dev-orchestrator) and Project (workspaces, MCP setup). See
+  [`features/develop-tab.md`](features/develop-tab.md).
+- Models drive the board from chat with fenced `nexus-develop` blocks or through MCP; the person never has to
+  click to update goals. Model limits: cannot approve or run checks, change routing, remove projects, force
+  done or confirm credits; "done" without a passing check goes to review.
+- `claude-rust/core/src/develop.rs` (board core), `develop_bridge.rs` (bridge calls `develop.get`,
+  `develop.act`; bridge methods 52 → 54), `src/bin/nexus-develop.rs` (`show`, `act`, `mcp`, `actions`).
+  See [`commands/nexus-develop.md`](commands/nexus-develop.md) and [`files/develop-board.md`](files/develop-board.md).
+- **IDE / ADE** placeholder tab ("Soon") for the later P2P-AI-IDE drop-in.
+- Plan [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md)
+  (`DEV-1`..`DEV-12`, `CLI-1`..`CLI-10`), including the NEXUS terminal CLI for code, image, music, voice and video.
+- `CREDITS.md`: designs followed for the Develop tab and CLI (Claude Projects / Claude Code, Antigravity,
+  FocusQueue, Hermes Agent Kanban, Kimi Code CLI, GitHub Actions syntax, MCP).
+
+### Changed
+- `scripts/master-roadmap-inventory.py` registers the new plan in `FEATURE_PLANS`.
+## 2026-12-05 - Licence detection across formats, licence inheritance, runtime licence pools (D31, LIC-1..LIC-5)
+
+### Added
+- **`nexus-detect::licence_detect`** (LIC-1/LIC-2): one registry licence id or `unknown` for a model file, model
+  folder or software project, from GGUF / safetensors / ONNX headers, README front matter, LICENSE/COPYING texts
+  (16 phrase fingerprints, one per registry licence), Ollama licence layers and `.nxm` component records, with
+  ordered evidence and fail-closed conflicts.
+- **`nexus-ollama::licence_pool`** (LIC-4): `select_licence_pool` decides which composite components a licence
+  policy (accepted ids, `allow_unknown`, uses) allows: `routed`, `routed_partial`, `licence_pool_denied`,
+  `invalid_policy`.
+- **`POST /v1/nexus/composites/licence-pool`** and the CLI commands **`nexus-runtime licence-detect`** and
+  **`nexus-runtime licence-pool`** ([`commands/licence-detect.md`](commands/licence-detect.md),
+  [`commands/licence-pool.md`](commands/licence-pool.md)).
+- Feature + plan page [`features/licence-detection-and-pools.md`](features/licence-detection-and-pools.md)
+  (LIC-1..LIC-11, shared with P2P-AI).
+
+### Changed
+- **`grow`** (LIC-3): the grown component's `.nxm` licence record is the SPDX `AND` of every source licence
+  (`nxm:` sources from their records, files detected); the grow report has a `licence` object.
+  `grow_nxm::add_grown_to_nxm_licensed` added; `add_grown_to_nxm` keeps its signature.
+- **Production records** (LIC-5, `native_work.rs`): a parent licence the caller did not declare is detected from
+  the input file and its folder instead of always `NOASSERTION`.
+- `docs/ROADMAP_STATUS.md` Next priorities #7, `docs/commands/grow.md`, `docs/README.md`, master roadmap links.
 ## 2026-12-05 - Runtime methods plan, fit predictor and Q8 kernel lab (experimental)
 
 ### Added

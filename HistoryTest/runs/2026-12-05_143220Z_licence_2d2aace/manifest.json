@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d6c11b3def73bdd9be8fdf0c51365ac3c15f538743630bc4d32db6df209dc2dd",
+   "size": 1519
+  },
+  "command.txt": {
+   "sha256": "d4b4505c6bd6ed0dfd97e621884afcc225e56dd908ae44d99b460245a9187966",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "d9a956b8f0eb947862bd57df7e4d62add1b0d5d1152230c1f8af63a2321ee7bc",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "318b024477088088ad0392153128b0b70e1b3b7e152343173b76494e8162fe3b",
+   "size": 849
+  },
+  "results/summary.txt": {
+   "sha256": "357667bcd89eafef678300a9a322cc88d9fe1455b8edc321428fd372940d29bf",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "56257fb49fb731ef6bb5f5220426f3f447c89bce543f7be46bc8d225f20b9c8d",
+  "run_id": "2026-12-05_143201Z_licence_2d2aace"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2d2aace5ae62bfb698c6b0b20934160235593ccb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:32:20Z",
+  "dirty": false,
+  "duration_s": 19.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143220Z_licence_2d2aace",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add license-aware routing and detection",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "D31 grow licence inheritance: grow_native integration tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

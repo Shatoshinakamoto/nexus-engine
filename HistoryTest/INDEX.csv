@@ -1112,4 +1112,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_223410Z_claude-ui-mpx-click_9020dba,2026-12-03T22:34:10Z,claude-ui-mpx-click,9020dba,,user PC (Windows),pass,,,,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
 2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site
 2026-12-05_142513Z_runtime-fit_66f341b,2026-12-05T14:25:13Z,runtime-fit,66f341b,,cloud container,pass,,,,"Fit predictor: one bandwidth probe + GGUF header vs real native decode speed, 8 models"
+2026-12-05_143152Z_licence_2d2aace,2026-12-05T14:31:52Z,licence,2d2aace,,cloud container,pass,165,0,0,D31 licence detection + pools: nexus-detect lib tests
 2026-12-05_143156Z_kernels-q8lab_66f341b,2026-12-05T14:31:56Z,kernels-q8lab,66f341b,,cloud container,pass,,,,"Q8_0 matvec lab: shipped kernel vs deferred-hsum (A) and int8-dot (B), 1 GiB weights"
+2026-12-05_143200Z_licence_2d2aace,2026-12-05T14:32:00Z,licence,2d2aace,,cloud container,pass,86,0,0,D31 licence pools: nexus-ollama lib tests
+2026-12-05_143201Z_licence_2d2aace,2026-12-05T14:32:01Z,licence,2d2aace,,cloud container,pass,9,0,0,D31 grow licence inheritance: nexus-runtime grow_nxm/native_work lib tests
+2026-12-05_143220Z_licence_2d2aace,2026-12-05T14:32:20Z,licence,2d2aace,,cloud container,pass,9,0,0,D31 grow licence inheritance: grow_native integration tests
+2026-12-05_143251Z_licence_2d2aace,2026-12-05T14:32:51Z,licence,2d2aace,,cloud container,pass,,,,D31 licence-detect on 8 real Hugging Face model cards
+2026-12-05_143352Z_claude-rust_721c61d,2026-12-05T14:33:52Z,claude-rust,721c61d,claude/project-thread-lyy4qa,cloud container,pass,199,0,0,"claude-rust-core tests with the Develop board (DEV-1, DEV-5)"
+2026-12-05_143402Z_claude-ui_721c61d,2026-12-05T14:34:02Z,claude-ui,721c61d,claude/project-thread-lyy4qa,cloud container,pass,256,0,0,claude-ui tests with the Develop tab (DEV-2..DEV-9)
+2026-12-05_143439Z_nexus-develop-mcp_721c61d,2026-12-05T14:34:39Z,nexus-develop-mcp,721c61d,claude/project-thread-lyy4qa,cloud container,pass,6,0,,nexus-develop MCP transcript (DEV-6)
+2026-12-05_143453Z_claude-ui-develop-preview_721c61d,2026-12-05T14:34:53Z,claude-ui-develop-preview,721c61d,claude/project-thread-lyy4qa,cloud container,pass,,,,"Develop tab in the browser preview (mock bridge), Chromium screenshots"

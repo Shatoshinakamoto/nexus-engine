@@ -132,6 +132,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/develop-tab.md`](./features/develop-tab.md) | NEXUS Desktop Develop tab (Experimental): threads, agents & swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](./roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md). |
 | [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
 | [`docs/features/gpu-safety.md`](./features/gpu-safety.md) | GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path. |
 | [`docs/features/desktop-command-line-tools.md`](./features/desktop-command-line-tools.md) | NEXUS Desktop screens for tools that were command-line only: Peer swarm, Big models (slice plan/run/fuse), Runtime › GPU, `.nxu` sign/pack/unpack, Studio music and speech; runtime desktop tasks (2026-12-01). |
@@ -198,6 +199,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`features/native-vision.md`](features/native-vision.md) - native vision (NRT-1): Gemma 3, SmolVLM and Qwen2-VL encoders in-process, pictures in `/v1/chat/completions` and `/api/chat`.
 - [`features/native-audio-input.md`](features/native-audio-input.md) - native audio input (NRT-8): Voxtral's Whisper-style encoder and projector in-process, `input_audio` WAV parts in `/v1/chat/completions`, `run --audio`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
+- [`features/licence-detection-and-pools.md`](features/licence-detection-and-pools.md) - licence detection across every model format and projects, licence inheritance in grow/merge, and runtime licence pools (D31, LIC-1..LIC-11 plan shared with P2P-AI). Commands: [`commands/licence-detect.md`](commands/licence-detect.md), [`commands/licence-pool.md`](commands/licence-pool.md).
 - [`features/growth-limits.md`](features/growth-limits.md) - growth limits: the most parameters and disk space a grown model may reach and the free space to keep, enforced before and during growth and training. Command: [`commands/growth-limits.md`](commands/growth-limits.md). Config: [`configuration/growth-limits.md`](configuration/growth-limits.md).
 - [`features/nxu-updates.md`](features/nxu-updates.md) - `.nxu` model updates: signed, data-only LoRA deltas for one exact base, with a fail-closed verifier (roadmap NT-01). Command: [`commands/update.md`](commands/update.md). Format: [`files/nxu-format.md`](files/nxu-format.md).
 - [`features/compressed-updates.md`](features/compressed-updates.md) - lossless compressed `.nxu` transport (`.nxz`: byte-shuffle + DEFLATE, round deltas, bomb-safe decode) (roadmap NT-13). Command: [`commands/update.md`](commands/update.md#update-pack).
@@ -217,6 +219,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/commands/nexus-develop.md`](./commands/nexus-develop.md) | `nexus-develop`: read and change the Develop board from a terminal (`show`, `act`, `actions`) and serve it to MCP clients (`mcp`). |
 | [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
@@ -231,6 +234,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/train-lora.md`](./commands/train-lora.md) | `nexus-runtime train-lora` and `run --adapter`: native LoRA training and applying a verified adapter. |
 | [`docs/commands/update.md`](./commands/update.md) | `nexus-runtime update sign / verify / inspect`: sign and check `.nxu` model updates offline. |
 | [`docs/commands/passive.md`](./commands/passive.md) | `nexus-runtime passive status / enable / disable / run-once / tune`: passive training of chosen models. |
+| [`docs/commands/licence-detect.md`](./commands/licence-detect.md) | `nexus-runtime licence-detect`: one registry licence id (or unknown) for a model file, folder, `.nxm` or project, with evidence. |
+| [`docs/commands/licence-pool.md`](./commands/licence-pool.md) | `nexus-runtime licence-pool`: which `.nxm` components a licence set lets the runtime load. |
 | [`docs/commands/nexus-fit.md`](./commands/nexus-fit.md) | `nexus-fit` (experimental): predict model fit and decode speed from a bandwidth probe and GGUF headers. |
 | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
@@ -284,6 +289,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/files/develop-board.md`](./files/develop-board.md) | The Develop board file (`develop/board.json`): location, lock, every field and limit, who may change what. |
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |
 | [`docs/files/nexus-ir-manifest.md`](./files/nexus-ir-manifest.md) | JSON manifest schema for zero-copy `.nexus-ir` intermediate representations. |
