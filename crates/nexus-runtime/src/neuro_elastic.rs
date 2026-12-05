@@ -31,6 +31,8 @@ use nexus_ternary_kernels::ops::{f16_to_f32, f32_to_f16};
 
 /// Environment variable: `off` (default) or `budget=<GiB>`.
 pub const ENV_ELASTIC: &str = "NEXUS_NNS_ELASTIC";
+/// Opt-in switch (`1|on|true`; anything else is off) for starting sidecar experts cold until the first rebalance.
+pub const ENV_COLD_START: &str = "NEXUS_NNS_ELASTIC_COLD_START";
 /// Smallest accepted budget, in GiB (1 MiB; tiny budgets are for tests and "all experts at 4 bits").
 pub const MIN_BUDGET_GIB: f64 = 1.0 / 1024.0;
 /// Smallest budget the engine API accepts, in bytes (64 KiB, for synthetic test models).
@@ -98,6 +100,11 @@ pub fn parse_elastic_setting(s: &str) -> Result<Option<(u64, u8)>, String> {
 /// warning (fail safe: off changes nothing).
 pub fn budget_from_env() -> Option<u64> {
     setting_from_env().map(|(b, _)| b)
+}
+
+/// `NEXUS_NNS_ELASTIC_COLD_START`: on only for `1`, `on` or `true` (fail safe: anything else, or unset, is off).
+pub fn cold_start_from_env() -> bool {
+    std::env::var(ENV_COLD_START).is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"))
 }
 
 /// The full setting (budget, bits) from `NEXUS_NNS_ELASTIC`; see [`budget_from_env`].
@@ -405,6 +412,20 @@ pub fn q8_0_to_q2a(src: &[u8]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// The four 2-bit codes of every byte value, as floats (code `j` at bits `2j`).
+fn q2a_lut() -> &'static [[f32; 4]; 256] {
+    static LUT: std::sync::OnceLock<[[f32; 4]; 256]> = std::sync::OnceLock::new();
+    LUT.get_or_init(|| {
+        let mut t = [[0f32; 4]; 256];
+        for (b, e) in t.iter_mut().enumerate() {
+            for (j, v) in e.iter_mut().enumerate() {
+                *v = ((b >> (2 * j)) & 3) as f32;
+            }
+        }
+        t
+    })
+}
+
 /// `out = W x` for a `Q2A` matrix of `rows` x `cols` (cols a multiple of 32). Uses
 /// `sum(w x) = d * sum(q x) + m * sum(x)` per block, with `sum(x)` per block computed once.
 ///
@@ -420,24 +441,41 @@ pub fn matvec_q2a(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f
         return Err("elastic: Q2A data too short".into());
     }
     let xsum: Vec<f32> = x.chunks_exact(Q2A_BLOCK_WEIGHTS).map(|c| c.iter().sum()).collect();
-    for (r, o) in out.iter_mut().enumerate() {
+    let lut = q2a_lut();
+    let row = |r: usize| -> f32 {
         let row = &data[r * row_bytes..(r + 1) * row_bytes];
         let mut acc = 0f32;
         for (b, blk) in row.chunks_exact(Q2A_BLOCK_BYTES).enumerate() {
             let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
             let m = f16_to_f32(u16::from_le_bytes([blk[2], blk[3]]));
             let xs = &x[b * 32..b * 32 + 32];
-            let mut qx = 0f32;
+            // Each code byte expands to four weights through a 256-entry table; four independent sums let the
+            // compiler vectorise.
+            let mut qx = [0f32; 4];
             for (k, &byte) in blk[4..].iter().enumerate() {
-                let base = k * 4;
-                qx += f32::from(byte & 3) * xs[base]
-                    + f32::from((byte >> 2) & 3) * xs[base + 1]
-                    + f32::from((byte >> 4) & 3) * xs[base + 2]
-                    + f32::from(byte >> 6) * xs[base + 3];
+                let w = &lut[byte as usize];
+                let xb = &xs[k * 4..k * 4 + 4];
+                for t in 0..4 {
+                    qx[t] += w[t] * xb[t];
+                }
             }
-            acc += d * qx + m * xsum[b];
+            acc += d * (qx[0] + qx[1] + qx[2] + qx[3]) + m * xsum[b];
         }
-        *o = acc;
+        acc
+    };
+    // NNS-9 part 3: rows in parallel on the shared rayon pool once the matrix is large enough to pay for it
+    // (expert projections are millions of weights); small matrices stay on the calling thread.
+    if rows * cols >= 1 << 16 {
+        use rayon::prelude::*;
+        out.par_chunks_mut(64).enumerate().for_each(|(c, o)| {
+            for (i, v) in o.iter_mut().enumerate() {
+                *v = row(c * 64 + i);
+            }
+        });
+    } else {
+        for (r, o) in out.iter_mut().enumerate() {
+            *o = row(r);
+        }
     }
     Ok(())
 }
@@ -519,10 +557,27 @@ impl ElasticExperts {
     /// joins the hot set; every [`REBALANCE_EVERY`] uses the hot set is rebuilt from the decayed counts (most used
     /// first, while they fit), and the ranges of experts that left it wait in [`Self::take_demoted`].
     pub fn note(&mut self, layer: usize, expert: usize, bytes: u64, ranges: [(usize, usize); 3]) -> bool {
+        self.note_with(layer, expert, bytes, ranges, false)
+    }
+
+    /// [`Self::note`]; with `cold_first`, until the first rebalance a newly seen expert does not join the hot set on
+    /// first use, so it runs from its ready-made copy (the on-disk sidecar) and becomes hot at the rebalance once its
+    /// use count earns it. This avoids reading full-precision experts during the first tokens (NNS-9 part 3).
+    pub fn note_with(
+        &mut self,
+        layer: usize,
+        expert: usize,
+        bytes: u64,
+        ranges: [(usize, usize); 3],
+        cold_first: bool,
+    ) -> bool {
         let key = (layer, expert);
         let e = self.seen.entry(key).or_insert((0.0, bytes, ranges));
         e.0 += 1.0;
-        if !self.hot.contains(&key) && self.hot_bytes.saturating_add(bytes) <= self.budget {
+        // Cold-first applies only before the first rebalance (the first tokens, when every expert is new); after
+        // it, spare hot budget fills as usual so it is not left unused.
+        let warm_up = cold_first && self.tick < REBALANCE_EVERY;
+        if !warm_up && !self.hot.contains(&key) && self.hot_bytes.saturating_add(bytes) <= self.budget {
             self.hot.insert(key);
             self.hot_bytes += bytes;
         }
@@ -732,6 +787,17 @@ mod tests {
     }
 
     #[test]
+    fn cold_first_experts_wait_for_a_rebalance() {
+        let mut el = ElasticExperts::new(1 << 20);
+        assert!(!el.note_with(0, 1, 100, [(0, 0); 3], true), "new expert starts cold");
+        assert!(el.note(0, 2, 100, [(0, 0); 3]), "without cold_first it fills the hot set");
+        for _ in 0..REBALANCE_EVERY {
+            el.note_with(0, 1, 100, [(0, 0); 3], true);
+        }
+        assert!(el.note_with(0, 1, 100, [(0, 0); 3], true), "promoted at the rebalance");
+    }
+
+    #[test]
     fn settings_parse_strictly() {
         assert_eq!(parse_elastic("off").unwrap(), None);
         assert_eq!(parse_elastic("").unwrap(), None);
@@ -844,5 +910,39 @@ mod tests {
         assert!(s.copy_bytes <= 2 << 20, "{s:?}");
         assert_eq!(s.copies_evicted, 1);
         assert!(el.copy(0, 2).is_none() && el.copy(0, 1).is_some() && el.copy(0, 3).is_some());
+    }
+}
+
+#[cfg(test)]
+/// Ignored micro-benchmark: Q2A vs Q4_0 matvec at a DeepSeek expert size (`cargo test --release -- --ignored bench_q2a`).
+mod bench {
+    use super::*;
+    #[test]
+    #[ignore]
+    fn bench_q2a_vs_q4_0() {
+        let (rows, cols) = (2048usize, 7168usize);
+        let w: Vec<f32> = (0..rows * cols).map(|i| ((i as f32) * 0.000_37).sin() * 0.05).collect();
+        let q2 = quantize_q2a(&w).unwrap();
+        let mut q4 = Vec::new();
+        for c in w.chunks(32) {
+            let amax = c.iter().fold(0f32, |a, v| if v.abs() > a.abs() { *v } else { a });
+            let d = amax / -8.0;
+            let id = if d != 0.0 { 1.0 / d } else { 0.0 };
+            q4.extend_from_slice(&f32_to_f16(d).to_le_bytes());
+            for j in 0..16 {
+                let lo = ((c[j] * id + 8.5) as i32).clamp(0, 15) as u8;
+                let hi = ((c[j + 16] * id + 8.5) as i32).clamp(0, 15) as u8;
+                q4.push(lo | (hi << 4));
+            }
+        }
+        let x: Vec<f32> = (0..cols).map(|i| ((i * 7 % 13) as f32 - 6.0) / 6.0).collect();
+        let mut out = vec![0f32; rows];
+        for (name, k) in [("q4_0", CopyKind::Q4_0), ("q2a", CopyKind::Q2A)] {
+            let data = if k == CopyKind::Q4_0 { &q4 } else { &q2 };
+            copy_matvec(k, rows, cols, data, &x, &mut out).unwrap();
+            let t = std::time::Instant::now();
+            for _ in 0..20 { copy_matvec(k, rows, cols, data, &x, &mut out).unwrap(); }
+            eprintln!("{name}: {:.2} ms per matvec ({} bytes)", t.elapsed().as_secs_f64() * 1000.0 / 20.0, data.len());
+        }
     }
 }

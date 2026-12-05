@@ -34,6 +34,11 @@ or other dtypes, experts run as before.
   ([command page](../commands/elastic.md)); with `NEXUS_NNS_ELASTIC_SIDECAR=<file>` cold experts read from that
   read-only mapping, a third fewer bytes than the `Q4_0` original, and nothing is built or held in RAM. Hot experts
   still run from the model file. `elastic_stats().sidecar_runs` counts these runs.
+- The `Q2A` matvec uses a 256-entry lookup table and runs rows in parallel on large matrices (1.9 ms per expert
+  matrix, faster than `Q4_0`), so with a sidecar elastic precision is about as fast as off on Granite (part 3).
+- Opt-in cold start (part 3): `NEXUS_NNS_ELASTIC_COLD_START=1` makes experts the sidecar holds start cold until the
+  first rebalance, so a huge model's first tokens do not read the full-precision experts at all. It costs
+  perplexity on Granite (+14.9 % instead of +9.9 % at 2 GiB), so it is off by default.
 
 ```mermaid
 flowchart LR
@@ -80,6 +85,7 @@ No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar map
 
 - Answers change slightly with 4-bit cold experts (about 1 % perplexity on Granite 4 Tiny) and noticeably with 2-bit
   ones (+4.6 % at 4 GiB, +9.9 % at 2 GiB, +22.7 % with every expert cold).
+- Cold start (`NEXUS_NNS_ELASTIC_COLD_START=1`) lowers quality further because the hot set is picked later.
 - Slower: copies are built on the CPU; when the cold experts do not fit their half, copies are rebuilt (2.1x slower at
   2 GiB on Granite).
 - The load peak is unchanged: loading reads every page once.
@@ -99,6 +105,7 @@ No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar map
 | `cold_runs` stays 0 | The budget holds every expert, or the experts are not `Q8_0`, or a gate is on. |
 | Very slow decoding | Raise the budget until `copies_evicted` stops growing, or build a sidecar. |
 | Warning `NEXUS_NNS_ELASTIC_SIDECAR: sidecar: built for another model` | Rebuild the sidecar for this model file. |
+| First tokens of a huge model are slow with a sidecar | Try `NEXUS_NNS_ELASTIC_COLD_START=1` (costs some quality). |
 | `sidecar_runs` stays 0 | Elastic precision is off (`NEXUS_NNS_ELASTIC` unset) or every used expert is hot. |
 
 ## 8. Test evidence
@@ -106,5 +113,6 @@ No new crate: `libc` 0.2.191 (Unix `madvise`), `memmap2` and `sha2` (sidecar map
 - Granite 4.0 H Tiny: [`2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md); plan section 7.17.
 - 2-bit copies and sidecar on Granite: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) (sidecar 348 ms/token vs 574 for 4-bit RAM copies at 2 GiB); plan section 7.18.
 - DeepSeek 671B on the owner's PC: [`2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83`](../../HistoryTest/runs/2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83/RUN.md) (decode 2.2x faster with the sidecar, first token ~72 s slower, working set unchanged at ~82 GB); plan section 7.18.
+- Faster kernel and opt-in cold start on Granite: [`RUNDIR`](../../HistoryTest/runs/RUNDIR/RUN.md) (sidecar 249 ms/token at 2 GiB, off 256); plan section 7.19.
 - Sidecar tests: [`2026-12-02_065820Z_runtime-nns_1a757ec`](../../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md) (907 passed).
 - Tests: [`2026-12-02_053700Z_runtime-nns_c0c1910`](../../HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) (903 passed).

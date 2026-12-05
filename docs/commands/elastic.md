@@ -54,6 +54,7 @@ Prints `{"ok":true|false,"experts":N,"damaged":K,"first_damaged":[[layer,expert]
 |---|---|---|
 | `NEXUS_NNS_ELASTIC` | runtime, at model load | `budget=<GiB>[,bits=2|4]` turns elastic precision on. Without it the sidecar is never opened. |
 | `NEXUS_NNS_ELASTIC_SIDECAR` | runtime, at the first cold expert | Path of the sidecar. A refused file prints one warning; copies are then built in RAM as before. |
+| `NEXUS_NNS_ELASTIC_COLD_START` | runtime, at the first cold expert | `1` makes sidecar experts start cold until the first rebalance (skips first full-precision reads; costs quality). Off by default. |
 
 ## Exit codes
 

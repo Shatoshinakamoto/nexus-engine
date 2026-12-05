@@ -639,6 +639,9 @@ pub struct NexusEngine {
     /// NNS-9 part 2: the 2-bit expert sidecar. `.0` = `NEXUS_NNS_ELASTIC_SIDECAR` already consulted (lazily, on
     /// the first elastic expert, so engines without elastic precision never touch it).
     nns_elastic_sidecar: SidecarSlot,
+    /// NNS-9 part 3 (opt-in): sidecar experts start cold until the first rebalance. `None` = read
+    /// `NEXUS_NNS_ELASTIC_COLD_START` on first use.
+    nns_elastic_cold_start: std::sync::Mutex<Option<bool>>,
     /// Bytes held by `nns_input_major`, kept under [`crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES`] (NNS-2).
     nns_input_major_bytes: std::sync::atomic::AtomicUsize,
     /// NNS-5 low-rank FFN predictors, built per dense layer on first use of the `pred=<keep>` gate. `None` marks a
@@ -1094,6 +1097,7 @@ impl NexusEngine {
             nns_predictor_bytes: std::sync::atomic::AtomicUsize::new(0),
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
             nns_elastic_sidecar: std::sync::Mutex::new((false, None)),
+            nns_elastic_cold_start: std::sync::Mutex::new(None),
             nns_elastic: std::sync::Mutex::new(
                 crate::neuro_elastic::setting_from_env()
                     .map(|(b, bits)| crate::neuro_elastic::ElasticExperts::new(b).with_bits(bits)),
@@ -1378,6 +1382,19 @@ impl NexusEngine {
         Ok(())
     }
 
+    /// NNS-9 part 3: when on, experts the sidecar holds start cold (2-bit, from the sidecar) until the first
+    /// rebalance, so the first tokens of a huge model skip reading the full-precision experts. Off by default
+    /// (NNS-SR-1): on Granite it costs perplexity (12.40 vs 11.87 at 2 GiB). Overrides `NEXUS_NNS_ELASTIC_COLD_START`.
+    pub fn set_elastic_cold_start(&self, on: bool) {
+        *self.nns_elastic_cold_start.lock().unwrap_or_else(|e| e.into_inner()) = Some(on);
+    }
+
+    /// The cold-start switch, consulting `NEXUS_NNS_ELASTIC_COLD_START` on first call.
+    fn elastic_cold_start(&self) -> bool {
+        let mut g = self.nns_elastic_cold_start.lock().unwrap_or_else(|e| e.into_inner());
+        *g.get_or_insert_with(crate::neuro_elastic::cold_start_from_env)
+    }
+
     /// The open sidecar, consulting `NEXUS_NNS_ELASTIC_SIDECAR` on first call.
     fn elastic_sidecar(&self) -> Option<std::sync::Arc<crate::neuro_q2a_sidecar::Q2aSidecar>> {
         let mut g = self.nns_elastic_sidecar.lock().unwrap_or_else(|e| e.into_inner());
@@ -1445,7 +1462,11 @@ impl NexusEngine {
         // SECURITY: RAM-held experts (transcoded at load) record empty ranges, so nothing of theirs is ever advised
         // away (CWE-119); they still run cold from copies, which saves nothing but stays correct.
         let ranges = if file_backed { slices.map(|s| (s.as_ptr() as usize, s.len())) } else { [(0usize, 0usize); 3] };
-        let hot = el.note(layer, expert, bytes, ranges);
+        // NNS-9 part 3 (opt-in): when the sidecar holds this expert, it starts cold (runs from the sidecar) and only
+        // turns hot at the first rebalance, so first uses never read the full-precision expert.
+        let sidecar = self.elastic_sidecar();
+        let cold_first = sidecar.as_ref().is_some_and(|sc| sc.has(layer, expert)) && self.elastic_cold_start();
+        let hot = el.note_with(layer, expert, bytes, ranges, cold_first);
         // Experts that just left the hot set give their full-precision pages back (ranges of this engine's own
         // mapping, still mapped).
         let demoted = el.take_demoted();
@@ -1458,7 +1479,7 @@ impl NexusEngine {
         }
         // NNS-9 part 2: a cold expert in the 2-bit sidecar reads its copy from there (validated ranges of a
         // read-only mapping; nothing is built or held in RAM).
-        if let Some(c) = self.elastic_sidecar().and_then(|sc| sc.copy(layer, expert)) {
+        if let Some(c) = sidecar.and_then(|sc| sc.copy(layer, expert)) {
             el.count_sidecar();
             return Ok(Some(std::sync::Arc::new(c)));
         }

@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Faster 2-bit expert kernel and opt-in sidecar cold start (NNS-9 part 3)
+
+### Changed
+- `Q2A` matvec (elastic precision 2-bit copies) uses a 256-entry lookup table and parallel rows on large matrices:
+  9.1 ms to 1.9 ms per expert matrix, same results. Granite with a sidecar: 348 to 249 ms/token at 2 GiB (off: 256).
+
+### Added
+- `NEXUS_NNS_ELASTIC_COLD_START` and `Engine::set_elastic_cold_start`: experts held by the sidecar start cold until
+  the first rebalance, so a huge model's first tokens skip the full-precision read. Off by default; costs quality.
+- `Q2aSidecar::has`. Checks: [`RUNDIR`](../HistoryTest/runs/RUNDIR/RUN.md).
+
 ## 2026-12-02 - Elastic precision releases pages on Windows too (NNS-9)
 
 ### Fixed
