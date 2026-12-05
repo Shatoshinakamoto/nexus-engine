@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18001. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18002. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 552.
+      field: only 3 item(s) are marked independently verified, not 554.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -312,7 +312,7 @@ docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed 
 docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/review/data/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/security/audit-2026-12-05.md | checkbox-only | total=5 | source-claimed complete=2 | needs review=3 | independently verified=0 | not independently verified=5
+docs/security/audit-2026-12-05.md | checkbox-only | total=6 | source-claimed complete=4 | needs review=2 | independently verified=0 | not independently verified=6
 docs/security/fuzzing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/security/gpu-safety-rules.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/specs/00_NEXUS_Master_Context_and_Handoff_Guide.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1967,7 +1967,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:308 | source-unmarked | independently-verified=no
 
-===== Other linked document checkboxes | total=210 | source-claimed complete=200 | needs review=10 | independently verified=0 | not independently verified=210 =====
+===== Other linked document checkboxes | total=211 | source-claimed complete=202 | needs review=9 | independently verified=0 | not independently verified=211 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2260,14 +2260,16 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md:77 | source-checked | independently-verified=no | section=Goal 10 — Wave 5 Verification (PRs #160–#189: P9 Model Production, `UNX-FMT-14`, `UNX-DET-03/08/10/11/13`, `UNX-CON-09/12`, `UNX-TAX-11/12`, `UNX-API-12/15`, `UNX-SEC-12` & Legacy-to-Modern Desktop UI Port `UIP-01`..`UIP-13`)
 [ ] docs/security/audit-2026-12-05.md:46 | AUD-NEX-02 Refresh yanked `pin-project-lite`; replace `paste`; follow Tauri for the GTK3 warnings
     source=docs/security/audit-2026-12-05.md:46 | source-unchecked | independently-verified=no | section=3. Open findings
-[ ] docs/security/audit-2026-12-05.md:47 | AUD-NEX-03 Hash-lock the weight-compiler research requirements
-    source=docs/security/audit-2026-12-05.md:47 | source-unchecked | independently-verified=no | section=3. Open findings
-[ ] docs/security/audit-2026-12-05.md:48 | AUD-NEX-04 Make the supervisor refusal test work when tests run as root
-    source=docs/security/audit-2026-12-05.md:48 | source-unchecked | independently-verified=no | section=3. Open findings
-[x] docs/security/audit-2026-12-05.md:49 | AUD-NEX-01 DNS-rebinding guard on management routes in tokenless mode
-    source=docs/security/audit-2026-12-05.md:49 | source-checked | independently-verified=no | section=3. Open findings
-[x] docs/security/audit-2026-12-05.md:50 | AUD-NEX-05 Tokenless local management reviewed and accepted as documented design
+[x] docs/security/audit-2026-12-05.md:47 | AUD-NEX-03 Hash-lock the weight-compiler research requirements
+    source=docs/security/audit-2026-12-05.md:47 | source-checked | independently-verified=no | section=3. Open findings
+[x] docs/security/audit-2026-12-05.md:48 | AUD-NEX-04 Supervisor refuses hard-linked programs (the root-only test failure was a real gap)
+    source=docs/security/audit-2026-12-05.md:48 | source-checked | independently-verified=no | section=3. Open findings
+[ ] docs/security/audit-2026-12-05.md:49 | AUD-NEX-06 Refuse hard-linked supervisor programs on Windows too (file index / link count)
+    source=docs/security/audit-2026-12-05.md:49 | source-unchecked | independently-verified=no | section=3. Open findings
+[x] docs/security/audit-2026-12-05.md:50 | AUD-NEX-01 DNS-rebinding guard on management routes in tokenless mode
     source=docs/security/audit-2026-12-05.md:50 | source-checked | independently-verified=no | section=3. Open findings
+[x] docs/security/audit-2026-12-05.md:51 | AUD-NEX-05 Tokenless local management reviewed and accepted as documented design
+    source=docs/security/audit-2026-12-05.md:51 | source-checked | independently-verified=no | section=3. Open findings
 [x] docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md:30 | Create Google Drive project workspace (`NEXUS-Engine-Project`) and core specification documents.
     source=docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md:30 | source-checked | independently-verified=no | section=**Phase 0: Workspace Setup & Baseline Benchmark Harness**
 [x] docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md:31 | **Task 0.1**: Initialize local Git monorepo (`nexus-engine`) with Cargo workspace (`crates/`) and Node/TypeScript workspace (`packages/`). *(Verified: Cargo workspace builds & tests green; all 4 TS workspaces build & pass `npm test`.)*

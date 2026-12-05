@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Supervisor refuses hard-linked programs (AUD-NEX-04)
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-59, CWE-62 (none assigned)
+- **Severity:** Medium (no CVSS assigned; needs write access to the trusted supervisor directory or a link placed there), EPSS n/a, KEV no
+- **Affected:** `crates/nexus-runtime/src/supervised_service.rs` (`resolve_program`), all versions before this commit
+- **What changed:** on Unix a program whose `nlink` is above 1 is refused, next to the existing symlink, `..`, executable-bit and group/other-writable checks. The integration test that failed as root was exposing this gap, not a test-environment quirk.
+- **Why it is secure now:** only a file whose single directory entry is inside the trusted directory can be started (CWE-426 untrusted search path closed for hard links; NIST CM-7, SI-7).
+- **Verification:** `cargo test -p nexus-runtime --test runtime_integration serving_supervisor` 6 pass / 0 fail as root; `HistoryTest/runs/2026-12-05_150803Z_runtime_1cea493`. Windows hard links remain open as AUD-NEX-06. Also AUD-NEX-03: hash-locked research requirements, pip-audit clean.
+
 ## 2026-12-05 — Develop board: person/model gates, approved local checks, MCP server
 
 - **Type:** hardening (new feature built with controls)

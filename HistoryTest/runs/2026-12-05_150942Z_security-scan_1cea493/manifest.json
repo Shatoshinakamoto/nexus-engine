@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "491d7944ddb4359660a69459fa593b1f1eabd93915f3c6581997525fd43b3313",
+   "size": 1489
+  },
+  "command.txt": {
+   "sha256": "a15c17ae8fb6cc5358d73a2d1784a88227375f3fd572872dcf9ba1910ef466df",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "74c196a0a239ccc02e6feaa5f1d5876b192a10906f7ef85156dc8571ee2f4f56",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "15950a68a7ed99c59779717acefdceb3f69cfd31bde67d2c954f2a3cea4d7955",
+   "size": 31
+  },
+  "results/summary.txt": {
+   "sha256": "9abf0a98afedde6fc1b8dd30a3d8fafd939567eaa3bd988f4ea9760a14499ddb",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b389c596998541489269b7ca9b40f5e2559db8076cac51de7fd45149f4e3a95f",
+  "run_id": "2026-12-05_150803Z_runtime_1cea493"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1cea493321065f27d0835c6953c9dda9ef85f884",
+  "count_unit": "",
+  "date_utc": "2026-12-05T15:09:42Z",
+  "dirty": true,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_150942Z_security-scan_1cea493",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "pip-audit of the hash-locked weight-compiler set (AUD-NEX-03)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

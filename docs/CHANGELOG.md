@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Supervisor refuses hard-linked programs; hash-locked research deps (AUD-NEX-03, AUD-NEX-04)
+
+### Security
+- `supervised_service::resolve_program` refuses a program with more than one directory entry on Unix, so a hard
+  link in the trusted directory can no longer run a file that lives (and can be rewritten) elsewhere (CWE-59/62).
+  Run: `HistoryTest/runs/2026-12-05_150803Z_runtime_1cea493` (6/6 supervisor tests, as root).
+- `research/weight-compiler/requirements.lock.txt`: hash-locked install set; pip-audit clean
+  (`HistoryTest/runs/2026-12-05_150942Z_security-scan_1cea493`).
+
+### Fixed
+- `docs/ROADMAP_STATUS.md`: the Pass 6 link pointed at a local `P2P-AI-main` folder; it now links the public P2P-AI page.
+
 ## 2026-12-05 - Develop tab in NEXUS Desktop, `nexus-develop` board command and MCP server, NEXUS CLI plan
 
 ### Added
