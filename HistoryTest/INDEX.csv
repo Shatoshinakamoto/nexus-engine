@@ -1112,3 +1112,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_223410Z_claude-ui-mpx-click_9020dba,2026-12-03T22:34:10Z,claude-ui-mpx-click,9020dba,,user PC (Windows),pass,,,,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
 2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site
 2026-12-05_143229Z_runtime-ogec_70d2fcb,2026-12-05T14:32:29Z,runtime-ogec,70d2fcb,,cloud container,pass,,,,OGEC-9: video-to-video loop vs per-frame SD-Turbo img2img on three fixed 512 px clips
+2026-12-05_151035Z_runtime-ogec_d4b3729,2026-12-05T15:10:35Z,runtime-ogec,d4b3729,,cloud container,pass,,,,"OGEC-9 rerun of the loop after the edge and refine-source fixes (512 px, 3 clips)"

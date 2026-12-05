@@ -128,6 +128,11 @@ impl VideoSpec {
     }
 }
 
+/// Zero motion wins unless a match is this factor better ...
+pub const ZERO_BIAS: f32 = 1.05;
+/// ... plus this much absolute luma difference per pixel (sensor-noise level).
+pub const ZERO_BIAS_PER_PIXEL: f32 = 1.0;
+
 /// Motion of one block: the source pixel offset in the previous frame.
 pub type Motion = (i32, i32);
 
@@ -164,6 +169,19 @@ pub fn estimate_motion(prev: &Frame, cur: &Frame, block: usize, radius: usize) -
                         best = (sad, mag, (dx, dy));
                     }
                 }
+            }
+            // Zero-motion bias: noise alone must not move a block (it would
+            // shift still content and pull pixels from outside the frame), so a
+            // non-zero match must beat staying still by a clear margin.
+            let mut zero = 0f32;
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    zero += (lc[y * w + x] - lp[y * w + x]).abs();
+                }
+            }
+            let npix = ((x1 - x0) * (y1 - y0)) as f32;
+            if zero <= best.0 * ZERO_BIAS + npix * ZERO_BIAS_PER_PIXEL {
+                best.2 = (0, 0);
             }
             out.push(best.2);
         }
