@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Think-longer budget is capped, bounded and fails closed (MPX-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-835, CWE-74, CWE-754
+- **Severity:** none (new feature built with its controls)
+- **Affected:** `crates/nexus-runtime/src/engine.rs`, `serving.rs`, `mid_prompt.rs`, `server.rs`, `tokenizer.rs`;
+  `crates/nexus-proxy/src/routes/chat.rs`
+- **What changed:** `nexus_min_think_tokens` is capped at 16384 at the proxy, the injector and the session; at most
+  16 cues are written per answer, and only while 64 answer tokens remain, so the budget cannot loop or outlive
+  `max_tokens`. The cue is a fixed server string. A model without `<think>`/`</think>` refuses the field (HTTP 400,
+  and the request fails closed if it reaches the engine); the proxy refuses it for Ollama-served models instead of
+  ignoring it. A request without an open injection gets a private injector with no capability id, so nothing else
+  can reach it.
+- **Why it is secure now:** input validation (OWASP ASVS V5.1, NIST SI-10) and bounded resources (SC-5).
+- **Verification:** `tests/mpx_think.rs`, proxy `think_budget_is_checked_and_refused_for_ollama`; runs
+  [fixtures](../HistoryTest/runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md), [real](../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md).
+
 ## 2026-12-05 — Supervisor refuses hard-linked programs (AUD-NEX-04)
 - **Type:** patch
 - **CVE / CWE / advisory:** CWE-59, CWE-62 (none assigned)

@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 554.
+      field: only 3 item(s) are marked independently verified, not 555.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -284,7 +284,7 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=7 | needs review=16 | independently verified=0 | not independently verified=23
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=5 | needs review=9 | independently verified=0 | not independently verified=14
+docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=6 | needs review=8 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=0 | needs review=11 | independently verified=0 | not independently verified=11
@@ -735,7 +735,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=223 | source-claimed complete=92 | needs review=131 | independently verified=0 | not independently verified=223 =====
+===== Feature-plan task rows | total=223 | source-claimed complete=93 | needs review=130 | independently verified=0 | not independently verified=223 =====
 [x] DEV-1 | Board core `claude-rust/core/src/develop.rs`: projects (multi-workspace list, docs folder), threads (tree), notes, items with FocusQueue states, checks, credits, routing policy, activity; allow-listed actions, model-actor limits, dependency gating, done needs evidence; one owner-only file with an O_EXCL lock and atomic writes.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:57 | source-claims-done | independently-verified=no | status=done: 11 unit tests pass ([run](../../HistoryTest/runs/2026-12-05_143352Z_claude-rust_721c61d/RUN.md))
 [ ] DEV-2 | Threads sub-tab (Claude-projects layout): thread tree with subagents, thread chat with a context meter and the "context shrank" notice, "Save a summary note", "Open in Chat" for mid-prompt injection.
@@ -796,8 +796,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:115 | source-claims-done | independently-verified=no | status=done (2026-12-03): picker (`Interrupt now`, `At sentence end`, `Add context, keep going`, `After this answer`), queued follow-up undo (`Undo queued follow-up` -
 [x] MPX-6 | Boundary-aligned injection (V5): `when: "boundary"`.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:116 | source-claims-done | independently-verified=no | status=done (2026-12-03): `InjectWhen::Boundary` + `is_boundary_ready` (`MAX_BOUNDARY_WAIT_TOKENS = 32`, sentence/newline boundary skipping decimals like `3.14`) acros
-[ ] MPX-7 | Think longer (V8): minimum thinking budget for reasoning templates (Qwen3, DeepSeek-R1, gpt-oss Harmony).
-    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:117 | source-unchecked | independently-verified=no | status=not started
+[x] MPX-7 | Think longer (V8): minimum thinking budget for reasoning templates (Qwen3, DeepSeek-R1, gpt-oss Harmony).
+    source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:117 | source-claims-done | independently-verified=no | status=done (2026-12-05): `nexus_min_think_tokens` / `Injector::set_min_think_tokens` replace an early `</think>` with "\nWait," (serial, batched, HTTP, proxy refuses
 [ ] MPX-8 | Late tool result (V7).
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:118 | source-unchecked | independently-verified=no | status=not started
 [ ] MPX-9 | Live parameter update (V12): temperature, stop strings, logit bias.

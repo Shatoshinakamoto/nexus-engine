@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Think longer: minimum thinking budget (MPX-7)
+
+### Added
+- Request field `nexus_min_think_tokens` (0..=16384) on the runtime's `/v1/chat/completions`, `/api/chat` and
+  `/api/generate`: for models with a `<think>` block, an early `</think>` is replaced by the cue "\nWait," so the
+  model thinks at least that long. Streamed final frames carry `nexus_think {tokens, cues}`.
+- Engine: `GenSession::set_min_think_tokens`, `think_progress`; `Injector::set_min_think_tokens`, `min_think_tokens`,
+  `think_report`; `RuntimeTokenizer::think_markers`; constants `MAX_MIN_THINK_TOKENS`, `MAX_THINK_EXTENSIONS`,
+  `THINK_ANSWER_ROOM`, `THINK_CONTINUE_CUE`.
+- Proxy: range check of `nexus_min_think_tokens`; refused for Ollama-served models.
+- Qwen3-0.6B GGUF in the pinned real-model list (`scripts/real/fetch_models.py`).
+- Tests `crates/nexus-runtime/tests/mpx_think.rs`. Runs: [real](../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md), [fixtures](../HistoryTest/runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md).
+
 ## 2026-12-05 - Supervisor refuses hard-linked programs; hash-locked research deps (AUD-NEX-03, AUD-NEX-04)
 
 ### Security
