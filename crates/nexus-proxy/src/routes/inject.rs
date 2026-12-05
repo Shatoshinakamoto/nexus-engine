@@ -201,6 +201,9 @@ pub fn open_stream(
             first["nexus_undo_url"] = json!(format!("/api/nexus/sessions/{id}/undo"));
             // MPX-9: live parameter updates need the runtime's own sampler, so only native streams offer them.
             first["nexus_params_url"] = json!(format!("/api/nexus/sessions/{id}/params"));
+            // MPX-11: rewind and branch need the runtime's session, so only native streams offer them.
+            first["nexus_rewind_url"] = json!(format!("/api/nexus/sessions/{id}/rewind"));
+            first["nexus_branch_url"] = json!(format!("/api/nexus/sessions/{id}/branch"));
         }
         if tx.send(Ok(ndjson(&first))).await.is_err() {
             return;
@@ -338,6 +341,8 @@ async fn run_native(
                     // SECURITY: the runtime's undo URL names its own capability id; the client uses the proxy's.
                     o.remove("nexus_undo_url");
                     o.remove("nexus_params_url");
+                    o.remove("nexus_rewind_url");
+                    o.remove("nexus_branch_url");
                 }
                 if tx.send(Ok(ndjson(&v))).await.is_err() {
                     return; // client went away: dropping `lines` closes the upstream stream
@@ -807,23 +812,38 @@ pub async fn params_handler(State(state): State<AppState>, Path(id): Path<String
         return refuse(StatusCode::BAD_REQUEST, "invalid_request", "the parameter update changes nothing");
     }
     let forward: Map<String, Value> = obj.into_iter().collect();
+    relay_native(&state, &id, "params", forward, &["params", "when", "error"], "its settings cannot change mid-answer").await
+}
+
+/// Sends `forward` to the runtime route `/v1/nexus/sessions/{rsid}/{route}` of the native stream `id` and passes
+/// back only `answer_fields` of its JSON answer, plus `"mode": "native"` (MPX-9, MPX-11).
+///
+/// Security: uniform `404` for unknown or ended ids (CWE-639, CWE-204); restart-mode streams are refused with
+/// `why`; the request goes only to the runtime serving the stream, through the offline switch (CWE-918); only
+/// allow-listed answer fields pass (CWE-20, CWE-209).
+async fn relay_native(
+    state: &AppState,
+    id: &str,
+    route: &str,
+    forward: Map<String, Value>,
+    answer_fields: &[&str],
+    why: &str,
+) -> Response {
+    let not_found = || refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
     let (mode, native) = {
         let map = sessions();
-        let Some(e) = map.get(&id) else { return not_found() };
+        let Some(e) = map.get(id) else { return not_found() };
         (e.mode, Arc::clone(&e.native))
     };
     if mode == InjectMode::Restart {
-        return refuse(
-            StatusCode::BAD_REQUEST,
-            "unsupported_in_restart_mode",
-            "this upstream re-prompts instead of continuing, so its settings cannot change mid-answer",
-        );
+        let msg = format!("this upstream re-prompts instead of continuing, so {why}");
+        return refuse(StatusCode::BAD_REQUEST, "unsupported_in_restart_mode", &msg);
     }
     let target = native.lock().unwrap_or_else(|p| p.into_inner()).clone();
     let Some((base, rsid)) = target else {
         return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; try again in a moment");
     };
-    let url = format!("{base}/v1/nexus/sessions/{rsid}/params");
+    let url = format!("{base}/v1/nexus/sessions/{rsid}/{route}");
     if state.gate_upstream(&url).await.is_err() {
         return refuse(StatusCode::SERVICE_UNAVAILABLE, "offline", "upstream is blocked by the offline switch");
     }
@@ -836,9 +856,9 @@ pub async fn params_handler(State(state): State<AppState>, Path(id): Path<String
             let v: Value = r.json().await.unwrap_or_else(|_| json!({}));
             // SECURITY: only allow-listed fields of the runtime's answer are passed on (CWE-20, CWE-209).
             let mut out = Map::new();
-            for k in ["params", "when", "error"] {
-                if let Some(x) = v.get(k) {
-                    out.insert(k.into(), x.clone());
+            for k in answer_fields {
+                if let Some(x) = v.get(*k) {
+                    out.insert((*k).into(), x.clone());
                 }
             }
             out.insert("mode".into(), json!("native"));
@@ -846,4 +866,57 @@ pub async fn params_handler(State(state): State<AppState>, Path(id): Path<String
         }
         Err(_) => refuse(StatusCode::BAD_GATEWAY, "upstream_unreachable", "the runtime did not answer"),
     }
+}
+
+/// Largest body of the rewind route (the runtime's `MAX_REWIND_BYTES` of text plus JSON framing).
+pub const REWIND_MAX_BODY_BYTES: usize = 512 * 1024 + 64 * 1024;
+
+/// Parses a relay body: a JSON object holding only `allowed` fields (SECURITY: CWE-20), rebuilt into a new map.
+fn allow_listed(body: &[u8], allowed: &[&str]) -> Result<Map<String, Value>, Response> {
+    let Ok(Value::Object(obj)) = serde_json::from_slice::<Value>(body) else {
+        return Err(refuse(StatusCode::BAD_REQUEST, "invalid_request", "the body must be a JSON object"));
+    };
+    if let Some(k) = obj.keys().find(|k| !allowed.contains(&k.as_str())) {
+        let msg = format!("unknown field {:?}", k.chars().take(40).collect::<String>());
+        return Err(refuse(StatusCode::BAD_REQUEST, "invalid_request", &msg));
+    }
+    Ok(obj.into_iter().collect())
+}
+
+/// `POST /api/nexus/sessions/{id}/rewind` (alias `/v1/...`): restart a running native stream's answer for an
+/// edited prompt (MPX-11, `messages` or `prompt`). Relayed to the runtime, which validates and gates the text.
+///
+/// Security: as [`params_handler`]; the body is capped by the router and allow-listed here.
+pub async fn rewind_handler(State(state): State<AppState>, Path(id): Path<String>, body: axum::body::Bytes) -> Response {
+    if !valid_id(&id) {
+        return refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+    }
+    let forward = match allow_listed(&body, &["messages", "prompt"]) {
+        Ok(f) => f,
+        Err(r) => return r,
+    };
+    relay_native(&state, &id, "rewind", forward, &["rewind", "prompt_tokens", "error"], "it cannot be rewound").await
+}
+
+/// `POST /api/nexus/sessions/{id}/branch` (alias `/v1/...`): A/B branch of a running native stream from its
+/// current point (MPX-11, `content` and `as`); answers with the branch's whole reply.
+///
+/// Security: as [`params_handler`]; the body is capped by the router and allow-listed here.
+pub async fn branch_handler(State(state): State<AppState>, Path(id): Path<String>, body: axum::body::Bytes) -> Response {
+    if !valid_id(&id) {
+        return refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+    }
+    let forward = match allow_listed(&body, &["content", "as"]) {
+        Ok(f) => f,
+        Err(r) => return r,
+    };
+    relay_native(
+        &state,
+        &id,
+        "branch",
+        forward,
+        &["response", "done", "done_reason", "nexus_branch", "error"],
+        "it cannot branch",
+    )
+    .await
 }

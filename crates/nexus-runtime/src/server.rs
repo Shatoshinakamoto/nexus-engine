@@ -1378,6 +1378,16 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/sessions/:id/undo",
             post(crate::inject_routes::handle_session_undo),
         )
+        // MPX-11: rewind a running stream to an edited prompt, or branch it (same capability id).
+        .route(
+            "/v1/nexus/sessions/:id/rewind",
+            post(crate::inject_routes::handle_session_rewind)
+                .layer(axum::extract::DefaultBodyLimit::max(crate::inject_routes::MAX_REWIND_BYTES + 64 * 1024)),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/branch",
+            post(crate::inject_routes::handle_session_branch),
+        )
         // MPX-9: change sampling settings of a running streamed chat (same capability id; adds no tokens).
         .route(
             "/v1/nexus/sessions/:id/params",
@@ -2718,6 +2728,8 @@ pub(crate) async fn handle_v1_chat_completions(
                         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
                         "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
                         "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
+                        "nexus_rewind_url": format!("/v1/nexus/sessions/{sid}/rewind"),
+                        "nexus_branch_url": format!("/v1/nexus/sessions/{sid}/branch"),
                     });
                     let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
                 }
@@ -2847,6 +2859,8 @@ pub(crate) async fn handle_v1_chat_completions(
                     "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
                     "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
                     "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
+                    "nexus_rewind_url": format!("/v1/nexus/sessions/{sid}/rewind"),
+                    "nexus_branch_url": format!("/v1/nexus/sessions/{sid}/branch"),
                 });
                 let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
             }
@@ -2938,6 +2952,8 @@ pub(crate) async fn handle_v1_chat_completions(
                 // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
                 final_chunk["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
                 final_chunk["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+                // MPX-11: rewinds applied (each also listed as a rollback to 0 in nexus_injections_undone).
+                final_chunk["nexus_rewinds"] = serde_json::json!(injector.rewinds());
             }
             // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
             if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
@@ -3727,6 +3743,8 @@ fn inject_first_line(model: &str, sid: &str, chat: bool) -> String {
         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
         "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
         "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
+        "nexus_rewind_url": format!("/v1/nexus/sessions/{sid}/rewind"),
+        "nexus_branch_url": format!("/v1/nexus/sessions/{sid}/branch"),
     });
     if chat {
         v["message"] = serde_json::json!({ "role": "assistant", "content": "" });
@@ -3923,6 +3941,8 @@ async fn handle_api_chat(
                 // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
                 final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
                 final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+                // MPX-11: rewinds applied (each also listed as a rollback to 0 in nexus_injections_undone).
+                final_json["nexus_rewinds"] = serde_json::json!(injector.rewinds());
             }
             // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
             if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
@@ -4160,6 +4180,8 @@ async fn handle_api_generate(
                 // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
                 final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
                 final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+                // MPX-11: rewinds applied (each also listed as a rollback to 0 in nexus_injections_undone).
+                final_json["nexus_rewinds"] = serde_json::json!(injector.rewinds());
             }
             // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
             if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {

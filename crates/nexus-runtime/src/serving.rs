@@ -326,11 +326,34 @@ pub(crate) struct Queued {
     pub(crate) seen_text: String,
     /// MPX-9: a live parameter update instead of tokens (`ids` is then empty and takes no KV rows).
     pub(crate) params: Option<crate::sampler::LiveParams>,
+    /// MPX-11: `ids` is a whole new prompt: the answer starts over for it (rewind and replace).
+    pub(crate) rewind: bool,
+}
+
+/// MPX-11: most prompt tokens a rewind may carry (the session also bounds it by the context window).
+pub const MAX_REWIND_TOKENS: usize = 131_072;
+/// MPX-11: most branch requests that may wait for the next step boundary of one stream.
+pub const MAX_BRANCH_WAITERS: usize = 4;
+
+/// MPX-11: the point a branch starts from: a lingering session id, its tokens (context so far) and the request's
+/// own parameters.
+#[derive(Debug, Clone)]
+pub struct BranchPoint {
+    /// Lingering-session id to resume from (single use).
+    pub id: String,
+    /// The context at the branch point (prompt, injections and the answer so far).
+    pub tokens: Vec<u32>,
+    /// The request's own parameters.
+    pub params: GenParams,
 }
 
 impl Queued {
     /// Number of context positions (KV rows) this injection takes.
     pub(crate) fn len(&self) -> usize {
+        // MPX-11: a rewind's rows are charged after it is applied (the kept prefix is not new).
+        if self.rewind {
+            return 0;
+        }
         self.ids.len()
     }
 
@@ -343,6 +366,10 @@ impl Queued {
         // MPX-9: a parameter update adds no tokens; it changes sampling from the next token on.
         if let Some(p) = &self.params {
             return session.set_live_params(p);
+        }
+        // MPX-11: the answer starts over for a new prompt.
+        if self.rewind {
+            return session.rewind(self.ids.clone()).map(|_| ());
         }
         if self.follow_up {
             session.reopen_for_follow_up()?;
@@ -395,7 +422,14 @@ struct Mailbox {
     resume: Mutex<Resume>,
     /// MPX-10: prompt tokens taken from the lingering session instead of being prefilled.
     resumed_tokens: AtomicUsize,
+    /// MPX-11: rewinds applied (the answer started over), in order.
+    rewinds: AtomicUsize,
+    /// MPX-11: branch requests waiting for the next step boundary (bounded by `MAX_BRANCH_WAITERS`).
+    branch_waiters: Mutex<Vec<std::sync::mpsc::Sender<Option<BranchPoint>>>>,
 }
+
+/// MPX-11: how long a branch point waits for its branch request to resume it.
+const BRANCH_LINGER_SECS: u64 = 60;
 
 /// MPX-10: where a request stands with the lingering session it names.
 #[derive(Default)]
@@ -432,8 +466,25 @@ impl Mailbox {
         Ok(())
     }
 
+    /// MPX-11: answers every waiting branch request with this session's current point.
+    fn serve_branches(&self, session: &GenSession<'_>) {
+        let waiters = std::mem::take(&mut *self.branch_waiters.lock().unwrap_or_else(|p| p.into_inner()));
+        if waiters.is_empty() {
+            return;
+        }
+        for tx in waiters {
+            // Each branch gets its own single-use lingering session (pages shared copy-on-write).
+            let point = session
+                .branch_point(std::time::Duration::from_secs(BRANCH_LINGER_SECS))
+                .map(|(id, tokens, params)| BranchPoint { id, tokens, params });
+            let _ = tx.send(point);
+        }
+    }
+
     /// MPX-7 / MPX-10: see [`Injector::record_think`].
     fn record_think(&self, session: &GenSession<'_>) {
+        // MPX-11: a branch asked for just before the end starts from the finished answer.
+        self.serve_branches(session);
         if self.min_think.load(Ordering::Relaxed) > 0 {
             *self.think_report.lock().unwrap_or_else(|p| p.into_inner()) = Some(session.think_progress());
         }
@@ -547,6 +598,7 @@ impl Injector {
             waited: 0,
             seen_text: String::new(),
             params: None,
+            rewind: false,
         };
         if images.is_empty() {
             self.push(entry)
@@ -573,6 +625,7 @@ impl Injector {
             waited: 0,
             seen_text: String::new(),
             params: None,
+            rewind: false,
         };
         self.inject_with_images_inner(entry, images)
     }
@@ -625,6 +678,7 @@ impl Injector {
             waited: 0,
             seen_text: String::new(),
             params: Some(update),
+            rewind: false,
         })
     }
 
@@ -633,7 +687,9 @@ impl Injector {
         let ids = &entry.ids;
         // MPX-9: only a parameter update may carry no tokens.
         let empty_ok = entry.params.is_some() && ids.is_empty();
-        if (ids.is_empty() && !empty_ok) || ids.len() > crate::engine::MAX_INJECT_TOKENS {
+        // MPX-11: a rewind carries a whole prompt, bounded separately (and by the context window in the session).
+        let cap = if entry.rewind { MAX_REWIND_TOKENS } else { crate::engine::MAX_INJECT_TOKENS };
+        if (ids.is_empty() && !empty_ok) || ids.len() > cap {
             return Err(RuntimeError::InvalidInput(
                 "injection size out of range".into(),
             ));
@@ -835,6 +891,69 @@ impl Injector {
     /// MPX-10: prompt tokens this request took from a lingering session instead of prefilling them.
     pub fn resumed_tokens(&self) -> usize {
         self.mailbox.resumed_tokens.load(Ordering::Relaxed)
+    }
+
+    /// MPX-11 rewind and replace: at the next step boundary the answer starts over for `prompt_ids` (a whole new
+    /// prompt, for example the user's edited message rendered with the chat template). The KV of the part the new
+    /// prompt shares with the current context is kept; the stream is told to drop everything it received
+    /// (`undone_at` gets 0) and [`Self::rewinds`] counts it. Earlier undo points are dropped.
+    ///
+    /// # Errors
+    /// Empty or oversized prompt (`MAX_REWIND_TOKENS`), ids outside the vocabulary, or a full mailbox. The session
+    /// refuses models with a recurrent state and prompts with pictures when it applies the rewind (the request then
+    /// ends with that error).
+    ///
+    /// # Security
+    /// Range-checked ids and bounded size before anything is queued (CWE-20, CWE-400).
+    pub fn rewind(&self, prompt_ids: &[u32]) -> Result<()> {
+        self.push(Queued {
+            ids: prompt_ids.to_vec(),
+            images: Vec::new(),
+            follow_up: false,
+            budget: InjectBudget::default(),
+            turn: false,
+            carry_answer: false,
+            boundary: false,
+            waited: 0,
+            seen_text: String::new(),
+            params: None,
+            rewind: true,
+        })
+    }
+
+    /// MPX-11: rewinds applied so far.
+    pub fn rewinds(&self) -> usize {
+        self.mailbox.rewinds.load(Ordering::Relaxed)
+    }
+
+    /// MPX-11 branch: asks for this request's current point (at its next step boundary, or its end). The answer is a
+    /// [`BranchPoint`] whose lingering session a second request resumes, so that request continues from exactly
+    /// here (with an injection, other settings, ...) while this one goes on unchanged. `None` arrives when the
+    /// session cannot share its KV; a closed channel means the request ended with an error.
+    ///
+    /// # Errors
+    /// Too many branch requests waiting (`MAX_BRANCH_WAITERS`, CWE-400).
+    pub fn request_branch(&self) -> Result<std::sync::mpsc::Receiver<Option<BranchPoint>>> {
+        let mut w = self.mailbox.branch_waiters.lock().unwrap_or_else(|p| p.into_inner());
+        // SECURITY: bounded waiters per stream (CWE-400).
+        if w.len() >= MAX_BRANCH_WAITERS {
+            return Err(RuntimeError::InvalidInput("too many branch requests waiting".into()));
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        w.push(tx);
+        Ok(rx)
+    }
+
+    /// MPX-11: answers waiting branch requests with `session`'s current point (serial path and scheduler, at step
+    /// boundaries).
+    pub(crate) fn serve_branches(&self, session: &GenSession<'_>) {
+        self.mailbox.serve_branches(session);
+    }
+
+    /// MPX-11: records a rewind (the stream drops everything it received).
+    pub(crate) fn record_rewind(&self) {
+        self.mailbox.rewinds.fetch_add(1, Ordering::Relaxed);
+        self.mailbox.undone_at.lock().unwrap_or_else(|p| p.into_inner()).push(0);
     }
 
     /// MPX-7: applies this request's thinking budget to a new session (serial path, scheduler admission).
@@ -1212,6 +1331,40 @@ impl NexusEngine {
         batch.submit_with(prompt_ids, params, self.new_injector(), Some(adapter))
     }
 
+    /// Generation from prompt token ids that takes injections and session settings from `injector` (MPX-11
+    /// branches: the ids of a [`BranchPoint`] plus an injection, resumed from its lingering session). Through the
+    /// batching scheduler when it is on, otherwise a serial session.
+    ///
+    /// # Errors
+    /// Invalid parameters, a prompt longer than the context window, ids outside the vocabulary, or a failed step.
+    ///
+    /// # Security
+    /// Ids are range-checked before any work (CWE-20, CWE-129); parameters validated as for `generate`.
+    pub fn generate_ids_injectable<F>(
+        &self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        injector: &Injector,
+        on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        params.validate()?;
+        let vocab = self.manifest().architecture.vocab_size;
+        // SECURITY: ids come from a branch point plus a tokenized injection; checked anyway (CWE-20).
+        if prompt_ids.is_empty() || prompt_ids.iter().any(|&t| t as usize >= vocab) {
+            return Err(RuntimeError::InvalidInput("prompt ids are empty or outside the vocabulary".into()));
+        }
+        if let Some(batch) = self.batcher.get() {
+            return batch.submit_with(prompt_ids, params, injector.clone(), None)?.wait(on_token);
+        }
+        let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
+        injector.prepare_session(&mut session)?;
+        session.prefill(usize::MAX)?;
+        crate::mid_prompt::drive(session, injector, on_token)
+    }
+
     /// A new injector bound to this model's vocabulary, for [`Self::generate_chat_injectable`].
     pub fn new_injector(&self) -> Injector {
         Injector::new(self.manifest().architecture.vocab_size)
@@ -1562,6 +1715,8 @@ fn scheduler_thread(
                     if inject_err.is_none() && *replayed == p.injections.len() {
                         // MPX-1: an answer that ended on its stop token takes exactly one waiting follow-up (the
                         // next one waits for the follow-up's own answer to end); a running one takes `now` items.
+                        // MPX-11: branch requests get this exact point (live, not a replay) before it changes.
+                        p.mailbox.serve_branches(session);
                         let from_deferred = session.is_done();
                         let mut fresh: std::collections::VecDeque<Queued> = if from_deferred {
                             p.mailbox
@@ -1594,6 +1749,27 @@ fn scheduler_thread(
                                 break;
                             }
                             match ids.apply(session) {
+                                Ok(()) if ids.rewind => {
+                                    // MPX-11: the answer starts over for the new prompt. The ledger now holds that
+                                    // prompt (SECURITY: a prompt that no longer fits fails visibly, CWE-400); a
+                                    // recompute after preemption starts from it with nothing to replay.
+                                    let _ = sched.cache_mut().truncate(&id, 0);
+                                    if let Err(e) = kv_charge(sched.cache_mut(), &id, ids.ids.len()) {
+                                        inject_err = Some(RuntimeError::InvalidInput(format!(
+                                            "rewound prompt does not fit the batching KV budget: {e}"
+                                        )));
+                                        break;
+                                    }
+                                    p.prompt_ids = ids.ids.clone();
+                                    p.injections.clear();
+                                    *replayed = 0;
+                                    *produced = 0;
+                                    p.delivered = 0;
+                                    undo.clear();
+                                    p.mailbox.rewinds.fetch_add(1, Ordering::Relaxed);
+                                    p.mailbox.undone_at.lock().unwrap_or_else(|e| e.into_inner()).push(0);
+                                    stats.injected.fetch_add(1, Ordering::Relaxed);
+                                }
                                 Ok(()) => {
                                     // SECURITY: bounded checkpoints per request (CWE-400); oldest dropped first.
                                     if undo.len() >= MAX_UNDO_POINTS {
@@ -1654,7 +1830,8 @@ fn scheduler_thread(
                     }
                     !p.cancel.load(Ordering::Relaxed)
                 };
-                let outcome = if needs_prefill {
+                // MPX-11: re-read, since a rewind applied above turns a decoding session back into a prefilling one.
+                let outcome = if session.needs_prefill() {
                     session.prefill(cfg.prefill_chunk).map(|_| ())
                 } else {
                     match session.begin_step(&mut cb) {

@@ -484,6 +484,27 @@ pub fn build_router(state: AppState) -> Router {
         // no body, so the default body limit applies).
         .route("/api/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
         .route("/v1/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
+        // MPX-11: rewind (edited prompt) and branch of a running native stream (capped bodies).
+        .route(
+            "/api/nexus/sessions/:id/rewind",
+            post(crate::routes::inject::rewind_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::REWIND_MAX_BODY_BYTES)),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/rewind",
+            post(crate::routes::inject::rewind_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::REWIND_MAX_BODY_BYTES)),
+        )
+        .route(
+            "/api/nexus/sessions/:id/branch",
+            post(crate::routes::inject::branch_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES)),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/branch",
+            post(crate::routes::inject::branch_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES)),
+        )
         // MPX-9: live sampling-parameter updates for a running native stream (small, capped body).
         .route(
             "/api/nexus/sessions/:id/params",

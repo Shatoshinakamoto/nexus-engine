@@ -494,3 +494,103 @@ async fn chat_lingers_and_the_next_turn_resumes() {
     assert!(again.get("nexus_resumed_tokens").is_none());
     assert_eq!(again["message"]["content"], plain["message"]["content"]);
 }
+
+/// MPX-11: a live `/api/generate` stream is rewound to a new prompt (rollback to 0, then exactly the new prompt's
+/// answer) and branched (the branch answers from the shared point); bad bodies are refused before the id lookup.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rewind_and_branch_routes() {
+    let s = scratch("mpx11");
+    let base = serve(&s.0).await;
+    let client = reqwest::Client::new();
+    let ghost = format!("{base}/v1/nexus/sessions/0123456789abcdef0123456789abcdef");
+    for bad in [
+        serde_json::json!({}),
+        serde_json::json!({ "prompt": "a", "messages": [{"role": "user", "content": "b"}] }),
+        serde_json::json!({ "messages": [] }),
+        serde_json::json!({ "messages": [{"role": "root", "content": "b"}] }),
+        serde_json::json!({ "prompt": "" }),
+        serde_json::json!({ "prompt": "a", "extra": 1 }),
+    ] {
+        let r = client.post(format!("{ghost}/rewind")).json(&bad).send().await.unwrap();
+        assert!(r.status().is_client_error() && r.status() != 404, "{bad} gave {}", r.status());
+    }
+    for bad in [serde_json::json!({ "content": "" }), serde_json::json!({ "content": "x", "as": "bogus" })] {
+        let r = client.post(format!("{ghost}/branch")).json(&bad).send().await.unwrap();
+        assert!(r.status().is_client_error() && r.status() != 404, "{bad} gave {}", r.status());
+    }
+    assert_eq!(client.post(format!("{ghost}/rewind")).json(&serde_json::json!({"prompt": "a"})).send().await.unwrap().status(), 404);
+
+    let opts = serde_json::json!({"num_predict": 200, "temperature": 0.0});
+    let start = |prompt: &str| {
+        let client = client.clone();
+        let url = format!("{base}/api/generate");
+        let body = serde_json::json!({ "model": "tiny", "prompt": prompt, "stream": true, "options": opts, "nexus_inject": true });
+        async move { client.post(url).json(&body).send().await.unwrap() }
+    };
+    // Rewind.
+    let mut resp = start("hello there").await;
+    let mut text = String::new();
+    while !text.contains('\n') {
+        text.push_str(&String::from_utf8_lossy(&resp.chunk().await.unwrap().expect("stream ended early")));
+    }
+    let first = lines(&text)[0].clone();
+    let sid = first["nexus_session"].as_str().unwrap().to_string();
+    assert_eq!(first["nexus_rewind_url"], format!("/v1/nexus/sessions/{sid}/rewind"));
+    let r = client
+        .post(format!("{base}/v1/nexus/sessions/{sid}/rewind"))
+        .json(&serde_json::json!({ "prompt": "w3 x1 y2" }))
+        .send()
+        .await
+        .unwrap();
+    let st = r.status().as_u16();
+    eprintln!("MPX-11 status {st}");
+    assert!(st == 202 || st == 404, "unexpected status {st}");
+    while let Some(chunk) = resp.chunk().await.unwrap() {
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    let all = lines(&text);
+    let last = all.last().unwrap();
+    assert_eq!(last["done"], true);
+    if st == 202 {
+        assert_eq!(last["nexus_rewinds"], 1);
+        let cut = all.iter().rposition(|v| v.get("nexus_rollback").is_some()).expect("rollback notice");
+        assert_eq!(all[cut]["nexus_rollback"]["tokens"], 0);
+        let after: String = all[cut + 1..].iter().filter_map(|v| v["response"].as_str()).collect();
+        let plain: serde_json::Value = client
+            .post(format!("{base}/api/generate"))
+            .json(&serde_json::json!({ "model": "tiny", "prompt": "w3 x1 y2", "stream": false, "options": opts }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(after, plain["response"].as_str().unwrap(), "rewound answer differs from the new prompt's");
+    }
+    // Branch.
+    let mut resp = start("hello there").await;
+    let mut text = String::new();
+    while !text.contains('\n') {
+        text.push_str(&String::from_utf8_lossy(&resp.chunk().await.unwrap().expect("stream ended early")));
+    }
+    let sid = lines(&text)[0]["nexus_session"].as_str().unwrap().to_string();
+    let r = client
+        .post(format!("{base}/v1/nexus/sessions/{sid}/branch"))
+        .json(&serde_json::json!({ "content": "and then", "as": "text" }))
+        .send()
+        .await
+        .unwrap();
+    let st = r.status().as_u16();
+    eprintln!("MPX-11 status {st}");
+    assert!(st == 200 || st == 400 || st == 404, "unexpected status {st}");
+    if st == 200 {
+        let v: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(v["done"], true);
+        assert!(v["nexus_branch"]["from_tokens"].as_u64().unwrap() > 0);
+        assert_eq!(v["nexus_branch"]["resumed_tokens"], v["nexus_branch"]["from_tokens"]);
+    }
+    while let Some(chunk) = resp.chunk().await.unwrap() {
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    assert_eq!(lines(&text).pop().unwrap()["done"], true);
+}

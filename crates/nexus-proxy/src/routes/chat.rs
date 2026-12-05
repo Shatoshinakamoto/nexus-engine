@@ -2665,6 +2665,76 @@ mod tests {
         ol.abort();
     }
 
+    /// MPX-11: rewind and branch are relayed for native streams with allow-listed fields and answers only.
+    #[tokio::test]
+    async fn rewind_and_branch_are_relayed_for_native_streams() {
+        const RSID: &str = "00112233445566778899aabbccddeeff";
+        let seen_bodies: Arc<std::sync::Mutex<Vec<(String, Value)>>> = Arc::default();
+        let (r1, r2) = (Arc::clone(&seen_bodies), Arc::clone(&seen_bodies));
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    let mut lines = vec![format!("{}\n", json!({"model": "m", "done": false, "nexus_session": RSID, "nexus_rewind_url": format!("/v1/nexus/sessions/{RSID}/rewind"), "nexus_branch_url": format!("/v1/nexus/sessions/{RSID}/branch"), "message": {"role": "assistant", "content": ""}}))];
+                    lines.extend((1..=20).map(|i| piece(&format!("{i}, "))));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/rewind",
+                post(move |Json(v): Json<Value>| {
+                    let rec = Arc::clone(&r1);
+                    async move {
+                        rec.lock().unwrap().push(("rewind".into(), v));
+                        (StatusCode::ACCEPTED, Json(json!({"rewind": "queued", "prompt_tokens": 9, "secret": "x"})))
+                    }
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/branch",
+                post(move |Json(v): Json<Value>| {
+                    let rec = Arc::clone(&r2);
+                    async move {
+                        rec.lock().unwrap().push(("branch".into(), v));
+                        Json(json!({"response": "B", "done": true, "done_reason": "stop", "nexus_branch": {"from_tokens": 5, "resumed_tokens": 5}, "internal": 1}))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        assert_eq!(seen[0]["nexus_rewind_url"], format!("/api/nexus/sessions/{sid}/rewind"));
+        assert_eq!(seen[0]["nexus_branch_url"], format!("/api/nexus/sessions/{sid}/branch"));
+        let bytes = |v: Value| axum::body::Bytes::from(serde_json::to_vec(&v).unwrap());
+        let path = || axum::extract::Path(sid.clone());
+        let r = crate::routes::inject::rewind_handler(State(st.clone()), path(), bytes(json!({"prompt": "p", "x": 1}))).await;
+        assert_eq!(r.status(), StatusCode::BAD_REQUEST);
+        let r = crate::routes::inject::rewind_handler(State(st.clone()), path(), bytes(json!({"prompt": "new"}))).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v, json!({"rewind": "queued", "prompt_tokens": 9, "mode": "native"}));
+        let r = crate::routes::inject::branch_handler(State(st.clone()), path(), bytes(json!({"content": "c", "as": "text"}))).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v, json!({"response": "B", "done": true, "done_reason": "stop", "nexus_branch": {"from_tokens": 5, "resumed_tokens": 5}, "mode": "native"}));
+        assert_eq!(
+            seen_bodies.lock().unwrap().clone(),
+            vec![("rewind".to_string(), json!({"prompt": "new"})), ("branch".to_string(), json!({"content": "c", "as": "text"}))]
+        );
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        // SECURITY: the runtime's id and URLs never reach the client (CWE-639).
+        assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
+        rt.abort();
+    }
+
     #[tokio::test]
     async fn inject_flag_needs_a_live_stream() {
         for (mock, stream) in [(true, true), (false, false)] {

@@ -470,6 +470,200 @@ pub(crate) async fn handle_session_params(
         .into_response())
 }
 
+/// MPX-11: largest total text of a rewound prompt (all message contents, or the raw prompt).
+pub const MAX_REWIND_BYTES: usize = 512 * 1024;
+/// MPX-11: most messages in a rewound chat.
+pub const MAX_REWIND_MESSAGES: usize = 256;
+/// MPX-11: how long a branch request waits for the stream's next step boundary.
+const BRANCH_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// One chat message of a rewind body.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RewindMessage {
+    role: String,
+    content: String,
+}
+
+/// Body of `POST /v1/nexus/sessions/{id}/rewind` (MPX-11): exactly one of `messages` (a chat, rendered with the
+/// model's chat template) or `prompt` (raw text, as `/api/generate` takes it).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RewindRequest {
+    #[serde(default)]
+    messages: Option<Vec<RewindMessage>>,
+    #[serde(default)]
+    prompt: Option<String>,
+}
+
+/// `POST /v1/nexus/sessions/{id}/rewind`: "edit my prompt while it answers" (MPX-11, V9). At the next step boundary
+/// the running answer starts over for the new prompt; the KV of the part it shares with the current context is
+/// kept. The stream sends `nexus_rollback` with `tokens: 0` (drop everything received), then the new answer; its
+/// final frame counts `nexus_rewinds`. Answers `202 {"rewind": "queued", "prompt_tokens": n}`.
+///
+/// # Security
+/// Same capability id and uniform 404 as `inject` (CWE-639, CWE-204). Roles are allow-listed, message count and
+/// total text are bounded (CWE-20, CWE-400), every text passes the prompt content gate (W5-F6, OWASP LLM01) and is
+/// rendered by the model's own template (turn markers only from the vocabulary, CWE-74).
+pub(crate) async fn handle_session_rewind(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<RewindRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) {
+        return Ok(not_found());
+    }
+    let texts: Vec<&str> = match (&req.messages, &req.prompt) {
+        (Some(m), None) => {
+            if m.is_empty() || m.len() > MAX_REWIND_MESSAGES {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "messages must hold 1..={MAX_REWIND_MESSAGES} entries"
+                ))));
+            }
+            // SECURITY: allow-listed roles (CWE-20).
+            if m.iter().any(|x| !matches!(x.role.as_str(), "system" | "user" | "assistant" | "tool")) {
+                return Err(ApiError(RuntimeError::InvalidInput(
+                    "role must be system, user, assistant or tool".into(),
+                )));
+            }
+            m.iter().map(|x| x.content.as_str()).collect()
+        }
+        (None, Some(p)) => vec![p.as_str()],
+        _ => {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "send exactly one of \"messages\" or \"prompt\"".into(),
+            )))
+        }
+    };
+    let total: usize = texts.iter().map(|t| t.len()).sum();
+    // SECURITY: bounded text before any tokenization (CWE-400).
+    if total == 0 || total > MAX_REWIND_BYTES {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "the new prompt must hold 1..={MAX_REWIND_BYTES} bytes of text"
+        ))));
+    }
+    let Some((injector, engine)) = state.inject_sessions.get(&id) else {
+        return Ok(not_found());
+    };
+    // SECURITY: the edited prompt is a prompt and passes the same content gate (W5-F6).
+    for t in &texts {
+        gate_chat_text(&state, t, crate::media_content_gate::Stage::Prompt).await?;
+    }
+    let ids = match (req.messages, req.prompt) {
+        (Some(m), _) => {
+            let msgs: Vec<crate::tokenizer::ChatMessageInput> = m
+                .into_iter()
+                .map(|x| crate::tokenizer::ChatMessageInput { role: x.role, content: x.content })
+                .collect();
+            engine.chat_prompt_token_ids(&msgs)?
+        }
+        (None, Some(p)) => engine.prompt_token_ids(&p)?,
+        (None, None) => unreachable!("checked above"),
+    };
+    injector.rewind(&ids)?;
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "rewind": "queued", "prompt_tokens": ids.len() })),
+    )
+        .into_response())
+}
+
+/// Body of `POST /v1/nexus/sessions/{id}/branch` (MPX-11): what the branch adds, as for `inject`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct BranchRequest {
+    /// The text the branch adds.
+    content: String,
+    /// `"user_turn"` (default), `"context"`, `"tool_result"` or `"text"`, as for `inject`.
+    #[serde(default)]
+    r#as: Option<String>,
+}
+
+/// `POST /v1/nexus/sessions/{id}/branch`: A/B branch of a running stream (MPX-11, V10). At the stream's next step
+/// boundary its exact point is kept (KV shared copy-on-write); the running stream continues unchanged, and this
+/// request generates the branch "with the content added" from that point and answers
+/// `200 {"response", "done": true, "done_reason", "nexus_branch": {"from_tokens", "resumed_tokens"}}`.
+///
+/// # Security
+/// Same capability id and uniform 404 as `inject` (CWE-639, CWE-204); bounded content and allow-listed `as`
+/// (CWE-20, CWE-400); the content passes the prompt gate and the branch's answer the output gate (W5-F6); text is
+/// encoded as text inside the model's own turn markers (CWE-74). The branch point's lingering id never leaves the
+/// runtime. Waiting is bounded (30 s, at most `MAX_BRANCH_WAITERS` per stream).
+pub(crate) async fn handle_session_branch(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<BranchRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) {
+        return Ok(not_found());
+    }
+    if req.content.is_empty() || req.content.len() > MAX_INJECT_BYTES {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "content must be 1..={MAX_INJECT_BYTES} bytes"
+        ))));
+    }
+    let mode = req.r#as.as_deref().unwrap_or("user_turn");
+    // SECURITY: allow-listed modes (CWE-20).
+    if !matches!(mode, "user_turn" | "text" | "context" | "tool_result") {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "as must be \"user_turn\", \"context\", \"tool_result\" or \"text\"".into(),
+        )));
+    }
+    let Some((injector, engine)) = state.inject_sessions.get(&id) else {
+        return Ok(not_found());
+    };
+    gate_chat_text(&state, &req.content, crate::media_content_gate::Stage::Prompt).await?;
+    let tok = engine.tokenizer();
+    // SECURITY: content encoded as text; turn markers only from the vocabulary (CWE-74, LLM01).
+    let added = match mode {
+        "text" => tok.encode(&req.content, false),
+        "tool_result" => tok.tool_result_injection(&req.content).ok_or_else(|| {
+            RuntimeError::InvalidInput("this model's chat format has no tool turn; use \"as\": \"user_turn\"".into())
+        })?,
+        "context" => tok.chat_turn_injection(&context_update_text(&req.content)).ok_or_else(|| {
+            RuntimeError::InvalidInput("this model's chat format has no user-turn injection; use \"as\": \"text\"".into())
+        })?,
+        _ => tok.chat_turn_injection(&req.content).ok_or_else(|| {
+            RuntimeError::InvalidInput("this model's chat format has no user-turn injection; use \"as\": \"text\"".into())
+        })?,
+    };
+    let rx = injector.request_branch()?;
+    let engine2 = Arc::clone(&engine);
+    let res = tokio::task::spawn_blocking(move || -> Result<(crate::engine::GenerationResult, usize, usize), RuntimeError> {
+        let point = match rx.recv_timeout(BRANCH_WAIT) {
+            Ok(Some(p)) => p,
+            Ok(None) => {
+                return Err(RuntimeError::InvalidInput(
+                    "this stream's model cannot branch (recurrent state, adapter or pictures)".into(),
+                ))
+            }
+            Err(_) => return Err(RuntimeError::InvalidInput("the stream ended before it could branch".into())),
+        };
+        let from = point.tokens.len();
+        let mut ids = point.tokens;
+        ids.extend_from_slice(&added);
+        let inj = engine2.new_injector();
+        inj.set_resume(&point.id)?;
+        let r = engine2.generate_ids_injectable(ids, &point.params, &inj, |_, _| true)?;
+        Ok((r, from, inj.resumed_tokens()))
+    })
+    .await
+    .map_err(|_| RuntimeError::InvalidInput("the branch task failed".into()))??;
+    let (r, from, resumed) = res;
+    // SECURITY: the branch's answer passes the output gate like any reply (W5-F6).
+    gate_chat_text(&state, &r.text, crate::media_content_gate::Stage::Output).await?;
+    Ok((
+        StatusCode::OK,
+        Json(serde_json::json!({
+            "response": r.text,
+            "done": true,
+            "done_reason": r.finish_reason,
+            "nexus_branch": { "from_tokens": from, "resumed_tokens": resumed },
+        })),
+    )
+        .into_response())
+}
+
 /// Follows undos of one streamed response (RCR-6): remembers how much text each token added, so that when the
 /// generation is rolled back to `n` tokens it can rewind the stream gate and tell the client what to keep.
 pub(crate) struct RollbackTracker {

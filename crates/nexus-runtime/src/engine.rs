@@ -4899,6 +4899,7 @@ impl NexusEngine {
             forced: std::collections::VecDeque::new(),
             logit_bias: Vec::new(),
             live_updates: 0,
+            base_params: params.clone(),
         })
     }
 
@@ -5459,6 +5460,8 @@ pub struct GenSession<'e> {
     logit_bias: Vec<(u32, f32)>,
     /// MPX-9: live parameter updates applied to this session.
     live_updates: usize,
+    /// MPX-11: the request's own parameters (before any live update); a rewind starts over with them.
+    base_params: GenParams,
 }
 
 /// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
@@ -5836,6 +5839,69 @@ impl<'e> GenSession<'e> {
         self.state.tokens_processed = k;
         self.prefill_pos = k;
         k
+    }
+
+    /// MPX-11 rewind and replace (V9, "edit my prompt while it answers"): starts the answer over for `new_prompt`.
+    /// The KV of the longest common prefix of this session's context and `new_prompt` is kept (copy-on-write, the
+    /// last prompt token is always recomputed); only the rest of the new prompt is prefilled, then a new answer is
+    /// written with the request's own parameters (live updates are dropped; the random stream starts again from the
+    /// seed; drafting is off). The result equals a fresh session on `new_prompt`. Returns the tokens kept.
+    ///
+    /// # Errors
+    /// `InvalidInput` for an empty prompt, ids outside the vocabulary, a prompt longer than the context window, or a
+    /// session whose state cannot be cut back (SSM or hybrid layers) or whose prompt holds pictures.
+    ///
+    /// # Security
+    /// Ids are range-checked and the prompt length is bounded by the context window before anything changes (CWE-20,
+    /// CWE-400); the kept KV describes exactly the shared tokens (CWE-664).
+    pub fn rewind(&mut self, new_prompt: Vec<u32>) -> Result<usize> {
+        if self.state.ssm_states.iter().any(Option::is_some) {
+            return Err(RuntimeError::InvalidInput(
+                "this model keeps a recurrent state that cannot be rewound to an earlier token".into(),
+            ));
+        }
+        if !self.image_spans.is_empty() || !self.pending_inject_images.is_empty() {
+            return Err(RuntimeError::InvalidInput("a prompt with pictures cannot be rewound".into()));
+        }
+        let vocab = self.engine.manifest().architecture.vocab_size;
+        // SECURITY: range check before any lookup or forward pass (CWE-20, CWE-129).
+        if new_prompt.is_empty() || new_prompt.iter().any(|&t| t as usize >= vocab) {
+            return Err(RuntimeError::InvalidInput("rewind prompt is empty or has ids outside the vocabulary".into()));
+        }
+        let mut next = self.engine.begin_session_inner(new_prompt, &self.base_params, SpecOptions::off(), false)?;
+        // The KV this session holds covers `history[..kv_len]`.
+        let kv_len = self.state.kv_caches.iter().flatten().map(|c| c.seq_len).next().unwrap_or(0);
+        let usable = next.prompt_ids.len().saturating_sub(1);
+        let k = self.history[..kv_len.min(self.history.len())]
+            .iter()
+            .zip(&next.prompt_ids)
+            .take(usable)
+            .take_while(|(a, b)| a == b)
+            .count();
+        next.state.adapter = self.state.adapter.clone();
+        if k > 0 {
+            let mut kv = self.state.kv_caches.clone();
+            for c in kv.iter_mut().flatten() {
+                c.truncate(k);
+            }
+            next.state.kv_caches = kv;
+            next.state.tokens_processed = k;
+            next.prefill_pos = k;
+        }
+        if self.min_think > 0 {
+            next.set_min_think_tokens(self.min_think)?;
+        }
+        *self = next;
+        Ok(k)
+    }
+
+    /// MPX-11 branch (V10): keeps this exact point (context and KV, shared copy-on-write) as a lingering session for
+    /// `ttl` and returns its id, its tokens and the request's own parameters. A second request built from those
+    /// tokens plus an injection and resumed from the id is the branch "with the injection", while this session goes
+    /// on without it. `None` when this session cannot share its KV (see [`Self::linger`]).
+    pub fn branch_point(&self, ttl: std::time::Duration) -> Option<(String, Vec<u32>, GenParams)> {
+        let (id, kept) = self.linger(ttl)?;
+        Some((id, self.history[..kept].to_vec(), self.base_params.clone()))
     }
 
     /// KV of this session may be cut back and shared: attention-only, no session adapter, no picture tokens.
