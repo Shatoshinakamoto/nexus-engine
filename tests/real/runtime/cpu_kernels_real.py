@@ -89,7 +89,7 @@ def main() -> int:
     if wm is not None:
         for mode in MODES:
             curve = []
-            for b in (1, 4, 8, 32):
+            for b in (1, 2, 4, 8, 16, 32):
                 prompt = " ".join((WORDS * 8)[:b])
                 t = statistics.median(bench(a.runtime, wm, mode, 1, prompt, a.timeout)["ttft_ms"] for _ in range(3))
                 curve.append({"prompt_tokens": b, "ttft_ms": round(t, 1)})

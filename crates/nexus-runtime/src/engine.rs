@@ -6532,6 +6532,19 @@ pub fn matvec_tensor_batch(
             } else {
                 &[][..]
             };
+            // RTM-6: Q8_0 rows are decoded once for up to 8 items (bit-identical to the per-item
+            // kernel of the same mode). `None` = classic mode or no AVX2/F16C: per-item loop below.
+            if dtype == NexusTensorDtype::Q8_0 && xs.len() > 1 {
+                let mut dsts: Vec<&mut [f32]> =
+                    outs_t.iter_mut().map(|o| &mut o[r - row0..r - row0 + n]).collect();
+                if let Some(res) =
+                    nexus_ternary_kernels::fast_kernels::try_matmul_q8_0_multi(n, cols, d, xs, &mut dsts)
+                {
+                    res?;
+                    r += n;
+                    continue;
+                }
+            }
             for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
                 let dst = &mut o[r - row0..r - row0 + n];
                 match dtype {

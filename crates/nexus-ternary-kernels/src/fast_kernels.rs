@@ -211,9 +211,200 @@ pub fn f16_with_mode(
     }
 }
 
+/// Batched Q8_0: `outs[j] = W * xs[j]` for every item `j`, decoding each weight block once
+/// for up to 8 items at a time (`RTM-6`, parallel prompts and batched prefill). For each item
+/// the arithmetic is exactly the single-vector kernel of the same mode, so batched results
+/// stay bit-identical to the one-token path. Returns `None` for `Classic`, missing CPU
+/// features or any size mismatch (the caller then runs one matvec per item).
+pub fn try_matmul_q8_0_multi(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    xs: &[&[f32]],
+    outs: &mut [&mut [f32]],
+) -> Option<Result<(), TernaryError>> {
+    q8_multi_with_mode(cpu_kernel_mode(), rows, cols, data, xs, outs)
+}
+
+/// [`try_matmul_q8_0_multi`] with an explicit mode (tests and benchmarks).
+pub fn q8_multi_with_mode(
+    mode: CpuKernelMode,
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    xs: &[&[f32]],
+    outs: &mut [&mut [f32]],
+) -> Option<Result<(), TernaryError>> {
+    if mode == CpuKernelMode::Classic || !features_ok() || xs.is_empty() {
+        return None;
+    }
+    // SECURITY: exact size checks for every item before any unsafe read (CWE-125 / CWE-787).
+    if cols == 0 || cols % 32 != 0 || xs.len() != outs.len() {
+        return None;
+    }
+    if xs.iter().any(|x| x.len() != cols) || outs.iter().any(|o| o.len() != rows) {
+        return None;
+    }
+    let row_bytes = (cols / 32).checked_mul(34)?;
+    if rows.checked_mul(row_bytes)? != data.len() {
+        return None;
+    }
+    #[cfg(target_arch = "x86_64")]
+    {
+        let bpr = cols / 32;
+        for (xg, og) in xs.chunks(MULTI).zip(outs.chunks_mut(MULTI)) {
+            // SAFETY: features detected; every item's size checked above; groups hold <= MULTI items.
+            unsafe {
+                match mode {
+                    CpuKernelMode::Exact => q8_exact_multi(rows, bpr, row_bytes, data, xg, og),
+                    CpuKernelMode::Fast => q8_fast_multi(rows, bpr, row_bytes, data, xg, og),
+                    CpuKernelMode::Int8 => INT8_MULTI.with(|buf| {
+                        let mut b = buf.borrow_mut();
+                        b.resize_with(xg.len(), Default::default);
+                        for (x, (sc, q)) in xg.iter().zip(b.iter_mut()) {
+                            quantize_x_q8(x, sc, q);
+                        }
+                        q8_int8_multi(rows, bpr, row_bytes, data, &b[..xg.len()], og)
+                    }),
+                    CpuKernelMode::Classic => return None,
+                }
+            }
+        }
+        Some(Ok(()))
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        let _ = (rows, data, xs, outs);
+        None
+    }
+}
+
+/// Items processed together per weight block (8 accumulators + 4 weight registers fit in the
+/// 16 AVX2 registers).
+const MULTI: usize = 8;
+
+/// `exact` batched: per item the same instruction sequence as [`q8_exact`].
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,f16c")]
+unsafe fn q8_exact_multi(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xs: &[&[f32]],
+    outs: &mut [&mut [f32]],
+) {
+    use std::arch::x86_64::*;
+    let n = xs.len();
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut row_acc = [0.0f32; MULTI];
+        for b in 0..bpr {
+            let blk = row_ptr.add(b * 34);
+            let d = half(blk);
+            let q = blk.add(2);
+            let mut w = [_mm256_setzero_ps(); 4];
+            for (c, wc) in w.iter_mut().enumerate() {
+                let q8 = _mm_loadl_epi64(q.add(c * 8) as *const __m128i);
+                *wc = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q8));
+            }
+            for j in 0..n {
+                let xp = xs.get_unchecked(j).as_ptr().add(b * 32);
+                let mut vacc = _mm256_setzero_ps();
+                for (c, wc) in w.iter().enumerate() {
+                    vacc = _mm256_add_ps(vacc, _mm256_mul_ps(*wc, _mm256_loadu_ps(xp.add(c * 8))));
+                }
+                row_acc[j] += hsum(vacc) * d;
+            }
+        }
+        for j in 0..n {
+            *outs.get_unchecked_mut(j).get_unchecked_mut(r) = row_acc[j];
+        }
+    }
+}
+
+/// `fast` batched: per item the same instruction sequence as [`q8_fast`].
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+unsafe fn q8_fast_multi(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xs: &[&[f32]],
+    outs: &mut [&mut [f32]],
+) {
+    use std::arch::x86_64::*;
+    let n = xs.len();
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut acc = [_mm256_setzero_ps(); MULTI];
+        for b in 0..bpr {
+            let blk = row_ptr.add(b * 34);
+            let d = _mm256_set1_ps(half(blk));
+            let q = blk.add(2);
+            let mut w = [_mm256_setzero_ps(); 4];
+            for (c, wc) in w.iter_mut().enumerate() {
+                let q8 = _mm_loadl_epi64(q.add(c * 8) as *const __m128i);
+                *wc = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q8));
+            }
+            for j in 0..n {
+                let xp = xs.get_unchecked(j).as_ptr().add(b * 32);
+                let mut v = _mm256_setzero_ps();
+                for (c, wc) in w.iter().enumerate() {
+                    v = _mm256_fmadd_ps(*wc, _mm256_loadu_ps(xp.add(c * 8)), v);
+                }
+                acc[j] = _mm256_fmadd_ps(v, d, acc[j]);
+            }
+        }
+        for j in 0..n {
+            *outs.get_unchecked_mut(j).get_unchecked_mut(r) = hsum(acc[j]);
+        }
+    }
+}
+
+/// `int8` batched: per item the same instruction sequence as [`q8_int8`].
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+unsafe fn q8_int8_multi(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xq: &[(Vec<f32>, Vec<i8>)],
+    outs: &mut [&mut [f32]],
+) {
+    use std::arch::x86_64::*;
+    let n = xq.len();
+    let ones = _mm256_set1_epi16(1);
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut acc = [_mm256_setzero_ps(); MULTI];
+        for b in 0..bpr {
+            let blk = row_ptr.add(b * 34);
+            let dw = half(blk);
+            let w = _mm256_loadu_si256(blk.add(2) as *const __m256i);
+            let aw = _mm256_sign_epi8(w, w);
+            for j in 0..n {
+                let (xs, q) = xq.get_unchecked(j);
+                let d = _mm256_set1_ps(dw * *xs.get_unchecked(b));
+                let a = _mm256_loadu_si256(q.as_ptr().add(b * 32) as *const __m256i);
+                let p16 = _mm256_maddubs_epi16(aw, _mm256_sign_epi8(a, w));
+                let p32 = _mm256_madd_epi16(p16, ones);
+                acc[j] = _mm256_fmadd_ps(_mm256_cvtepi32_ps(p32), d, acc[j]);
+            }
+        }
+        for j in 0..n {
+            *outs.get_unchecked_mut(j).get_unchecked_mut(r) = hsum(acc[j]);
+        }
+    }
+}
+
 thread_local! {
     /// Per-thread int8 activation buffers: (per-32 scales, quantised values).
     static INT8_X: std::cell::RefCell<(Vec<f32>, Vec<i8>)> = const { std::cell::RefCell::new((Vec::new(), Vec::new())) };
+    /// Per-thread int8 activation buffers for the batched kernel (at most `MULTI` items).
+    static INT8_MULTI: std::cell::RefCell<Vec<(Vec<f32>, Vec<i8>)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// Quantises `x` to Q8 per 32 values (scale = max|x| / 127, round to nearest).
@@ -515,6 +706,45 @@ mod tests {
                 .fold(0.0, f64::max)
                 / rms;
             assert!(err < tol, "{mode:?} err {err}");
+        }
+    }
+
+    /// The batched kernel must equal the single-vector kernel of the same mode, bit for bit,
+    /// for batch sizes that do and do not divide the group size.
+    #[test]
+    fn multi_equals_single_bit_for_bit_in_every_mode() {
+        if !features_ok() {
+            return;
+        }
+        let mut seed = 0x0bad_f00d_dead_beef;
+        let (rows, cols) = (21, 640);
+        let d = q8_data(rows, cols, &mut seed);
+        for n in [1usize, 3, 8, 11] {
+            let inputs: Vec<Vec<f32>> = (0..n).map(|_| xs(cols, &mut seed)).collect();
+            let refs: Vec<&[f32]> = inputs.iter().map(|v| v.as_slice()).collect();
+            for mode in [
+                CpuKernelMode::Exact,
+                CpuKernelMode::Fast,
+                CpuKernelMode::Int8,
+            ] {
+                let mut multi: Vec<Vec<f32>> = (0..n).map(|_| vec![0f32; rows]).collect();
+                {
+                    let mut slices: Vec<&mut [f32]> =
+                        multi.iter_mut().map(|v| v.as_mut_slice()).collect();
+                    q8_multi_with_mode(mode, rows, cols, &d, &refs, &mut slices)
+                        .unwrap()
+                        .unwrap();
+                }
+                for (x, got) in inputs.iter().zip(&multi) {
+                    let mut one = vec![0f32; rows];
+                    q8_with_mode(mode, rows, cols, &d, x, &mut one)
+                        .unwrap()
+                        .unwrap();
+                    let a: Vec<u32> = one.iter().map(|v| v.to_bits()).collect();
+                    let b: Vec<u32> = got.iter().map(|v| v.to_bits()).collect();
+                    assert_eq!(a, b, "{mode:?} n={n}");
+                }
+            }
         }
     }
 
