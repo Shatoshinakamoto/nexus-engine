@@ -64,7 +64,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-0`..`ALR-12`), deferred by the owner 2026-12-02 | 13 | 1 | 0 | 12 | The two-upstream proxy (`upstream.rs`) and the supervisor that later rows would generalise; no alternative engine (Rust options come first, MDC section 3.5) |
 | [Drive health, benchmark archive, diagnostics](STORAGE-AND-DIAGNOSTICS-PLAN.md) (`DRV-*`, `BENCH-*`, `DIAG-*`; 2026-12-02) | 26 | 7 | 2 | 17 | Drive safeguards for sliced loads (`storage_guard.rs`, four `storage_*` switches), the benchmark archive (`scripts/bench_archive.py`, `HistoryTest/benchmarks/`); diagnostics are planned only |
 | [Develop tab and NEXUS CLI](DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) (`DEV-1`..`DEV-12`, `CLI-1`..`CLI-10`) | 23 | 7 | 4 | 12 | Develop board core and bridge (`claude-rust/core/src/develop.rs`), `nexus-develop` command and MCP server, Develop tab UI, IDE/ADE placeholder |
-| [Runtime methods](RUNTIME-METHODS-PLAN.md) (`RTM-0`..`RTM-19`) | 20 | 1 | 5 | 14 | Experimental `nexus-fit` predictor (bandwidth probe + header facts), `q8_kernel_lab`; research page [runtime methods brainstorm](../research/runtime-methods-brainstorm.md) (2026-12-05) |
+| [Runtime methods](RUNTIME-METHODS-PLAN.md) (`RTM-0`..`RTM-19`) | 20 | 2 | 5 | 13 | Experimental `nexus-fit` predictor (bandwidth probe + header facts), `q8_kernel_lab`; faster CPU kernels `NEXUS_CPU_KERNELS` + batched Q8_0 ([cpu kernel modes](../features/cpu-kernel-modes.md)); research page [runtime methods brainstorm](../research/runtime-methods-brainstorm.md) (2026-12-05) |
 
 On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
 (`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).
@@ -179,6 +179,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Passive (background) training (2026-11-30)](../features/passive-training.md)
 - [Per-model automatic training settings (2026-12-01)](../features/auto-tuning.md)
 - [Fit predictor and Q8 kernel lab, experimental (2026-12-05)](../features/fit-predictor.md)
+- [CPU kernel modes and batched Q8_0 kernel, RTM-5..7 (2026-12-05)](../features/cpu-kernel-modes.md)
 - [Differential privacy for training (2026-12-01)](../features/differential-privacy.md)
 - [Adapter generations applied at model load (2026-12-01)](../features/adapter-generations.md)
 - [Network training over the swarm (2026-12-01)](../features/network-training.md)

@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-315 reachable local Markdown documents traced recursively from
+316 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 564.
+      field: only 3 item(s) are marked independently verified, not 565.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -166,6 +166,7 @@ docs/features/benchmark-archive.md | checkbox-only | total=0 | source-claimed co
 docs/features/big-model-slicing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/claude-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/compressed-updates.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/cpu-kernel-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-app.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-command-line-tools.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-model-intake.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -301,7 +302,7 @@ docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=8 | needs review=11 | independently verified=0 | not independently verified=19
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
-docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=1 | needs review=19 | independently verified=0 | not independently verified=20
+docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=2 | needs review=18 | independently verified=0 | not independently verified=20
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=26 | source-claimed complete=7 | needs review=19 | independently verified=0 | not independently verified=26
 docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=21 | needs review=24 | independently verified=0 | not independently verified=45
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
@@ -743,7 +744,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=283 | source-claimed complete=102 | needs review=181 | independently verified=0 | not independently verified=283 =====
+===== Feature-plan task rows | total=283 | source-claimed complete=103 | needs review=180 | independently verified=0 | not independently verified=283 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1139,11 +1140,11 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RTM-4 | Shareable fit format: `machine`, `model`, `measured` JSON cards with hashes; schema in `docs/files/`; signed with the `.nxu` key for swarm sharing; optional `model` card in `.nxm` metadata.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:50 | source-unchecked | independently-verified=no | status=todo
 [ ] RTM-5 | Faster Q8_0 matvec: (A) vector accumulation across blocks, one horizontal sum per row (exact to f32 rounding); then f32 scales pre-decoded at load; then AVX-512 VNNI and NEON `sdot` paths; (B) opt-in int8 activation path (`NEXUS_Q8_ACT=1`).
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:51 | source-partial | independently-verified=no | status=partial: lab measured A 1.53 to 1.60x, B 1.81 to 1.83x (synthetic weights)
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:51 | source-partial | independently-verified=no | status=partial (2026-12-05): `fast_kernels.rs` landed. `exact` (default, bit-identical) 1.03-1.25x decode; opt-in `fast` 1.55x Qwen2.5 0.5B, 1.59x Phi-4-mini with iden
 [ ] RTM-6 | Width cost `c(W)` measured at load (7 short passes) and stored in the fit profile; the scheduler picks draft depth `k` by maximising `E[A(k)] / c(k+1)` with online acceptance `alpha`, and batch width by Fibonacci search on measured throughput.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:52 | source-partial | independently-verified=no | status=partial: width curve measured on Qwen2.5 0.5B
-[ ] RTM-7 | F16 on CPU: fix the F16 kernel (F16C conversion, vector accumulation) or transcode F16 to Q8_0 at load behind a switch.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:53 | source-unchecked | independently-verified=no | status=todo (measured: F16 3.9x slower)
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:52 | source-partial | independently-verified=no | status=partial (2026-12-05): batched Q8_0 kernel decodes each block once for up to 8 items (bit-identical per mode); Qwen2.5 0.5B batch of 8 now 1.63x one step (was 2.
+[x] RTM-7 | F16 on CPU: fix the F16 kernel (F16C conversion, vector accumulation) or transcode F16 to Q8_0 at load behind a switch.
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:53 | source-claims-done | independently-verified=no | status=done (2026-12-05, cloud): F16C kernel, bit-identical; SmolLM2 135M F16 7.5 -> 30.6 tok/s, now faster than its Q8_0 twin (28.1).
 [ ] RTM-8 | KV cache dtype: f16 (exact enough for default after tests) and Q8_0 (opt-in), page-compatible with prefix sharing, fork and rollback.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:54 | source-unchecked | independently-verified=no | status=todo
 [ ] RTM-9 | Multi-model residency manager: one page budget across loaded models via `memory_arbiter`; hot set pinned, cold weights mapped; fit arithmetic from `RTM-2` decides what can co-reside.

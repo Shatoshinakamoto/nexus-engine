@@ -1,0 +1,98 @@
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-b75559198f5fcfaf)
+
+running 1 test
+test server::tests::test_fourth_mode_developer_api_endpoints_end_to_end ... FAILED
+
+failures:
+
+---- server::tests::test_fourth_mode_developer_api_endpoints_end_to_end stdout ----
+
+thread 'server::tests::test_fourth_mode_developer_api_endpoints_end_to_end' (11826) panicked at crates/nexus-runtime/src/server.rs:10844:9:
+assertion `left == right` failed
+  left: Number(17)
+ right: Number(13)
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<serde_json::value::Value, serde_json::value::Value>
+   4: nexus_runtime::server::tests::test_fourth_mode_developer_api_endpoints_end_to_end::{closure#0}
+   5: <tokio::runtime::scheduler::current_thread::Context>::enter::<core::task::poll::Poll<()>, <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}>
+   6: <std::thread::local::LocalKey<tokio::runtime::context::Context>>::with::<tokio::runtime::context::set_scheduler<(alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>), <tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}>::{closure#0}, (alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>)>
+   7: <tokio::runtime::runtime::Runtime>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+   8: nexus_runtime::server::tests::test_fourth_mode_developer_api_endpoints_end_to_end
+   9: <nexus_runtime::server::tests::test_fourth_mode_developer_api_endpoints_end_to_end::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    server::tests::test_fourth_mode_developer_api_endpoints_end_to_end
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 906 filtered out; finished in 0.10s
+
+error: test failed, to rerun pass `-p nexus-runtime --lib`
+     Running tests/desktop_tasks_server.rs (target/release/deps/desktop_tasks_server-0cf224415934aed6)
+
+running 1 test
+test desktop_tasks_cover_slices_gpu_updates_and_media ... FAILED
+
+failures:
+
+---- desktop_tasks_cover_slices_gpu_updates_and_media stdout ----
+
+thread 'desktop_tasks_cover_slices_gpu_updates_and_media' (11831) panicked at crates/nexus-runtime/tests/desktop_tasks_server.rs:137:9:
+assertion `left == right` failed
+  left: 200
+ right: 422
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<u16, u16>
+   4: desktop_tasks_server::desktop_tasks_cover_slices_gpu_updates_and_media::{closure#0}
+   5: <tokio::runtime::scheduler::current_thread::Context>::enter::<core::task::poll::Poll<()>, <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}>
+   6: <tokio::runtime::context::scoped::Scoped<tokio::runtime::scheduler::Context>>::set::<<tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}, (alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>)>
+   7: <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+   8: tokio::runtime::context::runtime::enter_runtime::<<tokio::runtime::scheduler::current_thread::CurrentThread>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, ()>
+   9: <tokio::runtime::runtime::Runtime>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+  10: <desktop_tasks_server::desktop_tasks_cover_slices_gpu_updates_and_media::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    desktop_tasks_cover_slices_gpu_updates_and_media
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p nexus-runtime --test desktop_tasks_server`
+     Running tests/direct_load.rs (target/release/deps/direct_load-8ba8571c8157189f)
+
+running 1 test
+test links_leading_outside_the_models_folder_are_not_listed ... FAILED
+
+failures:
+
+---- links_leading_outside_the_models_folder_are_not_listed stdout ----
+
+thread 'links_leading_outside_the_models_folder_are_not_listed' (11835) panicked at crates/nexus-runtime/tests/direct_load.rs:257:5:
+assertion failed: nexus_runtime::direct_load::list_direct_models(&models).iter().all(|m|
+        m.name != "linked")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::panic
+   3: <direct_load::links_leading_outside_the_models_folder_are_not_listed::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    links_leading_outside_the_models_folder_are_not_listed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p nexus-runtime --test direct_load`
+error: 3 targets failed:
+    `-p nexus-runtime --lib`
+    `-p nexus-runtime --test desktop_tasks_server`
+    `-p nexus-runtime --test direct_load`

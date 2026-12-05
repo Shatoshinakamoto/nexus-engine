@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Faster CPU kernels and batched prompts (RTM-5, RTM-6, RTM-7)
+
+### Added
+- `crates/nexus-ternary-kernels/src/fast_kernels.rs`: `NEXUS_CPU_KERNELS=classic|exact|fast|int8` (default `exact`, bit-identical to the old kernels) for Q8_0 and F16 matvec on x86-64 with AVX2+FMA+F16C; batched Q8_0 kernel that decodes each weight block once for up to 8 vectors.
+- `tests/real/runtime/cpu_kernels_real.py`: compares the four modes on real models (speed, greedy-token equality, batch width curve).
+- [Feature page](features/cpu-kernel-modes.md); `NEXUS_CPU_KERNELS` row in [environment variables](configuration/environment-variables.md).
+
+### Changed
+- `ops.rs` `matvec_q8_0` / `matvec_f16` and `engine.rs` `matvec_tensor_batch` call the new kernels first. Decode with the default is 1.03-1.25x faster on Q8_0/K-quant models and 4.1x on F16 models, same tokens; batched passes (prompts, parallel chats) about 1.8x faster.
+
+### Evidence
+- [`201459Z` real models](../HistoryTest/runs/2026-12-05_201459Z_runtime-cpu-kernels_03f4022/RUN.md), [`203546Z` runtime suite](../HistoryTest/runs/2026-12-05_203546Z_runtime_03f4022/RUN.md) (1248 passed; 3 failures pre-existing, same with classic in [`204149Z`](../HistoryTest/runs/2026-12-05_204149Z_runtime_03f4022/RUN.md)).
+
 ## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
 
 ### Added

@@ -1,0 +1,11 @@
+id: 2026-12-05_201459Z_runtime-cpu-kernels_03f4022
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 892.8
+commit: 03f40226e5af5ef17e1f342452ac265cfd579e91
+machine: cloud

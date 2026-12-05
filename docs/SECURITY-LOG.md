@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Bounds-checked unsafe SIMD kernels (RTM-5, RTM-6, RTM-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-125, CWE-787 (out-of-bounds read/write), CWE-758 (illegal instruction), CWE-362 (shared scratch buffers)
+- **Severity:** n/a (new code, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/fast_kernels.rs`, hooks in `ops.rs` and `crates/nexus-runtime/src/engine.rs`
+- **What changed:** new `unsafe` AVX2/F16C kernels read model weights. Every entry point checks weight length, input length, output length and block alignment exactly and returns `None` (safe classic path, which reports the error) on any mismatch; CPU features are detected at run time before any `#[target_feature]` call; scratch buffers are thread-local; the mode variable is matched against an allow-list and the default is bit-identical to the old kernels.
+- **Why it is secure now:** a malformed model cannot make the new kernels read or write outside their slices (ASVS V5.1, NIST SI-10), and older CPUs never execute unsupported instructions.
+- **Verification:** 7 kernel unit tests (including size-mismatch fallback) and the runtime suite: [`2026-12-05_203546Z_runtime_03f4022`](../HistoryTest/runs/2026-12-05_203546Z_runtime_03f4022/RUN.md) 1248 passed, 3 pre-existing unrelated failures; real models [`2026-12-05_201459Z_runtime-cpu-kernels_03f4022`](../HistoryTest/runs/2026-12-05_201459Z_runtime-cpu-kernels_03f4022/RUN.md).
+
 ## 2026-12-05 — nexus-stuns stops cleanly on every Windows console event (SWM-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-404 (improper shutdown), NIST AU-12 (the shutdown counters are the server's audit record)

@@ -1162,3 +1162,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"
 2026-12-05_185155Z_swarm_b3c2f9e,2026-12-05T18:51:55Z,swarm,b3c2f9e,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main (2026-12-05 evening): nexus-swarm tests, clippy, runtime swarm routes"
 2026-12-05_190854Z_runtime-nns_71aebbd,2026-12-05T19:08:54Z,runtime-nns,71aebbd,merge claude/project-thread-d4u7oq into main,cloud container,partial,1188,8,8,"nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main"
+2026-12-05_201459Z_runtime-cpu-kernels_03f4022,2026-12-05T20:14:59Z,runtime-cpu-kernels,03f4022,,cloud container,pass,,,,"CPU kernel modes classic/exact/fast/int8: decode speed, greedy-token equality on 6 real models, batched width curve"
+2026-12-05_203546Z_runtime_03f4022,2026-12-05T20:35:46Z,runtime,03f4022,,cloud container,fail,1248,3,9,nexus-runtime + nexus-ternary-kernels test suites with the new default exact CPU kernels
+2026-12-05_204149Z_runtime_03f4022,2026-12-05T20:41:49Z,runtime,03f4022,,cloud container,fail,0,3,0,Re-run of the 3 failing runtime tests with NEXUS_CPU_KERNELS=classic
