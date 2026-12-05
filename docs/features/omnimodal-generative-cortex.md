@@ -98,6 +98,11 @@ flowchart LR
   and end of every request); `run_loop` every 10 s calls `release_pass`, which `try_lock`s each slot and empties it
   when `ReleasePolicy::should_release(idle, available memory)` says so, then trims the heap. The next request loads
   the engine again.
+- `OGEC-9` video loop: `ogec_video::run_loop(source, spec, refine)` refines frame 0 whole, then per frame
+  estimates block motion on the source (`estimate_motion`, zero-motion bias), warps the previous output (`warp`),
+  marks changed patches (`changed_patches`: warp error or content from outside the frame), refines only the aligned
+  box around them from the source (`refine_box`, at least `min_box`) and blends it in with soft edges. `refine` is
+  any image-to-image closure (SD-Turbo in the harness).
 
 ## 3. How it is secure
 
@@ -120,6 +125,7 @@ flowchart LR
 | Release loop stalling requests or text sessions | only `try_lock` on generator slots (busy = in use, skipped); engines dropped on a blocking thread; text model locks never touched | OGEC-G4, CWE-833 |
 | A request seeing a half-released engine | the slot is emptied while its own mutex is held | CWE-362 |
 | Generator status leaking machine details | `GET /v1/nexus/generators` needs the management token; shows only kinds, idle seconds, counts and free memory | CWE-200 |
+| Hostile or oversized video frames | `Frame::new` checks side (at most 2048) and buffer length; `VideoSpec::validate` bounds block, radius, patch, thresholds and `min_box`; all motion indexes are clamped; a refine result of another size is refused (`refine-shape`) | CWE-20, CWE-125, CWE-400 |
 | Leaking prompts | nothing in these modules logs prompts or pixels | CWE-532 |
 | Licence misuse | SD-Turbo and MusicGen fetched only with `--accept-licence` (owner OK 2026-12-01 for cloud tests), never bundled; SD VAE and TAESD are MIT | UNX-LEG |
 
@@ -156,6 +162,11 @@ OGEC_TTS_PRECISION=q8 target/release/examples/ogec_tts_stream ~/models/parler-tt
 NEXUS_GEN_IDLE_SECS=300 NEXUS_GEN_FREE_FLOOR_MB=2048 target/release/nexus-runtime serve --models-dir ~/models
 curl -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" http://127.0.0.1:11436/v1/nexus/generators
 
+# OGEC-9: video loop vs per-frame on three fixed clips made from your photos (ffmpeg needed)
+cargo build --release -p nexus-runtime --example ogec_video_loop
+python3 -I tests/real/runtime/ogec_video_measure.py --bench target/release/examples/ogec_video_loop \
+  --sd ~/models/sd-turbo --bg still.jpg --pan wide.jpg --obj object.png --out /tmp/ogec9 --frames 8 --side 512 --min-box 256
+
 # OGEC-5: 20 barge-in trials (step = shipped cancel, chunk = old behaviour for comparison)
 target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42
 
@@ -186,6 +197,8 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 - A released engine reloads on the next request: 1-12 s on a warm disk in the measurement, longer on a cold one.
   Raise `NEXUS_GEN_IDLE_SECS` (or set it to 0) on machines with spare memory. Text models and the Whisper input
   engines are not managed by this loop.
+- The video loop (`OGEC-9`) is a measured prototype, not a server route: moving objects leave a trail of dragged
+  pixels, and SD-Turbo image-to-image takes about 66 s per 512 px frame on 4 vCPU. Occlusion handling is `OGEC-9b`.
 - SD-Turbo has no `tiny-preview` decode choice yet (planned with `OGEC-9` / `OGEC-14`).
 - Tiled decoding is slower than a full decode because overlaps are decoded twice.
 - The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.
@@ -222,6 +235,9 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 | `step-hook-shape` / `profiler-shape` | A hook returned a tensor of another shape, or the size changed between steps. |
 
 ## 8. Test evidence
+
+- `OGEC-9` video loop: [`143229Z`](../../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md) (per-frame baseline and first loop), [`151035Z`](../../HistoryTest/runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md), [`152645Z`](../../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md) (shipped loop: still 7.7x,
+  pan 2.3x and steadier, moving object 2.6x with a trail). Plan 9.12.
 
 - `OGEC-7` release of idle engines: [`2026-12-01_232648Z_runtime-ogec_36bf007`](../../HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md) (17 of 17; idle 613 MB, loaded up to
   5.8 GB, released back to about 0.67 GB, `/health` under 6 ms) and the first run

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e539cfdad0035b9a84718038c56c151f568be595ae8efc70e38ea97e95f7b117",
+   "size": 2139
+  },
+  "command.txt": {
+   "sha256": "0b662f90fa13e768c6b56b997b1ee47a68f8358a44d6880c97b980f13ed6680e",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "6b3e1ab64612f7472796b7ad63d52d4baf1a20dbd0a1e55571bcbd4c8df3e655",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "958efb96c4390ecd59d519f10541983a472d1f929021cbac8bd6fe38cd35ebb4",
+   "size": 2111
+  },
+  "results/summary.txt": {
+   "sha256": "cb117718a67975333468a0e75016bcecd2aa64370cfe4e4a772173a8e0f8ff00",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96b9c5af8970812b30ecd78c584a4003dfc80698eafb615ac152239ef153966a",
+  "run_id": "2026-12-03_224216Z_site_9020dba"
+ },
+ "run": {
+  "area": "runtime-mpx-think-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a2d6c5affbfe3f1a65430b26f2a2721408694b99",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:41:01Z",
+  "dirty": true,
+  "duration_s": 2140.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt extensions thread, MPX-7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Think longer (minimum thinking budget) on Qwen3-0.6B, six short counting questions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

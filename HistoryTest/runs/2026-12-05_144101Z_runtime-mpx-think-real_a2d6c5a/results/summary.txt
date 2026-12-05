@@ -1,0 +1,11 @@
+id: 2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2140.5
+commit: a2d6c5affbfe3f1a65430b26f2a2721408694b99
+machine: cloud

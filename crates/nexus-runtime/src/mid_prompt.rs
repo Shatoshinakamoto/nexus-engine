@@ -40,6 +40,8 @@ pub(crate) fn drive<F>(mut session: GenSession<'_>, injector: &Injector, mut on_
 where
     F: FnMut(u32, &str) -> bool,
 {
+    // MPX-7: the request's thinking budget applies from the first token.
+    injector.prepare_session(&mut session)?;
     let mut emitted = 0usize;
     // Undo points: (checkpoint, emitted tokens, was a follow-up).
     let mut points: Vec<(SessionCheckpoint<'_>, usize, bool)> = Vec::new();
@@ -101,6 +103,7 @@ where
             on_token(t, piece)
         })?;
     }
+    injector.record_think(&session);
     Ok(session.finish(&mut on_token))
 }
 

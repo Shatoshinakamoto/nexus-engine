@@ -1,0 +1,11 @@
+id: 2026-12-05_153549Z_runtime-ogec_b4050fc
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 947
+failed: 1
+skipped: 4
+count_unit: tests
+exit_code: 101
+duration_s: 385.8
+commit: b4050fcbb5eab59b55575b2ececaed361045e624
+machine: cloud
