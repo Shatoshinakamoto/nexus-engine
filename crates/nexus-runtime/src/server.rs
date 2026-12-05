@@ -598,6 +598,9 @@ impl RuntimeAppState {
                 // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
                 // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
                 let _ = container_kind(&path)?;
+                // LIC-6 (opt-in): refuse a model whose licence is outside NEXUS_LICENCE_ACCEPTED before any
+                // weight is read. Off unless the operator sets the variable. SECURITY: NIST AC-3, CWE-863.
+                licence_gate_check(&clean, &path).await?;
                 tokio::task::spawn_blocking(move || NexusEngine::load_universal(&path, budget))
                     .await
                     .map_err(|e| {
@@ -613,6 +616,12 @@ impl RuntimeAppState {
                 tokio::task::spawn_blocking(move || -> Result<NexusEngine> {
                     let m = crate::direct_load::resolve_direct_name(&dir, &name)
                         .ok_or(RuntimeError::ModelNotFound(msg))?;
+                    // LIC-6 (opt-in): same licence gate for direct models; Ollama models by their licence layer.
+                    let is_ollama = matches!(m.source, crate::direct_load::DirectSource::Ollama);
+                    licence_gate_decide(
+                        &name,
+                        crate::licence_gate::enforce_direct(&m.path, m.licence_text.as_deref(), is_ollama),
+                    )?;
                     let file = crate::direct_load::open_direct_model(&dir, &m)?;
                     NexusEngine::from_direct_file(file, budget)
                 })
@@ -767,6 +776,37 @@ pub fn validate_model_name(raw: &str) -> Result<String> {
         )));
     }
     Ok(clean.to_string())
+}
+
+/// LIC-6: runs the opt-in licence gate for a models-folder file off the async runtime.
+///
+/// `Ok(())` when the gate is off or the licence fits; otherwise a `Security` error naming the outcome and
+/// licence id only (no path, CWE-200) and a security event (NIST AU-2).
+async fn licence_gate_check(model: &str, path: &Path) -> Result<()> {
+    let p = path.to_path_buf();
+    let res = tokio::task::spawn_blocking(move || crate::licence_gate::enforce(&p))
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("licence gate task panicked: {e}")))?;
+    licence_gate_decide(model, res)
+}
+
+/// LIC-6: turns a gate answer into the loader's result (refusals are logged as security events).
+fn licence_gate_decide(
+    model: &str,
+    res: std::result::Result<Option<crate::licence_gate::GateDecision>, String>,
+) -> Result<()> {
+    match res {
+        Ok(_) => Ok(()),
+        Err(reason) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::Refusal,
+                "models",
+                "licence-gate-refused",
+                model,
+            );
+            Err(RuntimeError::Security(reason))
+        }
+    }
 }
 
 /// Resolves a validated model name (`.nexus` or `.nxm`) strictly inside `models_dir` (`CWE-22`).
