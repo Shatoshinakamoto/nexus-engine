@@ -64,4 +64,4 @@ tells you what to do.
 | No inline code | One external `app.js` and `style.css`, so the strict content security policy (`script-src 'self'`) holds | ASVS V14.4 |
 | Nothing hangs forever | Every request has a timeout (`AbortController` / `AbortSignal.timeout`); streams have a Stop button | CWE-400 |
 | Inputs are bounded | Prompt and document lengths are capped in the page and again by the runtime | CWE-20, CWE-400 |
-| No secrets | The chat, embedding and sweep routes need no token on loopback; the examples store nothing | CWE-798 |
+| No stored secrets | Open loopback routes (chat, embeddings, sweeps, runtime config, tool routing) need no token; examples that also call management routes (`runtime-inspector`, `router-and-tuner`) hold any optional Bearer token strictly in page memory and write nothing to storage | CWE-312, CWE-798 |

@@ -1,0 +1,1 @@
+pwsh -NoProfile -Command "& 'A:\nexus-tests\nns9-sidecar\results\run-all.ps1' -Steps a,b,c"

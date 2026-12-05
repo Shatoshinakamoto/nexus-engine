@@ -20,7 +20,7 @@
   <div class="top-in">
     <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
       <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
@@ -30,13 +30,13 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
 <details class="side-group" open><summary>Configuration <span class="count">13</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html" aria-current="page">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
@@ -178,6 +178,22 @@ only.</li>
 <td>no</td>
 <td>Largest accepted blob.</td>
 </tr>
+<tr>
+<td><code>max_new_signers</code></td>
+<td>int</td>
+<td>3</td>
+<td><code>min_updates</code>-256</td>
+<td>no</td>
+<td>Sybil control (NT-10). Most signers this node does not know yet that one round admits. New signers also hold at most twice this many inbox places. Rounds admit only as many new signers as they need to reach <code>min_updates</code>; once that many established signers take part, new ones stay a strict minority. Lower is safer; it cannot go below <code>min_updates</code>, or a new network could never hold its first round.</td>
+</tr>
+<tr>
+<td><code>established_hours</code></td>
+<td>int</td>
+<td>24</td>
+<td>0-8760</td>
+<td>no</td>
+<td>Sybil control (NT-10). Hours after a signer's first counted round before it counts as established. It must also have been counted more often than left out. Larger values slow down a patient attacker. 0 is for labs only. Trusted signers are always established.</td>
+</tr>
 </tbody>
 </table></div>
 <h3 id="models"><code>models[]</code></h3>
@@ -258,11 +274,13 @@ only.</li>
   <span class="hljs-attr">&quot;max_pending&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;round_minutes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">120</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;trusted_signers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;max_update_mib&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">64</span>
+  <span class="hljs-attr">&quot;max_update_mib&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">64</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_new_signers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;established_hours&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">24</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
 <h2 id="state-it-creates">State it creates</h2>
-<p><code>&lt;models_dir&gt;/.nexus-network/&lt;first 32 hex of SHA-256(model name)&gt;/</code> holds <code>status.json</code> (counters, waiting updates,
-published ids, the replay list) and <code>inbox/&lt;16 hex&gt;.nxu</code> (checked updates waiting for a round). Merged rounds go to
+<p><code>&lt;models_dir&gt;/.nexus-network/&lt;first 32 hex of SHA-256(model name)&gt;/</code> holds <code>status.json</code> (at most 1 MiB: counters,
+waiting updates, published ids, the replay list, and at most 2048 signer records of the Sybil controls) and <code>inbox/&lt;16 hex&gt;.nxu</code> (checked updates waiting for a round). Merged rounds go to
 the adapter generations store (<a href="../files/adapter-generations-store.html">files/adapter-generations-store.md</a>).</p>
 
 </article>
@@ -278,7 +296,7 @@ the adapter generations store (<a href="../files/adapter-generations-store.html"
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
-    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

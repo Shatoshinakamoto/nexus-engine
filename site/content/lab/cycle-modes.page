@@ -1,0 +1,110 @@
+---
+title: Cycle Modes & Hardware Roofline Dynamics
+description: Interactive 3D execution cycler comparing Low, Balanced, High, and Ultra cycle modes across 3B, 70B, 600B, and 5.00T swarm scales with an L0..L3 CPU Lookahead Router, active VRAM slab ring, PCIe/DDR5 transfer buses, and live roofline feasibility gate.
+group: Running big models
+order: 12
+scene: cycle-modes
+status: partial
+status_note: Analytic roofline preflight (evaluate_device_tune, /v1/nexus/tune-for-device, NOT_FEASIBLE_ON_THIS_PROFILE) and the 4×4 auto_configure matrix are implemented in hardware.rs; multi-round empirical hardware calibration remains open.
+ref: docs/research/n10-feasibility-notebook.md, docs/features/big-model-slicing.md
+lab: dynamic-slicing, sliced-execution
+---
+# Cycle Modes & Hardware Roofline Dynamics
+
+```lab cycle-modes
+```
+
+:::plain In plain English
+A `3B` model on a thin laptop and a `600B` model on a 192 GB workstation cannot run with the same memory budget, thread count, or quantization policy. NEXUS groups these hardware trade-offs into four **Cycle Modes** — **Low**, **Balanced** (`Medium` in Rust), **High**, and **Ultra**. Before loading a single gigabyte of weights, the engine runs an analytic **roofline preflight** (`evaluate_device_tune`) that checks your real RAM, VRAM, CPU SIMD width, and NVMe/SSD speed. If a target is physically impossible on your machine — such as running a `600B` model at `100 tok/s` on a single 24 GB consumer PC — NEXUS refuses to pretend and returns `NOT_FEASIBLE_ON_THIS_PROFILE` with the exact bottleneck.
+:::
+
+## Laptop vs. workstation cycle modes
+
+- **Low (`28%` free RAM, `0%` GPU offload, `35%` threads, `k = 2` lookahead)**: keeps a laptop cool and responsive while other apps stay open. Uses `ternary-all` / `q4_0` weights and `q4` KV cache with conservative `1,024`-token context defaults.
+- **Balanced (`48%` free RAM, `50%` GPU offload, `60%` threads, `k = 4` lookahead)**: the everyday default (`QualityTier::Medium`), pairing `ternary-hybrid` or `q4_0` weights with `q8` KV cache and speculative decoding where beneficial.
+- **High (`68%` free RAM, `85%` GPU offload, `85%` threads, `k = 6` lookahead)**: targets desktop GPUs and workstations with plenty of headroom, raising context windows (`8,192` tokens) and concurrent Fourth-Mode slabs (`M = 4`).
+- **Ultra (`82%` free RAM, `100%` GPU offload, `100%` threads, `k = 8` lookahead)**: dedicates the host to peak precision (`q8_0` / `f16` on $\ge 24\ \text{GiB}$ RAM hosts), deep lookahead prefetching, and exhaustive multi-round sweeps.
+
+## Lookahead prefetch & feasibility flow
+
+```mermaid
+flowchart LR
+    H["Host Probe<br/>RAM, VRAM, SIMD, Storage"] --> AC["auto_configure()<br/>4 Modes x 4 Tiers"]
+    AC --> L0["L0 CPU Lookahead Router<br/>Horizon k = 2..8"]
+    L0 --> L1["L1 Pinned Trunk & KV"]
+    L1 --> L2["L2 DDR5 / PCIe Prefetch"]
+    L2 --> L3["L3 NVMe / Swarm Cold Slabs"]
+    L2 & L3 --> RING["Active VRAM Slab Ring"]
+    RING --> ROOF{"Analytic Roofline Gate<br/>tok/s >= target & fits RAM?"}
+    ROOF -- "Yes" --> OK["FEASIBLE (Analytic Bound)"]
+    ROOF -- "No" --> NO["NOT_FEASIBLE_ON_THIS_PROFILE<br/>+ explicit bottleneck"]
+```
+
+:::math Complete roofline & preflight equations
+For `batch = 1` autoregressive decoding, every active weight byte is read across the bottleneck memory bus once per output token. The physical upper bound on decode speed is the minimum of the compute ceiling and the memory-bandwidth ceiling:
+
+$$
+\text{tok/s}_{\text{roofline}} = \min\!\left(\frac{\pi_{\text{peak}}}{F_{\text{tok}}},\; \frac{\beta_{\text{mem}}}{B_{\text{active}}}\right)
+$$
+
+where:
+- $\pi_{\text{peak}}$ is sustained accelerator or SIMD compute throughput ($\text{FLOP/s}$),
+- $F_{\text{tok}} \approx 2 \, P_{\text{active}}$ is the floating-point operation count per token for $P_{\text{active}}$ active parameters,
+- $\beta_{\text{mem}}$ is the effective bandwidth of the bottleneck tier ($\text{GB/s}$: GDDR6X $\approx 936\ \text{GB/s}$, unified LPDDR5X $\approx 400\text{–}800\ \text{GB/s}$, dual-channel DDR5 $\approx 75\ \text{GB/s}$, PCIe 4.0 x16 $\approx 24\ \text{GB/s}$, Gen4 NVMe $\approx 6\ \text{GB/s}$),
+- $B_{\text{active}} = W_{\text{active\_bytes}} \cdot \sigma_{\text{sparse}} + \text{KV}_{\text{bytes/step}}$ is the traffic per generated token, with zero-skipping sparsity factor $\sigma_{\text{sparse}} = 0.72$ in `hardware.rs` when ternary zero-skipping is enabled.
+
+The ridge operational intensity $\text{AI}^* = \pi_{\text{peak}} / \beta_{\text{mem}}$ separates compute-bound prefill from memory-bound decode. At `batch = 1`, operational intensity is $\text{AI} = F_{\text{tok}} / B_{\text{active}} \approx 2 / b_{\text{eff}} \in [2, 9]\ \text{FLOP/Byte} \ll \text{AI}^*$, so single-stream decoding is overwhelmingly **memory-bandwidth bound**.
+
+In `crates/nexus-runtime/src/hardware.rs` (`evaluate_device_tune`), the optimistic preflight bound scales the memory-tier rate by thread efficiency and an optimistic speculative acceptance factor $S_{\text{spec}} = 1.35$ (when enabled):
+
+$$
+\text{TPS}_{\text{optimistic}} = \frac{\beta_{\text{eff}}}{B_{\text{traffic}}} \cdot S_{\text{spec}}, \qquad
+\beta_{\text{eff}} = \begin{cases}
+\left((1 - f_{\text{gpu}})\,\beta_{\text{DRAM}} + f_{\text{gpu}}\,\beta_{\text{GPU}}\right)\max\!\left(0.45,\ \sqrt{\tfrac{n_{\text{thr}}}{n_{\text{cores}}}}\right) & \text{if full model fits RAM}, \\
+\beta_{\text{storage}} & \text{if streaming cold slices}.
+\end{cases}
+$$
+
+A candidate passes the feasibility gate if and only if $\text{working\_set} \le \text{RAM}_{\text{cap}}$ **and** $\text{TPS}_{\text{optimistic}} \ge \text{target\_tps}$; otherwise the preflight returns `NOT_FEASIBLE_ON_THIS_PROFILE`.
+:::
+
+## The 4×4 model-mode × quality-tier matrix
+
+Generated directly from `HardwareProfile::auto_configure_matrix()` in `crates/nexus-runtime/src/hardware.rs` (high-RAM host $\ge 24\ \text{GiB}$):
+
+| Model Mode | **Low** (`28%` RAM · `0%` GPU) | **Balanced / Medium** (`48%` RAM · `50%` GPU) | **High** (`68%` RAM · `85%` GPU) | **Ultra** (`82%` RAM · `100%` GPU) |
+|---|---|---|---|---|
+| **StandardProxy** | `q4_0` / `q4` KV · `512` max tok · `M=1` | `q4_0` / `q8` KV · `1024` max tok · `M=2` | `q8_0` / `q8` KV · `2048` max tok · spec ON · `M=4` | `f16` / `f16` KV · `4096` max tok · exhaustive sweep · `M=6` |
+| **NativeNexus** | `ternary-all` / `q4` KV · `0.25B` slice · `M=1` | `ternary-hybrid` / `q8` KV · `0.5B` slice · spec ON · `M=2` | `ternary-hybrid` / `q8` KV · `1.0B` slice · spec ON · `M=4` | `q8_0` / `f16` KV · `2.0B` slice · `M=8` |
+| **MambaHybrid** ($O(1)$ state) | `ternary-all` / `q4` · `2×` ctx (`2K`) · `M=1` | `ternary-hybrid` / `q8` · `2×` ctx (`8K`) · `M=2` | `ternary-hybrid` / `q8` · `2×` ctx (`16K`) · spec ON · `M=4` | `q8_0` / `f16` · `2×` ctx (`32K`) · spec ON · `M=4` |
+| **FourthMode** (`600B–5T` slab window) | `ternary-all` · `0.25B` trunk + `1×0.25B` slab | `ternary-hybrid` · `0.5B` trunk + `2×0.5B` slabs | `ternary-hybrid` · `0.5B` trunk + `4×1.0B` slabs | `ternary-hybrid` · `1.0B` trunk + `6×2.0B` slabs · consensus quorum |
+
+## Representative analytic bounds vs. `100 tok/s` (`batch = 1`, N10 notebook)
+
+| Model Class | Active Bytes / Token | Consumer DDR5 (`75 GB/s`) | Single 24 GB GPU (`936 GB/s`) | Unified 192 GB (`800 GB/s`) | Preflight Verdict (`100 tok/s`) |
+|---|---|---|---|---|---|
+| **3B Dense** (`Q4_0` / `1.58-bit`) | `1.7 GB` / `0.65 GB` | `44–115 tok/s` | `> 400 tok/s` | `> 400 tok/s` | **Feasible** on GPU/Unified |
+| **70B Dense** (`Q4_0` / `1.58-bit`) | `39.2 GB` / `14.7 GB` | `< 0.5 tok/s` (NVMe spill) | `< 1.0 tok/s` (PCIe/NVMe spill) | `20–54 tok/s` | **NOT_FEASIBLE_ON_THIS_PROFILE** (`100 tok/s`) |
+| **600B-A37B MoE** (`Q4_0` / `1.58-bit`) | `21 GB` / `8 GB` active (`125–330 GB` total) | `0.3–0.75 tok/s` (NVMe-bound) | Does not fit 24 GB VRAM | `~80–95 tok/s` (`1.58-bit`, analytic) | **NOT_FEASIBLE_ON_THIS_PROFILE** on consumer PC |
+| **5.00T Swarm** (disjoint peer shards) | `~25–120 GB` active across peers | Bounded by `1–10 GbE` / TB4 RTT | Bounded by multi-node VRAM sum | Multi-node cluster required | **Cluster / Swarm-only** (never single laptop) |
+
+:::honest Analytic preflight vs. measured hardware benchmarks (N10 rule 1)
+Every `tok/s` number produced by `/v1/nexus/tune-for-device` (`evaluate_device_tune`) is strictly an **Analytic Bound** — an optimistic physical ceiling assuming 100% sequential bus efficiency and ideal speculative acceptance. Real measured hardware runs are always lower due to kernel launch overhead, KV cache reads, synchronization barriers, and thermal throttling. NEXUS never labels an analytic bound as measured throughput; empirical multi-round hardware calibration via `benchmark-native.py` remains open.
+:::
+
+:::secure Security & resource-safety controls
+- **RAM ceiling clamping (`auto_configure`)**: usable RAM budget is always clamped to at most `88%` of total physical RAM (`CWE-400`, `NIST SC-5`) so host OS stability is protected.
+- **Strict input validation (`evaluate_device_tune`)**: non-finite (`NaN`/`Inf`) model sizes or target rates fall back safely, and `min_context_tokens` is bounded to `256..=1_048_576` (`CWE-20`).
+- **GPU display protection (`gpu_safety.rs`)**: `hardware.rs` only probes adapter metadata (`GS-1`, `GS-8`); no GPU device is created or taxed without explicit user consent (`GS-7`).
+:::
+
+:::code Where this lives in the code
+- `crates/nexus-runtime/src/hardware.rs` — `QualityTier`, `ModelExecutionMode`, `auto_configure`, `auto_configure_matrix`, `evaluate_device_tune`.
+- `crates/nexus-ollama/src/big_model.rs` — dynamic memory sampling (`mem_sample`) and byte-gated slab execution (`run_slices`).
+- `docs/research/n10-feasibility-notebook.md` — living roofline feasibility rules and falsifiable experiments (`EXP-N10-01`..`05`).
+:::
+
+## Related scenes
+
+```gen lab-list group="Running big models"
+```

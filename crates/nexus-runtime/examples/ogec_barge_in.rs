@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/examples/ogec_barge_in.rs
 // Purpose: OGEC-5 measurement harness (docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md,
 //          claim OGEC-C9): the native Parler-TTS engine speaks a long answer

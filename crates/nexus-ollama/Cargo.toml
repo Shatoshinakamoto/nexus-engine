@@ -25,6 +25,11 @@ hex.workspace = true
 thiserror.workspace = true
 clap = { workspace = true }
 
+# Windows drive-type detection for the drive safeguards (DRV-4b, storage_guard.rs): one storage property
+# query. windows-sys 0.61.2 is already in Cargo.lock (tokio / mio / nexus-runtime), so no new crate is added.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Ioctl"] }
+
 [lib]
 name = "nexus_ollama"
 path = "src/lib.rs"

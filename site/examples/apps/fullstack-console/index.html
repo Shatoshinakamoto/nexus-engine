@@ -1,0 +1,175 @@
+<!doctype html>
+<!--
+  NEXUS example app: "fullstack-console" (full-stack runtime + proxy developer console).
+  Purpose: real standalone web client talking to BOTH nexus-runtime (127.0.0.1:11436) and
+           nexus-proxy (127.0.0.1:11435) over loopback HTTP with zero build step and zero mocks.
+  Trust boundary: browser page -> loopback nexus-runtime (:11436) & nexus-proxy (:11435).
+  Security: no inline script, no inline style, no event-handler attributes (strict CSP
+            script-src 'self'; style-src 'self', ASVS V14.4); every server response is rendered
+            with textContent / createElement only, never innerHTML (CWE-79); loopback-only base URL
+            allow-list enforced before every fetch (CWE-918, NIST SC-7); bounded inputs and
+            AbortController timeouts on every request (CWE-20, CWE-400).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS example: full-stack runtime + proxy developer console</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Full-stack runtime + proxy developer console</h1>
+  <p class="lead">Connects directly to both <code>nexus-runtime</code> (<code>:11436</code>) and <code>nexus-proxy</code> (<code>:11435</code>) for dual health checks, SSE streaming chat, SQLite state inspection, Data Airlock ingest/query, and ToolCard routing.</p>
+
+  <fieldset>
+    <legend>1. Dual Health &amp; Model Discovery</legend>
+    <div class="row">
+      <div>
+        <label for="runtimeBase">Runtime address (loopback only)</label>
+        <input id="runtimeBase" value="http://127.0.0.1:11436" maxlength="64" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="proxyBase">Proxy address (loopback only)</label>
+        <input id="proxyBase" value="http://127.0.0.1:11435" maxlength="64" autocomplete="off" spellcheck="false">
+      </div>
+      <button id="checkAll" type="button">Check both &amp; list models</button>
+    </div>
+    <p id="connStatus" class="status" role="status"></p>
+    <table>
+      <thead>
+        <tr><th>Service</th><th>Endpoint</th><th>Status</th><th>Details</th><th>Latency</th></tr>
+      </thead>
+      <tbody id="healthBody"></tbody>
+    </table>
+    <details>
+      <summary>Raw health &amp; model discovery JSON</summary>
+      <pre id="healthRaw" class="out scroll-out"></pre>
+    </details>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Live SSE Streaming Chat (POST :11436/v1/chat/completions)</legend>
+    <div class="row">
+      <div>
+        <label for="model">Model (from runtime /v1/models)</label>
+        <select id="model" disabled></select>
+      </div>
+      <div>
+        <label for="maxTokens">Max new tokens (1–2048)</label>
+        <input id="maxTokens" type="number" min="1" max="2048" value="160">
+      </div>
+      <div>
+        <label for="temp">Temperature (0–2)</label>
+        <input id="temp" type="number" min="0" max="2" step="0.1" value="0.2">
+      </div>
+    </div>
+    <label for="system">System prompt (optional, max 1000 chars)</label>
+    <input id="system" maxlength="1000" value="You are a concise local systems engineer.">
+    <div id="chatLog" aria-live="polite"></div>
+    <label for="prompt">Message (max 4000 chars)</label>
+    <textarea id="prompt" maxlength="4000">Explain in two sentences why a Data Airlock keeps large tool payloads out of a small model's context window.</textarea>
+    <div class="actions">
+      <button id="send" type="button" disabled>Stream reply</button>
+      <button id="stop" type="button" class="secondary" disabled>Stop</button>
+      <button id="clearChat" type="button" class="secondary">Clear chat</button>
+    </div>
+    <p id="chatStatus" class="status" role="status"></p>
+    <details>
+      <summary>Raw SSE wire frames (last turn)</summary>
+      <pre id="chatWire" class="out scroll-out"></pre>
+    </details>
+  </fieldset>
+
+  <fieldset>
+    <legend>3. Proxy State &amp; Data Airlock Inspector (:11435)</legend>
+
+    <h2 class="subhead first">SQLite State Summary (GET /nexus/state/summary)</h2>
+    <div class="actions">
+      <button id="loadState" type="button" class="secondary">Refresh state summary</button>
+    </div>
+    <p id="stateStatus" class="status" role="status"></p>
+    <table>
+      <thead>
+        <tr><th>Store Table</th><th>Row Count</th></tr>
+      </thead>
+      <tbody id="stateBody"></tbody>
+    </table>
+
+    <h2 class="subhead">Data Airlock Ingest (POST /nexus/airlock/ingest)</h2>
+    <div class="row">
+      <div>
+        <label for="toolName">Tool name (max 128 chars)</label>
+        <input id="toolName" maxlength="128" value="diag:cluster_report" autocomplete="off" spellcheck="false">
+      </div>
+      <button id="ingestBtn" type="button">Ingest into Airlock</button>
+    </div>
+    <label for="airlockPayload">Tool payload (max 100,000 chars; payloads above the proxy threshold are offloaded to SQLite and replaced with a ~30-token Concept Map)</label>
+    <textarea id="airlockPayload" class="mono" maxlength="100000" spellcheck="false"></textarea>
+    <p id="ingestStatus" class="status" role="status"></p>
+    <label>Concept Map / Airlock summary</label>
+    <div id="conceptMap" class="reply" aria-live="polite"></div>
+    <details>
+      <summary>Raw ingest JSON</summary>
+      <pre id="ingestRaw" class="out scroll-out"></pre>
+    </details>
+
+    <h2 class="subhead">Data Airlock Bounded Slice Query (POST /nexus/airlock/query)</h2>
+    <div class="row">
+      <div>
+        <label for="artifactId">Artifact ID (auto-filled after ingest)</label>
+        <input id="artifactId" maxlength="128" placeholder="art_..." autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="airlockQuery">Slice query (lines:, jsonpath:, regex:, section:)</label>
+        <input id="airlockQuery" maxlength="512" value="lines:1-8" autocomplete="off" spellcheck="false">
+      </div>
+      <button id="queryBtn" type="button">Query slice</button>
+    </div>
+    <div class="actions">
+      <small class="muted">Query presets:</small>
+      <button type="button" class="chip-btn" data-query-preset="lines:1-8">lines:1-8</button>
+      <button type="button" class="chip-btn" data-query-preset="jsonpath:$.services[0]">jsonpath:$.services[0]</button>
+      <button type="button" class="chip-btn" data-query-preset="regex:degraded">regex:degraded</button>
+    </div>
+    <p id="queryStatus" class="status" role="status"></p>
+    <label>Extracted slice &amp; provenance</label>
+    <pre id="queryMatch" class="out scroll-out"></pre>
+    <details>
+      <summary>Raw query JSON</summary>
+      <pre id="queryRaw" class="out scroll-out"></pre>
+    </details>
+  </fieldset>
+
+  <fieldset>
+    <legend>4. Capability Tool Router (GET :11435/nexus/tools/route)</legend>
+    <div class="row">
+      <div>
+        <label for="toolQuery">Intent / capability query (max 1024 chars)</label>
+        <input id="toolQuery" maxlength="1024" value="search source files or query archived artifacts" autocomplete="off">
+      </div>
+      <div>
+        <label for="toolTopK">top_k (1–25)</label>
+        <input id="toolTopK" type="number" min="1" max="25" value="5">
+      </div>
+    </div>
+    <div class="actions">
+      <button id="routeBtn" type="button">Route tools</button>
+      <button id="listToolsBtn" type="button" class="secondary">List all ToolCards (GET /nexus/tools)</button>
+    </div>
+    <p id="toolStatus" class="status" role="status"></p>
+    <table>
+      <thead>
+        <tr><th>Tool ID</th><th>Signature</th><th>Purpose</th><th>Risk</th><th>Scores (total / BM25 / vec)</th></tr>
+      </thead>
+      <tbody id="toolBody"></tbody>
+    </table>
+    <details>
+      <summary>Raw router JSON</summary>
+      <pre id="toolRaw" class="out scroll-out"></pre>
+    </details>
+  </fieldset>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

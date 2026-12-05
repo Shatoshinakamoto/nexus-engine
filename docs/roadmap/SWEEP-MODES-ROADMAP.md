@@ -77,4 +77,4 @@ before it can be planned). A row is Done only with an archived `HistoryTest/` ru
 | SWP-B3 | PC run on A: with a larger local model (dual verification) | Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`) |
 | SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03) | Planned |
 | SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC) | Planned (queued with the desktop-on-native-runtime work) |
-| SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`) | Planned (found by the PC run; not sweep code) |
+| SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`) | Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image_produce.rs:659-664`; verified `4/4` pass on Windows in `HistoryTest/runs/2026-12-02_205324Z_runtime_4eb55d3`) |

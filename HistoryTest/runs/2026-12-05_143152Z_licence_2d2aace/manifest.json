@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5e467ca7b5545bb785ee81480369f81d052a2b332da414a4bf291db4eb7699b1",
+   "size": 1570
+  },
+  "command.txt": {
+   "sha256": "61659b8b3aa72f37f5eaff93840901cab76435ca2e7b5c71b57324d2f79d4e02",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "203c5e7714518a62b7e6bce81d06e49e40dc303bd509d2684115b6a8865a96a9",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "8a12aefbb58525ce15fbfe777873826ebb41b51e7e39885c1e959c378369032d",
+   "size": 12303
+  },
+  "results/summary.txt": {
+   "sha256": "a8eb7583e28f6c8aa56e466b97c0625dc90a32d52d2b7e84ce51655eda3b9f1a",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96b9c5af8970812b30ecd78c584a4003dfc80698eafb615ac152239ef153966a",
+  "run_id": "2026-12-03_224216Z_site_9020dba"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2d2aace5ae62bfb698c6b0b20934160235593ccb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:31:52Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143152Z_licence_2d2aace",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 165,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add license-aware routing and detection",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "D31 licence detection + pools: nexus-detect lib tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

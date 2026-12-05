@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! tests/lora_deepseek.rs -- NRT-3b: native LoRA training of DeepSeek models (MLA attention + DeepSeek MoE).
 //!
 //! Purpose: prove that the trainer computes the same DeepSeek model the inference engine runs, and trains it right:

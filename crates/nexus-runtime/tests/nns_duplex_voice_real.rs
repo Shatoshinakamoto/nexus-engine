@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! tests/nns_duplex_voice_real.rs -- NNS-8: full-duplex voice through `ThalamusMux` on real native models.
 //!
 //! Purpose: one session that listens while it speaks. Two receptors on one mux:

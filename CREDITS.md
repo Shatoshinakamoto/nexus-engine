@@ -67,6 +67,22 @@ Codex Windows sandbox runner and setup programs, with Codex's `LICENSE` and
 `NOTICE` beside them (`P2P-AI-Nodes/winbox-codex/vendor/codex/`, tag
 `rust-v0.172.0`).
 
+### Develop tab and NEXUS CLI plan (designs followed, 2026-12-05)
+
+The Develop tab of NEXUS Desktop (`claude-rust/core/src/develop.rs`, `claude-ui/src/views/Develop.tsx`) and the
+terminal CLI plan (`docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`) follow the layout or workflow of these
+projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
+
+| Project | Licence (as stated by the source, 2026-12-05) | What informed NEXUS | Link |
+|---|---|---|---|
+| **Claude desktop Projects** and **Claude Code** (Anthropic) | Proprietary | Projects with threads, the "context shrank" notice, the terminal agent loop and permission modes planned for `CLI-2` | <https://claude.ai/>, <https://claude.com/claude-code> |
+| **Google Antigravity** (already listed above) | Proprietary | Agent manager view of orchestrators with their subagents, reused for the Agents & swarm sub-tab | <https://antigravity.google/> |
+| **FocusQueue** (haelyra) | No licence stated on the repository page | "Today's focus" (first five tasks) and one ordered queue for Plan · Todos | <https://github.com/haelyra/FocusQueue> |
+| **Hermes Agent Kanban** (Nous Research) | Hermes Agent is MIT | Model-driven board: item states (triage, todo, ready, running, blocked, review, done) and board tools a model calls, mirrored by `develop_read` / `develop_act` | <https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban> |
+| **Kimi Code CLI** (Moonshot AI) | MIT | Terminal coding agent planned for `CLI-2`..`CLI-8` (read, edit, search, run with feedback) | <https://github.com/MoonshotAI/kimi-code> |
+| **GitHub Actions** workflow syntax | GitHub docs | `run:` steps imported as local checks | <https://docs.github.com/actions/writing-workflows/workflow-syntax-for-github-actions> |
+| **Model Context Protocol** (already listed below) | MIT / Apache-2.0 | `nexus-develop mcp` speaks protocol revision 2025-06-18 | <https://modelcontextprotocol.io/specification/2025-06-18> |
+
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |

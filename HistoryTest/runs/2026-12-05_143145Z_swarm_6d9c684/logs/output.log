@@ -1,0 +1,13 @@
+    Finished `release` profile [optimized] target(s) in 0.25s
+     Running tests/swarm_real_model.rs (target/release/deps/swarm_real_model-9b1e3b247fca52d7)
+
+running 1 test
+manifest: 33 slices, 1.2 s
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+test real_gguf_is_shared_directly_and_through_a_relay has been running for over 60 seconds
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+RESULT file_bytes=639446688 direct_s=263.72 relay_s=279.44 direct_MiBps=2.3 relay_MiBps=2.2 relay_bytes_forwarded=669412108 tokens=12
+test real_gguf_is_shared_directly_and_through_a_relay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 551.04s
+

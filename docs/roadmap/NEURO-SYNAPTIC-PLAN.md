@@ -716,9 +716,74 @@ load); a model larger than RAM cannot be held that way anyway, but the load-time
 this helps small machines. Runs: [`2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910/RUN.md) (final), [`2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910/RUN.md) and [`2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910`](../../HistoryTest/runs/2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910/RUN.md) (earlier policies whose hot set churned);
 tests [`2026-12-02_053700Z_runtime-nns_c0c1910`](../../HistoryTest/runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) (903 passed).
 
-Not done: the 671B is `Q4_K_M`, so its copies need a 2-3-bit format and kernel (for example `Q2_K`), not `Q4_0`, and
-the owner's PC run with peak resident memory under the budget waits for that. A PC run on a `Q8_0` MoE (Qwen3-30B)
-can check this part on Windows now.
+Update 2026-12-02: the survey for part 2 found that the 671B on the owner's PC is a fused `Q4_0` split GGUF (all
+expert tensors file-backed), so it is eligible; what it needed was a lower-bit copy that does not live in RAM. See 7.18.
+
+### 7.18 `NNS-9` part 2: 2-bit copies and the on-disk sidecar (2026-12-02, cloud)
+
+`Q2A` (NEXUS-internal, copies only): per 32 weights an f16 scale, an f16 minimum and 2-bit codes, 3 bits per
+weight, fitted by least squares. `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=2` builds `Q2A` copies of `Q8_0` experts;
+`Q4_0` experts always get `Q2A` copies. `nexus-runtime elastic sidecar` writes every routed expert's `Q2A` copy into
+one `.q2a` file (index with SHA-256, model identity, validated ranges); `NEXUS_NNS_ELASTIC_SIDECAR` makes cold
+experts read from that read-only mapping, so nothing is built or held in RAM and a cold expert reads a third fewer
+bytes than its `Q4_0` original. Feature page: [neuro-synaptic-elastic.md](../features/neuro-synaptic-elastic.md);
+command: [elastic.md](../commands/elastic.md).
+
+Granite 4.0 H Tiny Q8_0, same test as 7.17 (off: 10.794, 262 ms/token, 7,100 MiB). Sidecar: 2,560 experts, 6.42 GB
+to 2.26 GB in 35 s; `verify` intact.
+
+| Setting | Perplexity | ms / token | Resident at the end |
+|---|---|---|---|
+| 2 GiB, 4-bit RAM copies | 10.911 (+1.1 %) | 574 | 3,257 MiB |
+| 2 GiB, 2-bit RAM copies | 11.868 (+9.9 %) | 1,016 | 3,296 MiB |
+| 2 GiB, sidecar | 11.868 (+9.9 %) | 348 | 3,817 MiB |
+| 4 GiB, sidecar | 11.286 (+4.6 %) | 319 | 4,545 MiB |
+| all cold, sidecar | 13.248 (+22.7 %) | 437 | 2,770 MiB |
+
+The sidecar gives exactly the 2-bit RAM-copy answers and is the fastest elastic mode (nothing is rebuilt), but 2-bit
+costs far more quality than 4-bit on this model, and with everything in RAM it is still slower than off. Its case
+is a model larger than RAM, where reads dominate: the 671B (about 370 GB of `Q4_0` experts, about 250 GB as `Q2A`,
+96 GB RAM), which needs the PC run. Runs: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) (partial: works, quality cost),
+[`2026-12-02_065820Z_runtime-nns_1a757ec`](../../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md) (907 passed).
+
+**671B on the owner's PC (2026-12-02).** Sidecar: 14,848 experts, 367.8 GB of `Q4_0` to 245.2 GB of `Q2A` in 56 min,
+`verify` intact in 10 min ([`2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3`](../../HistoryTest/runs/2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3/RUN.md)). One prompt, 7 generated tokens, token by token:
+
+| Setting | First token | Total | Decode | Read from disk | Peak working set |
+|---|---|---|---|---|---|
+| off | 164.5 s | 385.3 s | ~0.029 tok/s | ~188 GB | 79.8 GB |
+| 40 GiB + sidecar | 240.7 s | 342.6 s | ~0.067 tok/s | ~113 GB | 81.9 GB |
+| 8 GiB + sidecar | 236.6 s | 343.7 s | ~0.062 tok/s | ~66 GB | 81.9 GB |
+
+Same answer in all three. Decoding is about 2.2x faster and disk reads fall 40-65 %, but the first token is ~72 s
+later (each expert's first use reads the file and the sidecar) and the working set still reaches ~82 GB on Windows
+even with `VirtualUnlock` (file-backed, reclaimable pages; private memory 2.3 GB). Open: skip the full-precision
+read for cold experts on first use, and find out why Windows keeps the released pages in the working set.
+Run: [`2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83`](../../HistoryTest/runs/2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83/RUN.md).
+
+### 7.19 `NNS-9` part 3: faster 2-bit kernel and opt-in sidecar cold start (2026-12-05, cloud)
+
+The 671B first-token delay (7.18) had two suspects. First, the `Q2A` matvec was 4x slower than the `Q4_0` one
+(9.1 ms vs 2.2 ms per expert matrix): it is now a 256-entry lookup table (one byte of codes to four offsets) and runs
+rows in parallel for matrices of 65,536 weights or more, 1.9 ms with the same results (perplexity with every expert
+cold is unchanged at 13.248). Second, each expert's first use read its full-precision bytes before it could go cold.
+`NEXUS_NNS_ELASTIC_COLD_START=1` (or `Engine::set_elastic_cold_start`) makes experts the sidecar holds start cold
+until the first rebalance (4,096 expert uses), so that read is skipped.
+
+Granite 4.0 H Tiny Q8_0, same test as 7.17 (off: 10.794, 256 ms/token):
+
+| Setting | Perplexity | ms / token (was) | Resident at the end |
+|---|---|---|---|
+| 2 GiB, sidecar | 11.868 (+9.9 %) | 249 (348) | 3,819 MiB |
+| 4 GiB, sidecar | 11.286 (+4.6 %) | 225 (319) | 4,547 MiB |
+| 2 GiB, sidecar, cold start | 12.405 (+14.9 %) | 251 | 3,913 MiB |
+| 4 GiB, sidecar, cold start | 12.189 (+12.9 %) | 256 | 4,852 MiB |
+
+With the new kernel the sidecar is as fast as elastic off at 2 GiB and 12 % faster at 4 GiB, with the same answers
+as before. Cold start costs 4-8 % more perplexity on Granite, because the hot set is then chosen by the first
+rebalance instead of by first use, so it is off by default (`NNS-SR-1`) and meant for models far larger than RAM.
+Open: the 671B re-run on the owner's PC to measure the first token with both changes.
+Run: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
 
 ## 8. Coordination
 

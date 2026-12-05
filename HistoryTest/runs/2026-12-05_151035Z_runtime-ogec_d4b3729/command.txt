@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I tests/real/runtime/ogec_video_measure.py --bench target/release/examples/ogec_video_loop --sd /home/user/ogecmodels/sd-turbo --bg /home/user/ogecdata/src/bee.jpg --pan /home/user/ogecdata/src/astronaut.jpg --obj /home/user/ogecdata/src/cat.png --out /home/user/ogecdata/ogec9_512b --frames 8 --side 512 --min-box 256 --modes predict,loop

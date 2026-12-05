@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "18130fd13f5f2d266d6ef333ca68a535cf05f9f5c1364256cb02dc93b3764ffb",
+   "size": 1519
+  },
+  "command.txt": {
+   "sha256": "20f06d8b7f00b5e575b052bce8e00fc2e54c576867d64f3da0e899c8e97bd51b",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "14f632b90721b87cb179777b96bf8c882fc15856009470407f931e6b28e9ab0a",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "2e1da28f90ef62b18a47d9cd0c5daaedb1157d69ab84f3e132091ca21125fbef",
+   "size": 3780
+  },
+  "results/summary.txt": {
+   "sha256": "d01c3aead2dfff3bf8126685fa12ab15221bf30940f059f70b1b96e36da3c3b5",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d787ae212cdaf7c516c220653934cb77f7af29a474552a9e7b17fa07b90db947",
+  "run_id": "2026-12-05_143459Z_security-audit_69cf62b"
+ },
+ "run": {
+  "area": "security-audit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "69cf62b97e27db2475f83985fb6aa43e739793d4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:35:53Z",
+  "dirty": true,
+  "duration_s": 22.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143553Z_security-audit_69cf62b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 50,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish open roadmap goals across repos (audit fork)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime server unit tests (AUD-NEX-01 Host allow-list)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

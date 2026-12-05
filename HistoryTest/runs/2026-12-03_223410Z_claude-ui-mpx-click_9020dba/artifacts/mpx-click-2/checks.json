@@ -1,0 +1,187 @@
+[
+ {
+  "name": "Home opens on the real app core",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "Chat opens",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: the mode picker shows while the reply streams",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: the queued follow-up is counted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: the reply with the follow-up finishes",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: the app core reports where the follow-up entered",
+  "ok": true,
+  "detail": "[{\"streamId\":\"stream_1bdd7754c37662e0\",\"type\":\"follow-up\",\"atChars\":149}]"
+ },
+ {
+  "name": "MPX-5: one stream served the answer and the follow-up",
+  "ok": true,
+  "detail": "stream_1bdd7754c37662e0"
+ },
+ {
+  "name": "MPX-5: the follow-up shows as its own turn",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: the follow-up's answer is in the last turn",
+  "ok": true,
+  "detail": "llama3.2-1b just now\n\nBANANA\n\nRegenerate"
+ },
+ {
+  "name": "MPX-5: the first answer ended before the follow-up",
+  "ok": true,
+  "detail": "3, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40\n\n14 → 289 tokens (+275 engine prefix)\nlive\nInspect"
+ },
+ {
+  "name": "MPX-5: a context-update reply streams",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: the context update shows as a labelled turn",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: the context-update reply finishes",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: the reply continued after the context update (did not start over at 1)",
+  "ok": true,
+  "detail": ", 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59"
+ },
+ {
+  "name": "MPX-5: undo — the mode picker shows while the reply streams",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: undo — the follow-up is queued",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: undo — “Undo queued follow-up” shows",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: undo — the queued badge goes",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: undo — the follow-up text is back in the composer",
+  "ok": true,
+  "detail": "Now reply with only the single word KIWI."
+ },
+ {
+  "name": "MPX-5: undo — the reply finishes",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: undo — no follow-up entered the reply",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "MPX-5: undo — no KIWI turn was added",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: undo — the model did not answer KIWI",
+  "ok": true,
+  "detail": "187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200\n\n208 → 563 tokens (+355 engine prefix)\nlive\n1 min 24 s\n598 output tokens\nInspect\nRegenerate"
+ },
+ {
+  "name": "MPX-6: the mode picker shows while the reply streams",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-6: the picker offers “At sentence end” on a native stream",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-6: the added message shows as its own turn",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-6: the reply finishes",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-6: the app core reports the injection was applied",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-6: one stream served the reply",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-6: the model followed the message after the boundary",
+  "ok": true,
+  "detail": "9 miles (3,475 kilometers) in diameter. The moon has no atmosphere, which means it does not have weather or sound.MANGO"
+ },
+ {
+  "name": "MPX-5: keep going — the button shows while the reply streams",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: keep going — the reply finishes",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: keep going — the app core reports the extension was applied",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "MPX-5: keep going — text was generated after the extension",
+  "ok": true,
+  "detail": ", 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49"
+ },
+ {
+  "name": "MPX-5: keep going — the reply did not start over at 1",
+  "ok": true,
+  "detail": ", 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49"
+ },
+ {
+  "name": "MPX-5: keep going — one stream served the reply",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "No console or page errors",
+  "ok": true,
+  "detail": ""
+ }
+]

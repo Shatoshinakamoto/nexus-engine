@@ -287,6 +287,35 @@ enum Commands {
         min_free_gib: Option<f64>,
     },
 
+    /// Detect the licence of a model file, a model folder, a `.nxm` composite
+    /// or (with --project) a software project. Prints JSON: one registry
+    /// licence id or `unknown`, the evidence and any conflict (D31).
+    /// See docs/commands/licence-detect.md.
+    LicenceDetect {
+        /// Model file, model folder, `.nxm` composite or project folder.
+        path: PathBuf,
+        /// Treat PATH as a software project (LICENSE, package.json, Cargo.toml, pyproject.toml).
+        #[arg(long)]
+        project: bool,
+    },
+
+    /// Show which components of a `.nxm` composite a licence set allows the
+    /// runtime to load (D31 runtime licence pools). Read-only.
+    /// See docs/commands/licence-pool.md.
+    LicencePool {
+        /// The `.nxm` composite.
+        container: PathBuf,
+        /// An accepted licence id (repeat, or comma-separate). Registry or SPDX ids.
+        #[arg(long = "accept", value_delimiter = ',')]
+        accept: Vec<String>,
+        /// Allow components whose licence is unknown (explicit exception).
+        #[arg(long)]
+        allow_unknown: bool,
+        /// A use this run needs: train, redistribute, copy-outputs (repeatable).
+        #[arg(long = "use", value_delimiter = ',')]
+        uses: Vec<String>,
+    },
+
     /// Show or change the growth limits policy: the most parameters and disk
     /// bytes a grown model may reach, and the free space to keep. Used by
     /// `grow`, the runtime server's live-growth routes and training jobs.
@@ -436,6 +465,13 @@ enum Commands {
     Nxn {
         #[command(subcommand)]
         action: NxnAction,
+    },
+
+    /// NNS-9 elastic precision: build or verify the on-disk 2-bit expert sidecar that cold routed experts read
+    /// from (`NEXUS_NNS_ELASTIC_SIDECAR`). See docs/commands/elastic.md.
+    Elastic {
+        #[command(subcommand)]
+        action: ElasticAction,
     },
 
     /// Stored adapter generations of `.nexus` models (roadmap NT-05): add a
@@ -912,6 +948,67 @@ enum NxnAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
+}
+
+/// `nexus-runtime elastic ...` actions (see docs/commands/elastic.md).
+#[derive(Debug, Subcommand)]
+enum ElasticAction {
+    /// Write the 2-bit (`Q2A`) copy of every routed `Q8_0` / `Q4_0` expert of a MoE model to one sidecar file.
+    /// Never overwrites: writes `<out>.partial` and renames it when complete. Prints one JSON report line.
+    Sidecar {
+        /// The MoE model (any file the runtime loads: `.nexus`, GGUF, split GGUF).
+        #[arg(long)]
+        model: PathBuf,
+        /// Output sidecar path (default: `<model>.q2a`; must not exist).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Check a sidecar against a model: index, identity and ranges, then hash every expert (reads the whole file).
+    /// Exit code 1 when it is refused or any expert does not match.
+    Verify {
+        /// The model the sidecar was built for.
+        #[arg(long)]
+        model: PathBuf,
+        /// The sidecar (default: `<model>.q2a`).
+        #[arg(long)]
+        file: Option<PathBuf>,
+    },
+}
+
+/// Runs `nexus-runtime elastic ...`; `Ok(false)` = refused or damaged.
+fn run_elastic(action: ElasticAction) -> Result<bool, String> {
+    use nexus_runtime::neuro_q2a_sidecar as sc;
+    let default = |model: &std::path::Path| PathBuf::from(format!("{}.q2a", model.display()));
+    match action {
+        ElasticAction::Sidecar { model, out } => {
+            let out = out.unwrap_or_else(|| default(&model));
+            let engine = nexus_runtime::NexusEngine::load(&model, None).map_err(|e| format!("cannot load the model: {e}"))?;
+            let mut last = std::time::Instant::now();
+            let report = sc::build(engine.file(), &out, |done, total| {
+                if last.elapsed().as_secs() >= 10 || done == total {
+                    eprintln!("[nexus-runtime] elastic sidecar: {done}/{total} experts");
+                    last = std::time::Instant::now();
+                }
+            })?;
+            println!("{}", serde_json::to_string(&report).map_err(|e| e.to_string())?);
+            Ok(true)
+        }
+        ElasticAction::Verify { model, file } => {
+            let file = file.unwrap_or_else(|| default(&model));
+            let engine = nexus_runtime::NexusEngine::load(&model, None).map_err(|e| format!("cannot load the model: {e}"))?;
+            let s = match sc::Q2aSidecar::open(&file, engine.file()) {
+                Ok(s) => s,
+                Err(e) => {
+                    println!("{}", serde_json::json!({"ok": false, "error": e}));
+                    return Ok(false);
+                }
+            };
+            let bad = s.verify();
+            println!("{}", serde_json::json!({"ok": bad.is_empty(), "experts": s.len(), "damaged": bad.len(),
+                "first_damaged": bad.iter().take(16).collect::<Vec<_>>()}));
+            Ok(bad.is_empty())
+        }
+    }
 }
 
 /// Built-in calibration and evaluation passages for `nxn profile` (plain English prose, no personal data).
@@ -2231,6 +2328,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 (None, true) => return Err(fail("nxm: sources and --into need --store".into())),
                 (None, false) => None,
             };
+            // D31: compute the inherited licence from the plan as written, so
+            // `nxm:` sources are read from their component licence records.
+            let (grown_licence, source_licences) = nexus_runtime::grow_nxm::grown_licence(&plan);
             if let Some(st) = &store {
                 let n = nexus_runtime::grow_nxm::resolve_plan_sources(&mut plan, st).map_err(fail)?;
                 if n > 0 {
@@ -2254,15 +2354,68 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             .map_err(fail)?;
             let mut j = serde_json::to_value(&report).map_err(|_| fail("report".into()))?;
             j["seconds"] = serde_json::json!(started.elapsed().as_secs_f64());
+            j["licence"] = serde_json::json!({
+                "spdx": grown_licence.spdx_or_family,
+                "flags": grown_licence.flags,
+                "sources": source_licences,
+            });
             if let (Some(c), Some(st)) = (&into, &store) {
-                let generation = nexus_runtime::grow_nxm::add_grown_to_nxm(
+                let generation = nexus_runtime::grow_nxm::add_grown_to_nxm_licensed(
                     c, st, &roots, &out, &component_id, replace.as_deref(), &report,
+                    Some(grown_licence.clone()),
                 )
                 .map_err(fail)?;
                 j["nxm_generation"] = serde_json::json!(generation);
                 j["nxm_component_id"] = serde_json::json!(component_id);
             }
             println!("{}", serde_json::to_string_pretty(&j).unwrap_or_default());
+            Ok(())
+        }
+        Commands::LicenceDetect { path, project } => {
+            let vocab = nexus_detect::record::Vocabulary::builtin();
+            let limits = nexus_detect::acquire::Limits::default();
+            let is_nxm = path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("nxm"));
+            let det = if project {
+                nexus_detect::licence_detect::detect_project_licence(vocab, &path, &limits)
+            } else if is_nxm {
+                // The composite's component records are authoritative (D31).
+                let opened = nexus_ollama::composite_v21::open_composite(&path)
+                    .map_err(|_| nexus_runtime::RuntimeError::Format("the .nxm composite could not be opened".into()))?;
+                let manifest = nexus_ollama::runtime_license_manifest(&opened.directory.identity);
+                let evidence = manifest
+                    .units
+                    .iter()
+                    .map(|u| nexus_detect::licence_detect::LicenceEvidence {
+                        source: nexus_detect::licence_detect::LicenceSource::NxmComponent,
+                        file: u.id.clone(),
+                        declared: u.declared.chars().take(200).collect(),
+                        id: nexus_detect::licence_detect::resolve_declared(vocab, &u.declared),
+                    })
+                    .collect::<Vec<_>>();
+                let mut d = nexus_detect::licence_detect::resolve_evidence(vocab, evidence);
+                if manifest.units.len() > 1 {
+                    d.notes.push("composite: see licence-pool for per-component decisions".into());
+                }
+                d
+            } else {
+                nexus_detect::licence_detect::detect_model_licence(vocab, &path, &limits)
+            };
+            println!("{}", serde_json::to_string_pretty(&det).unwrap_or_default());
+            Ok(())
+        }
+        Commands::LicencePool { container, accept, allow_unknown, uses } => {
+            let opened = nexus_ollama::composite_v21::open_composite(&container)
+                .map_err(|_| nexus_runtime::RuntimeError::Format("the .nxm composite could not be opened".into()))?;
+            let policy = nexus_ollama::licence_pool::LicencePoolPolicy { accepted: accept, allow_unknown, uses };
+            let sel = nexus_ollama::licence_pool::select_licence_pool(
+                nexus_detect::record::Vocabulary::builtin(),
+                &opened.directory.identity,
+                &policy,
+            );
+            println!("{}", serde_json::to_string_pretty(&sel).unwrap_or_default());
+            if sel.outcome == "licence_pool_denied" || sel.outcome == "invalid_policy" {
+                std::process::exit(3);
+            }
             Ok(())
         }
         Commands::GrowthLimits { file, set_max_params_b, set_max_storage_gib, set_min_free_gib, reset } => {
@@ -2441,6 +2594,11 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         Commands::Generations { models_dir, action } => {
             run_generations(&models_dir, action).map_err(nexus_runtime::RuntimeError::Format)
         }
+        Commands::Elastic { action } => match run_elastic(action) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(nexus_runtime::RuntimeError::Security("the elastic sidecar was refused or is damaged".into())),
+            Err(e) => Err(nexus_runtime::RuntimeError::Format(e)),
+        },
         Commands::Nxn { action } => match run_nxn(action) {
             Ok(true) => Ok(()),
             Ok(false) => Err(nexus_runtime::RuntimeError::Security("the .nxn profile was refused".into())),

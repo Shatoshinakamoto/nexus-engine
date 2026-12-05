@@ -1,0 +1,38 @@
+---
+title: Hardware Roofline & Feasibility Bounds (N9 / N10)
+description: Analytic roofline bounds from /v1/nexus/tune-for-device (N9/M9) and the N10/M10 large-model feasibility notebook across 3B to 600B+ dense and MoE models.
+group: Hardware & Roofline
+order: 30
+lab: cycle-modes
+ref: docs/research/n10-feasibility-notebook.md
+---
+# Hardware Roofline & Feasibility Bounds (`N9` / `N10`)
+
+Before running a large model on a laptop, workstation, or LAN swarm, NEXUS computes **analytic hardware roofline bounds** (`POST /v1/nexus/tune-for-device`) across all 16 `(mode, tier)` combinations (`4` execution modes × `Low`, `Balanced`, `High`, `Ultra`) and explicitly rejects physically impossible targets (for example, requesting `600B dense @ 100 tok/s` on consumer DDR5 RAM) with the structured refusal code `NOT_FEASIBLE_ON_THIS_PROFILE`.
+
+:::plain In plain English
+During text generation (decode), every single output token has to read the model's active weights through memory. Physics sets a hard speed limit: divide your memory speed (GB/s) by the active model size (GB). No software trick can break that bandwidth wall unless it reduces the number of active bytes read per token (via quantization, MoE sparsity, neuro-synaptic gating, or adding more machines with a swarm).
+:::
+
+## The Roofline Equations
+
+:::math Memory-Bandwidth & Compute Ceilings
+For one autoregressive decode token requiring $F_{\text{tok}}$ floating-point operations and reading $B_{\text{active}}$ bytes of weights + KV cache from memory with sustained bandwidth $\beta_{\text{mem}}$ (bytes/s) and compute throughput $\pi_{\text{peak}}$ (FLOP/s):
+$$\text{tok/s}_{\max} = \min\!\left(\frac{\pi_{\text{peak}}}{F_{\text{tok}}},\;\frac{\beta_{\text{mem}}}{B_{\text{active}}}\right)$$
+For a dense model with $P$ parameters at $b$ bits per parameter (plus KV-cache read $B_{\text{KV}}$ per step):
+$$B_{\text{active}}^{\text{dense}} = P \cdot \frac{b}{8} + B_{\text{KV}}, \qquad B_{\text{active}}^{\text{MoE}} = P_{\text{active}} \cdot \frac{b}{8} + B_{\text{KV}}$$
+For 2-bit ternary quantization (`nexus-ternary-kernels`), $b = 2$ bits/weight yields an $8\times$ weight-bandwidth reduction versus FP16 ($b = 16$), further scaled by zero-skipping sparsity $(1 - s_0)$.
+:::
+
+## Reference Hardware Roofline Matrix (`3B` – `671B` – `5.00T`)
+
+| Hardware Tier | Sustained Bandwidth $\beta_{\text{mem}}$ | 3B Q4 (~1.8 GB) Ceiling | 70B Q4 (~39 GB) Ceiling | DeepSeek-V3 671B MoE (~37B active) | 600B Dense 2-bit (~150 GB) |
+|---|---|---|---|---|---|
+| Consumer DDR5 Dual-Channel | ~75 GB/s | ~41 tok/s | ~1.9 tok/s (CPU) | ~3.5 tok/s (if RAM-resident) / NVMe-bound if sliced | ~0.50 tok/s (RAM) / ~0.04 tok/s (NVMe 6 GB/s) |
+| Discrete 24 GB GPU (GDDR6X) | ~900–1,008 GB/s | ~500+ tok/s | PCIe-sliced (~1.5–4 tok/s) | PCIe/Host-sliced (~2–5 tok/s) | PCIe-bound (~0.15 tok/s) |
+| 192 GB Unified Memory Workstation | ~400–800 GB/s | ~220–440 tok/s | ~10–20 tok/s | ~18–36 tok/s (active experts resident) | ~2.6–5.3 tok/s |
+| 8-Node 10 GbE LAN Swarm (`nexus-swarm`) | $8 \times \beta_{\text{node}}$ minus wire overhead | Local faster | ~15–60 tok/s (pipeline parallel) | ~12–35 tok/s (distributed experts) | Feasible across aggregate node RAM |
+
+:::honest Analytic vs Measured
+The table above states **physical upper bounds** (roofline ceilings) from `docs/research/n10-feasibility-notebook.md` and `evaluate_device_tune`. Measured real-hardware throughput is always lower than the roofline due to kernel efficiency, OS paging, and KV-cache traffic (for example, DeepSeek-V3 671B Q4_K_M ran natively on a 96 GB desktop in W8 via dynamic slicing — proving execution works, at NVMe-streaming speeds).
+:::

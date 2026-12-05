@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5c444e7f5625f0e41b067791e9391c1cfca0b950899298cef969e4ec5b43d1ca",
+   "size": 1793
+  },
+  "command.txt": {
+   "sha256": "427e4b55b3eec7a4d1ea5852ef362587f7509fdaa95b152fe85d3f89b1d440ae",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "04680aaa56e894734fd4ee27e4aed64a628527396a908253e68a35cc02c5324e",
+   "size": 295
+  },
+  "logs/output.log": {
+   "sha256": "9dac77b85edb51d18c5e57a4bf183d2b63d6879f2f08ce46be95f519ad65878f",
+   "size": 1958
+  },
+  "results/summary.txt": {
+   "sha256": "6e22a8520b4d446fecf29e1a54db3bc182cfaaa5025624dc3e1c5786e24c7781",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68fa40ad65a0f0fbe934141cfaf1bb831a23bcc2ef49294de07f87a1790de441",
+  "run_id": "2026-12-02_053700Z_runtime-nns_c0c1910"
+ },
+ "run": {
+  "area": "runtime-mpx-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "450ad1339f0cfe388d091ae7b218d25e685690d9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T06:51:24Z",
+  "dirty": false,
+  "duration_s": 29.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_065124Z_runtime-mpx-real_450ad13",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-1/3 on real models: follow-up after the answer, context updates",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

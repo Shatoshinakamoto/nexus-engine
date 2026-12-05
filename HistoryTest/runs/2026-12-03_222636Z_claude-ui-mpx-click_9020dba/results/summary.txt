@@ -1,0 +1,11 @@
+id: 2026-12-03_222636Z_claude-ui-mpx-click_9020dba
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 375.5
+commit: 9020dbad84a5bdeb527902c16662fb40d63f6fb9
+machine: pc

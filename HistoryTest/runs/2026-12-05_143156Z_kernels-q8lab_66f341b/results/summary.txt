@@ -1,0 +1,11 @@
+id: 2026-12-05_143156Z_kernels-q8lab_66f341b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.4
+commit: 66f341bea0ec032fa2a63e6eca11419cea89f21e
+machine: cloud

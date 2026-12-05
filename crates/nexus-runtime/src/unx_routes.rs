@@ -3044,7 +3044,14 @@ pub async fn handle_v1_nexus_composites_verify(
     ) {
         Ok(rep) => {
             let opened = open_composite(&path).ok();
-            Json(json!({ "report": rep, "composite": opened })).into_response()
+            // D31: expose the runtime licence manifest (per-loadable-unit records +
+            // aggregate) so routing/gateway decisions can evaluate the conjunction
+            // without trusting raw metadata strings. Manifest carries ids/scopes/
+            // declared licence evidence only (no prompt/secret/content, CWE-532).
+            let license_manifest = opened
+                .as_ref()
+                .map(|o| nexus_ollama::runtime_license_manifest(&o.directory.identity));
+            Json(json!({ "report": rep, "composite": opened, "license_manifest": license_manifest })).into_response()
         }
         Err(e) => {
             crate::security_events::record(
@@ -3056,6 +3063,55 @@ pub async fn handle_v1_nexus_composites_verify(
             err_resp(StatusCode::BAD_REQUEST, e.to_string())
         }
     }
+}
+
+/// Body of `POST /v1/nexus/composites/licence-pool` (D31).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LicencePoolRequest {
+    /// Container name inside the models folder (resolved and confined by
+    /// `resolve_model_path`, CWE-22).
+    pub container_name: String,
+    /// The accepted licences, uses and unknown exception for this run.
+    pub policy: nexus_ollama::licence_pool::LicencePoolPolicy,
+}
+
+/// `POST /v1/nexus/composites/licence-pool`: which components of a `.nxm`
+/// composite the given licence policy lets the runtime load (D31 runtime
+/// licence pools). Read-only: nothing is loaded or changed.
+///
+/// # Security
+/// The container is opened only through the bounded composite parser; the
+/// policy is strict JSON (`deny_unknown_fields`) and can only narrow; the
+/// answer carries ids, scopes, licence ids and fixed reason codes only
+/// (CWE-532). A refused pool is recorded as a security event (NIST AU-2),
+/// with the fixed reason only.
+pub async fn handle_v1_nexus_composites_licence_pool(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<LicencePoolRequest>,
+) -> Response {
+    let path = match resolve_model_path(&state.models_dir, &req.container_name) {
+        Ok(p) => p,
+        Err(e) => return err_resp(StatusCode::NOT_FOUND, e.to_string()),
+    };
+    let opened = match open_composite(&path) {
+        Ok(o) => o,
+        Err(_) => return err_resp(StatusCode::BAD_REQUEST, "the container is not a valid .nxm composite".to_string()),
+    };
+    let sel = nexus_ollama::licence_pool::select_licence_pool(
+        nexus_detect::record::Vocabulary::builtin(),
+        &opened.directory.identity,
+        &req.policy,
+    );
+    if sel.outcome == "licence_pool_denied" || sel.outcome == "invalid_policy" {
+        crate::security_events::record(
+            crate::security_events::EventKind::Refusal,
+            "composites",
+            "licence-pool-refused",
+            &sel.outcome,
+        );
+    }
+    Json(json!({ "selection": sel })).into_response()
 }
 
 pub async fn handle_v1_nexus_composites_mutate(

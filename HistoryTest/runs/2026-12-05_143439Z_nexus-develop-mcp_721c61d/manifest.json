@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "409d4c8f21412de94f3f7ce3c49f6c63ca1e2961ac7caabd58f0fe608df1edac",
+   "size": 1697
+  },
+  "artifacts/mcp-transcript.sh": {
+   "sha256": "0cffe26a5115afdc10cdb1454e25434a0195e6afa336747e73ddb44ed418dc7c",
+   "size": 1643
+  },
+  "command.txt": {
+   "sha256": "37d9f2dda25d77032e9ee7fc7065c9b8c7da7040d5aecc3729efaae4f4f55b0d",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "578ae331b1a4536af78ed5a4cfb01091cc09cba11b3ad77d9121fef994b183ae",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "45f074f55fb8d031e7525c2b90c59792cd8e03ec91dbe01afa6c95bf1fa4cb18",
+   "size": 2490
+  },
+  "results/summary.txt": {
+   "sha256": "71aff4f8622f46c9c04601c90fd9caff26f985f8d2d81b4f5725f820a6750b2a",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50fbfb60eefcc0a4acecc60fc4f843ef09ac9563e483b0dda9a2387678250b48",
+  "run_id": "2026-12-05_143402Z_claude-ui_721c61d"
+ },
+ "run": {
+  "area": "nexus-develop-mcp",
+  "branch_or_pr": "claude/project-thread-lyy4qa",
+  "collected_utc": "",
+  "commit": "721c61d13428d6d3e28a4eb43863c78f294206b9",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:34:39Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143439Z_nexus-develop-mcp_721c61d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Develop tab thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-develop MCP transcript (DEV-6)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

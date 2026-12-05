@@ -2,15 +2,20 @@
 
 
 *Generated 2026-11-26. This page is the single index of every planning, specification, ledger and
-reference document in the repository: all 155 Markdown files outside `HistoryTest/` are linked from
-the sections below, and `scripts/master-roadmap-check.py` (run in CI's docs job) fails the build if
-a file is missing from this index, a link is broken, an unregistered feature id appears, or a link
-points into `HistoryTest/` (whose historical content is deliberately not part of this roadmap).*
+reference document in the repository: it links every `294` Markdown files outside `HistoryTest/` and
+outside itself — including `docs/cross-project-index.md` — and `scripts/master-roadmap-check.py` (run in CI's
+docs job) fails the build if a file is missing from this index, a link is broken, an unregistered
+feature id appears, or a link points into `HistoryTest/` (whose historical content is deliberately
+not part of this roadmap).*
 
 **How to read this page.** The engineering register and the documentation handbook say what is true
 today. The universal-NXM roadmap says what should be true next, with task ids. The superseded root
 specs and the Track 2 frontier pages are inputs and history — honest about their status, never
 silent. Nothing on this page links into `HistoryTest/`.
+
+For the status of each repository's own index and of this project's other repositories under
+`../` (P2P-AI, P2P-AI-Private, P2P-AI-IDE, arena-nexus-engine, TandemForge and KernelPatch), see the
+[cross-project index](../cross-project-index.md), which is the map for resuming any of them.
 
 For the recursively combined inventory, see the [master checklist](MASTER-ROADMAP-CHECKLIST.txt)
 and [numerical totals](MASTER-ROADMAP-TOTALS.txt); the [initial source review](MASTER-ROADMAP-INITIAL-REVIEW.txt)
@@ -36,7 +41,7 @@ verified (`UNX-RUN-02` was marked and then set to Partial the same day, because 
 
 ## Feature-plan streams (2026-12-01)
 
-Eleven plans were added after the universal `.nxm` backlog, each with its own task ids. Until 2026-12-01 the census
+Nine plans were added after the universal `.nxm` backlog, each with its own task ids. Until 2026-12-01 the census
 below this index did not read their task tables, so none of their work appeared in the counts or totals. The
 generator now reads them (`FEATURE_PLANS` in `scripts/master-roadmap-inventory.py`): **164 task rows, of which the
 plans themselves mark 55 done, 23 partial and 86 not started; 0 are independently verified.** A plan's status cell is
@@ -51,20 +56,24 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Neuro-Synaptic runtime and `.nxn`](NEURO-SYNAPTIC-PLAN.md) (`NNS-0`..`NNS-13`) | 18 | 7 | 4 | 7 | Activation gate and profiler (`neuro_gate.rs`), block-sparse kernels, exact reuse caches, signed `.nxn` profiles (`nxn.rs`), MoE expert gating, runtime routes |
 | [Omnimodal generative cortex](OMNIMODAL-GENERATIVE-CORTEX-PLAN.md) (`OGEC-0`..`OGEC-14`) | 16 | 4 | 2 | 10 | Tiled and tiny decoding, patch-convergence profiler, streamed MusicGen audio, native streaming speech (`ogec_*.rs`) |
 | [Mid-prompt injection](MID-PROMPT-INJECTION-PLAN.md) (`MPI-0`..`MPI-12`) | 13 | 5 | 4 | 4 | Turn markers per template, `nexus_inject` on every chat route, proxy passthrough and restart, the desktop "Add to answer" box (`mid_prompt.rs`, `inject_routes.rs`) |
+| [Mid-prompt extensions](MID-PROMPT-EXTENSIONS-PLAN.md) (`MPX-0`..`MPX-13`) | 14 | 3 | 2 | 9 | Context updates that keep the answer going, follow-ups queued until the answer ends, budget extension; builds on `mid_prompt.rs` and `serving.rs` |
 | [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
 | [Multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md) (`MDC-0`..`MDC-19`) | 20 | 1 | 0 | 19 | One experimental Q8 tensor on one `wgpu` adapter (`gpu_inference.rs`), the GPU safety layer (`gpu_safety.rs`), the 8-thread matvec default (`matvec_threads`); everything else is planned |
 | [Alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-0`..`ALR-12`), deferred by the owner 2026-12-02 | 13 | 1 | 0 | 12 | The two-upstream proxy (`upstream.rs`) and the supervisor that later rows would generalise; no alternative engine (Rust options come first, MDC section 3.5) |
+| [Drive health, benchmark archive, diagnostics](STORAGE-AND-DIAGNOSTICS-PLAN.md) (`DRV-*`, `BENCH-*`, `DIAG-*`; 2026-12-02) | 26 | 7 | 2 | 17 | Drive safeguards for sliced loads (`storage_guard.rs`, four `storage_*` switches), the benchmark archive (`scripts/bench_archive.py`, `HistoryTest/benchmarks/`); diagnostics are planned only |
+| [Develop tab and NEXUS CLI](DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) (`DEV-1`..`DEV-12`, `CLI-1`..`CLI-10`) | 23 | 7 | 4 | 12 | Develop board core and bridge (`claude-rust/core/src/develop.rs`), `nexus-develop` command and MCP server, Develop tab UI, IDE/ADE placeholder |
+| [Runtime methods](RUNTIME-METHODS-PLAN.md) (`RTM-0`..`RTM-19`) | 20 | 1 | 5 | 14 | Experimental `nexus-fit` predictor (bandwidth probe + header facts), `q8_kernel_lab`; research page [runtime methods brainstorm](../research/runtime-methods-brainstorm.md) (2026-12-05) |
+
+On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
+(`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).
+They add 33 task rows (2 done: the plans themselves; 31 not started); the totals file has the current feature-plan total.
+The same day the owner deferred the ALR plan in favour of Rust options (CubeCL, `cudarc`, candle features).
 
 The numbers in this table are a dated copy; [the totals file](MASTER-ROADMAP-TOTALS.txt) is regenerated from the
 plans and is the live source. Goal rows (`RCR-G*`), decisions (`SWM-D*`), security rules (`SWM-SR-*`) and mechanism
 rows (`NNS-M*`) are not tasks and are not counted.
-
-On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
-(`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).
-They add 33 task rows (2 done: the plans themselves; 31 not started), which brings the generated feature-plan total to 199.
-The same day the owner deferred the ALR plan in favour of Rust options (CubeCL, `cudarc`, candle features).
 
 The ledger sentences in [docs/ROADMAP_STATUS.md](../ROADMAP_STATUS.md) and
 [docs/CHANGELOG.md](../CHANGELOG.md) carry the same status with dates; this table is the map-level view.
@@ -109,6 +118,8 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 - [NEXUS Engine — Scope Coverage Matrix](../COVERAGE.md)
 - [Security Log (`docs/SECURITY-LOG.md`)](../SECURITY-LOG.md)
 - [Fuzz targets and the hostile-file corpus (`UNX-SEC-02`)](../security/fuzzing.md)
+- [GPU safety rules and VRAM guardrails](../security/gpu-safety-rules.md)
+- [Security and source audit 2026-12-05 (AUD-NEX ids, open findings checklist)](../security/audit-2026-12-05.md)
 - [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
 - [MCP gateway](../MCP-GATEWAY.md)
 
@@ -117,7 +128,19 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 One page per shipped feature: what it does, how to run it, and which guarantees are enforced in code.
 
 - [Feature Specification: Comparative Benchmark Runner (`benchmarks/baseline-runner`)](../features/baseline-runner.md)
+- [Benchmark archive (`HistoryTest/benchmarks/`): full reports, metrics and zipped raw data per benchmark](../features/benchmark-archive.md)
+- [Drive safeguards for sliced and larger-than-RAM models: the drive slowdown issue and the `storage_*` switches](../features/drive-safeguards.md)
+- [NEXUS Desktop: peer swarm, big models, GPU offload, `.nxu` signing and Studio (tools that were command-line only)](../features/desktop-command-line-tools.md)
+- [GPU safety: NEXUS never stalls the GPU that draws the screen](../features/gpu-safety.md)
+- [Native audio input: Voxtral listens inside NEXUS (NRT-8)](../features/native-audio-input.md)
+- [Native multi-step diffusion (NRT-7)](../features/native-multistep-diffusion.md)
+- [Native Qwen3.5 / Qwen3.6: Gated DeltaNet (NRT-3)](../features/native-qwen35.md)
+- [Elastic precision for MoE experts (NNS-9)](../features/neuro-synaptic-elastic.md)
+- [Neuro-Synaptic diffusion step cache (`NNS-7`)](../features/neuro-synaptic-step-cache.md)
+- [ThalamusMux: wake-on-packet intake for live sessions (NNS-8)](../features/neuro-synaptic-thalamus.md)
+- [Public website (`site/`)](../features/public-website.md)
 - [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
+- [NEXUS Desktop Develop tab: board, checks, credits, routing](../features/develop-tab.md)
 - [Desktop Command Center (`deprecated/`) — F-29 · F-30 · F-31](../features/desktop-app.md)
 - [Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)](../features/mcp-gateway.md)
 - [Feature Documentation: Data Airlock Interceptor & Query Engine (`crates/nexus-airlock`)](../features/nexus-airlock.md)
@@ -133,16 +156,29 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, OGEC-1/OGEC-2 (2026-12-01)](../features/omnimodal-generative-cortex.md)
 - [Neuro-Synaptic exact reuse caches, NNS-4 (2026-12-01)](../features/neuro-synaptic-reuse-cache.md)
 - [Neuro-Synaptic `.nxn` profiles, NNS-6 (2026-12-01)](../features/neuro-synaptic-nxn.md), [format](../files/nxn-format.md), [command](../commands/nxn.md)
+- [Neuro-Synaptic elastic adaptive gating (`NNS`)](../features/neuro-synaptic-elastic.md)
+- [Neuro-Synaptic step cache (`NNS`)](../features/neuro-synaptic-step-cache.md)
+- [Neuro-Synaptic thalamus router (`NNS`)](../features/neuro-synaptic-thalamus.md)
+- [Native audio input (`NRT`)](../features/native-audio-input.md)
+- [Native multi-step diffusion (`OGEC` / `NRT`)](../features/native-multistep-diffusion.md)
+- [Native Qwen 3.5 architecture support (`NRT`)](../features/native-qwen35.md)
+- [GPU safety & VRAM protection](../features/gpu-safety.md)
+- [NEXUS Desktop command-line tools](../features/desktop-command-line-tools.md)
+- [Public documentation website (`site/`)](../features/public-website.md)
 - [Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)](../features/growth-limits.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
 - [Growth limits: parameter cap, storage cap and free-space floor (2026-11-30)](../features/growth-limits.md)
 - [growth-limits command (2026-11-30)](../commands/growth-limits.md)
+- [Licence detection, grow/merge licence inheritance and runtime licence pools, LIC plan (2026-12-05)](../features/licence-detection-and-pools.md)
+- [licence-detect command (2026-12-05)](../commands/licence-detect.md)
+- [licence-pool command (2026-12-05)](../commands/licence-pool.md)
 - [growth-limits.json configuration (2026-11-30)](../configuration/growth-limits.md)
 - [`.nxu` model updates: signed, data-only LoRA deltas (2026-11-30)](../features/nxu-updates.md)
 - [update command: sign, verify, inspect `.nxu` (2026-11-30)](../commands/update.md)
 - [Passive (background) training (2026-11-30)](../features/passive-training.md)
 - [Per-model automatic training settings (2026-12-01)](../features/auto-tuning.md)
+- [Fit predictor and Q8 kernel lab, experimental (2026-12-05)](../features/fit-predictor.md)
 - [Differential privacy for training (2026-12-01)](../features/differential-privacy.md)
 - [Adapter generations applied at model load (2026-12-01)](../features/adapter-generations.md)
 - [Network training over the swarm (2026-12-01)](../features/network-training.md)
@@ -153,6 +189,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Robust local aggregation of `.nxu` updates (2026-11-30)](../features/robust-aggregation.md)
 - [Compressed `.nxu` transport and round deltas (2026-11-30)](../features/compressed-updates.md)
 - [passive command (2026-11-30)](../commands/passive.md)
+- [nexus-fit command, experimental (2026-12-05)](../commands/nexus-fit.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
 - [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)
@@ -167,23 +204,23 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Cogentic proof-discovery harness (`CG-01`)](../features/nexus-cogentic.md)
 - [NEXUS Desktop: model intake (drag and drop, Browse files, Browse folder) and real chat pictures (2026-11-30)](../features/desktop-model-intake.md)
 - [NEXUS Desktop on the native NEXUS runtime: chat, training, adapters, growth and `.nxu` tools (2026-11-30)](../features/desktop-native-runtime.md)
-- [GPU safety: NEXUS never stalls the GPU that draws the screen](../features/gpu-safety.md)
-- [GPU safety rules (standing, for all GPU code)](../security/gpu-safety-rules.md)
-- [Selectable GPU backends: wgpu default, CubeCL wgpu / CUDA / ROCm HIP (`MDC-19`)](../features/gpu-backends.md)
-- [NEXUS Desktop: tools that were command-line only (swarm, big models, GPU offload, `.nxu` signing, Studio)](../features/desktop-command-line-tools.md)
-- [Native audio input: Voxtral listens inside NEXUS (NRT-8)](../features/native-audio-input.md)
-- [Native multi-step diffusion (NRT-7)](../features/native-multistep-diffusion.md)
-- [Native Qwen3.5 / Qwen3.6: Gated DeltaNet (NRT-3)](../features/native-qwen35.md)
-- [Elastic precision for MoE experts (NNS-9)](../features/neuro-synaptic-elastic.md)
-- [Neuro-Synaptic diffusion step cache (NNS-7)](../features/neuro-synaptic-step-cache.md)
-- [ThalamusMux: wake-on-packet intake for live sessions (NNS-8)](../features/neuro-synaptic-thalamus.md)
-- [Public website (`site/`)](../features/public-website.md)
 
 ## Command reference
 
 One page per user-facing command or script: usage, inputs, outputs and the security notes that go with it.
 
 - [Command Reference: `nexus-benchmark` (`baseline-runner`)](../commands/baseline-runner.md)
+- [Command Reference: `scripts/bench_archive.py` (benchmark archive)](../commands/bench-archive.md)
+- [Command reference: Rubik's Cube benchmark matrix](../commands/cube-bench-report.md)
+- [`nexus-stuns`: NEXUS public STUN server, rendezvous directory, relay and server-list signer](../commands/nexus-stuns.md)
+- [`scripts/real/ogec_sd_decode_check.sh`](../commands/ogec-sd-decode-check.md)
+- [Site tools: `build.mjs`, `check.mjs`, `serve.mjs`, `vendor.mjs`, `capture.mjs`](../commands/site-tools.md)
+- [`nexus-gpu-bench`: list GPUs per backend and compare backends](../commands/nexus-gpu-bench.md)
+- [Site publication rules (`site/tools/lib/docs.mjs`, `site/.vercelignore`, `site/vercel.json`)](../files/site-publication-rules.md)
+- [GPU safety rules (standing, for all GPU code)](../security/gpu-safety-rules.md)
+- [Selectable GPU backends: wgpu default, CubeCL wgpu / CUDA / ROCm HIP (`MDC-19`)](../features/gpu-backends.md)
+- [Rubik's Cube runtime benchmarks (RCR-14), 2026-12-01](../reports/20261201-rubiks-cube-benchmarks.md)
+- [Command reference: `nexus-develop` (Develop board and MCP server)](../commands/nexus-develop.md)
 - [Command Reference: tagger accuracy report over the pinned corpus (`UNX-QA-02`)](../commands/unx-qa02-evaluate.md)
 - [Command Reference: lockfile advisory, KEV and secret scan (`UNX-SEC-11`)](../commands/advisory-scan.md)
 - [Run log: advisory scan verdicts with dates, targets and findings](../qa/advisory-scan-log.md)
@@ -233,11 +270,11 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`scripts/unx-fetch-headers.py` - header-only fixtures for the structural fingerprints](../commands/unx-fetch-headers.md)
 - [`scripts/unx-plan-check.py` - consistency check for the unified `.nxm` plan](../commands/unx-plan-check.md)
 - [`scripts/verify-registry-attestations.py` - cryptographic attestation & policy gate for public registries](../commands/verify-registry-attestations.md)
-- [Command reference: Rubik's Cube benchmark matrix](../commands/cube-bench-report.md)
-- [`nexus-stuns`: NEXUS public STUN server, rendezvous, relay and server-list signer](../commands/nexus-stuns.md)
-- [`scripts/real/ogec_sd_decode_check.sh`](../commands/ogec-sd-decode-check.md)
-- [Site tools: `build.mjs`, `check.mjs`, `serve.mjs`, `vendor.mjs`, `capture.mjs`](../commands/site-tools.md)
-- [`nexus-gpu-bench`: list GPUs per backend and compare backends](../commands/nexus-gpu-bench.md)
+- [`benchmarks/cube_bench_report.sh` - Rubik's Cube benchmark report (`RCR-14`)](../commands/cube-bench-report.md)
+- [`nexus-runtime elastic` - elastic neuro-synaptic command](../commands/elastic.md)
+- [`nexus-stuns` - STUN transport helper command (`SWM`)](../commands/nexus-stuns.md)
+- [`ogec-sd-decode-check` - OGEC Stable Diffusion decode verifier](../commands/ogec-sd-decode-check.md)
+- [`site/tools/` - public website build, check, serve, vendor and capture tools](../commands/site-tools.md)
 
 ## Configuration reference
 
@@ -260,6 +297,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 Per-file references for the registry manifests, header fixtures, schemas, allowlists and signing configurations the build depends on.
 
 - [NEXUS Desktop (redesign): allow-lists and deny-lists](../files/claude-desktop-allowlists.md)
+- [Develop board file (`develop/board.json`)](../files/develop-board.md)
 - [NEXUS Desktop (redesign): the data folder](../files/claude-desktop-data-folder.md)
 - [macOS entitlements of NEXUS Desktop: `claude-rust/src-tauri/gateway.entitlements.plist`](../files/claude-desktop-entitlements.md)
 - [claude-rust window capability (`capabilities/main.json`)](../files/claude-rust-capabilities.md)
@@ -270,13 +308,13 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [`.nxz` compressed update format (v1)](../files/nxz-format.md)
 - [Supporting File Specification: `.nexus-ir` Manifest Schema](../files/nexus-ir-manifest.md)
 - [Public Registry Attestation Manifest (`registry/REGISTRY_MANIFEST.json`)](../files/registry-manifest.md)
+- [Public site publication & redaction rules (`site/tools/lib/docs.mjs`)](../files/site-publication-rules.md)
 - [SignPath artifact configuration (`claude-rust/signpath/artifact-configuration.xml`)](../files/signpath-artifact-configuration.md)
 - [Supporting File Specification: SQLite State Schema (`nexus_state.db`)](../files/sqlite-schema.md)
 - [Supporting File Specification: ToolCard Schema](../files/tool-card-schema.md)
 - [`tests/fixtures/unx-headers/` - real-file header fixtures (`UNX-DET-03`)](../files/unx-header-fixtures.md)
 - [`registry/unx-*.json` — pinned Hugging Face tasks, public digest corpus, and golden container expectations (`UNX-P0`)](../files/unx-registries-and-corpora.md)
 - [`registry/unx-*.json` & `registry/schemas/*.schema.json` — UNX Taxonomy, Format, Licence, and Schema Registries (`UNX-DOC-03`, `UNX-DOC-09`, `UNX-TAX-03`)](../files/unx-taxonomy-and-format-registries.md)
-- [Site publication rules](../files/site-publication-rules.md)
 
 ## Release & signing
 
@@ -315,6 +353,7 @@ The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orche
 The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10 feasibility notebook. Findings feed the universal-NXM pages; each report is a dated snapshot.
 
 - [Research plan: smarter selective retrieval for sliced sweeps (2026-11-30)](../research/selective-retrieval-plan.md)
+- [Runtime methods brainstorm: faster, more parallel, smaller, Auto, measured (2026-12-05)](../research/runtime-methods-brainstorm.md)
 - [Tagger accuracy on the pinned corpus: static cross-check report of `UNX-QA-02` (2026-11-26)](../qa/unx-tagger-accuracy.md)
 - [Real-run results W2: format detection, conversion round trips, TQ bridge, sandbox, fuzz (2026-11-28)](../qa/real-run/w2-formats.md)
 - [Real-run results W1: runtime with real models, parity with transformers, findings and not-run list (2026-11-28)](../qa/real-run/w1-runtime.md)
@@ -342,6 +381,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Validation addendum: tool execution, persistence and evidence gaps](../reports/20261120-tool-path-evidence-addendum.md)
 - [Validation and source audit: 20261120-154538](../reports/20261120-validation-audit.md)
 - [Windows validation follow-up: 20261121-050658](../reports/20261121-050658-validation-followup.md)
+- [Rubik's Cube runtime benchmarks (`RCR-14`, 2026-12-01)](../reports/20261201-rubiks-cube-benchmarks.md)
 - [N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware](../research/n10-feasibility-notebook.md)
 - [Study: the lossless GGML-ternary to Nexus-ternary bridge (`UNX-FMT-13`)](../research/ggml-ternary-bridge-study.md)
 - [Study: low-bit quantisation of diffusion transformer blocks (`UNX-RSH-02`)](../research/lowbit-dit-study.md)
@@ -350,7 +390,6 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Study: comparison with an outside low-bit engine (`UNX-RSH-05`)](../research/lowbit-outside-engine-comparison.md)
 - [Study: QAT and distillation into the Nexus ternary layout (`UNX-RSH-09`)](../research/qat-ternary-study.md)
 - [Go or no-go report per component kind (`UNX-RSH-07`)](../research/go-no-go-by-component-kind.md)
-- [Rubik's Cube runtime benchmarks (RCR-14), 2026-12-01](../reports/20261201-rubiks-cube-benchmarks.md)
 
 ## Universal NXM roadmap (this roadmap's backbone)
 
@@ -358,12 +397,15 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 
 - [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
 - [Sweep modes and selective retrieval — roadmap and TODO (SWP-*)](SWEEP-MODES-ROADMAP.md)
+- [Runtime methods plan (RTM-*)](RUNTIME-METHODS-PLAN.md)
 - [Native NEXUS runtime: coverage audit and staged plan (`NRT-1`..`NRT-8`)](NATIVE-RUNTIME-PLAN.md)
 - [Rubik's Cube runtime: per-architecture plan, goals and tasks (`RCR-1`..`RCR-15`)](RUBIKS-CUBE-RUNTIME-PLAN.md)
 - [Neuro-Synaptic runtime and `.nxn` container: applicability per architecture and format, goals and tasks (`NNS-0`..`NNS-13`)](NEURO-SYNAPTIC-PLAN.md)
 - [Omnimodal Generative Efferent Cortex: mechanisms in engineering terms, claims to measure, applicability, goals and tasks (`OGEC-0`..`OGEC-14`)](OMNIMODAL-GENERATIVE-CORTEX-PLAN.md)
 - [Native loading of other model formats: plan and coverage matrix (`NFL-1`..`NFL-8`)](NATIVE-FORMAT-LOADING-PLAN.md)
 - [Mid-prompt injection on every runtime: per-runtime matrix, goals and tasks (`MPI-0`..`MPI-12`)](MID-PROMPT-INJECTION-PLAN.md)
+- [Mid-prompt extensions: context updates, queued follow-ups, longer runs (`MPX-0`..`MPX-13`)](MID-PROMPT-EXTENSIONS-PLAN.md)
+- [Mid-prompt extensions: what is built (feature page, MPX-1..4)](../features/mid-prompt-extensions.md)
 - [Automatic peering and model slice swarms: NEXUS-owned STUN and transport, goals and tasks (`SWM-0`..`SWM-19`)](PEER-SWARM-PLAN.md)
 - [Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU backends incl. the `wgpu` assessment and Rust GPU options (`MDC-0`..`MDC-19`)](MULTI-DEVICE-COMPUTE-PLAN.md)
 - [Alternative language runtimes and engines beside the Rust engine (`ALR-0`..`ALR-12`, deferred)](ALTERNATIVE-RUNTIMES-PLAN.md)
@@ -372,6 +414,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [swarm command (2026-12-01)](../commands/swarm.md)
 - [swarm.json configuration (2026-12-01)](../configuration/swarm-json.md)
 - [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
+- [Drive health, benchmark archive and opt-in diagnostics: plan (`DRV-*`, `BENCH-*`, `DIAG-*`)](STORAGE-AND-DIAGNOSTICS-PLAN.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)
 - [Unified multi-modal `.nxm`: plan, taxonomy and reference catalog](universal-nxm/README.md)
@@ -446,7 +489,9 @@ Per-area READMEs for the deprecated desktop shells, the format registry, the Win
 - `scripts/master-roadmap-check.py` (also wired into CI's docs job through `scripts/docs-tests.py`)
   fails when: a non-`HistoryTest/` Markdown file is not linked here; a link on this page does not
   resolve; a link here points into `HistoryTest/`; or a feature id `F-NN` appears that the ledger in
-  [PROJECT.md](../../PROJECT.md) does not register.
+  [PROJECT.md](../../PROJECT.md) does not register. It also skips `.claude/worktrees/` checkouts, so
+  46 temporary worktrees never produce 9,000 duplicate findings.
+- `docs/cross-project-index.md` is the map of every repository under `../` (the P2P-AI family, arena-nexus-engine, TandemForge and KernelPatch): which file is each one's index, what state it is in, where its `CLAUDE.md` lives, and the cross-project gaps found on 2026-12-04.
 - New documents must be added to the matching section above in the same change that adds the file.
 - Research pages are linked as research: a claim becomes "shipped" only when the parity map row and
   the ledger say so, with the code path named.

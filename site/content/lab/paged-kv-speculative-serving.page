@@ -1,0 +1,112 @@
+---
+title: Paged KV CoW, Continuous Batching, Speculation & MLA/DeltaNet
+description: Interactive 3D serving engine simulation covering PKV-01 copy-on-write paged KV & prefix forking, CB-01 watermark-gated continuous batching with deterministic preemption, AG-01 prompt-lookup n-gram drafting & Leviathan/Chen rejection sampling, DeepSeek MLA latent compression, and Qwen3.5 Gated DeltaNet O(1) recurrent state.
+group: Inside the engine
+order: 18
+scene: paged-kv-speculative-serving
+status: partial
+status_note: PKV-01 (paged_kv.rs), PA-02 (paged_attention_kernel.rs), CB-01 (batch.rs), UNX-RUN-25 (memory_arbiter.rs), AG-01 & N3 speculative verifiers (speculative.rs), DeepSeek MLA (engine.rs), and Qwen3.5 Gated DeltaNet (gated_delta.rs) are implemented and unit-tested; full N3 hardware throughput exit gate against external baselines remains open.
+ref: docs/features/serving-runtime.md, docs/features/native-deepseek.md, docs/features/native-qwen35.md, docs/features/nexus-runtime.md
+lab: sliced-execution, rubiks-cube
+---
+# Paged KV CoW, Continuous Batching, Speculation & MLA/DeltaNet
+
+```lab paged-kv-speculative-serving
+```
+
+:::plain In plain English
+Serving many AI conversations fast on limited RAM or VRAM comes down to four tightly coupled tricks inside `nexus-runtime`:
+1. **Paged KV & Copy-on-Write (`PKV-01`)**: Instead of reserving one giant contiguous memory slab per user, KV cache memory is cut into small 16-token blocks. Conversations that share the same system prompt point to the **same physical blocks**, only copying a tail block the instant a reply diverges.
+2. **Watermark-Gated Continuous Batching (`CB-01`)**: New prompts join an active batch whenever free blocks stay above a safety watermark, and if memory ever runs dry, a deterministic victim is paused and returned cleanly to the queue for recompute rather than crashing the server.
+3. **Model-Free Speculative Decoding (`AG-01` + `N3`)**: By scanning backward over the live context for repeated n-grams (requiring zero extra VRAM), NEXUS proposes multiple draft tokens and checks all of them in a single target pass using lossless rejection sampling that guarantees the exact same probability distribution.
+4. **Compressed Attention & Recurrent State (`MLA` + `Gated DeltaNet`)**: Modern architectures shrink per-token KV state dramatically — DeepSeek's Multi-Head Latent Attention stores one narrow latent vector per token, and Qwen3.5's Gated DeltaNet collapses sequence history into a fixed-size $O(1)$ recurrent state matrix.
+:::
+
+## Serving control-plane & memory architecture
+
+```mermaid
+flowchart TD
+    Q["FIFO Waiting Queue<br/>(BATCH_MAX_QUEUED = 1024)"] --> WM{"CB-01 Watermark Gate<br/>pages_free > watermark_pages?"}
+    WM -->|"Yes"| RUN["Bounded Running Cohort<br/>(BATCH_MAX_RUNNING = 128)"]
+    WM -->|"Memory pressure"| PRE["Deterministic Victim Preempt<br/>Fifo or max(priority, arrival)"]
+    PRE -->|"Free KV pages · requeue front"| Q
+    RUN --> PKV["PKV-01 PagedKvCache<br/>16-tok blocks · refcounts · CoW tail"]
+    PKV --> PA["PA-02 attention_lanes<br/>Bit-exact for lane_width 1..=64"]
+    RUN --> AG["AG-01 PromptLookupDrafter<br/>ngram_n=6, draft_m=10 (0 VRAM)"]
+    AG --> VER["N3 Rejection Verifier<br/>min(1, p/q) + residual + bonus k+1"]
+    PKV -.-> MLA["DeepSeek MLA c_t^KV + k_R<br/>or Qwen3.5 Gated DeltaNet S_t"]
+```
+
+## Subsystems & bounded runtime contracts
+
+| Subsystem | Rust Module | Core Constants & Types | Honest Scope & Security Invariant |
+|---|---|---|---|
+| **Paged KV Cache (`PKV-01`)** | `crates/nexus-runtime/src/paged_kv.rs` | `KV_DEFAULT_PAGE_SIZE = 16`, `KV_MAX_PAGES = 16_384`, `KV_MAX_SEQUENCES = 4_096`, `PagedKvCache`, `fork_prefix`, `ensure_private_tail` | Ascending first-fit free list for reproducible block IDs; `NEXUS_PREFIX_CACHE` caps cached prefix entries at `64`. |
+| **Lane-Blocked Paged Attention (`PA-02`)** | `crates/nexus-runtime/src/paged_attention_kernel.rs` | `PAK_MAX_LANES = 64`, `gather_rows`, `scores_lanes`, `attention_lanes` | Bit-identical to scalar `PA-01` for every lane width `1..=64` because independent score/max/output chains are never reassociated. |
+| **Continuous Batching (`CB-01`)** | `crates/nexus-runtime/src/batch.rs` | `BATCH_MAX_RUNNING = 128`, `BATCH_MAX_QUEUED = 1024`, `BATCH_MAX_NEW = 4096`, `VictimPolicy::{Fifo, Priority}`, `BatchScheduler` | Pure page/slot scheduler owning `PagedKvCache` so accounting cannot drift; chunked prefill deliberately omitted. |
+| **Memory Arbiter (`UNX-RUN-25`)** | `crates/nexus-runtime/src/memory_arbiter.rs` | `MAX_RESERVATIONS = 256`, `MAX_DEVICES = 16`, `ArbiterPolicy::{Lru, LargestFirst}`, `MemoryArbiter::plan_fit` | Process-local pre-load budget check over `cpu` and `gpu:<n>` honoring pinned reservations and structured `explain` refusals. |
+| **Speculative & Prompt Lookup (`N3` / `AG-01`)** | `crates/nexus-runtime/src/speculative.rs` | `PROMPT_LOOKUP_MAX_NGRAM_N = 16`, `PROMPT_LOOKUP_MAX_DRAFT_M = 64`, `PromptLookupDrafter`, `verify_stochastic_speculative_step` | Lossless greedy and stochastic verifiers plus `SpeculativeTelemetry::recommend_draft_k` (`alpha >= 0.75` raises $k$, `alpha < 0.35` lowers $k$). |
+| **DeepSeek MLA & Qwen3.5 Gated DeltaNet** | `engine.rs`, `gated_delta.rs` | `MLA_KV_B_CACHE_BYTES = 1 GiB`, `kv_lora_rank + qk_rope_dim`, `GdnWeights`, `gdn_step` | Native Rust kernels with explicit geometry checks (`CWE-125`, `CWE-787`) and overflow-free `softplus` / L2-norm / gated RMSNorm. |
+
+:::math Paged addressing, rejection sampling, MLA compression & Gated DeltaNet equations
+1. **PagedAttention logical-to-physical mapping (`PKV-01`)**: For token index $t \in [0, L)$, page size $P = 16$, and sequence block table $\mathcal{T}$,
+
+$$
+\text{page\_id}(t) = \mathcal{T}\!\left[\lfloor t / P \rfloor\right], \qquad \text{offset}(t) = t \bmod P.
+$$
+
+On a prefix fork (`fork_prefix`), every physical page $p \in \mathcal{T}_{\text{parent}}$ increments $\text{refcount}[p] \leftarrow \text{refcount}[p] + 1$ with zero bytes copied. Writing past a shared tail page triggers `ensure_private_tail` whenever $\text{refcount}[\mathcal{T}_{\text{last}}] > 1$, swapping in the lowest free physical block while leaving all earlier shared prefix blocks untouched.
+
+2. **Lossless stochastic speculative decoding (`speculative.rs`, Leviathan et al. 2023 / Chen et al. 2023)**: Given $k$ drafted tokens $x_1, \dots, x_k$ with draft distributions $q_i$ and target distributions $p_i$ computed in one batched target pass, each drafted token $x_i$ is accepted iff a uniform draw $u_i \sim U(0, 1)$ satisfies
+
+$$
+u_i < \min\!\left(1,\ \frac{p_i(x_i)}{q_i(x_i)}\right).
+$$
+
+At the first rejection index $i$, a replacement token is sampled from the normalized residual distribution
+
+$$
+p_{\text{res}}(x) = \frac{\max\!\left(0,\ p_i(x) - q_i(x)\right)}{\sum_{v \in \mathcal{V}} \max\!\left(0,\ p_i(v) - q_i(v)\right)}.
+$$
+
+If all $k$ proposals are accepted, a free bonus token $x_{k+1} \sim p_{k+1}$ is emitted. For acceptance rate $\alpha \in (0, 1)$, the expected emitted tokens per target forward pass is
+
+$$
+\mathbb{E}[\text{tokens}] = \frac{1 - \alpha^{k+1}}{1 - \alpha}.
+$$
+
+3. **DeepSeek Multi-Head Latent Attention (MLA, `engine.rs`)**: Instead of caching separate FP16 keys and values across every head ($2 \cdot n_{\text{kv}} \cdot d_{\text{head}}$ elements per layer/token), MLA caches a single low-rank compressed latent $c_t^{KV} \in \mathbb{R}^{d_c}$ plus one shared rotary key $k_t^R \in \mathbb{R}^{d_R}$:
+
+$$
+\text{kv\_stride}_{\text{MLA}} = \texttt{kv\_lora\_rank} + \texttt{qk\_rope\_dim}, \qquad
+c_t^{KV} = W^{DKV} h_t, \qquad k_t^R = \operatorname{RoPE}(W^{KR} h_t).
+$$
+
+4. **Qwen3.5 Gated DeltaNet recurrent step (`gated_delta.rs`, Yang et al. 2024)**: Per value head $j$, with causal depthwise SiLU convolution over $q|k|v$, L2-normalized $q, k$ ($q$ scaled by $1/\sqrt{d_k}$), $\beta_t = \sigma(b_t)$, and negative decay $g_t = A_j \operatorname{softplus}(a_t + \text{dt\_bias}_j)$ where $A_j = -\exp(A_{\log, j}) \le 0$:
+
+$$
+S_t = e^{g_t} S_{t-1} + k_t \!\left(\beta_t \left(v_t - S_{t-1}^{\top} k_t\right)\right)^{\!\top}, \qquad
+o_t = \operatorname{RMSNorm}\!\left(S_t^{\top} q_t\right) \odot w \odot \operatorname{SiLU}(z_t).
+$$
+
+Because $S_t \in \mathbb{R}^{d_k \times d_v}$ and the convolution history has fixed length $(K - 1) \cdot d_{\text{conv}}$, per-sequence memory is strictly **$O(1)$** regardless of context length $L$.
+:::
+
+:::secure Security & integrity controls
+- **Fail-closed bounds everywhere (`CWE-20`, `CWE-400`)**: `PagedKvConfig`, `BatchConfig`, `PromptLookupConfig`, `GatedDeltaSpec`, and `MemoryArbiter` validate every dimension at construction and refuse out-of-range requests with fixed messages rather than silently clamping or panicking.
+- **No unallocated KV reads (`CWE-125`, `CWE-787`)**: `paged_attention_kernel::gather_rows` bounds-checks every page ID and slot offset through `k_row`/`v_page`, refusing unallocated pages instead of zero-filling, and `gdn_step` checks all 11 slice lengths before any array indexing.
+- **Numerical & NaN safety (`CWE-369`, `CWE-682`)**: `speculative.rs` rejects empty vocabularies and non-finite logits/probabilities, clamps underflowed denominators safely, and `gated_delta.rs` uses threshold-guarded overflow-free `softplus`.
+:::
+
+:::code Where this lives in the code
+- `crates/nexus-runtime/src/paged_kv.rs` — `PagedKvCache`, `PagedKvConfig`, `KvAppendInfo`, `KvCacheStats`.
+- `crates/nexus-runtime/src/paged_attention_kernel.rs` — `gather_rows`, `scores_lanes`, `attention_lanes`, `PAK_MAX_LANES`.
+- `crates/nexus-runtime/src/batch.rs` & `memory_arbiter.rs` — `BatchScheduler`, `BatchConfig`, `VictimPolicy`, `MemoryArbiter`, `ArbiterPolicy`.
+- `crates/nexus-runtime/src/speculative.rs` — `PromptLookupDrafter`, `replay_prompt_lookup`, `verify_greedy_speculative_step`, `verify_stochastic_speculative_step`, `SpeculativeTelemetry`.
+- `crates/nexus-runtime/src/gated_delta.rs` & `engine.rs` — `GdnWeights`, `gdn_step`, `NEXUS_PREFIX_CACHE`, and MLA `kv_lora_rank + qk_rope_dim` caching.
+:::
+
+## Related scenes
+
+```gen lab-list group="Inside the engine"
+```

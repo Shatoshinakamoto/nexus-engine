@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables · NEXUS Engine</title>
+<meta name="description" content="Complete operational reference covering every NEXUS configuration file (direct-load.json, swarm.json, retrieval-settings.json, passive-training.json, network-training.json, growth-limits.json, mcp-servers, claude-desktop.json), CLI flags for nexus-runtime, nexus-proxy, nexus-ollama, nexus-ir, and nexus-cli, plus every NEXUS_* environment variable family with annotated examples and security defaults.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables">
+<meta property="og:description" content="Complete operational reference covering every NEXUS configuration file (direct-load.json, swarm.json, retrieval-settings.json, passive-training.json, network-training.json, growth-limits.json, mcp-servers, claude-desktop.json), CLI flags for nexus-runtime, nexus-proxy, nexus-ollama, nexus-ir, and nexus-cli, plus every NEXUS_* environment variable family with annotated examples and security defaults.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">1</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">1</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group" open><summary>Desktop, security and operations <span class="count">3</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html" aria-current="page">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Desktop, security and operations</span><span class="sep">/</span><span>Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</span></p>
+<article class="content prose">
+<h1 id="configuration-master-guide-json-policies-cli-flags-and-nexus_-environment-variables">Configuration master guide: JSON policies, CLI flags and <code>NEXUS_*</code> environment variables</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Every config schema, precedence rule, CLI flag, and environment variable is verified directly against crates/*/src/, docs/configuration/, and docs/commands/.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill pill-lab" href="../lab/cycle-modes.html">See it move: Cycle Modes &amp; Hardware Roofline Dynamics</a><a class="pill pill-lab" href="../lab/sweep-modes.html">See it move: Sweep and cycle modes</a><a class="pill pill-lab" href="../lab/peer-swarm.html">See it move: "Peer swarm: discovery, NAT and slice exchange"</a><a class="pill pill-lab" href="../lab/network-training.html">See it move: Robust aggregation of shared updates</a><a class="pill" href="../reference/configuration/direct-load-json.html">Full reference: direct-load.json (direct model loading setting)</a><a class="pill" href="../reference/configuration/swarm-json.html">Full reference: swarm.json</a><a class="pill" href="../reference/configuration/retrieval-settings.html">Full reference: retrieval-settings.json</a><a class="pill" href="../reference/configuration/passive-training.html">Full reference: passive-training.json</a><a class="pill" href="../reference/configuration/network-training.html">Full reference: network-training.json: network training policy</a><a class="pill" href="../reference/configuration/growth-limits.html">Full reference: growth-limits.json</a><a class="pill" href="../reference/configuration/mcp-servers.html">Full reference: Configuration Reference</a><a class="pill" href="../reference/configuration/claude-desktop-json.html">Full reference: claude-desktop.json: NEXUS Desktop (redesign) settings</a><a class="pill" href="../reference/configuration/environment-variables.html">Full reference: Configuration Reference: Environment Variables</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>NEXUS Engine follows three strict configuration rules everywhere: <strong>safe defaults first</strong> (everything risky — network peers, passive training, write/destructive tools, remote binds — starts OFF), <strong>fail closed on errors</strong> (a typo or unknown key in a policy file stops that feature instead of silently running wide open), and <strong>zero secrets in JSON files</strong> (tokens and API keys belong in your operating system's key store or protected secret files, never in plain-text configuration files). This guide is your single desk reference for every JSON config file, CLI flag, and environment variable across the entire stack.</p>
+</div></aside>
+<h2 id="1-per-user-configuration-folder-locations-and-load-precedence">1. Per-user configuration folder locations and load precedence</h2>
+<p>Most machine-wide JSON policy files live in one per-user NEXUS configuration directory (no comments permitted — strict JSON with <code>deny_unknown_fields</code>, atomic temp-file + rename writes, and a <code>64 KiB</code>–<code>256 KiB</code> regular-file, no-symlink cap):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Default per-user policy folder</th>
+<th>NEXUS Desktop settings folder (<code>claude-desktop.json</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Windows</strong></td>
+<td><code>%APPDATA%\nexus\</code></td>
+<td><code>%APPDATA%\dev.nexusengine.nexus-desktop\</code></td>
+</tr>
+<tr>
+<td><strong>Linux</strong></td>
+<td><code>$XDG_CONFIG_HOME/nexus/</code> (or <code>~/.config/nexus/</code>)</td>
+<td><code>$XDG_DATA_HOME/dev.nexusengine.nexus-desktop/</code> (or <code>~/.local/share/dev.nexusengine.nexus-desktop/</code>)</td>
+</tr>
+<tr>
+<td><strong>macOS</strong></td>
+<td><code>~/.config/nexus/</code></td>
+<td><code>~/Library/Application Support/dev.nexusengine.nexus-desktop/</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Across subsystems, <strong>more specific operator inputs override broader defaults</strong>:</p>
+<ul>
+<li><strong>CLI processes (<code>nexus-proxy</code>, <code>nexus-runtime grow</code>):</strong> Built-in defaults -&gt; Policy JSON file -&gt; Environment variables -&gt; CLI flags (highest).</li>
+<li><strong>Direct loading (<code>direct-load.json</code> in <code>serve</code>):</strong> Built-in defaults -&gt; <code>NEXUS_DIRECT_*</code> env vars -&gt; <code>&lt;models_dir&gt;/direct-load.json</code> -&gt; live <code>POST /v1/nexus/direct-load</code> (highest).</li>
+<li><strong>Sweeps (<code>retrieval-settings.json</code>):</strong> Built-in defaults -&gt; Model manifest <code>retrieval</code> block (only if <code>allow_model_defaults: true</code>) -&gt; <code>retrieval-settings.json</code> -&gt; per-request options (highest).</li>
+</ul>
+<hr>
+<h2 id="2-complete-json-configuration-file-reference">2. Complete JSON configuration file reference</h2>
+<h3 id="21-direct-loadjson--direct-loading-of-foreign-model-formats">2.1 <code>direct-load.json</code> — Direct loading of foreign model formats</h3>
+<ul>
+<li><strong>Path:</strong> <code>&lt;models_dir&gt;/direct-load.json</code> (max <code>64 KiB</code>, <code>deny_unknown_fields</code>).</li>
+<li><strong>Live route:</strong> <code>GET</code> / <code>POST /v1/nexus/direct-load</code> (management token required).</li>
+<li><strong>Key settings:</strong> <code>enabled</code> (<code>true</code>), <code>transcode</code> (<code>&quot;q8_0&quot;</code> | <code>&quot;q4_0&quot;</code> | <code>&quot;f16&quot;</code>), <code>max_transcoded_mb</code> (<code>null</code> or positive MiB cap — recommended on shared hosts, <code>CWE-400</code>), <code>ollama</code> (<code>true</code>), <code>lmstudio</code> (<code>true</code>), <code>verify_ollama_digest</code> (<code>false</code> — set <code>true</code> when other users can write the Ollama store, <code>NIST SI-7</code>).</li>
+</ul>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;transcode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;q8_0&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_transcoded_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8192</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;ollama&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;lmstudio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;verify_ollama_digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h3 id="22-swarmjson--peer-swarm-discovery-and-slice-sharing">2.2 <code>swarm.json</code> — Peer swarm discovery and slice sharing</h3>
+<ul>
+<li><strong>Path:</strong> <code>NEXUS_SWARM_SETTINGS</code> or <code>&lt;config&gt;/nexus/swarm.json</code> (max <code>64 KiB</code>; node Ed25519 key in <code>swarm/identity.pk8</code> beside it).</li>
+<li><strong>Live route &amp; kill switch:</strong> <code>GET</code> / <code>POST /v1/nexus/swarm/settings</code>; immediate halt via <code>POST /v1/nexus/swarm/kill</code> or <code>nexus-runtime swarm kill</code>.</li>
+<li><strong>Fail-closed security:</strong> <code>enabled</code> starts <code>false</code> and requires <code>consent_version: 1</code>. Any malformed file forces the swarm OFF. <code>inference.peers</code> and <code>training.peers</code> default to <code>&quot;trusted&quot;</code> (never <code>&quot;all&quot;</code> unless you deliberately accept peers seeing prompts/data). Every <code>rendezvous</code> and <code>relays</code> entry requires a pinned 64-hex node ID (<code>&lt;node_id&gt;@host:port</code>, <code>CWE-295</code>).</li>
+</ul>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;consent_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;lan_listen&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;seed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;share_nxn&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;share_nxu&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;inference&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;training&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;stun_servers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;stun.cloudflare.com:3478&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;stun.l.google.com:19302&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;rendezvous&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;relays&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;trusted_peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_disk_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">51200</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_upload_kbps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">20000</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h3 id="23-retrieval-settingsjson--grounded-long-document-sweep-defaults">2.3 <code>retrieval-settings.json</code> — Grounded long-document sweep defaults</h3>
+<ul>
+<li><strong>Path:</strong> <code>NEXUS_RETRIEVAL_SETTINGS_FILE</code> or <code>&lt;config&gt;/nexus/retrieval-settings.json</code> (max <code>64 KiB</code>).</li>
+<li><strong>Live route:</strong> <code>POST /v1/nexus/retrieval/settings</code> (management token).</li>
+<li><strong>Security note:</strong> Set <code>allow_model_defaults: false</code> if you load downloaded models from untrusted sources and want your own cycle/token ceilings enforced unconditionally.</li>
+</ul>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;allow_model_defaults&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;profile&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;until_answered&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;order&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ranked&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;schedule&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;fixed&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;slices_per_cycle&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;max_cycles&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;max_new_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">160</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;confirm&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;carry_notes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h3 id="24-passive-trainingjson--local-idle-lora-training--dp-sgd-budget">2.4 <code>passive-training.json</code> — Local idle LoRA training &amp; DP-SGD budget</h3>
+<ul>
+<li><strong>Path:</strong> <code>NEXUS_PASSIVE_TRAINING</code> or <code>&lt;config&gt;/nexus/passive-training.json</code> (max <code>256 KiB</code>; state under <code>passive-training/&lt;id&gt;/</code>).</li>
+<li><strong>Security defaults:</strong> Empty <code>models: []</code> (deny by default), <code>require_ac_power: true</code> (unknown OS power state counts as battery), <code>max_minutes_per_day: 120</code>, <code>max_generations: 8</code>, <code>local_max_rel_norm_milli: 250</code>. Absolute non-symlink paths required for <code>base</code> (<code>&lt;= 2 GiB</code>) and <code>dataset</code> (<code>&lt;= 64 MiB</code>). Setting <code>dp</code> activates Poisson-sampled DP-SGD with a cumulative <code>max_epsilon</code> hard stop (recommended <code>&lt;= 8.0</code>).</li>
+</ul>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;idle_minutes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">15</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;require_ac_power&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_minutes_per_day&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">60</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_generations&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;local_max_rel_norm_milli&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">250</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;support-classifier&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mlp_lora&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;base&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/home/user/models/classifier.safetensors&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;dataset&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/home/user/data/approved-tickets.jsonl&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;rank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;alpha&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;epochs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;lr&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.02</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;batch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;auto_tune&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;dp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;noise_multiplier&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;clip_norm&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;delta&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.00001</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;max_epsilon&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8.0</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h3 id="25-network-trainingjson--opt-in-peer-nxu-exchange-and-robust-aggregation">2.5 <code>network-training.json</code> — Opt-in peer <code>.nxu</code> exchange and robust aggregation</h3>
+<ul>
+<li><strong>Path:</strong> <code>NEXUS_NETWORK_TRAINING</code> or <code>&lt;config&gt;/nexus/network-training.json</code> (max <code>256 KiB</code>; re-read every <code>NEXUS_NETWORK_TRAINING_TICK_SECONDS</code>, default <code>30 s</code>).</li>
+<li><strong>Security defaults:</strong> <code>models: []</code> (off), <code>publish: false</code> (receive-only), <code>require_dp: true</code>, <code>max_dp_epsilon_milli: 8000</code> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>≤</mo><mn>8.0</mn></mrow><annotation encoding="application/x-tex">\epsilon \le 8.0</annotation></semantics></math></span>), <code>max_rel_norm_milli: 50</code> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">5\%</annotation></semantics></math></span> max delta norm), <code>method: &quot;trimmed-mean&quot;</code> (<code>trim_milli: 200</code>, or <code>&quot;median&quot;</code> / <code>&quot;multi-krum&quot;</code> with <code>krum_f</code>), <code>min_updates: 3</code>, Sybil dampening <code>max_new_signers: 3</code> and <code>established_hours: 24</code>, plus optional <code>trusted_signers</code> Ed25519 key allow-list.</li>
+</ul>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;support-assistant&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;publish&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;require_dp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_dp_epsilon_milli&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8000</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_rel_norm_milli&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">50</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;method&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trimmed-mean&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;trim_milli&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">200</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;krum_f&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;rank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;min_updates&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_pending&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;round_minutes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">120</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;trusted_signers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_update_mib&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">64</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_new_signers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;established_hours&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">24</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h3 id="26-growth-limitsjson--parameter-and-disk-ceilings-for-growth-and-training">2.6 <code>growth-limits.json</code> — Parameter and disk ceilings for growth and training</h3>
+<ul>
+<li><strong>Path:</strong> <code>NEXUS_GROWTH_LIMITS</code> or <code>&lt;config&gt;/nexus/growth-limits.json</code> (max <code>64 KiB</code>).</li>
+<li><strong>Live route:</strong> <code>GET</code> / <code>POST /v1/nexus/growth/limits</code> (management token).</li>
+<li><strong>Security defaults:</strong> Keeps <code>min_free_disk_bytes: 10737418240</code> (<code>10 GiB</code>) free before and during every growth or training job (<code>DiskWatch</code>); setting <code>max_parameters</code> and <code>max_storage_bytes</code> prevents runaway disk exhaustion (<code>CWE-400</code>, <code>CWE-770</code>).</li>
+</ul>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;max_parameters&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">600000000000</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_storage_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">429496729600</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;min_free_disk_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10737418240</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h3 id="27-mcp-servers-configuration-packagesmcp-gateway">2.7 MCP Servers configuration (<code>packages/mcp-gateway</code>)</h3>
+<p>The standalone MCP Gateway service reads its static server registry, exact tool allow-list, risk policies, and approval configuration from operator-managed environment variables (or programmatic <code>McpHostPool</code> options; never mutable over HTTP). Remember that <strong>both</strong> <code>mcp-gateway</code> and <code>nexus-proxy</code> must share the exact same <code>NEXUS_MCP_GATEWAY_TOKEN</code> and <code>NEXUS_MCP_TOOL_POLICIES</code>, while <code>NEXUS_MCP_APPROVER_TOKEN</code> must be a <strong>different</strong> secret (<code>&gt;= 32</code> bytes).</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_MCP_GATEWAY_HOST=<span class="hljs-string">&quot;127.0.0.1&quot;</span>
+<span class="hljs-built_in">export</span> NEXUS_MCP_GATEWAY_PORT=<span class="hljs-string">&quot;11437&quot;</span>
+<span class="hljs-built_in">export</span> NEXUS_MCP_GATEWAY_TOKEN=<span class="hljs-string">&quot;&lt;32-byte-secret-from-vault&gt;&quot;</span>
+<span class="hljs-built_in">export</span> NEXUS_MCP_SERVERS=<span class="hljs-string">&#x27;[{&quot;name&quot;:&quot;filesystem&quot;,&quot;options&quot;:{&quot;type&quot;:&quot;stdio&quot;,&quot;command&quot;:&quot;npx&quot;,&quot;args&quot;:[&quot;-y&quot;,&quot;@modelcontextprotocol/server-filesystem&quot;,&quot;/home/user/workspace&quot;],&quot;env&quot;:{}}}]&#x27;</span>
+<span class="hljs-built_in">export</span> NEXUS_MCP_ALLOWED_TOOLS=<span class="hljs-string">&quot;filesystem:read_file,filesystem:write_file&quot;</span>
+<span class="hljs-built_in">export</span> NEXUS_MCP_TOOL_POLICIES=<span class="hljs-string">&#x27;{&quot;filesystem:read_file&quot;:&quot;readonly&quot;,&quot;filesystem:write_file&quot;:&quot;write&quot;}&#x27;</span>
+<span class="hljs-built_in">export</span> NEXUS_MCP_APPROVAL_TOOLS=<span class="hljs-string">&quot;filesystem:write_file&quot;</span>
+<span class="hljs-built_in">export</span> NEXUS_MCP_APPROVER_TOKEN=<span class="hljs-string">&quot;&lt;separate-32-byte-secret-from-vault&gt;&quot;</span></code></pre></div>
+<p>And on <code>nexus-proxy</code>, explicitly grant write/destructive execution classes separately from classification:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_MCP_GATEWAY_URL=<span class="hljs-string">&quot;http://127.0.0.1:11437&quot;</span>
+<span class="hljs-built_in">export</span> NEXUS_ALLOW_WRITE_TOOLS=<span class="hljs-string">&quot;filesystem:write_file&quot;</span>
+<span class="hljs-comment"># export NEXUS_ALLOW_DESTRUCTIVE_TOOLS=&quot;...&quot;  # omit unless strictly needed</span></code></pre></div>
+<h3 id="28-claude-desktopjson--nexus-desktop-application-configuration">2.8 <code>claude-desktop.json</code> — NEXUS Desktop application configuration</h3>
+<ul>
+<li><strong>Path:</strong> <code>&lt;app data&gt;/dev.nexusengine.nexus-desktop/claude-desktop.json</code> (max <code>64 KiB</code>, atomic mode-<code>0600</code> save, last 10 versions archived in <code>config-history/</code>). Validated identically by <code>claude-ui/src/shared/config.ts</code> and <code>claude-rust/core/src/config.rs</code>.</li>
+<li><strong>Security highlights:</strong> <code>setupDone: false</code> prevents auto-starting any binary before first-run review; <code>privacy.allowCatalogSearch: false</code> and <code>privacy.allowUpdateChecks: false</code> enforce zero outbound internet traffic by default; reserved service flags (<code>--host</code>, <code>--port</code>, <code>--db-path</code>, <code>--ollama-url</code>, <code>--runtime-url</code>, <code>--mock-ollama</code>, <code>--models-dir</code>) are rejected inside <code>services.*.args</code>; credential-like MCP env keys require <code>${secret:NAME}</code> OS keyring references; changing <code>services.*.binary</code>, <code>services.*.args</code>, <code>engineStatePath</code>, <code>mcp.servers</code>, <code>mcp.allowedTools</code>, <code>mcp.toolPolicies</code>, or <code>tuning.system_instructions_override</code> requires a native OS confirmation dialog defaulting to Cancel.</li>
+</ul>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;setupDone&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;mockUpstream&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;engineStatePath&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;modelRoots&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;/home/user/models&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;services&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;ollama&quot;</span><span class="hljs-punctuation">:</span>  <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11434</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;proxy&quot;</span><span class="hljs-punctuation">:</span>   <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>  <span class="hljs-attr">&quot;autoStart&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>  <span class="hljs-attr">&quot;binary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-proxy&quot;</span><span class="hljs-punctuation">,</span>   <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11435</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;runtime&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>  <span class="hljs-attr">&quot;autoStart&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>  <span class="hljs-attr">&quot;binary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11436</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;--ram-budget-mb&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;16384&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;--max-sessions&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;4&quot;</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;gateway&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;autoStart&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;binary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;node&quot;</span><span class="hljs-punctuation">,</span>          <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11437</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;appearance&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;theme&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;system&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;density&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;comfortable&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;reduceMotion&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chat&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;defaultModel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;temperature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.7</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;showReceipts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;keepHistory&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;privacy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;allowCatalogSearch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;allowUpdateChecks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;shortcuts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;quickAsk&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;mcp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;servers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;allowedTools&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;toolPolicies&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tuning&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;token_budget&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2048</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;airlock_threshold&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">250</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;top_k_tools&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;working_memory_max_words&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">650</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;episodic_recall_budget_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">256</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;semantic_cache_enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;semantic_cache_threshold&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.85</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;readonly_cache_ttl_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">60000</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;failure_loop_guard&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;strict_schema_validation&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;require_fact_provenance&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;vision_dedup_enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<hr>
+<h2 id="3-master-cli-flags-reference">3. Master CLI flags reference</h2>
+<h3 id="31-nexus-runtime-cratesnexus-runtime">3.1 <code>nexus-runtime</code> (<code>crates/nexus-runtime</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subcommand</th>
+<th>Key flags &amp; defaults</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>serve</code></td>
+<td><code>--models-dir ./models</code>, <code>--host 127.0.0.1</code>, <code>--port 11436</code>, <code>--ram-budget-mb &lt;MiB&gt;</code>, <code>--max-sessions &lt;1..64&gt;</code>, <code>--profile p2p-ai</code>, <code>--p2p-token-file &lt;file&gt;</code>, <code>--p2p-max-body-bytes 4194304</code>, <code>--p2p-max-tokens 4096</code>, <code>--p2p-max-concurrent 8</code></td>
+<td>Starts the native OpenAI/Ollama + NEXUS HTTP/SSE inference server.</td>
+</tr>
+<tr>
+<td><code>run &lt;model&gt;</code></td>
+<td><code>--prompt &lt;text&gt;</code>, <code>--chat</code>, <code>--max-tokens 32</code>, <code>--temp 0.0</code>, <code>--top-k 40</code>, <code>--top-p 0.9</code>, <code>--repetition-penalty 1.0</code>, <code>--seed 42</code>, <code>--stop &lt;str&gt;</code>, <code>--ram-budget-mb &lt;MiB&gt;</code>, <code>--image &lt;png&gt;</code> (max 8), <code>--audio &lt;wav&gt;</code> (max 4, <code>&lt;=120 s</code>), <code>--adapter &lt;file.nxu&gt;</code>, <code>--gpu-q8-tensor</code> + <code>--gpu-adapter</code> + <code>--gpu-buffer-mb</code>, <code>--json</code></td>
+<td>Direct single-shot CLI inference on <code>.nexus</code>, <code>.nxm</code>, <code>.gguf</code>, <code>.safetensors</code>, <code>ollama:&lt;tag&gt;</code>, or <code>lmstudio:&lt;path&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>train-lora &lt;model&gt;</code></td>
+<td><code>--data &lt;train.jsonl&gt;</code>, <code>--eval &lt;eval.jsonl&gt;</code>, <code>--out &lt;out.nxu&gt;</code>, <code>--rank 8</code>, <code>--alpha 16</code>, <code>--lr 1e-3|auto</code>, <code>--steps 100</code>, <code>--batch 4</code>, <code>--role &lt;proj&gt;</code>, <code>--sweep</code>, <code>--max-resident-mb &lt;MiB&gt;</code>, <code>--export-dtype bf16|f16|f32</code>, <code>--dp-noise &lt;0.3..20&gt;</code>, <code>--dp-clip 1.0</code>, <code>--dp-delta 1e-5</code>, <code>--key &lt;ed25519.pk8&gt;</code>, <code>--lifetime-hours 168</code></td>
+<td>Native CPU/slice-swept LoRA fine-tuning producing a signed <code>.nxu</code> adapter (optional DP-SGD).</td>
+</tr>
+<tr>
+<td><code>sweep</code></td>
+<td><code>--model &lt;path&gt;</code>, <code>--question &lt;q&gt;</code>, <code>--file &lt;txt&gt;</code> | <code>--slices-json &lt;json&gt;</code>, <code>--slice-chars 1500</code>, <code>--mode full|cycles|until-answered|incremental</code>, <code>--order sequential|ranked|stratified</code>, <code>--schedule fixed|doubling</code>, <code>--slices-per-cycle 4</code>, <code>--cycles &lt;n&gt;</code>, <code>--max-cycles 32</code>, <code>--confirm</code>, <code>--no-notes</code>, <code>--state &lt;in&gt;</code>, <code>--state-out &lt;out&gt;</code></td>
+<td>Grounded multi-cycle long-document sweeps with verbatim quote verification.</td>
+</tr>
+<tr>
+<td><code>grow</code> / <code>growth-limits</code> / <code>grow-scan</code></td>
+<td><code>grow --plan &lt;json&gt; --out &lt;gguf&gt; --max-output-gib 2048 --into &lt;.nxm&gt; --max-params-b &lt;B&gt; --max-storage-gib &lt;GiB&gt; --min-free-gib &lt;GiB&gt;</code></td>
+<td>Depth/width/MoE model growth under hard parameter &amp; disk limits.</td>
+</tr>
+<tr>
+<td><code>update</code></td>
+<td><code>sign</code>, <code>verify</code>, <code>aggregate</code> (<code>--inbox</code>, <code>--base</code>, <code>--arch</code>, <code>--out</code>, <code>--method trimmed-mean|median|multi-krum</code>, <code>--krum-f</code>, <code>--reference</code>, <code>--rank</code>), <code>inspect</code>, <code>pack</code> (<code>.nxz</code>), <code>unpack</code></td>
+<td>Full <code>.nxu</code> and <code>.nxz</code> lifecycle and Byzantine-robust local aggregation.</td>
+</tr>
+<tr>
+<td><code>nxn</code> / <code>elastic</code> / <code>generations</code> / <code>passive</code> / <code>network-training</code> / <code>swarm</code></td>
+<td><code>nxn profile|inspect</code>, <code>elastic sidecar|verify</code>, <code>generations add|enable|disable|delete|chain</code>, <code>passive enable|disable|tune|run-once</code>, <code>network-training enable|disable</code>, <code>swarm enable|set|trust|stun|kill</code></td>
+<td>Operational control of Neuro-Synaptic profiles, Q2A sidecars, adapter generations, passive/network training, and peer swarms.</td>
+</tr>
+<tr>
+<td><code>bench</code> / <code>shard-plan</code> / <code>gpu-q8-model-test</code></td>
+<td><code>bench &lt;model&gt;</code> (measures real TTFT, tok/s, active %, KV/SSM footprint)</td>
+<td>Native benchmarking, shard planning, and WGPU parity testing.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-nexus-proxy-cratesnexus-proxy">3.2 <code>nexus-proxy</code> (<code>crates/nexus-proxy</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Env equivalent</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--host &lt;ip&gt;</code></td>
+<td><code>127.0.0.1</code></td>
+<td><code>NEXUS_PROXY_HOST</code></td>
+<td>Loopback required unless <code>--profile p2p-ai</code> + token file</td>
+</tr>
+<tr>
+<td><code>--port &lt;u16&gt;</code></td>
+<td><code>11435</code></td>
+<td><code>NEXUS_PROXY_PORT</code></td>
+<td>TCP listen port</td>
+</tr>
+<tr>
+<td><code>--ollama-url &lt;url&gt;</code></td>
+<td><code>http://127.0.0.1:11434</code></td>
+<td><code>NEXUS_OLLAMA_URL</code></td>
+<td>Upstream Ollama URL (loopback unless <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>)</td>
+</tr>
+<tr>
+<td><code>--runtime-url &lt;url&gt;</code></td>
+<td>unset</td>
+<td><code>NEXUS_RUNTIME_URL</code></td>
+<td>Optional native <code>nexus-runtime</code> URL (<code>http://127.0.0.1:11436</code>); splits <code>/api/tags</code> &amp; chat traffic cleanly</td>
+</tr>
+<tr>
+<td><code>--db-path &lt;path&gt;</code></td>
+<td><code>./nexus_state.db</code></td>
+<td><code>NEXUS_DB_PATH</code></td>
+<td>SQLite unified state DB</td>
+</tr>
+<tr>
+<td><code>--token-budget &lt;usize&gt;</code></td>
+<td><code>2048</code></td>
+<td><code>NEXUS_TOKEN_BUDGET</code></td>
+<td>Active packed prompt budget</td>
+</tr>
+<tr>
+<td><code>--airlock-threshold &lt;usize&gt;</code></td>
+<td><code>250</code></td>
+<td><code>NEXUS_AIRLOCK_THRESHOLD</code></td>
+<td>Token cutoff for lossless Airlock interception</td>
+</tr>
+<tr>
+<td><code>--top-k-tools &lt;usize&gt;</code></td>
+<td><code>5</code></td>
+<td><code>NEXUS_TOP_K_TOOLS</code></td>
+<td>Routed <code>ToolCard</code> count per turn</td>
+</tr>
+<tr>
+<td><code>--mock-ollama</code></td>
+<td><code>false</code></td>
+<td><code>NEXUS_MOCK_OLLAMA</code></td>
+<td>Deterministic mock upstream for headless CI</td>
+</tr>
+<tr>
+<td><code>--profile p2p-ai</code> + <code>--p2p-token-file &lt;path&gt;</code></td>
+<td>off</td>
+<td><code>NEXUS_PROFILE</code>, <code>NEXUS_P2P_TOKEN_FILE</code></td>
+<td>Stateless authenticated P2P-AI backend mode (<code>--p2p-max-body-bytes</code>, <code>--p2p-max-tokens</code>, <code>--p2p-max-concurrent</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="33-nexus-ollama-nexus-ir-and-nexus-cli">3.3 <code>nexus-ollama</code>, <code>nexus-ir</code>, and <code>nexus-cli</code></h3>
+<ul>
+<li><strong><code>nexus-ollama</code> (<code>crates/nexus-ollama</code>):</strong>
+<ul>
+<li><code>list [--models-dir &lt;dir&gt;]</code> / <code>list-lmstudio [--models-dir &lt;dir&gt;]</code> / <code>inspect &lt;source&gt;</code></li>
+<li><code>compile &lt;source&gt; -o &lt;out.nexus|.nxm&gt; [--policy ternary-hybrid|ternary-all|q8_0|q4_0|f16] [--format auto|nexus-v1|nxm-v2] [--group-size 128] [--verify-digest] [--mmproj &lt;clip.gguf&gt;]</code></li>
+<li><code>compile-nxm &lt;source&gt; -o &lt;out.nxm&gt; [--policy ...] [--group-size 128] [--max-bytes &lt;N&gt;]</code></li>
+<li><code>slice-plan --model &lt;path&gt; [--max-slice-mib 2048]</code>, <code>slice-run --model &lt;path&gt; [--budget auto|&lt;MiB&gt;] [--auto-fraction 0.5] [--workers 4]</code>, <code>slice-fuse ...</code></li>
+<li><code>composite-create</code>, <code>composite-add</code>, <code>composite-remove</code>, <code>composite-replace</code>, <code>composite-verify</code>, <code>composite-rollback</code>, <code>composite-compact</code>, <code>composite-unpack</code>, <code>composite-import-folder</code>, <code>composite-import-ollama</code>, <code>composite-parity-enable|check|repair</code></li>
+<li><code>synth --arch transformer|moe|mamba|hybrid -o &lt;path&gt;</code></li>
+</ul>
+</li>
+<li><strong><code>nexus-ir</code> (<code>crates/nexus-ir</code>):</strong>
+<ul>
+<li><code>nexus-ir inspect &lt;model.gguf|model.safetensors&gt; [--output &lt;out.nexus-ir&gt;]</code></li>
+<li><code>nexus-ir route &lt;manifest.json&gt; --domain coding|math|tool_routing|summarization</code></li>
+</ul>
+</li>
+<li><strong><code>nexus-cli</code> (<code>packages/nexus-cli</code>):</strong>
+<ul>
+<li><code>status [--db &lt;path&gt;] [--proxy-url &lt;url&gt;]</code></li>
+<li><code>tools register -f &lt;tools.json&gt; [-s &lt;server&gt;]</code>, <code>tools route -q &lt;query&gt; [-k 5]</code>, <code>tools catalog [--runtime &lt;rt&gt;] [--json]</code>, <code>tools add --preset &lt;id&gt; | --name &lt;n&gt; --runtime &lt;rt&gt; --command &lt;cmd&gt; [--register-sqlite]</code></li>
+<li><code>registry generate [--check] [--merge &lt;file&gt;]</code></li>
+<li><code>graph inspect [-s &lt;session&gt;]</code>, <code>airlock query -a &lt;artifact_id&gt; -q &lt;selector&gt;</code></li>
+<li><code>benchmark [--mode live|mock] --endpoint &lt;NAME,ORIGIN,MODEL&gt; (--prompt &lt;text&gt; | --prompt-stdin) -o &lt;report.json&gt; [--warmups 1] [--repetitions 3] [--require-stable-catalog] [--require-response-model]</code></li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="4-master-nexus_-environment-variable-families">4. Master <code>NEXUS_*</code> environment variable families</h2>
+<p>Below is the structured map of environment variable families across <code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>mcp-gateway</code>, and model store discovery.</p>
+<h3 id="41-core-proxy-routing-and-security-auth">4.1 Core proxy, routing, and security auth</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Scope &amp; security recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_MANAGEMENT_TOKEN</code></td>
+<td>unset</td>
+<td>Enables constant-time bearer authentication (<code>401</code>) on management routes (<code>POST /v1/nexus/direct-load</code>, <code>growth/limits</code>, <code>retrieval/settings</code>, <code>safeguards/*</code>, <code>shutdown</code>). <strong>Recommended on multi-user or developer workstations.</strong></td>
+</tr>
+<tr>
+<td><code>NEXUS_PROXY_HOST</code>, <code>NEXUS_PROXY_PORT</code>, <code>NEXUS_OLLAMA_URL</code>, <code>NEXUS_RUNTIME_URL</code>, <code>NEXUS_DB_PATH</code></td>
+<td><code>127.0.0.1</code>, <code>11435</code>, <code>:11434</code>, unset, <code>./nexus_state.db</code></td>
+<td>Keep loopback unless <code>--profile p2p-ai</code> is active (<code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code> lifts upstream loopback restriction).</td>
+</tr>
+<tr>
+<td><code>NEXUS_TOKEN_BUDGET</code>, <code>NEXUS_AIRLOCK_THRESHOLD</code>, <code>NEXUS_TOP_K_TOOLS</code></td>
+<td><code>2048</code>, <code>250</code>, <code>5</code></td>
+<td>Context packing and Airlock bounds (<code>CWE-400</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_UPSTREAM_TIMEOUT_SECS</code></td>
+<td><code>30</code> (<code>1..3600</code>)</td>
+<td>Raise (e.g. <code>300</code>) when forwarding packed prompts to large CPU models.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MOCK_OLLAMA</code>, <code>NEXUS_MOCK_TOOLS</code></td>
+<td><code>0</code>, unset</td>
+<td>Headless CI testing only; mock outputs are explicitly labeled and never prove live inference.</td>
+</tr>
+<tr>
+<td><code>NEXUS_FS_ROOT</code>, <code>NEXUS_FS_ALLOWED_PARENTS</code></td>
+<td>unset (off)</td>
+<td>Keep <code>NEXUS_FS_ALLOWED_PARENTS</code> narrowly scoped to workspace folders; never set <code>/</code> or your entire home directory.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PROFILE</code>, <code>NEXUS_P2P_TOKEN_FILE</code>, <code>NEXUS_P2P_MAX_BODY_BYTES</code>, <code>NEXUS_P2P_MAX_TOKENS</code>, <code>NEXUS_P2P_MAX_CONCURRENT</code></td>
+<td>unset, unset, <code>4 MiB</code>, <code>4096</code>, <code>8</code></td>
+<td>Stateless P2P-AI node backend profile; always read token from a mode-<code>0600</code> regular file (<code>CWE-214</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-mcp-gateway-authorization--approvals">4.2 MCP Gateway authorization &amp; approvals</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Scope &amp; security recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_MCP_GATEWAY_HOST</code>, <code>NEXUS_MCP_GATEWAY_PORT</code>, <code>NEXUS_MCP_GATEWAY_URL</code></td>
+<td><code>127.0.0.1</code>, <code>11437</code>, unset</td>
+<td>Keep on loopback; use HTTPS if ever deployed remotely.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MCP_GATEWAY_TOKEN</code></td>
+<td>required (<code>&gt;= 32</code> B)</td>
+<td>Shared high-entropy secret authenticating <code>nexus-proxy</code> to <code>mcp-gateway</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MCP_SERVERS</code>, <code>NEXUS_MCP_ALLOWED_TOOLS</code>, <code>NEXUS_MCP_TOOL_POLICIES</code></td>
+<td>required (fail closed)</td>
+<td>Static operator-owned server commands/URLs, exact <code>server:tool</code> allow-list, and <code>readonly</code>/<code>write</code>/<code>destructive</code> map.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MCP_APPROVAL_TOOLS</code>, <code>NEXUS_MCP_APPROVER_TOKEN</code></td>
+<td>unset</td>
+<td>One-time owner approvals (<code>HTTP 202</code>); approver token must differ from <code>NEXUS_MCP_GATEWAY_TOKEN</code> (<code>NIST AC-5</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_ALLOW_WRITE_TOOLS</code>, <code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code></td>
+<td>unset (denied)</td>
+<td>Separate execution grants on <code>nexus-proxy</code>; grant only strictly reviewed <code>server:tool</code> IDs.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-native-runtime-direct-loading-batching--model-stores">4.3 Native runtime, direct loading, batching &amp; model stores</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Scope &amp; security recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_DIRECT_LOAD</code>, <code>NEXUS_DIRECT_TRANSCODE</code>, <code>NEXUS_DIRECT_MAX_RAM_MB</code></td>
+<td>on, <code>q8_0</code>, unset</td>
+<td>Controls direct GGUF/safetensors/Ollama/LM Studio loading; set <code>NEXUS_DIRECT_MAX_RAM_MB</code> on memory-constrained hosts.</td>
+</tr>
+<tr>
+<td><code>OLLAMA_MODELS</code>, <code>LMSTUDIO_MODELS</code></td>
+<td><code>~/.ollama/models</code>, <code>~/.lmstudio/models</code></td>
+<td>Read-only model store discovery roots (no symlinks/junctions followed, <code>CWE-59</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_ROPE_LONG</code></td>
+<td>unset (short factors)</td>
+<td>Set <code>1</code> to enable 128K LongRoPE factors on Phi-3/Phi-4 models.</td>
+</tr>
+<tr>
+<td><code>NEXUS_BATCHED_FORWARD</code>, <code>NEXUS_EXPERT_PREFETCH</code>, <code>NEXUS_LAYER_PROFILE</code></td>
+<td>auto, off, off</td>
+<td>Controls batched prefill (<code>0</code>/<code>1</code>), experimental MoE prefetch (keep off on NVMe-bound 671B), and layer timing diagnostics.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MATVEC_POOL</code>, <code>NEXUS_MATVEC_THREADS</code></td>
+<td><code>on</code>, auto</td>
+<td>Persistent row-sharded matvec worker pool.</td>
+</tr>
+<tr>
+<td><code>NEXUS_SD_DECODE</code>, <code>NEXUS_GEN_IDLE_SECS</code>, <code>NEXUS_GEN_FREE_FLOOR_MB</code></td>
+<td><code>banded</code>, <code>600</code>, <code>1024</code></td>
+<td>OGEC memory management: lossless banded VAE decode (<code>55%–59%</code> less RAM) and automatic unloading of idle image/music/speech generators.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="44-neuro-synaptic-nexus_nns_--asr-controls">4.4 Neuro-Synaptic (<code>NEXUS_NNS_*</code>) &amp; ASR controls</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Scope &amp; security recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_NNS_GATE</code></td>
+<td><code>off</code></td>
+<td>Element/block gating (<code>off</code>, <code>keep=&lt;f&gt;</code>, <code>tau=&lt;f&gt;</code>, <code>ekeep=&lt;f&gt;</code>, <code>sdown=&lt;f&gt;</code>, <code>sffn=&lt;f&gt;</code>); invalid values fail safe to <code>off</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_EXPERTS</code>, <code>NEXUS_NNS_PROFILE</code></td>
+<td>off, unset</td>
+<td>MoE mass-based expert pruning (<code>mass=&lt;0.5..1&gt;</code>) and activation-energy profiling (<code>1</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_NXN</code>, <code>NEXUS_NNS_NXN_TRUST</code></td>
+<td>off, unset</td>
+<td>Auto-load signed <code>.nxn</code> gate suggestions (<code>auto</code> or path) and comma-separated 16-hex trusted signer key IDs (one bad key ID fails closed for the whole list).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_REUSE</code>, <code>NEXUS_NNS_FRAME_REUSE</code></td>
+<td>off, off</td>
+<td>Exact SHA-256 caches (images <code>128 MiB</code>, audio <code>256 MiB</code>, text <code>32 MiB</code>) and video frame reuse (<code>0.5..32</code>). <strong>Keep OFF on multi-user servers</strong> (<code>CWE-208</code> timing side channel).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_STEP_CACHE</code></td>
+<td><code>off</code></td>
+<td>Multi-step SD 2.1 U-Net skip cache (<code>every=2..4</code> or <code>adaptive=0.01..1</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_ELASTIC</code>, <code>NEXUS_NNS_ELASTIC_SIDECAR</code></td>
+<td>off, unset</td>
+<td>Elastic MoE expert RAM budgeting (`budget=<GiB>,bits=4</td>
+</tr>
+<tr>
+<td><code>NEXUS_ASR_SKIP_SILENT</code></td>
+<td>unset</td>
+<td>Set <code>1</code> to skip silent 30 s Whisper windows (<code>&lt; -40 dBFS</code> + VAD negative).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="45-sandboxing-hub-growth-training-and-peer-swarm">4.5 Sandboxing, Hub, growth, training, and peer swarm</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Scope &amp; security recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_HUB_TRANSPORT</code></td>
+<td>unset (offline)</td>
+<td>Set <code>https</code> only when explicit per-repo Hugging Face lookups are desired (still gated by Offline Mode and <code>.nexus-hub-allowlist.json</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_SANDBOXED_CONVERTER_BIN</code>, <code>NEXUS_SUPERVISOR_DIR</code>, <code>NEXUS_SUPERVISOR_SWEEP</code></td>
+<td>bundled / unset / <code>1</code></td>
+<td>Helper sandbox binary paths and startup orphan-process sweep (keep <code>NEXUS_SUPERVISOR_SWEEP=1</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_PIPER_BIN</code>, <code>NEXUS_VOICE_CLONE_BIN</code></td>
+<td>unset (refuse)</td>
+<td>Optional user-installed isolated speech executables (absolute regular files only, <code>CWE-426</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_GROWTH_LIMITS</code>, <code>NEXUS_GROWTH_MAX_PARAMS_B</code>, <code>NEXUS_GROWTH_MAX_STORAGE_GIB</code>, <code>NEXUS_GROWTH_MIN_FREE_GIB</code></td>
+<td>per-user file, unset, unset, <code>10</code></td>
+<td>Hard parameter/storage/free-disk bounds enforced across <code>grow</code> and training jobs.</td>
+</tr>
+<tr>
+<td><code>NEXUS_RETRIEVAL_SETTINGS_FILE</code></td>
+<td>per-user file</td>
+<td>Override path for <code>retrieval-settings.json</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PASSIVE_TRAINING</code>, <code>NEXUS_PASSIVE_SCHEDULER</code>, <code>NEXUS_PASSIVE_TICK_SECONDS</code>, <code>NEXUS_UPDATE_KEY</code></td>
+<td>per-user file, on, <code>60</code>, <code>ed25519.pk8</code></td>
+<td>Passive trainer policy, loop override (<code>0</code> disables background loop), tick interval (<code>5..3600</code>), and Ed25519 <code>.nxu</code> signing key path (mode <code>0600</code>).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NETWORK_TRAINING</code>, <code>NEXUS_NETWORK_TRAINING_LOOP</code>, <code>NEXUS_NETWORK_TRAINING_TICK_SECONDS</code></td>
+<td>per-user file, on, <code>30</code></td>
+<td>Network training policy and loop override (<code>0</code> stops loop).</td>
+</tr>
+<tr>
+<td><code>NEXUS_SWARM_SETTINGS</code>, <code>NEXUS_SWARM_NETWORK</code></td>
+<td>per-user file, follow file</td>
+<td>Set <code>NEXUS_SWARM_NETWORK=0</code> as an immutable operator kill switch that keeps peer networking off regardless of <code>swarm.json</code> (<code>NIST CM-7</code>).</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/sandbox-and-mcp-security.html"><span>Previous</span>Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a><a class="pager-next" href="../learn/desktop-cogentic-and-safeguards.html"><span>Next</span>NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-per-user-configuration-folder-locations-and-load-precedence">1. Per-user configuration folder locations and load precedence</a></li><li class="toc-l2"><a href="#2-complete-json-configuration-file-reference">2. Complete JSON configuration file reference</a></li><li class="toc-l3"><a href="#21-direct-loadjson--direct-loading-of-foreign-model-formats">2.1 direct-load.json — Direct loading of foreign model formats</a></li><li class="toc-l3"><a href="#22-swarmjson--peer-swarm-discovery-and-slice-sharing">2.2 swarm.json — Peer swarm discovery and slice sharing</a></li><li class="toc-l3"><a href="#23-retrieval-settingsjson--grounded-long-document-sweep-defaults">2.3 retrieval-settings.json — Grounded long-document sweep defaults</a></li><li class="toc-l3"><a href="#24-passive-trainingjson--local-idle-lora-training--dp-sgd-budget">2.4 passive-training.json — Local idle LoRA training &amp; DP-SGD budget</a></li><li class="toc-l3"><a href="#25-network-trainingjson--opt-in-peer-nxu-exchange-and-robust-aggregation">2.5 network-training.json — Opt-in peer .nxu exchange and robust aggregation</a></li><li class="toc-l3"><a href="#26-growth-limitsjson--parameter-and-disk-ceilings-for-growth-and-training">2.6 growth-limits.json — Parameter and disk ceilings for growth and training</a></li><li class="toc-l3"><a href="#27-mcp-servers-configuration-packagesmcp-gateway">2.7 MCP Servers configuration (packages/mcp-gateway)</a></li><li class="toc-l3"><a href="#28-claude-desktopjson--nexus-desktop-application-configuration">2.8 claude-desktop.json — NEXUS Desktop application configuration</a></li><li class="toc-l2"><a href="#3-master-cli-flags-reference">3. Master CLI flags reference</a></li><li class="toc-l3"><a href="#31-nexus-runtime-cratesnexus-runtime">3.1 nexus-runtime (crates/nexus-runtime)</a></li><li class="toc-l3"><a href="#32-nexus-proxy-cratesnexus-proxy">3.2 nexus-proxy (crates/nexus-proxy)</a></li><li class="toc-l3"><a href="#33-nexus-ollama-nexus-ir-and-nexus-cli">3.3 nexus-ollama, nexus-ir, and nexus-cli</a></li><li class="toc-l2"><a href="#4-master-nexus_-environment-variable-families">4. Master NEXUS_* environment variable families</a></li><li class="toc-l3"><a href="#41-core-proxy-routing-and-security-auth">4.1 Core proxy, routing, and security auth</a></li><li class="toc-l3"><a href="#42-mcp-gateway-authorization--approvals">4.2 MCP Gateway authorization &amp; approvals</a></li><li class="toc-l3"><a href="#43-native-runtime-direct-loading-batching--model-stores">4.3 Native runtime, direct loading, batching &amp; model stores</a></li><li class="toc-l3"><a href="#44-neuro-synaptic-nexus_nns_--asr-controls">4.4 Neuro-Synaptic (NEXUS_NNS_*) &amp; ASR controls</a></li><li class="toc-l3"><a href="#45-sandboxing-hub-growth-training-and-peer-swarm">4.5 Sandboxing, Hub, growth, training, and peer swarm</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

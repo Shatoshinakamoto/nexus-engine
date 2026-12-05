@@ -15,6 +15,7 @@ import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOlla
 import { mapStudioSettings } from "../shared/studio-import";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import RT from "./fixtures/runtime.json";
+import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import type {
   AuditEntry,
   Bridge,
@@ -1450,6 +1451,14 @@ export function createMockBridge(): Bridge {
         if (!c) return delay({ ok: false as const, error: "Unknown connection.", code: "E_BAD_REQUEST" as const });
         // The demo never contacts anything: it answers with a made-up model list.
         return delay({ ok: true as const, status: 200, models: c.kind === "p2p-ai" ? ["llama3.2:3b", "qwen2.5:7b"] : ["gpt-demo-mini"] }, 400);
+      },
+    },
+    develop: {
+      async get(projectId) {
+        return delay(mockDevelopGet(projectId));
+      },
+      async act(action, payload, as) {
+        return delay(mockDevelopAct(action, payload, as));
       },
     },
     events: {

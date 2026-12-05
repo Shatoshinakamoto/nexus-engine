@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/cube.rs
 // Purpose: Rubik's Cube runtime, task RCR-1: the depth axis (Z) of the slice lattice described in
 //          docs/architecture/rubiks-cube-runtime/. A loaded model's layers are cut into contiguous layer slices

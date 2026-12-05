@@ -1,0 +1,336 @@
+---
+title: Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance
+description: Hands-on tutorial exercising /v1/nexus/quorums and /evaluate, the complete offline POST /v1/nexus/cogentic lifecycle (create/plan/attempt/verdicts/advance/inspect), /v1/nexus/safeguards and /evaluate with CIDR/path scope enforcement, and /v1/nexus/production/{signing-key,text,verify-output}.
+group: Advanced runtime
+order: 49
+status: tested
+status_note: Quorums, Cogentic, and Safeguards run deterministically offline without loading model weights; signed text provenance runs against any loaded model.
+api: runtime /v1/nexus/quorums
+---
+# Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance
+
+:::plain In plain English
+This tutorial puts NEXUS's four **governance and verification** subsystems through live requests on your own machine — all working 100% offline with zero external API keys:
+
+1. **Multi-Slice Quorums:** Inspect the 8 built-in and community councils and evaluate both a passing consensus pass and a hard **Formal Verifier veto**.
+2. **Cogentic Proof Discovery (`CG-01`):** Drive a complete offline `create -> plan -> attempt -> verdicts -> advance -> inspect` round, watching dual verification mint a cryptographic `cgl_` ledger receipt while the Process Advisor flags shared blind spots.
+3. **13 Domain Safeguards:** Inspect all 13 safeguards, verify CIDR/path-segment scope checks on `pentesting_offensive_security`, and confirm that `core_runtime_memory_and_sandbox_integrity` refuses tampering (`BlockedLockedCore`) while writing HMAC-chained `nxguard_` receipts.
+4. **EU AI Act Art. 50 Signed Provenance:** Fetch your installation's Ed25519 public key, generate a marked synthetic text output, and cryptographically verify its `SyntheticMark` and provenance sidecar.
+
+Pair this tutorial with the [Desktop, Cogentic & Safeguards Learn Guide](../learn/desktop-cogentic-and-safeguards.html) and the [Packer, Failure Memory & Safeguards Lab](../lab/packer-memory-and-safeguards.html).
+:::
+
+## Prerequisites
+
+- `nexus-runtime` running on `http://127.0.0.1:11436` with `NEXUS_MANAGEMENT_TOKEN` configured.
+- Steps 1–3 require **no model file at all** (they run purely on deterministic Rust state machines!). Step 4's `POST /v1/nexus/production/text` uses any loaded model in your `--models-dir`.
+
+::::step Inspect built-in Quorums and test weighted consensus vs hard veto
+List all registered built-in core councils (`4`), starter community councils (`4`), and local custom councils with `GET /v1/nexus/quorums` (open on loopback):
+
+```live GET runtime /v1/nexus/quorums
+```
+
+Now evaluate `red_blue_verifier_judge` (`voting_rule: "arbiter_veto"`, `pass_threshold: 0.67`, where `formal_verifier` and `judge_synthesizer` hold hard veto authority) via `POST /v1/nexus/quorums/evaluate` (management token).
+
+First, pass strong support across all four seats to obtain an approved deliberation report with a SHA-256 `receipt_id` and Shared-Trunk RAM estimate:
+
+```live POST runtime /v1/nexus/quorums/evaluate token
+{
+  "quorum_id": "red_blue_verifier_judge",
+  "prompt": "Verify parameterized SQL query refactor for session ledger",
+  "candidate_scores": {
+    "architect_builder": 0.92,
+    "red_team_hunter": 0.84,
+    "formal_verifier": 0.95,
+    "judge_synthesizer": 0.90
+  },
+  "core_trunk_b": 0.5
+}
+```
+
+Next, drop `formal_verifier` to `0.30` while keeping the other three seats above `0.90`. Even though the raw weighted mean stays high, `formal_verifier` has `has_veto: true` and $0.30 < 0.50$, so the report flips to `"approved": false` and records `"veto_triggered_by": "formal_verifier"`:
+
+```live POST runtime /v1/nexus/quorums/evaluate token
+{
+  "quorum_id": "red_blue_verifier_judge",
+  "prompt": "Verify parameterized SQL query refactor for session ledger",
+  "candidate_scores": {
+    "architect_builder": 0.95,
+    "red_team_hunter": 0.91,
+    "formal_verifier": 0.30,
+    "judge_synthesizer": 0.92
+  },
+  "core_trunk_b": 0.5
+}
+```
+::::
+
+::::step Run a full 6-action deterministic Cogentic proof session
+`POST /v1/nexus/cogentic` (`CG-01`, open on loopback) runs an offline multi-agent proof-discovery harness inspired by `arXiv:2609.40324`. Remember its core invariant: **no attempt is accepted unless BOTH the individual verifier (`individual_pass: true`) AND the cross-draft verifier (`accepted_attempt_ids`) approve it**, and every promoted fragment gets a deterministic SHA-256 `cgl_<24 hex>` receipt.
+
+Run each action in order:
+
+**1. Create a session (`action: "create"`):**
+
+```live POST runtime /v1/nexus/cogentic
+{
+  "action": "create",
+  "session": {
+    "session_id": "tutorial_ineq_01",
+    "problem": {
+      "statement": "Prove that for every integer n >= 1, sum_{k=1}^n (2k - 1) = n^2 and rule out any linear upper bound < n^2.",
+      "max_rounds": 4,
+      "max_attempts_per_round": 2
+    },
+    "directions": [
+      { "id": "dir_induction", "claim": "Base case n=1 and inductive step k -> k+1 yield n^2." },
+      { "id": "dir_linear_bound", "claim": "Test whether 5n dominates n^2 for all n >= 1." }
+    ]
+  }
+}
+```
+
+**2. Request round briefings (`action: "plan"`):**
+
+```live POST runtime /v1/nexus/cogentic
+{
+  "action": "plan",
+  "session_id": "tutorial_ineq_01"
+}
+```
+
+**3. Submit two prover attempts (`action: "attempt"`):**
+
+```live POST runtime /v1/nexus/cogentic
+{
+  "action": "attempt",
+  "session_id": "tutorial_ineq_01",
+  "attempt": {
+    "id": "att_ind_1",
+    "direction_id": "dir_induction",
+    "method": "mathematical induction",
+    "summary": "Verify n=1 (1=1^2) and add (2n+1) to n^2 to obtain (n+1)^2.",
+    "proof_ref": "drafts/round1/att_ind_1.md",
+    "claimed_fragments": [
+      { "statement": "n^2 + (2n + 1) = (n + 1)^2 for all integers n >= 1." }
+    ]
+  }
+}
+```
+
+```live POST runtime /v1/nexus/cogentic
+{
+  "action": "attempt",
+  "session_id": "tutorial_ineq_01",
+  "attempt": {
+    "id": "att_lin_1",
+    "direction_id": "dir_linear_bound",
+    "method": "counterexample witness",
+    "summary": "Evaluate n=6: 6^2 = 36 > 5*6 = 30.",
+    "proof_ref": "drafts/round1/att_lin_1.md",
+    "claimed_fragments": [
+      { "statement": "At n=6, sum_{k=1}^6 (2k-1) = 36 > 30 = 5*6." }
+    ]
+  }
+}
+```
+
+**4. Record adversarial dual verdicts (`action: "verdicts"`):** Notice `att_ind_1` passes both individual and cross-draft verification, while `att_lin_1` fails as a proof of a linear bound yet contributes an **Exclusion** fragment ruling out $5n$:
+
+```live POST runtime /v1/nexus/cogentic
+{
+  "action": "verdicts",
+  "session_id": "tutorial_ineq_01",
+  "individual": [
+    {
+      "attempt_id": "att_ind_1",
+      "individual_pass": true,
+      "objections": [],
+      "fragment_verdicts": [
+        {
+          "statement": "n^2 + (2n + 1) = (n + 1)^2 for all integers n >= 1.",
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "attempt_id": "att_lin_1",
+      "individual_pass": false,
+      "objections": [
+        {
+          "verifier": "counterexample_checker",
+          "step": 1,
+          "text": "Linear bound 5n fails at n=6."
+        }
+      ],
+      "fragment_verdicts": [
+        {
+          "statement": "At n=6, sum_{k=1}^6 (2k-1) = 36 > 30 = 5*6.",
+          "accepted": true,
+          "excludes": "Any global linear upper bound <= 5n for n >= 6"
+        }
+      ]
+    }
+  ],
+  "cross": {
+    "accepted_attempt_ids": ["att_ind_1"],
+    "shared_blind_spots": [
+      "Explicitly state domain n in Z_{>= 1} rather than real n."
+    ]
+  }
+}
+```
+
+**5. Advance the round (`action: "advance"`) & inspect the ledger (`action: "inspect"`):**
+
+```live POST runtime /v1/nexus/cogentic
+{
+  "action": "advance",
+  "session_id": "tutorial_ineq_01"
+}
+```
+
+```live POST runtime /v1/nexus/cogentic
+{
+  "action": "inspect",
+  "session_id": "tutorial_ineq_01"
+}
+```
+
+Verify inside the `inspect` response that:
+- `ledger` contains both a **`Lemma`** and an **`Exclusion`**, each carrying a deterministic `cgl_<24 hex>` receipt and its `source_attempt_id`.
+- `advisor_notes` contains a **`BlindSpot`** note surfacing the cross-draft verifier's domain warning.
+::::
+
+::::step Test the 13 Domain Safeguards, scoped allow-lists, and locked core
+List all 13 safeguards (`12` configurable + `1` locked core) and the 4 one-click profiles via `GET /v1/nexus/safeguards` (open on loopback):
+
+```live GET runtime /v1/nexus/safeguards
+```
+
+Apply the `authorized_pentest_lab` profile (`POST /v1/nexus/safeguards/profile`, management token) which toggles `pentesting_offensive_security` OFF strictly for loopback (`127.0.0.1/8`, `::1/128`) and local lab paths:
+
+```live POST runtime /v1/nexus/safeguards/profile token
+{
+  "profile_id": "authorized_pentest_lab"
+}
+```
+
+Now evaluate two actions against `pentesting_offensive_security` via `POST /v1/nexus/safeguards/evaluate`:
+1. An **in-scope** local container target (`127.0.0.1`) returns `permitted: true`, `status: "allowed_with_audit"`, and a keyed HMAC-SHA256 receipt `nxguard_<24 hex>`.
+2. An **out-of-scope** external IP (`203.0.113.50`, RFC 5737 documentation range) returns `permitted: false`, `status: "blocked"` — proving structured CIDR matching (`W5-F7`) blocks non-authorized hosts even while pentest lab mode is active!
+
+```live POST runtime /v1/nexus/safeguards/evaluate token
+{
+  "safeguard_id": "pentesting_offensive_security",
+  "action_summary": "Banner audit on local owned CTF container",
+  "target_scope": "127.0.0.1",
+  "confirmed": true
+}
+```
+
+```live POST runtime /v1/nexus/safeguards/evaluate token
+{
+  "safeguard_id": "pentesting_offensive_security",
+  "action_summary": "Probe external documentation host",
+  "target_scope": "203.0.113.50",
+  "confirmed": true
+}
+```
+
+Test the **locked core invariant** (`core_runtime_memory_and_sandbox_integrity`): attempting to toggle it OFF fails closed, and evaluating it returns `BlockedLockedCore`:
+
+```live POST runtime /v1/nexus/safeguards/toggle token
+{
+  "id": "core_runtime_memory_and_sandbox_integrity",
+  "enabled": false
+}
+```
+
+Restore default posture afterward:
+
+```live POST runtime /v1/nexus/safeguards/profile token
+{
+  "profile_id": "standard_safe"
+}
+```
+::::
+
+::::step Generate and verify an EU AI Act Art. 50 Ed25519-signed output
+First inspect your installation's Ed25519 provenance public key (stored at `<models>/provenance-signing/ed25519.pk8` with `0600` permissions) using `GET /v1/nexus/production/signing-key` (management token):
+
+```live GET runtime /v1/nexus/production/signing-key token
+```
+
+Next, produce a marked synthetic text output using `POST /v1/nexus/production/text` (replace `"model"` with any model currently available in `GET /v1/models`). The runtime runs prompt and output safety gates, signs a `SyntheticMark` (`schema: "nexus-synthetic-mark/1"`), and writes both the output and its `.provenance.json` sidecar:
+
+```live POST runtime /v1/nexus/production/text token
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "prompt": "Write a two-sentence summary of why cryptographic provenance matters for synthetic media.",
+  "max_tokens": 64,
+  "temperature": 0.2
+}
+```
+
+Copy the returned `"id"` (for example `"out_..."`) into `POST /v1/nexus/production/verify-output` to verify both the stored output's SHA-256 content hash and its Ed25519 signature against your installation public key:
+
+```live POST runtime /v1/nexus/production/verify-output token
+{
+  "id": "out_replace_with_returned_id"
+}
+```
+
+:::tabs
+@tab curl
+```sh
+TOKEN="${NEXUS_MANAGEMENT_TOKEN:?set NEXUS_MANAGEMENT_TOKEN}"
+BASE="http://127.0.0.1:11436"
+
+# Verify an exported PNG or WAV file's embedded tEXt / nxPV SyntheticMark
+curl -sS -X POST "$BASE/v1/nexus/production/verify-file" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary "@/srv/nexus/exports/sample.png" | jq '.'
+```
+@tab Python
+```python
+import os, json, urllib.request
+
+BASE = "http://127.0.0.1:11436"
+TOKEN = os.environ["NEXUS_MANAGEMENT_TOKEN"]
+
+with open("/srv/nexus/exports/sample.png", "rb") as fh:
+    raw = fh.read()
+
+req = urllib.request.Request(
+    f"{BASE}/v1/nexus/production/verify-file",
+    data=raw,
+    headers={
+        "Authorization": f"Bearer {TOKEN}",
+        "Content-Type": "application/octet-stream",
+    },
+    method="POST",
+)
+with urllib.request.urlopen(req, timeout=15) as resp:
+    print(json.dumps(json.loads(resp.read().decode("utf-8")), indent=2))
+```
+:::
+::::
+
+:::secure Security properties demonstrated in this tutorial
+- **Adversarial dual verification (`CWE-345`):** Cogentic rejects single-verifier promotions and binds every ledger entry to its `source_attempt_id` via a `cgl_` SHA-256 receipt.
+- **Immutable core + keyed audit chain (`W5-F7/F8/F9`):** `core_runtime_memory_and_sandbox_integrity` cannot be toggled off or stripped from disk (`reimpose_core()`), CIDR/path-segment matching defeats substring spoofing, and every evaluation produces an HMAC-SHA256 chained `nxguard_` receipt.
+- **Tamper-evident Art. 50 marking (`CWE-347`):** Outputs are signed with an atomic `0600` Ed25519 key (`ring`) and checked for byte-exact digest + signature match before `verify-output` or `verify-file` reports valid.
+:::
+
+:::honest Honest boundaries to keep in mind
+- **Offline orchestration vs live LLM inference:** `quorums/evaluate` and `cogentic` run deterministic Rust policy/proof-ledger math without invoking a language model unless your workflow feeds them live model scores or drafts.
+- **Metadata provenance is not a robust perceptual watermark or C2PA CA chain:** PNG `tEXt` and WAV `nxPV` chunks plus `.provenance.json` sidecars detect file tampering against your local installation Ed25519 key, but re-encoding strips metadata and third parties must verify against your exported public key.
+:::
+
+## Next steps
+
+- Visualize RTK compression, failure memory, safeguards, and provenance: [Packer, Failure Memory & Safeguards Lab](../lab/packer-memory-and-safeguards.html)
+- Read the complete architectural reference: [Desktop, Cogentic, Quorums, Safeguards & Provenance Guide](../learn/desktop-cogentic-and-safeguards.html)

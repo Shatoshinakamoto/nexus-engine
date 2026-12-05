@@ -1,0 +1,56 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-elastic-real",
+  "bench_id": "2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "memory",
+  "commit": "c0c19105",
+  "date_utc": "2026-12-02T05:12:30Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:44Z",
+  "source_run": "2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910",
+  "title": "NNS-9 elastic precision, second policy, Granite 4 Tiny off/2/4/8 GiB",
+  "verdict": "partial"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off: ppl 10.794, 267 ms/token, RSS 7,100 MiB. 2 GiB: 10.911, 555 ms, 4,335 MiB. 4 GiB: 10.680, 359 ms, 6,253 MiB. 8 GiB: 10.788, 282 ms, 6,642 MiB. Peak RSS 7,150 MiB in every row.",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 267.0
+  },
+  {
+   "context": "elastic off: ppl 10.7944, 267 ms/token, RSS 7100 MiB (peak 7154), None",
+   "name": "ms_per_token",
+   "source": "logs/granite1.log",
+   "unit": "ms/token",
+   "value": 267.0
+  },
+  {
+   "context": "elastic budget=2: ppl 10.9111, 555 ms/token, RSS 4335 MiB (peak 7152), Some(ElasticStats { budget_bytes: 2147483648, hot_runs: 24917, cold_runs: 22843, copies_built: 5623, copies_evicted: 4814, copy_bytes: 1073627136, ho...",
+   "name": "ms_per_token",
+   "source": "logs/granite1.log",
+   "unit": "ms/token",
+   "value": 555.0
+  },
+  {
+   "context": "elastic budget=4: ppl 10.6799, 359 ms/token, RSS 6253 MiB (peak 7152), Some(ElasticStats { budget_bytes: 4294967296, hot_runs: 36864, cold_runs: 10896, copies_built: 1657, copies_evicted: 39, copy_bytes: 2147254272, hot_...",
+   "name": "ms_per_token",
+   "source": "logs/granite1.log",
+   "unit": "ms/token",
+   "value": 359.0
+  },
+  {
+   "context": "elastic budget=8: ppl 10.7882, 282 ms/token, RSS 6642 MiB (peak 7153), Some(ElasticStats { budget_bytes: 8589934592, hot_runs: 46919, cold_runs: 841, copies_built: 481, copies_evicted: 0, copy_bytes: 638337024, hot_exper...",
+   "name": "ms_per_token",
+   "source": "logs/granite1.log",
+   "unit": "ms/token",
+   "value": 282.0
+  }
+ ],
+ "schema": 1
+}

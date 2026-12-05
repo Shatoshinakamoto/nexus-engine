@@ -504,6 +504,15 @@ impl RuntimeTokenizer {
     }
 
     /// Returns the configured BOS token ID, if valid.
+    /// MPX-7: the reasoning block markers `(<think>, </think>)` when the vocabulary has both as single tokens
+    /// (Qwen3, Qwen3.5, DeepSeek-R1 and their distills, GLM-4.5+). `None` for models without a thinking block.
+    pub fn think_markers(&self) -> Option<(u32, u32)> {
+        Some((
+            *self.token_to_id.get("<think>")?,
+            *self.token_to_id.get("</think>")?,
+        ))
+    }
+
     pub fn bos_token_id(&self) -> Option<u32> {
         self.bos_token_id
     }

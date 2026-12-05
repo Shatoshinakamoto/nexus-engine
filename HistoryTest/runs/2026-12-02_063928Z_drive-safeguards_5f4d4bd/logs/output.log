@@ -1,0 +1,703 @@
+    Checking cfg-if v1.0.5
+    Checking once_cell v1.21.4
+    Checking libc v0.2.191
+    Checking bitflags v2.13.2
+    Checking smallvec v1.16.6
+    Checking itoa v1.0.19
+    Checking serde_core v1.0.229
+    Checking log v0.4.35
+    Checking scopeguard v1.2.0
+    Checking libm v0.2.16
+    Checking lock_api v0.4.14
+    Checking memchr v2.8.3
+    Checking stable_deref_trait v1.2.1
+    Checking pin-project-lite v0.2.17
+    Checking bytemuck v1.25.2
+    Checking parking_lot_core v0.9.12
+    Checking zerocopy v0.8.66
+    Checking parking_lot v0.12.5
+    Checking num-traits v0.2.19
+    Checking zerofrom v0.1.8
+    Checking bytes v1.12.2
+    Checking foldhash v0.2.0
+    Checking yoke v0.8.4
+    Checking getrandom v0.3.4
+    Checking crossbeam-utils v0.8.23
+    Checking rand_core v0.9.5
+    Checking serde v1.0.229
+    Checking hashbrown v0.17.1
+    Checking crossbeam-epoch v0.9.21
+    Checking rand_core v0.10.1
+    Checking zeroize v1.9.2
+    Checking crossbeam-deque v0.8.8
+    Checking zmij v1.0.23
+    Checking errno v0.3.15
+    Checking socket2 v0.6.5
+    Checking tracing-core v0.1.36
+    Checking subtle v2.6.1
+    Checking either v1.19.0
+    Checking futures-core v0.3.34
+    Checking equivalent v1.0.3
+    Checking serde_json v1.0.154
+    Checking tracing v0.1.44
+    Checking signal-hook-registry v1.4.8
+    Checking rayon-core v1.13.0
+    Checking mio v1.2.5
+    Checking zerovec v0.11.9
+    Checking rayon v1.12.0
+    Checking tokio v1.54.1
+    Checking getrandom v0.4.3
+    Checking slab v0.4.12
+    Checking indexmap v2.14.2
+    Checking num-complex v0.4.6
+    Checking ppv-lite86 v0.2.21
+    Checking aho-corasick v1.1.5
+    Checking rand_chacha v0.9.0
+    Checking raw-cpuid v11.6.0
+    Checking rand v0.9.5
+    Checking regex-syntax v0.8.12
+    Checking rand_distr v0.5.1
+    Checking half v2.7.1
+    Checking reborrow v0.5.5
+    Checking typenum v1.20.1
+    Checking pulp-wasm-simd-flag v0.1.1
+    Checking pulp v0.22.3
+    Checking regex-automata v0.4.19
+    Checking generic-array v0.14.7
+    Checking dyn-stack v0.13.2
+    Checking http v1.5.0
+   Compiling strsim v0.11.1
+   Compiling darling_core v0.20.11
+    Checking http-body v1.1.0
+    Checking thiserror v1.0.69
+    Checking tinystr v0.8.5
+    Checking rustls-pki-types v1.16.0
+    Checking getrandom v0.2.17
+    Checking utf_types v1.0.0
+    Checking ryu v1.0.23
+    Checking percent-encoding v2.3.2
+    Checking litemap v0.8.3
+    Checking gemm-common v0.19.0
+    Checking futures-task v0.3.34
+    Checking untrusted v0.9.0
+    Checking writeable v0.6.4
+    Checking static_assertions v1.1.0
+    Checking ring v0.17.14
+    Checking icu_locale_core v2.4.0
+    Checking futures-util v0.3.34
+    Checking utf8_iter v1.1.0
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.10.4
+    Checking zerotrie v0.2.5
+    Checking potential_utf v0.1.6
+    Checking unicode-width v0.1.14
+    Checking tower-service v0.3.3
+    Checking bit-vec v0.6.3
+   Compiling darling_macro v0.20.11
+    Checking foldhash v0.1.5
+    Checking termcolor v1.4.1
+    Checking bit-set v0.5.3
+    Checking hashbrown v0.15.5
+   Compiling darling v0.20.11
+    Checking codespan-reporting v0.11.1
+    Checking icu_provider v2.4.0
+    Checking thiserror v2.0.21
+    Checking icu_collections v2.4.0
+    Checking digest v0.10.7
+    Checking rustls-webpki v0.103.17
+    Checking regex v1.13.2
+    Checking gpu-descriptor-types v0.2.0
+    Checking spirv v0.3.0+sdk-1.3.268.0
+    Checking gpu-alloc-types v0.3.1
+    Checking libloading v0.8.9
+    Checking libloading v0.7.4
+    Checking hexf-parse v0.2.1
+    Checking arrayvec v0.7.8
+    Checking bit-vec v0.8.0
+    Checking utf8parse v0.2.2
+    Checking try-lock v0.2.5
+    Checking unicode-xid v0.2.6
+    Checking rustc-hash v1.1.0
+    Checking want v0.3.2
+    Checking bit-set v0.8.0
+    Checking anstyle-parse v1.0.0
+    Checking ash v0.37.3+1.3.251
+    Checking khronos-egl v6.0.0
+    Checking gpu-alloc v0.6.2
+    Checking naga v0.20.0
+    Checking rustls v0.23.46
+    Checking gpu-descriptor v0.3.2
+    Checking httparse v1.10.1
+    Checking icu_properties_data v2.4.0
+    Checking icu_normalizer_data v2.4.0
+   Compiling derive_builder_core v0.20.2
+    Checking form_urlencoded v1.2.3
+    Checking sync_wrapper v1.0.2
+    Checking wgpu-types v0.20.0
+    Checking cpufeatures v0.2.17
+    Checking linux-raw-sys v0.12.1
+    Checking glow v0.13.1
+    Checking anstyle-query v1.1.5
+    Checking httpdate v1.0.3
+    Checking atomic-waker v1.1.2
+    Checking raw-window-handle v0.6.2
+    Checking renderdoc-sys v1.1.0
+    Checking minimal-lexical v0.2.1
+    Checking anstyle v1.0.14
+    Checking tower-layer v0.3.3
+    Checking colorchoice v1.0.5
+    Checking is_terminal_polyfill v1.70.2
+    Checking profiling v1.0.18
+    Checking anstream v1.0.0
+    Checking nom v7.1.3
+    Checking hyper v1.12.0
+    Checking rustix v1.1.6
+    Checking sha2 v0.10.9
+   Compiling derive_builder_macro v0.20.2
+    Checking icu_normalizer v2.4.0
+    Checking icu_properties v2.4.0
+    Checking onig_sys v69.9.3
+    Checking gemm-f32 v0.19.0
+    Checking castaway v0.2.4
+    Checking itertools v0.14.0
+    Checking futures-channel v0.3.34
+    Checking memmap2 v0.9.12
+    Checking base64 v0.13.1
+    Checking unicode-segmentation v1.13.3
+    Checking clap_lex v1.1.2
+    Checking allocator-api2 v0.2.22
+    Checking cpufeatures v0.3.1
+    Checking base64 v0.23.1
+    Checking ipnet v2.12.2
+    Checking fastrand v2.5.0
+    Checking hyper-util v0.1.21
+    Checking tempfile v3.27.0
+    Checking rayon-cond v0.4.0
+    Checking macro_rules_attribute v0.2.3
+    Checking hashbrown v0.16.1
+    Checking clap_builder v4.6.7
+    Checking wgpu-hal v0.21.1
+    Checking chacha20 v0.10.2
+    Checking spm_precompiled v0.1.4
+    Checking monostate v0.1.18
+    Checking idna_adapter v1.2.2
+    Checking gemm-f16 v0.19.0
+    Checking compact_str v0.9.1
+    Checking libsqlite3-sys v0.40.0
+    Checking onig v6.5.3
+    Checking derive_builder v0.20.2
+    Checking constant_time_eq v0.6.2
+    Checking ahash v0.8.15
+    Checking crc32fast v1.5.6
+    Checking esaxx-rs v0.1.10
+    Checking tower v0.5.3
+    Checking fancy-regex v0.17.0
+    Checking gemm-c32 v0.19.0
+    Checking gemm-f64 v0.19.0
+    Checking wgpu-core v0.21.1
+    Checking gemm-c64 v0.19.0
+    Checking http-body-util v0.1.5
+    Checking hashlink v0.12.2
+    Checking dary_heap v0.3.9
+    Checking unicode-normalization-alignments v0.1.12
+    Checking hex v0.4.3
+    Checking unicode_categories v0.1.1
+    Checking typed-path v0.13.0
+    Checking daachorse v3.0.3
+    Checking fallible-iterator v0.3.0
+    Checking fallible-streaming-iterator v0.1.9
+    Checking tokenizers v0.23.2
+    Checking rusqlite v0.43.0
+    Checking zip v9.9.0
+    Checking gemm v0.19.0
+    Checking clap v4.6.8
+    Checking idna v1.1.0
+    Checking rand v0.10.4
+    Checking safetensors v0.8.0
+    Checking tokio-rustls v0.26.6
+    Checking serde_urlencoded v0.7.1
+    Checking float8 v0.7.0
+    Checking rand_pcg v0.10.3
+    Checking num_cpus v1.17.0
+    Checking mime v0.3.18
+    Checking lru-slab v0.1.3
+    Checking pollster v0.3.0
+    Checking rustc-hash v2.1.3
+    Checking byteorder v1.5.0
+    Checking tinyvec v1.13.3
+    Checking axum-core v0.4.5
+    Checking quinn-proto v0.11.19
+    Checking wgpu v0.20.1
+    Checking candle-core v0.11.1
+    Checking url v2.5.9
+    Checking nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+    Checking quinn-udp v0.5.16
+    Checking nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+warning: manual implementation of `.is_multiple_of()`
+  --> crates/nexus-ternary-kernels/src/block_sparse.rs:44:8
+   |
+44 |     if cols % GATE_BLOCK != 0 {
+   |        ^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!cols.is_multiple_of(GATE_BLOCK)`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+   = note: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+    Checking webpki-roots v1.0.12
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-ternary-kernels/src/block_sparse.rs:376:8
+    |
+376 |     if out_dim % GATE_BLOCK != 0 {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!out_dim.is_multiple_of(GATE_BLOCK)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: doc list item without indentation
+  --> crates/nexus-ternary-kernels/src/gpu_safety.rs:19:5
+   |
+19 | //! Dependencies: `wgpu` (already a dependency of this crate), the standard library.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#doc_lazy_continuation
+   = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+   |
+19 | //!    Dependencies: `wgpu` (already a dependency of this crate), the standard library.
+   |     +++
+
+    Checking serde_path_to_error v0.1.20
+warning: `nexus-ternary-kernels` (lib) generated 3 warnings (run `cargo clippy --fix --lib -p nexus-ternary-kernels -- ` to apply 2 suggestions)
+    Checking adler2 v2.0.1
+    Checking matchit v0.7.3
+    Checking futures-sink v0.3.34
+    Checking tokio-util v0.7.20
+    Checking axum v0.7.9
+    Checking miniz_oxide v0.9.1
+    Checking hyper-rustls v0.27.10
+    Checking candle-nn v0.11.1
+    Checking quinn v0.11.12
+    Checking tower-http v0.6.11
+    Checking fancy-regex v0.19.2
+    Checking serde_plain v1.0.2
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Checking base64 v0.22.1
+    Checking candle-transformers v0.11.1
+    Checking reqwest v0.12.28
+    Checking nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+    Checking nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+    Checking hmac v0.12.1
+    Checking nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-ollama/src/arch.rs:256:16
+    |
+256 |             && self.v_heads % self.k_heads == 0
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `self.v_heads.is_multiple_of(self.k_heads)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+    = note: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-ollama/src/arch.rs:292:16
+    |
+292 |             && self.qk_rope_dim % 2 == 0
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `self.qk_rope_dim.is_multiple_of(2)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual checked division
+   --> crates/nexus-ollama/src/arch.rs:457:31
+    |
+457 |         let patches_side = if self.patch_size > 0 { self.image_size / self.patch_size } else { 0 };
+    |                               ^^^^^^^^^^^^^^^^^^^   --------------------------------- division performed here
+    |                               |
+    |                               check performed here
+    |
+    = help: consider using `checked_div`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_checked_ops
+    = note: `#[warn(clippy::manual_checked_ops)]` on by default
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-ollama/src/arch.rs:461:16
+    |
+461 |             && self.image_size % self.patch_size == 0
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `self.image_size.is_multiple_of(self.patch_size)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-ollama/src/arch.rs:464:16
+    |
+464 |             && self.hidden % self.heads == 0
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `self.hidden.is_multiple_of(self.heads)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-ollama/src/arch.rs:532:16
+    |
+532 |             && self.hidden % self.heads == 0
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `self.hidden.is_multiple_of(self.heads)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-ollama/src/arch.rs:540:16
+    |
+540 |             && self.max_positions % self.stack_factor == 0
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `self.max_positions.is_multiple_of(self.stack_factor)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual checked division
+   --> crates/nexus-ollama/src/compiler.rs:290:19
+    |
+290 |     let side = if patch_size > 0 { image_size / patch_size } else { 0 };
+    |                   ^^^^^^^^^^^^^^   ----------------------- division performed here
+    |                   |
+    |                   check performed here
+    |
+    = help: consider using `checked_div`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_checked_ops
+
+warning: `nexus-ollama` (lib) generated 8 warnings (run `cargo clippy --fix --lib -p nexus-ollama -- ` to apply 6 suggestions)
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/nexus-runtime/src/engine.rs:622:15
+    |
+622 |     mla_kv_b: std::sync::Mutex<(usize, HashMap<String, std::sync::Arc<Vec<f32>>>)>,
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/nexus-runtime/src/engine.rs:626:23
+    |
+626 |     mla_kv_b_session: std::sync::Mutex<(usize, HashMap<(String, String), std::sync::Arc<Vec<f32>>>)>,
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/nexus-runtime/src/engine.rs:646:16
+    |
+646 |     nns_calib: std::sync::Mutex<HashMap<usize, (Vec<f32>, Vec<f32>)>>,
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/engine.rs:953:62
+    |
+953 |                 Some((g, k)) => g > 1 && k >= 1 && k <= g && experts % g == 0,
+    |                                                              ^^^^^^^^^^^^^^^^ help: replace with: `experts.is_multiple_of(g)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+    = note: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+    --> crates/nexus-runtime/src/engine.rs:2160:10
+     |
+2160 |     ) -> Result<(Vec<Vec<f32>>, Option<(usize, usize)>)> {
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+    --> crates/nexus-runtime/src/engine.rs:3149:25
+     |
+3149 |         let per_expert: Vec<(usize, Vec<(usize, Vec<f32>)>)> = if workers > 1 {
+     |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+    --> crates/nexus-runtime/src/engine.rs:3152:24
+     |
+3152 |             let parts: Vec<Result<Vec<(usize, Vec<(usize, Vec<f32>)>)>>> = std::thread::scope(|sc| {
+     |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+warning: this function has too many arguments (8/7)
+    --> crates/nexus-runtime/src/engine.rs:4066:5
+     |
+4066 | /     fn nns_predicted_ffn(
+4067 | |         &self,
+4068 | |         layer: &LayerDescriptor,
+4069 | |         x: &[f32],
+...    |
+4074 | |         state: &mut InferenceState,
+4075 | |     ) -> Result<bool> {
+     | |_____________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+     = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/nexus-runtime/src/engine.rs:5191:9
+     |
+5191 |         lookup.draft_m = draft;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `speculative::PromptLookupConfig { draft_m: draft, ..Default::default() }` and removing relevant reassignments
+    --> crates/nexus-runtime/src/engine.rs:5190:9
+     |
+5190 |         let mut lookup = PromptLookupConfig::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#field_reassign_with_default
+     = note: `#[warn(clippy::field_reassign_with_default)]` on by default
+
+warning: manual implementation of `.is_multiple_of()`
+    --> crates/nexus-runtime/src/engine.rs:6488:27
+     |
+6488 |         if groups == 0 || n % groups != 0 || kept == 0 || kept > groups {
+     |                           ^^^^^^^^^^^^^^^ help: replace with: `!n.is_multiple_of(groups)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: clamp-like pattern without using clamp function
+   --> crates/nexus-runtime/src/grow_native.rs:384:13
+    |
+384 |     let n = layers.min(KINSHIP_LAYERS).max(1);
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with clamp: `layers.clamp(1, KINSHIP_LAYERS)`
+    |
+    = note: clamp will panic if max < min
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_clamp
+    = note: `#[warn(clippy::manual_clamp)]` on by default
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/grow_native.rs:702:21
+    |
+702 |     let mut all32 = row % 32 == 0;
+    |                     ^^^^^^^^^^^^^ help: replace with: `row.is_multiple_of(32)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+    --> crates/nexus-runtime/src/grow_native.rs:1373:22
+     |
+1373 |     if heads == 0 || rows % heads != 0 || (rows / heads) % 2 != 0 {
+     |                      ^^^^^^^^^^^^^^^^^ help: replace with: `!rows.is_multiple_of(heads)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+    --> crates/nexus-runtime/src/grow_native.rs:1373:43
+     |
+1373 |     if heads == 0 || rows % heads != 0 || (rows / heads) % 2 != 0 {
+     |                                           ^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!(rows / heads).is_multiple_of(2)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: this function has too many arguments (9/7)
+    --> crates/nexus-runtime/src/grow_native.rs:1457:1
+     |
+1457 | / fn write_gguf(
+1458 | |     out: &Path,
+1459 | |     meta: &Meta,
+1460 | |     tensors: &[OutTensor],
+...    |
+1466 | |     stop: &dyn Fn() -> Option<&'static str>,
+1467 | | ) -> NResult<(String, u64)> {
+     | |___________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/nexus-runtime/src/image_diffusion_candle.rs:403:15
+    |
+403 |         hook: &mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>,
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/nexus-runtime/src/image_diffusion_candle.rs:486:24
+    |
+486 |           mut step_hook: Option<
+    |  ________________________^
+487 | |             &mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>,
+488 | |         >,
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+warning: this function has too many arguments (8/7)
+   --> crates/nexus-runtime/src/lora_job.rs:172:1
+    |
+172 | / pub fn train_lora_job(
+173 | |     model: &Path,
+174 | |     data: &Path,
+175 | |     eval: Option<&Path>,
+...   |
+180 | |     progress: &dyn Fn(usize, usize, f64),
+181 | | ) -> Result<LoraJobReport, String> {
+    | |__________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this `repeat().take()` can be written more concisely
+    --> crates/nexus-runtime/src/lora_train.rs:1986:25
+     |
+1986 |             mask.extend(std::iter::repeat(1.0f32).take(n));
+     |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using `repeat_n()` instead: `std::iter::repeat_n(1.0f32, n)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_repeat_n
+     = note: `#[warn(clippy::manual_repeat_n)]` on by default
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/neuro_gate.rs:199:45
+    |
+199 |         if !self.is_on() || x.is_empty() || x.len() % GATE_BLOCK != 0 {
+    |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!x.len().is_multiple_of(GATE_BLOCK)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/neuro_gate.rs:629:24
+    |
+629 |     if x.is_empty() || x.len() % GATE_BLOCK != 0 {
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!x.len().is_multiple_of(GATE_BLOCK)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/neuro_predictor.rs:277:21
+    |
+277 |     if cols == 0 || cols % 32 != 0 || x.len() != cols || out.len() != rows.len() {
+    |                     ^^^^^^^^^^^^^^ help: replace with: `!cols.is_multiple_of(32)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/neuro_step_cache.rs:121:44
+    |
+121 |                 StepCacheMode::Every(n) => (i - WARMUP_STEPS) % n as usize != 0,
+    |                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!(i - WARMUP_STEPS).is_multiple_of(n as usize)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/ogec_tts.rs:156:20
+    |
+156 |                 if i % 32 != 0 {
+    |                    ^^^^^^^^^^^ help: replace with: `!i.is_multiple_of(32)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/ogec_tts.rs:238:16
+    |
+238 |             || h % cfg.num_attention_heads != 0
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!h.is_multiple_of(cfg.num_attention_heads)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: this function has too many arguments (8/7)
+   --> crates/nexus-runtime/src/ogec_tts.rs:532:5
+    |
+532 | /     pub fn generate_streaming(
+533 | |         &mut self,
+534 | |         text: &str,
+535 | |         description: &str,
+...   |
+540 | |         on_chunk: &mut dyn FnMut(AudioChunk) -> bool,
+541 | |     ) -> Result<StreamReport, String> {
+    | |_____________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: consider using `sort_by_key`
+   --> crates/nexus-runtime/src/server/desktop_task_routes.rs:497:9
+    |
+497 |         list.sort_by(|x, y| y.2.cmp(&x.2));
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_sort_by
+    = note: `#[warn(clippy::unnecessary_sort_by)]` on by default
+help: try
+    |
+497 -         list.sort_by(|x, y| y.2.cmp(&x.2));
+497 +         list.sort_by_key(|y| std::cmp::Reverse(y.2));
+    |
+
+warning: the use of negated comparison operators on partially ordered types produces code that is hard to read and refactor, please consider using the `partial_cmp` method instead, to make it clear that the two values could be incomparable
+   --> crates/nexus-runtime/src/speech_asr_candle.rs:658:8
+    |
+658 |     if !(peak_db < SILENT_PEAK_DBFS) {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#neg_cmp_op_on_partial_ord
+    = note: `#[warn(clippy::neg_cmp_op_on_partial_ord)]` on by default
+
+warning: doc list item without indentation
+    --> crates/nexus-runtime/src/tokenizer.rs:1677:9
+     |
+1677 |     /// format has no picture markers (the caller refuses the request).
+     |         ^
+     |
+     = help: if this is supposed to be its own paragraph, add a blank line
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#doc_lazy_continuation
+     = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+     |
+1677 |     ///   format has no picture markers (the caller refuses the request).
+     |         ++
+
+warning: the variable `ordinal` is used as a loop counter
+    --> crates/nexus-runtime/src/tokenizer.rs:1882:9
+     |
+1882 | /         for m in messages
+1883 | |             .iter()
+1884 | |             .filter(|m| !m.role.eq_ignore_ascii_case("system"))
+     | |_______________________________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#explicit_counter_loop
+     = note: `#[warn(clippy::explicit_counter_loop)]` on by default
+help: consider using
+     |
+1882 ~         for (ordinal, m) in messages
+1883 +             .iter()
+1884 +             .filter(|m| !m.role.eq_ignore_ascii_case("system")).enumerate()
+     |
+
+warning: the loop variable `c` is used to index `acc`
+   --> crates/nexus-runtime/src/vision_gemma3.rs:385:26
+    |
+385 |                 for c in 0..3 {
+    |                          ^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+    |
+385 -                 for c in 0..3 {
+385 +                 for (c, <item>) in acc.iter_mut().enumerate() {
+    |
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/vision_qwen2vl.rs:129:82
+    |
+129 |         if spec.projector != "qwen2vl_merger" || spec.merge_factor() != MERGE || spec.hidden % spec.heads != 0 {
+    |                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!spec.hidden.is_multiple_of(spec.heads)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> crates/nexus-runtime/src/vision_qwen2vl.rs:133:12
+    |
+133 |         if head_dim % 4 != 0 {
+    |            ^^^^^^^^^^^^^^^^^ help: replace with: `!head_dim.is_multiple_of(4)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/nexus-runtime/src/vision_qwen2vl.rs:214:40
+    |
+214 |     pub fn encode(&self, img: &Rgb) -> Result<(Vec<Vec<f32>>, (usize, usize))> {
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+warning: `nexus-runtime` (lib) generated 34 warnings (run `cargo clippy --fix --lib -p nexus-runtime -- ` to apply 14 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 28s

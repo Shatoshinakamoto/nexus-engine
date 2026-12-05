@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/cube_sched.rs
 // Purpose: Rubik's Cube runtime, task RCR-2 (first part): the cube scheduler as a pure, deterministic state machine.
 //          It decides, tick by tick, which session sits at which layer slice; the caller runs the slices with

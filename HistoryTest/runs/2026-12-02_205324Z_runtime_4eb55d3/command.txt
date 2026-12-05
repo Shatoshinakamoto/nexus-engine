@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -j 4 -p nexus-runtime --lib voice_clone_worker

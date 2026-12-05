@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "w1-ram-probe",
+  "bench_id": "2026-11-28_154754Z_w1-ram-probe_48a8747",
+  "branch_or_pr": "",
+  "category": "memory",
+  "commit": "48a8747",
+  "date_utc": "2026-11-28T15:47:54Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:40Z",
+  "source_run": "2026-11-28_154754Z_w1-ram-probe_48a8747",
+  "title": "w1-ram-probe",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! tests/sd_multistep_real.rs -- NRT-7: multi-step Stable Diffusion 2.1-base, native on candle.
 //!
 //! Purpose: on the real SD 2.1-base weights (`NEXUS_REAL_SD2_DIR`, fetched with

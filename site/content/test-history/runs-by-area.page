@@ -1,0 +1,15 @@
+---
+title: Runs by Subsystem Area
+description: Breakdown of all archived HistoryTest runs grouped by subsystem area (runtime, proxy, claude-ui, claude-rust, benchmarks, security-scan, and real-run waves).
+group: Views
+order: 10
+---
+# Runs by Subsystem Area
+
+Complete pass, partial, fail, and invalid breakdown across all {{history.areas}} subsystem areas recorded in `HistoryTest/`.
+
+```gen history-stats
+```
+
+```gen history-areas
+```

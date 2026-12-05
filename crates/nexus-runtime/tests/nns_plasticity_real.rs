@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! tests/nns_plasticity_real.rs -- NNS-12 research: three-factor Hebbian fast weights versus LoRA (NRT-9).
 //!
 //! Purpose: teaches a real model a few invented facts two ways and compares them on the same held-out checks:

@@ -638,15 +638,16 @@ export class LabPlayer {
       this.ro = new ResizeObserver(() => { this.resize(); this.frame(true); });
       this.ro.observe(this.stage);
     }
-    window.addEventListener('nexus:theme', () => {
+    this._onTheme = () => {
       this.colors = readColors();
       for (const m of [...(this.mats || new Map()).values(), ...(this.lmats || new Map()).values()]) {
         m.color.copy(this.color(m.userData.token));
         if (m.emissive && m.emissiveIntensity) m.emissive.copy(this.color(m.userData.token));
       }
       this.dirty = true; this.frame(true);
-    });
-    const io = new IntersectionObserver((entries) => {
+    };
+    window.addEventListener('nexus:theme', this._onTheme);
+    this.io = new IntersectionObserver((entries) => {
       for (const en of entries) {
         this.visible = en.isIntersecting;
         if (this.visible) {
@@ -657,7 +658,38 @@ export class LabPlayer {
         }
       }
     }, { threshold: 0.15 });
-    io.observe(this.stage);
+    this.io.observe(this.stage);
+  }
+
+  /**
+   * Release WebGL resources, observers, animation frames and DOM listeners so
+   * another visualizer engine (e.g. Claude vs Gemini) can mount cleanly in the
+   * same container without GPU context leaks (CWE-400).
+   */
+  destroy() {
+    this.playing = false;
+    this.visible = false;
+    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+    if (this.ro) { this.ro.disconnect(); this.ro = null; }
+    if (this.io) { this.io.disconnect(); this.io = null; }
+    if (this._onTheme) { window.removeEventListener('nexus:theme', this._onTheme); this._onTheme = null; }
+    if (this.root) {
+      for (const child of [...this.root.children]) {
+        child.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+        this.root.remove(child);
+      }
+    }
+    for (const m of (this.mats || new Map()).values()) m.dispose();
+    for (const m of (this.lmats || new Map()).values()) m.dispose();
+    if (this.mats) this.mats.clear();
+    if (this.lmats) this.lmats.clear();
+    for (const rec of this.labels.values()) rec.node.remove();
+    this.labels.clear();
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer = null;
+    }
+    this.host.textContent = '';
   }
 }
 

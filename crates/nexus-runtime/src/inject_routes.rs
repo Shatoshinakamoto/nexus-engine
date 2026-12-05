@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/inject_routes.rs
 // Purpose: HTTP side of the Rubik's Cube runtime's Safe Mutation Windows (RCR-4 part 3). A streamed chat request
 //          that asks for it (`"nexus_inject": true`) is registered here under a random session id, which the server
@@ -7,6 +8,10 @@
 //          A user turn may carry one picture (`images`, MPI-3), encoded by the model's vision encoder before it is queued.
 //          RCR-6: `POST /v1/nexus/sessions/{id}/undo` takes the last injection back; the stream then carries a
 //          `nexus_rollback` notice telling the client how much of the text it received to keep.
+//          MPX-1..3 (docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md): `when: "after_answer"` queues a follow-up that is
+//          attached when the answer ends on its stop token (a `nexus_follow_up` notice marks where its answer
+//          starts); `as: "context"` adds a framed context update with a fresh answer budget; `extend_tokens` raises
+//          the budget on any injection.
 // Inputs / trust boundaries: the session id (path) and the JSON body are untrusted client input. The id is a
 //          128-bit value from the OS CSPRNG, known only to the client that opened the stream, and is the capability
 //          to inject into that one stream.
@@ -19,13 +24,17 @@
 //   - Injected text passes the same content gate as prompts and is encoded as text, never as control tokens
 //     (CWE-74, OWASP LLM01); token ids are range-checked by `Injector::inject`.
 //   - Entries are removed when the stream ends (RAII guard), so an id stops working with its stream (CWE-613).
+//   - MPX: `as` / `when` allow-listed, `extend_tokens` capped (MAX_EXTEND_TOKENS) and bounded by the context window,
+//     follow-ups attached only after a stop-token end and reported when they cannot be (CWE-20, CWE-400, CWE-754);
+//     the context frame is fixed server text (CWE-74).
 // Dependencies: axum (routing, already used by server.rs), getrandom (OS CSPRNG, already a dependency).
 // =============================================================================
 
 use crate::engine::NexusEngine;
 use crate::error::RuntimeError;
 use crate::server::{gate_chat_text, ApiError, RuntimeAppState};
-use crate::serving::{Injector, UndoRequest};
+use crate::engine::MAX_EXTEND_TOKENS;
+use crate::serving::{InjectBudget, InjectKind, InjectWhen, Injector, UndoRequest};
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -138,12 +147,34 @@ pub(crate) struct InjectRequest {
     content: String,
     /// `"user_turn"` (default): close the assistant turn and add a user message with the model's own markers.
     /// `"text"`: add plain text inside the current assistant turn.
+    /// `"context"` (MPX-3): a user turn framed as a context update for the answer being written, with a fresh
+    /// answer budget, so the same prompt keeps going longer with the new context.
     #[serde(default)]
     r#as: Option<String>,
+    /// MPX-1: `"now"` (default, next step boundary) or `"after_answer"` (queue until the answer ends on its stop
+    /// token, then attach it and answer it in the same stream).
+    #[serde(default)]
+    when: Option<String>,
+    /// MPX-2: extra tokens the answer may write from this point (0..=`MAX_EXTEND_TOKENS`).
+    #[serde(default)]
+    extend_tokens: Option<usize>,
     /// MPI-3 over HTTP: at most one base64 picture (PNG or JPEG, no data-URL prefix) for the added user turn.
     /// Needs a vision model and `"as": "user_turn"`.
     #[serde(default)]
     images: Vec<String>,
+}
+
+/// MPX-3: fixed server-side framing of a context update. The client's content is appended to it and encoded as
+/// plain text (CWE-74); the frame asks the model to fold the update into the answer it is writing.
+pub const CONTEXT_UPDATE_FRAME: &str = "Context update: ";
+/// MPX-3: fixed text after the client's content, asking the model to continue rather than restart.
+pub const CONTEXT_UPDATE_TAIL: &str =
+    "\n\nContinue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote.";
+
+/// MPX-3: the user-turn text of a context update: fixed frame, the client's content (encoded as text by the
+/// caller, CWE-74), fixed tail.
+pub fn context_update_text(content: &str) -> String {
+    format!("{CONTEXT_UPDATE_FRAME}{content}{CONTEXT_UPDATE_TAIL}")
 }
 
 /// Most pictures one injection may carry (one user turn holds one picture: `image_turn_injection`).
@@ -186,20 +217,63 @@ pub(crate) async fn handle_session_inject(
         ))));
     }
     let mode = req.r#as.as_deref().unwrap_or("user_turn");
-    if mode != "user_turn" && mode != "text" {
+    // SECURITY: allow-listed modes (CWE-20).
+    if !matches!(mode, "user_turn" | "text" | "context") {
         return Err(ApiError(RuntimeError::InvalidInput(
-            "as must be \"user_turn\" or \"text\"".into(),
+            "as must be \"user_turn\", \"context\" or \"text\"".into(),
         )));
     }
+    let when = match req.when.as_deref().unwrap_or("now") {
+        "now" => InjectWhen::Now,
+        "boundary" => InjectWhen::Boundary,
+        "after_answer" => InjectWhen::AfterAnswer,
+        _ => {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "when must be \"now\", \"boundary\" or \"after_answer\"".into(),
+            )))
+        }
+    };
+    // MPX-D2: a follow-up must close the assistant turn, so raw text cannot wait for the answer to end.
+    if when == InjectWhen::AfterAnswer && mode == "text" {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "\"after_answer\" needs \"as\": \"user_turn\" or \"context\"".into(),
+        )));
+    }
+    let extend_tokens = req.extend_tokens.unwrap_or(0);
+    // SECURITY: bounded extension (CWE-400, MPX-SR-2); checked again by the injector and the session.
+    if extend_tokens > MAX_EXTEND_TOKENS {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "extend_tokens must be 0..={MAX_EXTEND_TOKENS}"
+        ))));
+    }
+    // MPX-D3: a context update gives the answer a fresh budget; follow-ups get one when they re-open the session.
+    let budget = InjectBudget { extend_tokens, fresh: mode == "context" };
+    // MPX-3: a context update carries the answer so far into the new answer, so the model continues it.
+    let kind = match mode {
+        "text" => InjectKind::Text,
+        "context" => InjectKind::ContextTurn,
+        _ => InjectKind::Turn,
+    };
+    let when_label = match when {
+        InjectWhen::Now => "now",
+        InjectWhen::Boundary => "boundary",
+        InjectWhen::AfterAnswer => "after_answer",
+    };
+    // MPX-3: the context frame is fixed text; the client's content follows it and is encoded as text (CWE-74).
+    let content = if mode == "context" {
+        context_update_text(&req.content)
+    } else {
+        req.content.clone()
+    };
     // SECURITY: bounded picture count before any decoding (CWE-400).
     if req.images.len() > MAX_INJECT_IMAGES {
         return Err(ApiError(RuntimeError::InvalidInput(format!(
             "at most {MAX_INJECT_IMAGES} image per injection"
         ))));
     }
-    if !req.images.is_empty() && mode != "user_turn" {
+    if !req.images.is_empty() && mode == "text" {
         return Err(ApiError(RuntimeError::InvalidInput(
-            "images need \"as\": \"user_turn\"".into(),
+            "images need \"as\": \"user_turn\" or \"context\"".into(),
         )));
     }
     let Some((injector, engine)) = state.inject_sessions.get(&id) else {
@@ -221,25 +295,24 @@ pub(crate) async fn handle_session_inject(
         // SECURITY: size-capped base64 and image decoding with pixel limits, same as chat pictures
         // (vision_input; CWE-400, CWE-409).
         let picture = crate::vision_input::decode_base64_picture(b64)?;
-        let content = req.content.clone();
         // The vision encoder is CPU-heavy: run it off the async workers. The running stream keeps generating
         // meanwhile; the turn is queued whole when the picture is ready.
         let (ids, spans) = tokio::task::spawn_blocking(move || engine.image_turn_injection(&content, &picture))
             .await
             .map_err(|_| RuntimeError::InvalidInput("the picture could not be encoded".into()))??;
         let n = ids.len();
-        injector.inject_with_images(&ids, spans)?;
+        injector.inject_kind(&ids, spans, kind, when, budget)?;
         return Ok((
             StatusCode::ACCEPTED,
-            Json(serde_json::json!({ "queued_tokens": n, "images": 1 })),
+            Json(serde_json::json!({ "queued_tokens": n, "images": 1, "when": when_label, "extend_tokens": extend_tokens })),
         )
             .into_response());
     }
     // SECURITY: content is encoded as plain text; turn markers come only from the vocabulary (CWE-74, LLM01).
-    let ids = if mode == "user_turn" {
+    let ids = if mode != "text" {
         engine
             .tokenizer()
-            .chat_turn_injection(&req.content)
+            .chat_turn_injection(&content)
             .ok_or_else(|| {
                 RuntimeError::InvalidInput(
                     "this model's chat format has no user-turn injection; use \"as\": \"text\""
@@ -247,12 +320,12 @@ pub(crate) async fn handle_session_inject(
                 )
             })?
     } else {
-        engine.tokenizer().encode(&req.content, false)
+        engine.tokenizer().encode(&content, false)
     };
-    injector.inject(&ids)?;
+    injector.inject_kind(&ids, Vec::new(), kind, when, budget)?;
     Ok((
         StatusCode::ACCEPTED,
-        Json(serde_json::json!({ "queued_tokens": ids.len() })),
+        Json(serde_json::json!({ "queued_tokens": ids.len(), "when": when_label, "extend_tokens": extend_tokens })),
     )
         .into_response())
 }
@@ -291,20 +364,25 @@ pub(crate) struct RollbackTracker {
     marks: Vec<usize>,
     /// Entries of `Injector::undone_at` already handled.
     seen: usize,
+    /// MPX-1: entries of `Injector::follow_ups_applied_at` already announced.
+    follow_ups_seen: usize,
 }
 
 impl RollbackTracker {
     pub(crate) fn new() -> Self {
-        Self { marks: vec![0], seen: 0 }
+        Self { marks: vec![0], seen: 0, follow_ups_seen: 0 }
     }
 
-    /// Handles rollbacks that happened since the last call; returns one `nexus_rollback` notice per rollback.
-    /// Call before passing the next piece to the gate, and once before the gate's `finish`.
+    /// Handles rollbacks and follow-ups that happened since the last call; returns `(key, notice)` pairs: one
+    /// `nexus_rollback` notice per rollback, then one `nexus_follow_up` notice per follow-up that entered (MPX-1:
+    /// `tokens`, and `at_bytes` / `at_chars` of the text streamed so far where the follow-up's answer begins, so a
+    /// client can split the reply into two turns). Call before passing the next piece to the gate, and once before
+    /// the gate's `finish`.
     pub(crate) fn sync(
         &mut self,
         injector: &Injector,
         gate: &mut crate::media_stream_gate::StreamGate,
-    ) -> Vec<serde_json::Value> {
+    ) -> Vec<(&'static str, serde_json::Value)> {
         let undone = injector.undone_at();
         let mut out = Vec::new();
         for &n in undone.iter().skip(self.seen) {
@@ -313,9 +391,25 @@ impl RollbackTracker {
             let target = self.marks[n];
             self.marks.truncate(n + 1);
             let (keep_bytes, keep_chars) = gate.rewind(target);
-            out.push(serde_json::json!({ "tokens": n, "keep_bytes": keep_bytes, "keep_chars": keep_chars }));
+            out.push((
+                "nexus_rollback",
+                serde_json::json!({ "tokens": n, "keep_bytes": keep_bytes, "keep_chars": keep_chars }),
+            ));
         }
         self.seen = undone.len();
+        let follow = injector.follow_ups_applied_at();
+        // An undone follow-up shrinks the list; the counter follows it so the next one is announced again.
+        self.follow_ups_seen = self.follow_ups_seen.min(follow.len());
+        for &n in follow.iter().skip(self.follow_ups_seen) {
+            // SECURITY: clamp to what this response saw (CWE-129).
+            let n = n.min(self.marks.len() - 1);
+            let at_bytes = self.marks[n];
+            out.push((
+                "nexus_follow_up",
+                serde_json::json!({ "tokens": n, "at_bytes": at_bytes, "at_chars": gate.chars_upto(at_bytes) }),
+            ));
+        }
+        self.follow_ups_seen = follow.len();
         out
     }
 

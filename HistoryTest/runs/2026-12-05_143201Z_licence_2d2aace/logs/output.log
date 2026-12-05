@@ -1,0 +1,19 @@
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.82s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-4d7c931b3371d8ec)
+
+running 9 tests
+test grow_nxm::licence_tests::nc_donor_is_not_laundered ... ok
+test grow_nxm::licence_tests::rail_keeps_commercial_but_not_permissive ... ok
+test grow_nxm::licence_tests::compound_expressions_are_parenthesised ... ok
+test grow_nxm::licence_tests::unknown_donor_makes_the_whole_unknown ... ok
+test grow_nxm::licence_tests::same_licence_everywhere_is_kept ... ok
+test native_work::tests::result_ids_cannot_traverse ... ok
+test native_work::tests::merge_input_counts_follow_the_method ... ok
+test native_work::tests::utc_timestamp_is_well_formed ... ok
+test grow_nxm::licence_tests::missing_file_source_is_unknown ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 892 filtered out; finished in 0.00s
+

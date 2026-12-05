@@ -24,16 +24,26 @@
 
 pub mod arch;
 pub mod big_model;
+pub mod storage_guard;
 pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod composite_sbom;
 pub mod composite_v21;
+
+// D31 (UNX-CMP-12): the runtime licence manifest builder is re-exported from
+// the crate root so the runtime/API can serve it without touching module paths.
+pub use composite_v21::{
+    license_aggregate_of, runtime_license_manifest, runtime_scope_for_role, union_component_licenses,
+    ComponentLicense, ComponentSource, LicenseAggregate, RuntimeLicenseManifest,
+    RuntimeLicenseManifestUnit, MAX_RUNTIME_LICENSE_MANIFEST_UNITS,
+};
 pub mod container;
 pub mod crypto_p256_jcs;
 pub mod direct;
 pub mod error;
 pub mod ggml_ternary_bridge;
 pub mod gguf;
+pub mod licence_pool;
 pub mod lmstudio;
 pub mod nexus_format;
 pub mod ollama;

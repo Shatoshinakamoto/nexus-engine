@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-cube",
+  "bench_id": "2026-11-30_225412Z_runtime-cube_f12f56c",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "category": "token-speed",
+  "commit": "f12f56cf67c9a18c05be2017c3445e2477d89d36",
+  "date_utc": "2026-11-30T22:54:12Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-30_225412Z_runtime-cube_f12f56c",
+  "title": "RCR-2 benchmark: serial vs batched vs sliced pipeline, Qwen 2.5 0.5B q8, 4-core cloud",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

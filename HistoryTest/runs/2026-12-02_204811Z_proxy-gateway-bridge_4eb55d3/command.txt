@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node tests/security/run_gateway_proxy_integration.mjs

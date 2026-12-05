@@ -1,4 +1,6 @@
 run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,summary
+2026-11-20_120000Z_bench-windows-bundle_0000000,2026-11-20T12:00:00Z,bench-windows-bundle,0000000,,user PC (Windows),partial,,,,Windows validation bundles: CPU native chat speed of four models (backfilled from the 2026-11-20 reports)
+2026-11-21_050658Z_bench-windows-bundle_0000000,2026-11-21T05:06:58Z,bench-windows-bundle,0000000,,user PC (Windows),partial,,,,Windows validation follow-up bundle: CPU native chat speed and disk use (backfilled from the 2026-11-21 report)
 2026-11-23_135407Z_claude-ui_5900045,2026-11-23T13:54:07Z,claude-ui,5900045,claude/project-thread-4nhwej,cloud container,pass,86,0,0,"Shared UI unit tests (86): validator, routes, approvals, audit chain, links, Markdown, launch plans, bridges"
 2026-11-23_135407Z_history-test_5900045,2026-11-23T13:54:07Z,history-test,5900045,claude/project-thread-4nhwej,cloud container,pass,19,0,0,Recorder self-test after porting it to nexus-engine (19 tests)
 2026-11-23_135408Z_claude-ui_5900045,2026-11-23T13:54:08Z,claude-ui,5900045,claude/project-thread-4nhwej,cloud container,pass,,,,Shared UI type check and production build
@@ -482,6 +484,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_134857Z_w4-benchmarks_3534a17,2026-11-28T13:48:57Z,w4-benchmarks,3534a17,claude/project-thread-lxmm9h,cloud container,pass,3,0,,"Runtime vs proxy HTTP benchmark, native q8_0 vs q4_0, conformance with a real model"
 2026-11-28_134857Z_w4-e2e-4tier_3534a17,2026-11-28T13:48:57Z,w4-e2e-4tier,3534a17,claude/project-thread-lxmm9h,cloud container,pass,234,0,0,4-tier Python E2E suite on a release build
 2026-11-28_134857Z_w4-unit_3534a17,2026-11-28T13:48:57Z,w4-unit,3534a17,claude/project-thread-lxmm9h,cloud container,partial,291,1,4,"Unit tests of proxy, airlock, p2p-profile, npm workspaces, python tests"
+2026-11-28_135600Z_bench-w1-q4-kernel_e9c1a7b,2026-11-28T13:56:00Z,bench-w1-q4-kernel,e9c1a7b,"#249, #256",cloud container,pass,,,,W1: Q4_0 AVX2 matvec kernel speed-up and load-time weight verification cost (backfilled from the thread and w1-runtime.m
 2026-11-28_141304Z_w1-runtime-greedy_9d2f42e,2026-11-28T14:13:04Z,w1-runtime-greedy,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,8,0,1,"RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)"
 2026-11-28_141819Z_w1-runtime-server_9d2f42e,2026-11-28T14:18:19Z,w1-runtime-server,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,11,0,0,RR-W1 real server L2 suite with SmolLM2-135M-Instruct Q8_0
 2026-11-28_141857Z_w1-runtime-integrity_9d2f42e,2026-11-28T14:18:57Z,w1-runtime-integrity,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 weight verification at load on a real compiled model
@@ -1080,9 +1083,82 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910,2026-12-02T05:12:30Z,runtime-nns-elastic-real,c0c1910,claude/project-thread-d4u7oq,cloud container,partial,4,0,,"NNS-9 elastic precision, second policy, Granite 4 Tiny off/2/4/8 GiB"
 2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910,2026-12-02T05:29:00Z,runtime-nns-elastic-real,c0c1910,claude/project-thread-d4u7oq,cloud container,partial,4,0,,"NNS-9 elastic precision, final policy, Granite 4 Tiny off/2/4/6 GiB"
 2026-12-02_053700Z_runtime-nns_c0c1910,2026-12-02T05:37:00Z,runtime-nns,c0c1910,claude/project-thread-d4u7oq,cloud container,pass,903,0,3,"nexus-runtime library, nns_moe and lora_native tests after NNS-9"
+2026-12-02_060900Z_runtime-nns_38f17b7,2026-12-02T06:09:00Z,runtime-nns,38f17b7,claude/project-thread-d4u7oq,cloud container,fail,0,1,,NNS-9 RAM-held expert fix: regression test fails without the fix
+2026-12-02_061000Z_runtime-nns_38f17b7,2026-12-02T06:10:00Z,runtime-nns,38f17b7,claude/project-thread-d4u7oq,cloud container,pass,80,0,,NNS-9 RAM-held expert fix: nns_moe and nexus-ollama tests pass
 2026-12-02_062254Z_docs-roadmap_f663987,2026-12-02T06:22:54Z,docs-roadmap,f663987,claude/project-thread-e3ygov,cloud container,partial,0,1,0,Docs checks for the MDC and ALR plans
 2026-12-02_062456Z_docs-roadmap_dc2f293,2026-12-02T06:24:56Z,docs-roadmap,dc2f293,457,cloud container,partial,0,1,0,Docs checks after the Rust-first rework of the MDC plan
+2026-12-02_063138Z_drive-safeguards_5f4d4bd,2026-12-02T06:31:38Z,drive-safeguards,5f4d4bd,,cloud container,pass,22,0,0,"Drive safeguards: storage_guard, big_model, safeguard registry and slice-run route tests"
+2026-12-02_063211Z_drive-safeguards_5f4d4bd,2026-12-02T06:32:11Z,drive-safeguards,5f4d4bd,,cloud container,pass,9,0,0,nexus-runtime safeguards and desktop task route tests
+2026-12-02_063600Z_runtime-nns-elastic-real_6895482,2026-12-02T06:36:00Z,runtime-nns-elastic-real,6895482,claude/project-thread-d4u7oq,cloud container,partial,7,0,,Granite 4 Tiny: 2-bit expert copies and the on-disk Q2A sidecar vs 4-bit copies
+2026-12-02_063731Z_bench-archive_5f4d4bd,2026-12-02T06:37:31Z,bench-archive,5f4d4bd,,cloud container,pass,18,0,0,"bench_archive unit tests (zip-slip, symlink, zip bomb, secrets, tamper, metric false positives)"
+2026-12-02_063732Z_bench-archive_5f4d4bd,2026-12-02T06:37:32Z,bench-archive,5f4d4bd,,cloud container,pass,81,0,0,bench_archive verify of all 81 entries
+2026-12-02_063733Z_docs_5f4d4bd,2026-12-02T06:37:33Z,docs,5f4d4bd,,cloud container,fail,0,1,0,docs tests after drive safeguards and benchmark archive pages
+2026-12-02_063755Z_desktop-ui_5f4d4bd,2026-12-02T06:37:55Z,desktop-ui,5f4d4bd,,cloud container,pass,,,,claude-ui typecheck after Drive safeguards summary
+2026-12-02_063757Z_desktop-ui_5f4d4bd,2026-12-02T06:37:57Z,desktop-ui,5f4d4bd,,cloud container,pass,237,0,1,claude-ui tests after Drive safeguards summary
+2026-12-02_063808Z_desktop-rust_5f4d4bd,2026-12-02T06:38:08Z,desktop-rust,5f4d4bd,,cloud container,pass,186,0,0,"claude-rust core tests (endpoint parity, read_rate_mib)"
+2026-12-02_063928Z_drive-safeguards_5f4d4bd,2026-12-02T06:39:28Z,drive-safeguards,5f4d4bd,,cloud container,pass,,,,clippy on nexus-ollama and nexus-runtime after drive safeguards
 2026-12-02_064256Z_gpu-backends_4279ee1,2026-12-02T06:42:56Z,gpu-backends,4279ee1,457,cloud container,pass,16,0,0,"nexus-gpu-backends: unit tests, clippy and no-GPU behaviour, all backends compiled"
+2026-12-02_065124Z_runtime-mpx-real_450ad13,2026-12-02T06:51:24Z,runtime-mpx-real,450ad13,,cloud container,pass,1,0,0,"MPX-1/3 on real models: follow-up after the answer, context updates"
+2026-12-02_065201Z_runtime-mpx_450ad13,2026-12-02T06:52:01Z,runtime-mpx,450ad13,,cloud container,pass,923,0,4,MPX-1..3 fixtures and mid-prompt injection regression
+2026-12-02_065457Z_proxy-mpx_a6d4acf,2026-12-02T06:54:57Z,proxy-mpx,a6d4acf,,cloud container,pass,70,0,0,"MPX-4 proxy: follow-ups, context updates, extend_tokens"
+2026-12-02_065658Z_runtime-mpx-postmerge_82a8f9a,2026-12-02T06:56:58Z,runtime-mpx-postmerge,82a8f9a,,cloud container,pass,20,0,0,MPX tests after merging origin/main
+2026-12-02_065820Z_runtime-nns_1a757ec,2026-12-02T06:58:20Z,runtime-nns,1a757ec,claude/project-thread-d4u7oq,cloud container,pass,907,0,3,nexus-runtime lib + nns_moe tests and clippy for 2-bit copies and the sidecar
+2026-12-02_070721Z_runtime-nns_f78be91,2026-12-02T07:07:21Z,runtime-nns,f78be91,461,cloud container,pass,906,1,3,nexus-runtime lib + nns_moe after merging main into PR #461; racy thalamus test fixed
+2026-12-02_071111Z_claude-rust-mpx_4304ee0,2026-12-02T07:11:11Z,claude-rust-mpx,4304ee0,,cloud container,pass,187,0,0,Desktop app core: chat.inject options and follow-up events (MPX-5)
+2026-12-02_071115Z_claude-ui-mpx_4304ee0,2026-12-02T07:11:15Z,claude-ui-mpx,4304ee0,,cloud container,pass,243,0,0,claude-ui unit tests with MPX-5 chat controller tests
+2026-12-02_071134Z_claude-ui-mpx-click_4304ee0,2026-12-02T07:11:34Z,claude-ui-mpx-click,4304ee0,,cloud container,fail,0,1,0,"Desktop click-through of follow-ups and context updates (MPX-5), cloud"
+2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3,2026-12-02T07:15:00Z,runtime-nns-elastic-671b,72bace3,461,user PC (Windows),partial,3,0,3,DeepSeek 671B on the owner's PC: 2-bit sidecar build and verify; timing runs paused
+2026-12-02_071625Z_claude-ui-mpx-click_7e32dab,2026-12-02T07:16:25Z,claude-ui-mpx-click,7e32dab,,cloud container,pass,,,,"Desktop click-through of follow-ups and context updates (MPX-5), cloud, fresh data folder"
+2026-12-02_074343Z_runtime-nns_ae959ee,2026-12-02T07:43:43Z,runtime-nns,ae959ee,claude/project-thread-d4u7oq,cloud container,partial,16,0,,Windows page release: Linux tests plus a Windows-target compile check
 2026-12-02_083447Z_gpu-backends-pc_727b106,2026-12-02T08:34:47Z,gpu-backends-pc,727b106,457,user PC (Windows),partial,11,0,2,"nexus-gpu-backends on the owner's PC: tests, release build, GPU listing (GPU runs blocked)"
 2026-12-02_092958Z_gpu-backends-pc_727b106,2026-12-02T09:29:58Z,gpu-backends-pc,727b106,457,user PC (Windows),partial,10,1,1,"GPU trial on the owner's PC: RX 7900 XT pass, RX 580 device lost (panic), DX12 skipped"
 2026-12-02_094811Z_gpu-backends-pc_aa2ee2f,2026-12-02T09:48:11Z,gpu-backends-pc,aa2ee2f,457,user PC (Windows),partial,17,2,,"PC rerun: 7900 XT DX12 standard pass; RX 580 Vulkan fails on both backends (driver), crash fix confirmed"
+2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83,2026-12-02T09:49:42Z,runtime-nns-elastic-671b,f724e83,463,user PC (Windows),partial,3,0,,DeepSeek 671B on the owner's PC: elastic off vs 2-bit sidecar at 40 and 8 GiB
+2026-12-02_204405Z_e2e_4eb55d3,2026-12-02T20:44:05Z,e2e,4eb55d3,,user PC (Windows),fail,,,,"Full 4-tier opaque-box E2E suite (Windows pc, 2026-12-02)"
+2026-12-02_204705Z_security-tier5_4eb55d3,2026-12-02T20:47:05Z,security-tier5,4eb55d3,,user PC (Windows),pass,1,0,0,"Tier 5 security adversarial suite (Windows pc, 2026-12-02)"
+2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3,2026-12-02T20:48:11Z,proxy-gateway-bridge,4eb55d3,,user PC (Windows),pass,,,,"Gateway-to-proxy integration suite (Windows pc, 2026-12-02)"
+2026-12-02_204818Z_claude-rust_4eb55d3,2026-12-02T20:48:18Z,claude-rust,4eb55d3,,user PC (Windows),pass,174,0,0,"claude-rust-core unit test suite (Windows pc, 2026-12-02)"
+2026-12-02_204939Z_runtime_4eb55d3,2026-12-02T20:49:39Z,runtime,4eb55d3,,user PC (Windows),fail,,,,nexus-runtime voice_clone_worker SWP-B6 Windows fix verification (2026-12-02)
+2026-12-02_205239Z_claude-ui_4eb55d3,2026-12-02T20:52:39Z,claude-ui,4eb55d3,,user PC (Windows),pass,,,,"claude-ui unit test suite (Windows pc, 2026-12-02)"
+2026-12-02_205324Z_runtime_4eb55d3,2026-12-02T20:53:24Z,runtime,4eb55d3,,user PC (Windows),pass,4,0,0,nexus-runtime voice_clone_worker SWP-B6 Windows fix verification (2026-12-02)
+2026-12-03_025927Z_site_4eb55d3,2026-12-03T02:59:27Z,site,4eb55d3,,user PC (Windows),pass,,,,Site build and link/privacy check after Pass 3 M# reconciliation (2026-12-02)
+2026-12-03_091116Z_runtime-mpx_05d9bff,2026-12-03T09:11:16Z,runtime-mpx,05d9bff,,user PC (Windows),pass,10,0,0,runtime-mpx
+2026-12-03_091119Z_runtime-mpx-real_05d9bff,2026-12-03T09:11:19Z,runtime-mpx-real,05d9bff,,user PC (Windows),pass,1,0,0,runtime-mpx-real
+2026-12-03_091527Z_proxy-mpx_05d9bff,2026-12-03T09:15:27Z,proxy-mpx,05d9bff,,user PC (Windows),pass,68,0,0,proxy-mpx
+2026-12-03_091543Z_claude-rust-mpx_05d9bff,2026-12-03T09:15:43Z,claude-rust-mpx,05d9bff,,user PC (Windows),pass,174,0,0,claude-rust-mpx
+2026-12-03_091547Z_claude-ui-mpx_05d9bff,2026-12-03T09:15:47Z,claude-ui-mpx,05d9bff,,user PC (Windows),pass,,,,claude-ui-mpx
+2026-12-03_091557Z_e2e_05d9bff,2026-12-03T09:15:57Z,e2e,05d9bff,,user PC (Windows),pass,,,,e2e
+2026-12-03_092121Z_site_05d9bff,2026-12-03T09:21:21Z,site,05d9bff,,user PC (Windows),pass,,,,site
+2026-12-03_222636Z_claude-ui-mpx-click_9020dba,2026-12-03T22:26:36Z,claude-ui-mpx-click,9020dba,,user PC (Windows),fail,0,1,0,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
+2026-12-03_223410Z_claude-ui-mpx-click_9020dba,2026-12-03T22:34:10Z,claude-ui-mpx-click,9020dba,,user PC (Windows),pass,,,,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
+2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site
+2026-12-05_141005Z_swarm_69cf62b,2026-12-05T14:10:05Z,swarm,69cf62b,,cloud container,pass,103,0,0,"SWM-13 cloud half: every nexus-swarm test, clippy, runtime swarm routes on main"
+2026-12-05_142513Z_runtime-fit_66f341b,2026-12-05T14:25:13Z,runtime-fit,66f341b,,cloud container,pass,,,,"Fit predictor: one bandwidth probe + GGUF header vs real native decode speed, 8 models"
+2026-12-05_143145Z_swarm_6d9c684,2026-12-05T14:31:45Z,swarm,6d9c684,,cloud container,pass,1,0,0,SWM-13 cloud: real Qwen3-0.6B Q8_0 GGUF shared directly and through a NEXUS relay
+2026-12-05_143152Z_licence_2d2aace,2026-12-05T14:31:52Z,licence,2d2aace,,cloud container,pass,165,0,0,D31 licence detection + pools: nexus-detect lib tests
+2026-12-05_143156Z_kernels-q8lab_66f341b,2026-12-05T14:31:56Z,kernels-q8lab,66f341b,,cloud container,pass,,,,"Q8_0 matvec lab: shipped kernel vs deferred-hsum (A) and int8-dot (B), 1 GiB weights"
+2026-12-05_143200Z_licence_2d2aace,2026-12-05T14:32:00Z,licence,2d2aace,,cloud container,pass,86,0,0,D31 licence pools: nexus-ollama lib tests
+2026-12-05_143201Z_licence_2d2aace,2026-12-05T14:32:01Z,licence,2d2aace,,cloud container,pass,9,0,0,D31 grow licence inheritance: nexus-runtime grow_nxm/native_work lib tests
+2026-12-05_143220Z_licence_2d2aace,2026-12-05T14:32:20Z,licence,2d2aace,,cloud container,pass,9,0,0,D31 grow licence inheritance: grow_native integration tests
+2026-12-05_143229Z_runtime-ogec_70d2fcb,2026-12-05T14:32:29Z,runtime-ogec,70d2fcb,,cloud container,pass,,,,OGEC-9: video-to-video loop vs per-frame SD-Turbo img2img on three fixed 512 px clips
+2026-12-05_143251Z_licence_2d2aace,2026-12-05T14:32:51Z,licence,2d2aace,,cloud container,pass,,,,D31 licence-detect on 8 real Hugging Face model cards
+2026-12-05_143352Z_claude-rust_721c61d,2026-12-05T14:33:52Z,claude-rust,721c61d,claude/project-thread-lyy4qa,cloud container,pass,199,0,0,"claude-rust-core tests with the Develop board (DEV-1, DEV-5)"
+2026-12-05_143402Z_claude-ui_721c61d,2026-12-05T14:34:02Z,claude-ui,721c61d,claude/project-thread-lyy4qa,cloud container,pass,256,0,0,claude-ui tests with the Develop tab (DEV-2..DEV-9)
+2026-12-05_143439Z_nexus-develop-mcp_721c61d,2026-12-05T14:34:39Z,nexus-develop-mcp,721c61d,claude/project-thread-lyy4qa,cloud container,pass,6,0,,nexus-develop MCP transcript (DEV-6)
+2026-12-05_143453Z_claude-ui-develop-preview_721c61d,2026-12-05T14:34:53Z,claude-ui-develop-preview,721c61d,claude/project-thread-lyy4qa,cloud container,pass,,,,"Develop tab in the browser preview (mock bridge), Chromium screenshots"
+2026-12-05_143459Z_security-audit_69cf62b,2026-12-05T14:34:59Z,security-audit,69cf62b,,cloud container,fail,59,1,3,nexus-runtime server tests after the DNS-rebinding guard (AUD-NEX-01)
+2026-12-05_143553Z_security-audit_69cf62b,2026-12-05T14:35:53Z,security-audit,69cf62b,,cloud container,pass,50,0,0,nexus-runtime server unit tests (AUD-NEX-01 Host allow-list)
+2026-12-05_143629Z_security-scan_69cf62b,2026-12-05T14:36:29Z,security-scan,69cf62b,,cloud container,pass,9,0,,"Full dependency, secret and hidden-character scan (security audit 2026-12-05)"
+2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a,2026-12-05T14:41:01Z,runtime-mpx-think-real,a2d6c5a,,cloud container,pass,1,0,0,"Think longer (minimum thinking budget) on Qwen3-0.6B, six short counting questions"
+2026-12-05_144553Z_swarm_58953f3,2026-12-05T14:45:53Z,swarm,58953f3,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main: nexus-swarm tests, clippy, runtime swarm routes"
+2026-12-05_150644Z_runtime-nns-elastic-real_43c06de,2026-12-05T15:06:44Z,runtime-nns-elastic-real,43c06de,claude/project-thread-d4u7oq,cloud container,partial,949,1,5,Granite 4 Tiny: faster Q2A kernel and opt-in sidecar cold start; nexus-runtime crate tests
+2026-12-05_150803Z_runtime_1cea493,2026-12-05T15:08:03Z,runtime,1cea493,,cloud container,pass,6,0,0,Supervisor refuses hard-linked programs (AUD-NEX-04)
+2026-12-05_150942Z_security-scan_1cea493,2026-12-05T15:09:42Z,security-scan,1cea493,,cloud container,pass,,,,pip-audit of the hash-locked weight-compiler set (AUD-NEX-03)
+2026-12-05_151035Z_runtime-ogec_d4b3729,2026-12-05T15:10:35Z,runtime-ogec,d4b3729,,cloud container,pass,,,,"OGEC-9 rerun of the loop after the edge and refine-source fixes (512 px, 3 clips)"
+2026-12-05_151654Z_runtime-mpx-think_a2d6c5a,2026-12-05T15:16:54Z,runtime-mpx-think,a2d6c5a,,cloud container,pass,909,0,3,MPX-7 fixtures plus mid-prompt and serving regression
+2026-12-05_151848Z_proxy-mpx-think_a2d6c5a,2026-12-05T15:18:48Z,proxy-mpx-think,a2d6c5a,,cloud container,pass,72,0,0,nexus-proxy tests with the MPX-7 think budget check
+2026-12-05_152645Z_runtime-ogec_b4050fc,2026-12-05T15:26:45Z,runtime-ogec,b4050fc,,cloud container,pass,,,,"OGEC-9 loop with zero-motion bias (512 px, 3 clips)"
+2026-12-05_153549Z_runtime-ogec_b4050fc,2026-12-05T15:35:49Z,runtime-ogec,b4050fc,,cloud container,fail,947,1,4,OGEC-9: full nexus-runtime suite
+2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"
+2026-12-05_185155Z_swarm_b3c2f9e,2026-12-05T18:51:55Z,swarm,b3c2f9e,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main (2026-12-05 evening): nexus-swarm tests, clippy, runtime swarm routes"
+2026-12-05_190854Z_runtime-nns_71aebbd,2026-12-05T19:08:54Z,runtime-nns,71aebbd,merge claude/project-thread-d4u7oq into main,cloud container,partial,1188,8,8,"nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main"

@@ -1267,6 +1267,25 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .get("access-control-allow-origin")
         .is_none());
 
+    // AUD-NEX-01 (audit 2026-12-05): DNS-rebinding guard. Without a management token, a
+    // management read whose Host names another domain is refused even with no Origin header.
+    let rebound = client
+        .get(format!("{base}/v1/nexus/production/records"))
+        .header("Host", "attacker.example:11436")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(rebound.status(), 403);
+    let rebound_json: serde_json::Value = rebound.json().await.unwrap();
+    assert_eq!(rebound_json["code"], "foreign_host_refused");
+    // The same read with the local Host still passes the guard (any answer but 403).
+    let local = client
+        .get(format!("{base}/v1/nexus/production/records"))
+        .send()
+        .await
+        .unwrap();
+    assert_ne!(local.status(), 403);
+
     // 2. GET /v1/models
     let models_json: serde_json::Value = client
         .get(format!("{base}/v1/models"))
@@ -6900,7 +6919,17 @@ mod serving_supervisor {
         script(&dir, "noexec.sh", "exit 0", 0o644);
         let outside = ScratchDir::new("sup_outside");
         script(outside.path(), "evil.sh", "exit 0", 0o755);
-        std::os::unix::fs::symlink(outside.path().join("evil.sh"), dir.join("link.sh")).unwrap();
+        // SECURITY: hard_link first (works on Windows without dev mode); the
+        // link is the same directory entry the gateway must refuse to execute
+        // from the trusted dir. Fall back to a Unix symlink only where a hard
+        // link is impossible; a Windows symlink needs developer mode or
+        // SeCreateSymbolicLinkPrivilege (CWE-59, CWE-73).
+        if std::fs::hard_link(outside.path().join("evil.sh"), dir.join("link.sh")).is_err() {
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(outside.path().join("evil.sh"), dir.join("link.sh")).unwrap();
+            #[cfg(not(unix))]
+            panic!("hard link unavailable and this platform has no symlink fallback");
+        }
         let sup = ServiceSupervisor::with_dir(Some(dir));
         for bad in [
             "../ok.sh",

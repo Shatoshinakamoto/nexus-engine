@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/nxu.rs
 // Purpose: The `.nxu` NEXUS update format (roadmap NT-01, design
 //          docs/architecture/network-training-design.md section 5): a signed,

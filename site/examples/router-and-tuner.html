@@ -1,0 +1,1524 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>"MCP tool router, speculative preview, and roofline tuner" · NEXUS Engine</title>
+<meta name="description" content="&quot;A zero-build, zero-mock dual-service web app calling nexus-proxy (:11435) for hybrid MCP ToolCard routing and nexus-runtime (:11436) for Prompt Lookup speculative replay, N9/M9 roofline preflight tuning, and live runtime config inspection.&quot;">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="&quot;MCP tool router, speculative preview, and roofline tuner&quot;">
+<meta property="og:description" content="&quot;A zero-build, zero-mock dual-service web app calling nexus-proxy (:11435) for hybrid MCP ToolCard routing and nexus-runtime (:11436) for Prompt Lookup speculative replay, N9/M9 roofline preflight tuning, and live runtime config inspection.&quot;">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="examples">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html" aria-current="true">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/fullstack-console.html">"Full-stack runtime + proxy developer console"</a></li><li><a href="../examples/runtime-inspector.html">"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></li><li><a href="../examples/router-and-tuner.html" aria-current="page">"MCP tool router, speculative preview, and roofline tuner"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">3</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>"MCP tool router, speculative preview, and roofline tuner"</span></p>
+<article class="content prose">
+<h1 id="mcp-tool-router-speculative-preview-and-roofline-tuner">MCP tool router, speculative preview, and roofline tuner</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Connects strictly to loopback http://127.0.0.1 or http://localhost with an optional memory-only management Bearer token and zero inline code.</span></p></div>
+
+<p>A standalone dual-service web page that exercises four real-stack engineering endpoints across <strong>both</strong> local NEXUS
+daemons — <code>nexus-proxy</code> on <code>http://127.0.0.1:11435</code> and <code>nexus-runtime</code> on <code>http://127.0.0.1:11436</code> — with zero build
+step, zero third-party packages, zero fake mock responses, and strict CSP compliance.</p>
+<p><a href="../examples/apps/router-and-tuner/">Open the page</a> (connects to your local daemons when served from <code>http://127.0.0.1</code>
+or <code>http://localhost</code>; see <a href="./index.html#how-to-run-any-of-the-web-pages">how to run</a>) · Related guides:
+<a href="../learn/serving-engine-kv-batching-speculative.html">Serving Engine Guide</a> ·
+<a href="../tutorials/speculative-decoding-and-batching.html">Speculative &amp; Batching Tutorial</a> ·
+<a href="../lab/paged-kv-speculative-serving.html">Paged KV &amp; Speculative Lab</a></p>
+<h2 id="what-this-app-exercises">What this app exercises</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Panel</th>
+<th>Service</th>
+<th>Real HTTP Route</th>
+<th>Auth on Loopback</th>
+<th>What You See</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Dual Health &amp; Config</td>
+<td>Proxy (<code>:11435</code>) + Runtime (<code>:11436</code>)</td>
+<td><code>GET :11435/health</code>, <code>GET :11436/health</code></td>
+<td>Open</td>
+<td>Independent reachability badges and round-trip latency</td>
+</tr>
+<tr>
+<td>2. Semantic MCP Tool Routing</td>
+<td>Proxy (<code>:11435</code>)</td>
+<td><code>GET /nexus/tools/route?q=&amp;top_k=</code>, <code>GET /nexus/tools</code></td>
+<td>Open</td>
+<td>Hybrid BM25 + vector ToolCard ranking, confidence flag, and side-effect level</td>
+</tr>
+<tr>
+<td>3. Speculative Decoding Preview</td>
+<td>Runtime (<code>:11436</code>)</td>
+<td><code>POST /v1/nexus/speculative/preview</code></td>
+<td>Management Bearer token</td>
+<td>Analytic Prompt Lookup (<code>AG-01</code>/<code>AG-02</code>) totals, acceptance ratio, and per-step trace</td>
+</tr>
+<tr>
+<td>4. N9/M9 Hardware Roofline Tuner</td>
+<td>Runtime (<code>:11436</code>)</td>
+<td><code>POST /v1/nexus/tune-for-device</code> (<code>apply: false</code>)</td>
+<td>Management Bearer token</td>
+<td>Feasible verdict, recommended mode/tier, candidate matrix, bottlenecks, and disclaimer</td>
+</tr>
+<tr>
+<td>5. Live Runtime Config</td>
+<td>Runtime (<code>:11436</code>)</td>
+<td><code>GET /v1/nexus/runtime/config</code></td>
+<td>Open</td>
+<td>Probed host CPU/SIMD/RAM/storage, active <code>runtime_config</code>, and <code>auto_matrix</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="try-the-live-requests-right-here">Try the live requests right here</h2>
+<p>Serve this site from <code>localhost</code> (<code>node site/tools/serve.mjs --port 8080</code>) to run each of the four real routes directly
+against your running proxy and runtime:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;proxy&quot;,&quot;path&quot;:&quot;/nexus/tools/route?q=search+git+history&amp;top_k=5&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="proxy">http://127.0.0.1:11435</code><input class="live-path" type="text" value="/nexus/tools/route?q=search+git+history&amp;top_k=5" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/runtime/config&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/runtime/config" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/speculative/preview&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;prompt_token_ids\&quot;: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 10, 20, 30, 40],\n  \&quot;continuation_token_ids\&quot;: [50, 60, 70, 80, 90, 100, 110, 120, 999],\n  \&quot;ngram_n\&quot;: 4,\n  \&quot;draft_m\&quot;: 10\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/speculative/preview" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
+  "prompt_token_ids": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 10, 20, 30, 40],
+  "continuation_token_ids": [50, 60, 70, 80, 90, 100, 110, 120, 999],
+  "ngram_n": 4,
+  "draft_m": 10
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/tune-for-device&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;model_size_b\&quot;: 7.0,\n  \&quot;target_tps\&quot;: 12.0,\n  \&quot;min_context_tokens\&quot;: 4096,\n  \&quot;max_ram_budget_mb\&quot;: 16384,\n  \&quot;apply\&quot;: false\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/tune-for-device" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="8">{
+  "model_size_b": 7.0,
+  "target_tps": 12.0,
+  "min_context_tokens": 4096,
+  "max_ram_budget_mb": 16384,
+  "apply": false
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<h2 id="architecture">Architecture</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/db85ea67775ef9fe-dark.svg" title="Open the diagram at full size"><img src="../diagrams/db85ea67775ef9fe-dark.svg" alt="Router and tuner app talking to local nexus-proxy and nexus-runtime" loading="lazy"></a><a class="only-light" href="../diagrams/db85ea67775ef9fe-light.svg" title="Open the diagram at full size"><img src="../diagrams/db85ea67775ef9fe-light.svg" alt="Router and tuner app talking to local nexus-proxy and nexus-runtime" loading="lazy"></a></figure>
+<aside class="callout secure"><p class="callout-title">Security controls built into `router-and-tuner`</p><div class="callout-body">
+<ul>
+<li><strong>Strict loopback allow-list (<code>CWE-918</code>, <code>NIST SC-7</code>):</strong> Both Proxy and Runtime URLs must pass
+<code>/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/</code> with valid port bounds and zero embedded credentials before any
+<code>fetch()</code> runs. Every request sets <code>credentials: 'omit'</code>, <code>redirect: 'error'</code>, and <code>cache: 'no-store'</code>.</li>
+<li><strong>Memory-only Bearer token (<code>CWE-312</code>, <code>CWE-798</code>):</strong> The optional management token input uses <code>type=&quot;password&quot;</code> and
+<code>autocomplete=&quot;off&quot;</code>, is read transiently only when building management POST headers, and is never written to
+<code>localStorage</code>, <code>sessionStorage</code>, cookies, or raw debug panels.</li>
+<li><strong>Zero <code>innerHTML</code> &amp; strict CSP (<code>CWE-79</code>, <code>ASVS V14.4</code>):</strong> Every table cell, summary row, and status message is
+constructed with <code>document.createElement</code> and <code>textContent</code>. There are zero inline <code>&lt;script&gt;</code> tags, zero <code>&lt;style&gt;</code>
+blocks, zero <code>style=&quot;...&quot;</code> attributes, and zero <code>on*=</code> handlers.</li>
+<li><strong>Bounded inputs &amp; timeouts (<code>CWE-20</code>, <code>CWE-400</code>):</strong> Token arrays (<code>8192</code> prompt / <code>512</code> continuation, IDs <code>0..500000</code>),
+<code>top_k</code> (<code>1..50</code>), roofline parameters, and raw JSON output (<code>32 KiB</code>) are clamped client-side, and every request
+carries a 15-second <code>AbortController</code> timeout.</li>
+</ul>
+</div></aside>
+<h2 id="how-to-run-it-locally">How to run it locally</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Terminal 1: start nexus-runtime (with management token for speculative preview + roofline tuner)</span>
+<span class="hljs-built_in">export</span> NEXUS_MANAGEMENT_TOKEN=<span class="hljs-string">&quot;local-dev-token-change-me&quot;</span>
+nexus-runtime serve --models-dir /srv/nexus/models
+
+<span class="hljs-comment"># Terminal 2: start nexus-proxy for MCP ToolCard routing</span>
+nexus-proxy --port 11435
+
+<span class="hljs-comment"># Terminal 3: serve the app folder on loopback</span>
+<span class="hljs-built_in">cd</span> site/examples/apps/router-and-tuner
+python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1
+<span class="hljs-comment"># Open http://127.0.0.1:8080/</span></code></pre></div>
+<h2 id="the-html-page-indexhtml">The HTML page (<code>index.html</code>)</h2>
+<div class="code code-file" data-lang="html" data-title="examples/apps/router-and-tuner/index.html"><div class="code-title">examples/apps/router-and-tuner/index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!DOCTYPE <span class="hljs-keyword">html</span>&gt;</span>
+<span class="hljs-comment">&lt;!--
+  File: site/examples/apps/router-and-tuner/index.html
+  Purpose: Zero-mock standalone web application connecting to nexus-proxy (:11435)
+           and nexus-runtime (:11436) for Semantic MCP Tool Routing, Speculative
+           Decoding Prompt-Lookup Replay, N9/M9 Hardware Roofline Device Tuning,
+           and Live Runtime Config Inspection.
+  Inputs:  Loopback Proxy/Runtime base URLs, optional memory-only management Bearer
+           token, tool routing query/top_k, token ID sequences, and roofline budget parameters.
+  Outputs: DOM-safe tables, verdicts, and bounded JSON diagnostics rendered strictly
+           via textContent and createElement in app.js.
+  Trust boundary: Browser loopback UI -&gt; local nexus-proxy (:11435) and nexus-runtime (:11436).
+                  All server responses and user inputs are treated as untrusted text.
+  Security controls:
+    - CWE-918 / NIST SC-7: Strict loopback-only URL allow-list enforced in app.js.
+    - CWE-79 / OWASP A03: Zero inline scripts, zero inline styles, zero inline event handlers,
+      and DOM-only textContent/createElement rendering; compatible with script-src &#x27;self&#x27;; style-src &#x27;self&#x27;.
+    - CWE-312 / CWE-798: Management Bearer token lives strictly in a password input
+      in page memory and is never persisted to localStorage, sessionStorage, or cookies.
+    - CWE-20 / CWE-400: Client-side bounds mirror Rust server limits; every fetch has a timeout.
+  Dependencies: Local style.css and app.js only (zero external scripts, fonts, or CDNs).
+--&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">charset</span>=<span class="hljs-string">&quot;utf-8&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">name</span>=<span class="hljs-string">&quot;viewport&quot;</span> <span class="hljs-attr">content</span>=<span class="hljs-string">&quot;width=device-width, initial-scale=1&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>NEXUS MCP Tool Router, Speculative Preview <span class="hljs-symbol">&amp;amp;</span> Roofline Tuner<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">link</span> <span class="hljs-attr">rel</span>=<span class="hljs-string">&quot;icon&quot;</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;../../../favicon.svg&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;image/svg+xml&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">link</span> <span class="hljs-attr">rel</span>=<span class="hljs-string">&quot;stylesheet&quot;</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;style.css&quot;</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">header</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;top&quot;</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>MCP tool router, speculative preview, and roofline tuner<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;lead&quot;</span>&gt;</span>
+      A zero-build, zero-mock dual-service console talking directly to <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>nexus-proxy<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span> (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>:11435<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>)
+      and <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>nexus-runtime<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span> (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>:11436<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>) on your own machine. No fake data: if a service is stopped,
+      its panel tells you plainly.
+    <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">header</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;layout&quot;</span>&gt;</span>
+    <span class="hljs-comment">&lt;!-- Connection &amp; loopback configuration --&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card card-wide&quot;</span> <span class="hljs-attr">aria-labelledby</span>=<span class="hljs-string">&quot;conn-heading&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card-head&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;conn-heading&quot;</span>&gt;</span>1. Localhost connections <span class="hljs-symbol">&amp;amp;</span> memory-only management token<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;actions&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;checkHealthBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-primary&quot;</span>&gt;</span>Check services <span class="hljs-symbol">&amp;amp;</span> load config<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;clearTokenBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-ghost&quot;</span>&gt;</span>Clear token<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;grid-3&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Proxy URL (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>nexus-proxy<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;proxyBase&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;url&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;http://127.0.0.1:11435&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Runtime URL (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>nexus-runtime<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;runtimeBase&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;url&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Runtime management Bearer token (optional, memory-only)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;mgmtToken&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;password&quot;</span> <span class="hljs-attr">placeholder</span>=<span class="hljs-string">&quot;NEXUS_MANAGEMENT_TOKEN&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;hint&quot;</span>&gt;</span>
+        Read-only routes (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>GET /nexus/tools/route<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>, <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>GET /v1/nexus/runtime/config<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>) answer on loopback
+        without a token. Management POST routes (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>/v1/nexus/speculative/preview<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>, <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>/v1/nexus/tune-for-device<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>)
+        send the Bearer header when filled. The token is kept strictly in page memory and is never saved to storage or printed.
+      <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;connStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span>Ready. Click &quot;Check services <span class="hljs-symbol">&amp;amp;</span> load config&quot; to probe both local services.<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;health-strip&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;pill-box&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;pill-label&quot;</span>&gt;</span>Proxy (:11435)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;proxyHealthBadge&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;badge&quot;</span>&gt;</span>untested<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;pill-box&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;pill-label&quot;</span>&gt;</span>Runtime (:11436)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;runtimeHealthBadge&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;badge&quot;</span>&gt;</span>untested<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+
+    <span class="hljs-comment">&lt;!-- Panel 1: Semantic MCP Tool Routing --&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card&quot;</span> <span class="hljs-attr">aria-labelledby</span>=<span class="hljs-string">&quot;route-heading&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card-head&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;route-heading&quot;</span>&gt;</span>2. Semantic MCP tool routing<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;route-tag&quot;</span>&gt;</span>GET :11435/nexus/tools/route<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;desc&quot;</span>&gt;</span>
+        Queries the proxy&#x27;s hybrid BM25 + 64-D vector ToolCard router without executing any tool.
+      <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;grid-route&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Natural-language task query<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;routeQuery&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;text&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;search git commit history and inspect diff&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;512&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>top_k (1–50)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;routeTopK&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;50&quot;</span> <span class="hljs-attr">step</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;5&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;actions&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;runRouteBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-primary&quot;</span>&gt;</span>Route query<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;listToolsBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-ghost&quot;</span>&gt;</span>List registered tools<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;presetRouteSqlBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-ghost&quot;</span>&gt;</span>Preset: SQL read<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;presetRouteFsBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-ghost&quot;</span>&gt;</span>Preset: file search<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;routeStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;table-wrap&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">table</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">thead</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">tr</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Tool ID<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Side Effect<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Hybrid<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>BM25<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Vector<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Confidence<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">tr</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">thead</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">tbody</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;routeBody&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">tbody</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">table</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">details</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;raw-wrap&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">summary</span>&gt;</span>Raw proxy JSON response<span class="hljs-tag">&lt;/<span class="hljs-name">summary</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">pre</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;routeRaw&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;raw&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">pre</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">details</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+
+    <span class="hljs-comment">&lt;!-- Panel 2: Speculative Decoding Replay Preview --&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card&quot;</span> <span class="hljs-attr">aria-labelledby</span>=<span class="hljs-string">&quot;spec-heading&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card-head&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;spec-heading&quot;</span>&gt;</span>3. Speculative decoding replay preview<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;route-tag&quot;</span>&gt;</span>POST :11436/v1/nexus/speculative/preview<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;desc&quot;</span>&gt;</span>
+        Analytic replay of model-free Prompt Lookup Decoding (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>AG-01<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span> / <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>AG-02<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>) over token IDs.
+      <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Prompt token IDs (comma or space separated, max 8192 IDs, each 0–500000)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">textarea</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;specPromptIds&quot;</span> <span class="hljs-attr">rows</span>=<span class="hljs-string">&quot;2&quot;</span>&gt;</span>10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 10, 20, 30, 40<span class="hljs-tag">&lt;/<span class="hljs-name">textarea</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Reference continuation token IDs (max 512 IDs)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">textarea</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;specContIds&quot;</span> <span class="hljs-attr">rows</span>=<span class="hljs-string">&quot;2&quot;</span>&gt;</span>50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 999<span class="hljs-tag">&lt;/<span class="hljs-name">textarea</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;grid-2&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>ngram_n (1–16)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;specNgramN&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;16&quot;</span> <span class="hljs-attr">step</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;4&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>draft_m (1–64)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;specDraftM&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;64&quot;</span> <span class="hljs-attr">step</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;10&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;actions&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;runSpecBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-primary&quot;</span>&gt;</span>Run replay preview<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;presetSpecEchoBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-ghost&quot;</span>&gt;</span>Preset: RAG echo<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;presetSpecNovelBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-ghost&quot;</span>&gt;</span>Preset: novel tokens<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;specStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;specSummary&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;reply&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;table-wrap&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">table</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">thead</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">tr</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Step<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Proposed<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Matched<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Mismatch At<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">tr</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">thead</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">tbody</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;specStepsBody&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">tbody</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">table</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">details</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;raw-wrap&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">summary</span>&gt;</span>Raw speculative preview JSON<span class="hljs-tag">&lt;/<span class="hljs-name">summary</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">pre</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;specRaw&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;raw&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">pre</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">details</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+
+    <span class="hljs-comment">&lt;!-- Panel 3: N9/M9 Hardware Roofline Device Tuner --&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card&quot;</span> <span class="hljs-attr">aria-labelledby</span>=<span class="hljs-string">&quot;tune-heading&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card-head&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tune-heading&quot;</span>&gt;</span>4. N9/M9 hardware roofline device tuner<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;route-tag&quot;</span>&gt;</span>POST :11436/v1/nexus/tune-for-device<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;desc&quot;</span>&gt;</span>
+        Safe read-only preflight (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>apply: false<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>) evaluating candidate runtime modes against probed host memory and bandwidth.
+      <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;grid-2&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Model size (billions of params, 0.1–1000)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tuneModelB&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;0.1&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;1000&quot;</span> <span class="hljs-attr">step</span>=<span class="hljs-string">&quot;0.5&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;7&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Target tok/s (0.5–1000)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tuneTargetTps&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;0.5&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;1000&quot;</span> <span class="hljs-attr">step</span>=<span class="hljs-string">&quot;0.5&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;12&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Min context tokens (256–1048576)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tuneMinCtx&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;256&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;1048576&quot;</span> <span class="hljs-attr">step</span>=<span class="hljs-string">&quot;256&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;4096&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Max RAM budget (MiB, 256–16777216)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tuneRamMb&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;256&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;16777216&quot;</span> <span class="hljs-attr">step</span>=<span class="hljs-string">&quot;512&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;16384&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Preferred mode (optional)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tunePrefMode&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;&quot;</span>&gt;</span>Auto-select best feasible<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;standard&quot;</span>&gt;</span>standard<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;airllm&quot;</span>&gt;</span>airllm<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;slice_swarm&quot;</span>&gt;</span>slice_swarm<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;rubiks&quot;</span>&gt;</span>rubiks<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;actions&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;runTuneBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-primary&quot;</span>&gt;</span>Run roofline preflight<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;presetTune7bBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-ghost&quot;</span>&gt;</span>Preset: 7B laptop<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;presetTune70bBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-ghost&quot;</span>&gt;</span>Preset: tight 70B<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tuneStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tuneVerdict&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;reply&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;table-wrap&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">table</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">thead</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">tr</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Mode<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Tier<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Feasible<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Est. Peak RAM<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Optimistic Bound<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Context<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Limiter<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">tr</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">thead</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">tbody</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tuneCandidatesBody&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">tbody</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">table</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">details</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;raw-wrap&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">summary</span>&gt;</span>Raw roofline tuner JSON<span class="hljs-tag">&lt;/<span class="hljs-name">summary</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">pre</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tuneRaw&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;raw&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">pre</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">details</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+
+    <span class="hljs-comment">&lt;!-- Panel 4: Live Runtime Config Inspection --&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card&quot;</span> <span class="hljs-attr">aria-labelledby</span>=<span class="hljs-string">&quot;cfg-heading&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card-head&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;cfg-heading&quot;</span>&gt;</span>5. Live runtime config <span class="hljs-symbol">&amp;amp;</span> auto-matrix<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;route-tag&quot;</span>&gt;</span>GET :11436/v1/nexus/runtime/config<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;desc&quot;</span>&gt;</span>
+        Inspects the runtime&#x27;s live probed hardware, active <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>runtime_config<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>, and automatically computed profile matrix.
+      <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;actions&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;refreshConfigBtn&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn-primary&quot;</span>&gt;</span>Refresh runtime config<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;cfgStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;cfgHardware&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;reply&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">h3</span>&gt;</span>Active runtime_config<span class="hljs-tag">&lt;/<span class="hljs-name">h3</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;table-wrap&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">table</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">thead</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">tr</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Setting<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Active Value<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">tr</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">thead</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">tbody</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;cfgActiveBody&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">tbody</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">table</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">h3</span>&gt;</span>Auto-computed scale matrix<span class="hljs-tag">&lt;/<span class="hljs-name">h3</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;table-wrap&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">table</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">thead</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">tr</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Profile / Scale<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Mode<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Tier<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>RAM Budget<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;num&quot;</span>&gt;</span>Context<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">tr</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">thead</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">tbody</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;cfgMatrixBody&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">tbody</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">table</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">details</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;raw-wrap&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">summary</span>&gt;</span>Raw runtime config JSON<span class="hljs-tag">&lt;/<span class="hljs-name">summary</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">pre</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;cfgRaw&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;raw&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">pre</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">details</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span> <span class="hljs-attr">defer</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/router-and-tuner/index.html"><code>site/examples/apps/router-and-tuner/index.html</code></a>, read at build time.</p>
+<h2 id="the-javascript-controller-appjs">The JavaScript controller (<code>app.js</code>)</h2>
+<div class="code code-file" data-lang="js" data-title="examples/apps/router-and-tuner/app.js"><div class="code-title">examples/apps/router-and-tuner/app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/**
+ * File: site/examples/apps/router-and-tuner/app.js
+ * Purpose: Zero-mock browser controller for the NEXUS MCP Tool Router,
+ *          Speculative Decoding Prompt-Lookup Preview, N9/M9 Hardware Roofline
+ *          Device Tuner, and Live Runtime Config Inspector.
+ * Inputs:  User-entered loopback URLs for nexus-proxy (:11435) and nexus-runtime (:11436),
+ *          an optional memory-only management Bearer token, semantic routing queries,
+ *          token ID sequences, and hardware roofline parameters.
+ * Outputs: Live loopback HTTP requests and DOM-safe tables/summaries built strictly
+ *          with document.createElement and textContent.
+ * Trust boundary: Localhost browser page -&gt; loopback nexus-proxy and nexus-runtime.
+ *                 All JSON payloads and error strings are treated as untrusted text.
+ * Security controls:
+ *   - CWE-918 / NIST SC-7: Strict loopback allow-list regex
+ *     /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/ with port/credential checks,
+ *     credentials: &#x27;omit&#x27;, redirect: &#x27;error&#x27;, cache: &#x27;no-store&#x27;.
+ *   - CWE-79 / OWASP A03: Constructs all DOM nodes via createElement and textContent
+ *     only (no raw HTML injection sinks, no eval, no inline styles).
+ *   - CWE-312 / CWE-798: Management Bearer token is read transiently from the password
+ *     input only when attaching the Authorization header; never stored in Web Storage,
+ *     cookies, or logs.
+ *   - CWE-20 / CWE-400: All numeric inputs, token arrays, and raw JSON displays are
+ *     strictly bounded; every fetch carries an AbortController timeout (15 s).
+ * Dependencies: Browser Fetch API and DOM APIs only.
+ */</span>
+<span class="hljs-meta">&#x27;use strict&#x27;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">LOOPBACK_RE</span> = <span class="hljs-regexp">/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">REQUEST_TIMEOUT_MS</span> = <span class="hljs-number">15000</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_RAW_CHARS</span> = <span class="hljs-number">32768</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_PROMPT_TOKENS</span> = <span class="hljs-number">8192</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_CONTINUATION_TOKENS</span> = <span class="hljs-number">512</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_TOKEN_ID</span> = <span class="hljs-number">500000</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">ALLOWED_MODES</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Set</span>([<span class="hljs-string">&#x27;standard&#x27;</span>, <span class="hljs-string">&#x27;airllm&#x27;</span>, <span class="hljs-string">&#x27;slice_swarm&#x27;</span>, <span class="hljs-string">&#x27;rubiks&#x27;</span>]);
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">$</span> = (<span class="hljs-params">id</span>) =&gt; <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(id);
+
+<span class="hljs-comment">/* ---------------------------------------------------------- Security &amp; Format Helpers */</span>
+
+<span class="hljs-comment">/**
+ * Validates that a base URL strictly targets loopback HTTP with no credentials, path, or query.
+ * Security: prevents SSRF / cross-origin token exfiltration (CWE-918, NIST SC-7).
+ */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">checkedBase</span>(<span class="hljs-params">raw, label</span>) {
+  <span class="hljs-keyword">const</span> trimmed = <span class="hljs-title class_">String</span>(raw || <span class="hljs-string">&#x27;&#x27;</span>).<span class="hljs-title function_">trim</span>().<span class="hljs-title function_">replace</span>(<span class="hljs-regexp">/\/+$/</span>, <span class="hljs-string">&#x27;&#x27;</span>);
+  <span class="hljs-keyword">if</span> (!<span class="hljs-variable constant_">LOOPBACK_RE</span>.<span class="hljs-title function_">test</span>(trimmed)) {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`<span class="hljs-subst">${label}</span> must match http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;.`</span>);
+  }
+  <span class="hljs-keyword">const</span> parsed = <span class="hljs-keyword">new</span> <span class="hljs-title function_">URL</span>(trimmed);
+  <span class="hljs-keyword">if</span> (parsed.<span class="hljs-property">username</span> || parsed.<span class="hljs-property">password</span> || parsed.<span class="hljs-property">pathname</span> !== <span class="hljs-string">&#x27;/&#x27;</span> || parsed.<span class="hljs-property">search</span> || parsed.<span class="hljs-property">hash</span>) {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`<span class="hljs-subst">${label}</span> must be a bare loopback origin with no credentials or path.`</span>);
+  }
+  <span class="hljs-keyword">if</span> (parsed.<span class="hljs-property">port</span>) {
+    <span class="hljs-keyword">const</span> portNum = <span class="hljs-title class_">Number</span>(parsed.<span class="hljs-property">port</span>);
+    <span class="hljs-keyword">if</span> (!<span class="hljs-title class_">Number</span>.<span class="hljs-title function_">isInteger</span>(portNum) || portNum &lt; <span class="hljs-number">1</span> || portNum &gt; <span class="hljs-number">65535</span>) {
+      <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`<span class="hljs-subst">${label}</span> port must be between 1 and 65535.`</span>);
+    }
+  }
+  <span class="hljs-keyword">return</span> trimmed;
+}
+
+<span class="hljs-comment">/** Updates a status box safely via textContent only (CWE-79). */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">setStatus</span>(<span class="hljs-params">el, text, tone = <span class="hljs-string">&#x27;&#x27;</span></span>) {
+  el.<span class="hljs-property">textContent</span> = text;
+  el.<span class="hljs-property">className</span> = tone ? <span class="hljs-string">`status <span class="hljs-subst">${tone}</span>`</span> : <span class="hljs-string">&#x27;status&#x27;</span>;
+}
+
+<span class="hljs-comment">/** Updates a badge element via textContent only (CWE-79). */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">setBadge</span>(<span class="hljs-params">el, text, tone = <span class="hljs-string">&#x27;&#x27;</span></span>) {
+  el.<span class="hljs-property">textContent</span> = text;
+  el.<span class="hljs-property">className</span> = tone ? <span class="hljs-string">`badge <span class="hljs-subst">${tone}</span>`</span> : <span class="hljs-string">&#x27;badge&#x27;</span>;
+}
+
+<span class="hljs-comment">/** Parses and clamps a numeric input value into [min, max] (CWE-20). */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">boundedNumber</span>(<span class="hljs-params">id, min, max, fallback, integer</span>) {
+  <span class="hljs-keyword">const</span> raw = <span class="hljs-title class_">Number</span>($(id).<span class="hljs-property">value</span>);
+  <span class="hljs-keyword">if</span> (!<span class="hljs-title class_">Number</span>.<span class="hljs-built_in">isFinite</span>(raw)) <span class="hljs-keyword">return</span> fallback;
+  <span class="hljs-keyword">const</span> clamped = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">min</span>(max, <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">max</span>(min, raw));
+  <span class="hljs-keyword">return</span> integer ? <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">round</span>(clamped) : clamped;
+}
+
+<span class="hljs-comment">/**
+ * Parses a comma- or whitespace-separated list of non-negative integer token IDs.
+ * Security: enforces the runtime&#x27;s exact array length and MAX_TOKEN_ID caps (CWE-20, CWE-400).
+ */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">parseTokenIds</span>(<span class="hljs-params">raw, maxLen, fieldLabel</span>) {
+  <span class="hljs-keyword">const</span> cleaned = <span class="hljs-title class_">String</span>(raw || <span class="hljs-string">&#x27;&#x27;</span>).<span class="hljs-title function_">trim</span>();
+  <span class="hljs-keyword">if</span> (!cleaned) <span class="hljs-keyword">return</span> [];
+  <span class="hljs-keyword">const</span> parts = cleaned.<span class="hljs-title function_">split</span>(<span class="hljs-regexp">/[\s,]+/</span>).<span class="hljs-title function_">filter</span>(<span class="hljs-title class_">Boolean</span>);
+  <span class="hljs-keyword">if</span> (parts.<span class="hljs-property">length</span> &gt; maxLen) {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`<span class="hljs-subst">${fieldLabel}</span> exceeds maximum length of <span class="hljs-subst">${maxLen}</span> tokens.`</span>);
+  }
+  <span class="hljs-keyword">const</span> ids = [];
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> part <span class="hljs-keyword">of</span> parts) {
+    <span class="hljs-keyword">if</span> (!<span class="hljs-regexp">/^\d+$/</span>.<span class="hljs-title function_">test</span>(part)) {
+      <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`<span class="hljs-subst">${fieldLabel}</span> contains a non-integer token ID: &quot;<span class="hljs-subst">${part.slice(<span class="hljs-number">0</span>, <span class="hljs-number">24</span>)}</span>&quot;.`</span>);
+    }
+    <span class="hljs-keyword">const</span> n = <span class="hljs-title class_">Number</span>(part);
+    <span class="hljs-keyword">if</span> (!<span class="hljs-title class_">Number</span>.<span class="hljs-title function_">isSafeInteger</span>(n) || n &lt; <span class="hljs-number">0</span> || n &gt; <span class="hljs-variable constant_">MAX_TOKEN_ID</span>) {
+      <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`<span class="hljs-subst">${fieldLabel}</span> token IDs must be between 0 and <span class="hljs-subst">${MAX_TOKEN_ID}</span>.`</span>);
+    }
+    ids.<span class="hljs-title function_">push</span>(n);
+  }
+  <span class="hljs-keyword">return</span> ids;
+}
+
+<span class="hljs-comment">/** Formats a byte count into human-readable GiB/MiB text. */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">formatBytes</span>(<span class="hljs-params">bytes</span>) {
+  <span class="hljs-keyword">const</span> n = <span class="hljs-title class_">Number</span>(bytes);
+  <span class="hljs-keyword">if</span> (!<span class="hljs-title class_">Number</span>.<span class="hljs-built_in">isFinite</span>(n) || n &lt;= <span class="hljs-number">0</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;—&#x27;</span>;
+  <span class="hljs-keyword">const</span> gib = n / (<span class="hljs-number">1024</span> ** <span class="hljs-number">3</span>);
+  <span class="hljs-keyword">if</span> (gib &gt;= <span class="hljs-number">1</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">`<span class="hljs-subst">${gib.toFixed(<span class="hljs-number">1</span>)}</span> GiB`</span>;
+  <span class="hljs-keyword">return</span> <span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(n / (<span class="hljs-number">1024</span> ** <span class="hljs-number">2</span>))}</span> MiB`</span>;
+}
+
+<span class="hljs-comment">/** Formats JSON with a hard character cap so huge payloads never stall the DOM (CWE-400). */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">prettyBounded</span>(<span class="hljs-params">value</span>) {
+  <span class="hljs-keyword">let</span> text;
+  <span class="hljs-keyword">try</span> {
+    text = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(value, <span class="hljs-literal">null</span>, <span class="hljs-number">2</span>);
+  } <span class="hljs-keyword">catch</span> {
+    text = <span class="hljs-title class_">String</span>(value);
+  }
+  <span class="hljs-keyword">if</span> (text.<span class="hljs-property">length</span> &gt; <span class="hljs-variable constant_">MAX_RAW_CHARS</span>) {
+    <span class="hljs-keyword">return</span> <span class="hljs-string">`<span class="hljs-subst">${text.slice(<span class="hljs-number">0</span>, MAX_RAW_CHARS)}</span>\n… [truncated to <span class="hljs-subst">${MAX_RAW_CHARS}</span> chars]`</span>;
+  }
+  <span class="hljs-keyword">return</span> text;
+}
+
+<span class="hljs-comment">/**
+ * Builds a table row strictly with createElement and textContent (CWE-79).
+ * Each cell spec is either a string or { text, className, badge }.
+ */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">makeRow</span>(<span class="hljs-params">cells</span>) {
+  <span class="hljs-keyword">const</span> tr = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;tr&#x27;</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> cell <span class="hljs-keyword">of</span> cells) {
+    <span class="hljs-keyword">const</span> td = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;td&#x27;</span>);
+    <span class="hljs-keyword">if</span> (cell &amp;&amp; <span class="hljs-keyword">typeof</span> cell === <span class="hljs-string">&#x27;object&#x27;</span>) {
+      <span class="hljs-keyword">if</span> (cell.<span class="hljs-property">className</span>) td.<span class="hljs-property">className</span> = cell.<span class="hljs-property">className</span>;
+      <span class="hljs-keyword">if</span> (cell.<span class="hljs-property">badge</span>) {
+        <span class="hljs-keyword">const</span> span = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;span&#x27;</span>);
+        span.<span class="hljs-property">className</span> = <span class="hljs-string">`badge <span class="hljs-subst">${cell.badge}</span>`</span>;
+        span.<span class="hljs-property">textContent</span> = <span class="hljs-title class_">String</span>(cell.<span class="hljs-property">text</span> ?? <span class="hljs-string">&#x27;&#x27;</span>);
+        td.<span class="hljs-title function_">appendChild</span>(span);
+      } <span class="hljs-keyword">else</span> {
+        td.<span class="hljs-property">textContent</span> = <span class="hljs-title class_">String</span>(cell.<span class="hljs-property">text</span> ?? <span class="hljs-string">&#x27;&#x27;</span>);
+      }
+    } <span class="hljs-keyword">else</span> {
+      td.<span class="hljs-property">textContent</span> = <span class="hljs-title class_">String</span>(cell ?? <span class="hljs-string">&#x27;&#x27;</span>);
+    }
+    tr.<span class="hljs-title function_">appendChild</span>(td);
+  }
+  <span class="hljs-keyword">return</span> tr;
+}
+
+<span class="hljs-comment">/** Appends a bold label + plain text line to a summary container (CWE-79). */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">appendSummaryLine</span>(<span class="hljs-params">container, label, value</span>) {
+  <span class="hljs-keyword">const</span> row = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;div&#x27;</span>);
+  <span class="hljs-keyword">const</span> strong = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;strong&#x27;</span>);
+  strong.<span class="hljs-property">textContent</span> = <span class="hljs-string">`<span class="hljs-subst">${label}</span> `</span>;
+  row.<span class="hljs-title function_">append</span>(strong, <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createTextNode</span>(<span class="hljs-title class_">String</span>(value)));
+  container.<span class="hljs-title function_">appendChild</span>(row);
+}
+
+<span class="hljs-comment">/**
+ * Issues a bounded loopback JSON fetch with AbortController timeout and redirect refusal.
+ * Security: credentials omitted, redirects refused, timeout enforced (CWE-918, CWE-400).
+ */</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">requestJson</span>(<span class="hljs-params">url, opts = {}</span>) {
+  <span class="hljs-keyword">const</span> controller = <span class="hljs-keyword">new</span> <span class="hljs-title class_">AbortController</span>();
+  <span class="hljs-keyword">const</span> timer = <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> controller.<span class="hljs-title function_">abort</span>(), <span class="hljs-variable constant_">REQUEST_TIMEOUT_MS</span>);
+  <span class="hljs-keyword">const</span> started = performance.<span class="hljs-title function_">now</span>();
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(url, {
+      <span class="hljs-attr">method</span>: opts.<span class="hljs-property">method</span> || <span class="hljs-string">&#x27;GET&#x27;</span>,
+      <span class="hljs-attr">headers</span>: opts.<span class="hljs-property">headers</span> || {},
+      <span class="hljs-attr">body</span>: opts.<span class="hljs-property">body</span>,
+      <span class="hljs-attr">credentials</span>: <span class="hljs-string">&#x27;omit&#x27;</span>,
+      <span class="hljs-attr">redirect</span>: <span class="hljs-string">&#x27;error&#x27;</span>,
+      <span class="hljs-attr">cache</span>: <span class="hljs-string">&#x27;no-store&#x27;</span>,
+      <span class="hljs-attr">signal</span>: controller.<span class="hljs-property">signal</span>,
+    });
+    <span class="hljs-keyword">const</span> elapsedMs = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">round</span>(performance.<span class="hljs-title function_">now</span>() - started);
+    <span class="hljs-keyword">const</span> text = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
+    <span class="hljs-keyword">let</span> data = <span class="hljs-literal">null</span>;
+    <span class="hljs-keyword">if</span> (text) {
+      <span class="hljs-keyword">try</span> {
+        data = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(text);
+      } <span class="hljs-keyword">catch</span> {
+        data = { <span class="hljs-attr">raw</span>: text.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">1024</span>) };
+      }
+    }
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) {
+      <span class="hljs-keyword">const</span> detail =
+        (data &amp;&amp; (data.<span class="hljs-property">error</span> || data.<span class="hljs-property">message</span> || data.<span class="hljs-property">refused</span>)) ||
+        res.<span class="hljs-property">statusText</span> ||
+        <span class="hljs-string">&#x27;request failed&#x27;</span>;
+      <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${<span class="hljs-built_in">String</span>(detail).slice(<span class="hljs-number">0</span>, <span class="hljs-number">240</span>)}</span>`</span>);
+    }
+    <span class="hljs-keyword">return</span> { data, <span class="hljs-attr">ms</span>: elapsedMs, <span class="hljs-attr">status</span>: res.<span class="hljs-property">status</span> };
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-keyword">if</span> (err &amp;&amp; err.<span class="hljs-property">name</span> === <span class="hljs-string">&#x27;AbortError&#x27;</span>) {
+      <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`Timed out after <span class="hljs-subst">${REQUEST_TIMEOUT_MS / <span class="hljs-number">1000</span>}</span> s.`</span>);
+    }
+    <span class="hljs-keyword">throw</span> err;
+  } <span class="hljs-keyword">finally</span> {
+    <span class="hljs-built_in">clearTimeout</span>(timer);
+  }
+}
+
+<span class="hljs-comment">/**
+ * Builds JSON request headers for runtime management POST routes.
+ * Security: reads the Bearer token transiently from page memory only; never stored (CWE-312).
+ */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">runtimeMgmtHeaders</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> headers = { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> };
+  <span class="hljs-keyword">const</span> token = $(<span class="hljs-string">&#x27;mgmtToken&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>();
+  <span class="hljs-keyword">if</span> (token) {
+    headers.<span class="hljs-property">Authorization</span> = <span class="hljs-string">`Bearer <span class="hljs-subst">${token}</span>`</span>;
+  }
+  <span class="hljs-keyword">return</span> headers;
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------- Panel 1 &amp; 5: Health &amp; Runtime Config */</span>
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">renderRuntimeConfig</span>(<span class="hljs-params">data</span>) {
+  <span class="hljs-keyword">const</span> hw = data?.<span class="hljs-property">hardware</span> || {};
+  <span class="hljs-keyword">const</span> cfg = data?.<span class="hljs-property">runtime_config</span> || {};
+  <span class="hljs-keyword">const</span> matrix = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data?.<span class="hljs-property">auto_matrix</span>) ? data.<span class="hljs-property">auto_matrix</span> : [];
+
+  <span class="hljs-keyword">const</span> hwBox = $(<span class="hljs-string">&#x27;cfgHardware&#x27;</span>);
+  hwBox.<span class="hljs-property">className</span> = <span class="hljs-string">&#x27;reply ok&#x27;</span>;
+  hwBox.<span class="hljs-title function_">replaceChildren</span>();
+  <span class="hljs-title function_">appendSummaryLine</span>(
+    hwBox,
+    <span class="hljs-string">&#x27;Host hardware:&#x27;</span>,
+    <span class="hljs-string">`<span class="hljs-subst">${hw.cpu_logical_cores ?? <span class="hljs-string">&#x27;?&#x27;</span>}</span> logical cores (<span class="hljs-subst">${hw.arch || <span class="hljs-string">&#x27;?&#x27;</span>}</span>/<span class="hljs-subst">${hw.os || <span class="hljs-string">&#x27;?&#x27;</span>}</span>, SIMD <span class="hljs-subst">${hw.active_simd || <span class="hljs-string">&#x27;?&#x27;</span>}</span>) · RAM <span class="hljs-subst">${formatBytes(hw.available_ram_bytes)}</span> free / <span class="hljs-subst">${formatBytes(hw.total_ram_bytes)}</span> total · storage <span class="hljs-subst">${hw.storage?.storage_type || <span class="hljs-string">&#x27;?&#x27;</span>}</span>`</span>,
+  );
+
+  <span class="hljs-keyword">const</span> activeRows = <span class="hljs-title class_">Object</span>.<span class="hljs-title function_">entries</span>(cfg).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">[k, v]</span>) =&gt;</span>
+    <span class="hljs-title function_">makeRow</span>([k, <span class="hljs-keyword">typeof</span> v === <span class="hljs-string">&#x27;object&#x27;</span> &amp;&amp; v !== <span class="hljs-literal">null</span> ? <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(v) : <span class="hljs-title class_">String</span>(v ?? <span class="hljs-string">&#x27;null&#x27;</span>)]),
+  );
+  $(<span class="hljs-string">&#x27;cfgActiveBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>(...activeRows);
+
+  <span class="hljs-keyword">const</span> matrixRows = matrix.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">entry, idx</span>) =&gt;</span> {
+    <span class="hljs-keyword">const</span> label = entry.<span class="hljs-property">scale_label</span> || entry.<span class="hljs-property">label</span> || (entry.<span class="hljs-property">model_size_b</span> != <span class="hljs-literal">null</span> ? <span class="hljs-string">`<span class="hljs-subst">${entry.model_size_b}</span>B`</span> : <span class="hljs-string">`#<span class="hljs-subst">${idx + <span class="hljs-number">1</span>}</span>`</span>);
+    <span class="hljs-keyword">const</span> p = entry.<span class="hljs-property">profile</span> || entry;
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_">makeRow</span>([
+      <span class="hljs-title class_">String</span>(label),
+      <span class="hljs-title class_">String</span>(p.<span class="hljs-property">model_mode</span> || p.<span class="hljs-property">mode</span> || <span class="hljs-string">&#x27;?&#x27;</span>),
+      <span class="hljs-title class_">String</span>(p.<span class="hljs-property">quality_tier</span> || p.<span class="hljs-property">tier</span> || <span class="hljs-string">&#x27;?&#x27;</span>),
+      { <span class="hljs-attr">text</span>: p.<span class="hljs-property">ram_budget_mb</span> != <span class="hljs-literal">null</span> ? <span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(p.ram_budget_mb)}</span> MiB`</span> : <span class="hljs-string">&#x27;—&#x27;</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+      { <span class="hljs-attr">text</span>: <span class="hljs-title class_">String</span>(p.<span class="hljs-property">context_tokens</span> ?? <span class="hljs-string">&#x27;—&#x27;</span>), <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+    ]);
+  });
+  $(<span class="hljs-string">&#x27;cfgMatrixBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>(...matrixRows);
+  $(<span class="hljs-string">&#x27;cfgRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">prettyBounded</span>(data);
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">inspectRuntimeConfig</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> statusEl = $(<span class="hljs-string">&#x27;cfgStatus&#x27;</span>);
+  <span class="hljs-keyword">let</span> base;
+  <span class="hljs-keyword">try</span> {
+    base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;runtimeBase&#x27;</span>).<span class="hljs-property">value</span>, <span class="hljs-string">&#x27;Runtime URL&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-title function_">setStatus</span>(statusEl, err.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+  }
+
+  $(<span class="hljs-string">&#x27;refreshConfigBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">&#x27;Fetching GET /v1/nexus/runtime/config…&#x27;</span>);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> { data, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/runtime/config`</span>);
+    <span class="hljs-title function_">renderRuntimeConfig</span>(data);
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Loaded live runtime config in <span class="hljs-subst">${ms}</span> ms.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>;
+  } <span class="hljs-keyword">catch</span> (err) {
+    $(<span class="hljs-string">&#x27;cfgHardware&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+    $(<span class="hljs-string">&#x27;cfgHardware&#x27;</span>).<span class="hljs-property">className</span> = <span class="hljs-string">&#x27;reply&#x27;</span>;
+    $(<span class="hljs-string">&#x27;cfgActiveBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+    $(<span class="hljs-string">&#x27;cfgMatrixBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+    $(<span class="hljs-string">&#x27;cfgRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`GET /v1/nexus/runtime/config failed: <span class="hljs-subst">${err.message}</span>`</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+  } <span class="hljs-keyword">finally</span> {
+    $(<span class="hljs-string">&#x27;refreshConfigBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+  }
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">checkBothServices</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> statusEl = $(<span class="hljs-string">&#x27;connStatus&#x27;</span>);
+  <span class="hljs-keyword">let</span> proxyBase;
+  <span class="hljs-keyword">let</span> runtimeBase;
+  <span class="hljs-keyword">try</span> {
+    proxyBase = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;proxyBase&#x27;</span>).<span class="hljs-property">value</span>, <span class="hljs-string">&#x27;Proxy URL&#x27;</span>);
+    runtimeBase = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;runtimeBase&#x27;</span>).<span class="hljs-property">value</span>, <span class="hljs-string">&#x27;Runtime URL&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-title function_">setStatus</span>(statusEl, err.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+    <span class="hljs-keyword">return</span>;
+  }
+
+  $(<span class="hljs-string">&#x27;checkHealthBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">&#x27;Probing nexus-proxy (:11435) and nexus-runtime (:11436)…&#x27;</span>);
+
+  <span class="hljs-keyword">const</span> [proxyRes, runtimeRes] = <span class="hljs-keyword">await</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">allSettled</span>([
+    <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${proxyBase}</span>/health`</span>),
+    <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${runtimeBase}</span>/health`</span>),
+  ]);
+
+  <span class="hljs-keyword">let</span> proxyOk = <span class="hljs-literal">false</span>;
+  <span class="hljs-keyword">let</span> runtimeOk = <span class="hljs-literal">false</span>;
+
+  <span class="hljs-keyword">if</span> (proxyRes.<span class="hljs-property">status</span> === <span class="hljs-string">&#x27;fulfilled&#x27;</span>) {
+    proxyOk = <span class="hljs-literal">true</span>;
+    <span class="hljs-title function_">setBadge</span>($(<span class="hljs-string">&#x27;proxyHealthBadge&#x27;</span>), <span class="hljs-string">`online (<span class="hljs-subst">${proxyRes.value.ms}</span> ms)`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+  } <span class="hljs-keyword">else</span> {
+    <span class="hljs-title function_">setBadge</span>($(<span class="hljs-string">&#x27;proxyHealthBadge&#x27;</span>), <span class="hljs-string">&#x27;offline / unreachable&#x27;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  }
+
+  <span class="hljs-keyword">if</span> (runtimeRes.<span class="hljs-property">status</span> === <span class="hljs-string">&#x27;fulfilled&#x27;</span>) {
+    runtimeOk = <span class="hljs-literal">true</span>;
+    <span class="hljs-title function_">setBadge</span>($(<span class="hljs-string">&#x27;runtimeHealthBadge&#x27;</span>), <span class="hljs-string">`online (<span class="hljs-subst">${runtimeRes.value.ms}</span> ms)`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">inspectRuntimeConfig</span>();
+  } <span class="hljs-keyword">else</span> {
+    <span class="hljs-title function_">setBadge</span>($(<span class="hljs-string">&#x27;runtimeHealthBadge&#x27;</span>), <span class="hljs-string">&#x27;offline / unreachable&#x27;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  }
+
+  <span class="hljs-keyword">if</span> (proxyOk &amp;&amp; runtimeOk) {
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">&#x27;Both nexus-proxy and nexus-runtime responded on loopback.&#x27;</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (proxyOk || runtimeOk) {
+    <span class="hljs-title function_">setStatus</span>(
+      statusEl,
+      <span class="hljs-string">`Partial stack ready: proxy=<span class="hljs-subst">${proxyOk ? <span class="hljs-string">&#x27;online&#x27;</span> : <span class="hljs-string">&#x27;offline&#x27;</span>}</span>, runtime=<span class="hljs-subst">${runtimeOk ? <span class="hljs-string">&#x27;online&#x27;</span> : <span class="hljs-string">&#x27;offline&#x27;</span>}</span>. Panels for the online service remain usable.`</span>,
+      <span class="hljs-string">&#x27;warn&#x27;</span>,
+    );
+  } <span class="hljs-keyword">else</span> {
+    <span class="hljs-title function_">setStatus</span>(
+      statusEl,
+      <span class="hljs-string">&#x27;Neither service answered on loopback. Start nexus-proxy (:11435) and/or nexus-runtime (:11436) locally and try again.&#x27;</span>,
+      <span class="hljs-string">&#x27;bad&#x27;</span>,
+    );
+  }
+  $(<span class="hljs-string">&#x27;checkHealthBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------- Panel 2: Semantic MCP Tool Routing */</span>
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">renderRouteResults</span>(<span class="hljs-params">data</span>) {
+  <span class="hljs-keyword">const</span> results = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data?.<span class="hljs-property">results</span>) ? data.<span class="hljs-property">results</span> : [];
+  <span class="hljs-keyword">const</span> rows = results.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">item</span>) =&gt;</span> {
+    <span class="hljs-keyword">const</span> card = item.<span class="hljs-property">card</span> || item;
+    <span class="hljs-keyword">const</span> id = card.<span class="hljs-property">id</span> || card.<span class="hljs-property">name</span> || <span class="hljs-string">&#x27;?&#x27;</span>;
+    <span class="hljs-keyword">const</span> side = card.<span class="hljs-property">side_effect_level</span> || card.<span class="hljs-property">risk_level</span> || <span class="hljs-string">&#x27;readonly&#x27;</span>;
+    <span class="hljs-keyword">const</span> lowConf = <span class="hljs-title class_">Boolean</span>(item.<span class="hljs-property">low_confidence</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_">makeRow</span>([
+      <span class="hljs-title class_">String</span>(id),
+      { <span class="hljs-attr">text</span>: <span class="hljs-title class_">String</span>(side), <span class="hljs-attr">badge</span>: side === <span class="hljs-string">&#x27;readonly&#x27;</span> ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;warn&#x27;</span> },
+      { <span class="hljs-attr">text</span>: <span class="hljs-title class_">Number</span>.<span class="hljs-built_in">isFinite</span>(item.<span class="hljs-property">score</span>) ? item.<span class="hljs-property">score</span>.<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">3</span>) : <span class="hljs-string">&#x27;—&#x27;</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+      { <span class="hljs-attr">text</span>: <span class="hljs-title class_">Number</span>.<span class="hljs-built_in">isFinite</span>(item.<span class="hljs-property">bm25_score</span>) ? item.<span class="hljs-property">bm25_score</span>.<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">3</span>) : <span class="hljs-string">&#x27;—&#x27;</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+      { <span class="hljs-attr">text</span>: <span class="hljs-title class_">Number</span>.<span class="hljs-built_in">isFinite</span>(item.<span class="hljs-property">vector_score</span>) ? item.<span class="hljs-property">vector_score</span>.<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">3</span>) : <span class="hljs-string">&#x27;—&#x27;</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+      { <span class="hljs-attr">text</span>: lowConf ? <span class="hljs-string">&#x27;low&#x27;</span> : <span class="hljs-string">&#x27;confident&#x27;</span>, <span class="hljs-attr">badge</span>: lowConf ? <span class="hljs-string">&#x27;warn&#x27;</span> : <span class="hljs-string">&#x27;ok&#x27;</span> },
+    ]);
+  });
+  $(<span class="hljs-string">&#x27;routeBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>(...rows);
+  $(<span class="hljs-string">&#x27;routeRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">prettyBounded</span>(data);
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">renderToolCatalog</span>(<span class="hljs-params">data</span>) {
+  <span class="hljs-keyword">const</span> list = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data) ? data : (<span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data?.<span class="hljs-property">tools</span>) ? data.<span class="hljs-property">tools</span> : []);
+  <span class="hljs-keyword">const</span> rows = list.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">card</span>) =&gt;</span> {
+    <span class="hljs-keyword">const</span> side = card.<span class="hljs-property">side_effect_level</span> || card.<span class="hljs-property">risk_level</span> || <span class="hljs-string">&#x27;readonly&#x27;</span>;
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_">makeRow</span>([
+      <span class="hljs-title class_">String</span>(card.<span class="hljs-property">id</span> || card.<span class="hljs-property">name</span> || <span class="hljs-string">&#x27;?&#x27;</span>),
+      { <span class="hljs-attr">text</span>: <span class="hljs-title class_">String</span>(side), <span class="hljs-attr">badge</span>: side === <span class="hljs-string">&#x27;readonly&#x27;</span> ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;warn&#x27;</span> },
+      { <span class="hljs-attr">text</span>: <span class="hljs-string">&#x27;—&#x27;</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+      { <span class="hljs-attr">text</span>: <span class="hljs-string">&#x27;—&#x27;</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+      { <span class="hljs-attr">text</span>: <span class="hljs-string">&#x27;—&#x27;</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+      { <span class="hljs-attr">text</span>: <span class="hljs-string">&#x27;catalog&#x27;</span>, <span class="hljs-attr">badge</span>: <span class="hljs-string">&#x27;ok&#x27;</span> },
+    ]);
+  });
+  $(<span class="hljs-string">&#x27;routeBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>(...rows);
+  $(<span class="hljs-string">&#x27;routeRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">prettyBounded</span>(data);
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">runToolRoute</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> statusEl = $(<span class="hljs-string">&#x27;routeStatus&#x27;</span>);
+  <span class="hljs-keyword">let</span> base;
+  <span class="hljs-keyword">try</span> {
+    base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;proxyBase&#x27;</span>).<span class="hljs-property">value</span>, <span class="hljs-string">&#x27;Proxy URL&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-title function_">setStatus</span>(statusEl, err.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+    <span class="hljs-keyword">return</span>;
+  }
+
+  <span class="hljs-keyword">const</span> query = $(<span class="hljs-string">&#x27;routeQuery&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>().<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">512</span>);
+  <span class="hljs-keyword">if</span> (!query) {
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">&#x27;Enter a non-empty routing query.&#x27;</span>, <span class="hljs-string">&#x27;warn&#x27;</span>);
+    <span class="hljs-keyword">return</span>;
+  }
+  <span class="hljs-keyword">const</span> topK = <span class="hljs-title function_">boundedNumber</span>(<span class="hljs-string">&#x27;routeTopK&#x27;</span>, <span class="hljs-number">1</span>, <span class="hljs-number">50</span>, <span class="hljs-number">5</span>, <span class="hljs-literal">true</span>);
+  <span class="hljs-keyword">const</span> url = <span class="hljs-string">`<span class="hljs-subst">${base}</span>/nexus/tools/route?q=<span class="hljs-subst">${<span class="hljs-built_in">encodeURIComponent</span>(query)}</span>&amp;top_k=<span class="hljs-subst">${<span class="hljs-built_in">encodeURIComponent</span>(<span class="hljs-built_in">String</span>(topK))}</span>`</span>;
+
+  $(<span class="hljs-string">&#x27;runRouteBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Routing &quot;<span class="hljs-subst">${query}</span>&quot; (top_k=<span class="hljs-subst">${topK}</span>) via nexus-proxy…`</span>);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> { data, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">requestJson</span>(url);
+    <span class="hljs-title function_">renderRouteResults</span>(data);
+    <span class="hljs-keyword">const</span> count = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data?.<span class="hljs-property">results</span>) ? data.<span class="hljs-property">results</span>.<span class="hljs-property">length</span> : <span class="hljs-number">0</span>;
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Routed in <span class="hljs-subst">${ms}</span> ms · <span class="hljs-subst">${count}</span> ToolCard match(es) returned.`</span>, count ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;warn&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (err) {
+    $(<span class="hljs-string">&#x27;routeBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+    $(<span class="hljs-string">&#x27;routeRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`GET /nexus/tools/route failed: <span class="hljs-subst">${err.message}</span>`</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  } <span class="hljs-keyword">finally</span> {
+    $(<span class="hljs-string">&#x27;runRouteBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+  }
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">listRegisteredTools</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> statusEl = $(<span class="hljs-string">&#x27;routeStatus&#x27;</span>);
+  <span class="hljs-keyword">let</span> base;
+  <span class="hljs-keyword">try</span> {
+    base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;proxyBase&#x27;</span>).<span class="hljs-property">value</span>, <span class="hljs-string">&#x27;Proxy URL&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-title function_">setStatus</span>(statusEl, err.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+    <span class="hljs-keyword">return</span>;
+  }
+
+  $(<span class="hljs-string">&#x27;listToolsBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">&#x27;Fetching GET /nexus/tools from nexus-proxy…&#x27;</span>);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> { data, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/nexus/tools`</span>);
+    <span class="hljs-title function_">renderToolCatalog</span>(data);
+    <span class="hljs-keyword">const</span> count = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data) ? data.<span class="hljs-property">length</span> : (<span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data?.<span class="hljs-property">tools</span>) ? data.<span class="hljs-property">tools</span>.<span class="hljs-property">length</span> : <span class="hljs-number">0</span>);
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Loaded <span class="hljs-subst">${count}</span> registered ToolCard(s) in <span class="hljs-subst">${ms}</span> ms.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (err) {
+    $(<span class="hljs-string">&#x27;routeBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+    $(<span class="hljs-string">&#x27;routeRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`GET /nexus/tools failed: <span class="hljs-subst">${err.message}</span>`</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  } <span class="hljs-keyword">finally</span> {
+    $(<span class="hljs-string">&#x27;listToolsBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+  }
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------- Panel 3: Speculative Decoding Preview */</span>
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">renderSpeculativeResult</span>(<span class="hljs-params">data</span>) {
+  <span class="hljs-keyword">const</span> totals = data?.<span class="hljs-property">totals</span> || {};
+  <span class="hljs-keyword">const</span> cfg = data?.<span class="hljs-property">config</span> || {};
+  <span class="hljs-keyword">const</span> ratio = <span class="hljs-title class_">Number</span>.<span class="hljs-built_in">isFinite</span>(totals.<span class="hljs-property">acceptance_ratio</span>) ? totals.<span class="hljs-property">acceptance_ratio</span> : <span class="hljs-number">0</span>;
+
+  <span class="hljs-keyword">const</span> box = $(<span class="hljs-string">&#x27;specSummary&#x27;</span>);
+  box.<span class="hljs-property">className</span> = <span class="hljs-string">`reply <span class="hljs-subst">${ratio &gt;= <span class="hljs-number">0.5</span> ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;warn&#x27;</span>}</span>`</span>;
+  box.<span class="hljs-title function_">replaceChildren</span>();
+  <span class="hljs-title function_">appendSummaryLine</span>(box, <span class="hljs-string">&#x27;Mode:&#x27;</span>, <span class="hljs-string">`<span class="hljs-subst">${data?.mode || <span class="hljs-string">&#x27;prompt-lookup&#x27;</span>}</span> (ngram_n=<span class="hljs-subst">${cfg.ngram_n ?? <span class="hljs-string">&#x27;?&#x27;</span>}</span>, draft_m=<span class="hljs-subst">${cfg.draft_m ?? <span class="hljs-string">&#x27;?&#x27;</span>}</span>)`</span>);
+  <span class="hljs-title function_">appendSummaryLine</span>(
+    box,
+    <span class="hljs-string">&#x27;Replay totals:&#x27;</span>,
+    <span class="hljs-string">`<span class="hljs-subst">${totals.steps ?? <span class="hljs-number">0</span>}</span> step(s) · <span class="hljs-subst">${totals.proposed ?? <span class="hljs-number">0</span>}</span> proposed · <span class="hljs-subst">${totals.matched ?? <span class="hljs-number">0</span>}</span> matched · acceptance <span class="hljs-subst">${(ratio * <span class="hljs-number">100</span>).toFixed(<span class="hljs-number">1</span>)}</span>%`</span>,
+  );
+  <span class="hljs-keyword">if</span> (data?.<span class="hljs-property">note</span>) {
+    <span class="hljs-title function_">appendSummaryLine</span>(box, <span class="hljs-string">&#x27;Note:&#x27;</span>, data.<span class="hljs-property">note</span>);
+  }
+
+  <span class="hljs-keyword">const</span> steps = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data?.<span class="hljs-property">steps</span>) ? data.<span class="hljs-property">steps</span> : [];
+  $(<span class="hljs-string">&#x27;specStepsBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>(
+    ...steps.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">s, idx</span>) =&gt;</span>
+      <span class="hljs-title function_">makeRow</span>([
+        { <span class="hljs-attr">text</span>: <span class="hljs-title class_">String</span>(idx + <span class="hljs-number">1</span>), <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+        { <span class="hljs-attr">text</span>: <span class="hljs-title class_">String</span>(s.<span class="hljs-property">proposed</span> ?? <span class="hljs-number">0</span>), <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+        { <span class="hljs-attr">text</span>: <span class="hljs-title class_">String</span>(s.<span class="hljs-property">matched</span> ?? <span class="hljs-number">0</span>), <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+        { <span class="hljs-attr">text</span>: s.<span class="hljs-property">mismatch_at</span> != <span class="hljs-literal">null</span> ? <span class="hljs-title class_">String</span>(s.<span class="hljs-property">mismatch_at</span>) : <span class="hljs-string">&#x27;—&#x27;</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+      ]),
+    ),
+  );
+  $(<span class="hljs-string">&#x27;specRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">prettyBounded</span>(data);
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">runSpeculativePreview</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> statusEl = $(<span class="hljs-string">&#x27;specStatus&#x27;</span>);
+  <span class="hljs-keyword">let</span> base;
+  <span class="hljs-keyword">let</span> promptIds;
+  <span class="hljs-keyword">let</span> contIds;
+  <span class="hljs-keyword">try</span> {
+    base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;runtimeBase&#x27;</span>).<span class="hljs-property">value</span>, <span class="hljs-string">&#x27;Runtime URL&#x27;</span>);
+    promptIds = <span class="hljs-title function_">parseTokenIds</span>($(<span class="hljs-string">&#x27;specPromptIds&#x27;</span>).<span class="hljs-property">value</span>, <span class="hljs-variable constant_">MAX_PROMPT_TOKENS</span>, <span class="hljs-string">&#x27;prompt_token_ids&#x27;</span>);
+    contIds = <span class="hljs-title function_">parseTokenIds</span>($(<span class="hljs-string">&#x27;specContIds&#x27;</span>).<span class="hljs-property">value</span>, <span class="hljs-variable constant_">MAX_CONTINUATION_TOKENS</span>, <span class="hljs-string">&#x27;continuation_token_ids&#x27;</span>);
+    <span class="hljs-keyword">if</span> (promptIds.<span class="hljs-property">length</span> === <span class="hljs-number">0</span>) {
+      <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;prompt_token_ids must include at least one token ID.&#x27;</span>);
+    }
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-title function_">setStatus</span>(statusEl, err.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+    <span class="hljs-keyword">return</span>;
+  }
+
+  <span class="hljs-keyword">const</span> ngramN = <span class="hljs-title function_">boundedNumber</span>(<span class="hljs-string">&#x27;specNgramN&#x27;</span>, <span class="hljs-number">1</span>, <span class="hljs-number">16</span>, <span class="hljs-number">6</span>, <span class="hljs-literal">true</span>);
+  <span class="hljs-keyword">const</span> draftM = <span class="hljs-title function_">boundedNumber</span>(<span class="hljs-string">&#x27;specDraftM&#x27;</span>, <span class="hljs-number">1</span>, <span class="hljs-number">64</span>, <span class="hljs-number">10</span>, <span class="hljs-literal">true</span>);
+  <span class="hljs-keyword">const</span> body = {
+    <span class="hljs-attr">prompt_token_ids</span>: promptIds,
+    <span class="hljs-attr">continuation_token_ids</span>: contIds,
+    <span class="hljs-attr">ngram_n</span>: ngramN,
+    <span class="hljs-attr">draft_m</span>: draftM,
+  };
+
+  $(<span class="hljs-string">&#x27;runSpecBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Replaying prompt-lookup (<span class="hljs-subst">${promptIds.length}</span> prompt IDs, <span class="hljs-subst">${contIds.length}</span> continuation IDs)…`</span>);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> { data, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/speculative/preview`</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+      <span class="hljs-attr">headers</span>: <span class="hljs-title function_">runtimeMgmtHeaders</span>(),
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body),
+    });
+    <span class="hljs-title function_">renderSpeculativeResult</span>(data);
+    <span class="hljs-keyword">const</span> pct = ((data?.<span class="hljs-property">totals</span>?.<span class="hljs-property">acceptance_ratio</span> ?? <span class="hljs-number">0</span>) * <span class="hljs-number">100</span>).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">1</span>);
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Speculative replay finished in <span class="hljs-subst">${ms}</span> ms · acceptance <span class="hljs-subst">${pct}</span>%.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (err) {
+    $(<span class="hljs-string">&#x27;specSummary&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+    $(<span class="hljs-string">&#x27;specSummary&#x27;</span>).<span class="hljs-property">className</span> = <span class="hljs-string">&#x27;reply&#x27;</span>;
+    $(<span class="hljs-string">&#x27;specStepsBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+    $(<span class="hljs-string">&#x27;specRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`POST /v1/nexus/speculative/preview failed: <span class="hljs-subst">${err.message}</span>`</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  } <span class="hljs-keyword">finally</span> {
+    $(<span class="hljs-string">&#x27;runSpecBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+  }
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------- Panel 4: Hardware Roofline Device Tuner */</span>
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">renderTuneResult</span>(<span class="hljs-params">data</span>) {
+  <span class="hljs-keyword">const</span> plan = data?.<span class="hljs-property">plan</span> || {};
+  <span class="hljs-keyword">const</span> hw = data?.<span class="hljs-property">hardware</span> || {};
+  <span class="hljs-keyword">const</span> feasible = <span class="hljs-title class_">Boolean</span>(plan.<span class="hljs-property">feasible</span>);
+  <span class="hljs-keyword">const</span> verdict = <span class="hljs-title class_">String</span>(plan.<span class="hljs-property">verdict</span> || (feasible ? <span class="hljs-string">&#x27;FEASIBLE&#x27;</span> : <span class="hljs-string">&#x27;NOT_FEASIBLE_ON_THIS_PROFILE&#x27;</span>));
+
+  <span class="hljs-keyword">const</span> box = $(<span class="hljs-string">&#x27;tuneVerdict&#x27;</span>);
+  box.<span class="hljs-property">className</span> = <span class="hljs-string">`reply <span class="hljs-subst">${feasible ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;bad&#x27;</span>}</span>`</span>;
+  box.<span class="hljs-title function_">replaceChildren</span>();
+
+  <span class="hljs-title function_">appendSummaryLine</span>(
+    box,
+    <span class="hljs-string">&#x27;Verdict:&#x27;</span>,
+    <span class="hljs-string">`<span class="hljs-subst">${verdict}</span> (applied=<span class="hljs-subst">${<span class="hljs-built_in">String</span>(<span class="hljs-built_in">Boolean</span>(data?.applied))}</span>, theoretical_roofline=<span class="hljs-subst">${<span class="hljs-built_in">String</span>(<span class="hljs-built_in">Boolean</span>(plan.is_theoretical_roofline))}</span>)`</span>,
+  );
+  <span class="hljs-keyword">if</span> (hw.<span class="hljs-property">cpu_logical_cores</span> || hw.<span class="hljs-property">total_ram_bytes</span>) {
+    <span class="hljs-title function_">appendSummaryLine</span>(
+      box,
+      <span class="hljs-string">&#x27;Probed host:&#x27;</span>,
+      <span class="hljs-string">`<span class="hljs-subst">${hw.cpu_logical_cores ?? <span class="hljs-string">&#x27;?&#x27;</span>}</span> cores (<span class="hljs-subst">${hw.arch || <span class="hljs-string">&#x27;?&#x27;</span>}</span>/<span class="hljs-subst">${hw.os || <span class="hljs-string">&#x27;?&#x27;</span>}</span>, SIMD <span class="hljs-subst">${hw.active_simd || <span class="hljs-string">&#x27;?&#x27;</span>}</span>) · RAM <span class="hljs-subst">${formatBytes(hw.available_ram_bytes)}</span> free / <span class="hljs-subst">${formatBytes(hw.total_ram_bytes)}</span> total`</span>,
+    );
+  }
+  <span class="hljs-keyword">if</span> (plan.<span class="hljs-property">recommended</span>) {
+    <span class="hljs-keyword">const</span> rec = plan.<span class="hljs-property">recommended</span>;
+    <span class="hljs-title function_">appendSummaryLine</span>(
+      box,
+      <span class="hljs-string">&#x27;Recommended:&#x27;</span>,
+      <span class="hljs-string">`<span class="hljs-subst">${rec.mode}</span> / <span class="hljs-subst">${rec.tier}</span> · est. peak <span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(rec.estimated_peak_ram_mb ?? <span class="hljs-number">0</span>)}</span> MiB · optimistic bound <span class="hljs-subst">${(rec.analytic_optimistic_tps_bound ?? <span class="hljs-number">0</span>).toFixed(<span class="hljs-number">1</span>)}</span> tok/s · context <span class="hljs-subst">${rec.context_tokens ?? <span class="hljs-string">&#x27;?&#x27;</span>}</span> · limiter: <span class="hljs-subst">${rec.limiting_factor || <span class="hljs-string">&#x27;none&#x27;</span>}</span>`</span>,
+    );
+  }
+  <span class="hljs-keyword">if</span> (<span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(plan.<span class="hljs-property">bottlenecks</span>) &amp;&amp; plan.<span class="hljs-property">bottlenecks</span>.<span class="hljs-property">length</span>) {
+    <span class="hljs-title function_">appendSummaryLine</span>(box, <span class="hljs-string">&#x27;Bottlenecks:&#x27;</span>, plan.<span class="hljs-property">bottlenecks</span>.<span class="hljs-title function_">join</span>(<span class="hljs-string">&#x27; | &#x27;</span>));
+  }
+  <span class="hljs-keyword">if</span> (plan.<span class="hljs-property">measurement_disclaimer</span>) {
+    <span class="hljs-title function_">appendSummaryLine</span>(box, <span class="hljs-string">&#x27;Disclaimer:&#x27;</span>, plan.<span class="hljs-property">measurement_disclaimer</span>);
+  }
+
+  <span class="hljs-keyword">const</span> candidates = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(plan.<span class="hljs-property">candidates</span>) ? plan.<span class="hljs-property">candidates</span> : [];
+  $(<span class="hljs-string">&#x27;tuneCandidatesBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>(
+    ...candidates.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">c</span>) =&gt;</span>
+      <span class="hljs-title function_">makeRow</span>([
+        <span class="hljs-title class_">String</span>(c.<span class="hljs-property">mode</span> || <span class="hljs-string">&#x27;?&#x27;</span>),
+        <span class="hljs-title class_">String</span>(c.<span class="hljs-property">tier</span> || <span class="hljs-string">&#x27;?&#x27;</span>),
+        { <span class="hljs-attr">text</span>: c.<span class="hljs-property">feasible</span> ? <span class="hljs-string">&#x27;yes&#x27;</span> : <span class="hljs-string">&#x27;no&#x27;</span>, <span class="hljs-attr">badge</span>: c.<span class="hljs-property">feasible</span> ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;bad&#x27;</span> },
+        { <span class="hljs-attr">text</span>: <span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(c.estimated_peak_ram_mb ?? <span class="hljs-number">0</span>)}</span> MiB`</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+        { <span class="hljs-attr">text</span>: <span class="hljs-string">`<span class="hljs-subst">${(c.analytic_optimistic_tps_bound ?? <span class="hljs-number">0</span>).toFixed(<span class="hljs-number">1</span>)}</span> tok/s`</span>, <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+        { <span class="hljs-attr">text</span>: <span class="hljs-title class_">String</span>(c.<span class="hljs-property">context_tokens</span> ?? <span class="hljs-string">&#x27;?&#x27;</span>), <span class="hljs-attr">className</span>: <span class="hljs-string">&#x27;num&#x27;</span> },
+        <span class="hljs-title class_">String</span>(c.<span class="hljs-property">limiting_factor</span> || <span class="hljs-string">&#x27;—&#x27;</span>),
+      ]),
+    ),
+  );
+  $(<span class="hljs-string">&#x27;tuneRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title function_">prettyBounded</span>(data);
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">runRooflineTune</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> statusEl = $(<span class="hljs-string">&#x27;tuneStatus&#x27;</span>);
+  <span class="hljs-keyword">let</span> base;
+  <span class="hljs-keyword">try</span> {
+    base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;runtimeBase&#x27;</span>).<span class="hljs-property">value</span>, <span class="hljs-string">&#x27;Runtime URL&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-title function_">setStatus</span>(statusEl, err.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+    <span class="hljs-keyword">return</span>;
+  }
+
+  <span class="hljs-keyword">const</span> modelSizeB = <span class="hljs-title function_">boundedNumber</span>(<span class="hljs-string">&#x27;tuneModelB&#x27;</span>, <span class="hljs-number">0.1</span>, <span class="hljs-number">1000</span>, <span class="hljs-number">7</span>, <span class="hljs-literal">false</span>);
+  <span class="hljs-keyword">const</span> targetTps = <span class="hljs-title function_">boundedNumber</span>(<span class="hljs-string">&#x27;tuneTargetTps&#x27;</span>, <span class="hljs-number">0.5</span>, <span class="hljs-number">1000</span>, <span class="hljs-number">12</span>, <span class="hljs-literal">false</span>);
+  <span class="hljs-keyword">const</span> minContextTokens = <span class="hljs-title function_">boundedNumber</span>(<span class="hljs-string">&#x27;tuneMinCtx&#x27;</span>, <span class="hljs-number">256</span>, <span class="hljs-number">1048576</span>, <span class="hljs-number">4096</span>, <span class="hljs-literal">true</span>);
+  <span class="hljs-keyword">const</span> maxRamBudgetMb = <span class="hljs-title function_">boundedNumber</span>(<span class="hljs-string">&#x27;tuneRamMb&#x27;</span>, <span class="hljs-number">256</span>, <span class="hljs-number">16777216</span>, <span class="hljs-number">16384</span>, <span class="hljs-literal">true</span>);
+  <span class="hljs-keyword">const</span> prefRaw = $(<span class="hljs-string">&#x27;tunePrefMode&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>();
+
+  <span class="hljs-keyword">const</span> body = {
+    <span class="hljs-attr">model_size_b</span>: modelSizeB,
+    <span class="hljs-attr">target_tps</span>: targetTps,
+    <span class="hljs-attr">min_context_tokens</span>: minContextTokens,
+    <span class="hljs-attr">max_ram_budget_mb</span>: maxRamBudgetMb,
+    <span class="hljs-attr">apply</span>: <span class="hljs-literal">false</span>,
+  };
+  <span class="hljs-keyword">if</span> (<span class="hljs-variable constant_">ALLOWED_MODES</span>.<span class="hljs-title function_">has</span>(prefRaw)) {
+    body.<span class="hljs-property">preferred_mode</span> = prefRaw;
+  }
+
+  $(<span class="hljs-string">&#x27;runTuneBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Posting roofline preflight (<span class="hljs-subst">${modelSizeB}</span>B @ <span class="hljs-subst">${targetTps}</span> tok/s, <span class="hljs-subst">${maxRamBudgetMb}</span> MiB RAM)…`</span>);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> { data, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/tune-for-device`</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+      <span class="hljs-attr">headers</span>: <span class="hljs-title function_">runtimeMgmtHeaders</span>(),
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body),
+    });
+    <span class="hljs-title function_">renderTuneResult</span>(data);
+    <span class="hljs-keyword">const</span> verdict = data?.<span class="hljs-property">plan</span>?.<span class="hljs-property">verdict</span> || <span class="hljs-string">&#x27;unknown&#x27;</span>;
+    <span class="hljs-title function_">setStatus</span>(
+      statusEl,
+      <span class="hljs-string">`Roofline preflight completed in <span class="hljs-subst">${ms}</span> ms · verdict=<span class="hljs-subst">${verdict}</span>.`</span>,
+      data?.<span class="hljs-property">plan</span>?.<span class="hljs-property">feasible</span> ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;warn&#x27;</span>,
+    );
+  } <span class="hljs-keyword">catch</span> (err) {
+    $(<span class="hljs-string">&#x27;tuneVerdict&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+    $(<span class="hljs-string">&#x27;tuneVerdict&#x27;</span>).<span class="hljs-property">className</span> = <span class="hljs-string">&#x27;reply&#x27;</span>;
+    $(<span class="hljs-string">&#x27;tuneCandidatesBody&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+    $(<span class="hljs-string">&#x27;tuneRaw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+    <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`POST /v1/nexus/tune-for-device failed: <span class="hljs-subst">${err.message}</span>`</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  } <span class="hljs-keyword">finally</span> {
+    $(<span class="hljs-string">&#x27;runTuneBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+  }
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------- Event Wiring &amp; Localhost Guard */</span>
+
+$(<span class="hljs-string">&#x27;checkHealthBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, checkBothServices);
+$(<span class="hljs-string">&#x27;clearTokenBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> {
+  $(<span class="hljs-string">&#x27;mgmtToken&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+  <span class="hljs-title function_">setStatus</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">&#x27;Cleared management token from page memory.&#x27;</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+});
+
+$(<span class="hljs-string">&#x27;runRouteBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, runToolRoute);
+$(<span class="hljs-string">&#x27;listToolsBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, listRegisteredTools);
+$(<span class="hljs-string">&#x27;presetRouteSqlBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> {
+  $(<span class="hljs-string">&#x27;routeQuery&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;query sqlite tables and inspect schema read only&#x27;</span>;
+  $(<span class="hljs-string">&#x27;routeTopK&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;5&#x27;</span>;
+});
+$(<span class="hljs-string">&#x27;presetRouteFsBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> {
+  $(<span class="hljs-string">&#x27;routeQuery&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;find files matching pattern in local workspace&#x27;</span>;
+  $(<span class="hljs-string">&#x27;routeTopK&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;5&#x27;</span>;
+});
+
+$(<span class="hljs-string">&#x27;runSpecBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, runSpeculativePreview);
+$(<span class="hljs-string">&#x27;presetSpecEchoBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> {
+  $(<span class="hljs-string">&#x27;specPromptIds&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 10, 20, 30, 40&#x27;</span>;
+  $(<span class="hljs-string">&#x27;specContIds&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 999&#x27;</span>;
+  $(<span class="hljs-string">&#x27;specNgramN&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;4&#x27;</span>;
+  $(<span class="hljs-string">&#x27;specDraftM&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;10&#x27;</span>;
+});
+$(<span class="hljs-string">&#x27;presetSpecNovelBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> {
+  $(<span class="hljs-string">&#x27;specPromptIds&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;10, 20, 30, 40, 50, 60, 70, 80&#x27;</span>;
+  $(<span class="hljs-string">&#x27;specContIds&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;901, 902, 903, 904, 905, 906, 907, 908&#x27;</span>;
+  $(<span class="hljs-string">&#x27;specNgramN&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;4&#x27;</span>;
+  $(<span class="hljs-string">&#x27;specDraftM&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;8&#x27;</span>;
+});
+
+$(<span class="hljs-string">&#x27;runTuneBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, runRooflineTune);
+$(<span class="hljs-string">&#x27;presetTune7bBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> {
+  $(<span class="hljs-string">&#x27;tuneModelB&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;7&#x27;</span>;
+  $(<span class="hljs-string">&#x27;tuneTargetTps&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;12&#x27;</span>;
+  $(<span class="hljs-string">&#x27;tuneMinCtx&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;4096&#x27;</span>;
+  $(<span class="hljs-string">&#x27;tuneRamMb&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;16384&#x27;</span>;
+  $(<span class="hljs-string">&#x27;tunePrefMode&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+});
+$(<span class="hljs-string">&#x27;presetTune70bBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> {
+  $(<span class="hljs-string">&#x27;tuneModelB&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;70&#x27;</span>;
+  $(<span class="hljs-string">&#x27;tuneTargetTps&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;60&#x27;</span>;
+  $(<span class="hljs-string">&#x27;tuneMinCtx&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;8192&#x27;</span>;
+  $(<span class="hljs-string">&#x27;tuneRamMb&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;4096&#x27;</span>;
+  $(<span class="hljs-string">&#x27;tunePrefMode&#x27;</span>).<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+});
+
+$(<span class="hljs-string">&#x27;refreshConfigBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, inspectRuntimeConfig);
+
+<span class="hljs-comment">// SECURITY: Both nexus-proxy and nexus-runtime only allow CORS from http://127.0.0.1 or http://localhost (NIST SC-7).</span>
+<span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
+<span class="hljs-keyword">if</span> (!servedLocally) {
+  <span class="hljs-title function_">setStatus</span>(
+    $(<span class="hljs-string">&#x27;connStatus&#x27;</span>),
+    <span class="hljs-string">&#x27;This copy is not served from localhost/127.0.0.1 over HTTP, so local NEXUS CORS checks will block requests. Serve this folder locally (e.g., python3 -m http.server 8080 --bind 127.0.0.1) and open http://127.0.0.1:8080/.&#x27;</span>,
+    <span class="hljs-string">&#x27;bad&#x27;</span>,
+  );
+} <span class="hljs-keyword">else</span> {
+  <span class="hljs-title function_">checkBothServices</span>();
+}</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/router-and-tuner/app.js"><code>site/examples/apps/router-and-tuner/app.js</code></a>, read at build time.</p>
+<h2 id="the-stylesheet-stylecss">The stylesheet (<code>style.css</code>)</h2>
+<div class="code code-file" data-lang="css" data-title="examples/apps/router-and-tuner/style.css"><div class="code-title">examples/apps/router-and-tuner/style.css</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/*
+ * File: site/examples/apps/router-and-tuner/style.css
+ * Purpose: Standalone light/dark stylesheet for the NEXUS MCP Tool Router,
+ *          Speculative Preview, and Roofline Tuner web app.
+ * Inputs:  Browser prefers-color-scheme media query and semantic HTML classes.
+ * Outputs: Accessible, zero-dependency visual styling under strict CSP (style-src &#x27;self&#x27;).
+ * Trust boundary: Static local asset only; zero external stylesheet imports or remote resource URLs.
+ * Security controls:
+ *   - OWASP ASVS V14.4 / CWE-79: External stylesheet eliminates inline styling attributes.
+ * Dependencies: None.
+ */</span>
+
+<span class="hljs-selector-pseudo">:root</span> {
+  <span class="hljs-attr">--bg</span>: <span class="hljs-number">#f6f7f9</span>;
+  <span class="hljs-attr">--panel</span>: <span class="hljs-number">#ffffff</span>;
+  <span class="hljs-attr">--ink</span>: <span class="hljs-number">#161b22</span>;
+  <span class="hljs-attr">--muted</span>: <span class="hljs-number">#57606a</span>;
+  <span class="hljs-attr">--border</span>: <span class="hljs-number">#d0d7de</span>;
+  <span class="hljs-attr">--accent</span>: <span class="hljs-number">#0969da</span>;
+  <span class="hljs-attr">--accent-ink</span>: <span class="hljs-number">#ffffff</span>;
+  <span class="hljs-attr">--ok-bg</span>: <span class="hljs-number">#dafbe1</span>;
+  <span class="hljs-attr">--ok-ink</span>: <span class="hljs-number">#116329</span>;
+  <span class="hljs-attr">--warn-bg</span>: <span class="hljs-number">#fff8c5</span>;
+  <span class="hljs-attr">--warn-ink</span>: <span class="hljs-number">#7d4e00</span>;
+  <span class="hljs-attr">--bad-bg</span>: <span class="hljs-number">#ffebe9</span>;
+  <span class="hljs-attr">--bad-ink</span>: <span class="hljs-number">#a40e26</span>;
+  <span class="hljs-attr">--code-bg</span>: <span class="hljs-number">#f0f3f6</span>;
+}
+
+<span class="hljs-keyword">@media</span> (<span class="hljs-attribute">prefers-color-scheme</span>: dark) {
+  <span class="hljs-selector-pseudo">:root</span> {
+    <span class="hljs-attr">--bg</span>: <span class="hljs-number">#0d1117</span>;
+    <span class="hljs-attr">--panel</span>: <span class="hljs-number">#161b22</span>;
+    <span class="hljs-attr">--ink</span>: <span class="hljs-number">#e6edf3</span>;
+    <span class="hljs-attr">--muted</span>: <span class="hljs-number">#8b949e</span>;
+    <span class="hljs-attr">--border</span>: <span class="hljs-number">#30363d</span>;
+    <span class="hljs-attr">--accent</span>: <span class="hljs-number">#4493f8</span>;
+    <span class="hljs-attr">--accent-ink</span>: <span class="hljs-number">#0d1117</span>;
+    <span class="hljs-attr">--ok-bg</span>: <span class="hljs-number">#122d1b</span>;
+    <span class="hljs-attr">--ok-ink</span>: <span class="hljs-number">#56d364</span>;
+    <span class="hljs-attr">--warn-bg</span>: <span class="hljs-number">#2e2409</span>;
+    <span class="hljs-attr">--warn-ink</span>: <span class="hljs-number">#e3b341</span>;
+    <span class="hljs-attr">--bad-bg</span>: <span class="hljs-number">#361418</span>;
+    <span class="hljs-attr">--bad-ink</span>: <span class="hljs-number">#ff7b72</span>;
+    <span class="hljs-attr">--code-bg</span>: <span class="hljs-number">#0b0f14</span>;
+  }
+}
+
+* {
+  <span class="hljs-attribute">box-sizing</span>: border-box;
+}
+
+<span class="hljs-selector-tag">body</span> {
+  <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">1.5rem</span>;
+  <span class="hljs-attribute">font-family</span>: system-ui, -apple-system, BlinkMacSystemFont, <span class="hljs-string">&quot;Segoe UI&quot;</span>, Roboto, sans-serif;
+  <span class="hljs-attribute">line-height</span>: <span class="hljs-number">1.5</span>;
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--bg);
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--ink);
+}
+
+<span class="hljs-selector-tag">code</span>, pre {
+  <span class="hljs-attribute">font-family</span>: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+<span class="hljs-selector-class">.top</span> {
+  <span class="hljs-attribute">max-width</span>: <span class="hljs-number">1280px</span>;
+  <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span> auto <span class="hljs-number">1.25rem</span>;
+}
+
+<span class="hljs-selector-class">.top</span> <span class="hljs-selector-tag">h1</span> {
+  <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span> <span class="hljs-number">0</span> <span class="hljs-number">0.4rem</span>;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">1.7rem</span>;
+}
+
+<span class="hljs-selector-class">.lead</span> {
+  <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>;
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--muted);
+  <span class="hljs-attribute">max-width</span>: <span class="hljs-number">78ch</span>;
+}
+
+<span class="hljs-selector-class">.layout</span> {
+  <span class="hljs-attribute">max-width</span>: <span class="hljs-number">1280px</span>;
+  <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span> auto;
+  <span class="hljs-attribute">display</span>: grid;
+  <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-built_in">repeat</span>(<span class="hljs-number">2</span>, <span class="hljs-built_in">minmax</span>(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>fr));
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">1rem</span>;
+}
+
+<span class="hljs-keyword">@media</span> (<span class="hljs-attribute">max-width</span>: <span class="hljs-number">960px</span>) {
+  <span class="hljs-selector-class">.layout</span> {
+    <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-number">1</span>fr;
+  }
+}
+
+<span class="hljs-selector-class">.card</span> {
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--panel);
+  <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
+  <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">10px</span>;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">1.1rem</span>;
+  <span class="hljs-attribute">display</span>: flex;
+  <span class="hljs-attribute">flex-direction</span>: column;
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.75rem</span>;
+}
+
+<span class="hljs-selector-class">.card-wide</span> {
+  <span class="hljs-attribute">grid-column</span>: <span class="hljs-number">1</span> / -<span class="hljs-number">1</span>;
+}
+
+<span class="hljs-selector-class">.card-head</span> {
+  <span class="hljs-attribute">display</span>: flex;
+  <span class="hljs-attribute">justify-content</span>: space-between;
+  <span class="hljs-attribute">align-items</span>: center;
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.75rem</span>;
+  <span class="hljs-attribute">flex-wrap</span>: wrap;
+}
+
+<span class="hljs-selector-class">.card-head</span> <span class="hljs-selector-tag">h2</span> {
+  <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">1.15rem</span>;
+}
+
+<span class="hljs-selector-class">.card</span> <span class="hljs-selector-tag">h3</span> {
+  <span class="hljs-attribute">margin</span>: <span class="hljs-number">0.35rem</span> <span class="hljs-number">0</span> <span class="hljs-number">0</span>;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.95rem</span>;
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--muted);
+}
+
+<span class="hljs-selector-class">.desc</span>, <span class="hljs-selector-class">.hint</span> {
+  <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.9rem</span>;
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--muted);
+}
+
+<span class="hljs-selector-class">.route-tag</span> {
+  <span class="hljs-attribute">font-family</span>: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.78rem</span>;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.2rem</span> <span class="hljs-number">0.5rem</span>;
+  <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>;
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--code-bg);
+  <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
+}
+
+<span class="hljs-selector-class">.grid-3</span> {
+  <span class="hljs-attribute">display</span>: grid;
+  <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-built_in">repeat</span>(<span class="hljs-number">3</span>, <span class="hljs-built_in">minmax</span>(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>fr));
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.75rem</span>;
+}
+
+<span class="hljs-selector-class">.grid-2</span> {
+  <span class="hljs-attribute">display</span>: grid;
+  <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-built_in">repeat</span>(<span class="hljs-number">2</span>, <span class="hljs-built_in">minmax</span>(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>fr));
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.75rem</span>;
+}
+
+<span class="hljs-selector-class">.grid-route</span> {
+  <span class="hljs-attribute">display</span>: grid;
+  <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-number">3</span>fr <span class="hljs-number">1</span>fr;
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.75rem</span>;
+}
+
+<span class="hljs-keyword">@media</span> (<span class="hljs-attribute">max-width</span>: <span class="hljs-number">720px</span>) {
+  <span class="hljs-selector-class">.grid-3</span>, <span class="hljs-selector-class">.grid-2</span>, <span class="hljs-selector-class">.grid-route</span> {
+    <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-number">1</span>fr;
+  }
+}
+
+<span class="hljs-selector-class">.field</span> {
+  <span class="hljs-attribute">display</span>: flex;
+  <span class="hljs-attribute">flex-direction</span>: column;
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.25rem</span>;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.86rem</span>;
+}
+
+<span class="hljs-selector-class">.field</span> <span class="hljs-selector-tag">span</span> {
+  <span class="hljs-attribute">font-weight</span>: <span class="hljs-number">600</span>;
+}
+
+<span class="hljs-selector-tag">input</span>, <span class="hljs-selector-tag">textarea</span>, <span class="hljs-selector-tag">select</span> {
+  <span class="hljs-attribute">width</span>: <span class="hljs-number">100%</span>;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.48rem</span> <span class="hljs-number">0.6rem</span>;
+  <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>;
+  <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--bg);
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--ink);
+  <span class="hljs-attribute">font</span>: inherit;
+}
+
+<span class="hljs-selector-tag">textarea</span> {
+  <span class="hljs-attribute">font-family</span>: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.84rem</span>;
+  <span class="hljs-attribute">resize</span>: vertical;
+}
+
+<span class="hljs-selector-class">.actions</span> {
+  <span class="hljs-attribute">display</span>: flex;
+  <span class="hljs-attribute">flex-wrap</span>: wrap;
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.5rem</span>;
+}
+
+<span class="hljs-selector-tag">button</span> {
+  <span class="hljs-attribute">cursor</span>: pointer;
+  <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.45rem</span> <span class="hljs-number">0.8rem</span>;
+  <span class="hljs-attribute">font</span>: inherit;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.88rem</span>;
+  <span class="hljs-attribute">font-weight</span>: <span class="hljs-number">600</span>;
+  <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
+}
+
+<span class="hljs-selector-tag">button</span><span class="hljs-selector-pseudo">:disabled</span> {
+  <span class="hljs-attribute">opacity</span>: <span class="hljs-number">0.55</span>;
+  <span class="hljs-attribute">cursor</span>: not-allowed;
+}
+
+<span class="hljs-selector-class">.btn-primary</span> {
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--accent);
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--accent-ink);
+  <span class="hljs-attribute">border-color</span>: <span class="hljs-built_in">var</span>(--accent);
+}
+
+<span class="hljs-selector-class">.btn-ghost</span> {
+  <span class="hljs-attribute">background</span>: transparent;
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--ink);
+}
+
+<span class="hljs-selector-class">.health-strip</span> {
+  <span class="hljs-attribute">display</span>: flex;
+  <span class="hljs-attribute">flex-wrap</span>: wrap;
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.75rem</span>;
+}
+
+<span class="hljs-selector-class">.pill-box</span> {
+  <span class="hljs-attribute">display</span>: inline-flex;
+  <span class="hljs-attribute">align-items</span>: center;
+  <span class="hljs-attribute">gap</span>: <span class="hljs-number">0.45rem</span>;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.3rem</span> <span class="hljs-number">0.65rem</span>;
+  <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
+  <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">999px</span>;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.85rem</span>;
+}
+
+<span class="hljs-selector-class">.pill-label</span> {
+  <span class="hljs-attribute">font-weight</span>: <span class="hljs-number">600</span>;
+}
+
+<span class="hljs-selector-class">.status</span>, <span class="hljs-selector-class">.reply</span> {
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.55rem</span> <span class="hljs-number">0.75rem</span>;
+  <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.88rem</span>;
+  <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--code-bg);
+}
+
+<span class="hljs-selector-class">.status</span><span class="hljs-selector-pseudo">:empty</span>, <span class="hljs-selector-class">.reply</span><span class="hljs-selector-pseudo">:empty</span> {
+  <span class="hljs-attribute">display</span>: none;
+}
+
+<span class="hljs-selector-class">.ok</span> {
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--ok-bg);
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--ok-ink);
+  <span class="hljs-attribute">border-color</span>: currentColor;
+}
+
+<span class="hljs-selector-class">.warn</span> {
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--warn-bg);
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--warn-ink);
+  <span class="hljs-attribute">border-color</span>: currentColor;
+}
+
+<span class="hljs-selector-class">.bad</span> {
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--bad-bg);
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--bad-ink);
+  <span class="hljs-attribute">border-color</span>: currentColor;
+}
+
+<span class="hljs-selector-class">.badge</span> {
+  <span class="hljs-attribute">display</span>: inline-block;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.1rem</span> <span class="hljs-number">0.45rem</span>;
+  <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">999px</span>;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.78rem</span>;
+  <span class="hljs-attribute">font-weight</span>: <span class="hljs-number">600</span>;
+  <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
+}
+
+<span class="hljs-selector-class">.table-wrap</span> {
+  <span class="hljs-attribute">width</span>: <span class="hljs-number">100%</span>;
+  <span class="hljs-attribute">overflow-x</span>: auto;
+}
+
+<span class="hljs-selector-tag">table</span> {
+  <span class="hljs-attribute">width</span>: <span class="hljs-number">100%</span>;
+  <span class="hljs-attribute">border-collapse</span>: collapse;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.84rem</span>;
+}
+
+<span class="hljs-selector-tag">th</span>, <span class="hljs-selector-tag">td</span> {
+  <span class="hljs-attribute">text-align</span>: left;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.4rem</span> <span class="hljs-number">0.5rem</span>;
+  <span class="hljs-attribute">border-bottom</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
+  <span class="hljs-attribute">vertical-align</span>: top;
+}
+
+<span class="hljs-selector-tag">th</span><span class="hljs-selector-class">.num</span>, <span class="hljs-selector-tag">td</span><span class="hljs-selector-class">.num</span> {
+  <span class="hljs-attribute">text-align</span>: right;
+  <span class="hljs-attribute">font-variant-numeric</span>: tabular-nums;
+}
+
+<span class="hljs-selector-class">.raw-wrap</span> <span class="hljs-selector-tag">summary</span> {
+  <span class="hljs-attribute">cursor</span>: pointer;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.84rem</span>;
+  <span class="hljs-attribute">color</span>: <span class="hljs-built_in">var</span>(--muted);
+}
+
+<span class="hljs-selector-class">.raw</span> {
+  <span class="hljs-attribute">margin</span>: <span class="hljs-number">0.45rem</span> <span class="hljs-number">0</span> <span class="hljs-number">0</span>;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">0.65rem</span>;
+  <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--code-bg);
+  <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
+  <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>;
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-number">0.78rem</span>;
+  <span class="hljs-attribute">max-height</span>: <span class="hljs-number">260px</span>;
+  <span class="hljs-attribute">overflow</span>: auto;
+  <span class="hljs-attribute">white-space</span>: pre-wrap;
+  <span class="hljs-attribute">word-break</span>: break-word;
+}</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/router-and-tuner/style.css"><code>site/examples/apps/router-and-tuner/style.css</code></a>, read at build time.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/runtime-inspector.html"><span>Previous</span>"Native runtime, direct-load, retrieval &amp; swarm inspector"</a><a class="pager-next" href="../examples/mid-prompt-inject.html"><span>Next</span>"Change the question mid-answer"</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-this-app-exercises">What this app exercises</a></li><li class="toc-l2"><a href="#try-the-live-requests-right-here">Try the live requests right here</a></li><li class="toc-l2"><a href="#architecture">Architecture</a></li><li class="toc-l2"><a href="#how-to-run-it-locally">How to run it locally</a></li><li class="toc-l2"><a href="#the-html-page-indexhtml">The HTML page (index.html)</a></li><li class="toc-l2"><a href="#the-javascript-controller-appjs">The JavaScript controller (app.js)</a></li><li class="toc-l2"><a href="#the-stylesheet-stylecss">The stylesheet (style.css)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

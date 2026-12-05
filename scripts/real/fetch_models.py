@@ -194,6 +194,10 @@ SPEC = {
     # from ggml-org (llama.cpp's own conversion, fused attn_qkv_gate / ssm_beta_alpha layout); Apache-2.0; 0.8 GB.
     "qwen35-0.8b-gguf": dict(repo="ggml-org/Qwen3.5-0.8B-GGUF", files=["Qwen3.5-0.8B-Q8_0.gguf"],
                              role="Qwen3.5-0.8B (Gated DeltaNet linear attention, qwen35 family) as GGUF Q8_0 for the native Gated DeltaNet tests"),
+    # MPX-7 (2026-12-05): the smallest Qwen3 with a <think> block, for the "think longer" (minimum thinking budget)
+    # real run. Official Qwen conversion; Apache-2.0; 0.64 GB.
+    "qwen3-0.6b-gguf": dict(repo="Qwen/Qwen3-0.6B-GGUF", files=["Qwen3-0.6B-Q8_0.gguf"],
+                            role="Qwen3-0.6B (qwen3 family, <think> reasoning block) as GGUF Q8_0 for the MPX-7 think-longer tests"),
     # NRT-5 (2026-12-02): small vision-language models for the native vision tests, llama.cpp's own conversions with
     # their clip (mmproj) projectors kept at f16. Apache-2.0.
     "smolvlm-256m-gguf": dict(repo="ggml-org/SmolVLM-256M-Instruct-GGUF",

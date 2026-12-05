@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4fd5a0f3769a40902461c14882bd1413548d80b428f0c2fadafb42bdb0f5b51e",
+   "size": 1483
+  },
+  "command.txt": {
+   "sha256": "d1d9d0fadb42b4bf758db11b80e13428cc1c0ddc3d3bb5cb933861adc6fab1ac",
+   "size": 191
+  },
+  "environment.md": {
+   "sha256": "32081ca7abf66920aefcad3b094071e1488412a831cc32957fa1d7b34cdb8c39",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "685255ea1083b6f13b19b1f4ac674725f9843746d52292e3838728cd82f3ba2a",
+   "size": 360
+  },
+  "results/summary.txt": {
+   "sha256": "4683d5b04f8361b01b8eeffb3049eafc9222af8298aad127c7068800c8c98ed8",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0db0b38de7af8e48557c83aa8bcfd664fd15d12f8d1f4a4d0ea50f4a47a22fde",
+  "run_id": "2026-12-02_065457Z_proxy-mpx_a6d4acf"
+ },
+ "run": {
+  "area": "runtime-mpx-postmerge",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "82a8f9af5c579c6fc9ffa284cdbfc377f79b1d42",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T06:56:58Z",
+  "dirty": false,
+  "duration_s": 5.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_065658Z_runtime-mpx-postmerge_82a8f9a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX tests after merging origin/main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

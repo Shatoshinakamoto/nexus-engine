@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/tests/nns_gate.rs
 // Purpose: Tests for the Neuro-Synaptic activation gate (NNS-0 / NNS-1, docs/roadmap/NEURO-SYNAPTIC-PLAN.md).
 //   1. Synthetic model (always runs): the gate changes the down projection only as configured, turning it off

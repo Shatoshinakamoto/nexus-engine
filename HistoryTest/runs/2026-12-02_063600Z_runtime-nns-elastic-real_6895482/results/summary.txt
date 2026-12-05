@@ -1,0 +1,11 @@
+id: 2026-12-02_063600Z_runtime-nns-elastic-real_6895482
+verdict: partial
+verdict_reason: The sidecar works and matches RAM 2-bit copies exactly, verify passes, memory follows the budget; but the 2-bit quality cost is large on Granite, so it is only worth it where reads dominate (the 671B).
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 780.0
+commit: 6895482d
+machine: cloud

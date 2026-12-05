@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a44512828a6cbc2366f83146ba3922c40a22755f262831090ab01328404b766",
+   "size": 2363
+  },
+  "command.txt": {
+   "sha256": "9628a32582e10b13424ce90a1989eb3dbd74601a99fc7ba0b5caad5dadabfba7",
+   "size": 248
+  },
+  "environment.md": {
+   "sha256": "7e967ce910555a7187895d8daa74269fb7ac8205434d3edd991f49ee8c75dbe2",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "474c4c0a597fe43d4700003de22c231bc710bfcd2ecaf54d4654e3f650257c1a",
+   "size": 1888
+  },
+  "results/fit_results.json": {
+   "sha256": "9a9ca1e364b4aef6799f62f9385f60f1a4015ec1d8a267c972b0d19e19b4cb5d",
+   "size": 5772
+  },
+  "results/summary.txt": {
+   "sha256": "4557afb1eb8d02e7aa74d387c9e7b6e6e2c15b38ded42bcd0ff5228b060a5a53",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96b9c5af8970812b30ecd78c584a4003dfc80698eafb615ac152239ef153966a",
+  "run_id": "2026-12-03_224216Z_site_9020dba"
+ },
+ "run": {
+  "area": "runtime-fit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "66f341bea0ec032fa2a63e6eca11419cea89f21e",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:25:13Z",
+  "dirty": false,
+  "duration_s": 381.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_142513Z_runtime-fit_66f341b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Brainstorm faster parallel runtime methods (RTM-1..3)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fit predictor: one bandwidth probe + GGUF header vs real native decode speed, 8 models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

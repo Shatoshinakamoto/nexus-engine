@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cb1725a30d5021fa89c7c8a5ade4cd840490e2aa9658941cbc5d7f8307a6001c",
+   "size": 2627
+  },
+  "command.txt": {
+   "sha256": "0243544cc53bb525907c9aed36ece103cdb3242214ccc4eb24441e82c425712c",
+   "size": 655
+  },
+  "environment.md": {
+   "sha256": "469d27f4bfc22366ef9c52341e1f667f21b6e8de5d081fea3c3cea346212e9b2",
+   "size": 143
+  },
+  "logs/crate-tests.log": {
+   "sha256": "67439c932f868a09609e6fa7e359802fe91226c1086b5a4ebdbefa680c2277fe",
+   "size": 5327
+  },
+  "logs/d2side.log": {
+   "sha256": "ea58e1ca9bfb56bf01e505330606fd9e9305af317dbfcdbf7458f2ee28204389",
+   "size": 353
+  },
+  "logs/d4side.log": {
+   "sha256": "ad891c7822ff9b963e39f97e1f0fab84a9ab11d97a96a7598706695327e80693",
+   "size": 354
+  },
+  "logs/w2side.log": {
+   "sha256": "b6a3a5f2e1876969356b36d68db87c2638a18aae497950c6af52aac989f88d4b",
+   "size": 353
+  },
+  "logs/w4side.log": {
+   "sha256": "4f41dfa6d60bff6853a8894bc97cdad09e4a655f8f32b76999712c246e4af30d",
+   "size": 354
+  },
+  "results/d2side.out": {
+   "sha256": "2ca11cbb5ce1250f6b25045763862678ffe123f547985d77aba86744bb3e9bca",
+   "size": 535
+  },
+  "results/d4side.out": {
+   "sha256": "fb8e36f1fc776cb4755fdce6498d6de01a3403f7ff37905a30cff7cd2d3150be",
+   "size": 530
+  },
+  "results/summary.txt": {
+   "sha256": "bb07aba69062fba7b741d3c1d8323deb907ebd7efbd49340ec17a8665b52d2fa",
+   "size": 235
+  },
+  "results/w2side.out": {
+   "sha256": "b9f05f506d759ddbbb6b9a1f5f261e3d1501c46631a46e62fc98bf7dc478b3af",
+   "size": 534
+  },
+  "results/w4side.out": {
+   "sha256": "e5803f43755a100c4f7167d31e44fe12f9a829ff3d522039ad74fe238f1796b9",
+   "size": 536
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96b9c5af8970812b30ecd78c584a4003dfc80698eafb615ac152239ef153966a",
+  "run_id": "2026-12-03_224216Z_site_9020dba"
+ },
+ "run": {
+  "area": "runtime-nns-elastic-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-05T15:06:44Z",
+  "commit": "43c06de3",
+  "count_unit": "",
+  "date_utc": "2026-12-05T15:06:44Z",
+  "dirty": false,
+  "duration_s": 1500.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_150644Z_runtime-nns-elastic-real_43c06de",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 949,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-9 part 3",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Granite 4 Tiny: faster Q2A kernel and opt-in sidecar cold start; nexus-runtime crate tests",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

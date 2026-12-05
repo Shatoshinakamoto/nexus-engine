@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1d34581a10c81a58afee66bf5047c67379272b34ee1f32a4ee1d57cad038e79f",
+   "size": 1498
+  },
+  "command.txt": {
+   "sha256": "ba4ee6415820d518fb5f0688e73ec5843dcb1fcf77375b424e0cb3d8afd00602",
+   "size": 146
+  },
+  "environment.md": {
+   "sha256": "ffb971b506c00f00d3b1ff3d71ccaf014a5e0ad75ca6b0c1bebfe742050505e3",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "09e295f7b7515d8a541227d9dcba28a25b2c0d6dc304e24486ef65a64d757fe6",
+   "size": 124
+  },
+  "results/summary.txt": {
+   "sha256": "4768fba44bfa05e2987ba69dc0e700a048618ac25cb145f07e7a156bad1f2602",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "718f5d71ef906675a2c8b79b09e17200a3b23f69d25cb6df1d169d816a7efc7e",
+  "run_id": "2026-12-02_063138Z_drive-safeguards_5f4d4bd"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5f4d4bdb1873717caac1c3aa5d109060b6a36baf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T06:32:11Z",
+  "dirty": true,
+  "duration_s": 103.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_063211Z_drive-safeguards_5f4d4bd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime safeguards and desktop task route tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

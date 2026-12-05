@@ -242,7 +242,17 @@ fn links_leading_outside_the_models_folder_are_not_listed() {
     fs::create_dir_all(&outside).unwrap();
     fs::create_dir_all(&models).unwrap();
     build_synthetic_transformer_gguf(&outside.join("secret.gguf")).unwrap();
-    std::os::unix::fs::symlink(outside.join("secret.gguf"), models.join("linked.gguf")).unwrap();
+    // SECURITY: hard_link first (works on Windows without dev mode; the link is
+    // still a directory entry not listed by its real name, which is the
+    // property under test). Fall back to a Unix symlink only where a hard link
+    // is impossible; a Windows symlink needs developer mode or
+    // SeCreateSymbolicLinkPrivilege (CWE-59, CWE-73).
+    if fs::hard_link(outside.join("secret.gguf"), models.join("linked.gguf")).is_err() {
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(outside.join("secret.gguf"), models.join("linked.gguf")).unwrap();
+        #[cfg(not(unix))]
+        panic!("hard link unavailable and this platform has no symlink fallback");
+    }
     // SECURITY: CWE-59: the link is neither listed nor resolvable by name.
     assert!(nexus_runtime::direct_load::list_direct_models(&models).iter().all(|m| m.name != "linked"));
     assert!(nexus_runtime::direct_load::resolve_direct_name(&models, "linked").is_none());

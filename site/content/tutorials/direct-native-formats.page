@@ -1,0 +1,281 @@
+---
+title: Run native GGUF, safetensors, Ollama & LM Studio models without converting
+description: Enable NEXUS_DIRECT_LOAD=1, inspect /v1/nexus/direct-load and /api/tags, understand zero-copy memmap2 views versus one-time RAM transcoding, and layer NEXUS capabilities over existing models without duplicating gigabytes on disk.
+group: Run and shape models
+order: 32
+lab: direct-loading
+ref: docs/features/direct-model-loading.md
+api: runtime /v1/nexus/direct-load
+---
+# Run native GGUF, safetensors, Ollama & LM Studio models without converting
+
+If you already keep GGUF weights, Hugging Face safetensors checkpoints, or models downloaded by Ollama or LM Studio on
+your SSD, you do not need to duplicate tens or hundreds of gigabytes into `.nexus` files before running them. With
+**direct loading** enabled, `nexus-runtime` reads those weights straight from disk in-process — no Ollama daemon, no
+`llama.cpp` sidecar, and no conversion copy.
+
+:::plain In plain English
+Direct loading lets NEXUS act like a universal native player for model files you already have. Where a tensor's number
+format matches what NEXUS's CPU/GPU kernels run natively (`F32`, `F16`, `Q8_0`, `Q4_0`), NEXUS maps the bytes straight
+from the file with zero extra disk or RAM copies. Where a tensor uses a foreign format (such as `Q4_K_M` or `BF16`),
+NEXUS converts that tensor once in memory when loading and never touches your original file on disk.
+:::
+
+See every tensor decision animated in 3D: [Visual Lab: direct loading](../lab/direct-loading.html).
+
+::::step Start nexus-runtime with direct loading enabled
+Launch `nexus-runtime serve` with `NEXUS_DIRECT_LOAD=1` pointed at your existing models folder. Optionally set
+`NEXUS_DIRECT_TRANSCODE` (`q8_0`, `q4_0`, or `f16`) and `NEXUS_DIRECT_MAX_RAM_MB` to bound RAM used for transcoded
+tensors:
+
+```sh
+NEXUS_DIRECT_LOAD=1 \
+NEXUS_DIRECT_TRANSCODE=q8_0 \
+NEXUS_DIRECT_MAX_RAM_MB=8192 \
+./target/release/nexus-runtime serve \
+  --host 127.0.0.1 \
+  --port 11436 \
+  --models-dir ~/models/qwen2.5-0.5b-instruct-gguf
+```
+
+Direct loading automatically discovers five local sources and assigns deterministic HTTP model names (never raw file
+paths):
+
+| Source | Where `nexus-runtime` scans | Model name in HTTP requests |
+|---|---|---|
+| Single `.gguf` file | Directly inside `--models-dir` | File stem, e.g. `qwen2.5-0.5b-instruct-q4_k_m` |
+| Split GGUF shard set (`*-00001-of-0000N.gguf`) | Inside `--models-dir` | Set name (listed once with total shard bytes) |
+| Hugging Face safetensors folder | Direct child folder of `--models-dir` | Folder name |
+| Installed Ollama models | `OLLAMA_MODELS` or `~/.ollama/models` | `ollama--<name>--<tag>`, e.g. `ollama--qwen2.5--0.5b` |
+| Installed LM Studio models | `LMSTUDIO_MODELS` or `~/.lmstudio/models` | `lmstudio--<publisher>__<repo>__<file>.gguf` |
+
+Note that if a saved `<models_dir>/direct-load.json` file exists (created by `POST /v1/nexus/direct-load`), its saved
+settings take precedence over `NEXUS_DIRECT_*` environment variables.
+::::
+
+::::step Inspect direct-load settings (GET /v1/nexus/direct-load)
+Query the runtime's active direct-load policy. The live route is `GET /v1/nexus/direct-load` (recorded in transcript
+`direct-load-settings`):
+
+```live GET runtime /v1/nexus/direct-load id=direct-load-settings
+```
+
+| Field | Default | What it controls |
+|---|---|---|
+| `enabled` | `true` (when `NEXUS_DIRECT_LOAD=1`) | Master switch for loading GGUF, safetensors, Ollama, and LM Studio models directly |
+| `transcode` | `"q8_0"` | Target quantization (`q8_0`, `q4_0`, or `f16`) for tensor types native kernels do not run directly |
+| `max_transcoded_mb` | `null` | Hard RAM cap in MiB for transcoded tensors; refuses loads that would exceed it |
+| `ollama` | `true` | Discover models inside `OLLAMA_MODELS` / `~/.ollama/models` |
+| `lmstudio` | `true` | Discover models inside `LMSTUDIO_MODELS` / `~/.lmstudio/models` |
+| `verify_ollama_digest` | `false` | Hash the entire Ollama blob with SHA-256 against its manifest digest before loading |
+
+If you also want the complete direct-load inventory with sizes and source kinds (without exposing absolute host paths),
+call the management read route `GET /v1/nexus/direct-load/models` with your `NEXUS_MANAGEMENT_TOKEN`.
+::::
+
+::::step List discovered models via GET /api/tags and GET /v1/models
+Check how directly loaded models appear in Ollama-compatible `/api/tags`:
+
+```live GET runtime /api/tags id=runtime-tags
+```
+
+Look closely at the metadata:
+- `details.format: "gguf-direct"` confirms the file is served straight from its native GGUF bytes with no `.nexus` copy.
+- `details.quantization_level: "source"` means the runtime preserves the source file untouched on disk.
+- `details.nexus_direct_label` shows the exact source file name while keeping host directories private.
+- `offline: true` reports that no remote registry lookup occurred.
+
+Inspect both `/v1/nexus/direct-load` and `/api/tags` from your terminal, browser JS, or Python:
+
+:::tabs
+```sh title="curl"
+# 1. Active direct-load settings
+curl -s http://127.0.0.1:11436/v1/nexus/direct-load | jq .
+
+# 2. Ollama-shape model list with direct-load format metadata
+curl -s http://127.0.0.1:11436/api/tags | jq '.models[] | {name, size, format: .details.format, label: .details.nexus_direct_label}'
+
+# 3. OpenAI-shape model list showing nexus_direct.source
+curl -s http://127.0.0.1:11436/v1/models | jq '.data[] | {id, nexus_direct}'
+```
+
+```javascript title="JavaScript (browser fetch)"
+const BASE = 'http://127.0.0.1:11436';
+
+async function inspectDirectModels() {
+  const [cfgRes, tagsRes] = await Promise.all([
+    fetch(`${BASE}/v1/nexus/direct-load`),
+    fetch(`${BASE}/api/tags`),
+  ]);
+  const cfg = await cfgRes.json();
+  const tags = await tagsRes.json();
+
+  console.log('Direct-load policy:', cfg.settings);
+  for (const m of tags.models || []) {
+    const mib = (m.size / (1024 * 1024)).toFixed(1);
+    console.log(`${m.name} — ${mib} MiB — format=${m.details?.format} (${m.details?.nexus_direct_label || 'native'})`);
+  }
+}
+
+inspectDirectModels();
+```
+
+```python title="Python"
+import json
+import urllib.request
+
+BASE = "http://127.0.0.1:11436"
+
+def get_json(path: str) -> dict:
+    with urllib.request.urlopen(f"{BASE}{path}", timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+settings = get_json("/v1/nexus/direct-load")["settings"]
+tags = get_json("/api/tags")
+
+print(f"Direct load enabled={settings['enabled']}, transcode={settings['transcode']}, cap={settings['max_transcoded_mb']}")
+for m in tags.get("models", []):
+    size_mb = m["size"] / (1024 * 1024)
+    fmt = m.get("details", {}).get("format", "native")
+    print(f"  - {m['name']} ({size_mb:.1f} MiB, {fmt})")
+```
+:::
+::::
+
+::::step Understand zero-copy memmap2 vs one-time RAM transcoding
+Inside [`crates/nexus-ollama/src/direct.rs`](repo:crates/nexus-ollama/src/direct.rs) and
+[`crates/nexus-ollama/src/gguf.rs`](repo:crates/nexus-ollama/src/gguf.rs), the direct loader opens every shard with a
+read-only `memmap2::Mmap` and feeds each tensor through the same validated loop as the compiler — just directed at an
+in-memory `NexusFile` region table instead of a new file on disk.
+
+```mermaid alt="Zero-copy memmap2 path versus one-time RAM transcode path"
+flowchart LR
+    F["GGUF / Split Shards / Safetensors<br/>(never modified on disk)"] --> M["Read-only memmap2::Mmap<br/>+ bounds-checked header parse"]
+    M --> D{"Tensor storage type?"}
+    D -->|"F32, F16, Q8_0, Q4_0"| Z["Zero-copy slice view<br/>OS page cache pages on demand"]
+    D -->|"Q4_K_M, K-quants, IQ4, BF16, MXFP4"| T["One-time transcode into RAM<br/>(q8_0 / q4_0 / f16; capped by max_transcoded_mb)"]
+    Z --> E["Unified NexusFile -> NexusEngine"]
+    T --> E
+```
+
+- **Zero-copy formats (`F32`, `F16`, `Q8_0`, `Q4_0`)**: The kernel reads directly out of the memory-mapped file pages. The
+  operating system faults in 4 KiB pages on demand and evicts clean pages automatically under memory pressure, which is
+  how NEXUS ran a 377.8 GB 9-shard Q4_0 DeepSeek-V3-0324 model on a 96 GB desktop using only ~2 GB of private process
+  RAM (see [Running models bigger than your RAM](../learn/big-models.html)).
+- **Transcoded formats (`Q4_K_M`, K-quants, `IQ4`, `BF16`, `MXFP4`)**: Converted once at load time into owned RAM buffers
+  using your `transcode` setting (`q8_0` by default). Nothing is written to disk.
+
+:::math Memory footprint of in-RAM transcoding
+For $P$ parameters stored in K-quant tensors that require transcoding, `q8_0` uses 34 bytes per 32 weights and `q4_0`
+uses 18 bytes per 32 weights:
+
+$$M_{\text{q8\_0}} = P \times \frac{34}{32}\ \text{B} \approx 1.0625\,P\ \text{B}, \qquad M_{\text{q4\_0}} = P \times \frac{18}{32}\ \text{B} = 0.5625\,P\ \text{B}.$$
+
+A 7B `Q4_K_M` model needs roughly $7.4\ \text{GB}$ of RAM transcoded to `q8_0`, or roughly $3.9\ \text{GB}$ transcoded to
+`q4_0`. Setting `max_transcoded_mb` refuses any load whose transcoded total would exceed your ceiling before allocation.
+:::
+::::
+
+::::step Update direct-load settings safely over HTTP
+To switch `transcode` to `"q4_0"` or enforce a `max_transcoded_mb` ceiling at runtime, post to `POST /v1/nexus/direct-load`.
+Because changing which local files the server opens is a policy change, this is a **management route** (loopback origin
+required, plus `Authorization: Bearer <token>` whenever `NEXUS_MANAGEMENT_TOKEN` is set). The runtime validates the body
+strictly (`deny_unknown_fields`), saves `<models_dir>/direct-load.json` atomically, and records an audit event.
+
+```live POST runtime /v1/nexus/direct-load token
+{
+  "enabled": true,
+  "transcode": "q4_0",
+  "max_transcoded_mb": 4096,
+  "ollama": true,
+  "lmstudio": true,
+  "verify_ollama_digest": false
+}
+```
+
+:::tabs
+```sh title="curl"
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/direct-load \
+  -H "Authorization: Bearer ${NEXUS_MANAGEMENT_TOKEN}" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "enabled": true,
+    "transcode": "q4_0",
+    "max_transcoded_mb": 4096,
+    "ollama": true,
+    "lmstudio": true,
+    "verify_ollama_digest": false
+  }'
+```
+
+```python title="Python"
+import json
+import os
+import urllib.request
+
+token = os.environ.get("NEXUS_MANAGEMENT_TOKEN", "")
+headers = {"Content-Type": "application/json"}
+if token:
+    headers["Authorization"] = f"Bearer {token}"
+
+body = json.dumps({
+    "enabled": True,
+    "transcode": "q4_0",
+    "max_transcoded_mb": 4096,
+    "ollama": True,
+    "lmstudio": True,
+    "verify_ollama_digest": False,
+}).encode("utf-8")
+
+req = urllib.request.Request(
+    "http://127.0.0.1:11436/v1/nexus/direct-load",
+    data=body,
+    headers=headers,
+    method="POST",
+)
+with urllib.request.urlopen(req, timeout=10) as resp:
+    print(resp.read().decode("utf-8"))
+```
+:::
+::::
+
+::::step Layer NEXUS features directly on native models
+Because the direct loader produces the exact same in-memory `NexusFile` abstraction as a converted `.nexus` model, every
+native runtime feature works immediately on your GGUF, safetensors, Ollama, or LM Studio model name — without spending
+extra SSD space:
+
+- **OpenAI & Ollama chat + SSE streaming**: `POST /v1/chat/completions` and `POST /api/chat`
+- **Mid-prompt injection & extensions (MPI / MPX)**: pass `"stream": true, "nexus_inject": true`
+- **Grounded long-document sweeps**: `POST /v1/nexus/sweep/run`
+- **Mean-pooled L2 embeddings**: `POST /v1/embeddings`
+- **Native vision & audio**: place the matching `mmproj-*.gguf` beside a Gemma 3, SmolVLM, Qwen2-VL, or Voxtral GGUF in
+  `--models-dir` and the direct loader attaches the projector automatically
+- **Proxy Data Airlock & ToolCard routing**: start `nexus-proxy --runtime-url http://127.0.0.1:11436` so proxy sessions
+  automatically dispatch your direct-loaded models to `:11436`
+
+```sh
+# One-off native CLI chat directly against a GGUF file (no server needed)
+./target/release/nexus-runtime run ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --chat --prompt "Explain zero-copy memory mapping in two sentences." --temperature 0
+```
+::::
+
+:::secure Security controls on untrusted model files
+- **Bounds-checked `memmap2` readers**: every tensor offset and length is validated at header parse, `NexusFile` build,
+  and read time (CWE-125, CWE-190).
+- **TOCTOU length check**: the mapped file length must match the parsed file length (CWE-367).
+- **Zero path traversal**: HTTP model names are resolved only by exact lookup against the scanned inventory, never joined
+  into filesystem paths; symlinks escaping `--models-dir` are skipped and refused (CWE-22, CWE-59).
+- **No pickle execution**: legacy PyTorch `.bin` / `.pt` files are never deserialized in-process (CWE-502).
+- **Bounded transcode RAM**: `max_transcoded_mb` checks allocation size before decoding each tensor (CWE-400).
+:::
+
+:::honest When to still convert to .nexus or .nxm
+Direct loading is ideal for testing, reusing existing Ollama/LM Studio libraries, and running huge `Q4_0`/`Q8_0` shards
+in place. Converting to `.nexus` (or linked `.nxm` v2.1 composites) still pays off when you need cryptographic payload
+digests for LoRA training (`train-lora`), signed `.nxn` Neuro-Synaptic profiles, or repeated fast cold starts on K-quant
+models without paying the RAM transcode step each load.
+:::
+
+Further reading: [Learn: Running GGUF, safetensors, Ollama and LM Studio models directly](../learn/direct-loading.html) ·
+[Feature reference: direct-model-loading.md](doc:docs/features/direct-model-loading.md).

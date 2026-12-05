@@ -1,0 +1,11 @@
+id: 2026-12-02_071625Z_claude-ui-mpx-click_7e32dab
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 164.6
+commit: 7e32dabd4eda48d3031e62bd19936a209c8f0a15
+machine: cloud

@@ -1,0 +1,128 @@
+---
+title: "MCP tool router, speculative preview, and roofline tuner"
+description: "A zero-build, zero-mock dual-service web app calling nexus-proxy (:11435) for hybrid MCP ToolCard routing and nexus-runtime (:11436) for Prompt Lookup speculative replay, N9/M9 roofline preflight tuning, and live runtime config inspection."
+group: Web pages that call the engine
+order: 27
+status: tested
+status_note: Connects strictly to loopback http://127.0.0.1 or http://localhost with an optional memory-only management Bearer token and zero inline code.
+---
+# MCP tool router, speculative preview, and roofline tuner
+
+A standalone dual-service web page that exercises four real-stack engineering endpoints across **both** local NEXUS
+daemons — `nexus-proxy` on `http://127.0.0.1:11435` and `nexus-runtime` on `http://127.0.0.1:11436` — with zero build
+step, zero third-party packages, zero fake mock responses, and strict CSP compliance.
+
+[Open the page](../examples/apps/router-and-tuner/) (connects to your local daemons when served from `http://127.0.0.1`
+or `http://localhost`; see [how to run](./index.html#how-to-run-any-of-the-web-pages)) · Related guides:
+[Serving Engine Guide](../learn/serving-engine-kv-batching-speculative.html) ·
+[Speculative & Batching Tutorial](../tutorials/speculative-decoding-and-batching.html) ·
+[Paged KV & Speculative Lab](../lab/paged-kv-speculative-serving.html)
+
+## What this app exercises
+
+| Panel | Service | Real HTTP Route | Auth on Loopback | What You See |
+|---|---|---|---|---|
+| 1. Dual Health &amp; Config | Proxy (`:11435`) + Runtime (`:11436`) | `GET :11435/health`, `GET :11436/health` | Open | Independent reachability badges and round-trip latency |
+| 2. Semantic MCP Tool Routing | Proxy (`:11435`) | `GET /nexus/tools/route?q=&top_k=`, `GET /nexus/tools` | Open | Hybrid BM25 + vector ToolCard ranking, confidence flag, and side-effect level |
+| 3. Speculative Decoding Preview | Runtime (`:11436`) | `POST /v1/nexus/speculative/preview` | Management Bearer token | Analytic Prompt Lookup (`AG-01`/`AG-02`) totals, acceptance ratio, and per-step trace |
+| 4. N9/M9 Hardware Roofline Tuner | Runtime (`:11436`) | `POST /v1/nexus/tune-for-device` (`apply: false`) | Management Bearer token | Feasible verdict, recommended mode/tier, candidate matrix, bottlenecks, and disclaimer |
+| 5. Live Runtime Config | Runtime (`:11436`) | `GET /v1/nexus/runtime/config` | Open | Probed host CPU/SIMD/RAM/storage, active `runtime_config`, and `auto_matrix` |
+
+## Try the live requests right here
+
+Serve this site from `localhost` (`node site/tools/serve.mjs --port 8080`) to run each of the four real routes directly
+against your running proxy and runtime:
+
+```live GET proxy /nexus/tools/route?q=search+git+history&top_k=5
+```
+
+```live GET runtime /v1/nexus/runtime/config
+```
+
+```live POST runtime /v1/nexus/speculative/preview token
+{
+  "prompt_token_ids": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 10, 20, 30, 40],
+  "continuation_token_ids": [50, 60, 70, 80, 90, 100, 110, 120, 999],
+  "ngram_n": 4,
+  "draft_m": 10
+}
+```
+
+```live POST runtime /v1/nexus/tune-for-device token
+{
+  "model_size_b": 7.0,
+  "target_tps": 12.0,
+  "min_context_tokens": 4096,
+  "max_ram_budget_mb": 16384,
+  "apply": false
+}
+```
+
+## Architecture
+
+```mermaid alt="Router and tuner app talking to local nexus-proxy and nexus-runtime"
+sequenceDiagram
+    participant B as Browser App (127.0.0.1:8080)
+    participant P as nexus-proxy (127.0.0.1:11435)
+    participant R as nexus-runtime (127.0.0.1:11436)
+    B->>B: checkedBase(): loopback regex only (CWE-918)
+    par Health & Config Discovery
+        B->>P: GET /health
+        P-->>B: 200 status
+    and Runtime Discovery
+        B->>R: GET /health & GET /v1/nexus/runtime/config
+        R-->>B: 200 hardware + runtime_config + auto_matrix
+    end
+    B->>P: GET /nexus/tools/route?q=...&top_k=5
+    P-->>B: 200 {results: [{card, score, bm25_score, vector_score, low_confidence}]}
+    B->>R: POST /v1/nexus/speculative/preview (Bearer token in memory)
+    R-->>B: 200 {mode, config, totals, steps, note}
+    B->>R: POST /v1/nexus/tune-for-device {apply: false} (Bearer token in memory)
+    R-->>B: 200 {hardware, plan: {verdict, feasible, recommended, candidates, bottlenecks}}
+```
+
+:::secure Security controls built into `router-and-tuner`
+- **Strict loopback allow-list (`CWE-918`, `NIST SC-7`):** Both Proxy and Runtime URLs must pass
+  `/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/` with valid port bounds and zero embedded credentials before any
+  `fetch()` runs. Every request sets `credentials: 'omit'`, `redirect: 'error'`, and `cache: 'no-store'`.
+- **Memory-only Bearer token (`CWE-312`, `CWE-798`):** The optional management token input uses `type="password"` and
+  `autocomplete="off"`, is read transiently only when building management POST headers, and is never written to
+  `localStorage`, `sessionStorage`, cookies, or raw debug panels.
+- **Zero `innerHTML` & strict CSP (`CWE-79`, `ASVS V14.4`):** Every table cell, summary row, and status message is
+  constructed with `document.createElement` and `textContent`. There are zero inline `<script>` tags, zero `<style>`
+  blocks, zero `style="..."` attributes, and zero `on*=` handlers.
+- **Bounded inputs & timeouts (`CWE-20`, `CWE-400`):** Token arrays (`8192` prompt / `512` continuation, IDs `0..500000`),
+  `top_k` (`1..50`), roofline parameters, and raw JSON output (`32 KiB`) are clamped client-side, and every request
+  carries a 15-second `AbortController` timeout.
+:::
+
+## How to run it locally
+
+```sh
+# Terminal 1: start nexus-runtime (with management token for speculative preview + roofline tuner)
+export NEXUS_MANAGEMENT_TOKEN="local-dev-token-change-me"
+nexus-runtime serve --models-dir /srv/nexus/models
+
+# Terminal 2: start nexus-proxy for MCP ToolCard routing
+nexus-proxy --port 11435
+
+# Terminal 3: serve the app folder on loopback
+cd site/examples/apps/router-and-tuner
+python3 -m http.server 8080 --bind 127.0.0.1
+# Open http://127.0.0.1:8080/
+```
+
+## The HTML page (`index.html`)
+
+```gen source path=site/examples/apps/router-and-tuner/index.html lang=html
+```
+
+## The JavaScript controller (`app.js`)
+
+```gen source path=site/examples/apps/router-and-tuner/app.js lang=js
+```
+
+## The stylesheet (`style.css`)
+
+```gen source path=site/examples/apps/router-and-tuner/style.css lang=css
+```

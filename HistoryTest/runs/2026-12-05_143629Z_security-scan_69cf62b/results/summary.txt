@@ -1,0 +1,11 @@
+id: 2026-12-05_143629Z_security-scan_69cf62b
+verdict: pass
+verdict_reason: not recorded
+passed: 9
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 69cf62b97e27db2475f83985fb6aa43e739793d4
+machine: cloud

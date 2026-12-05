@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation · NEXUS Engine</title>
+<meta name="description" content="End-to-end follow-along tutorial calling /v1/nexus/growth/limits, /v1/nexus/grow/scan, /v1/nexus/jobs/grow, /v1/nexus/jobs/fuse, /v1/nexus/jobs/lora-train (with DP-SGD), /v1/nexus/updates/verify, /v1/nexus/adapters/generations, /v1/nexus/jobs/aggregate, and /v1/nexus/production/modification-record.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation">
+<meta property="og:description" content="End-to-end follow-along tutorial calling /v1/nexus/growth/limits, /v1/nexus/grow/scan, /v1/nexus/jobs/grow, /v1/nexus/jobs/fuse, /v1/nexus/jobs/lora-train (with DP-SGD), /v1/nexus/updates/verify, /v1/nexus/adapters/generations, /v1/nexus/jobs/aggregate, and /v1/nexus/production/modification-record.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">3</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html" aria-current="page">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">4</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Run and shape models</span><span class="sep">/</span><span>Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</span></p>
+<article class="content prose">
+<h1 id="model-workshop--native-growth-fusion-dp-sgd-lora-and-byzantine-aggregation">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Every mutating Model Workshop route runs natively in-process under UNX-SR-24 confirmation, GrowthLimits, and Ed25519 .nxu verification.</span></p><p class="meta-links"><a class="pill" href="../api/runtime.html#family-v1-nexus-growth">API routes: Growth limits and unlearning</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>NEXUS lets you <strong>shape and build models locally</strong> without cloud APIs or risky Python pickle scripts. Every weight-producing job follows strict guardrails: you set a hard disk and parameter budget first, explicitly confirm every mutating job (<code>&quot;confirmed&quot;: true</code>), verify cryptographic digests and norm caps before activating any LoRA adapter, and record honest provenance metadata at the end.</p>
+<p>In this tutorial you will walk through the complete Model Workshop API:</p>
+<ol>
+<li>Check and lock <strong>fail-closed <code>GrowthLimits</code></strong> so automated jobs can never exhaust your drive.</li>
+<li><strong>Scan local GGUF models</strong> for kinship compatibility and submit a native <strong>Growth</strong> job (<code>Depth</code>, <code>Widen</code>, or <code>MoE</code>).</li>
+<li><strong>Fuse 2–8 models</strong> via Linear, SLERP, N-way TIES, or N-way DARE one tensor at a time.</li>
+<li><strong>Train a <code>.nxu</code> LoRA adapter</strong> with optional <strong>Rényi DP-SGD</strong>, inspect &amp; verify its Ed25519 signature and norm cap, and install it as a persistent generation.</li>
+<li><strong>Aggregate peer <code>.nxu</code> updates</strong> using Byzantine-robust estimators (Trimmed Mean, Median, or Multi-Krum + FLTrust) and emit a technical <strong>EU AI Act Art. 53</strong> modification record.</li>
+</ol>
+<p>Pair this tutorial with the <a href="../learn/model-production-growth-and-dp.html">Model Production, Growth &amp; DP Learn Guide</a> and the <a href="../lab/model-growth-fusion-dp.html">Model Growth, Fusion &amp; Differential Privacy Lab</a>.</p>
+</div></aside>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li><code>nexus-runtime</code> listening on <code>http://127.0.0.1:11436</code> with <code>NEXUS_MANAGEMENT_TOKEN</code> set.</li>
+<li>Local model artefacts inside your <code>--models-dir</code> (GGUF files for <code>grow</code>/<code>fuse</code>; a <code>.nexus</code> model and a local <code>{&quot;prompt&quot;: &quot;...&quot;, &quot;answer&quot;: &quot;...&quot;}</code> <code>.jsonl</code> file for <code>lora-train</code>).</li>
+<li>Replace the placeholder absolute paths (<code>/srv/nexus/models/...</code>, <code>/srv/nexus/data/...</code>) with the real regular, non-symlink file paths on your machine (<code>CWE-22</code>, <code>CWE-59</code>).</li>
+</ul>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Inspect and configure fail-closed GrowthLimits<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Read the active growth limits first (<code>GET /v1/nexus/growth/limits</code> requires no token on loopback) to check your drive's live free space and see the four operations enforced by this policy:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/growth/limits&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/growth/limits" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Set an explicit safety floor — for example, a <code>100B</code> parameter ceiling, <code>200 GiB</code> storage ceiling, and a <code>20 GiB</code> (<code>21474836480</code> bytes) minimum free-disk floor — using <code>POST /v1/nexus/growth/limits</code> (management token). While any growth job streams tensors to disk, <code>DiskWatch</code> polls free space every <code>500 ms</code> and aborts cleanly before crossing this floor:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/growth/limits&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;max_parameters\&quot;: 100000000000,\n  \&quot;max_storage_bytes\&quot;: 214748364800,\n  \&quot;min_free_disk_bytes\&quot;: 21474836480\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/growth/limits" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="6">{
+  "max_parameters": 100000000000,
+  "max_storage_bytes": 214748364800,
+  "min_free_disk_bytes": 21474836480
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Scan local GGUFs for kinship compatibility and submit a native Growth job<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Before growing a model, scan your models folder (plus optional Ollama and LM Studio directories) using <code>POST /v1/nexus/grow/scan</code>. This reads <strong>headers only</strong> and groups GGUFs that share architecture, hidden width, head layout, vocabulary, and tokenizer — and estimates how many experts reach <code>target_b</code>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/grow/scan&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;paths\&quot;: [],\n  \&quot;target_b\&quot;: 14.0,\n  \&quot;ollama\&quot;: true,\n  \&quot;lmstudio\&quot;: true\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/grow/scan" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
+  "paths": [],
+  "target_b": 14.0,
+  "ollama": true,
+  "lmstudio": true
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Once you identify compatible donor GGUFs (fine-tunes of the same base so their sampled <code>attn_output</code>/<code>ffn_down</code> cosine kinship exceeds <code>KINSHIP_MIN = 0.8</code>), submit a native growth job via <code>POST /v1/nexus/jobs/grow</code>.</p>
+<p>Below is a <strong>Net2Net <code>widen</code></strong> plan concatenating two fine-tunes with weights <code>0.5</code> each (their quantized <code>ffn_down</code> block scales are multiplied in-place by <code>0.5</code> without lossy requantization). Notice <code>&quot;confirmed&quot;: true</code> (<code>UNX-SR-24</code>) is mandatory:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/jobs/grow&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;plan\&quot;: {\n    \&quot;method\&quot;: \&quot;widen\&quot;,\n    \&quot;base\&quot;: \&quot;/srv/nexus/models/qwen2.5-7b-base.gguf\&quot;,\n    \&quot;ffn_sources\&quot;: [\n      { \&quot;model\&quot;: \&quot;/srv/nexus/models/qwen2.5-7b-code.gguf\&quot;, \&quot;weight\&quot;: 0.5 },\n      { \&quot;model\&quot;: \&quot;/srv/nexus/models/qwen2.5-7b-math.gguf\&quot;, \&quot;weight\&quot;: 0.5 }\n    ],\n    \&quot;name\&quot;: \&quot;qwen2.5-widened-code-math\&quot;,\n    \&quot;allow_unrelated\&quot;: false\n  },\n  \&quot;output_name\&quot;: \&quot;qwen2.5-widened-code-math.gguf\&quot;,\n  \&quot;max_output_gib\&quot;: 32,\n  \&quot;publish\&quot;: true,\n  \&quot;confirmed\&quot;: true\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/jobs/grow" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="14">{
+  "plan": {
+    "method": "widen",
+    "base": "/srv/nexus/models/qwen2.5-7b-base.gguf",
+    "ffn_sources": [
+      { "model": "/srv/nexus/models/qwen2.5-7b-code.gguf", "weight": 0.5 },
+      { "model": "/srv/nexus/models/qwen2.5-7b-math.gguf", "weight": 0.5 }
+    ],
+    "name": "qwen2.5-widened-code-math",
+    "allow_unrelated": false
+  },
+  "output_name": "qwen2.5-widened-code-math.gguf",
+  "max_output_gib": 32,
+  "publish": true,
+  "confirmed": true
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<aside class="callout tip"><p class="callout-title">Choosing `depth` or `moe` instead of `widen`</p><div class="callout-body">
+<ul>
+<li>For <strong>SOLAR-style <code>depth</code></strong> up-scaling, set <code>&quot;method&quot;: &quot;depth&quot;</code> and populate <code>&quot;segments&quot;: [{ &quot;model&quot;: &quot;...&quot;, &quot;from&quot;: 0, &quot;to&quot;: 20 }, { &quot;model&quot;: &quot;...&quot;, &quot;from&quot;: 12, &quot;to&quot;: 28 }]</code>.</li>
+<li>For <strong>Sparse Up-Cycling <code>moe</code></strong>, set <code>&quot;method&quot;: &quot;moe&quot;</code>, <code>&quot;experts&quot;: [&quot;/srv/nexus/models/exp-a.gguf&quot;, &quot;/srv/nexus/models/exp-b.gguf&quot;]</code>, <code>&quot;experts_per_token&quot;: 2</code>, and <code>&quot;router&quot;: &quot;random&quot;</code> (or <code>&quot;router&quot;: &quot;tokens&quot;</code> with <code>&quot;router_tokens&quot;</code>).</li>
+</ul>
+</div></aside>
+<p>Poll the returned job ID with <code>GET /v1/nexus/jobs/&lt;job_id&gt;</code> and inspect the measured <code>GrowReport</code> (parameter count, SHA-256, passthrough vs re-encoded tensor count) at <code>GET /v1/nexus/jobs/&lt;job_id&gt;/result</code>.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Fuse 2–8 same-shape models natively (Linear, SLERP, TIES, or DARE)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>When you want to blend capabilities <em>without</em> increasing parameter count, use <code>POST /v1/nexus/jobs/fuse</code>. It supports both <strong>SafeTensors</strong> (including sharded checkpoints) and <strong>GGUF / Ollama blobs</strong>, streaming one tensor at a time.</p>
+<p>The example below runs <strong>N-way TIES</strong> (<code>density: 0.5</code>) against a common base model, requiring <code>min_mean_cosine: 0.92</code> so the job automatically aborts if the merged weights drift unexpectedly far from the parents:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/jobs/fuse&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;method\&quot;: \&quot;ties\&quot;,\n  \&quot;models\&quot;: [\n    \&quot;qwen2.5-7b-code.gguf\&quot;,\n    \&quot;qwen2.5-7b-math.gguf\&quot;\n  ],\n  \&quot;weights\&quot;: [0.55, 0.45],\n  \&quot;base\&quot;: \&quot;qwen2.5-7b-base.gguf\&quot;,\n  \&quot;density\&quot;: 0.5,\n  \&quot;min_mean_cosine\&quot;: 0.92,\n  \&quot;parent_licenses\&quot;: [\&quot;Apache-2.0\&quot;, \&quot;Apache-2.0\&quot;, \&quot;Apache-2.0\&quot;],\n  \&quot;output_name\&quot;: \&quot;qwen2.5-7b-ties-code-math.gguf\&quot;,\n  \&quot;publish\&quot;: true,\n  \&quot;confirmed\&quot;: true\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/jobs/fuse" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="14">{
+  "method": "ties",
+  "models": [
+    "qwen2.5-7b-code.gguf",
+    "qwen2.5-7b-math.gguf"
+  ],
+  "weights": [0.55, 0.45],
+  "base": "qwen2.5-7b-base.gguf",
+  "density": 0.5,
+  "min_mean_cosine": 0.92,
+  "parent_licenses": ["Apache-2.0", "Apache-2.0", "Apache-2.0"],
+  "output_name": "qwen2.5-7b-ties-code-math.gguf",
+  "publish": true,
+  "confirmed": true
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>To run <strong>DARE-Linear</strong> instead, set <code>&quot;method&quot;: &quot;dare&quot;</code>, <code>&quot;drop&quot;: 0.3</code>, and <code>&quot;seed&quot;: 42</code> (deterministic cross-platform <code>NumpyPcg64</code> mask). For two-model <strong>SLERP</strong>, set <code>&quot;method&quot;: &quot;slerp&quot;</code> and omit <code>&quot;base&quot;</code>.</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Train a DP-SGD LoRA adapter (.nxu), verify it, and manage generations<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Native LoRA training targets a <code>.nexus</code> base model and a local JSONL file (<code>{&quot;prompt&quot;: &quot;...&quot;, &quot;answer&quot;: &quot;...&quot;}</code> per line), emitting an Ed25519-signed <code>.nxu</code> update bound to the base file's SHA-256.</p>
+<p>Set <code>&quot;dp_noise&quot;</code>, <code>&quot;dp_clip&quot;</code>, and <code>&quot;dp_delta&quot;</code> to enable <strong>exact Rényi DP-SGD</strong> (CSPRNG Gaussian noise from <code>ring::rand::SystemRandom</code> + Poisson subsampling + tight Balle et al. 2020 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>ε</mi><mo separator="true">,</mo><mi>δ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(\varepsilon, \delta)</annotation></semantics></math></span> accounting). Set <code>&quot;sweep&quot;: true</code> to let <code>auto_tune.rs</code> select a learning rate bounded safely below the <code>.nxu</code> norm cap:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/jobs/lora-train&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b.nexus\&quot;,\n  \&quot;data\&quot;: \&quot;/srv/nexus/data/domain-train.jsonl\&quot;,\n  \&quot;eval\&quot;: \&quot;/srv/nexus/data/domain-eval.jsonl\&quot;,\n  \&quot;output_name\&quot;: \&quot;domain-dp-lora\&quot;,\n  \&quot;rank\&quot;: 8,\n  \&quot;alpha\&quot;: 16.0,\n  \&quot;steps\&quot;: 40,\n  \&quot;batch\&quot;: 4,\n  \&quot;sweep\&quot;: true,\n  \&quot;dp_noise\&quot;: 1.1,\n  \&quot;dp_clip\&quot;: 1.0,\n  \&quot;dp_delta\&quot;: 1e-5,\n  \&quot;confirmed\&quot;: true\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/jobs/lora-train" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="14">{
+  "model": "qwen2.5-0.5b.nexus",
+  "data": "/srv/nexus/data/domain-train.jsonl",
+  "eval": "/srv/nexus/data/domain-eval.jsonl",
+  "output_name": "domain-dp-lora",
+  "rank": 8,
+  "alpha": 16.0,
+  "steps": 40,
+  "batch": 4,
+  "sweep": true,
+  "dp_noise": 1.1,
+  "dp_clip": 1.0,
+  "dp_delta": 1e-5,
+  "confirmed": true
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<aside class="callout formula"><p class="callout-title">Per-target relative norm poisoning cap checked before installation</p><div class="callout-body">
+<p>Before any <code>.nxu</code> adapter can affect a single chat reply, <code>POST /v1/nexus/updates/verify</code> and <code>POST /v1/nexus/adapters</code> verify the Ed25519 signature, validity window, body digest, exact base <code>.nexus</code> SHA-256, tensor shapes, and Frobenius norm bound on every targeted projection:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><msub><mrow><mo fence="true">∥</mo><mfrac><mi>α</mi><mi>r</mi></mfrac><mtext> </mtext><mi>B</mi><mi>A</mi><mo fence="true">∥</mo></mrow><mi>F</mi></msub><mrow><mi mathvariant="normal">∥</mi><mi>W</mi><msub><mi mathvariant="normal">∥</mi><mi>F</mi></msub></mrow></mfrac><mo>≤</mo><mtext>max_rel_norm</mtext><mspace width="1em"/><mo stretchy="false">(</mo><mtext>default </mtext><mn>0.05</mn><mo separator="true">,</mo><mtext>  </mtext><mtext>hard cap </mtext><mn>1.0</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\frac{\left\|\frac{\alpha}{r}\, B A\right\|_F}{\|W\|_F} \le \text{max\_rel\_norm} \quad (\text{default } 0.05,\; \text{hard cap } 1.0)</annotation></semantics></math></span></div>
+</div></aside>
+<p>Once the job finishes, verify the resulting <code>.nxu</code> read-only against its base model, then store and enable it as a persistent <strong>generation</strong> (which survives restarts without ever mutating the base <code>.nexus</code> file):</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/updates/verify&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b.nexus\&quot;,\n  \&quot;job_id\&quot;: \&quot;job_replace_with_finished_id\&quot;,\n  \&quot;max_rel_norm\&quot;: 0.05\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/updates/verify" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="6">{
+  "model": "qwen2.5-0.5b.nexus",
+  "job_id": "job_replace_with_finished_id",
+  "max_rel_norm": 0.05
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/adapters/generations&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b.nexus\&quot;,\n  \&quot;action\&quot;: \&quot;add\&quot;,\n  \&quot;job_id\&quot;: \&quot;job_replace_with_finished_id\&quot;,\n  \&quot;enable\&quot;: true\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/adapters/generations" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
+  "model": "qwen2.5-0.5b.nexus",
+  "action": "add",
+  "job_id": "job_replace_with_finished_id",
+  "enable": true
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Inspect all stored generations (and trace parent chains or roll back via <code>&quot;action&quot;: &quot;enable&quot;</code> / <code>&quot;disable&quot;</code> / <code>&quot;chain&quot;</code>) with <code>GET /v1/nexus/adapters/generations</code>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/adapters/generations&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/adapters/generations" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Aggregate peer .nxu updates (Byzantine-robust) and export an Art. 53 record<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>When at least 3 distinct Ed25519 peers have trained <code>.nxu</code> adapters for the same base <code>.nexus</code> model, combine them safely with <code>POST /v1/nexus/jobs/aggregate</code>. Passing <code>&quot;reference&quot;</code> enables <strong>FLTrust cosine weighting</strong> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi mathvariant="normal">Δ</mi><mi>i</mi></msub><mo separator="true">,</mo><msub><mi mathvariant="normal">Δ</mi><mtext>ref</mtext></msub><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\max(0, \cos(\Delta_i, \Delta_{\text{ref}}))</annotation></semantics></math></span>), while <code>&quot;method&quot;: &quot;trimmed_mean&quot;</code> (or <code>&quot;median&quot;</code> / <code>&quot;multi_krum&quot;</code>) discards outlier updates — using 600B-safe factored Gram/QR+SVD whenever a target exceeds <code>16 Mi</code> elements:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/jobs/aggregate&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b.nexus\&quot;,\n  \&quot;inbox\&quot;: \&quot;/srv/nexus/inbox/round-01\&quot;,\n  \&quot;reference\&quot;: \&quot;/srv/nexus/updates/my-trusted-local.nxu\&quot;,\n  \&quot;method\&quot;: \&quot;trimmed_mean\&quot;,\n  \&quot;trim\&quot;: 0.2,\n  \&quot;min_updates\&quot;: 3,\n  \&quot;max_rel_norm\&quot;: 0.05,\n  \&quot;output_name\&quot;: \&quot;federated-round-01\&quot;,\n  \&quot;confirmed\&quot;: true\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/jobs/aggregate" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="12">{
+  "model": "qwen2.5-0.5b.nexus",
+  "inbox": "/srv/nexus/inbox/round-01",
+  "reference": "/srv/nexus/updates/my-trusted-local.nxu",
+  "method": "trimmed_mean",
+  "trim": 0.2,
+  "min_updates": 3,
+  "max_rel_norm": 0.05,
+  "output_name": "federated-round-01",
+  "confirmed": true
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Finally, generate a technical <strong>EU AI Act Art. 53</strong> modification record via <code>POST /v1/nexus/production/modification-record</code> (or <code>POST /v1/nexus/production/eu-ai-act-export</code> for full production record export). NEXUS records only verifiable digests and tool metadata while explicitly leaving legal determinations to counsel:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/production/modification-record&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;output_component_digest\&quot;: \&quot;sha256:0000000000000000000000000000000000000000000000000000000000000001\&quot;,\n  \&quot;modification\&quot;: \&quot;adapter\&quot;,\n  \&quot;base_component_digest\&quot;: \&quot;sha256:0000000000000000000000000000000000000000000000000000000000000000\&quot;,\n  \&quot;dataset_digests\&quot;: [\n    \&quot;sha256:0000000000000000000000000000000000000000000000000000000000000002\&quot;\n  ],\n  \&quot;tool_id\&quot;: \&quot;nexus-native\&quot;,\n  \&quot;tool_version\&quot;: \&quot;1.0.0\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/production/modification-record" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="11">{
+  "output_component_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+  "modification": "adapter",
+  "base_component_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "dataset_digests": [
+    "sha256:0000000000000000000000000000000000000000000000000000000000000002"
+  ],
+  "tool_id": "nexus-native",
+  "tool_version": "1.0.0"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="tabs" data-tabs>
+<p>@tab curl</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">TOKEN=<span class="hljs-string">&quot;<span class="hljs-variable">${NEXUS_MANAGEMENT_TOKEN:?set NEXUS_MANAGEMENT_TOKEN}</span>&quot;</span>
+BASE=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>
+
+<span class="hljs-comment"># Poll a running grow / fuse / lora-train / aggregate job</span>
+JOB_ID=<span class="hljs-string">&quot;job_replace_with_id&quot;</span>
+curl -sS <span class="hljs-string">&quot;<span class="hljs-variable">$BASE</span>/v1/nexus/jobs/<span class="hljs-variable">$JOB_ID</span>&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> | jq <span class="hljs-string">&#x27;{id, status, progress}&#x27;</span>
+curl -sS <span class="hljs-string">&quot;<span class="hljs-variable">$BASE</span>/v1/nexus/jobs/<span class="hljs-variable">$JOB_ID</span>/result&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> | jq <span class="hljs-string">&#x27;.&#x27;</span></code></pre></div>
+<p>@tab Python</p>
+<div class="code" data-lang="python" data-title="python"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> os, time, json, urllib.request
+
+BASE = <span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>
+TOKEN = os.environ[<span class="hljs-string">&quot;NEXUS_MANAGEMENT_TOKEN&quot;</span>]
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">get_mgmt</span>(<span class="hljs-params">path: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    req = urllib.request.Request(<span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span><span class="hljs-subst">{path}</span>&quot;</span>, headers={<span class="hljs-string">&quot;Authorization&quot;</span>: <span class="hljs-string">f&quot;Bearer <span class="hljs-subst">{TOKEN}</span>&quot;</span>})
+    <span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">15</span>) <span class="hljs-keyword">as</span> resp:
+        <span class="hljs-keyword">return</span> json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">wait_job</span>(<span class="hljs-params">job_id: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
+        st = get_mgmt(<span class="hljs-string">f&quot;/v1/nexus/jobs/<span class="hljs-subst">{job_id}</span>&quot;</span>)
+        status = st.get(<span class="hljs-string">&quot;status&quot;</span>) <span class="hljs-keyword">or</span> st.get(<span class="hljs-string">&quot;job&quot;</span>, {}).get(<span class="hljs-string">&quot;status&quot;</span>)
+        <span class="hljs-keyword">if</span> status <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;completed&quot;</span>, <span class="hljs-string">&quot;failed&quot;</span>, <span class="hljs-string">&quot;cancelled&quot;</span>):
+            <span class="hljs-keyword">return</span> get_mgmt(<span class="hljs-string">f&quot;/v1/nexus/jobs/<span class="hljs-subst">{job_id}</span>/result&quot;</span>)
+        time.sleep(<span class="hljs-number">2</span>)</code></pre></div>
+</div>
+</div></section>
+<aside class="callout secure"><p class="callout-title">Security controls verified in this workflow</p><div class="callout-body">
+<ul>
+<li><strong>Explicit human confirmation (<code>UNX-SR-24</code>):</strong> Every mutating workshop route (<code>grow</code>, <code>fuse</code>, <code>lora-train</code>, <code>aggregate</code>) rejects submissions missing <code>&quot;confirmed&quot;: true</code>.</li>
+<li><strong>Path confinement, no symlinks, TOCTOU digest pinning (<code>CWE-22</code>, <code>CWE-59</code>, <code>CWE-367</code>):</strong> Every input path is validated as a regular non-symlink file without <code>..</code>, hashed before queueing, and re-verified by the job runner before reading weights.</li>
+<li><strong>No pickle checkpoints (<code>UNX-D18</code>, <code>CWE-502</code>):</strong> Only <code>.gguf</code>, <code>.safetensors</code>, <code>.nexus</code>, <code>.nxu</code>, and <code>.jsonl</code> files are read; <code>.pt</code>/<code>.pth</code>/<code>.ckpt</code> files are unconditionally refused.</li>
+<li><strong>Poisoning &amp; Sybil bounds (<code>CWE-345</code>, <code>CWE-347</code>):</strong> <code>.nxu</code> verification enforces Ed25519 signature, exact base SHA-256, and <code>max_rel_norm &lt;= 1.0</code>; aggregation enforces 1 update per signer key, median-norm clipping, and Byzantine-robust estimators.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">Honest boundaries for local model building</p><div class="callout-body">
+<ul>
+<li><strong>Grown models hold untrained capacity:</strong> <code>depth</code>, <code>widen</code>, and <code>moe</code> up-cycling produce real, loadable larger GGUFs, but freshly stacked layers or randomly initialized routers normally need follow-up LoRA or fine-tuning to outperform their smaller parents.</li>
+<li><strong>DP-SGD protects training rows, not base pretraining:</strong> The reported <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>ε</mi><mo separator="true">,</mo><mi>δ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(\varepsilon, \delta)</annotation></semantics></math></span> bounds exposure of rows in your local fine-tuning JSONL under Poisson subsampling; it does not retroactively erase base-model pretraining data.</li>
+<li><strong>Art. 53 modification records are technical evidence only:</strong> The output states exact hashes and quotes the European Commission's compute criterion verbatim without computing compliance verdicts or substituting for legal review.</li>
+</ul>
+</div></aside>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li>Visualize growth kinematics, TIES/DARE vectors, and RDP curves: <a href="../lab/model-growth-fusion-dp.html">Model Growth, Fusion &amp; Differential Privacy Lab</a></li>
+<li>Explore the underlying math &amp; Rust structs: <a href="../learn/model-production-growth-and-dp.html">Model Production, Growth &amp; DP Guide</a></li>
+<li>Tune serving performance for your new model: <a href="speculative-decoding-and-batching.html">Speculative Decoding, Continuous Batching &amp; Roofline Tuning</a></li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/direct-native-formats.html"><span>Previous</span>Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a><a class="pager-next" href="../tutorials/rubiks-and-sliced-runtime.html"><span>Next</span>Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#prerequisites">Prerequisites</a></li><li class="toc-l3"><a href="#step-1">1. Inspect and configure fail-closed GrowthLimits</a></li><li class="toc-l3"><a href="#step-2">2. Scan local GGUFs for kinship compatibility and submit a native Growth job</a></li><li class="toc-l3"><a href="#step-3">3. Fuse 2–8 same-shape models natively (Linear, SLERP, TIES, or DARE)</a></li><li class="toc-l3"><a href="#step-4">4. Train a DP-SGD LoRA adapter (.nxu), verify it, and manage generations</a></li><li class="toc-l3"><a href="#step-5">5. Aggregate peer .nxu updates (Byzantine-robust) and export an Art. 53 record</a></li><li class="toc-l2"><a href="#next-steps">Next steps</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

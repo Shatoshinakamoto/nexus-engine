@@ -1051,6 +1051,26 @@ async fn management_guard_middleware(
                 .into_response();
         }
     }
+    // SECURITY: DNS-rebinding guard (audit 2026-12-05 AUD-NEX-01, CWE-350/CWE-346). A web page whose
+    // name was rebound to 127.0.0.1 is "same origin", so a GET carries no Origin header; its Host
+    // header still names the attacker's domain. Without a management token, the loopback bind is the
+    // only protection, so a management call must name a local host. With a token the token decides
+    // (the P2P-AI profile may be reached by a real host name).
+    if state.management_token.is_none() {
+        if let Some(host) = req.headers().get(header::HOST) {
+            let ok = host.to_str().map(is_local_host_header).unwrap_or(false);
+            if !ok {
+                return (
+                    StatusCode::FORBIDDEN,
+                    axum::Json(serde_json::json!({
+                        "error": "management call with a non-local Host refused",
+                        "code": "foreign_host_refused"
+                    })),
+                )
+                    .into_response();
+            }
+        }
+    }
     if let Some(expected) = state.management_token.as_deref() {
         let provided = req
             .headers()
@@ -1099,6 +1119,42 @@ pub fn is_allowed_localhost_origin(origin: &str) -> bool {
         }
     }
     false
+}
+
+/// Checks whether an HTTP `Host` header value names this computer: `localhost`,
+/// `127.0.0.1`, `[::1]` or `tauri.localhost`, with an optional numeric port.
+///
+/// Security: used by the management guard against DNS rebinding (CWE-350);
+/// anything else, including look-alikes such as `127.0.0.1.evil.com`, is refused.
+pub fn is_local_host_header(host: &str) -> bool {
+    let host = host.trim().to_ascii_lowercase();
+    let name = if let Some(rest) = host.strip_prefix("[::1]") {
+        if rest.is_empty() {
+            return true;
+        }
+        match rest.strip_prefix(':') {
+            Some(port) => {
+                return !port.is_empty()
+                    && port.bytes().all(|b| b.is_ascii_digit())
+                    && port.parse::<u16>().is_ok()
+            }
+            None => return false,
+        }
+    } else {
+        match host.rsplit_once(':') {
+            Some((name, port)) => {
+                if port.is_empty()
+                    || !port.bytes().all(|b| b.is_ascii_digit())
+                    || port.parse::<u16>().is_err()
+                {
+                    return false;
+                }
+                name.to_string()
+            }
+            None => host.clone(),
+        }
+    };
+    matches!(name.as_str(), "localhost" | "127.0.0.1" | "tauri.localhost")
 }
 
 /// Axum middleware enforcing localhost-restricted CORS headers (`NIST SC-7`).
@@ -1796,6 +1852,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/composites/verify",
             post(crate::unx_routes::handle_v1_nexus_composites_verify),
         )
+        // D31 runtime licence pools: which components a licence set allows.
+        .route(
+            "/v1/nexus/composites/licence-pool",
+            post(crate::unx_routes::handle_v1_nexus_composites_licence_pool),
+        )
         .route(
             "/v1/nexus/composites/add-component",
             post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("add", st, body)),
@@ -2351,6 +2412,10 @@ pub(crate) struct OpenAiChatRequest {
     /// RCR-4 part 3: open this streamed chat for injection; the first chunk carries `nexus_session`.
     #[serde(default)]
     nexus_inject: bool,
+    /// MPX-7 think longer: minimum tokens inside the model's `<think>` block before it may close it (0 = off,
+    /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
+    #[serde(default)]
+    nexus_min_think_tokens: Option<usize>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -2551,6 +2616,13 @@ pub(crate) async fn handle_v1_chat_completions(
     } else {
         None
     };
+    // MPX-7: thinking budget (on the open injection, or a private injector).
+    if req.nexus_min_think_tokens.unwrap_or(0) > 0 && !clips.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_min_think_tokens is not available with audio input".into(),
+        )));
+    }
+    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
 
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
@@ -2582,8 +2654,8 @@ pub(crate) async fn handle_v1_chat_completions(
                     });
                     let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
                 }
-                let result = match &inject {
-                    Some((_, injector, _)) => engine.generate_chat_images_injectable(
+                let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
+                    Some(injector) => engine.generate_chat_images_injectable(
                         &messages, &pictures, &params, injector, |_, _| true,
                     ),
                     None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true),
@@ -2713,14 +2785,14 @@ pub(crate) async fn handle_v1_chat_completions(
             let mut blocked: Option<String> = None;
             // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
             let mut rb = crate::inject_routes::RollbackTracker::new();
-            let notice_of = |n: serde_json::Value| { let mut c = chat_chunk(""); c["nexus_rollback"] = n; Event::default().data(c.to_string()) };
+            let notice_of = |key: &str, n: serde_json::Value| { let mut c = chat_chunk(""); c[key] = n; Event::default().data(c.to_string()) };
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
                 }
                 if let Some((_, injector, _)) = &inject {
-                    for n in rb.sync(injector, &mut sg) {
-                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                    for (k, n) in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(k, n))).is_err() {
                             return false;
                         }
                     }
@@ -2741,15 +2813,15 @@ pub(crate) async fn handle_v1_chat_completions(
                 tx.blocking_send(Ok(Event::default().data(ch.to_string())))
                     .is_ok()
             };
-            let result = match &inject {
-                Some((_, injector, _)) => engine.generate_chat_images_injectable(
+            let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
+                Some(injector) => engine.generate_chat_images_injectable(
                     &messages, &pictures, &params, injector, on_piece,
                 ),
                 None => engine.generate_chat_media(&messages, &pictures, &clips, &params, on_piece),
             };
             if let Some((_, injector, _)) = &inject {
-                for n in rb.sync(injector, &mut sg) {
-                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                for (k, n) in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(k, n)));
                 }
             }
             if blocked.is_none() {
@@ -2795,6 +2867,13 @@ pub(crate) async fn handle_v1_chat_completions(
                 final_chunk["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
                 final_chunk["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
                 final_chunk["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
+                // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
+                final_chunk["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
+                final_chunk["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+            }
+            // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
+            if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
+                final_chunk["nexus_think"] = t;
             }
             crate::ogec_output::stamp_into(&mut final_chunk, clock.as_mut());
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
@@ -2816,7 +2895,10 @@ pub(crate) async fn handle_v1_chat_completions(
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
-            engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true)
+            match &think {
+                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| true),
+                None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true),
+            }
         })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
@@ -3414,6 +3496,10 @@ struct OllamaChatRequest {
     /// MPI-5: open this streamed chat for mid-answer injection; the first NDJSON line carries `nexus_session`.
     #[serde(default)]
     nexus_inject: bool,
+    /// MPX-7 think longer: minimum tokens inside the model's `<think>` block before it may close it (0 = off,
+    /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
+    #[serde(default)]
+    nexus_min_think_tokens: Option<usize>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -3486,6 +3572,41 @@ fn open_injection(
         state,
         Arc::clone(engine),
     )?))
+}
+
+/// MPX-7: applies a request's `nexus_min_think_tokens`. With an open injection the budget goes on its injector;
+/// otherwise a private injector (no capability id, nothing registered) carries it. Returns that private injector.
+///
+/// # Security
+/// The budget is capped by `Injector::set_min_think_tokens` (`CWE-400`); a model without a thinking block fails the
+/// request when it starts (`CWE-754`). No id is issued for the private injector, so nothing can inject into it.
+fn think_injector(
+    engine: &Arc<NexusEngine>,
+    inject: Option<&OpenInjection>,
+    budget: Option<usize>,
+) -> std::result::Result<Option<crate::serving::Injector>, ApiError> {
+    let n = budget.unwrap_or(0);
+    if n == 0 {
+        return Ok(None);
+    }
+    if engine.tokenizer().think_markers().is_none() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_min_think_tokens: this model has no thinking block (<think> ... </think>)".into(),
+        )));
+    }
+    if let Some((_, injector, _)) = inject {
+        injector.set_min_think_tokens(n)?;
+        return Ok(None);
+    }
+    let injector = engine.new_injector();
+    injector.set_min_think_tokens(n)?;
+    Ok(Some(injector))
+}
+
+/// MPX-7: `nexus_think` {tokens, cues} for a final frame, when the request had a thinking budget.
+fn think_json(injector: Option<&crate::serving::Injector>) -> Option<serde_json::Value> {
+    let (tokens, cues) = injector?.think_report()?;
+    Some(serde_json::json!({ "tokens": tokens, "cues": cues }))
 }
 
 /// First NDJSON line of an injectable Ollama-shaped stream: empty content plus the capability id and route.
@@ -3576,6 +3697,8 @@ async fn handle_api_chat(
     // MPI-5: same contract as `/v1/chat/completions` (RCR-4 part 3): only a streamed request can be injected into;
     // the capability id goes to this client only, in the first line, and stops working when the stream ends.
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
+    // MPX-7: thinking budget (on the open injection, or a private injector).
+    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
@@ -3606,14 +3729,14 @@ async fn handle_api_chat(
             let mut blocked: Option<String> = None;
             // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
             let mut rb = crate::inject_routes::RollbackTracker::new();
-            let notice_of = |n: serde_json::Value| { let mut l = serde_json::json!({ "model": model_clone, "message": { "role": "assistant", "content": "" }, "done": false, "nexus_rollback": n }).to_string(); l.push('\n'); l };
+            let notice_of = |key: &str, n: serde_json::Value| { let mut v = serde_json::json!({ "model": model_clone, "message": { "role": "assistant", "content": "" }, "done": false }); v[key] = n; let mut l = v.to_string(); l.push('\n'); l };
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
                 }
                 if let Some((_, injector, _)) = &inject {
-                    for n in rb.sync(injector, &mut sg) {
-                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                    for (k, n) in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(k, n))).is_err() {
                             return false;
                         }
                     }
@@ -3632,15 +3755,15 @@ async fn handle_api_chat(
                 tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()))))
                     .is_ok()
             };
-            let result = match &inject {
-                Some((_, injector, _)) => engine.generate_chat_images_injectable(
+            let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
+                Some(injector) => engine.generate_chat_images_injectable(
                     &messages, &pictures, &params, injector, on_piece,
                 ),
                 None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
             };
             if let Some((_, injector, _)) = &inject {
-                for n in rb.sync(injector, &mut sg) {
-                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                for (k, n) in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(k, n)));
                 }
             }
             if blocked.is_none() {
@@ -3681,6 +3804,13 @@ async fn handle_api_chat(
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
                 final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
                 final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
+                // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
+                final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
+                final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+            }
+            // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
+            if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
+                final_json["nexus_think"] = t;
             }
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
@@ -3704,7 +3834,10 @@ async fn handle_api_chat(
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
-            engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)
+            match &think {
+                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| true),
+                None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| true),
+            }
         })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
@@ -3738,6 +3871,10 @@ struct OllamaGenerateRequest {
     /// MPI-5: open this streamed generation for mid-answer injection (see [`OllamaChatRequest::nexus_inject`]).
     #[serde(default)]
     nexus_inject: bool,
+    /// MPX-7 think longer: minimum tokens inside the model's `<think>` block before it may close it (0 = off,
+    /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
+    #[serde(default)]
+    nexus_min_think_tokens: Option<usize>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -3776,6 +3913,8 @@ async fn handle_api_generate(
     let stream_enabled = req.stream.unwrap_or(false);
     // MPI-5: raw-prompt streams can be injected into too (`"as": "text"` is the natural mode here).
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
+    // MPX-7: thinking budget (on the open injection, or a private injector).
+    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
@@ -3807,14 +3946,14 @@ async fn handle_api_generate(
             let mut blocked: Option<String> = None;
             // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
             let mut rb = crate::inject_routes::RollbackTracker::new();
-            let notice_of = |n: serde_json::Value| { let mut l = serde_json::json!({ "model": model_clone, "response": "", "done": false, "nexus_rollback": n }).to_string(); l.push('\n'); l };
+            let notice_of = |key: &str, n: serde_json::Value| { let mut v = serde_json::json!({ "model": model_clone, "response": "", "done": false }); v[key] = n; let mut l = v.to_string(); l.push('\n'); l };
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
                 }
                 if let Some((_, injector, _)) = &inject {
-                    for n in rb.sync(injector, &mut sg) {
-                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                    for (k, n) in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(k, n))).is_err() {
                             return false;
                         }
                     }
@@ -3833,15 +3972,15 @@ async fn handle_api_generate(
                 tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()))))
                     .is_ok()
             };
-            let result = match &inject {
-                Some((_, injector, _)) => {
+            let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
+                Some(injector) => {
                     engine.generate_injectable(&prompt, &params, injector, on_piece)
                 }
                 None => engine.generate(&prompt, &params, on_piece),
             };
             if let Some((_, injector, _)) = &inject {
-                for n in rb.sync(injector, &mut sg) {
-                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                for (k, n) in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(k, n)));
                 }
             }
             if blocked.is_none() {
@@ -3882,6 +4021,13 @@ async fn handle_api_generate(
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
                 final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
                 final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
+                // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
+                final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
+                final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+            }
+            // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
+            if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
+                final_json["nexus_think"] = t;
             }
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
@@ -3905,7 +4051,10 @@ async fn handle_api_generate(
     let prompt = req.prompt;
     let res = tokio::task::spawn_blocking(move || {
         let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
-        engine.generate(&prompt, &params, |_, _| true)
+        match &think {
+            Some(i) => engine.generate_injectable(&prompt, &params, i, |_, _| true),
+            None => engine.generate(&prompt, &params, |_, _| true),
+        }
     })
         .await
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
@@ -10193,6 +10342,17 @@ mod tests {
         assert!(is_allowed_localhost_origin("tauri://localhost"));
         assert!(!is_allowed_localhost_origin("https://evil.example.com"));
         assert!(!is_allowed_localhost_origin("http://127.0.0.1.evil.com:80"));
+        // AUD-NEX-01: Host allow-list for the DNS-rebinding guard.
+        assert!(is_local_host_header("127.0.0.1:11436"));
+        assert!(is_local_host_header("localhost"));
+        assert!(is_local_host_header("LOCALHOST:3000"));
+        assert!(is_local_host_header("[::1]:11436"));
+        assert!(is_local_host_header("tauri.localhost"));
+        assert!(!is_local_host_header("evil.example.com"));
+        assert!(!is_local_host_header("127.0.0.1.evil.com:11436"));
+        assert!(!is_local_host_header("127.0.0.1:"));
+        assert!(!is_local_host_header("127.0.0.1:99999"));
+        assert!(!is_local_host_header("[::1]x"));
     }
 
     #[tokio::test]

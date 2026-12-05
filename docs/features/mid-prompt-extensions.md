@@ -1,0 +1,272 @@
+# Mid-prompt extensions: follow-ups, context updates, longer answers
+
+Plan: [`docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md`](../roadmap/MID-PROMPT-EXTENSIONS-PLAN.md) (ids `MPX-<n>`).
+Built on [mid-prompt injection](mid-prompt-injection.md) (`MPI`) and the Rubik's Cube runtime's Safe Mutation
+Windows (`RCR-4`).
+
+## 1. Overview
+
+Mid-prompt injection lets you add a message to an answer that is still streaming. Until now that message always
+**interrupted** the answer at the next token. This adds four ways to steer a running answer (2026-12-02 .. 2026-12-03):
+
+| Task | Field | What you get |
+|---|---|---|
+| `MPX-1` | `"when": "after_answer"` | **Queue until finish, then attach.** The message waits until the answer ends on the model's own stop token. Then it is added as the next user turn and the model answers it in the **same stream**, reusing everything already in the KV cache (no re-sent conversation, no re-prefill). Several follow-ups are answered one after another. |
+| `MPX-2` | `"extend_tokens": n` | **Run longer.** Any injection can raise the answer's token budget by up to 8192 tokens, so the same prompt keeps going instead of being cut at its original `max_tokens`. |
+| `MPX-3` | `"as": "context"` | **Context update, keep going.** The message is added as a turn ("Context update: ... Continue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote."), then the answer written so far is **carried** into the new answer, so the model picks up mid-sentence instead of starting over. The answer gets a fresh budget from that point. |
+| `MPX-6` | `"when": "boundary"` | **At sentence or line end (capped).** Holds the injection in the mailbox until the emitted text hits a newline or sentence-ending punctuation (`.`, `!`, `?`, skipping decimals like `3.14`), or at most `MAX_BOUNDARY_WAIT_TOKENS` (`32`) tokens, so the interruption never cuts mid-word or mid-line. Native runtime only (`400 unsupported_in_restart_mode` in proxy Ollama restart mode). |
+
+A fifth knob is set when the request starts rather than injected (2026-12-05):
+
+| Task | Field | What you get |
+|---|---|---|
+| `MPX-7` | `"nexus_min_think_tokens": n` | **Think longer.** For models with a `<think>` block (Qwen3, Qwen3.5, DeepSeek-R1 distills, GLM-4.5+), an end of thinking (`</think>`) that comes before `n` thinking tokens is replaced by a short cue ("\nWait,"), so the model keeps reasoning before it answers ("budget forcing", as in the s1 paper). Up to 16384 tokens and 16 cues per answer. |
+
+They combine: a context update can also wait for the answer to end (`"as": "context", "when": "after_answer"`),
+and any of them can carry `extend_tokens`.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant R as Runtime route
+    participant M as Injector mailbox
+    participant S as GenSession / scheduler
+    C->>R: POST /v1/nexus/sessions/{id}/inject {content, as, when, extend_tokens}
+    R->>R: validate, content gate, encode with the model's turn markers (+ context frame)
+    alt when = now
+        R->>M: queued (next step boundary)
+        M->>S: inject tokens, then budget change (fresh / +n)
+    else when = after_answer
+        R->>M: deferred (follow-up queue)
+        S->>S: answer ends on its stop token
+        M->>S: re-open session, inject the turn, fresh answer budget
+        S-->>C: nexus_follow_up {tokens, at_bytes, at_chars}, then the follow-up answer
+    end
+    S-->>C: final frame: nexus_injections_applied, nexus_follow_ups_applied, nexus_follow_ups_dropped
+```
+
+**Why a follow-up costs nothing to attach.** When the model samples its stop token, the session ends without writing
+that token to the KV cache. The cache then holds exactly "assistant reply written, turn not closed yet". Every
+template's user-turn injection starts with the end-of-turn marker (`chat_turn_injection`, MPI-1), so appending it
+gives the same tokens as rendering the whole two-turn conversation as one prompt. `GenSession::can_follow_up` is true
+only after such an end; `reopen_for_follow_up` refuses every other end (length, cancel, a stop string, an error),
+because a cut answer would need a recompute.
+
+**Why a context update continues instead of restarting.** A plain user turn makes the model write a *new* answer,
+and small models then start their list or text over. A context update therefore appends the turn **and a copy of
+the answer written so far** as the start of the next answer (`GenSession::inject_turn` with `carry_answer`). The
+model sees its own partial answer already begun after the update and continues it. The copy is a delta prefill of
+tokens the session already holds (nothing earlier is recomputed); the client receives only the new tokens, so its
+text stays one continuous answer. The session tracks where the current answer starts (`answer_start`), so a second
+update carries only the answer since the first one. A first try without the copy (2026-12-02) made all three small
+models restart their list.
+
+**Engine pieces** (`crates/nexus-runtime/src`):
+
+| Piece | Where | Role |
+|---|---|---|
+| `GenSession::can_follow_up`, `reopen_for_follow_up` | `engine.rs` | Detect a stop-token end; re-open with a fresh budget of `answer_budget` tokens. |
+| `GenSession::extend_budget`, `refresh_budget` | `engine.rs` | Raise the budget by `n` (at most `MAX_EXTEND_TOKENS`, bounded by the context window) or to `answer_budget` from here. |
+| `GenSession::inject_turn` | `engine.rs` | Queue a turn, mark where the next answer starts, and (context update) carry the answer so far after it (at most `MAX_INJECT_TOKENS` in the mailbox; a longer answer carries its last tokens). |
+| `InjectWhen`, `InjectKind`, `InjectBudget`, `Injector::inject_kind` / `inject_with` | `serving.rs` | One call for every mode (`Text`, `Turn`, `ContextTurn`); follow-ups go to a separate bounded queue. |
+| `Injector::follow_ups_applied_at`, `follow_ups_pending` | `serving.rs` | Where follow-ups entered; follow-ups left over when the request ended. |
+| Serial path | `mid_prompt.rs` `drive` | After a stop-token end, takes the oldest follow-up, checkpoints, applies it, continues. |
+| Batching scheduler | `serving.rs` `scheduler_thread` | A request that ended on its stop token with a follow-up waiting stays admitted; the next tick charges the follow-up to the paged-KV ledger, checkpoints, applies it. The follow-up is logged, so a recompute preemption replays it at the same point. |
+| Route | `inject_routes.rs` | Fields `when`, `extend_tokens`, `as: "context"`; `context_update_text` (fixed frame and tail). |
+| Stream notices | `inject_routes.rs` `RollbackTracker::sync`, `server.rs` | `nexus_follow_up` line where a follow-up's answer begins (all three streaming routes). |
+
+**Think longer (`MPX-7`).** `GenSession::set_min_think_tokens(n)` looks up the model's `<think>`/`</think>` ids
+(`RuntimeTokenizer::think_markers`) and works out whether the prompt already left a thinking block open. While the
+model is inside a block, the session counts its tokens. When the sampler picks `</think>` before `n` tokens, the
+session writes the first token of the fixed cue `THINK_CONTINUE_CUE` ("\nWait,") instead and queues the rest of the
+cue as forced tokens, which go through the model and to the client exactly like sampled ones. So the context is the
+same as if the model had written "Wait," itself, and the output before the first cue is identical to a run without a
+budget. Bounds: at most `MAX_THINK_EXTENSIONS` (16) cues per answer, and a cue is only written while the answer budget
+still has `THINK_ANSWER_ROOM` (64) tokens after it, so the answer is never starved. Speculative drafts are off while
+the budget is enforced (a drafted `</think>` would skip the check). The budget belongs to the request
+(`Injector::set_min_think_tokens`, applied when the serial session starts and at every scheduler admission), so a
+recomputed request after a preemption produces the same text. Streamed final frames carry
+`nexus_think {tokens, cues}`.
+
+**Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
+applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
+there.
+
+## 3. How it is secure
+
+Threat model: the client that opened the stream holds the session id (a bearer capability) and sends untrusted text
+and numbers. Risks are prompt injection through the added text, control-token forgery, unbounded runs or queues, and
+silent loss of a queued message.
+
+| Control | Standard |
+|---|---|
+| The added text passes the same content gate as a prompt and is encoded as text; the context frame and tail are fixed server strings around the client's text; turn markers come only from the vocabulary; the carried answer is the session's own output. | OWASP LLM01, CWE-74 |
+| `as` and `when` are allow-listed; raw text cannot wait for the answer (it would not close the turn). Unknown fields are refused (`deny_unknown_fields`). | CWE-20, ASVS V5.1 |
+| `extend_tokens` is capped at 8192 per injection (route, injector and session each check) and every budget is bounded by the model's context window. | CWE-400, NIST SC-5 |
+| Follow-ups share the per-request queue cap (`MAX_QUEUED_INJECTIONS` = 16) and are charged to the paged-KV ledger like any token; a request that no longer fits fails visibly. | CWE-400 |
+| A follow-up is attached only after a stop-token end (fails closed otherwise); unattached follow-ups are reported in `nexus_follow_ups_dropped`, never dropped silently. A cancelled request never resumes. | CWE-754 |
+| Same capability ids, uniform 404 and RAII removal as MPI. | CWE-330, CWE-639, CWE-204, CWE-613 |
+| `nexus_min_think_tokens` is capped at 16384 (route, injector, session); at most 16 cues per answer and only while 64 answer tokens remain, so it cannot loop or hold a request past `max_tokens`. The cue is fixed server text. A model without a thinking block refuses the field; the proxy range-checks it and refuses it for Ollama-served models instead of ignoring it. A request without an open injection gets a private injector with no capability id. | CWE-400, CWE-835, CWE-74, CWE-754, CWE-20 |
+
+This follows the project's secure-coding rules; it is not a formal compliance assessment.
+
+## 4. How to use it
+
+Open an injectable stream (any of `/v1/chat/completions`, `/api/chat`, `/api/generate`) as before:
+
+```bash
+curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen","stream":true,"nexus_inject":true,
+  "messages":[{"role":"user","content":"Reply with only the word HELLO."}]}'
+# first line: {"nexus_session":"<32 hex>", ...}
+```
+
+Queue a follow-up that is answered after this answer, in the same stream:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+  -d '{"content":"Now reply with only the word BANANA.","when":"after_answer"}'
+# -> 202 {"queued_tokens":n,"when":"after_answer","extend_tokens":0}
+# stream: ...HELLO, then {"nexus_follow_up":{"tokens":2,"at_bytes":5,"at_chars":5}}, then BANANA
+```
+
+Add context and keep going (fresh budget), or just let the answer run longer:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+  -d '{"content":"Also cover the Windows case.","as":"context"}'
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+  -d '{"content":" (continued)","as":"text","extend_tokens":512}'
+```
+
+Fields of the inject body:
+
+| Field | Type | Default | Allowed | Meaning |
+|---|---|---|---|---|
+| `content` | string | required | 1..=32768 bytes | The message. |
+| `as` | string | `user_turn` | `user_turn`, `context`, `text` | Interrupt with a turn, context update with fresh budget, raw text. |
+| `when` | string | `now` | `now`, `boundary`, `after_answer` | `boundary` waits for a sentence/line end (max 32 tokens; native runtime only, `400 unsupported_in_restart_mode` on restart). `after_answer` needs `user_turn` or `context`. |
+| `extend_tokens` | integer | 0 | 0..=8192 | Extra answer budget from this point. |
+| `images` | array | `[]` | 1 base64 picture | Vision models; `user_turn` or `context`. |
+
+Final frame fields: `nexus_injections_applied` (all injections, follow-ups included), `nexus_follow_ups_applied`
+(emitted-token counts where follow-ups entered), `nexus_follow_ups_dropped` (follow-ups that could not be attached).
+In-stream: `nexus_follow_up` `{tokens, at_bytes, at_chars}` marks where the follow-up's answer starts in the text
+received so far, so a client can split the reply into two turns.
+
+Library use:
+
+```rust
+use nexus_runtime::serving::{InjectBudget, InjectWhen};
+let inj = engine.new_injector();
+let turn = engine.tokenizer().chat_turn_injection("Now say BANANA.").unwrap();
+inj.inject_with(&turn, Vec::new(), InjectWhen::AfterAnswer, InjectBudget::default())?;
+let r = engine.generate_chat_injectable(&messages, &params, &inj, |_, _| true)?;
+```
+
+Through the proxy (`MPX-4`), the same body works on `POST /api/nexus/sessions/{id}/inject`. For models the NEXUS
+runtime serves it is passed through. For Ollama (restart mode) a follow-up waits until Ollama's answer ends with
+`done_reason: "stop"` and is then sent as a second request into the same client response (reply
+`{"mode": "follow_up"}`, a `nexus_follow_up` line marks the start); a context update is a framed user turn on the
+re-prompt (Ollama cannot carry the partial answer into its next answer, so a small model may restart there);
+`extend_tokens` raises `options.num_predict` of the next request.
+
+In NEXUS Desktop (`MPX-5`), while a reply streams the composer shows a picker next to the add button:
+
+| Picker choice | Button | What is sent | What the chat shows |
+|---|---|---|---|
+| Interrupt now | Add to answer | `as: user_turn`, `when: now` (as before) | Your turn now, the rest of the reply after it. |
+| At sentence end | Add at sentence end | `as: user_turn`, `when: boundary` (native streams) | Waits for sentence/line end (up to 32 tokens), then adds your turn. |
+| Add context, keep going | Add context | `as: context` | A turn "Context update: …"; the reply continues in a new turn after it. |
+| After this answer | Queue follow-up | `when: after_answer` | A "N queued" badge; when the answer ends, your turn and its answer appear in the same reply. |
+
+A **Keep going (+256)** button appears while a stream is running, sending a bounded context-extension (`as: "context", extend_tokens: 256`).
+
+The app core (`claude-rust/core/src/chat.rs`, `chat.inject` with `options`) allow-lists `as` (`user_turn`/`context`), `when` (`now`/`boundary`/`after_answer`), and integer `extendTokens` (`0..=8192`) before anything
+is sent, turns a `nexus_follow_up` line into a `follow-up` window event (position capped) and reports
+`followUpsDropped` on `done`. The window (`claude-ui/src/lib/chat.ts`) splits the reply at the runtime's character
+position, also when that position falls inside a piece of text that has not arrived yet; in restart mode it splits at
+the next text. Follow-ups the answer never reached are listed in a notice ("Follow-up not sent") with the first
+message's text, so it can be sent again. At most 8 follow-ups wait per reply. While a follow-up is queued on a native
+stream, **Undo queued follow-up** dequeues the newest waiting follow-up (`undo: "dequeued"`) and restores its text into
+the composer without rolling back already-emitted tokens.
+
+Think longer (`MPX-7`), on any chat or generate route of the runtime, or through the proxy for runtime models:
+
+```bash
+curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen3-0.6b","stream":true,
+  "nexus_min_think_tokens":1024,"options":{"num_predict":2048},
+  "messages":[{"role":"user","content":"How many r are in strawberry?"}]}'
+# ... <think> ... \nWait, ... </think> answer; last line: {"done":true, ..., "nexus_think":{"tokens":1031,"cues":2}}
+```
+
+```rust
+let inj = engine.new_injector();
+inj.set_min_think_tokens(1024)?;
+let r = engine.generate_chat_injectable(&messages, &params, &inj, |_, _| true)?;
+let (thinking_tokens, cues) = inj.think_report().unwrap();
+```
+
+## 5. Dependencies
+
+No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getrandom` of `nexus-runtime`.
+
+## 6. Limitations and known risks
+
+- A follow-up is attached only when the answer ends on the model's stop token. If the answer is cut by `max_tokens`,
+  a stop string or a cancel, the follow-up is reported as dropped; send it as a new request (or raise the budget with
+  `extend_tokens` first).
+- A follow-up must be queued while the stream is open; once the stream has ended its id answers 404 (hot sessions
+  that linger are `MPX-10`).
+- Carrying the answer stops restarts, but how well a model folds the update into the rest of its answer depends on
+  the model: in the 2026-12-02 run the three small models (0.27B to 0.5B) continued without restarting but obeyed
+  "write END after 12" by writing END at once. Larger models are expected to do better; this is not yet measured.
+  The wording lives in one place (`context_update_text`).
+- The carried copy costs context positions (once per update); a very long answer carries only its last 4096 tokens
+  minus the turn.
+- Desktop: queued follow-ups can be dequeued via **Undo queued follow-up** on native streams (`undo: "dequeued"`); restart-mode Ollama streams do not support `when: "boundary"` (`400 unsupported_in_restart_mode`) or undo rollback. The "Context update:" label is the window's; the history the next request sends contains that labelled turn.
+- Think longer only helps when the model would otherwise stop thinking early. Qwen3-0.6B already thinks for 500 to
+  1000+ tokens on short arithmetic, so a 256-token budget never triggered there (2026-12-05 probe). Leave room: with a
+  long budget, `max_tokens` must cover the thinking plus the answer, or the answer is cut. The cue is English;
+  `nexus_think` is reported on streamed final frames only. Ollama-served models are refused (no budget forcing there).
+- Measured 2026-12-05 on Qwen3-0.6B Q8_0 (six short counting questions, greedy): the thinking grew to the budget
+  every time it ended early (about 320 tokens without a budget, 532 to 786 with 512, 1017 to 1123 with 1024, using 1
+  to 16 cues), and the text before the first cue matched the unbudgeted run exactly. Accuracy did not change: 3 of 6
+  right at 0, 512 and 1024. The same wrong answers came back after longer thinking. Larger reasoning models are
+  where the s1 paper saw gains; not measured here yet.
+- Tool-enabled streams buffer the whole turn: follow-ups are listed in `nexus_injections_applied` but there is no
+  in-stream `nexus_follow_up` line.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `400 "after_answer" needs "as": "user_turn" or "context"` | Raw text cannot wait for the answer; use a turn. |
+| `400 extend_tokens must be 0..=8192` | Ask for at most 8192 per injection; inject again for more. |
+| `nexus_follow_ups_dropped` > 0 | The answer did not end on its stop token (length, stop string, cancel). Raise `max_tokens` or add `extend_tokens`. |
+| `400 this model's chat format has no user-turn injection` | The template has no markers; only `"as": "text"` works there. |
+| `404 session_not_found` | The stream already ended, or the id is wrong. |
+
+## 8. Test evidence
+
+- Fixtures: `crates/nexus-runtime/tests/mpx_follow_up.rs` (follow-up equals the two-turn prompt on the session API,
+  the serial path and the batching scheduler with recompute preemption; length end not continued; extension equals a
+  larger budget; bounds and undo), `tests/mpi_inject_http.rs::inject_route_takes_when_and_extend_tokens`.
+- Real models: `tests/mpx_real.rs` with `NEXUS_REAL_INJECT_MODELS`.
+- Runs: [real models](../../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md),
+  [runtime fixtures and regression, 923 passed](../../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md),
+  [proxy, 70 passed](../../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md).
+- `MPX-5` & `MPX-6` Windows PC runs (2026-12-03):
+  [runtime fixtures 10/10](../../HistoryTest/runs/2026-12-03_091116Z_runtime-mpx_05d9bff/RUN.md),
+  [real PC models `llama3.2:1b` (`waited=7`, newline) & `qwen2.5:3b` (`waited=18`, sentence period)](../../HistoryTest/runs/2026-12-03_091119Z_runtime-mpx-real_05d9bff/RUN.md),
+  [proxy 68 passed](../../HistoryTest/runs/2026-12-03_091527Z_proxy-mpx_05d9bff/RUN.md),
+  [app core 174 passed](../../HistoryTest/runs/2026-12-03_091543Z_claude-rust-mpx_05d9bff/RUN.md),
+  [claude-ui 243/244 pass](../../HistoryTest/runs/2026-12-03_091547Z_claude-ui-mpx_05d9bff/RUN.md),
+  [full 4-tier E2E 234/234 pass](../../HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md),
+  [desktop PC click-through 37/37 pass (`llama3.2-1b`, real app core + proxy + native runtime: follow-up, context, undo-queued, sentence-end boundary, Keep going)](../../HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md)
+  ([earlier 36/37 try before raising `waitText` prefill timeout to 180s](../../HistoryTest/runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md)).
+- Think longer (`MPX-7`): `crates/nexus-runtime/tests/mpx_think.rs` (refusal without a thinking block, caps,
+  serial and batched fail closed; real model with `NEXUS_REAL_THINK_MODEL`), proxy
+  `think_budget_is_checked_and_refused_for_ollama`. Runs: [Qwen3-0.6B, budgets 0/512/1024](../../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md),
+  [runtime 892 lib + 17 mpx/mpi passed](../../HistoryTest/runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md), [proxy 66 passed](../../HistoryTest/runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md).

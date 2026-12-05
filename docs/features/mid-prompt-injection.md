@@ -1,7 +1,8 @@
 # Mid-prompt injection on every runtime
 
 Plan and per-runtime matrix: [`docs/roadmap/MID-PROMPT-INJECTION-PLAN.md`](../roadmap/MID-PROMPT-INJECTION-PLAN.md)
-(ids `MPI-<n>`). Built on the Rubik's Cube runtime's Safe Mutation Windows (`RCR-4`,
+(ids `MPI-<n>`). Follow-ups after the answer, context updates and longer runs:
+[mid-prompt extensions](mid-prompt-extensions.md) (`MPX`). Built on the Rubik's Cube runtime's Safe Mutation Windows (`RCR-4`,
 [`rubiks-cube-runtime.md`](rubiks-cube-runtime.md)).
 
 ## 1. Overview

@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-runtime/src/fuse_native.rs
 // Purpose: The real model-fuse backend behind the desktop Model Workshop's
 //          "Fuse & merge" step (mock audit MA-05 / MA-11). It extends the

@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 // File: crates/nexus-ollama/src/big_model.rs
 // Purpose: Real sliced loading and sliced fusing for models far larger than
 //          RAM (the 600B-class `.nxm` run, 2026-11-29). Until this module the
@@ -758,6 +759,9 @@ pub struct RunOptions {
     pub pressure_wait: Duration,
     /// Optional stop and progress hooks (the desktop's task runner, 2026-12-01).
     pub control: RunControl,
+    /// Optional drive safeguards (read-rate cap, slowdown cool-down, read-volume budget, one reader on an
+    /// HDD; `crate::storage_guard`, DRV-1..DRV-4). `None` reads as fast as the drive allows.
+    pub storage: Option<std::sync::Arc<crate::storage_guard::StorageGuard>>,
 }
 
 /// Stop and progress hooks shared by [`run_slices`] and [`fuse_shard_sets`].
@@ -849,6 +853,9 @@ pub struct RunReport {
     pub determinism_matched: usize,
     pub determinism_mismatched: usize,
     pub dynamic_events: Vec<DynamicEvent>,
+    /// What the drive safeguards measured and did (absent when none were configured).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage: Option<crate::storage_guard::StorageReport>,
     pub slices: Vec<SliceResult>,
 }
 
@@ -970,6 +977,12 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         .max_slice_bytes
         .unwrap_or(budget / (opts.workers as u64 + 1))
         .clamp(MIN_SLICE_BYTES, budget);
+    // DRV-4: one ordered reader on a rotational drive when the safeguard asks for it.
+    let workers = opts
+        .storage
+        .as_ref()
+        .map(|g| g.workers_for(opts.workers))
+        .unwrap_or(opts.workers);
     let plan = plan_slices(set, max_slice)?;
     let files: Vec<File> = set
         .paths
@@ -1001,7 +1014,7 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         let failure = Mutex::new(None::<String>);
         let ts = Instant::now();
         std::thread::scope(|sc| {
-            for w in 0..opts.workers {
+            for w in 0..workers {
                 let (queue, results, seq, failure, gate, cv, events, min_avail, files, shrunk) = (
                     &queue, &results, &seq, &failure, &gate, &cv, &events, &min_avail, &files,
                     &shrunk,
@@ -1129,9 +1142,21 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
                         // ---- load, hash, decode ----
                         let outcome = (|| -> Result<SliceResult> {
                             buf.clear();
+                            // SECURITY (CWE-400): the guard's wait is bounded and slept in short steps that
+                            // honour the stop flag, so a safeguard can slow a run but never hang it.
+                            let waited = match &opts.storage {
+                                Some(g) => crate::storage_guard::sleep_unless_stopped(
+                                    g.before_read(slice.bytes),
+                                    || opts.control.stopped(),
+                                ),
+                                None => Duration::ZERO,
+                            };
                             let r0 = Instant::now();
                             for p in &slice.parts {
                                 read_part(&files[p.shard], p, &mut buf)?;
+                            }
+                            if let Some(g) = &opts.storage {
+                                g.after_read(slice.bytes, waited);
                             }
                             let read_ms = r0.elapsed().as_secs_f64() * 1e3;
                             let digest = hex::encode(Sha256::digest(&buf));
@@ -1233,7 +1258,7 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         budget_bytes: budget,
         max_slice_bytes: max_slice,
         planned_slices: plan.slices.len(),
-        workers: opts.workers,
+        workers,
         peak_inflight_bytes: peak,
         process_private_peak: end_mem.process_private_peak,
         min_avail_phys: min_avail.into_inner().unwrap_or(0),
@@ -1242,6 +1267,7 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         determinism_matched: matched,
         determinism_mismatched: mismatched,
         dynamic_events: events.into_inner().unwrap_or_default(),
+        storage: opts.storage.as_ref().map(|g| g.report()),
         slices: all_results,
     })
 }
@@ -2009,6 +2035,7 @@ mod tests {
                 limit_slices: None,
                 pressure_wait: Duration::from_secs(1),
                 control: Default::default(),
+                storage: None,
             },
         )
         .unwrap();
@@ -2046,6 +2073,7 @@ mod tests {
                         stop: Some(Arc::new(AtomicBool::new(stop))),
                         done: Some(Arc::clone(done)),
                     },
+                    storage: None,
                 },
             )
         };
@@ -2087,6 +2115,7 @@ mod tests {
                 limit_slices: Some(1),
                 pressure_wait: Duration::from_millis(300),
                 control: Default::default(),
+                storage: None,
             },
         )
         .unwrap_err()

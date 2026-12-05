@@ -1,0 +1,443 @@
+---
+title: Mathematical foundations of NEXUS Engine
+description: Exhaustive mathematical and computer-science treatise covering hybrid retrieval, KV-cache prefix stability, Airlock token entropy, 1.58-bit Absmean ternary quantization, elastic layer slicing and hardware rooflines, Rubik's Cube group algebra, Neuro-Synaptic gating and reuse caches, OGEC diffusion ODEs, and federated LoRA with differential privacy and Byzantine-robust aggregation.
+group: The model runtime
+order: 18
+status: tested
+status_note: Every implemented formula matches its exact Rust/Python source module; theoretical bounds and planned extensions are explicitly marked where they diverge from measured CPU runs.
+lab: ternary-absmean-kernels, rubiks-flow-topologies, cycle-modes, neuro-synaptic, omnimodal-cortex-mpx, network-training
+ref: docs/research/n10-feasibility-notebook.md, docs/architecture/rubiks-cube-runtime/rubik_s_cube_execution_architecture_tensor_slicing_theory.md, docs/features/differential-privacy.md, docs/features/robust-aggregation.md
+---
+# Mathematical foundations of NEXUS Engine
+
+:::plain In plain English
+Every major speedup and safety guarantee in NEXUS Engine comes from concrete math rather than marketing hand-waving. This guide walks through all nine mathematical pillars of NEXUS — from how the SQLite search engine blends keyword matches with vector similarity, to why locking the top of a prompt cuts quadratic attention cost, to how 2-bit ternary numbers eliminate floating-point multipliers, to how differential privacy and Byzantine-robust geometry keep bad peers from poisoning shared model updates. Every section starts with an intuitive plain-English explanation before giving the exact equations implemented in the repository.
+:::
+
+---
+
+## 1. Hybrid retrieval and engram routing (`crates/nexus-store`)
+
+:::plain In plain English
+When NEXUS searches your past memories or picks the 5 best tools out of 200, keyword search alone misses synonyms ("remove" vs. "delete") while vector search alone misses exact identifiers (`CWE-1333`, `nexus_state.db`). NEXUS computes **both** scores locally inside SQLite — classic BM25 for exact words plus cosine similarity over unit-length 64-dimensional vectors — and fuses them into one bounded ranking score in $[0, 1]$, alongside Reciprocal Rank Fusion (RRF) for scale-invariant list merging.
+:::
+
+### 1.1 Deterministic feature-hashed embeddings and L2 cosine similarity
+
+When no external embedding model is queried, `compute_deterministic_embedding` (`crates/nexus-store/src/lib.rs`) maps arbitrary text $x$ into a $D$-dimensional float32 vector ($D = 64$ by default) via multi-granular signed feature hashing (word unigrams with weight $w = 3.0$, 4-char and 5-char prefixes with $w = 2.0$, word bigrams with $w = 1.5$, and character 3-grams). For each extracted feature $f$ hashed by 64-bit FNV-1a $h(f)$:
+
+$$\tilde{v}_{h(f) \bmod D} \leftarrow \tilde{v}_{h(f) \bmod D} + s_1(f)\, w_f, \qquad \tilde{v}_{\lfloor h(f)/2^{16}\rfloor \bmod D} \leftarrow \tilde{v}_{\lfloor h(f)/2^{16}\rfloor \bmod D} + \frac{1}{2} s_2(f)\, w_f,$$
+
+where $s_1(f), s_2(f) \in \{-1, +1\}$ are sign bits drawn from bits 32 and 48 of $h(f)$. The resulting vector is L2-normalized to lie on the unit hypersphere $\mathbb{S}^{D-1}$:
+
+$$\mathbf{v} = \frac{\tilde{\mathbf{v}}}{\|\tilde{\mathbf{v}}\|_2}, \qquad \|\tilde{\mathbf{v}}\|_2 = \sqrt{\sum_{i=1}^{D} \tilde{v}_i^2}.$$
+
+Given two float32 embeddings $\mathbf{a}, \mathbf{b} \in \mathbb{R}^D$, `cosine_similarity` computes in `f64` precision with zero-norm guard $\varepsilon = 10^{-12}$ (`CWE-369`):
+
+$$\operatorname{sim}_{\cos}(\mathbf{a}, \mathbf{b}) = \begin{cases} \operatorname{clip}\!\left(\dfrac{\mathbf{a}\cdot \mathbf{b}}{\|\mathbf{a}\|_2\,\|\mathbf{b}\|_2},\; -1,\; +1\right), & \|\mathbf{a}\|_2\,\|\mathbf{b}\|_2 > 10^{-12}, \\[8pt] 0, & \text{otherwise.} \end{cases}$$
+
+### 1.2 FTS5 BM25 keyword scoring
+
+SQLite FTS5 computes Okapi BM25 over document $d$ and query terms $q_1, \dots, q_m$ (returned negated in SQLite so more-negative values are better matches; `nexus-store` takes $b_{\text{raw}}(d) = \max(0, -\operatorname{bm25}(d))$):
+
+$$\operatorname{BM25}(q, d) = \sum_{t \in q} \operatorname{IDF}(t)\,\frac{f(t, d)\,(k_1 + 1)}{f(t, d) + k_1\!\left(1 - b + b\,\dfrac{|d|}{\operatorname{avgdl}}\right)}, \qquad \operatorname{IDF}(t) = \ln\!\left(\frac{N - n(t) + 0.5}{n(t) + 0.5} + 1\right).$$
+
+For `tool_cards_fts`, FTS5 applies column-weighted BM25 (`bm25(tool_cards_fts, 2.5, 2.0, 1.0)`), weighting `tool_name` at $2.5$, `capability_tags` at $2.0$, and `one_line_purpose` at $1.0$. The positive raw scores are normalized to $[0, 1]$ across the candidate set:
+
+$$\hat{b}(d) = \begin{cases} \dfrac{b_{\text{raw}}(d)}{\max_{d'} b_{\text{raw}}(d')}, & \max_{d'} b_{\text{raw}}(d') > 10^{-12}, \\[6pt] 0, & \text{otherwise.} \end{cases}$$
+
+### 1.3 Hybrid score fusion and Reciprocal Rank Fusion (RRF)
+
+:::math Exact fusion equations in nexus-store
+Let $v_{\text{pos}}(d) = \max(0, \operatorname{sim}_{\cos}(\mathbf{e}_q, \mathbf{e}_d)) \in [0, 1]$.
+
+1. **Episodic memory recall (`recall_memories`):** combines normalized BM25, cosine similarity, and stored provenance confidence $c_d \in [0, 1]$:
+
+$$S_{\text{mem}}(q, d) = 0.55\,\hat{b}(d) + 0.35\,v_{\text{pos}}(d) + 0.10\,c_d.$$
+
+   Results are sorted descending by $S_{\text{mem}}$ and admitted greedily while cumulative estimated tokens satisfy $\sum_{j} \hat{T}(d_j) \le B_{\text{recall}}$ (default $B_{\text{recall}} = 256$ tokens).
+
+2. **ToolCard engram routing (`route_tools`):** adds an explicit tag-overlap boost $\tau(q, d) \in [0, 1]$ over `capability_tags`:
+
+$$S_{\text{tool}}(q, d) = 0.50\,\hat{b}(d) + 0.35\,v_{\text{pos}}(d) + 0.15\,\tau(q, d).$$
+
+   When $\max_d S_{\text{tool}}(q, d) < 0.15$ (`LOW_ROUTING_CONFIDENCE_THRESHOLD`), NEXUS flags low routing confidence (`EC-02`) so the model triggers `capability.find`.
+
+3. **Reciprocal Rank Fusion (RRF) for scale-free multi-index merging:** when combining rank lists $\mathcal{R} = \{r_{\text{bm25}}, r_{\text{vec}}, \dots\}$ whose raw score distributions are not directly commensurable (such as dense neural embeddings paired with sparse lexical retrieval), RRF assigns:
+
+$$\operatorname{RRF}(d) = \sum_{m \in \mathcal{R}} \frac{1}{\kappa + \operatorname{rank}_m(d)}, \qquad \kappa = 60.$$
+
+   Because $1/(\kappa + r)$ depends purely on ordinal rank rather than unbounded score magnitudes, RRF is invariant to affine rescaling of either retriever and smoothly rewards items ranked high by both lexical and dense signals.
+:::
+
+---
+
+## 2. Context Packer prefix stability and KV-cache complexity (`crates/nexus-packer`)
+
+:::plain In plain English
+A transformer model pays a steep cost to "read" your prompt before writing its first word, because every token must attend to every earlier token. If even **one byte** near the top of your prompt changes on Turn 2, the inference engine has to throw away its saved Key-Value (KV) memory and re-read the entire prompt from scratch. `ContextPacker` puts unchanging blocks first, puts volatile chat turns last, and computes a SHA-256 fingerprint over the top three sections so you can prove the prefix stayed byte-identical.
+:::
+
+### 2.1 Asymptotic prefill complexity and prefix-hit savings
+
+For a transformer with $L$ layers, model hidden width $d$, and causal self-attention over a prompt of length $N$ tokens:
+
+- **Full recomputation (prefix miss):** Linear projections ($Q, K, V, O$ and FFN) cost $\mathcal{O}(L N d^2)$, while attention score matrices $QK^\top$ and value contractions cost $\mathcal{O}(L N^2 d)$:
+
+$$C_{\text{full}}(N) = c_1 L N d^2 + c_2 L N^2 d.$$
+
+- **Prefix-cached incremental prefill:** Partition the prompt into an invariant prefix of length $P$ tokens (Sections 1–3: `[SYSTEM_INSTRUCTIONS]`, `[GOAL_AND_CONSTRAINTS]`, `[STABLE_TASK_GRAPH_SLICE]`) and a dynamic suffix of length $\Delta = N - P$ tokens (Sections 4–6: episodic concepts, top-$k$ ToolCards, working memory). When the prefix KV tensors $(K_{1:P}^{(\ell)}, V_{1:P}^{(\ell)})$ are already cached, only the $\Delta$ new queries attend across all $P + \Delta$ keys:
+
+$$C_{\text{cached}}(P, \Delta) = c_1 L \Delta d^2 + c_2 L \left(\Delta P + \frac{\Delta^2}{2}\right) d.$$
+
+:::math Prefill work ratio and SHA-256 prefix invariance certificate
+Define the prefix-stability fingerprint computed by `ContextPacker::pack_prompt`:
+
+$$H_{\text{prefix}} = \operatorname{SHA256}\!\Big(\text{Sec}_1 \parallel \text{Sec}_2 \parallel \text{Sec}_3\Big).$$
+
+Whenever $H_{\text{prefix}}^{(t)} = H_{\text{prefix}}^{(t-1)}$ and $\Delta \ll P$ (typical multi-turn agent loops where $P \approx 1{,}500$ tokens and $\Delta \approx 150$ tokens), the quadratic attention savings fraction is:
+
+$$1 - \frac{\Delta P + \Delta^2 / 2}{N^2 / 2} = \left(\frac{P}{N}\right)^2 = \left(1 - \frac{\Delta}{N}\right)^2.$$
+
+At $P/N = 0.90$, prefix stability eliminates **$81\%$ of attention FLOPs** and **$90\%$ of projection FLOPs**, directly reducing Time-to-First-Token (TTFT) by roughly $5\times$–$10\times$ without changing a single logit bit. Meanwhile, the KV-cache memory footprint per cached token in FP16 for Grouped-Query Attention (GQA) with $H_{kv}$ key/value heads of dimension $d_{\text{head}}$ (`AttentionTopology::new` in `crates/nexus-ir/src/lib.rs`) is:
+
+$$B_{\text{KV/tok}} = 2_{\text{K,V}} \times L \times H_{kv} \times d_{\text{head}} \times 2_{\text{bytes/FP16}} = 4 L H_{kv} d_{\text{head}}\ \text{bytes}.$$
+:::
+
+---
+
+## 3. Data Airlock token-entropy and compression ratio (`crates/nexus-airlock`)
+
+:::plain In plain English
+When an MCP tool dumps a 40,000-byte log file or JSON payload straight into chat, the model burns huge memory and attention reading 10,000 mostly repetitive lines just to find 5 lines that matter. The Data Airlock intercepts anything above `250` estimated tokens, saves the exact raw bytes to SQLite, and hands the model a `~30`-token table of contents ("Concept Map") instead. The model then fetches only the lines or JSON fields it actually needs.
+:::
+
+### 3.1 Linear-time token estimator and compression ratio
+
+`estimate_tokens` (`crates/nexus-airlock/src/lib.rs`) runs in single-pass $\mathcal{O}(N)$ time with zero heap allocations: splitting on whitespace, each word of length $c_i$ characters contributes $1$ token if $c_i \le 6$ or $\lceil c_i / 4 \rceil$ tokens otherwise (with `artifact_id=<hex>` fixed at $4$ tokens):
+
+$$T_{\text{raw}} = \sum_{i=1}^{W} \begin{cases} 1, & c_i \le 6, \\ \lceil c_i / 4 \rceil, & c_i > 6. \end{cases}$$
+
+When $T_{\text{raw}} > \tau_{\text{airlock}}$ (default $\tau_{\text{airlock}} = 250$), Airlock emits a Concept Map of size $T_{\text{map}} \approx 30$ tokens containing the domain-separated `artifact_id`, byte count, line count, up to 5 top-level JSON keys, and up to 5 headers.
+
+:::math Compression ratio, information entropy, and amortized query efficiency
+The immediate in-context **Airlock compression ratio** is:
+
+$$\rho = \frac{T_{\text{raw}}}{T_{\text{map}}}, \qquad \text{Token Reduction} = 1 - \frac{1}{\rho} = 1 - \frac{T_{\text{map}}}{T_{\text{raw}}}.$$
+
+For a typical `4,000`-token tool output ($T_{\text{raw}} = 4000, T_{\text{map}} = 30$), $\rho \approx 133.3\times$ ($99.25\%$ reduction). Even for a modest `300`-token payload, $\rho = 10\times$ ($90\%$ reduction).
+
+From an information-theoretic perspective, let a tool payload consist of $K$ structural blocks with empirical symbol distribution $p(x)$ and Shannon entropy $H(X) = -\sum_x p(x)\log_2 p(x)$, of which only a task-relevant subset $S \subset \{1,\dots,K\}$ carries nonzero mutual information $I(X_S; Y \mid Q)$ with the user's goal $Q$. Without Airlock, the prompt transmits $H_{\text{total}} \propto T_{\text{raw}}$ tokens (mostly zero-mutual-information boilerplate), inflating attention noise across every subsequent turn $t = 1, \dots, M$. With Airlock plus $q$ targeted `artifact.query` slices returning $T_{\text{slice}}$ tokens:
+
+$$T_{\text{effective}} = T_{\text{map}} + \sum_{j=1}^{q} T_{\text{slice}, j} \ll T_{\text{raw}}, \qquad \rho_{\text{net}} = \frac{T_{\text{raw}}}{T_{\text{effective}}}.$$
+
+Crucially, because the full payload $X$ stays lossless in SQLite `artifacts`, **conditional entropy $H(X \mid \text{DB}) = 0$**: zero information is lost, while active context entropy stays concentrated on high-signal slices.
+:::
+
+---
+
+## 4. 2-bit Absmean ternary quantization, SVD analysis and zero-skipping arithmetic
+
+:::plain In plain English
+Standard neural network weights are 16-bit or 32-bit decimals, which means multiplying millions of floating-point numbers per token. Ternary quantization shrinks every weight to just one of three values: **$-1$, $0$, or $+1$**, packed 4 weights into a single byte (2 bits each). Multiplying by $+1$ is just addition, multiplying by $-1$ is subtraction, and multiplying by $0$ is skipped completely — turning heavy floating-point matrix math into ultra-fast additions and bitmasks, followed by one final multiplication by the average magnitude $\alpha$.
+:::
+
+### 4.1 Absmean quantization and 2-bit bit-packing (`crates/nexus-ternary-kernels`)
+
+Given a weight matrix $W \in \mathbb{R}^{R \times C}$ with $N = R \cdot C$ elements (or per-group blocks of $G = 128$ columns in `GroupedTernaryMatrix`), `QuantizedTernaryMatrix::quantize` computes the Absmean scale factor $\alpha$ and discrete ternary codes $\tilde{W}_{ij} \in \{-1, 0, +1\}$:
+
+$$\alpha = \frac{1}{N}\sum_{i=1}^{R}\sum_{j=1}^{C} |W_{ij}|, \qquad \tilde{W}_{ij} = \operatorname{Clip}\!\left(\operatorname{Round}\!\left(\frac{W_{ij}}{\alpha + \epsilon_0}\right),\; -1,\; +1\right),$$
+
+where $\alpha = 0$ short-circuits directly to all zeros (`CWE-369` divide-by-zero guard). The information content of a 3-state variable is $\log_2 3 \approx 1.585\ \text{bits}$, stored physically in 2 bits per weight (4 weights per byte, little-endian slot $s \in \{0,1,2,3\}$ shifted by $2s$):
+
+| Ternary state $\tilde{W}_{ij}$ | 2-bit code | Kernel action on input $x_j$ | Security invariant |
+|---|---|---|---|
+| `0` (`TernaryValue::Zero`) | `0b00` | Skip (0 FLOPs) | Zero-skipping branch/mask |
+| `+1` (`TernaryValue::PosOne`) | `0b01` | `acc += x[j]` | Addition only |
+| `-1` (`TernaryValue::NegOne`) | `0b10` | `acc -= x[j]` | Subtraction only |
+| *Reserved* | `0b11` | Mapped to `0` (`TernaryValue::Zero`) | `CWE-20`: corrupted bitstreams cannot cause UB |
+
+With group-128 scaling (one FP16 scale $\alpha_g$ per 128 weights), the exact storage cost per weight is:
+
+$$b_{\text{eff}} = 2.0 + \frac{16}{128} = 2.125\ \text{bits/weight} \quad (\text{budgeted conservatively at } 2.25\ \text{bits/weight in Fourth Mode planners}).$$
+
+### 4.2 Zero-skipping matrix-vector product and SVD spectral diagnostics
+
+:::math Zero-skipping linear algebra and SVD fidelity metrics
+Factoring out the Absmean scale $\alpha_g$ transforms the matrix-vector product $\mathbf{y} = W\mathbf{x}$ for row $i$ into pure signed accumulation over nonzero support sets $\mathcal{P}_i = \{j : \tilde{W}_{ij} = +1\}$ and $\mathcal{N}_i = \{j : \tilde{W}_{ij} = -1\}$:
+
+$$y_i = \sum_{g=1}^{C/G} \alpha_{i,g} \left( \sum_{j \in \mathcal{P}_{i,g}} x_j - \sum_{j \in \mathcal{N}_{i,g}} x_j \right).$$
+
+If the zero fraction is $z = \frac{1}{N}|\{(i,j) : \tilde{W}_{ij} = 0\}|$ (typically $z \in [0.30, 0.55]$ for near-Gaussian transformer weights after Absmean rounding because $|W_{ij}| < 0.5\alpha$ rounds to $0$), the number of active arithmetic operations drops by $(1 - z)$ and **zero floating-point multiplications occur inside the inner loop** (only one scalar multiplication by $\alpha_{i,g}$ per group of 128 weights).
+
+In `research/weight-compiler/compile_weights.py`, each weight matrix $W \in \mathbb{R}^{R \times C}$ is inspected via Singular Value Decomposition (report-only; weights are not altered by SVD):
+
+$$W = U \Sigma V^\top, \qquad \Sigma = \operatorname{diag}(\sigma_1, \sigma_2, \dots, \sigma_r), \quad \sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_r \ge 0.$$
+
+The spectral energy captured by the top $k$ singular modes is $E(k) = \frac{\sum_{i=1}^{k} \sigma_i^2}{\sum_{i=1}^{r} \sigma_i^2}$, while post-quantization fidelity against the original matrix $W$ (with reconstructed $\widehat{W} = \alpha \tilde{W}$) is validated per tensor via cosine similarity and MSE:
+
+$$\operatorname{cos}(W, \widehat{W}) = \frac{\langle W, \widehat{W} \rangle_F}{\|W\|_F\,\|\widehat{W}\|_F}, \qquad \operatorname{MSE}(W, \widehat{W}) = \frac{1}{N}\|W - \widehat{W}\|_F^2.$$
+:::
+
+:::honest Post-training ternary quality boundary
+As documented in `docs/research/n10-feasibility-notebook.md` (`2026-11-20` negative-results log), applying post-training Absmean quantization blindly to sensitive layers (`embed_tokens`, `lm_head`, norms) or already-compressed `Q4_K_M` weights degrades coherence. NEXUS's `ternary-hybrid` policy therefore preserves embeddings, norms, and the output head in `F16`/`Q8_0`, and true quality parity on real checkpoints requires quantization-aware training (QAT) or native 1.58-bit pretrained weights.
+:::
+
+---
+
+## 5. Elastic layer slicing ($M \times \#B$) and hardware roofline bounds
+
+:::plain In plain English
+How fast can your computer possibly generate words from a model? Physics gives a hard speed limit called the **roofline**: every single generated word must either read all active weights from memory (RAM, VRAM, or SSD) or finish all math operations on your CPU/GPU — whichever is slower wins. Meanwhile, if you want to run $M$ parallel specialist sub-models of size $\#B$ from one giant model, NEXUS shares the always-hot core trunk once in memory instead of copying it $M$ times.
+:::
+
+### 5.1 Shared-Trunk Zero-Duplication Law (`crates/nexus-runtime/src/fourth_mode.rs`)
+
+For any model of total parameter count $P_{\text{total}}$ (in billions) partitioned into slices of size $B_{\text{slice}}$ (written $\#B$) with a shared always-hot core trunk $B_{\text{core}} \le B_{\text{slice}}$ and $M \in [1, 64]$ concurrent specialist slices (`SliceSwarmConfig::compute_allocation`):
+
+$$\text{RAM}_{\text{active}}(M, B_{\text{slice}}) = \text{RAM}(B_{\text{core}}) + M \cdot \text{RAM}(B_{\text{slice}} - B_{\text{core}}) + M \cdot S_{\text{SSM}},$$
+
+where $S_{\text{SSM}} = 16\ \text{MiB}$ is the $O(1)$ Mamba-2/SSM recurrent state per slice, and $\text{RAM}(B) = B \cdot 10^9 \cdot \frac{b_{\text{eff}}}{8 \cdot 2^{20}}\ \text{MiB}$ ($\approx 268.22\ \text{MiB/B}$ at $b_{\text{eff}} = 2.25$ bits/weight). The number of discrete slices and sweep steps required to cover $100\%$ of $P_{\text{total}}$ are:
+
+$$N_{\text{slices}} = \left\lceil \frac{P_{\text{total}}}{B_{\text{slice}}} \right\rceil, \qquad N_{\text{steps}} = \left\lceil \frac{N_{\text{slices}}}{M} \right\rceil.$$
+
+Compare against naive $M$-instance duplication, which requires $M \cdot \text{RAM}(B_{\text{slice}})$: sharing the core trunk saves $(M - 1) \cdot \text{RAM}(B_{\text{core}})$ of resident memory.
+
+### 5.2 Dynamic byte-gate admission (`crates/nexus-ollama/src/big_model.rs`)
+
+When verifying, converting, or SLERP-fusing models larger than RAM (such as DeepSeek-V3 671B at `377.8 GB`), the slice loader enforces an adaptive real-time memory gate before admitting any slice of $s$ bytes, given budget $B$, minimum OS free-RAM floor $F_{\min}$, freshly measured free RAM $F$, and current in-flight bytes $I$:
+
+$$I + s \le \min\!\big(B,\; I + F - F_{\min}\big).$$
+
+If a slice cannot fit even when $I = 0$, the planner recursively bisects it on row or expert boundaries down to $1\ \text{MiB}$.
+
+### 5.3 Hardware roofline model (`evaluate_device_tune` & N10 Feasibility Notebook)
+
+:::math Compute-bound vs. memory-bandwidth-bound token throughput
+Let $\pi_{\text{peak}}$ be sustained arithmetic throughput (FLOP/s), $F_{\text{tok}} \approx 2\,P_{\text{active}}$ be FLOPs per generated token at `batch = 1`, $\beta_{\text{mem}}$ be sustained sequential read bandwidth of the active memory tier (VRAM, DDR5, unified LPDDR5X, or NVMe), and $B_{\text{active}} = P_{\text{active}} \cdot \frac{b_{\text{eff}}}{8} + B_{\text{KV/step}}$ be bytes read per generated token. The physical upper bound on single-stream decode speed is:
+
+$$\operatorname{tok/s}_{\text{roofline}} = \min\!\left(\frac{\pi_{\text{peak}}}{F_{\text{tok}}},\; \frac{\beta_{\text{mem}}}{B_{\text{active}}}\right).$$
+
+Define the arithmetic intensity $I_{\text{op}} = \frac{F_{\text{tok}}}{B_{\text{active}}}$ and hardware ridge point $I_{\text{ridge}} = \frac{\pi_{\text{peak}}}{\beta_{\text{mem}}}$. For autoregressive decoding at `batch = 1`, $I_{\text{op}} \approx \frac{16}{b_{\text{eff}}} \in [2, 8]\ \text{FLOP/byte}$, which is orders of magnitude below modern CPU/GPU ridge points ($I_{\text{ridge}} \approx 50$–$300\ \text{FLOP/byte}$). Therefore single-user decode is strictly **memory-bandwidth-bound**:
+
+$$\operatorname{tok/s}_{\text{decode}} \le \frac{\beta_{\text{mem}}}{P_{\text{active}} \cdot (b_{\text{eff}} / 8) + B_{\text{KV/step}}}.$$
+
+**Concrete verified check (DeepSeek-V3 671B Q4_0 on desktop):** $P_{\text{active}} \approx 37 \times 10^9$ parameters at $18/32$ bytes per weight (`q4_0`) yields $B_{\text{active}} \approx 20.8\ \text{GB/token}$. Reading uncached expert shards from NVMe at $\beta_{\text{mem}} \approx 2$–$3\ \text{GB/s}$ predicts $7$–$11\ \text{s/token}$ — closely matching the measured **$9$–$12\ \text{s/token}$** in `HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639`.
+:::
+
+---
+
+## 6. Rubik's Cube execution group algebra and pipelining (`crates/nexus-runtime/src/cube.rs`)
+
+:::plain In plain English
+Think of a Rubik's Cube: you can turn any face to line up new colored stickers without ever taking the cube apart or adding more plastic blocks. In the Rubik's Cube runtime, the model's weight matrices stay pinned in memory once, partitioned into slices along **depth** (layers), **width** (heads/channels), and **time** (sessions). Rotating active sessions through those stationary slices lets multiple requests share one loaded model, pause cleanly between layer slices for mid-prompt injection, and coalesce weight reads across grouped tiles.
+:::
+
+### 6.1 Lattice state space and permutation group action
+
+Partition the stationary 3D execution lattice of resolution $N_X \times N_Y \times N_Z$ (or cubic $N \times N \times N$ with $N^3$ addressable tile slots) across:
+- **Axis $X$ (Depth):** $S_L$ contiguous byte-balanced layer slices $\mathcal{L}_0, \dots, \mathcal{L}_{S_L - 1}$ (`plan_layer_slices` in `cube.rs`).
+- **Axis $Y$ (Width):** $S_W$ attention-head / FFN channel subspaces.
+- **Axis $Z$ (Time / Sessions):** $S_T$ active virtual session tiles carrying slice descriptors $\Sigma_i = \langle \ell_{\text{cursor}}, [h_{\text{start}}:h_{\text{end}}], \mathcal{K}_i, \tau_{\text{phase}} \rangle$.
+
+Each discrete scheduler move (depth-ring advancement $\rho_X$, width-lane swap $\rho_Y$, session-slot rotation $\rho_Z$, or slice-reclamation swap) acts as a bijection on the $N^3$ lattice coordinates, generating a finite execution subgroup of the symmetric group:
+
+$$G = \langle \rho_X, \rho_Y, \rho_Z, \dots \rangle \le S_{N^3}.$$
+
+### 6.2 Permutation schedules, commutators and tile-coalescing speedup
+
+:::math Cyclic permutation schedules, commutator pipelining, and coalesced memory reuse
+1. **Cyclic permutation schedule (Mode A depth ring):** Let $\sigma = (0\; 1\; \dots\; S_L - 1) \in G$ be the $S_L$-cycle advancing every active session one layer slice forward per scheduler tick $t$. After $S_L$ ticks, $\sigma^{S_L} = e$ (the identity permutation): every session has traversed all $L$ layers in exact causal order (`cube_advance`), guaranteeing **bit-identical logits** to monolithic execution, while returning to the Safe Mutation Window (SMW) at slice $0$ to drain injected tokens $\Delta T$ from `delta_inbox` at monotonic RoPE positions $[c, c + |\Delta T| - 1]$.
+
+2. **Commutator analysis for conflict-free pipelining:** Given two concurrent scheduling moves $g, h \in G$ (for example, advancing session $P_a$ on slice $\mathcal{L}_k$ while mutating KV pages of session $P_b$ at the SMW), their group commutator is:
+
+$$[g, h] = g h g^{-1} h^{-1}.$$
+
+   When $g$ and $h$ operate on disjoint session KV page tables $\mathcal{K}_a \cap \mathcal{K}_b = \emptyset$ and read-only stationary weight slices, $[g, h] = e$ — the operations **commute**, proving they can execute out-of-order or in parallel without barrier locks or race conditions (enforced statically in Rust via `&mut InferenceState` ownership in `cube.rs`). Non-trivial commutators $[g, h] \neq e$ (such as two draft/verify lanes of the *same* session in Recursive Cube Folding) mark exact synchronization boundaries requiring copy-on-write KV forks (`fork` / `checkpoint` / `rollback`).
+
+3. **Micro-sweep tile coalescing speedup:** Suppose $B_{\text{micro}}$ session tiles are coalesced onto stationary weight slice $\mathcal{L}_k$ (weight size $W_k$ bytes, per-tile KV + residual transfer $V_k$ bytes) before advancing to $\mathcal{L}_{k+1}$. Without coalescing, weight slice $\mathcal{L}_k$ is streamed from RAM $B_{\text{micro}}$ times; with coalescing, $W_k$ is fetched **once** into cache and amortized across all $B_{\text{micro}}$ tiles:
+
+$$S_{\text{coalesce}}(B_{\text{micro}}) = \frac{B_{\text{micro}}\,(W_k + V_k)}{W_k + B_{\text{micro}}\,V_k} = \frac{B_{\text{micro}}}{1 + (B_{\text{micro}} - 1)\,\dfrac{V_k}{W_k + V_k}}.$$
+
+   Since $V_k \ll W_k$ at moderate sequence lengths, $S_{\text{coalesce}}$ approaches $B_{\text{micro}}$ until the compute ridge point $I_{\text{ridge}}$ is reached.
+
+4. **Cube folding (self-speculative early-exit) expected yield:** Drafting $\gamma$ tokens using the first $k$ of $L$ layers with per-token acceptance probability $\alpha \in (0, 1)$ yields expected accepted tokens per full-depth verification pass:
+
+$$\mathbb{E}[N_{\text{accepted}}] = \frac{1 - \alpha^{\gamma + 1}}{1 - \alpha}, \qquad \text{Speedup} \approx \frac{1 - \alpha^{\gamma + 1}}{(1 - \alpha)\big(\gamma \cdot \frac{k}{L} + c_{\text{verify}}(\gamma)\big)}.$$
+:::
+
+:::honest Measured single-socket CPU reality
+As recorded in `docs/features/rubiks-cube-runtime.md`, `CubeScheduler` (RCR-2) and cube folding (RCR-8) are implemented and bit-identical, but on a single CPU socket with shared L3/DRAM channels, interleaved single-token slice rotation did not beat grouped continuous batching (`serving.rs`, RCR-4/RCR-13). Serving therefore uses the batched mailbox for throughput while keeping the slice lattice for mid-prompt injection, checkpoints, and copy-on-write forks.
+:::
+
+---
+
+## 7. Neuro-Synaptic `.nxn` cortical gating, Thalamus routing and reuse caches
+
+:::plain In plain English
+In a human brain, only a tiny fraction of neurons fire at any instant — quiet signals cost zero energy. NEXUS's Neuro-Synaptic runtime brings three concrete mechanisms from this idea: (1) **Top-$k$ cortical gating** skips columns of weight matrices whose incoming activations are near zero; (2) **ThalamusMux** routes text, audio, image, and interrupt packets to sleeping worker threads so idle modalities burn 0% CPU and barge-in interrupts happen immediately; and (3) **Exact and Step Reuse Caches** hash repeated images, embeddings, audio windows, or near-identical diffusion steps so unchanged inputs skip the neural network altogether.
+:::
+
+### 7.1 Top-$k$ element gating and energy-bounded calibration (`neuro_gate.rs`, `.nxn`)
+
+For an FFN down-projection $\mathbf{y} = W\mathbf{h} = \sum_{i=1}^{d_{\text{ff}}} h_i W_{:, i}$, retaining only the active support set $K_s = \operatorname{TopK}\!\left(\{|h_i|\}_{i=1}^{d_{\text{ff}}},\; \lceil s\,d_{\text{ff}} \rceil\right)$ with keep fraction $s \in [0.05, 1.0]$ approximates $\mathbf{y}$ using an input-major weight layout (`axpy_q8_0_block_major`) as:
+
+$$\hat{\mathbf{y}} = \sum_{i \in K_s} h_i\,W_{:, i}, \qquad \|\mathbf{y} - \hat{\mathbf{y}}\|_2 = \left\|\sum_{i \notin K_s} h_i\,W_{:, i}\right\|_2 \le \|W\|_2 \sqrt{\sum_{i \notin K_s} h_i^2}.$$
+
+Calibrating a signed `.nxn` profile (`crates/nexus-runtime/src/nxn.rs`) selects per-layer keep fractions $(s_{\text{in}}^{(\ell)}, s_{\text{down}}^{(\ell)})$ as the smallest fractions meeting an activation-energy drop budget $\varepsilon \in [0, 1]$ at percentile $p$ across calibration tokens:
+
+$$\frac{\sum_{i \notin K_s} h_i^2}{\sum_{i=1}^{d_{\text{ff}}} h_i^2} \le \varepsilon.$$
+
+In the broader NNSR bio-spiking specification (`04`), this generalizes to Leaky Integrate-and-Fire (LIF) gating with decay $\beta \in (0, 1)$ and threshold $V_{\text{th}}$:
+
+$$U_j(t) = \beta U_j(t-1) + W_j \mathbf{x}(t) - S_j(t-1) V_{\text{th}}, \qquad S_j(t) = \Theta\!\big(U_j(t) - V_{\text{th}}\big).$$
+
+### 7.2 ThalamusMux queuing bounds and exact / adaptive reuse cache hit math
+
+In `ThalamusMux` (`crates/nexus-runtime/src/neuro_thalamus.rs`), each attached receptor owns a bounded FIFO channel of capacity $Q = 256$ packets (`64` sessions max, `128` in-flight packets per session, `32 MiB` max packet). Idle receptors block in kernel `recv()` ($0\%$ CPU utilization). A `Control::Interrupt` packet atomically sets the session's `AtomicBool` cancel flag in $\mathcal{O}(1)$ time, terminating active TTS generation (`ParlerTts`) at the next frame boundary.
+
+:::math Exact reuse cache (NNS-4 / NNS-11) and adaptive diffusion step cache (NNS-7)
+1. **Exact reuse cache latency model (`reuse_cache.rs`):** Every image, text embedding input, or 30 s Voxtral log-mel audio window is keyed by domain-separated, length-prefixed SHA-256:
+
+$$k = \operatorname{SHA256}\!\big(\text{domain} \parallel \operatorname{len}(p_1) \parallel p_1 \parallel \dots \parallel \operatorname{len}(p_m) \parallel p_m\big).$$
+
+   With hit rate $h \in [0, 1]$, miss compute latency $T_{\text{encode}}$, and LRU lookup latency $T_{\text{hit}} \ll T_{\text{encode}}$, the expected encoding latency and speedup are:
+
+$$\mathbb{E}[T] = h\,T_{\text{hit}} + (1 - h)\,T_{\text{encode}}, \qquad \text{Speedup} = \frac{1}{1 - h + h\,(T_{\text{hit}}/T_{\text{encode}})}.$$
+
+   **Measured real-model verification:** On Gemma 3 4B vision encoding ($T_{\text{encode}} = 59.5\ \text{s}$, $T_{\text{hit}} = 1.3\ \text{ms}$), a repeated image is **$45{,}700\times$ faster** with bit-identical soft tokens; on Qwen3-Embedding 0.6B, 8 repeated passages drop from `2374 ms` to `0.011 ms`; on 11 growing prefixes of a 103.5 s Voxtral audio stream, window caching cuts total encoder time by **$1.95\times$**.
+
+2. **Adaptive diffusion step cache (`neuro_step_cache.rs`):** Across a $T$-step multi-step denoising run (with `WARMUP_STEPS = 2` and the final step $T-1$ always executed), let $\boldsymbol{\epsilon}_i$ be the classifier-free guided noise prediction at step $i$. Between two computed steps $i_1 < i_2$, the cache tracks the per-step relative velocity of prediction drift:
+
+$$r_{i_2} = \frac{1}{i_2 - i_1} \cdot \frac{\operatorname{mean}\!\big(|\boldsymbol{\epsilon}_{i_2} - \boldsymbol{\epsilon}_{i_1}|\big)}{\operatorname{mean}\!\big(|\boldsymbol{\epsilon}_{i_2}|\big) + 10^{-8}}.$$
+
+   After computing step $i_2$, subsequent step $j$ skips the U-Net and reuses $\boldsymbol{\epsilon}_{i_2}$ whenever the accumulated drift estimate satisfies:
+
+$$(j - i_2)\,r_{i_2} < \tau_{\text{step}} \qquad \text{and} \qquad (j - i_2) \le M_{\text{skip}} = 3.$$
+
+   If $K_{\text{skip}}$ of $T$ steps are skipped, the compute speedup is $\frac{T}{T - K_{\text{skip}}}$ (measured **$1.95\times$** on SD 2.1-base at 20 DDIM steps with `adaptive=0.1`, mean PSNR `25.7 dB`).
+:::
+
+---
+
+## 8. Omnimodal Generative Efferent Cortex (`OGEC`): diffusion ODEs and patch convergence
+
+:::plain In plain English
+Generating an image from noise works by following a smooth mathematical flow from pure static ($t = 1$) to a crisp picture ($t = 0$). Standard diffusion runs a giant neural network over every pixel at every single step, and then tries to decode the whole image at once — which can consume gigabytes of RAM. OGEC makes this practical on normal desktops through three techniques: deterministic ODE/flow-matching trajectories, **banded/tiled VAE decoding** so peak memory scales with a small strip instead of the whole image, and a **patch-convergence profiler** that measures when flat background regions settle early.
+:::
+
+### 8.1 Continuous score-based diffusion ODEs and rectified flow matching
+
+In native multi-step diffusion (`image_diffusion_sd.rs` — DDIM $\eta = 0$ and UniPC over Stable Diffusion 2.1-base), classifier-free guidance (CFG) with guidance scale $w \in [1.0, 20.0]$ blends conditional and unconditional noise predictions at noise schedule $\bar{\alpha}_t$:
+
+$$\tilde{\boldsymbol{\epsilon}}_\theta(\mathbf{x}_t, t, c) = \boldsymbol{\epsilon}_\theta(\mathbf{x}_t, t, \varnothing) + w\Big(\boldsymbol{\epsilon}_\theta(\mathbf{x}_t, t, c) - \boldsymbol{\epsilon}_\theta(\mathbf{x}_t, t, \varnothing)\Big).$$
+
+The deterministic probability-flow ODE (solved via DDIM $\eta = 0$ or multistep UniPC) integrates backward from Gaussian noise $\mathbf{x}_T \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ to clean latent $\mathbf{x}_0$:
+
+$$\mathbf{x}_{t-1} = \sqrt{\bar{\alpha}_{t-1}}\,\underbrace{\left(\frac{\mathbf{x}_t - \sqrt{1 - \bar{\alpha}_t}\,\tilde{\boldsymbol{\epsilon}}_\theta}{\sqrt{\bar{\alpha}_t}}\right)}_{\hat{\mathbf{x}}_0(\mathbf{x}_t)} + \sqrt{1 - \bar{\alpha}_{t-1}}\,\tilde{\boldsymbol{\epsilon}}_\theta.$$
+
+In the OGEC Rectified Flow-Matching formulation (`omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md`), straight-line interpolation $\mathbf{x}_t = (1 - t)\mathbf{x}_0 + t\mathbf{x}_1$ for $t \in [0, 1]$ learns a velocity field $v_\theta(\mathbf{x}_t, t, Z_{\text{assoc}}) \approx \mathbf{x}_1 - \mathbf{x}_0$ governed by the transport ODE:
+
+$$\frac{d\mathbf{x}_t}{dt} = v_\theta(\mathbf{x}_t, t, Z_{\text{assoc}}), \qquad \mathbf{x}_1 = \mathbf{x}_0 + \int_0^1 v_\theta(\mathbf{x}_t, t, Z_{\text{assoc}})\,dt,$$
+
+which admits accurate numerical integration in $1$–$4$ Euler steps when trajectories are rectified.
+
+### 8.2 Tiled / banded VAE memory scaling and patch-convergence criterion
+
+:::math Tiled VAE peak activation bound and OGEC-2 patch convergence
+1. **Tiled VAE peak memory:** Decoding an $h \times w$ latent grid in $t \times t$ tiles with overlap $o < t$ requires:
+
+$$N_{\text{tiles}} = \left\lceil \frac{h - o}{t - o} \right\rceil \cdot \left\lceil \frac{w - o}{t - o} \right\rceil, \qquad \text{RAM}_{\text{peak}} = \mathcal{O}(t^2) \text{ instead of } \mathcal{O}(hw).$$
+
+   In `ogec_vae.rs`, lossless **banded decoding** (`NEXUS_SD_DECODE=banded`, default on SD-Turbo) computes exact GroupNorm statistics across the full latent before decoding horizontal bands, reducing peak VAE RAM by **$55\%$–$59\%$ with bit-identical pixels**.
+
+2. **Patch-convergence criterion (`OGEC-2` profiler):** Partition latent $\mathbf{x}_t$ into spatial patches $p \in \mathcal{P}$. Patch $p$ is declared converged at step $t$ when its relative step-to-step prediction change falls below tolerance $\tau_{\text{vis}}$:
+
+$$\delta_p(t) = \frac{\|\tilde{\boldsymbol{\epsilon}}_p(t) - \tilde{\boldsymbol{\epsilon}}_p(t-1)\|_2}{\|\tilde{\boldsymbol{\epsilon}}_p(t)\|_2 + 10^{-8}} < \tau_{\text{vis}}.$$
+
+   **Honest measurement (`OGEC-2`):** Profiling on real Stable Diffusion trajectories revealed that very few patches freeze early — noise predictions shift *more* in late high-frequency detail steps — which is why NEXUS keeps full-frame step caching (`NNS-7`) and lossless banded VAE decoding (`OGEC-1b`) as the shipped optimizations rather than premature patch freezing.
+:::
+
+---
+
+## 9. Federated network training: LoRA, $(\epsilon, \delta)$-Differential Privacy and Byzantine-robust aggregation
+
+:::plain In plain English
+Instead of uploading your private chats or shipping 30 GB model files across the internet, NEXUS nodes share tiny, signed **LoRA weight updates** (`.nxu` files) that describe only how to gently nudge a base model. Three layers of mathematics keep this safe:
+1. **Low-Rank Adaptation (LoRA)** keeps updates tiny and lets NEXUS check how big an update is without even multiplying the full matrix.
+2. **Differential Privacy (DP-SGD)** clips every single training example's influence and injects cryptographically random Gaussian noise, tracking an exact privacy budget $\epsilon$ so shared adapters cannot memorize private training rows.
+3. **Byzantine-Robust Aggregation (Trimmed Mean, Coordinate Median, Multi-Krum)** ignores outlier updates from malicious peers so a dishonest minority cannot hijack your local model.
+:::
+
+### 9.1 LoRA updates and Gram-matrix Frobenius norm verification (`crates/nexus-runtime/src/nxu.rs`)
+
+A LoRA adapter for target weight matrix $W_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$ consists of low-rank factors $A \in \mathbb{R}^{r \times d_{\text{in}}}$ and $B \in \mathbb{R}^{d_{\text{out}} \times r}$ ($1 \le r \le 64$) with scaling ratio $s = \frac{\alpha}{r}$ (stored as integer `alpha_milli` so canonical JSON signatures match bit-for-bit across languages):
+
+$$W = W_0 + \Delta W, \qquad \Delta W = \frac{\alpha}{r}\,B A.$$
+
+To reject oversized or poisoning updates (`norm_too_large` when $\|\Delta W\|_F / \|W_0\|_F > \gamma_{\max}$, default $\gamma_{\max} = 0.05$ on the network) **without ever materializing the $d_{\text{out}} \times d_{\text{in}}$ dense matrix**, `nxu.rs` exploits the cyclic trace identity over two tiny $r \times r$ Gram matrices:
+
+$$\|\Delta W\|_F^2 = \left(\frac{\alpha}{r}\right)^2 \operatorname{tr}\!\Big((BA)^\top (BA)\Big) = \left(\frac{\alpha}{r}\right)^2 \operatorname{tr}\!\Big(\underbrace{(B^\top B)}_{r \times r}\,\underbrace{(A A^\top)}_{r \times r}\Big).$$
+
+This reduces verification memory from $\mathcal{O}(d_{\text{out}} d_{\text{in}})$ to $\mathcal{O}(r^2)$ — making 600B-class DeepSeek target verification (`24576 x 1536`) instantaneous. Similarly, the inner product between two factored updates $\Delta W_i = s_i B_i A_i$ and $\Delta W_j = s_j B_j A_j$ used in factored Multi-Krum (`NT-14b`) is computed exactly in $\mathcal{O}(r^2 (d_{\text{out}} + d_{\text{in}}))$ time:
+
+$$\langle \Delta W_i, \Delta W_j \rangle_F = s_i s_j\,\operatorname{tr}\!\Big((B_i^\top B_j)(A_j A_i^\top)\Big).$$
+
+### 9.2 $(\epsilon, \delta)$-Differential Privacy: DP-SGD and Rényi DP accountant (`crates/nexus-runtime/src/dp.rs`)
+
+A randomized training mechanism $\mathcal{M}$ satisfies $(\epsilon, \delta)$-differential privacy if for any two datasets $D, D'$ differing in one row and any measurable output set $S$:
+
+$$\Pr[\mathcal{M}(D) \in S] \le e^{\epsilon}\,\Pr[\mathcal{M}(D') \in S] + \delta.$$
+
+At each training step $t = 1, \dots, T$, NEXUS's `dp.rs` executes Poisson-sampled DP-SGD using the OS CSPRNG (`ring::rand::SystemRandom`, never a seeded PRNG):
+
+1. **Poisson subsampling:** include each example $i \in \{1, \dots, N\}$ independently with probability $q = B / N$.
+2. **Per-example L2 clipping:** compute each example's gradient $\mathbf{g}_i$ (spanning all LoRA $A$ and $B$ tensors jointly) and clip its Euclidean norm to $C > 0$:
+
+$$\bar{\mathbf{g}}_i = \mathbf{g}_i \cdot \min\!\left(1,\; \frac{C}{\|\mathbf{g}_i\|_2}\right).$$
+
+3. **Calibrated Gaussian mechanism:** sum clipped gradients, inject independent Gaussian noise via Box-Muller transforms from `SystemRandom`, and normalize by expected batch size $qN$:
+
+$$\tilde{\mathbf{g}} = \frac{1}{qN}\left(\sum_{i \in \mathcal{B}_t} \bar{\mathbf{g}}_i + \mathcal{N}\!\left(\mathbf{0},\; \sigma^2 C^2 \mathbf{I}\right)\right).$$
+
+:::math Exact Rényi Differential Privacy (RDP) accounting in dp.rs
+Following Mironov, Talwar & Zhang (2019), for integer Rényi orders $\lambda \in \{2, 3, \dots, 256\}$, the single-step RDP divergence $\varepsilon_{\text{RDP}}(\lambda; q, \sigma)$ of the Poisson-sampled Gaussian mechanism is:
+
+$$\varepsilon_{\text{RDP}}(\lambda; q, \sigma) = \frac{1}{\lambda - 1}\,\ln\!\left(\sum_{k=0}^{\lambda} \binom{\lambda}{k} (1 - q)^{\lambda - k}\,q^k\,\exp\!\left(\frac{k(k - 1)}{2\sigma^2}\right)\right).$$
+
+Because Rényi divergence composes **additively** across $T$ steps (and across multiple passive training runs $(q_m, \sigma_m, T_m)$ on the same dataset), the total composed RDP at order $\lambda$ is $R(\lambda) = \sum_{m} T_m\,\varepsilon_{\text{RDP}}(\lambda; q_m, \sigma_m)$. Converting to $(\epsilon, \delta)$-DP via Balle et al. (2020, Theorem 21) and minimizing over all $\lambda \in [2, 256]$ yields:
+
+$$\epsilon(\delta) = \min_{\lambda \in \{2,\dots,256\}} \left[ R(\lambda) + \ln\!\left(1 - \frac{1}{\lambda}\right) - \frac{\ln(\delta \lambda)}{\lambda - 1} \right].$$
+
+NEXUS's Rust accountant is pinned against Google's `dp-accounting` 0.4.4 to within $10^{-9}$ (`HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8`). When written into a signed `.nxu` manifest, `dp_epsilon_milli = ceil(1000 * epsilon)` rounds conservatively **up** so no peer can under-report privacy loss.
+:::
+
+### 9.3 Byzantine-robust aggregation (`crates/nexus-runtime/src/aggregate.rs`)
+
+Given $n$ verified peer updates $\{\Delta_1, \dots, \Delta_n\}$ (strictly one update per Ed25519 signer key, newest wins) for a target weight matrix, **combining LoRA $A$ and $B$ separately is mathematically wrong** because $\left(\frac{1}{n}\sum B_i\right)\left(\frac{1}{n}\sum A_i\right) \neq \frac{1}{n}\sum B_i A_i$. NEXUS aggregates the effective deltas $\Delta_i = \frac{\alpha_i}{r_i} B_i A_i$ (or uses exact Gram-matrix stacked QR+SVD in the factored path `NT-14b`), applies per-target median-norm clipping:
+
+$$\hat{\Delta}_i = \Delta_i \cdot \min\!\left(1,\; \frac{\operatorname{median}_{j}\|\Delta_j\|_F}{\|\Delta_i\|_F}\right),$$
+
+optionally computes FLTrust cosine weights $w_i = \max\!\big(0, \operatorname{sim}_{\cos}(\hat{\Delta}_i, \Delta_{\text{ref}})\big)$ against the node's own trusted local delta $\Delta_{\text{ref}}$, and combines using one of three Byzantine-resilient estimators:
+
+:::math Trimmed Mean, Coordinate Median, and Multi-Krum
+1. **Coordinate-wise Trimmed Mean (default, $\beta = \text{trim\_milli}/1000 = 0.20$):** For each matrix coordinate $u$, sort values $\hat{\Delta}_{(1), u} \le \dots \le \hat{\Delta}_{(n), u}$, drop $k = \lfloor \beta n \rfloor$ smallest and $k$ largest values, and compute the weighted mean of the remaining $n - 2k$ coordinates:
+
+$$\Delta^{\text{TM}}_u = \frac{\sum_{i = k + 1}^{n - k} w_{(i)}\,\hat{\Delta}_{(i), u}}{\sum_{i = k + 1}^{n - k} w_{(i)}}.$$
+
+2. **Coordinate-wise Weighted Median:** For each coordinate $u$, choose the value $x^*$ minimizing weighted $\ell_1$ distance (breakdown point approaching $50\%$ of corrupted coordinates):
+
+$$\Delta^{\text{Med}}_u = \arg\min_{x \in \mathbb{R}} \sum_{i=1}^{n} w_i\,|x - \hat{\Delta}_{i, u}|.$$
+
+3. **Multi-Krum (Blanchard et al., 2017):** Assuming up to $f$ Byzantine peers with $n \ge 2f + 3$, score every update $i$ by the sum of squared Frobenius distances to its $m = n - f - 2$ nearest neighbors $\mathcal{N}_i$:
+
+$$K(i) = \sum_{j \in \mathcal{N}_i} \|\hat{\Delta}_i - \hat{\Delta}_j\|_F^2.$$
+
+   Select the $n - f$ updates $\mathcal{S}^*$ with the smallest scores $K(i)$ (discarding outliers as `krum_outlier`) and output their weighted average:
+
+$$\Delta^{\text{MK}} = \frac{\sum_{i \in \mathcal{S}^*} w_i\,\hat{\Delta}_i}{\sum_{i \in \mathcal{S}^*} w_i}.$$
+
+4. **Rank-$r$ re-factorization:** The combined effective delta $\Delta^*$ is projected back to rank $r$ via deterministic 12-round subspace iteration ($A = Q^\top$, $B = \Delta^* Q$, $\alpha = r$), or exact QR + Jacobi SVD on stacked factors in the 600B-safe factored path, then signed and re-verified before disk write.
+:::
+
+**Measured unit-benchmark effectiveness (`aggregate.rs`, 7 honest + 3 crafted adversarial updates):** Plain averaging suffered a distance of `8.53` from the true honest mean, whereas Trimmed Mean held `0.072`, Coordinate Median held `0.077`, and Multi-Krum held `0.0024` (dropping all 3 crafted updates).

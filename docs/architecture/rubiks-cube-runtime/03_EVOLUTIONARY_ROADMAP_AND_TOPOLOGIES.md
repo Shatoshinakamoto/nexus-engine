@@ -30,9 +30,9 @@
 
 ## 3. Developer Implementation Checklist for `nexus-engine`
 
-- [ ] **Step 1 — Tensor View Abstraction:** Implement `WeightSliceDescriptor` over existing weight loaders (`GGUF` / `safetensors` / `.nexus`) with zero-copy stride arithmetic.
-- [ ] **Step 2 — Isolated Session State:** Decouple KV-cache and residual activation buffers from global model state into `VirtualSessionContext`.
-- [ ] **Step 3 — Cyclic Ring Scheduler:** Implement Mode A (Deterministic Ring) and Mode B (Work-Stealing Free-Slice Queue) in the `nexus-engine` execution loop.
-- [ ] **Step 4 — Safe Mutation Windows:** Add the per-session `ControlPlaneMailbox` checked between $(Z, X)$ slice transitions for mid-prompt injection.
-- [ ] **Step 5 — Per-Session Adapter Overlay:** Add optional low-rank $\Delta W_{z,x}^{(i)}$ hooks inside the slice GEMM/attention kernel for true per-session model specialization.
-- [ ] **Step 6 — Telemetry & Benchmarking:** Measure tokens/sec/GB-RAM across 1, 4, 8, and 12 concurrent virtual sessions against baseline one-shot execution.
+- [x] **Step 1 — Tensor View Abstraction:** Implement `WeightSliceDescriptor` over existing weight loaders (`GGUF` / `safetensors` / `.nexus`) with zero-copy stride arithmetic. *(Completed in `RCR-1` / `RCR-2`, `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`.)*
+- [x] **Step 2 — Isolated Session State:** Decouple KV-cache and residual activation buffers from global model state into `VirtualSessionContext`. *(Completed in `RCR-2` / `RCR-3`.)*
+- [x] **Step 3 — Cyclic Ring Scheduler:** Implement Mode A (Deterministic Ring) and Mode B (Work-Stealing Free-Slice Queue) in the `nexus-engine` execution loop. *(Completed in `RCR-3` / `RCR-5`.)*
+- [x] **Step 4 — Safe Mutation Windows:** Add the per-session `ControlPlaneMailbox` checked between $(Z, X)$ slice transitions for mid-prompt injection. *(Completed in `RCR-4`, `RCR-6`, and `MPI-0`–`MPI-1`, extended by `MPX-0`–`MPX-5`.)*
+- [x] **Step 5 — Per-Session Adapter Overlay:** Add optional low-rank $\Delta W_{z,x}^{(i)}$ hooks inside the slice GEMM/attention kernel for true per-session model specialization. *(Completed for per-session adapter/LoRA overlay in `RCR-8` and `2026-12-02_013610Z_lora-dp-real_c08c447`; width-subspace slicing tracked separately in open `RCR-9`.)*
+- [x] **Step 6 — Telemetry & Benchmarking:** Measure tokens/sec/GB-RAM across 1, 4, 8, and 12 concurrent virtual sessions against baseline one-shot execution. *(Completed and published in `RCR-14` / `RCR-15` and `benchmarks/rubiks/` 33-run `results.jsonl`.)*

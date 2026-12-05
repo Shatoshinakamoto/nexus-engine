@@ -1,0 +1,1 @@
+cargo clippy --release -p nexus-runtime --lib --tests --bins; cargo test --release -p nexus-runtime --lib; cargo test --release -p nexus-runtime --test nns_moe

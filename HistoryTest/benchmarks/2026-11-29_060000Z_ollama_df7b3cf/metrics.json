@@ -1,0 +1,1421 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "ollama",
+  "bench_id": "2026-11-29_060000Z_ollama_df7b3cf",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "category": "disk-throughput",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "date_utc": "2026-11-29T06:00:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-29_060000Z_ollama_df7b3cf",
+  "title": "Size ladder run 1 (7.6B-20.9B): linked and native .nxm conversion, sliced loads",
+  "verdict": "partial"
+ },
+ "headline": "up to 0.62 GiB/s read",
+ "metrics": [
+  {
+   "context": "peak_inflight_bytes",
+   "name": "peak_inflight_bytes",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1860173824.0
+  },
+  {
+   "context": "sweeps[0].wall_s",
+   "name": "wall_s",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 130.5961166
+  },
+  {
+   "context": "sweeps[0].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 0.06405452734551417
+  },
+  {
+   "context": "sweeps[1].wall_s",
+   "name": "wall_s",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 17.7469785
+  },
+  {
+   "context": "sweeps[1].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 0.47136319695054885
+  },
+  {
+   "context": "slices[0].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 12273.5859
+  },
+  {
+   "context": "slices[1].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 27035.2108
+  },
+  {
+   "context": "slices[2].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 28914.9976
+  },
+  {
+   "context": "slices[3].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 29649.756100000002
+  },
+  {
+   "context": "slices[4].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 29719.5601
+  },
+  {
+   "context": "slices[5].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 29766.570300000003
+  },
+  {
+   "context": "slices[6].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 29840.6999
+  },
+  {
+   "context": "slices[7].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 29909.0395
+  },
+  {
+   "context": "slices[8].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 23033.7931
+  },
+  {
+   "context": "slices[9].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 20634.8024
+  },
+  {
+   "context": "slices[10].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 19970.9602
+  },
+  {
+   "context": "slices[11].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 20072.9502
+  },
+  {
+   "context": "slices[12].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21633.9322
+  },
+  {
+   "context": "slices[13].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 20583.4188
+  },
+  {
+   "context": "slices[14].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 20818.7261
+  },
+  {
+   "context": "slices[15].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21609.243
+  },
+  {
+   "context": "slices[16].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21092.1662
+  },
+  {
+   "context": "slices[17].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 22496.0531
+  },
+  {
+   "context": "slices[18].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 20929.009000000002
+  },
+  {
+   "context": "slices[19].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21520.8292
+  },
+  {
+   "context": "slices[20].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21445.3171
+  },
+  {
+   "context": "slices[21].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 20538.3432
+  },
+  {
+   "context": "slices[22].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 22424.620600000002
+  },
+  {
+   "context": "slices[23].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 23335.1206
+  },
+  {
+   "context": "slices[24].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21079.584199999998
+  },
+  {
+   "context": "slices[25].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21591.2714
+  },
+  {
+   "context": "slices[26].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21966.887899999998
+  },
+  {
+   "context": "slices[27].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 20771.607799999998
+  },
+  {
+   "context": "slices[28].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21812.5759
+  },
+  {
+   "context": "slices[29].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 22252.1323
+  },
+  {
+   "context": "slices[30].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 22134.1402
+  },
+  {
+   "context": "slices[31].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 21356.5068
+  },
+  {
+   "context": "slices[32].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 17980.9165
+  },
+  {
+   "context": "slices[33].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 22449.2621
+  },
+  {
+   "context": "slices[34].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 22037.637199999997
+  },
+  {
+   "context": "slices[35].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 20972.9235
+  },
+  {
+   "context": "slices[36].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 22944.6475
+  },
+  {
+   "context": "slices[37].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 22062.0148
+  },
+  {
+   "context": "slices[38].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 20905.464500000002
+  },
+  {
+   "context": "slices[39].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 23646.3486
+  },
+  {
+   "context": "slices[40].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 22559.7215
+  },
+  {
+   "context": "slices[41].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 9313.4935
+  },
+  {
+   "context": "slices[42].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 5815.0683
+  },
+  {
+   "context": "slices[43].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 9028.9785
+  },
+  {
+   "context": "slices[44].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 7787.5422
+  },
+  {
+   "context": "slices[45].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 7203.227199999999
+  },
+  {
+   "context": "slices[46].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 6049.3419
+  },
+  {
+   "context": "slices[47].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 6109.2595
+  },
+  {
+   "context": "slices[48].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 8121.439600000001
+  },
+  {
+   "context": "slices[49].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1014.8498999999999
+  },
+  {
+   "context": "slices[50].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 617.2598
+  },
+  {
+   "context": "slices[51].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 858.3845
+  },
+  {
+   "context": "slices[52].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 856.8308
+  },
+  {
+   "context": "slices[53].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1000.3979999999999
+  },
+  {
+   "context": "slices[54].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1035.3019
+  },
+  {
+   "context": "slices[55].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 996.5918
+  },
+  {
+   "context": "slices[56].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1054.9246
+  },
+  {
+   "context": "slices[57].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 289.3104
+  },
+  {
+   "context": "slices[58].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 889.7854
+  },
+  {
+   "context": "slices[59].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 890.8004999999999
+  },
+  {
+   "context": "slices[60].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1148.2069999999999
+  },
+  {
+   "context": "slices[61].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 813.4052
+  },
+  {
+   "context": "slices[62].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 986.1446000000001
+  },
+  {
+   "context": "slices[63].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1073.0118
+  },
+  {
+   "context": "slices[64].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1104.4991
+  },
+  {
+   "context": "slices[65].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1231.748
+  },
+  {
+   "context": "slices[66].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 931.5428999999999
+  },
+  {
+   "context": "slices[67].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 888.7068
+  },
+  {
+   "context": "slices[68].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 993.7169
+  },
+  {
+   "context": "slices[69].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 988.8754
+  },
+  {
+   "context": "slices[70].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1184.4198
+  },
+  {
+   "context": "slices[71].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 947.7519
+  },
+  {
+   "context": "slices[72].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1005.317
+  },
+  {
+   "context": "slices[73].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 949.611
+  },
+  {
+   "context": "slices[74].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1046.8623
+  },
+  {
+   "context": "slices[75].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1150.7545000000002
+  },
+  {
+   "context": "slices[76].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1044.9444
+  },
+  {
+   "context": "slices[77].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1030.2942
+  },
+  {
+   "context": "slices[78].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 952.2802
+  },
+  {
+   "context": "slices[79].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1010.1233000000001
+  },
+  {
+   "context": "slices[80].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1068.7474
+  },
+  {
+   "context": "slices[81].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 410.2892
+  },
+  {
+   "context": "slices[82].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 839.1768
+  },
+  {
+   "context": "slices[83].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1053.8057999999999
+  },
+  {
+   "context": "slices[84].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 950.5708000000001
+  },
+  {
+   "context": "slices[85].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1091.7555000000002
+  },
+  {
+   "context": "slices[86].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1153.2046
+  },
+  {
+   "context": "slices[87].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1235.1388000000002
+  },
+  {
+   "context": "slices[88].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 966.3553
+  },
+  {
+   "context": "slices[89].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 977.0289
+  },
+  {
+   "context": "slices[90].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1302.5598
+  },
+  {
+   "context": "slices[91].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1331.3758
+  },
+  {
+   "context": "slices[92].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1569.363
+  },
+  {
+   "context": "slices[93].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1323.1277000000002
+  },
+  {
+   "context": "slices[94].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1232.6366
+  },
+  {
+   "context": "slices[95].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1143.5698
+  },
+  {
+   "context": "slices[96].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1206.5482000000002
+  },
+  {
+   "context": "slices[97].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 1089.3723
+  },
+  {
+   "context": "slices[98].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 965.4967
+  },
+  {
+   "context": "slices[99].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-auto.json",
+   "unit": "",
+   "value": 827.4694000000001
+  },
+  {
+   "context": "peak_inflight_bytes",
+   "name": "peak_inflight_bytes",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1162182656.0
+  },
+  {
+   "context": "sweeps[0].wall_s",
+   "name": "wall_s",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 14.3085888
+  },
+  {
+   "context": "sweeps[0].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 0.5846329528997756
+  },
+  {
+   "context": "slices[0].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 486.1474
+  },
+  {
+   "context": "slices[1].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1222.4518
+  },
+  {
+   "context": "slices[2].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1225.9223
+  },
+  {
+   "context": "slices[3].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1246.03
+  },
+  {
+   "context": "slices[4].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 775.2793
+  },
+  {
+   "context": "slices[5].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 559.553
+  },
+  {
+   "context": "slices[6].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 805.6153
+  },
+  {
+   "context": "slices[7].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 851.0828
+  },
+  {
+   "context": "slices[8].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 827.0096
+  },
+  {
+   "context": "slices[9].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 630.3851999999999
+  },
+  {
+   "context": "slices[10].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 688.2754
+  },
+  {
+   "context": "slices[11].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 477.0285
+  },
+  {
+   "context": "slices[12].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 735.0004
+  },
+  {
+   "context": "slices[13].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 885.7116000000001
+  },
+  {
+   "context": "slices[14].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 743.5889
+  },
+  {
+   "context": "slices[15].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 883.2955999999999
+  },
+  {
+   "context": "slices[16].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1008.7645000000001
+  },
+  {
+   "context": "slices[17].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 976.3596
+  },
+  {
+   "context": "slices[18].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 726.8417000000001
+  },
+  {
+   "context": "slices[19].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 997.3311
+  },
+  {
+   "context": "slices[20].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 698.6434
+  },
+  {
+   "context": "slices[21].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 780.5661
+  },
+  {
+   "context": "slices[22].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 678.4196000000001
+  },
+  {
+   "context": "slices[23].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 630.6498
+  },
+  {
+   "context": "slices[24].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 962.0077
+  },
+  {
+   "context": "slices[25].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1013.3764999999999
+  },
+  {
+   "context": "slices[26].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1068.9339
+  },
+  {
+   "context": "slices[27].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1050.0116
+  },
+  {
+   "context": "slices[28].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 730.221
+  },
+  {
+   "context": "slices[29].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 2617.1277
+  },
+  {
+   "context": "slices[30].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 2602.6793000000002
+  },
+  {
+   "context": "slices[31].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 2658.432
+  },
+  {
+   "context": "slices[32].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 2567.8138000000004
+  },
+  {
+   "context": "slices[33].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 653.6115
+  },
+  {
+   "context": "slices[34].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1067.7504
+  },
+  {
+   "context": "slices[35].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1155.3169
+  },
+  {
+   "context": "slices[36].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1089.6201999999998
+  },
+  {
+   "context": "slices[37].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 836.0742
+  },
+  {
+   "context": "slices[38].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 925.8692
+  },
+  {
+   "context": "slices[39].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 886.3409
+  },
+  {
+   "context": "slices[40].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1012.9572000000001
+  },
+  {
+   "context": "slices[41].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 832.2056
+  },
+  {
+   "context": "slices[42].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1021.5053999999999
+  },
+  {
+   "context": "slices[43].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1035.2988
+  },
+  {
+   "context": "slices[44].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 957.4145
+  },
+  {
+   "context": "slices[45].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 776.0945
+  },
+  {
+   "context": "slices[46].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 907.8192
+  },
+  {
+   "context": "slices[47].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1254.8061
+  },
+  {
+   "context": "slices[48].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1411.2529
+  },
+  {
+   "context": "slices[49].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m07__slice-pressure.json",
+   "unit": "",
+   "value": 1454.2199
+  },
+  {
+   "context": "peak_inflight_bytes",
+   "name": "peak_inflight_bytes",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 2491416576.0
+  },
+  {
+   "context": "sweeps[0].wall_s",
+   "name": "wall_s",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 14.1614528
+  },
+  {
+   "context": "sweeps[0].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 0.5853783782208722
+  },
+  {
+   "context": "sweeps[1].wall_s",
+   "name": "wall_s",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 13.361587
+  },
+  {
+   "context": "sweeps[1].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 0.6204209330310411
+  },
+  {
+   "context": "slices[0].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 512.7313999999999
+  },
+  {
+   "context": "slices[1].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1363.9208
+  },
+  {
+   "context": "slices[2].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1376.1635
+  },
+  {
+   "context": "slices[3].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1369.1374
+  },
+  {
+   "context": "slices[4].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 478.1111
+  },
+  {
+   "context": "slices[5].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1379.8265000000001
+  },
+  {
+   "context": "slices[6].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1066.1431
+  },
+  {
+   "context": "slices[7].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1143.8889
+  },
+  {
+   "context": "slices[8].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1131.5116
+  },
+  {
+   "context": "slices[9].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1191.6952
+  },
+  {
+   "context": "slices[10].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 93.5121
+  },
+  {
+   "context": "slices[11].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1314.9657000000002
+  },
+  {
+   "context": "slices[12].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1223.6214
+  },
+  {
+   "context": "slices[13].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1030.0653
+  },
+  {
+   "context": "slices[14].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 943.7447
+  },
+  {
+   "context": "slices[15].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 205.7417
+  },
+  {
+   "context": "slices[16].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 936.5416
+  },
+  {
+   "context": "slices[17].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1015.8948999999999
+  },
+  {
+   "context": "slices[18].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1028.1451
+  },
+  {
+   "context": "slices[19].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 793.4308
+  },
+  {
+   "context": "slices[20].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 852.4425
+  },
+  {
+   "context": "slices[21].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 245.2239
+  },
+  {
+   "context": "slices[22].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 872.3364
+  },
+  {
+   "context": "slices[23].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 883.4222000000001
+  },
+  {
+   "context": "slices[24].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 695.1
+  },
+  {
+   "context": "slices[25].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 664.9889
+  },
+  {
+   "context": "slices[26].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 812.9024999999999
+  },
+  {
+   "context": "slices[27].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 179.9449
+  },
+  {
+   "context": "slices[28].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 784.927
+  },
+  {
+   "context": "slices[29].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 920.6246
+  },
+  {
+   "context": "slices[30].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 900.3461000000001
+  },
+  {
+   "context": "slices[31].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 495.8613
+  },
+  {
+   "context": "slices[32].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 110.50110000000001
+  },
+  {
+   "context": "slices[33].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 630.4598
+  },
+  {
+   "context": "slices[34].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 675.3627
+  },
+  {
+   "context": "slices[35].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 824.4402
+  },
+  {
+   "context": "slices[36].read_ms",
+   "name": "read_ms",
+   "source": "logs/size-ladder/bench__m18__slice-auto.json",
+   "unit": "",
+   "value": 1089.088
+  }
+ ],
+ "schema": 1
+}

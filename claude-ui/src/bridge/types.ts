@@ -10,6 +10,8 @@
  * Dependencies: none.
  */
 
+import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
+
 /** Services the desktop app can supervise or detect. */
 export type ServiceId = "proxy" | "runtime" | "gateway" | "ollama";
 
@@ -315,18 +317,36 @@ export interface ChatRequest {
 /** How a streaming reply takes an added message: the runtime continues it, or the proxy re-prompts the upstream. */
 export type InjectMode = "native" | "restart";
 
+/**
+ * MPX-5 / MPX-6: how an added message enters a streaming reply. `as`: a user turn (default) or a context update the
+ * model folds into the answer it is writing. `when`: now (default), boundary (first sentence/line end, capped at 32
+ * tokens; native runtime only), or after_answer (follow-up answered in the same stream). `extendTokens`: optional
+ * answer budget extension (0..=8192). The shell allow-lists and range-checks every field before anything is sent.
+ */
+export interface InjectOptions {
+  as?: "user_turn" | "context";
+  when?: "now" | "boundary" | "after_answer";
+  extendTokens?: number;
+}
+
 /** Streamed chat events, delivered through `events.on("chat", ...)`. */
 export type ChatEvent =
   | { streamId: string; type: "meta"; headers: Record<string, string> }
   | { streamId: string; type: "delta"; content: string }
-  | { streamId: string; type: "done"; stats: ChatStats }
+  /** `followUpsDropped` (MPX-5): queued follow-ups that were not sent because the answer did not end normally. */
+  | { streamId: string; type: "done"; stats: ChatStats; followUpsDropped?: number }
   | { streamId: string; type: "error"; error: string }
   /** MPI-12: the reply accepts added messages from now on. */
   | { streamId: string; type: "inject-ready"; mode: InjectMode }
   /** MPI-12: an added message entered the reply (sent by the proxy when it re-prompts). */
   | { streamId: string; type: "injected"; mode: InjectMode }
   /** RCR-6 follow-up: the runtime took back an added message; keep only the first `keepChars` characters (code points) of this stream. */
-  | { streamId: string; type: "rollback"; keepChars: number };
+  | { streamId: string; type: "rollback"; keepChars: number }
+  /**
+   * MPX-5: a queued follow-up entered after the answer ended; its answer starts after the first `atChars` characters
+   * (code points) of this stream, or with the next text when `atChars` is null (restart mode).
+   */
+  | { streamId: string; type: "follow-up"; atChars: number | null };
 
 export interface ChatStats {
   promptTokens: number | null;
@@ -633,8 +653,12 @@ export interface Bridge {
   chat: {
     start(request: ChatRequest): Promise<{ ok: true; streamId: string } | { ok: false; error: string }>;
     cancel(streamId: string): Promise<void>;
-    /** Adds a user message to a reply that is still streaming (MPI-12). */
-    inject(streamId: string, content: string): Promise<{ ok: true; mode: InjectMode } | { ok: false; error: string }>;
+    /** Adds a user message to a reply that is still streaming (MPI-12), now, at a sentence boundary, or as a follow-up / context update (MPX-5, MPX-6). */
+    inject(
+      streamId: string,
+      content: string,
+      options?: InjectOptions,
+    ): Promise<{ ok: true; mode: InjectMode; when?: "now" | "boundary" | "after_answer" } | { ok: false; error: string }>;
     /** Takes back the last added message of a reply that is still streaming (native runtime only). */
     undo(streamId: string): Promise<{ ok: true; undo: "dequeued" | "scheduled" } | { ok: false; error: string }>;
   };
@@ -739,6 +763,15 @@ export interface Bridge {
     remove(id: string): Promise<{ ok: true } | WorkspaceFail>;
     setEnabled(enabled: boolean): Promise<{ ok: true; enabled: boolean } | WorkspaceFail>;
     test(id: string): Promise<{ ok: true; status: number; models: string[] } | (WorkspaceFail & { status?: number })>;
+  };
+  /**
+   * The Develop board (owner 2026-12-05, plan DEV-1..DEV-9). `act` runs one allow-listed action; `as: "model"`
+   * applies a model's reply with the model's reduced rights. `checkApprove` asks in a native dialog that shows the
+   * exact command; `checkRun`, `creditScan` and `importWorkflows` need an attached workspace folder.
+   */
+  develop: {
+    get(projectId?: string): Promise<{ ok: true; board: DevBoard } | DevelopFail>;
+    act(action: DevelopAction, payload: Record<string, unknown>, as?: "person" | "model"): Promise<DevelopActResult>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }

@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-duplex-real",
+  "bench_id": "2026-12-02_044650Z_runtime-nns-duplex-real_7e2eed8",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "other",
+  "commit": "7e2eed8a",
+  "date_utc": "2026-12-02T04:46:50Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:44Z",
+  "source_run": "2026-12-02_044650Z_runtime-nns-duplex-real_7e2eed8",
+  "title": "NNS-8 duplex voice: barge-in, full transcript, idle 0 CPU (no lead silence)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

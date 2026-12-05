@@ -1,0 +1,11 @@
+id: 2026-11-20_120000Z_bench-windows-bundle_0000000
+verdict: partial
+verdict_reason: Partial: reported numbers only, no matched protocol.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0000000
+machine: pc

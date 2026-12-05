@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd [REDACTED:hostname]/nexus-engine
+M=[REDACTED:hostname]/nnsmodels/granite4-tiny-q8.nexus
+SC="$M.q2a"
+OUT=[REDACTED:hostname]/-home-user/e43670bc-39d4-5fd0-b6b2-f6ec5b83b849/scratchpad/q2a
+./target/release/nexus-runtime elastic verify --model "$M" --file "$SC" > "$OUT/verify.json" 2> "$OUT/verify.log" || true
+run() { # tag, elastic setting, sidecar or empty
+  local tag=$1 set=$2 side=$3
+  NEXUS_NNS_ELASTIC="$set" NEXUS_NNS_ELASTIC_SIDECAR="$side" NEXUS_NNS_ELASTIC_MODEL="$M" \
+    cargo test -q --release -p nexus-runtime --test nns_moe real_moe_model_elastic_row -- --nocapture > "$OUT/$tag.out" 2> "$OUT/$tag.log" || echo "FAIL $tag" >> "$OUT/status"
+  echo "done $tag" >> "$OUT/status"
+}
+run b2bits4 "budget=2" ""
+run b2bits2 "budget=2,bits=2" ""
+run b2side "budget=2" "$SC"
+run b0side "budget=0.001" "$SC"
+run b4side "budget=4" "$SC"
+echo ALLDONE >> "$OUT/status"

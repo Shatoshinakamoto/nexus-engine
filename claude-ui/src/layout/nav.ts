@@ -14,13 +14,14 @@ export interface NavItem {
   icon: IconName;
   group: "Work" | "Engine" | "App";
   description: string;
-  badge?: "Experimental";
+  badge?: "Experimental" | "Planned";
 }
 
 export const NAV: NavItem[] = [
   { id: "home", label: "Home", icon: "home", group: "Work", description: "Services, savings and getting started" },
   { id: "chat", label: "Chat", icon: "chat", group: "Work", description: "Talk to models through the NEXUS proxy" },
   { id: "models", label: "Models", icon: "cube", group: "Work", description: "Installed, local files, downloads and conversion" },
+  { id: "develop", label: "Develop", icon: "layers", group: "Work", description: "Projects, threads, subagents, brainstorm, research, goals, roadmap, checks and credits", badge: "Experimental" },
   { id: "studio", label: "Studio", icon: "sparkles", group: "Work", description: "Make music and speech with the native runtime", badge: "Experimental" },
   { id: "tools", label: "Tools", icon: "wrench", group: "Engine", description: "ToolCards, routing, toolkits and the MCP gateway" },
   { id: "workflows", label: "Workflows", icon: "flow", group: "Engine", description: "Multi-step tool runs" },
@@ -34,6 +35,7 @@ export const NAV: NavItem[] = [
   { id: "router", label: "Router", icon: "graph", group: "Engine", description: "9router‑style local runtime routing", badge: "Experimental" },
   { id: "swarm", label: "Swarm & Graph", icon: "layers", group: "Engine", description: "Visual slicing‑swarm editor", badge: "Experimental" },
   { id: "fourth", label: "Fourth mode", icon: "zap", group: "Engine", description: "Dynamic slicing & auto‑slice control", badge: "Experimental" },
+  { id: "ide", label: "IDE / ADE", icon: "terminal", group: "Work", description: "Reserved for the integrated development and agent environment", badge: "Planned" },
   { id: "research", label: "Research", icon: "sparkles", group: "Engine", description: "Cogentic-style prove/verify proof-discovery sessions", badge: "Experimental" },
 ];
 

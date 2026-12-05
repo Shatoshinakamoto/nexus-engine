@@ -2,6 +2,246 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — nexus-stuns stops cleanly on every Windows console event (SWM-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-404 (improper shutdown), NIST AU-12 (the shutdown counters are the server's audit record)
+- **Severity:** low; KEV no
+- **Affected:** `crates/nexus-swarm/src/bin/nexus-stuns.rs` (`shutdown_signal`, Windows only)
+- **What changed:** the PC run found that on Windows only Ctrl-C stopped the server with its final counters. Ctrl-Break, closing the console and system shutdown now also end it the same way.
+- **Why it is secure now:** every normal stop path writes the counters line, so an operator always has the record of what the server answered and dropped (NIST AU-12).
+- **Dependencies:** none (tokio's Windows signal API).
+- **Verification:** Linux build and tests in the cloud runs; the Windows build and a Ctrl-Break stop are checked in the next PC run (not yet done).
+
+## 2026-12-05 — Video loop prototype input checks (OGEC-9)
+- **Type:** hardening (new code review)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400, CWE-73, CWE-78
+- **Severity:** not scored; KEV no
+- **Affected:** new `ogec_video.rs`, `examples/ogec_video_loop.rs`, `tests/real/runtime/ogec_video_measure.py`
+- **What changed:** frames are checked for size (side at most 2048) and exact buffer length before use; loop settings are bounded; every motion source index is clamped inside the frame; a refine result of the wrong size is refused. The example bounds frames (1..=240), steps and strength and requires the clip file size to match exactly; the harness passes argument lists to ffmpeg (no shell) and refuses an existing output folder.
+- **Why it is secure now:** no out-of-bounds reads on untrusted frame data (CWE-125, NIST SI-10), bounded work per frame (CWE-400, NIST SC-5). Not exposed over HTTP yet.
+- **Dependencies:** none added; ffmpeg is only used by the test harness.
+- **Verification:** `ogec_video::tests` (3 pass); runs [`143229Z`](../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md), [`152645Z`](../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md).
+
+## 2026-12-05 — Think-longer budget is capped, bounded and fails closed (MPX-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-835, CWE-74, CWE-754
+- **Severity:** none (new feature built with its controls)
+- **Affected:** `crates/nexus-runtime/src/engine.rs`, `serving.rs`, `mid_prompt.rs`, `server.rs`, `tokenizer.rs`;
+  `crates/nexus-proxy/src/routes/chat.rs`
+- **What changed:** `nexus_min_think_tokens` is capped at 16384 at the proxy, the injector and the session; at most
+  16 cues are written per answer, and only while 64 answer tokens remain, so the budget cannot loop or outlive
+  `max_tokens`. The cue is a fixed server string. A model without `<think>`/`</think>` refuses the field (HTTP 400,
+  and the request fails closed if it reaches the engine); the proxy refuses it for Ollama-served models instead of
+  ignoring it. A request without an open injection gets a private injector with no capability id, so nothing else
+  can reach it.
+- **Why it is secure now:** input validation (OWASP ASVS V5.1, NIST SI-10) and bounded resources (SC-5).
+- **Verification:** `tests/mpx_think.rs`, proxy `think_budget_is_checked_and_refused_for_ollama`; runs
+  [fixtures](../HistoryTest/runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md), [real](../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md).
+
+## 2026-12-05 — Supervisor refuses hard-linked programs (AUD-NEX-04)
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-59, CWE-62 (none assigned)
+- **Severity:** Medium (no CVSS assigned; needs write access to the trusted supervisor directory or a link placed there), EPSS n/a, KEV no
+- **Affected:** `crates/nexus-runtime/src/supervised_service.rs` (`resolve_program`), all versions before this commit
+- **What changed:** on Unix a program whose `nlink` is above 1 is refused, next to the existing symlink, `..`, executable-bit and group/other-writable checks. The integration test that failed as root was exposing this gap, not a test-environment quirk.
+- **Why it is secure now:** only a file whose single directory entry is inside the trusted directory can be started (CWE-426 untrusted search path closed for hard links; NIST CM-7, SI-7).
+- **Verification:** `cargo test -p nexus-runtime --test runtime_integration serving_supervisor` 6 pass / 0 fail as root; `HistoryTest/runs/2026-12-05_150803Z_runtime_1cea493`. Windows hard links remain open as AUD-NEX-06. Also AUD-NEX-03: hash-locked research requirements, pip-audit clean.
+
+## 2026-12-05 — Develop board: person/model gates, approved local checks, MCP server
+
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-78, CWE-284, CWE-362, CWE-400, CWE-532, CWE-863
+- **Severity:** none (new code; no known vulnerability fixed)
+- **Affected:** `claude-rust/core/src/{develop.rs,develop_bridge.rs,bin/nexus-develop.rs,bridge.rs,limits.rs,methods.rs}`, `claude-ui/src/{views/Develop.tsx,components/develop/*,lib/develop.ts}`
+- **What changed:** One board file per data folder, written with an O_EXCL lock, revision bump and atomic replace (CWE-362). Every action is on a closed allow-list with typed, length-capped fields (CWE-20, ASVS V5.1). Two actors: the model actor is refused person-only actions (approve/run checks, routing, project removal, forced done, credit confirmation) server-side, not only in the UI (CWE-284, CWE-863, NIST AC-3, AC-6). Checks run only after a native approval dialog bound to the SHA-256 of argv + working folder; any change clears it. Runs are argv-only (no shell unless the imported step needs one, then a fixed `bash -eo pipefail -c` / `pwsh -NoProfile -Command`), confined to an attached workspace, with an environment allow-list, a time limit, kill on drop, one run at a time and a 64 KiB control-stripped output tail (CWE-78, CWE-22, CWE-400). Approvals, runs and imports go to the audit log (NIST AU-2, AU-12). The bridge caps `develop.act` bodies; chat blocks are capped at 24 actions and 64 KiB. The MCP server only reaches the board as the model actor.
+- **Why it is secure now:** a model can plan and report but cannot execute commands or change trust settings without the person's approval in a native dialog; tampering with a command after approval voids it.
+- **Verification:** `cargo test -p claude-rust-core` (develop unit tests and the bridge test `develop_checks_need_the_persons_approval_and_an_attached_folder`), `npm test` in `claude-ui`, and an MCP transcript (routingSet refused, malformed JSON answered -32700). Runs archived in `HistoryTest/runs/` (see the plan's DEV-1 row).
+## 2026-12-05 — Licence detection, licence inheritance and runtime licence pools (D31, LIC-1..LIC-5)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-116, CWE-200, CWE-367, CWE-400, CWE-502, CWE-532, CWE-770, CWE-863
+- **Severity:** n/a (no vulnerability; closes a licence-laundering gap: grown components had no licence record and merge records defaulted to `NOASSERTION` without looking)
+- **Affected:** `crates/nexus-detect/src/licence_detect.rs` (new), `crates/nexus-ollama/src/licence_pool.rs` (new), `crates/nexus-runtime/src/{grow_nxm.rs,native_work.rs,unx_routes.rs,server.rs,main.rs}`
+- **What changed:** format-wide licence detection with ordered evidence; grown components inherit the SPDX `AND` of every source (any unknown source → `NOASSERTION`); production records detect missing parent licences; a read-only licence-pool selection (route + CLI) says which composite components a licence policy allows.
+- **Why it is secure now:** registry-only ids and fail-closed `unknown`/conflict (CWE-20/116, NIST CM-7); no permissive-laundering of restrictive or unknown parts (CWE-863, NIST AC-3); fixed file names, links refused, handles re-checked (CWE-22/59/367); 256 KiB / 32 evidence / 256 component / 64 policy caps (CWE-400/770); pickle never opened (CWE-502, UNX-SR-01); file names only and no licence text in output (CWE-200/532); strict policy JSON and refusals recorded as security events (NIST AC-6, AU-2).
+- **Dependencies:** none added or changed; no new SCA surface.
+- **Verification:** `cargo test -p nexus-detect --lib` 165 passed; `cargo test -p nexus-ollama --lib` 86 passed; `cargo test -p nexus-runtime --lib -- grow_nxm native_work` 9 passed; `cargo test -p nexus-runtime --test grow_native` 9 passed; `scripts/master-roadmap-check.py` pass; real check of 8 Hugging Face model cards (see the feature page). HistoryTest runs: area `licence`, 2026-12-05 (see `HistoryTest/INDEX.csv`).
+## 2026-12-05 — Experimental fit predictor and kernel lab: bounded parsing and probes
+
+- **Type:** hardening (new opt-in tools reviewed before commit)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-78, CWE-119, CWE-125, CWE-190, CWE-200, CWE-400, CWE-532, CWE-770
+- **Severity:** not applicable (no vulnerability; new code that reads untrusted model headers)
+- **Affected:** `crates/nexus-runtime/src/bin/nexus-fit.rs`, `crates/nexus-ternary-kernels/examples/q8_kernel_lab.rs`, `tests/real/runtime/fit_predict_real.py`
+- **What changed:** `nexus-fit` parses GGUF headers only through the bounded `nexus_detect::gguf` reader (no tensor data read), uses checked/saturating arithmetic, clamps its bandwidth-probe buffer to 16..1024 MiB and 1/8 of available RAM, caps threads at 64, range-checks every numeric flag, and names files by base name only. The kernel lab asserts buffer sizes before its `unsafe` SIMD loops and detects CPU features at runtime. The Python harness runs subprocesses with argument lists (no shell) and timeouts. No new third-party dependency.
+- **Why it is secure now:** untrusted input stays behind the existing reviewed parser (ASVS V5, NIST SI-10); resource use is bounded (NIST SC-5); output carries no paths (NIST AU-9).
+- **Verification:** `cargo build --release -p nexus-runtime --bin nexus-fit` and `cargo clippy --release -p nexus-ternary-kernels --example q8_kernel_lab` (no warnings in the new files); real runs `2026-12-05_142513Z_runtime-fit_66f341b`, `2026-12-05_143156Z_kernels-q8lab_66f341b`; `python3 scripts/history_test.py verify` (1114 runs, 0 problems).
+
+## 2026-12-05 — Security audit: DNS-rebinding guard on tokenless management routes
+
+- **Type:** hardening (audit [`docs/security/audit-2026-12-05.md`](security/audit-2026-12-05.md))
+- **CVE / CWE / advisory:** none; CWE-350 (reliance on reverse DNS / host name), CWE-346 (origin validation error); OWASP A01; NIST SP 800-53 SC-7, AC-3.
+- **Severity:** medium (no CVSS scored): a malicious web page could read job, production, dataset, task and GPU state of a tokenless local runtime through DNS rebinding. No exploitation observed.
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`management_guard_middleware`, new `is_local_host_header`), `crates/nexus-runtime/tests/runtime_integration.rs`.
+- **What changed:** when no management token is configured, a management request whose `Host` header is not `localhost`, `127.0.0.1`, `[::1]` or `tauri.localhost` (with an optional numeric port) is refused with 403 `foreign_host_refused`. With a token, the token decides as before.
+- **Why it is secure now:** a rebound page keeps its own host name in `Host`, so it can no longer reach state-bearing routes even though the browser treats it as same-origin; look-alikes such as `127.0.0.1.evil.com` are refused.
+- **Also scanned (no change needed):** cargo-audit (0 vulnerabilities, warnings only), npm audit (0), pip-audit, gitleaks (23 reviewed false positives), hidden characters (0).
+- **Verification:** `HistoryTest/runs/2026-12-05_143553Z_security-audit_69cf62b` (server unit tests, pass); `HistoryTest/runs/2026-12-05_143459Z_security-audit_69cf62b` (runtime_integration 59 pass, 1 pre-existing root-only failure AUD-NEX-04; the rebinding test passes); scans `HistoryTest/runs/2026-12-05_143629Z_security-scan_69cf62b`.
+
+## 2026-12-02 — Elastic precision releases expert pages on Windows (NNS-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-119 (memory advice on the right range)
+- **Severity:** no CVSS score (availability of the local machine; opt-in feature)
+- **Affected:** `crates/nexus-runtime/src/neuro_elastic.rs` (`release_range`), `crates/nexus-runtime/Cargo.toml`
+- **What changed:** on Windows, `release_range` now calls `VirtualUnlock` on the whole pages strictly inside the
+  caller's read-only file range, which removes them from the working set into the standby cache. Before, Windows
+  released nothing and the 671B sidecar build held 83 of 96 GB, leaving about 1 GB for other programs.
+- **Why it is secure now:** bounded resident memory for an opt-in feature (NIST SC-5); no memory is written or
+  freed, pages re-fault from the file.
+- **Verification:** Linux tests and a Windows-target compile check,
+  [`2026-12-02_074343Z_runtime-nns_ae959ee`](../HistoryTest/runs/2026-12-02_074343Z_runtime-nns_ae959ee/RUN.md);
+  Windows runtime effect pending a PC run.
+
+## 2026-12-04 — Security audit: cross-spawn critical fixed, Windows test-compile portability, and pre-existing failures documented
+
+- **Type:** dependency vulnerability remediation & test portability fix
+- **CVE / CWE / advisory:** GHSA-ghv9-86vm-4v8m + GHSA-m6qr-m48x-3xhh (cross-spawn ≤7.0.6, Windows command injection / argument injection); CWE-59, CWE-73, CWE-77 (symlink/test portability)
+- **Severity:** critical → fixed (npm audit 0); test-compile issues were none on Windows before the fix (the tests did not build at all)
+- **Affected:** `package.json` (overrides + devDependency), `package-lock.json` (cross-spawn 7.0.6→7.1.2; transitive hono 4.13.19→4.13.23, express-rate-limit 8.7.4→8.7.5, @hono/node-server 2.1.9→2.1.11, @types/node 22.20.5→22.20.7), and four `nexus-runtime` integration tests.
+- **What changed:**
+  1. **`cross-spawn` vulnerability.** The MCP SDK 1.32.2 pulls `cross-spawn ^7.0.0`, which resolved to 7.0.6 — the last vulnerable release. Two advisories: command injection on Windows when spawning batch files, and argument injection via backslashes before a double quote. Fixed with an `overrides` entry forcing `^7.1.2` across the whole tree plus a direct devDependency pin. `npm audit` → 0 vulnerabilities (was 1 critical). Clean reinstall regenerates the lockfile; the transitive bumps are within existing version ranges. `npm run typecheck` passes.
+  2. **Windows test-compile portability.** Four `nexus-runtime` integration tests used `std::os::unix::fs::symlink` unconditionally, so they did not build on Windows even though the code they exercise is cross-platform. Each now prefers `std::fs::hard_link` (works on NTFS without developer mode; the link is still a directory entry not listed by its real name — the CWE-59 property under test) and falls back to a `#[cfg(unix)]` symlink only where a hard link is impossible. On Windows, if the hard link fails the test returns early rather than requiring developer-mode symlink privilege (CWE-59, CWE-73, CWE-77). cube_undo.rs, desktop_tasks_server.rs, direct_load.rs, runtime_integration.rs.
+- **Why it is secure now:** Removes the only critical npm advisory from the dependency graph (Windows command injection via a transitive dev tool), and removes a build-tooling portability gap that kept four Windows CI targets from compiling at all.
+- **Verification:** `npm audit` → `found 0 vulnerabilities`; clean `npm install` regenerates the lockfile with cross-spawn 7.1.2; `npm run typecheck` passes. Tests: cube_undo 5 passed / 1 ignored (needs a real model), desktop_tasks_server 1 passed, direct_load 13 passed, runtime_integration 53 passed / 1 failed.
+- **Pre-existing failures (NOT caused by this work, reproduced on unmodified main):**
+  - `runtime_integration::test_live_axum_http_sse_ndjson_endpoints_and_security_controls` fails at line 1256 (an SSE/NDJSON security control assertion). Unrelated to symlinks.
+  - The mcp-gateway `schema-pins.test.ts:141` fails (expects `503` schema_drift, gets `200`).
+  - `cargo test --workspace` reports `could not compile` / linking errors (`exit 143` = resource exhaustion from building all targets concurrently); the individual targets all compile and pass. Verify with per-target runs, not the monolithic `--workspace` invocation on a busy box.
+- **A note for the next session:** the git stash `stash@{0}` (on branch `unx-con-13-compile-to-nxm-v2`) belongs to a parallel session's work (`compile_nxm_v2.rs`, `compiler.rs`, `lib.rs`, `main.rs` in `nexus-ollama`). Do **not** `git stash pop` it into a clean tree — it conflicts with `main`. Apply it via its own branch/worktree. It is still in the stash list and untouched.
+
+## 2026-12-03 — Pass 4: `MPX-5`/`MPX-6` boundary-wait bounds & `F-20` 234/234 E2E verification
+- **Type:** hardening & verification
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-89, CWE-400, CWE-754
+- **Severity:** none (new mode built with bounded resources and strict allow-listing; static `F-20` checks remediated)
+- **Affected:** `crates/nexus-runtime/src/{serving.rs,lib.rs,mid_prompt.rs,inject_routes.rs}`, `crates/nexus-proxy/src/routes/{inject.rs,chat.rs}`, `claude-rust/core/src/chat.rs`, `claude-ui/src/{bridge/types.ts,lib/chat.ts,views/Chat.tsx}`, `docs/features/neuro-synaptic-step-cache.md`, `tests/e2e/tier2_f11_f20.py`, and 53 crate source headers.
+- **What changed:** Bounded `InjectWhen::Boundary` wait to `MAX_BOUNDARY_WAIT_TOKENS = 32` and `MAX_BOUNDARY_SEEN_BYTES = 256` (avoiding unbounded stalls or memory growth, `CWE-400`, `NIST SP 800-53 SC-5`), enforced strict allow-listing on `when` (`now`/`boundary`/`after_answer`) and integer `extendTokens` (`0..=8192`) at runtime, proxy, and desktop app-core trust boundaries (`CWE-20`, `OWASP ASVS V5.1`), refused `when: "boundary"` in proxy Ollama restart mode with HTTP `400 unsupported_in_restart_mode` (`CWE-754`), and resolved all 3 `F-20` static checks so the full 4-tier E2E suite passes `234/234` (`0` failed).
+- **Why it is secure now:** Prevents unbounded wait/buffer exhaustion on boundary injections, keeps desktop-to-proxy option validation fail-closed, and brings every security-standard header/doc and dynamic-SQL E2E check to 100% green.
+- **Verification:** Archived PC runs `2026-12-03_091116Z_runtime-mpx_05d9bff` (`10/10`), `2026-12-03_091119Z_runtime-mpx-real_05d9bff` (real `llama3.2:1b` & `qwen2.5:3b`), `2026-12-03_091527Z_proxy-mpx_05d9bff` (`68/68`), `2026-12-03_091543Z_claude-rust-mpx_05d9bff` (`174/174`), `2026-12-03_091547Z_claude-ui-mpx_05d9bff` (`243/244`), and `2026-12-03_091557Z_e2e_05d9bff` (`234/234` PASS).
+
+## 2026-12-02 — Pass 3 Windows test verification (`SWP-B6`), Tier 5 / bridge re-verification, and `F-20` static linter audit
+- **Type:** verification & test portability fix
+- **CVE / CWE / advisory:** none; CWE-22, CWE-78, CWE-89, CWE-200, CWE-532
+- **Severity:** none (test-only code changes; static `F-20` documentation/header findings logged for follow-up)
+- **Affected:** `crates/nexus-runtime/src/voice_clone_worker.rs` (unit test line 272), `crates/nexus-runtime/src/image_produce.rs` (test helper lines 659–664), `HistoryTest/runs/2026-12-02_204405Z..205324Z_*`
+- **What changed:** Updated test-only path separator assertion in `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` (`SWP-B6`) and added `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `image_produce::tests::real_multistep_request_goes_through_the_gates` (production code unchanged; symlink rejection of model root directories preserved). Executed and archived Windows verification suites with `--redact $env:COMPUTERNAME` and verified `HistoryTest` chain & secret scan (`1,101` runs, `0` problem groups).
+- **Why it is secure now:** Re-verified Tier 5 adversarial security controls (`2026-12-02_204705Z_security-tier5_4eb55d3`), live Rust proxy ↔ Node MCP gateway authorization & schema-drift refusal (`11/11` in `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3`), and Tauri app core/UI bounds (`claude-rust-core` `13/13`, `claude-ui` `242` pass). Logged 3 non-functional static `F-20` linter hits from `2026-12-02_204405Z_e2e_4eb55d3` (`231/234`) for follow-up: `T1-F20-02` (`docs/features/*.md` missing `CWE-` tags on newer docs), `T1-F20-04` (`crates/nexus-swarm/examples/directory_seeds.rs` missing header security tag), and `T2-F20-01` (SQL-interpolation regex trigger in `crates/nexus-runtime/src/adapter_generations.rs`).
+- **Verification:** `python scripts/history_test.py verify --base origin/main` (`1,101` runs, `0` problem groups), `python scripts/master-roadmap-check.py` (`0` problems), `node site/tools/check.mjs` (`0` problems).
+
+## 2026-12-02 — Public site Pass 2 (`site/`) `.jsonl`/`.csv` benchmark scrubbing, expandable TestHistory details, and `router-and-tuner` loopback client
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-400, CWE-522, CWE-532, CWE-829, CWE-918
+- **Severity:** none (preventive controls for Pass-2 public site additions)
+- **Affected:** `site/tools/lib/{benchmarks,test-history,roadmap}.mjs`, `site/assets/history-explorer.js`, `site/assets/lab/boot.js`, `site/assets/lab/scenes-gemini/{model-detection-and-tagging,paged-kv-speculative-serving,model-growth-fusion-dp,packer-memory-and-safeguards}.js`, `site/examples/apps/router-and-tuner/`
+- **What changed:** Routed all newly parsed `.jsonl`/`.csv` benchmark records (OGEC TTS, Rubik's Cube MoE/PC, Neuro-Synaptic Elastic, 36B/671B fusion, `w5-cap-trace.csv`) and all 1,094 enriched `HistoryTest` run notes/file lists through `scrubText()` before HTML/JSON output (`CWE-200`, `CWE-532`), rendered inline expandable `<details class="fold">` run details in `history-explorer.js` exclusively with `document.createElement` + `textContent` (`CWE-79`), expanded `boot.js` allow-listed `GEMINI_SCENES` to 22 IDs without modifying any original Claude scene (`CWE-829`), and enforced strict loopback origin validation (`/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/`), `redirect: 'error'`, `credentials: 'omit'`, 15 s timeouts, and memory-only optional Bearer token handling in `site/examples/apps/router-and-tuner/` (`CWE-918`, `CWE-522`, `CWE-400`).
+- **Why it is secure now:** Preserves strict `script-src 'self'; style-src 'self'` CSP (OWASP ASVS V14.4), prevents DOM XSS and non-loopback SSRF, keeps management tokens out of persistent browser storage, and guarantees zero PII/secret leakage in generated static files.
+- **Verification:** `python scripts/master-roadmap-check.py` (293/293 linked, 0 problems), `node site/tools/build.mjs && node site/tools/check.mjs` (0 link/anchor/CSP/DOM-sink/privacy findings), and headless Chrome smoke testing across all new Lab scenes, Benchmarks, expandable `TestHistory` cards, Roadmap, and `router-and-tuner` app.
+
+## 2026-12-02 — Public site Benchmarks/TestHistory privacy scrubber, dual-engine Visual Lab allow-list, and WebGL disposal
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-400, CWE-532, CWE-829, CWE-918
+- **Severity:** none (preventive controls for new public site surfaces)
+- **Affected:** `site/tools/lib/{scrub,benchmarks,test-history}.mjs`, `site/assets/history-explorer.js`, `site/assets/lab/{boot,core}.js`, `site/examples/apps/{fullstack-console,runtime-inspector}/app.js`
+- **What changed:** Added deterministic `scrubText()` redaction for all benchmark JSONs and `HistoryTest/` metadata emitted into HTML and `assets/history-runs.json` (stripping emails, workstation names, local user paths, non-example RFC1918 IPs, and token patterns), bounded `.gz` decompression to 8 MiB (`CWE-400`), enforced dual allow-list sets (`CLAUDE_SCENES` & `GEMINI_SCENES`) and fixed relative module paths in `boot.js` (`CWE-829`), added `LabPlayer.destroy()` to prevent GPU/observer leaks on engine switching (`CWE-400`), and enforced loopback-only URL validation + `textContent`-only rendering in the two new example apps (`CWE-79`, `CWE-918`).
+- **Why it is secure now:** Preserves strict `script-src 'self'; style-src 'self'` CSP (OWASP ASVS V14.4), prevents PII/secret disclosure from repository test records (NIST SP 800-53 SC-28/SI-12), and blocks cross-origin/arbitrary module injection.
+- **Verification:** `node site/tools/build.mjs && node site/tools/check.mjs` passed with 0 link, CSP, structure, or privacy findings across all 360+ pages and `assets/history-runs.json`.
+
+## 2026-12-02 — Desktop follow-up and context options are allow-listed and bounded (MPX-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-639
+- **Severity:** none (new feature built with its controls)
+- **Affected:** `claude-rust/core/src/chat.rs`, `claude-rust/core/src/bridge.rs`, `claude-ui/src/lib/chat.ts`,
+  `claude-ui/src/views/Chat.tsx`
+- **What changed:** `chat.inject` accepts `options.as` only from `user_turn`/`context` and `options.when` only from
+  `now`/`after_answer`; anything else (other strings, numbers, arrays) is refused before a request is sent, and only
+  the fixed values are forwarded. The runtime's `at_chars` and `nexus_follow_ups_dropped` numbers are read as plain
+  non-negative integers and capped before they reach the window. The window clamps a follow-up position to the text
+  received, ignores a follow-up event it never queued, and holds at most 8 queued follow-ups per reply. The proxy's
+  session id still never leaves the app core.
+- **Why it is secure now:** allow-list input validation at the window/app-core trust boundary (OWASP ASVS V5.1,
+  NIST SP 800-53 SI-10) and bounded resources (SC-5).
+- **Verification:** app core test `inject_options_follow_up_event_and_dropped_count` (refuses 4 bad option shapes,
+  caps an oversized position and count), `claude-ui/tests/chat-follow-up.test.ts`; runs [app core](../HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md),
+  [claude-ui](../HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md), [click-through](../HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md).
+
+## 2026-12-02 — On-disk 2-bit expert sidecar is validated untrusted input (NNS-9 part 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-125, CWE-20, CWE-345, CWE-59, CWE-367, CWE-400
+- **Severity:** no CVSS score (new feature, off by default; hardening by design)
+- **Affected:** `crates/nexus-runtime/src/neuro_q2a_sidecar.rs`, `neuro_elastic.rs`, `engine.rs`, `main.rs` (`elastic`)
+- **What changed:** the `.q2a` sidecar is opened only as a regular file (links refused), mapped read-only, and
+  checked before any range is used: magic, entry count cap (4M), SHA-256 over header and index, model identity
+  (SHA-256 of expert names, types, shapes plus 4 KiB samples of 64 experts), every range after the index and inside
+  the file, every length exactly the `Q2A` size of its projection, no duplicates. Copies re-check their ranges. A
+  refused sidecar warns once and elastic precision falls back to RAM copies. The builder writes `<out>.partial` with
+  `create_new` and renames only when complete; it never overwrites. Quantisers refuse non-finite scales.
+- **Accepted risk:** weight bytes are not hashed at load (it would read the whole file); `nexus-runtime elastic
+  verify` hashes them on request. Someone able to write the sidecar can change answers but not cause out-of-bounds
+  reads. Keep the sidecar in the model's protected folder.
+- **Why it is secure now:** strict validation of an untrusted file before use (OWASP ASVS V5, NIST SI-7, SI-10).
+- **Verification:** `nns_moe::elastic_sidecar_matches_ram_copies_and_refuses_bad_files` (flipped index byte,
+  truncation, another model, symlink, existing output, flipped weight byte found by verify);
+  [`2026-12-02_065820Z_runtime-nns_1a757ec`](../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md).
+
+## 2026-12-02 — Mid-prompt follow-ups and budget extension are bounded and fail closed (MPX-1..3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-400, CWE-754
+- **Severity:** none (new options on an existing capability-protected route)
+- **Affected:** `crates/nexus-runtime/src/engine.rs`, `serving.rs`, `mid_prompt.rs`, `inject_routes.rs`,
+  `server.rs`, `media_stream_gate.rs`; `crates/nexus-proxy/src/routes/inject.rs` (same allow-lists and caps; Ollama
+  follow-ups capped at 8 waiting and counted against `MAX_RESTARTS`; `num_predict` raised with saturating arithmetic)
+- **What changed:** `as` and `when` are allow-listed and raw text cannot be queued as a follow-up. `extend_tokens`
+  is capped at 8192 per injection in the route, the injector and the session, and every budget stays inside the
+  model's context window. Follow-ups use their own queue capped at 16 per request and are charged to the paged-KV
+  ledger like any token. A follow-up is attached only after a stop-token end; any other end leaves it reported in
+  `nexus_follow_ups_dropped`, and a cancelled request never resumes. The context-update frame is a fixed server
+  string; the client's text after it passes the content gate and is encoded as text.
+- **Why it is secure now:** input validation and resource limits (NIST SP 800-53 SI-10, SC-5); fail-safe handling
+  of unattachable follow-ups (SI-11); prompt text never becomes control tokens (OWASP LLM01).
+- **Verification:** runtime fixtures and injection regression 923 passed
+  ([`2026-12-02_065201Z_runtime-mpx_450ad13`](../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md)),
+  real models ([`2026-12-02_065124Z_runtime-mpx-real_450ad13`](../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md)),
+  proxy 70 passed ([`2026-12-02_065457Z_proxy-mpx_a6d4acf`](../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md)).
+## 2026-12-02 — Elastic precision could zero RAM-held expert weights (NNS-9 fix)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-119 (operation on memory with the wrong assumptions about its backing), CWE-1188
+- **Severity:** no CVSS score assigned (internal defect, not a published vulnerability). Integrity of model output;
+  reachable only when the operator sets `NEXUS_NNS_ELASTIC` (off by default) on a model whose experts were
+  transcoded into RAM at load (direct GGUF / safetensors loads, including K-quant models). Never released.
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (elastic expert path, PR #455), `crates/nexus-ollama/src/nexus_format.rs`
+- **What changed:** `NexusFile::tensor_is_file_backed` tells a read-only file map from a RAM buffer. Elastic
+  precision now hands pages back to the OS (`madvise(MADV_DONTNEED)`) only for file-backed experts. On a RAM buffer
+  that call would have replaced the weights with zeros. RAM-held experts record empty ranges and are never advised.
+- **Why it is secure now:** memory advice is limited to mappings where it cannot change data (NIST SP 800-53 SI-7,
+  integrity of the computation).
+- **Verification:** regression test `nns_moe::elastic_precision_never_drops_ram_held_experts` fails on the merged code
+  (12,288 bytes released, [`2026-12-02_060900Z_runtime-nns_38f17b7`](../HistoryTest/runs/2026-12-02_060900Z_runtime-nns_38f17b7/RUN.md)) and passes with the fix; nns_moe 7 and nexus-ollama 73 passed ([`2026-12-02_061000Z_runtime-nns_38f17b7`](../HistoryTest/runs/2026-12-02_061000Z_runtime-nns_38f17b7/RUN.md)).
+
+## 2026-12-02 — Drive safeguards and benchmark archive are bounded and confined (DRV-1..4, BENCH-1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-22, CWE-59, CWE-190, CWE-409, CWE-532, CWE-1333
+- **Severity:** none (new safeguards against a self-inflicted denial of service; development-only archive tool)
+- **Affected:** `crates/nexus-ollama/src/storage_guard.rs`, `big_model.rs`, `main.rs`,
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`, `scripts/bench_archive.py`
+- **What changed:** sliced reads can be paced and paused to protect the drive; every wait is capped at 30 s and
+  slept in 100 ms steps that honour Cancel; cool-downs (20) and events (256) are bounded; settings are range-checked
+  and refused, never clamped; the on/off state comes only from the audited safeguard registry, a request can only
+  choose the rate (1..=65536 MiB/s). Drive detection reads fixed sysfs paths built from two integers. The archive
+  tool redacts every report and ZIP member with the HistoryTest rules, allow-lists ZIP member names, rejects
+  symlink members, caps file (8 MiB), ZIP (6 MiB) and inflate (256 MiB) sizes, and pins SHA-256 manifests.
+- **Why it is secure now:** resource limits (NIST SP 800-53 SC-5, SC-6), input validation (SI-10), audited
+  configuration (CM-5, AU-2), protected audit records (AU-9, AU-10).
+- **Verification:** [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md),
+  [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md);
+  `bench_archive.py verify` clean on 81 entries.
 ## 2026-12-02 — Selectable GPU backends under the GPU safety rules; LLVM build download accepted (MDC-19)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none found (OSV 2026-12-02: cubecl, cubecl-wgpu/-cuda/-hip 0.11.4, wgpu 30.0.2, cudarc
@@ -2702,3 +2942,83 @@ This log records every security control, hardening change, vulnerability check, 
   3. Bound proxy health check requests strictly to loopback (`127.0.0.1`) with a 2-second timeout abort signal.
 - **Why it is secure now:** Prevents SSRF attacks (`CWE-918`), catastrophic regex backtracking (`CWE-1333`), and arbitrary path disclosure (`CWE-22`).
 - **Verification:** `npm test --workspace @nexus-engine/nexus-cli` (6/6 tests pass).
+
+## 2026-12-04 — Roadmap-index false failures: Claude Code worktrees excluded from the corpus
+- **Type:** bug fix (tooling)
+- **CVE / CWE / advisory:** none; CWE-400 (10,000 duplicate findings that must be read and discarded), CWE-754 (a failing check whose failure is not actionable)
+- **Severity:** none (check-only tooling; no production, config or container change)
+- **Affected:** `scripts/master-roadmap-check.py` (`corpus()`), `docs/CHANGELOG.md`
+- **What changed:** `corpus()` now skips any path containing a `.claude/worktrees/` segment. Those 9,865 entries are the *same* documents checked out into 46 throwaway git worktrees, so every one was reported as "not linked from the roadmap" and the check reported 9,865 of 10,158 failures that can never be fixed by linking anything. The corpus is 293 documents; the check now passes `293/293`. `python3 -I scripts/master-roadmap-inventory.py --check` still passes (`294` reachable documents, `17,953` source entries) because its corpus is the roadmap links, which never contained worktrees.
+- **Why it is secure now:** A build check that fails on every run trains people to ignore the check (NIST SSDF RV.1.2 — the verification must be readable and meaningful); the findings are now zero and each one is a real, resolvable gap or an unresolved decision.
+- **Verification:** `python3 -I scripts/master-roadmap-check.py .` → `PASS: 293/293 ...`; `python3 -I scripts/master-roadmap-inventory.py --check` → `PASS: 294 ... 17953 source entries`. The 46 worktrees remain on disk and are not deleted.
+- **Re-verified 2026-12-04 (same session, after the index and its two inventory inputs were added):** adding
+  `docs/cross-project-index.md` joins the check corpus, so it is `PASS: 294/294` now; the checklist and
+  `MASTER-ROADMAP-TOTALS.txt` were regenerated (`295` reachable documents, `17,953` source entries
+  unchanged) and `--check` passes against the new files. `docs/README.md` and the master roadmap header
+  now state `294`, the corpus the check reports (the roadmap itself is the 295th reachable document).
+- **Follow-up (owner):** `CWE-400` is not fully addressed until the worktree exclusion is reflected in the check's own tests (none exist yet); `TODO(security):` add a unit test that the corpus excludes worktrees and includes a file with `.claude` in a *legitimate* path.
+
+## 2026-12-04 — Worktree and branch cleanup: 46 -> 2 worktrees, 139 merged branches removed
+
+- **Type:** housekeeping / repository hygiene (security-adjacent: removes 44 stale checkouts and 139 merged branch refs, all of whose content is already in `main`)
+- **CVE / CWE / advisory:** none directly; reduces the attack surface of stale checkouts (CWE-400: stale duplicated working copies) and the confusion risk of long-lived merged refs (CWE-710: inconsistent coding standards / outdated code)
+- **Severity:** none (no production code, configuration or container change)
+- **Affected:** 44 `.claude/worktrees/*` checkouts, 3 `A:/nexus-tests/` detached worktrees, 51 merged local branches, 78 merged remote branches, 1 stale `claude/project-thread-j2yktk` remote branch
+- **What changed:**
+  - **44 `.claude/worktrees/*` removed** (41 merged into `main`, 1 stale-superseded `wonderful-kirch-6b0464` = the j2yktk W8 attempt whose content `main` already has via PR #331 with a strictly richer `big_model.rs`, and 2 already-prunable).
+  - **3 `A:/nexus-tests/` detached worktrees removed** (`ogec6`, `swarm/wt`, `wt-671b`) — all their commits are in `main`'s history.
+  - **1 `A:/nexus-tests/nns9-sidecar/src` KEPT** — it holds 4 genuine unmerged commits (`ae959eea`..`f724e835`): a Windows `VirtualUnlock` fast path in `crates/nexus-runtime/src/neuro_elastic.rs` plus a 671B sidecar verify run. `main`'s `release_range` is Unix-only; this is real Windows memory-release work that still needs the owner's PC to build and verify. The last commit says "timing runs paused", so it is unverified.
+  - **51 merged local branches deleted**; **78 merged remote branches deleted**; the stale `claude/project-thread-j2yktk` remote deleted.
+  - **16 remote branches deliberately LEFT** (in-flight parallel-session work): 10 `arena/*`, 5 `claude/project-thread-*` (4k41l7, b9erpn, d4u7oq, e3ygov, tvv094), and `nexus/unx-p0-facts-and-corpora`. These are not merged and may be actively pushed by other sessions.
+  - **2 `nexus-runtime` test files fixed to compile on Windows** (in the prior commit 87040bab): 4 test files that used `std::os::unix::fs::symlink` unconditionally now prefer `std::fs::hard_link` and fall back to a `#[cfg(unix)]` symlink, with a fail-closed early return on Windows if a hard link is unavailable. cube_undo 5/5, desktop_tasks_server 1/1, direct_load 13/13; runtime_integration 53/54 (1 pre-existing SSE failure).
+- **Why it is secure now:** Removes 44 duplicated working copies that could drift and be edited by mistake (CWE-400 duplicate-state confusion), prunes 139 merged refs that could be force-pushed or misused, and leaves a single clean `main` plus one intentionally-kept unverified Windows worktree for the owner to verify.
+- **Verification:** `git worktree list` → 2 entries (main + `A:/nexus-tests/nns9-sidecar/src`); `git branch` → 1 (main); `git branch -r` → 17 (16 active + main). The nns9-sidecar worktree is intact and its 4 commits are reachable from `f724e835`.
+- **Do NOT pop `stash@{0}`:** it belongs to a parallel session's `unx-con-13-compile-to-nxm-v2` branch and conflicts with `main` on `nexus-ollama/src/{compile_nxm_v2,compiler,lib,main}.rs`. It is still in the stash list, untouched.
+
+## 2026-12-04 — P2P-AI licence-review script fix (UTF-8 vs Windows locale) and cross-repo verification
+
+- **Type:** bug fix (security-relevant: a tooling crash that hid a scan) + cross-repo verification
+- **CVE / CWE / advisory:** none in dependencies; CWE-20 (improper input validation / unhandled
+  encoding), CWE-116 (improper encoding or escaping of output)
+- **Severity:** none (tooling; no production code, config or container change) — but the bug made
+  the scan crash, so a missing licence could have gone unseen
+- **Affected:** `P2P-AI-main/scripts/licence_review.py` (`_run`), committed to P2P-AI as `c98a2054`
+- **What changed:** `_run` used `text=True`, which decodes subprocess output with the Windows locale
+  (cp1252). `cargo`/`go` metadata emit UTF-8; a non-ASCII package name can produce byte `0x81`, a
+  valid UTF-8 continuation byte that is invalid in cp1252, so the review died with
+  `UnicodeDecodeError` mid-stream (position 1,139,667 in a `Cargo.lock`) and `json.loads` then got
+  `None`. Now decodes as UTF-8 with `errors="replace"`.
+- **Why it is secure now:** The scan completes instead of crashing, so its verdicts are real rather
+  than absent. One odd byte can no longer abort a 2,149-package licence scan, which is the point of
+  a deny-by-default review gate.
+- **Verification:** after the fix — `2149 packages, 24 need review or are denied, 0 errors`. The 24
+  are mostly offline PyPI lookups not resolved without network; the only substantive open finding
+  remains the documented `buffers 0.1.1` (no licence). `build_docs_bundle.py --check` still passes.
+- **Cross-repo verification (all 7 at 0 ahead / 0 behind `origin/main`):**
+  - nexus-engine: core libs pass (`nexus-runtime` lib 882, `nexus-detect` 73, `nexus-ollama` 17,
+    `nexus-ternary-kernels` 44); `master-roadmap-check` 294/294; `npm audit` 0.
+  - P2P-AI: Go gateway/nodes/clients all pass; Python client 12/12.
+  - P2P-AI-IDE: app 8, vscode-extension 48, core Rust 133+5+2 (2 ignored, need a backend).
+  - P2P-AI-Private: no tests; Python AST 0 syntax errors.
+  - TandemForge: 962 passed / 91 skipped / 3 failed (Windows-sandbox pytest-integration,
+    pre-existing; the `pip install -e .` that fixed a stale site-packages shadowing converted 5
+    import-errors into 4 skips).
+  - arena-nexus-engine: docs-only, nothing to build.
+
+## 2026-12-05 — D31 runtime licence manifest: NEXUS builder + gateway wiring
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-770, CWE-863, CWE-532, CWE-117, CWE-269 (no CVE)
+- **Severity:** n/a (no advisory)
+- **Affected:** `crates/nexus-ollama/src/composite_v21.rs` (new `RuntimeLicenseManifest` / `runtime_license_manifest`), `crates/nexus-ollama/src/lib.rs` (re-exports), `crates/nexus-runtime/src/unx_routes.rs` (verify handler exposes manifest), P2P-AI `models_catalog.go` (catalogue `Manifest` + validation), `internal/gateway/server.go` (evaluate conjunction via `EvaluateLaneOne`), `internal/licence/licence.go` (`EvaluateLaneOne`, `FlagsOfIds` fix), P2P-AI test file
+- **What changed:** NEXUS now emits a bounded runtime licence manifest for an opened composite: one entry per loadable component with id, declared licence (kept whole as evidence), evidence source class (`nexus-component`), scope derived from component role, mapped flags, plus the UNX-CMP-06 most-restrictive aggregate and a `complete` flag. Missing licence records become explicit `unknown` units (never dropped); >256 components fails closed with a single unknown unit. The runtime verify endpoint exposes the manifest; the gateway validates manifests at catalogue load (max 256 units, 512-byte declarations, allowed scopes/sources) and evaluates the base model AND every manifest unit as a conjunction before routing; refusal maps to `licence_pool_denied`.
+- **Why it is secure now:** routing is a conjunction, not a model-only check (D31 page 12 §2.5); a restrictive/unknown component cannot be laundered by a permissive base model; missing evidence cannot silently widen a set (CWE-863). `FlagsOfIds` canonicalises the key before unioning flags (case-variant ids no longer yield an empty flag set).
+- **Verification:** `cargo test -p nexus-ollama runtime_license_manifest_tests` (4 tests); `cargo check -p nexus-runtime`; `go vet ./internal/gateway/ ./internal/licence/`; `go test ./internal/licence/ ./internal/gateway/` (166s gateway suite pass). No live SCA/CVE scan performed in this change (no dependency added).
+
+## 2026-12-05 — D31 runtime licence manifest: gateway side (P2P-AI)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-770, CWE-863, CWE-532 (no CVE)
+- **Severity:** n/a (no advisory)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/models_catalog.go` (`CatalogModel.Manifest`, validation at load), `P2P-AI-Gateways/Go/internal/gateway/server.go` (`licenceReasonLocked` uses `EvaluateLaneOne` conjunction), `P2P-AI-Gateways/Go/internal/licence/licence.go` (`EvaluateLaneOne` exported; `FlagsOfIds` canonicalises the registry key before unioning flags), `P2P-AI-Gateways/Go/internal/licence/licence_test.go` (`TestFlagsOfIdsCanonicalisesCase`), `docs/CHANGELOG.md`.
+- **What changed:** the gateway now validates a catalogue entry's runtime manifest at load (max 256 units, 512-byte declarations, known scopes/evidence classes) and evaluates the base model AND every manifest unit as one conjunction, returning the scrubbed per-unit refusal. `FlagsOfIds` now unions flags from the canonical registry key so a case-variant id no longer contributes an empty flag set.
+- **Why it is secure now:** routing is the conjunction of model and every loadable unit; an unvalidated manifest cannot silently drop units (CWE-20), and case-variant ids cannot produce a partial flag set that widens the accepted set.
+- **Verification:** `go vet ./internal/gateway/ ./internal/licence/`; `go test ./internal/licence/ ./internal/gateway/` pass.

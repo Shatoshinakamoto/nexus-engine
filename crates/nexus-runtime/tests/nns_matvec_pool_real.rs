@@ -1,3 +1,4 @@
+//! @security NIST SP 800-53 SI-10 / SC-5, OWASP ASVS L2 V5.1, CWE-20, CWE-400.
 //! tests/nns_matvec_pool_real.rs -- NNS-10: the persistent matvec pool on real models.
 //!
 //! Purpose: greedy decoding speed with the persistent matvec pool (`matvec_pool.rs`, default) against fresh scoped

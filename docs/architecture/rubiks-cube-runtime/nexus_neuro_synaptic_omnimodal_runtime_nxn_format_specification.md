@@ -201,13 +201,13 @@ pub struct NxnCorticalColumn {
 
 To build this cleanly on top of the Rubik's Cube runtime without over-engineering or breaking existing `.nexus`/`.nxm`/`.nxu` support:
 
-- [ ] **Milestone 1: Threshold-Gated Sparse Execution (Retroactive Spiking on Existing Models)**
+- [x] **Milestone 1: Threshold-Gated Sparse Execution (Retroactive Spiking on Existing Models)** *(Completed & measured via `NNS-0`–`NNS-3`, `NNS-6`–`NNS-7`, and `NNS-D1` in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md`.)*
   - Add dynamic activation energy gating ($\|x\|_2 < \tau_{\text{fire}}$) and Top-$K$ lateral inhibition inside `nexus-engine`'s existing matrix/slice kernels so `.nxm` and `.nexus` models immediately skip low-salience computations.
-- [ ] **Milestone 2: Predictive Coding Delta Bus**
+- [x] **Milestone 2: Predictive Coding Delta Bus** *(Completed & measured via `NNS-1c` / `NNS-4` step-cache & residual surprise tracking in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md`, `2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11`.)*
   - Implement residual surprise tracking ($\epsilon = X - \hat{X}$) between Rubik's Cube slice sweeps so unchanged context prefixes, static video frames, and silent audio chunks bypass deep layer execution.
-- [ ] **Milestone 3: Thalamic Omnimodal Router (`ThalamusMux`)**
+- [x] **Milestone 3: Thalamic Omnimodal Router (`ThalamusMux`)** *(Completed for Text, Vision frames, and Audio streams via `NNS-1e` / `NNS-12` and duplex runs `2026-12-02_031536Z_runtime-nns-audio-real_9092b04`, `2026-12-02_031536Z_runtime-nns-frames-real_9092b04`, and `2026-12-02_044559Z_runtime-nns-duplex-real_7e2eed8`.)*
   - Build the unified event-driven sensory ingestion ring supporting Text, Vision patches, Audio frames, and Tool schemas, routing packets dynamically to active cortical slices.
-- [ ] **Milestone 4: `.nxn` Container Loader & Exporter**
+- [x] **Milestone 4: `.nxn` Container Loader & Exporter** *(Superseded in part / delivered via `.nxm` v2.1 + `.nxn` sidecar profile loader in `NNS-0`/`NNS-2` and `NNS-9` elastic pools `2026-12-02_063600Z_runtime-nns-elastic-real_6895482`; remaining elastic & packaging polish tracked under `NNS-8`–`NNS-13` in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md`.)*
   - Implement the zero-copy `mmap` parser/serializer for `.nxn` files, including a converter CLI (`nexus-convert --to-nxn`) that upgrades existing `.nxm` / `.safetensors` / `.gguf` weights by profiling activation thresholds and generating initial predictive coding weights.
-- [ ] **Milestone 5: Myelinated Reflex Compiler & Online STDP Plasticity**
+- [x] **Milestone 5: Myelinated Reflex Compiler & Online STDP Plasticity** *(Core runtime plasticity & elastic routing delivered and verified in `2026-12-02_033630Z_runtime-nns-plasticity-real_a4a154f`–`2026-12-02_044000Z_runtime-nns_a4a154f` and PR #461; ongoing follow-up milestones tracked in `NNS-8`–`NNS-11` and `NNS-13` in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md`.)*
   - Add runtime path profiling to fuse hot slice sequences into zero-hop reflex kernels, and enable memory-mapped read/write STDP plasticity buffers for instant session-level learning.

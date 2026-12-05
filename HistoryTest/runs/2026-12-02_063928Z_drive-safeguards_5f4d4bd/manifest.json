@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "663defd442dc63e8c3a2c86cf4853da6ff1a7d21e69a4c1d2d1def3cbee5cc02",
+   "size": 1426
+  },
+  "command.txt": {
+   "sha256": "484cd6b76eeba449d066a6a299d220e20c6836a0a1be5c9154348e779a89a644",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "ffe2164046a0dc9f2f50fe1fedaba274a6e2e549e0675b3536077d4e08e1a514",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "bed2f4dc3f4f7b0f4934c3c392b453402b089bb0d0ec73ed779c4d2f0d1547ca",
+   "size": 30731
+  },
+  "results/summary.txt": {
+   "sha256": "6f7bcfa0780090bb9da833c6d59e2568279a5635184f00ba93190cc463d7eea0",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8c07ec6be3f72232f43faccd7b42bd782f156db5295eb2eeb4532f2e2db8d24",
+  "run_id": "2026-12-02_063808Z_desktop-rust_5f4d4bd"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5f4d4bdb1873717caac1c3aa5d109060b6a36baf",
+  "count_unit": "",
+  "date_utc": "2026-12-02T06:39:28Z",
+  "dirty": true,
+  "duration_s": 89.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_063928Z_drive-safeguards_5f4d4bd",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "clippy on nexus-ollama and nexus-runtime after drive safeguards",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

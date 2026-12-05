@@ -1,0 +1,73 @@
+/*
+ * NEXUS example app: "fullstack-console" — style.css
+ * Purpose: standalone light/dark styling with no web fonts and no external loads,
+ *          so the page works under the strict CSP (style-src 'self'; CWE-829).
+ * Security: no url() external references, no @import; works alongside zero inline
+ *           style attributes (ASVS V14.4).
+ */
+:root {
+  --bg: #fbfbfa;
+  --fg: #1d1f22;
+  --muted: #5d636b;
+  --line: #d9dcdf;
+  --card: #ffffff;
+  --accent: #2557d6;
+  --ok: #17803d;
+  --bad: #b42318;
+  --warn: #9a6700;
+  --code: #f2f3f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a;
+    --fg: #e7e9ec;
+    --muted: #9aa1aa;
+    --line: #2c3037;
+    --card: #1b1e23;
+    --accent: #7aa2ff;
+    --ok: #4cc27a;
+    --bad: #ff7b72;
+    --warn: #e3b341;
+    --code: #22262c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2.subhead { font-size: 1.05rem; margin: 18px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+h2.subhead.first { margin-top: 4px; padding-top: 0; border-top: 0; }
+p.lead { color: var(--muted); margin: 0 0 20px; }
+fieldset { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 14px 16px; margin: 0 0 18px; }
+legend { font-weight: 600; padding: 0 6px; }
+label { display: block; font-size: .9rem; color: var(--muted); margin: 8px 0 4px; }
+input, select, textarea, button { font: inherit; color: inherit; }
+input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+textarea { min-height: 92px; resize: vertical; font-family: inherit; }
+textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88rem; min-height: 130px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.row > * { flex: 1 1 180px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+button { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; flex: 0 0 auto; }
+button.secondary { background: transparent; color: var(--accent); }
+button.chip-btn { padding: 4px 10px; font-size: .84rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+button.chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.status { font-size: .9rem; color: var(--muted); margin: 8px 0 0; min-height: 1.4em; }
+.status.ok { color: var(--ok); }
+.status.bad { color: var(--bad); }
+.status.warn { color: var(--warn); }
+.out { white-space: pre-wrap; word-break: break-word; background: var(--code); border-radius: 8px; padding: 12px; min-height: 2.8em; margin: 10px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86rem; }
+.scroll-out { max-height: 320px; overflow: auto; }
+.reply { white-space: pre-wrap; word-break: break-word; border-left: 3px solid var(--accent); padding: 6px 12px; margin: 10px 0 0; min-height: 2em; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .8rem; font-weight: 600; border: 1px solid var(--line); background: var(--code); }
+.badge.ok { color: var(--ok); border-color: var(--ok); }
+.badge.bad { color: var(--bad); border-color: var(--bad); }
+.badge.warn { color: var(--warn); border-color: var(--warn); }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 10px 0 0; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+details { margin-top: 10px; }
+summary { cursor: pointer; font-size: .9rem; color: var(--muted); user-select: none; }
+small, .muted { color: var(--muted); }
+code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: .88em; }

@@ -273,6 +273,38 @@ fn stream_with_deferred_vision_commit(
     Body::from_stream(wrapped)
 }
 
+/// MPX-7: largest `nexus_min_think_tokens` the proxy passes on (the runtime's `MAX_MIN_THINK_TOKENS`).
+const MAX_MIN_THINK_TOKENS: u64 = 16384;
+
+/// MPX-7 think longer: `nexus_min_think_tokens` is a native-runtime feature. It must be a whole number in
+/// 0..=16384; a positive value for a model served by Ollama is refused instead of silently ignored, because Ollama
+/// does not know the field.
+///
+/// # Security
+/// Allow-listed type and range at the proxy boundary (CWE-20, CWE-400); honest refusal instead of a silent no-op.
+fn check_think_budget(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+) -> Result<(), ProxyError> {
+    let Some(v) = obj.get("nexus_min_think_tokens") else {
+        return Ok(());
+    };
+    let n = match v {
+        Value::Null => return Ok(()),
+        Value::Number(n) => n.as_u64().filter(|&n| n <= MAX_MIN_THINK_TOKENS),
+        _ => None,
+    }
+    .ok_or_else(|| {
+        ProxyError::BadRequest(format!("nexus_min_think_tokens must be a whole number 0..={MAX_MIN_THINK_TOKENS}"))
+    })?;
+    if n > 0 && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+        return Err(ProxyError::BadRequest(
+            "nexus_min_think_tokens needs a model the NEXUS runtime serves".to_string(),
+        ));
+    }
+    Ok(())
+}
+
 fn strip_proxy_only_fields(forward_obj: &mut serde_json::Map<String, Value>) {
     forward_obj.remove("session_id");
     forward_obj.remove("token_budget");
@@ -852,6 +884,7 @@ pub async fn api_chat_handler(
         // SECURITY: only the two startup-validated upstreams can be chosen (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
         let upstream_url = format!("{}/api/chat", upstream.base());
+        check_think_budget(obj, &upstream)?;
         state.gate_upstream(&upstream_url).await?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
@@ -1107,6 +1140,7 @@ pub async fn openai_chat_completions_handler(
         // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
         let upstream_url = format!("{}/v1/chat/completions", upstream.base());
+        check_think_budget(obj, &upstream)?;
         state.gate_upstream(&upstream_url).await?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
@@ -1351,6 +1385,7 @@ pub async fn api_generate_handler(
         // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
         let upstream_url = format!("{}/api/generate", upstream.base());
+        check_think_budget(obj, &upstream)?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
         forward_obj.insert(
@@ -1956,6 +1991,25 @@ mod tests {
             .any(|m| m["role"] == "tool" && m["tool_call_id"] == "call_1"));
     }
 
+    /// MPX-7: the thinking budget is range-checked and refused for Ollama-served models, passed on for the runtime.
+    #[test]
+    fn think_budget_is_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| json!({"model": "m", "nexus_min_think_tokens": v}).as_object().unwrap().clone();
+        assert!(check_think_budget(&json!({"model": "m"}).as_object().unwrap().clone(), &ol).is_ok());
+        assert!(check_think_budget(&body(json!(256)), &rt).is_ok());
+        assert!(check_think_budget(&body(json!(0)), &ol).is_ok());
+        assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
+        // SECURITY: wrong types and out-of-range values are refused (CWE-20, CWE-400).
+        for bad in [json!(-1), json!(1.5), json!("256"), json!(16385), json!([256])] {
+            assert!(check_think_budget(&body(bad.clone()), &rt).is_err(), "{bad}");
+        }
+        let e = check_think_budget(&body(json!(256)), &ol).unwrap_err().to_string();
+        assert!(e.contains("NEXUS runtime"), "{e}");
+    }
+
     #[tokio::test]
     async fn chat_goes_to_the_runtime_for_its_models_and_to_ollama_for_the_rest() {
         async fn serve(app: Router) -> (String, tokio::task::JoinHandle<()>) {
@@ -2163,7 +2217,145 @@ mod tests {
         assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
         assert_eq!(seen.last().unwrap()["nexus_injections_applied"], json!([3]));
         let c = calls.lock().unwrap().clone();
-        assert_eq!(c, vec![(RSID.to_string(), json!({"content": "stop", "as": "user_turn"}))]);
+        assert_eq!(c, vec![(RSID.to_string(), json!({"content": "stop", "as": "user_turn", "when": "now", "extend_tokens": 0}))]);
+        rt.abort();
+    }
+
+    /// MPX-4: on an Ollama (restart) stream, a follow-up queued with `after_answer` waits for the answer to end with
+    /// `done_reason: "stop"`, then goes upstream as a second request into the same client response (labelled
+    /// `follow_up`, one final done line); a context update `now` is framed and raises `num_predict`; bad fields are
+    /// refused.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn inject_restart_mode_attaches_follow_ups_and_context_updates() {
+        let seen_reqs: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let rec = Arc::clone(&seen_reqs);
+        let ollama = Router::new().route(
+            "/api/chat",
+            post(move |Json(body): Json<Value>| {
+                let rec = Arc::clone(&rec);
+                async move {
+                    rec.lock().unwrap().push(body.clone());
+                    let n = rec.lock().unwrap().len();
+                    let mut lines: Vec<String> = match n {
+                        1 => (1..=12).map(|i| piece(&format!("{i}, "))).collect(),
+                        2 => (13..=14).map(|i| piece(&format!("{i}, "))).collect(),
+                        _ => vec![piece("BANANA")],
+                    };
+                    lines.push(format!(
+                        "{}\n",
+                        json!({"model": "m", "message": {"role": "assistant", "content": ""}, "done": true, "done_reason": "stop"})
+                    ));
+                    slow_ndjson(lines)
+                }
+            }),
+        );
+        let (ol_url, ol) = serve_app(ollama).await;
+        let mut st = test_state(false);
+        st.config.ollama_url = ol_url;
+        let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true,
+                         "nexus_inject": true, "options": {"num_predict": 100}});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        let call = |b: Value| {
+            let st = st.clone();
+            let sid = sid.clone();
+            async move {
+                crate::routes::inject::inject_handler(State(st), axum::extract::Path(sid), Json(serde_json::from_value(b).unwrap())).await
+            }
+        };
+        for bad in [
+            json!({"content": "x", "when": "later"}),
+            json!({"content": "x", "as": "text", "when": "after_answer"}),
+            json!({"content": "x", "when": "boundary"}),
+            json!({"content": "x", "extend_tokens": 9000}),
+            json!({"content": "x", "as": "bogus"}),
+        ] {
+            assert_eq!(call(bad.clone()).await.status(), StatusCode::BAD_REQUEST, "{bad}");
+        }
+        let r = call(json!({"content": "Say BANANA.", "when": "after_answer"})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v["mode"], "follow_up");
+        let r = call(json!({"content": "go to 14", "as": "context", "extend_tokens": 50})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        let reqs = seen_reqs.lock().unwrap().clone();
+        assert_eq!(reqs.len(), 3, "first answer, context restart, follow-up");
+        // The context update is framed and raises num_predict.
+        let m1 = reqs[1]["messages"].as_array().unwrap();
+        let framed = m1.last().unwrap()["content"].as_str().unwrap();
+        assert!(framed.starts_with(crate::routes::inject::CONTEXT_UPDATE_FRAME) && framed.contains("go to 14"));
+        assert!(framed.ends_with(crate::routes::inject::CONTEXT_UPDATE_TAIL));
+        assert_eq!(reqs[1]["options"]["num_predict"], 150);
+        // The follow-up goes after the finished answer, as a plain user turn.
+        let m2 = reqs[2]["messages"].as_array().unwrap();
+        assert_eq!(m2.last().unwrap(), &json!({"role": "user", "content": "Say BANANA."}));
+        assert_eq!(m2[m2.len() - 2]["role"], "assistant");
+        assert!(seen.iter().any(|v| v["nexus_follow_up"]["mode"] == "follow_up"), "{seen:?}");
+        let dones: Vec<&Value> = seen.iter().filter(|v| v["done"] == true).collect();
+        assert_eq!(dones.len(), 1, "one final line for the client");
+        assert_eq!(dones[0]["nexus_follow_ups_applied"].as_array().unwrap().len(), 1);
+        assert_eq!(dones[0]["nexus_follow_ups_dropped"], 0);
+        assert_eq!(dones[0]["nexus_injections_applied"].as_array().unwrap().len(), 2);
+        assert!(seen.iter().any(|v| v["message"]["content"] == "BANANA"));
+        ol.abort();
+    }
+
+    /// MPX-6: native mode forwards `when: "boundary"` to the runtime unchanged.
+    #[tokio::test]
+    async fn native_inject_forwards_boundary_when() {
+        const RSID: &str = "11223344556677889900aabbccddeeff";
+        let forwarded: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let rec = Arc::clone(&forwarded);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    let mut lines = vec![format!("{}\n", json!({"model": "native-qwen", "done": false, "nexus_session": RSID}))];
+                    for i in 1..=25 {
+                        lines.push(piece(&format!("{i} ")));
+                    }
+                    lines.push(format!("{}\n", json!({"model": "native-qwen", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                &format!("/v1/nexus/sessions/{RSID}/inject"),
+                post(move |Json(b): Json<Value>| {
+                    let rec = Arc::clone(&rec);
+                    async move {
+                        rec.lock().unwrap().push(b);
+                        (StatusCode::ACCEPTED, Json(json!({"queued_tokens": 4, "when": "boundary", "extend_tokens": 0})))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "hi"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 2).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        let r = crate::routes::inject::inject_handler(
+            State(st),
+            axum::extract::Path(sid),
+            Json(serde_json::from_value(json!({"content": "Wait for sentence.", "when": "boundary"})).unwrap()),
+        )
+        .await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v["mode"], "native");
+        assert_eq!(v["when"], "boundary");
+        let got = forwarded.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0]["when"], "boundary");
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
         rt.abort();
     }
 

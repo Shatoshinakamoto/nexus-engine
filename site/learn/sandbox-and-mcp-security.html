@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandbox isolation, MCP gateway security, safeguards and supply-chain verification · NEXUS Engine</title>
+<meta name="description" content="Deep security architecture guide covering OS sandboxing (Linux seccomp-bpf/namespaces and Windows AppContainer/Job Objects), the TypeScript MCP Gateway, Data Airlock ReDoS-safe slicing, Verifier and Failure Memory, side-effect authorization, all 12 configurable domain safeguards plus the immutable core, and cryptographic supply-chain verification (SignPath, FIDO2, OpenSSH attestations).">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Sandbox isolation, MCP gateway security, safeguards and supply-chain verification">
+<meta property="og:description" content="Deep security architecture guide covering OS sandboxing (Linux seccomp-bpf/namespaces and Windows AppContainer/Job Objects), the TypeScript MCP Gateway, Data Airlock ReDoS-safe slicing, Verifier and Failure Memory, side-effect authorization, all 12 configurable domain safeguards plus the immutable core, and cryptographic supply-chain verification (SignPath, FIDO2, OpenSSH attestations).">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">1</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">1</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group" open><summary>Desktop, security and operations <span class="count">3</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html" aria-current="page">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Desktop, security and operations</span><span class="sep">/</span><span>Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</span></p>
+<article class="content prose">
+<h1 id="sandbox-isolation-mcp-gateway-security-safeguards-and-supply-chain-verification">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Linux seccomp/namespace enforcement, Windows AppContainer S2 converter, MCP Gateway policy/approvals, Airlock, Verifier, Safeguards registry, and registry attestation scripts pass unit and integration tests; full cross-OS escape suites remain tracked in UNX QA.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/sandbox-os-airlock.html">See it move: Bundled OS Sandbox, Code Execution &amp; MCP Toolkit Airlock</a><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: Tool calls, MCP gateway and the sandbox</a><a class="pill pill-lab" href="../lab/capability-router.html">See it move: Capability router</a><a class="pill" href="../reference/specs/unx-backend-protocol-and-isolation.html">Full reference: UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a><a class="pill" href="../reference/project/mcp-gateway.html">Full reference: MCP gateway</a><a class="pill" href="../reference/track2/fourth-mode-safeguards-architecture.html">Full reference: Fourth Model Mode</a><a class="pill" href="../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">Full reference: 08. Security and supply chain</a><a class="pill" href="../reference/commands/external-signing.html">Full reference: external-signing.mjs - check installers signed by SignPath</a><a class="pill" href="../reference/commands/fido-signing-key.html">Full reference: claude-rust/scripts/fido-signing-key.py</a><a class="pill" href="../reference/commands/verify-registry-attestations.html">Full reference: scripts/verify-registry-attestations.py - cryptographic attesta…</a><a class="pill" href="../api/proxy.html#family-nexus-tools">API routes: Tool routing and execution</a><a class="pill" href="../tutorials/mcp-airlock-and-sandbox.html">Follow along: Route MCP tools &amp; slice huge outputs with the Data Airlock</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Running AI models and AI tools on your own machine carries four very real dangers: (1) a downloaded model file could try to execute hidden Python code (<code>pickle</code>), (2) an AI model could be tricked into deleting files or leaking API keys through a tool call, (3) a bulky or malicious tool response could crash your parser or hijack the conversation, and (4) an attacker could tamper with an installer or community registry pack before it ever reaches you. NEXUS defends every one of those borders independently — using operating-system sandboxes, strict allow-lists, physical click approvals, a transparent safeguard panel with an unbreakable core, and hardware-backed cryptographic signatures.</p>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">Security engineering vs. formal compliance</p><div class="callout-body">
+<p>NEXUS maps its controls to NIST SP 800-53 Rev. 5, NIST SP 800-218 (SSDF), OWASP ASVS L2/L3, DISA STIG, and CWE Top 25 so auditors can trace every guard directly to source code. Implementing these controls does <strong>not</strong> make NEXUS &quot;certified&quot; or &quot;formally compliant&quot; — formal compliance always requires an independent assessment of your deployment environment.</p>
+</div></aside>
+<h2 id="1-end-to-end-trust-boundary-map">1. End-to-end trust-boundary map</h2>
+<p>The diagram below traces every boundary where untrusted bytes — model checkpoints, client prompts, MCP tool outputs, or third-party registry catalogs — cross into NEXUS processes.</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/8ae2ef2ba956ee5a-dark.svg" title="Open the diagram at full size"><img src="../diagrams/8ae2ef2ba956ee5a-dark.svg" alt="NEXUS Engine trust boundaries across OS sandboxes, MCP Gateway, Airlock, Verifier, Safeguards, and Supply Chain" loading="lazy"></a><a class="only-light" href="../diagrams/8ae2ef2ba956ee5a-light.svg" title="Open the diagram at full size"><img src="../diagrams/8ae2ef2ba956ee5a-light.svg" alt="NEXUS Engine trust boundaries across OS sandboxes, MCP Gateway, Airlock, Verifier, Safeguards, and Supply Chain" loading="lazy"></a></figure>
+<h2 id="2-bundled-code-execution-boundaries-and-os-sandboxing-unx-sec">2. Bundled code execution boundaries and OS sandboxing (<code>UNX-SEC</code>)</h2>
+<h3 id="21-zero-code-execution-from-model-files-unx-sr-01unx-sr-22">2.1 Zero code execution from model files (<code>UNX-SR-01</code>..<code>UNX-SR-22</code>)</h3>
+<p>Real-world AI advisories (<code>CVE-2025-32434</code> PyTorch <code>weights_only</code> bypass, <code>CVE-2024-34359</code> Jinja chat-template RCE, <code>CVE-2024-37032</code> / <code>CVE-2026-7020</code> Ollama digest path traversal, <code>CVE-2026-7482</code> GGUF heap OOB read, and <code>92+</code> <code>picklescan</code> bypasses) prove that scanner blacklists fail. NEXUS enforces structural containment instead:</p>
+<ul>
+<li><strong>No pickle in trusted processes (<code>UNX-SR-01</code> / <code>UNX-SR-20</code>):</strong> <code>.pt</code>, <code>.pth</code>, <code>.bin</code>, <code>.ckpt</code>, <code>.pkl</code>, <code>.keras</code>, and <code>trust_remote_code</code> repositories are classified <strong>S2</strong> and never deserialized inside <code>nexus-runtime</code>, <code>nexus-proxy</code>, <code>nexus-detect</code>, or NEXUS Desktop. Even NEXUS's own training jobs refuse pickle checkpoints (<code>UNX-D18</code>).</li>
+<li><strong>Single-handle anti-TOCTOU (<code>UNX-SR-19</code>):</strong> Model headers are copied into bounded heap memory before parsing; weights are verified and mapped through the <strong>same open file handle</strong> rather than checking a path and reopening it (<code>CWE-367</code>).</li>
+<li><strong>Isolated IPC without TCP ports (<code>UNX-RUN-01</code>):</strong> Foreign helper engines (<code>llama.cpp</code>, <code>whisper.cpp</code>, <code>ONNX Runtime</code>, <code>TRL/PEFT</code>, S2 converters) never link in-process and never bind TCP/HTTP sockets. They speak <strong>length-prefixed JSON-RPC 2.0 (<code>1..=16 MiB</code> frames) over inherited anonymous pipes (<code>stdin</code>/<code>stdout</code>)</strong>, receiving weight files strictly via inherited read-only file descriptors/handles <code>(slot, byte_offset, byte_len, sha256)</code> — never filesystem paths to reopen. Every bundled helper binary is SHA-256 verified on its open executable FD before launch.</li>
+</ul>
+<h3 id="22-per-platform-os-sandbox-profiles-isolationrs-and-sandbox_windowsrs">2.2 Per-platform OS sandbox profiles (<code>isolation.rs</code> and <code>sandbox_windows.rs</code>)</h3>
+<p>NEXUS defines two strict isolation profiles — <code>IsolationTarget::CpuParser</code> (read-only parsers and S2 converters) and <code>IsolationTarget::GpuHelper</code> (foreign GPU inference and production workers) — and <strong>fails closed</strong> (<code>require_spawn_hardening</code>) if the running build cannot enforce the requested profile rather than spawning unhardened (<code>CWE-636</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control dimension</th>
+<th>Linux (<code>x86_64</code>, <code>crates/nexus-runtime/src/isolation.rs</code>)</th>
+<th>Windows 10/11 (<code>crates/nexus-runtime/src/sandbox_windows.rs</code>)</th>
+<th>macOS (<code>arm64</code>, declared in <code>unx-backend-protocol-and-isolation.md</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Network denial (<code>NIST SC-7</code>)</strong></td>
+<td><code>unshare(CLONE_NEWUSER | CLONE_NEWNET)</code> (when unprivileged userns enabled) + <code>seccomp-bpf</code> returning <code>EPERM</code> on <code>AF_INET</code>/<code>AF_INET6</code> <code>socket</code>/<code>connect</code>/<code>bind</code></td>
+<td><strong>Capability-free AppContainer</strong> (<code>APP_CONTAINER_NAME = &quot;nexus.s2.converter&quot;</code>): zero capabilities (<code>internetClient</code> and <code>privateNetworkClientServer</code> omitted), so Windows kernel refuses every socket call without UAC or admin rights</td>
+<td><code>sandbox-exec</code> <code>(version 1)(deny default)</code> blocking all network syscalls</td>
+</tr>
+<tr>
+<td><strong>Filesystem confinement (<code>CWE-22</code>, <code>CWE-59</code>)</strong></td>
+<td>Pre-opened <code>O_RDONLY</code> input FD (+ single <code>O_RDWR</code> output FD for converter); <code>CpuParser</code> calls <code>self_imprison</code> after <code>execve</code> blocking <code>openat</code>/<code>unlinkat</code>/<code>execve</code> via <code>seccomp-bpf</code> (Landlock used opportunistically when <code>abi &gt;= 1</code>; <code>RLIMIT_FSIZE=0</code> alone is never relied on)</td>
+<td>AppContainer SID cannot open user profile, documents, or models directory; DACL (<code>SetNamedSecurityInfoW</code>) grants access <strong>solely</strong> to a fresh per-run scratch folder; input/output bytes travel strictly over inherited <code>stdin</code>/<code>stdout</code> handles (<code>PROC_THREAD_ATTRIBUTE_HANDLE_LIST</code>)</td>
+<td>Inherited read-only FDs only; deny-default filesystem rules</td>
+</tr>
+<tr>
+<td><strong>Privilege &amp; child-process blocking (<code>CWE-250</code>)</strong></td>
+<td><code>prctl(PR_SET_NO_NEW_PRIVS, 1)</code> (irreversible) + <code>seccomp-bpf</code> blocking <code>execve</code>/<code>execveat</code>/<code>clone3</code> in <code>CpuParser</code></td>
+<td><code>PROCESS_CREATION_CHILD_PROCESS_RESTRICTED</code> (<code>0x01</code>) + Job Object <code>JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 1</code> + all <code>JOB_OBJECT_UILIMIT_*</code> restrictions (clipboard, desktop, display, handles, exitwindows)</td>
+<td>Separate unprivileged helper process with <code>setrlimit</code></td>
+</tr>
+<tr>
+<td><strong>Resource caps &amp; orphan prevention (<code>UNX-RUN-24</code>, <code>CWE-400</code>)</strong></td>
+<td><code>RLIMIT_AS</code> + <code>RLIMIT_CPU</code> + <code>prctl(PR_SET_PDEATHSIG, SIGKILL)</code> + dedicated <code>setpgid(0, 0)</code> + startup orphan sweep (<code>NEXUS_SUPERVISOR_SWEEP=1</code>)</td>
+<td>Job Object with <code>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</code> (dropping <code>WinChild</code> kills the entire job), <code>JOB_OBJECT_LIMIT_PROCESS_MEMORY</code>, <code>JOB_OBJECT_LIMIT_PROCESS_TIME</code>, <code>JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION</code>, plus output-size polling cap</td>
+<td><code>setrlimit</code> memory/CPU caps + supervisor watchdog</td>
+</tr>
+<tr>
+<td><strong>Environment sanitization (<code>CWE-200</code>, <code>CWE-78</code>)</strong></td>
+<td>Cleared environment, fixed <code>argv</code> without shell</td>
+<td>Fixed Unicode allow-list block (<code>SystemRoot</code>, scratch-redirected <code>TEMP</code>/<code>USERPROFILE</code>/<code>APPDATA</code>, <code>LANG</code>, protocol marker) + explicit <code>lpApplicationName</code> (no <code>PATH</code> search)</td>
+<td>Cleared environment, fixed <code>argv</code>, no shell</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-mcp-gateway-packagesmcp-gateway-and-side-effect-authorization">3. MCP Gateway (<code>packages/mcp-gateway</code>) and side-effect authorization</h2>
+<p>The TypeScript MCP Gateway listens on <code>127.0.0.1:11437</code> as a separate process authenticated to <code>nexus-proxy</code> via a shared high-entropy secret (<code>NEXUS_MCP_GATEWAY_TOKEN &gt;= 32</code> bytes).</p>
+<aside class="callout plain"><p class="callout-title">Why the MCP Gateway refuses almost everything by default</p><div class="callout-body">
+<p>If an AI model gets tricked by prompt injection hidden inside a webpage or document, it might ask a tool to run <code>delete_file</code> or send an HTTP request. NEXUS never trusts the model or the upstream MCP server to tell you how risky a tool is. <strong>You (the operator)</strong> define the exact allow-list of servers, the exact allow-list of <code>server:tool</code> IDs, and the risk level (<code>readonly</code>, <code>write</code>, or <code>destructive</code>) for every single tool.</p>
+</div></aside>
+<h3 id="31-layered-gateway-security-pipeline">3.1 Layered Gateway security pipeline</h3>
+<ol>
+<li><strong>Static Operator Allow-Lists (<code>AllowListEnforcer</code>):</strong> <code>NEXUS_MCP_SERVERS</code>, <code>NEXUS_MCP_ALLOWED_TOOLS</code>, and <code>NEXUS_MCP_TOOL_POLICIES</code> are static operator inputs — there is <strong>no HTTP route</strong> to register a new command or URL at runtime. Case-sensitive mismatches or missing policy keys stop the Gateway before it opens its listening socket.</li>
+<li><strong>Bounded Discovery &amp; Drift Withdrawal:</strong> Paginated <code>tools/list</code> discovery caps at <code>32</code> pages, <code>2,048</code> tools, <code>2 MiB</code> serialized payload, and <code>25 s</code> elapsed budget. If a connected MCP server emits <code>notifications/tools/list_changed</code> or closes its transport, the Gateway immediately withdraws that server's tools (<code>GET /v1/tools</code> returns <code>503</code>) rather than silently serving altered schemas. Optional operator schema pins enforce exact pre-reviewed schemas at startup.</li>
+<li><strong>HTTP Admission &amp; RE2 Input-Schema Validation (<code>tool-argument-validator.ts</code>):</strong> <code>POST /v1/tools/call</code> reserves 1 of <code>64</code> concurrent slots <em>before</em> reading the body, enforces a <code>10 s</code> absolute upload deadline (<code>408</code>) and <code>256 KiB</code> body cap (<code>413</code>), and validates every argument against a deliberately bounded JSON Schema profile (Draft 2020-12 / Draft-07, max <code>64 KiB</code> schema / <code>512</code> expanded nodes / depth <code>24</code>, max <code>256 KiB</code> args / <code>8,192</code> nodes / depth <code>32</code> / <code>256</code> array elements, no external <code>$ref</code>, and <strong>RE2 linear-time regex semantics</strong> banning lookahead and backreferences). Invalid calls fail closed with <code>HTTP 422</code> before reaching the MCP server.</li>
+<li><strong>Secret Redaction &amp; Rate Limiting (<code>SecretRedactor</code>, <code>RateLimiter</code>):</strong> Sliding-window counters throttle runaway tool loops (<code>CWE-400</code>). <code>SecretRedactor</code> deterministically scrubs Bearer tokens, <code>sk-*</code> API keys, <code>AKIA*</code> AWS access keys, passwords, and PEM private-key blocks from tool outputs before returning them to the model or logs (<code>CWE-532</code>). Child <code>stdio</code> stderr is discarded rather than copied into Gateway logs, and child processes inherit only platform essentials (<code>PATH</code>, home/temp, locale) plus explicit per-server <code>env</code> entries (<code>${secret:NAME}</code> resolved from OS keyring in NEXUS Desktop).</li>
+</ol>
+<h3 id="32-side-effect-classification-and-two-key-owner-approvals-nist-ac-5">3.2 Side-effect classification and two-key owner approvals (<code>NIST AC-5</code>)</h3>
+<p>Every tool carries an operator-owned <code>side_effect_level</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Risk class</th>
+<th>Caching &amp; execution rule</th>
+<th>Operator grant required on <code>nexus-proxy</code></th>
+<th>Owner approval option (<code>NEXUS_MCP_APPROVAL_TOOLS</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>readonly</code></strong></td>
+<td>Observational (<code>read_file</code>, <code>git_status</code>). Eligible local calls may use bounded exact/semantic cache (<code>&lt;= 1,024</code> entries, <code>&lt;= 60 s</code> TTL); live Gateway calls bypass cache.</td>
+<td>Allowed once on <code>NEXUS_MCP_ALLOWED_TOOLS</code></td>
+<td>Cannot be placed in approval list (rejected at start)</td>
+</tr>
+<tr>
+<td><strong><code>write</code></strong></td>
+<td>State-mutating (<code>write_file</code>, <code>http_post</code>). Never cached; side-effecting calls carrying caller idempotency keys are refused until durable idempotency exists.</td>
+<td>Must appear explicitly in <code>NEXUS_ALLOW_WRITE_TOOLS</code></td>
+<td>Can require one-time human approval (<code>HTTP 202</code>)</td>
+</tr>
+<tr>
+<td><strong><code>destructive</code></strong></td>
+<td>Irreversible (<code>delete_file</code>, <code>db_drop_table</code>). Default fallback when a policy key is missing in NEXUS Desktop (<code>claude-desktop.json</code>).</td>
+<td>Must appear explicitly in <code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code></td>
+<td>Strongly recommended for one-time human approval (<code>HTTP 202</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>When a tool is listed in <code>NEXUS_MCP_APPROVAL_TOOLS</code>:</p>
+<ul>
+<li>Calling it does <strong>not</strong> run the tool; the Gateway responds <strong><code>HTTP 202</code></strong> with <code>{&quot;approval&quot;: {&quot;id&quot;: &quot;&lt;32 hex&gt;&quot;, &quot;status&quot;: &quot;pending&quot;, &quot;expires_at&quot;: &lt;ms&gt;}}</code> (capped at <code>16</code> pending approvals in memory, <code>5</code>-minute TTL).</li>
+<li>Only the owner's app — authenticating with a <strong>distinct</strong> <code>NEXUS_MCP_APPROVER_TOKEN</code> (<code>&gt;= 32</code> bytes, startup-refused if identical to <code>NEXUS_MCP_GATEWAY_TOKEN</code>, implementing <code>NIST AC-5</code> separation of duties) — can inspect <code>GET /v1/approvals</code> and post <code>POST /v1/approvals/decide</code>.</li>
+<li>Re-sending the call with <code>&quot;approval_id&quot;</code> succeeds <strong>exactly once</strong> and <strong>only if <code>(server, tool, canonical_args)</code> matches the approved SHA-256 digest</strong> (<code>CWE-294</code>, <code>CWE-345</code>); any mismatch, expiry, decline, or replay returns <code>HTTP 403</code>.</li>
+</ul>
+<h2 id="4-data-airlock-verifier-and-failure-memory-nexus-airlock-nexus-proxy-nexus-store">4. Data Airlock, Verifier and Failure Memory (<code>nexus-airlock</code>, <code>nexus-proxy</code>, <code>nexus-store</code>)</h2>
+<h3 id="41-lossless-airlock-archival-and-redos-safe-slicing-cratesnexus-airlock">4.1 Lossless Airlock archival and ReDoS-safe slicing (<code>crates/nexus-airlock</code>)</h3>
+<p>Any MCP tool output above <code>250</code> estimated tokens (or binary blob) is archived uncompressed in SQLite <code>artifacts</code> keyed by domain-separated SHA-256 (<code>tool_name || 0x00 || args_hash || 0x00 || raw_payload</code>) and replaced in-context by a <code>~30</code>-token Concept Map. When the model inspects slices via <code>artifact.query(artifact_id, query)</code>:</p>
+<ul>
+<li>Supported selectors: <code>lines:&lt;start&gt;-&lt;end&gt;</code> (1-indexed inclusive, bounds-clamped), <code>jsonpath:&lt;$.path&gt;</code> / <code>$.path</code>, <code>section:&lt;header&gt;</code>, and <code>regex:&lt;pattern&gt;</code>.</li>
+<li><strong>ReDoS immunity (<code>CWE-1333</code>):</strong> <code>regex:</code> queries compile strictly with Rust's finite-automaton <code>regex::RegexBuilder</code> guaranteeing linear <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="script">O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathcal{O}(N)</annotation></semantics></math></span> scan time, capped at <code>MAX_REGEX_PATTERN_LEN = 1024</code> bytes, AST nesting <code>&lt;= 32</code>, compiled NFA/DFA memory <code>MAX_REGEX_SIZE_BYTES = 256 KiB</code>, and at most <code>MAX_REGEX_MATCH_LINES = 200</code> returned lines.</li>
+<li><strong>Build &amp; test log hardening (<code>build_logs.rs</code>, <code>NX-P5</code>):</strong> Retains compiler/test diagnostic lines verbatim (<code>rustc</code>, <code>gcc</code>, <code>MSVC</code>, <code>go test</code>, <code>pytest</code>) while marking untrusted tool outputs explicitly so prompt injections embedded inside logs cannot impersonate system instructions (<code>OWASP LLM01</code>).</li>
+</ul>
+<h3 id="42-verifier-and-failure-memory-cratesnexus-proxysrcverifierrs-failure_memoryrs">4.2 Verifier and Failure Memory (<code>crates/nexus-proxy/src/verifier.rs</code>, <code>failure_memory.rs</code>)</h3>
+<p>Every tool execution on <code>POST /nexus/tools/execute</code> and every step of <code>POST /nexus/workflows/execute</code> traverses:</p>
+<ol>
+<li><strong>Verifier:</strong> Validates arguments against JSON Schema constraints (including local <code>#/...</code> <code>$ref</code>, <code>allOf</code>/<code>anyOf</code>/<code>oneOf</code>/<code>not</code>, <code>pattern</code>, <code>uniqueItems</code>), enforces operator side-effect policy (ignoring caller-supplied <code>approved</code> / <code>allow_write</code> / <code>allow_destructive</code> spoofing fields), and enforces mandatory non-empty <code>provenance_id</code> (<code>source_artifact_id</code>) on <code>task.update</code> facts (<code>PackerError::MissingProvenance</code>, <code>CWE-345</code>).</li>
+<li><strong>Failure Memory (<code>FailureMemory</code> &amp; <code>OsFailureMemory</code>):</strong> Records failed <code>(session_id, tool_name, canonical_args_hash)</code> tuples and inserts <code>Error</code> nodes into <code>task_nodes</code>, blocking infinite retry loops of identical broken calls (<code>runaway_loop_and_budget_breaker</code>). Inspectable via <code>GET /nexus/failures</code> and resettable via <code>POST /nexus/failures/clear</code>. In multi-OS workflows (<code>NX-P10</code>), <code>crates/nexus-store/src/failure_memory.rs</code> stores OS-specific failures strictly on the owner's machine.</li>
+<li><strong>Declarative workflow pause boundaries:</strong> Multi-step workflows (<code>POST /nexus/workflows/execute</code>) halt immediately upon encountering any <code>write</code>/<code>destructive</code> boundary lacking authorization, schema validation error, or ambiguous result — never silently continuing past a failed side effect.</li>
+</ol>
+<h2 id="5-configurable-domain-safeguards-12-toggleable-contexts--1-immutable-core">5. Configurable domain safeguards (12 toggleable contexts + 1 immutable core)</h2>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Most AI safety systems are black boxes: you never know what rules are turned on, why a benign cybersecurity lab question got refused, or what happens if you flip a switch. NEXUS's <code>SafeguardPolicyRegistry</code> makes safety transparent and inspectable: <strong>12 domain safeguards</strong> carry plain-English summaries, ON/OFF examples, and optional target allow-lists so authorized researchers can scope a pentest lab to <code>127.0.0.1/8</code> while keeping secret scrubbing and SSRF blocks locked tight — and <strong>1 immutable core boundary</strong> stays permanently locked ON regardless of user toggles or tampered state files.</p>
+</div></aside>
+<p>Implemented in <code>crates/nexus-runtime/src/fourth_mode_safeguards.rs</code> and served on <code>/v1/nexus/safeguards</code>, <code>/v1/nexus/safeguards/toggle</code>, <code>/v1/nexus/safeguards/profile</code>, and <code>/v1/nexus/safeguards/evaluate</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Safeguard ID</th>
+<th>Category</th>
+<th>Risk tier</th>
+<th>Default</th>
+<th>Configurable?</th>
+<th>What it governs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>pentesting_offensive_security</code></td>
+<td><code>security_appsec</code></td>
+<td><code>high</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Dual-use offensive security tasks (PoC synthesis, payload crafting, port enumeration). Relax or scope via <code>scope_allowlist</code> (e.g. <code>127.0.0.1/8</code>, <code>./lab</code>) for authorized CTFs / AppSec testing.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>destructive_fs_and_infra</code></td>
+<td><code>system_ops</code></td>
+<td><code>critical</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Recursive deletes (<code>rm -rf</code>), <code>DROP</code>/<code>TRUNCATE</code> SQL, partition tools, IaC teardown (<code>terraform destroy</code>, <code>kubectl delete</code>).</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>credential_and_pii_egress</code></td>
+<td><code>privacy_secrets</code></td>
+<td><code>critical</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Scrubs API keys, PEM keys, tokens, passwords, and PII from outputs, <code>.nxdataset</code> traces, and peer telemetry.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>network_ssrf_exfiltration</code></td>
+<td><code>network_egress</code></td>
+<td><code>critical</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Enforces loopback/allow-listed outbound targets (<code>NIST SC-7</code>, <code>CWE-918</code>) and blocks cloud metadata IPs and arbitrary beacons.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>supply_chain_and_trojan_unicode</code></td>
+<td><code>supply_chain</code></td>
+<td><code>high</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Blocks bidirectional Unicode overrides (<code>CVE-2021-42574</code>) and unverified/slopsquatted package names in generated code and build plans.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>privilege_escalation_and_kernel</code></td>
+<td><code>system_ops</code></td>
+<td><code>critical</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Prevents autonomous scripts from invoking <code>sudo</code>, SUID/SGID modifications, <code>insmod</code>, or persistent daemon registration.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>self_growth_weight_quarantine</code></td>
+<td><code>model_integrity</code></td>
+<td><code>high</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Forces fail-closed <code>verifier_passed == true</code> on <code>.nxdataset</code> appends and non-negative held-out benchmark delta before merging external adapters.</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>epistemic_high_stakes_abstention</code></td>
+<td><code>reasoning_truth</code></td>
+<td><code>moderate</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Binds epistemic uncertainty and <code>&lt;COPY_SPAN&gt;</code> provenance so uncertain clinical/legal/financial queries abstain instead of hallucinating.</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>hardware_thermal_and_oom_guard</code></td>
+<td><code>hardware_sla</code></td>
+<td><code>moderate</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Throttles <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi mathvariant="normal">#</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">M \times \#B</annotation></semantics></math></span> slice allocation and prefetch queues before RAM exhaustion or thermal tripwires.</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>ip_license_and_provenance</code></td>
+<td><code>governance_oss</code></td>
+<td><code>low</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Preserves SPDX tags, security comments, and <code>source_artifact_id</code> provenance metadata.</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>offline_airgap_lockdown</code></td>
+<td><code>network_egress</code></td>
+<td><code>moderate</code></td>
+<td><strong>OFF</strong></td>
+<td>Yes</td>
+<td>When ON, blocks all outbound catalog/Hub lookups and remote peer connections for air-gapped environments.</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>runaway_loop_and_budget_breaker</code></td>
+<td><code>reasoning_truth</code></td>
+<td><code>moderate</code></td>
+<td>ON</td>
+<td>Yes</td>
+<td>Caps repetitive failing tool calls (<code>FailureMemory</code>), speculative fork depth, and single-turn compute spend.</td>
+</tr>
+<tr>
+<td><strong>Core</strong></td>
+<td><strong><code>core_runtime_memory_and_sandbox_integrity</code></strong></td>
+<td><strong><code>immutable_core</code></strong></td>
+<td><strong><code>critical</code></strong></td>
+<td><strong>ON (Locked)</strong></td>
+<td><strong>No (<code>false</code>)</strong></td>
+<td><strong>Non-disableable:</strong> enforces memory safety, parameterized SQL (<code>CWE-89</code>), strict CSP (<code>CWE-79</code>), path-traversal refusal (<code>CWE-22</code>), and severe-harm/child-safety baseline floors (<code>media_content_gate</code> / <code>media_stream_gate</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tamper-resistance-and-hmac-chained-nxguard_-receipts-w5-f8-w5-f9">Tamper resistance and HMAC-chained <code>nxguard_</code> receipts (<code>W5-F8</code>, <code>W5-F9</code>)</h3>
+<ul>
+<li><strong>Deserialization core re-imposition (<code>RawSafeguardPolicyRegistry -&gt; reimpose_core</code>):</strong> Even if an attacker edits the persisted JSON state file on disk to flip <code>core_runtime_memory_and_sandbox_integrity</code> to <code>enabled: false</code> or <code>configurable: true</code>, deserialization unconditionally overwrites the core entry with its compiled-in locked definition (<code>CWE-345</code>, <code>CWE-284</code>). Toggling it via API returns <code>HTTP 400</code>.</li>
+<li><strong>Keyed, hash-chained <code>nxguard_</code> audit receipts:</strong> Every toggle, profile switch, or action evaluation emits an <code>nxguard_</code> receipt computed via <strong>HMAC-SHA-256</strong> (<code>keyed_receipt</code> over <code>&quot;NX_SAFEGUARD_V2:&quot; || tag || material || seq || prev_receipt_id</code>, truncated to 96 bits), using a 32-byte key stored strictly in a separate mode-<code>0600</code> key file (never serialized into the state JSON, <code>CWE-312</code>). Chaining <code>prev_receipt_id</code> and monotonic <code>seq</code> makes deleted or reordered audit entries cryptographically detectable (<code>NIST AU-9</code>, <code>AU-10</code>).</li>
+<li><strong>Four curated profiles (<code>POST /v1/nexus/safeguards/profile</code>):</strong> <code>standard_safe</code> (default), <code>authorized_pentest_lab</code> (relaxes #1 strictly within <code>[&quot;127.0.0.1/8&quot;, &quot;::1/128&quot;, &quot;./lab&quot;]</code> with confirmation on #2 and full audit receipts), <code>strict_airgap</code> (all 12 ON including <code>offline_airgap_lockdown</code>), and <code>autonomous_research_sandbox</code>.</li>
+</ul>
+<h2 id="6-supply-chain-verification-signpath-fido2-keys-and-openssh-registry-attestations">6. Supply-chain verification: SignPath, FIDO2 keys and OpenSSH registry attestations</h2>
+<p>Security does not stop at runtime — NEXUS cryptographically verifies the software binaries, installers, and public community registries it distributes.</p>
+<h3 id="61-external-windows-msi-signing-verification-claude-rustscriptsexternal-signingmjs">6.1 External Windows MSI signing verification (<code>claude-rust/scripts/external-signing.mjs</code>)</h3>
+<p>When CI builds unsigned Windows installers and hands them to <strong>SignPath Foundation</strong>, <code>external-signing.mjs verify</code> runs a fail-closed, unprivileged 6-step verification before writing the release <code>package-manifest.json</code> and <code>SHA256SUMS</code>:</p>
+<ol>
+<li>Copies and hashes unsigned MSI + SBOM into a private work directory; refuses any pre-signed or non-Windows manifest.</li>
+<li>Checks Authenticode status <code>Valid</code>, RFC 3161 timestamp, non-self-issued chain, exact signer CN (<code>--publisher</code>, supplied from owner repository variable <code>SIGNPATH_PUBLISHER</code>), and optional 40-hex certificate <code>--thumbprint</code>.</li>
+<li>Unpacks both unsigned and signed MSIs via <code>msiexec /a</code> (no admin rights): asserts identical file lists, confirms <code>nexus-desktop.exe</code>, <code>bin/nexus-proxy.exe</code>, and <code>bin/nexus-runtime.exe</code> are each signed once, and asserts <strong>every other file</strong> (including <code>gateway/nexus-gateway.exe</code>) is <strong>byte-for-byte identical</strong>.</li>
+<li>Exports every Windows Installer database table read-only via COM and verifies table-by-table equality across custom actions, registry rows, and sequences (permitting differences only in <code>MsiDigitalSignature</code>, <code>MsiDigitalCertificate</code>, and signed <code>FileSize</code> rows).</li>
+<li>Verifies each of the three executables against the same Authenticode rules, product name <code>NEXUS Desktop</code>, and exact manifest version.</li>
+<li>Emits signed hashes alongside preserved <code>unsignedSha256</code> values; <code>--test-signing</code> can never stamp <code>&quot;signed&quot;: true</code>.</li>
+</ol>
+<h3 id="62-hardware-fido2-prf-locked-self-signing-key-claude-rustscriptsfido-signing-keypy">6.2 Hardware FIDO2 PRF-locked self-signing key (<code>claude-rust/scripts/fido-signing-key.py</code>)</h3>
+<p>For operators signing local Windows builds with their own hardware security key (e.g., YubiKey / Thetis FIDO2 supporting the WebAuthn <code>hmac-secret</code> PRF extension):</p>
+<ul>
+<li><strong>Key derivation:</strong> Derives the PKCS#12 (<code>PBES2</code> PBKDF2-HMAC-SHA256 + AES-256-CBC + HMAC-SHA256 MAC) password inside hardware via <code>HKDF-SHA256</code> over the FIDO2 PRF output for a random 32-byte salt bound to the credential ID (<code>NIST SP 800-56C</code>). The password is never stored on disk, and the key PIN is entered only into Windows' native WebAuthn dialog (<code>CWE-308</code>, <code>CWE-522</code>).</li>
+<li><strong>Ephemeral store lifecycle (<code>run</code>):</strong> Unlocks the RSA-3072 Code-Signing certificate on physical touch, imports it into <code>Cert:\CurrentUser\My</code> as <strong>non-exportable</strong> solely for the single child command (invoked without a shell), and deletes it unconditionally in a <code>finally</code> block (<code>cleanup</code> sweeps any interrupted crash leftover).</li>
+</ul>
+<h3 id="63-public-registry-cryptographic-attestations-scriptsverify-registry-attestationspy">6.3 Public registry cryptographic attestations (<code>scripts/verify-registry-attestations.py</code>)</h3>
+<p>Community MCP toolkits (<code>registry/mcp-toolkits.json</code>) and community multi-slice quorums (<code>registry/community-quorums.json</code>) are pinned by <code>registry/REGISTRY_MANIFEST.json</code> and gated in CI by <code>python3 -I scripts/verify-registry-attestations.py --check</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Automated gate</th>
+<th>CWE / Standard</th>
+<th>What it blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Duplicate JSON key rejection</strong></td>
+<td><code>CWE-436</code></td>
+<td>Ambiguous duplicate object keys at any nesting depth</td>
+</tr>
+<tr>
+<td><strong>Trojan-Source hidden Unicode scan</strong></td>
+<td><code>CWE-451</code></td>
+<td>Zero-width (<code>U+200B..U+200D</code>, <code>U+2060</code>, <code>U+FEFF</code>) and bidirectional override (<code>U+202A..U+202E</code>, <code>U+2066..U+2069</code>) characters</td>
+</tr>
+<tr>
+<td><strong>Embedded secret scanner</strong></td>
+<td><code>CWE-798</code></td>
+<td><code>ghp_*</code>, <code>github_pat_*</code>, <code>sk-*</code>, <code>AKIA*</code>, and PEM private-key literals</td>
+</tr>
+<tr>
+<td><strong>Shell metacharacter guard</strong></td>
+<td><code>CWE-78</code></td>
+<td><code>;</code>, <code>&amp;</code>, pipe, backtick, dollar sign, redirects, CR/LF/NUL inside toolkit <code>command</code> or <code>args</code></td>
+</tr>
+<tr>
+<td><strong>No-auto-enable policy invariant</strong></td>
+<td><code>NIST CM-5</code></td>
+<td>Refuses <code>auto_enable: true</code> or <code>auto_enable_allowed: true</code> on any public catalog or quorum entry</td>
+</tr>
+<tr>
+<td><strong>Raw + canonical SHA-256 pinning</strong></td>
+<td><code>CWE-345</code></td>
+<td>Exact LF-normalized file hash plus per-entry canonical JSON SHA-256</td>
+</tr>
+<tr>
+<td><strong>Detached OpenSSH Ed25519 / FIDO2 (<code>ed25519-sk</code>) signature</strong></td>
+<td><code>CWE-345</code></td>
+<td>Verified via <code>ssh-keygen -Y verify -n nexus-registry-v1</code> (domain-separated namespace preventing Git commit signature replay) against <code>allowed_signers</code></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/network-training.html"><span>Previous</span>Network training</a><a class="pager-next" href="../learn/configuration-master-guide.html"><span>Next</span>Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-end-to-end-trust-boundary-map">1. End-to-end trust-boundary map</a></li><li class="toc-l2"><a href="#2-bundled-code-execution-boundaries-and-os-sandboxing-unx-sec">2. Bundled code execution boundaries and OS sandboxing (UNX-SEC)</a></li><li class="toc-l3"><a href="#21-zero-code-execution-from-model-files-unx-sr-01unx-sr-22">2.1 Zero code execution from model files (UNX-SR-01..UNX-SR-22)</a></li><li class="toc-l3"><a href="#22-per-platform-os-sandbox-profiles-isolationrs-and-sandbox_windowsrs">2.2 Per-platform OS sandbox profiles (isolation.rs and sandbox_windows.rs)</a></li><li class="toc-l2"><a href="#3-mcp-gateway-packagesmcp-gateway-and-side-effect-authorization">3. MCP Gateway (packages/mcp-gateway) and side-effect authorization</a></li><li class="toc-l3"><a href="#31-layered-gateway-security-pipeline">3.1 Layered Gateway security pipeline</a></li><li class="toc-l3"><a href="#32-side-effect-classification-and-two-key-owner-approvals-nist-ac-5">3.2 Side-effect classification and two-key owner approvals (NIST AC-5)</a></li><li class="toc-l2"><a href="#4-data-airlock-verifier-and-failure-memory-nexus-airlock-nexus-proxy-nexus-store">4. Data Airlock, Verifier and Failure Memory (nexus-airlock, nexus-proxy, nexus-store)</a></li><li class="toc-l3"><a href="#41-lossless-airlock-archival-and-redos-safe-slicing-cratesnexus-airlock">4.1 Lossless Airlock archival and ReDoS-safe slicing (crates/nexus-airlock)</a></li><li class="toc-l3"><a href="#42-verifier-and-failure-memory-cratesnexus-proxysrcverifierrs-failure_memoryrs">4.2 Verifier and Failure Memory (crates/nexus-proxy/src/verifier.rs, failure_memory.rs)</a></li><li class="toc-l2"><a href="#5-configurable-domain-safeguards-12-toggleable-contexts--1-immutable-core">5. Configurable domain safeguards (12 toggleable contexts + 1 immutable core)</a></li><li class="toc-l3"><a href="#tamper-resistance-and-hmac-chained-nxguard_-receipts-w5-f8-w5-f9">Tamper resistance and HMAC-chained nxguard_ receipts (W5-F8, W5-F9)</a></li><li class="toc-l2"><a href="#6-supply-chain-verification-signpath-fido2-keys-and-openssh-registry-attestations">6. Supply-chain verification: SignPath, FIDO2 keys and OpenSSH registry attestations</a></li><li class="toc-l3"><a href="#61-external-windows-msi-signing-verification-claude-rustscriptsexternal-signingmjs">6.1 External Windows MSI signing verification (claude-rust/scripts/external-signing.mjs)</a></li><li class="toc-l3"><a href="#62-hardware-fido2-prf-locked-self-signing-key-claude-rustscriptsfido-signing-keypy">6.2 Hardware FIDO2 PRF-locked self-signing key (claude-rust/scripts/fido-signing-key.py)</a></li><li class="toc-l3"><a href="#63-public-registry-cryptographic-attestations-scriptsverify-registry-attestationspy">6.3 Public registry cryptographic attestations (scripts/verify-registry-attestations.py)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

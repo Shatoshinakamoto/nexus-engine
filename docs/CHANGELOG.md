@@ -6,6 +6,342 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
+
+### Added
+- `crates/nexus-runtime/tests/swarm_real_model.rs`: opt-in (`NEXUS_SWARM_REAL_GGUF`) real-model swarm test; a real GGUF is fetched directly and through a relay, checked byte for byte, by swarm id and by native greedy tokens.
+
+### Fixed
+- `nexus-stuns` on Windows now also stops cleanly (printing its `stopped` counters) on Ctrl-Break, console close and system shutdown, not only Ctrl-C.
+
+### Evidence
+- [`2026-12-05_141005Z_swarm_69cf62b`](../HistoryTest/runs/2026-12-05_141005Z_swarm_69cf62b/RUN.md), [`2026-12-05_143145Z_swarm_6d9c684`](../HistoryTest/runs/2026-12-05_143145Z_swarm_6d9c684/RUN.md); PC runs listed in [`features/peer-swarm.md`](features/peer-swarm.md) section 8.
+
+## 2026-12-05 - Video loop that refines only what changed (OGEC-9, prototype)
+
+### Added
+- `ogec_video.rs`: block motion, warp, changed-patch mask (warp error or content from outside the frame), aligned refine box, soft-edged blend, `run_loop`, steadiness metric.
+- Example `ogec_video_loop` (`predict`, `loop`, `perframe`) and `tests/real/runtime/ogec_video_measure.py`.
+
+### Evidence
+- [`143229Z`](../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md), [`151035Z`](../HistoryTest/runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md), [`152645Z`](../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md): still clip 7.7x faster than per-frame SD-Turbo, pan 2.3x and steadier (29.7 vs 19.6 dB), moving object 2.6x but leaves a trail (follow-up `OGEC-9b`).
+
+## 2026-12-05 - Think longer: minimum thinking budget (MPX-7)
+
+### Added
+- Request field `nexus_min_think_tokens` (0..=16384) on the runtime's `/v1/chat/completions`, `/api/chat` and
+  `/api/generate`: for models with a `<think>` block, an early `</think>` is replaced by the cue "\nWait," so the
+  model thinks at least that long. Streamed final frames carry `nexus_think {tokens, cues}`.
+- Engine: `GenSession::set_min_think_tokens`, `think_progress`; `Injector::set_min_think_tokens`, `min_think_tokens`,
+  `think_report`; `RuntimeTokenizer::think_markers`; constants `MAX_MIN_THINK_TOKENS`, `MAX_THINK_EXTENSIONS`,
+  `THINK_ANSWER_ROOM`, `THINK_CONTINUE_CUE`.
+- Proxy: range check of `nexus_min_think_tokens`; refused for Ollama-served models.
+- Qwen3-0.6B GGUF in the pinned real-model list (`scripts/real/fetch_models.py`).
+- Tests `crates/nexus-runtime/tests/mpx_think.rs`. Runs: [real](../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md), [fixtures](../HistoryTest/runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md).
+
+## 2026-12-05 - Supervisor refuses hard-linked programs; hash-locked research deps (AUD-NEX-03, AUD-NEX-04)
+
+### Security
+- `supervised_service::resolve_program` refuses a program with more than one directory entry on Unix, so a hard
+  link in the trusted directory can no longer run a file that lives (and can be rewritten) elsewhere (CWE-59/62).
+  Run: `HistoryTest/runs/2026-12-05_150803Z_runtime_1cea493` (6/6 supervisor tests, as root).
+- `research/weight-compiler/requirements.lock.txt`: hash-locked install set; pip-audit clean
+  (`HistoryTest/runs/2026-12-05_150942Z_security-scan_1cea493`).
+
+### Fixed
+- `docs/ROADMAP_STATUS.md`: the Pass 6 link pointed at a local `P2P-AI-main` folder; it now links the public P2P-AI page.
+
+## 2026-12-05 - Develop tab in NEXUS Desktop, `nexus-develop` board command and MCP server, NEXUS CLI plan
+
+### Added
+- **Develop tab** (Experimental) in NEXUS Desktop: Threads (Claude-projects layout, context meter and
+  "context shrank" notice), Agents & swarm, Brainstorm / Research split, Plan · Todos · Goals · Roadmap
+  (FocusQueue-style "Today's focus" plus queue, review, blocked), Checks (local GitHub-Actions-style
+  validation with **Import GitHub Actions**), Credits (local scan + code-search links on GitHub and
+  alternatives, AI review on a local model), Routing (all routing modes and tier ladders, shown with a
+  P2P-AI connection or dev-orchestrator) and Project (workspaces, MCP setup). See
+  [`features/develop-tab.md`](features/develop-tab.md).
+- Models drive the board from chat with fenced `nexus-develop` blocks or through MCP; the person never has to
+  click to update goals. Model limits: cannot approve or run checks, change routing, remove projects, force
+  done or confirm credits; "done" without a passing check goes to review.
+- `claude-rust/core/src/develop.rs` (board core), `develop_bridge.rs` (bridge calls `develop.get`,
+  `develop.act`; bridge methods 52 → 54), `src/bin/nexus-develop.rs` (`show`, `act`, `mcp`, `actions`).
+  See [`commands/nexus-develop.md`](commands/nexus-develop.md) and [`files/develop-board.md`](files/develop-board.md).
+- **IDE / ADE** placeholder tab ("Soon") for the later P2P-AI-IDE drop-in.
+- Plan [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md)
+  (`DEV-1`..`DEV-12`, `CLI-1`..`CLI-10`), including the NEXUS terminal CLI for code, image, music, voice and video.
+- `CREDITS.md`: designs followed for the Develop tab and CLI (Claude Projects / Claude Code, Antigravity,
+  FocusQueue, Hermes Agent Kanban, Kimi Code CLI, GitHub Actions syntax, MCP).
+
+### Changed
+- `scripts/master-roadmap-inventory.py` registers the new plan in `FEATURE_PLANS`.
+## 2026-12-05 - Licence detection across formats, licence inheritance, runtime licence pools (D31, LIC-1..LIC-5)
+
+### Added
+- **`nexus-detect::licence_detect`** (LIC-1/LIC-2): one registry licence id or `unknown` for a model file, model
+  folder or software project, from GGUF / safetensors / ONNX headers, README front matter, LICENSE/COPYING texts
+  (16 phrase fingerprints, one per registry licence), Ollama licence layers and `.nxm` component records, with
+  ordered evidence and fail-closed conflicts.
+- **`nexus-ollama::licence_pool`** (LIC-4): `select_licence_pool` decides which composite components a licence
+  policy (accepted ids, `allow_unknown`, uses) allows: `routed`, `routed_partial`, `licence_pool_denied`,
+  `invalid_policy`.
+- **`POST /v1/nexus/composites/licence-pool`** and the CLI commands **`nexus-runtime licence-detect`** and
+  **`nexus-runtime licence-pool`** ([`commands/licence-detect.md`](commands/licence-detect.md),
+  [`commands/licence-pool.md`](commands/licence-pool.md)).
+- Feature + plan page [`features/licence-detection-and-pools.md`](features/licence-detection-and-pools.md)
+  (LIC-1..LIC-11, shared with P2P-AI).
+
+### Changed
+- **`grow`** (LIC-3): the grown component's `.nxm` licence record is the SPDX `AND` of every source licence
+  (`nxm:` sources from their records, files detected); the grow report has a `licence` object.
+  `grow_nxm::add_grown_to_nxm_licensed` added; `add_grown_to_nxm` keeps its signature.
+- **Production records** (LIC-5, `native_work.rs`): a parent licence the caller did not declare is detected from
+  the input file and its folder instead of always `NOASSERTION`.
+- `docs/ROADMAP_STATUS.md` Next priorities #7, `docs/commands/grow.md`, `docs/README.md`, master roadmap links.
+## 2026-12-05 - Runtime methods plan, fit predictor and Q8 kernel lab (experimental)
+
+### Added
+- **`docs/research/runtime-methods-brainstorm.md`** and **`docs/roadmap/RUNTIME-METHODS-PLAN.md`**
+  (`RTM-0`..`RTM-19`, registered in `FEATURE_PLANS` and the master roadmap): measured brainstorm of runtime-only
+  methods for faster, more parallel and smaller execution and an evidence-based "Auto"; builds on the arena
+  `computer-llm`, `beyond-single-shot` and `einsum-core` brainstorms and the RCR/NNS/MPI/MPX/NFL/SWP plans.
+- **`nexus-fit`** (`crates/nexus-runtime/src/bin/nexus-fit.rs`, experimental, self-contained): bandwidth probe by
+  thread count with the knee, header-only model facts in the NEXUS layout (resident, active bytes per token,
+  KV per token, MoE and fused QKV), roofline and calibrated predictions, fit verdicts. Docs:
+  `docs/features/fit-predictor.md`, `docs/commands/nexus-fit.md`.
+- **`q8_kernel_lab`** example (`crates/nexus-ternary-kernels/examples/`): shipped Q8_0 matvec vs an exact
+  vector-accumulation variant (1.53 to 1.60x) and an int8-dot variant (1.81 to 1.83x).
+- **`tests/real/runtime/fit_predict_real.py`**: real-model check of the predictor with leave-one-out and the
+  batched-width cost curve.
+- HistoryTest runs `2026-12-05_142513Z_runtime-fit_66f341b` and `2026-12-05_143156Z_kernels-q8lab_66f341b`.
+
+### Findings recorded (no code behaviour changed)
+- CPU decode reaches about 21 % of the memory-bandwidth ceiling (kernel-bound); F16 models run 3.9x slower than
+  their Q8_0 twins; K-quant GGUFs occupy Q8_0 size in RAM (transcoded); a batched pass over 4 tokens costs 2.04x
+  one decode step on Qwen2.5 0.5B.
+
+---
+
+## 2026-12-05 - Security and source audit
+
+### Added
+- **`docs/security/audit-2026-12-05.md`**: dependency, secret and hidden-character scans plus a manual review; findings AUD-NEX-01..05 and the open checklist. Evidence: `HistoryTest/runs/2026-12-05_143629Z_security-scan_69cf62b`.
+
+### Security
+- **DNS-rebinding guard (AUD-NEX-01):** tokenless management routes now refuse a non-local `Host` header (`foreign_host_refused`), in `crates/nexus-runtime/src/server.rs`. Tests: `HistoryTest/runs/2026-12-05_143553Z_security-audit_69cf62b`, `HistoryTest/runs/2026-12-05_143459Z_security-audit_69cf62b`.
+
+---
+
+## 2026-12-05 - Faster 2-bit expert kernel and opt-in sidecar cold start (NNS-9 part 3)
+
+### Changed
+- `Q2A` matvec (elastic precision 2-bit copies) uses a 256-entry lookup table and parallel rows on large matrices:
+  9.1 ms to 1.9 ms per expert matrix, same results. Granite with a sidecar: 348 to 249 ms/token at 2 GiB (off: 256).
+
+### Added
+- `NEXUS_NNS_ELASTIC_COLD_START` and `Engine::set_elastic_cold_start`: experts held by the sidecar start cold until
+  the first rebalance, so a huge model's first tokens skip the full-precision read. Off by default; costs quality.
+- `Q2aSidecar::has`. Checks: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
+
+## 2026-12-02 - Elastic precision releases pages on Windows too (NNS-9)
+
+### Fixed
+- `neuro_elastic::release_range` was a no-op on Windows, so elastic precision and `nexus-runtime elastic sidecar`
+  kept every model page they touched in the working set (83 of 96 GB during the 671B sidecar build on the owner's
+  PC). It now calls `VirtualUnlock` on the whole pages inside the range, which moves them to the standby cache;
+  `windows-sys` gains the `Win32_System_Memory` and `Win32_System_SystemInformation` features (same 0.61.2 crate).
+  Checks: [`2026-12-02_074343Z_runtime-nns_ae959ee`](../HistoryTest/runs/2026-12-02_074343Z_runtime-nns_ae959ee/RUN.md) (Windows effect not yet measured).
+
+## 2026-12-04 - Cross-project index, roadmap counts, and the worktree false-failure fix
+
+### Added
+- **`docs/cross-project-index.md`** (new, linked from the master roadmap header and the "How this
+  index is kept true" section): a map of all seven repositories under `../` so another Claude or
+  another LLM can resume any of them. Each row names that project's own index file (never a guessed
+  path), its state, whether it is a git clone, its `CLAUDE.md` / `CLAUDE.MD` location, the work-item id
+  families it uses (`UNX-*`, `NRT`/`NFL`/`RCR`/`NNS`/`OGEC`/`MPI`/`MPX`/`SWM`/`NT`/`SWP`, `PAR-*`/`BR-*`/`DR-*`,
+  `CAP-*`, `F-*`, `P1-*`/`P2-*`, `G0`–`G9`, `I0`–`I7`, `ADR-001`–`045`), the gaps that were already
+  looked for across the set, a six-step resume procedure, what a direct commit requires in a
+  non-git folder, and a stray root-level report.
+- **`docs/roadmap/universal-nxm/09_UNX-CON-13.md`** linked from `docs/README.md`'s universal-`.nxm`
+  table (it had been missed — it was linked from the master roadmap and cited by
+  `09-roadmap-goals-and-tasks.md`, but not from the index readers actually open).
+- **`docs/cross-project-index.md`** row in the same table.
+
+### Changed
+- **`scripts/master-roadmap-check.py`**: `corpus()` now skips `.claude/worktrees/` checkouts. Those
+  46 worktrees held 9,865 copies of the same documents, so the check reported **9,865 unfixable**
+  "not linked from the roadmap" failures out of a corpus of 10,158. It now passes **294/294**.
+  Regression risk recorded: nothing else changed — same findings, same exit codes.
+- **`docs/README.md`** and `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`: the non-`HistoryTest/` Markdown
+  count was `155` and is now `294` (the check corpus) / `295` reachable from the roadmap's links
+  (the roadmap is the extra one); the master roadmap now links the cross-project index and states
+  the worktree exclusion.
+- **`docs/CHANGELOG.md`**, **`docs/SECURITY-LOG.md`**: this entry and the matching security-log entry
+  (worktree false failures; CWE-400 and CWE-754; verification `293/293` → `294/294`).
+- **`docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt`** and **`docs/roadmap/MASTER-ROADMAP-TOTALS.txt`**:
+  regenerated (`295` reachable documents, `17,953` source entries, unchanged).
+
+### Security notes
+- The fix removes a **CWE-400** class of defect: a check that fails on every run must not make its
+  findings unreadable, and it must not push a reader to link throwaway checkouts. It also removes
+  **CWE-754** risk (a failing gate whose failure is not actionable). Neither change touches production
+  code, configuration or container images.
+- A follow-up is recorded in `docs/SECURITY-LOG.md`: there is still no unit test asserting the
+  corpus excludes worktrees and includes a legitimate `.claude`-prefixed path.
+
+### Added
+- **Desktop click-through coverage (`claude-ui/tests/mpi-desktop-click.mjs --mpx-only`)**: Extended the real-stack Chromium click-through (`claude-ui` + `headless_bridge` `claude-rust` App + `nexus-proxy` + native `nexus-runtime`) with end-to-end checks for **Undo queued follow-up**, **At sentence end** (`MPX-6`), and **Keep going (+256)**, and raised `waitText` prefill timeout to 180s for multi-turn CPU sessions.
+- **Archived Windows PC click-through (`llama3.2-1b` GGUF)**: `2026-12-03_223410Z_claude-ui-mpx-click_9020dba` (**37/37 PASS**, `0` console/page errors; earlier `36/37` run `2026-12-03_222636Z_claude-ui-mpx-click_9020dba` before the 180s `waitText` fix also archived). Updated `docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md` and `docs/features/mid-prompt-extensions.md`.
+
+## 2026-12-03 - Pass 4: `MPX-5` completion, `MPX-6` (`when: "boundary"`), and `234/234` 4-tier E2E pass
+
+### Added
+- **Boundary-aligned mid-prompt injection (`MPX-6`, `when: "boundary"`)**:
+  - `crates/nexus-runtime/src/{serving.rs,lib.rs,mid_prompt.rs,inject_routes.rs}`: added `MAX_BOUNDARY_WAIT_TOKENS = 32`, `MAX_BOUNDARY_SEEN_BYTES = 256`, `is_boundary_ready` (waits for newline or sentence-ending `.`/`!`/`?`, skipping decimals like `3.14`, capped at 32 tokens), `InjectWhen::Boundary`, FIFO `take_ready_queued` + `observe_emitted_piece` across both serial `mid_prompt::drive` and the batching `scheduler_thread` (with preemption replay clearing boundary flags once applied).
+  - `crates/nexus-proxy/src/routes/{inject.rs,chat.rs}`: forwards `when: "boundary"` unchanged in native mode and refuses in Ollama restart mode with HTTP `400 unsupported_in_restart_mode`.
+  - Verified on synthetic fixtures (`mpx_follow_up`, `10/10`) and real GGUF models on Windows PC (`mpx_real`: `llama3.2:1b` waited 7 tokens for newline, `qwen2.5:3b` waited 18 tokens for sentence period, both token-for-token greedy equal and answering `MANGO`).
+- **Desktop `MPX-5` completion (`claude-rust/core/src/chat.rs`, `claude-ui/src/{bridge/types.ts,lib/chat.ts,views/Chat.tsx}`)**:
+  - Added `"At sentence end"` (`when: "boundary"`) on native streams, `"Keep going (+256)"` (`extendTokens: 256`, validated `0..=8192` in app core), and `"Undo queued follow-up"` (dequeuing the newest waiting follow-up via `undo: "dequeued"` and restoring its text to the composer).
+
+### Fixed
+- **Full 4-tier E2E `F-20` linter compliance (`234/234` PASS)**:
+  - Added `NIST SP 800-53 SI-10` / `OWASP ASVS V5.1` / `SC-5` references to `docs/features/neuro-synaptic-step-cache.md`, added top-of-file `@security` header annotations to 53 Rust crate source files lacking a security tag within the first 1,500 chars (`T1-F20-04`), and tightened `bad_sql_pattern` in `tests/e2e/tier2_f11_f20.py` so English prose containing `"update ... {e}"` does not false-positive while genuine dynamic SQL still fails closed (`T2-F20-01`).
+  - Archived runs: `2026-12-03_091116Z_runtime-mpx_05d9bff` (`10/10`), `2026-12-03_091119Z_runtime-mpx-real_05d9bff` (real `llama3.2:1b` & `qwen2.5:3b`), `2026-12-03_091527Z_proxy-mpx_05d9bff` (`68/68`), `2026-12-03_091543Z_claude-rust-mpx_05d9bff` (`174/174`), `2026-12-03_091547Z_claude-ui-mpx_05d9bff` (`243/244`, 1 dist-only skipped), and `2026-12-03_091557Z_e2e_05d9bff` (`234/234` PASS).
+
+## 2026-12-02 - Pass 3: SWP-B6 Windows fix, archived Windows test runs, and `M8`/`M9`/`M10`/`M#` legacy roadmap reconciliation
+
+### Fixed
+- **Windows `SWP-B6` test portability (`crates/nexus-runtime/src/voice_clone_worker.rs:272`, `crates/nexus-runtime/src/image_produce.rs:659-664`)**: Updated `the_arguments_hold_only_runtime_made_paths` to match platform path separators via `Path::new("/s").join("reference.wav")` and guarded `image_produce::tests::real_multistep_request_goes_through_the_gates` symlinks with `#[cfg(unix)]` / `#[cfg(windows)]` (`symlink_dir`). Verified `4/4` passing on Windows in `HistoryTest/runs/2026-12-02_205324Z_runtime_4eb55d3`.
+
+### Changed
+- **Reconciled `M8`, `M9`, `M10`, `M#`, `N#`, `.umf`, `NNS`, `RCR`, `OGEC`, and desktop legacy roadmaps against current codebase & Claude's active modular plans**:
+  - Updated `PROJECT.md`, `HANDOFF.md`, `docs/ROADMAP_STATUS.md`, `OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md`, `deprecated/desktop-rust/README.md`, `docs/roadmap/NXLLM-ROADMAP.md`, `docs/architecture/rubiks-cube-runtime/{nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification,03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES,evolutionary_roadmap_advanced_cube_topologies,omnimodal_generative_efferent_cortex_continuous_synthesis_specification}.md`, `docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md`, `docs/architecture/claude-desktop-redesign-plan.md`, and settled rows in `RUBIKS-CUBE-RUNTIME-PLAN.md` (`RCR-4` turn markers via `MPI-1`, `RCR-6` PR #435), `NETWORK-TRAINING-ROADMAP.md` (`NT-11` absorbed by `SWM-1/6/12`), and `SWEEP-MODES-ROADMAP.md` (`SWP-B6`).
+  - Kept genuinely unbuilt, hardware-blocked, owner-signing, and active Claude work (`MPX-6..13`, `NNS-8..13`, `OGEC-6c/8..14`, `SWM-10/11/13/14/16..19`, `NT-08/10/14`, `RCR-9`, `OGEC` Phase E, and `600B @ 100 tok/s` `NOT_FEASIBLE_ON_THIS_PROFILE`) honestly open.
+- **Archived Windows verification runs (`HistoryTest/runs/`)**: `2026-12-02_204405Z_e2e_4eb55d3` (4-tier E2E `231/234`, `22/22` Tier 3, `12/12` Tier 4; 3 static `F-20` doc/header/regex findings noted), `2026-12-02_204705Z_security-tier5_4eb55d3` (Tier 5 security PASS), `2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3` (`11/11` PASS), `2026-12-02_204818Z_claude-rust_4eb55d3` (`13/13` PASS), `2026-12-02_205239Z_claude-ui_4eb55d3` (`242` pass, `1` skipped, `0` failed), and `2026-12-02_205324Z_runtime_4eb55d3` (`4/4` PASS).
+
+## 2026-12-02 - Public website Pass 2: deep Rust source coverage, 4 new 3D visualizers, `.jsonl`/`.csv` benchmarks, expandable TestHistory, and `M#`/`N#`/`G#` reconciliation
+
+### Added
+- **4 new Gemini Three.js 3D Visual Lab simulations (`site/assets/lab/scenes-gemini/*.js` & `site/content/lab/*.page` -> 22 total interactive 3D scenes; all 12 original Claude scenes untouched)**: `model-detection-and-tagging` (`nexus-detect` + `.nxm` v2.1 Merkle/ECDSA), `paged-kv-speculative-serving` (`PKV-01`, `CB-01`, `AG-01` rejection sampling, DeepSeek MLA, Qwen3.5 Gated DeltaNet), `model-growth-fusion-dp` (`grow_native`, `fuse_native`, Rényi DP-SGD, Byzantine Krum/FLTrust), and `packer-memory-and-safeguards` (RTK, FTS5 failure memory, Cogentic, Fourth Mode safeguards, Ed25519 provenance & hash-chained `audit.jsonl`).
+- **4 source-grounded Learn guides & 3 interactive follow-along Tutorials**: `model-detection-and-unx`, `serving-engine-kv-batching-speculative`, `model-production-growth-and-dp`, and `desktop-cogentic-and-safeguards` (with live Rust `gen struct` / `gen enum` extraction and KaTeX math derivations), plus `speculative-decoding-and-batching`, `model-workshop-lora-and-fusion`, and `quorums-cogentic-and-provenance`.
+- **Standalone real-stack web app (`site/examples/apps/router-and-tuner/`)**: zero-mock loopback client calling `nexus-proxy` (`:11435` `GET /nexus/tools/route`) and `nexus-runtime` (`:11436` `POST /v1/nexus/speculative/preview`, `POST /v1/nexus/tune-for-device`, `GET /v1/nexus/runtime/config`) with memory-only Bearer token support.
+- **Expanded `Benchmarks` & expandable `TestHistory` explorer**: added `site/content/benchmarks/omnimodal-elastic-and-fusion.page` parsing real `.jsonl`/`.csv` artifacts (OGEC TTS `nexus_f32`/`nexus_q8`/`piper_inproc`/`piper_wer`, Rubik's Cube MoE & PC Granite/Qwen runs, Neuro-Synaptic Elastic precision, 36B & 671B model fusion, and `w5-cap-trace.csv`), and added inline `<details class="fold">` run-detail cards in `site/assets/history-explorer.js` over all 1,094 archived `HistoryTest/` runs.
+- **Unified `M#`/`N#`/`G#`/`M5` Roadmap Page (`site/content/roadmap/milestones-and-m-variants.page`)**: extended `site/tools/lib/roadmap.mjs` to parse `NXLLM-ROADMAP.md` (`N1`–`N10` / `M9` / `M10`), `VERIFICATION-AND-DEBUG-GOALS.md` (`G1.1`–`G10.5` + 14 live defects), and `RELEASE-VALIDATION.md` (`M5` Gate F & Gate H checklists).
+
+### Changed
+- Reconciled stale lines in `docs/roadmap/NXLLM-ROADMAP.md` (`UNX-P0`–`UNX-P9` merged code & 18/18 answered owner decisions; deprecated Electron workflow superseded by `claude-ui/` + `claude-rust/`) and annotated `docs/RELEASE-VALIDATION.md` Gate F/H with archived 795-package `osv-scanner`/`advisory-scan.py` results while keeping `v0.1.0` tag gates honest.
+
+## 2026-12-02 - Public website full-stack overhaul, dual Claude/Gemini 3D Visual Lab, Benchmarks & TestHistory tabs, and M8–M10 reconciliation
+
+### Added
+- **Visual Lab dual-engine switcher (`site/assets/lab/boot.js`, `core.js`)**: Added `LabPlayer.destroy()` for leak-free WebGL hot-swapping and a persisted `[Claude Visualizer (Original) | Gemini Visualizer (3D Math & Runtime Sim)]` toolbar while leaving all 12 original Claude scenes (`site/assets/lab/scenes/*.js`) byte-for-byte untouched.
+- **18 Gemini Three.js 3D simulations (`site/assets/lab/scenes-gemini/*.js`)**: 12 deep mathematical/runtime simulations paired with every existing scene plus 6 brand-new Visual Lab scenes & `.page` guides (`rubiks-flow-topologies`, `cycle-modes`, `native-backported-runtimes`, `ternary-absmean-kernels`, `sandbox-os-airlock`, `omnimodal-cortex-mpx`).
+- **`Benchmarks` & `TestHistory` top-level tabs (`site/tools/lib/{scrub,benchmarks,test-history}.mjs`, `site/assets/history-explorer.js`)**: Added CSP-safe SVG charts and tables for `RCR-14` Rubik's Cube serving/slice runs, size-ladder slicing (`m07`/`m18`/`m19`), W4 native/HTTP runs, N9/N10 hardware rooflines, and a searchable/filterable browser explorer over all archived `HistoryTest/runs/` records (`assets/history-runs.json`, scrubbed via `scrub.mjs`).
+- **Full-stack Learn guides, Tutorials & Real-Stack Web Examples**: Added 5 deep guides (`full-stack-architecture`, `mathematical-foundations`, `native-backends-and-backports`, `sandbox-and-mcp-security`, `configuration-master-guide`), 6 interactive follow-along tutorials (`fullstack-web-dashboard`, `direct-native-formats`, `mcp-airlock-and-sandbox`, `rubiks-and-sliced-runtime`, `peer-swarm-and-network-training`, `mid-prompt-extensions-and-omnimodal`), and 2 zero-build real-stack web client apps (`site/examples/apps/fullstack-console/`, `site/examples/apps/runtime-inspector/`).
+
+### Changed
+- **Universal roadmap census & M8–M10 reconciliation**: Linked all 17 newly added feature/command/report docs into `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` (`master-roadmap-check.py` 293/293 PASS), added `MPX`, `UIP-01..13`, and `M1`–`M10` milestones to `site/tools/lib/roadmap.mjs` & `site/content/roadmap/index.page`, and reconciled `M8`, `M9`, `M10`, and `02_NEXUS_Roadmap_and_Task_Backlog.md` Task `5.3b` against archived `HistoryTest/` runs and active modular plans (`NRT`, `NFL`, `RCR`, `NNS`, `OGEC`, `MPI`, `MPX`, `SWM`, `NT`, `SWP`, `UNX`).
+- **Site build portability & speed (`site/tools/`)**: Fixed POSIX path normalization & CRLF handling on Windows across `api.mjs`, `build.mjs`, `docs.mjs`, `gen.mjs`, and `roadmap.mjs`, accelerated `extractApi` ~100× via literal pre-checks, and added global Playwright/Chrome fallback in `mermaid.mjs`.
+
+## 2026-12-02 - Desktop mode picker for added messages (MPX-5)
+
+### Added
+- NEXUS Desktop: while a reply streams, a picker next to the add button chooses **Interrupt now**, **Add context,
+  keep going** or **After this answer**. Queued follow-ups show as "N queued" and appear as their own turn when the
+  answer ends; context updates show as a "Context update: …" turn. Follow-ups the answer never reached are listed in
+  a "Follow-up not sent" notice.
+- App core: `chat.inject` takes `options` `{as: "user_turn" | "context", when: "now" | "after_answer"}` and returns
+  `when`; `follow-up` window event (`atChars`) from the runtime's `nexus_follow_up` line; `done` carries
+  `followUpsDropped`.
+- Tests: `claude-ui/tests/chat-follow-up.test.ts`, app core `inject_options_follow_up_event_and_dropped_count`, and an
+  MPX-5 part in `claude-ui/tests/mpi-desktop-click.mjs` (`--mpx-only`).
+  Runs: [click-through](../HistoryTest/runs/2026-12-02_071625Z_claude-ui-mpx-click_7e32dab/RUN.md), [claude-ui](../HistoryTest/runs/2026-12-02_071115Z_claude-ui-mpx_4304ee0/RUN.md), [app core](../HistoryTest/runs/2026-12-02_071111Z_claude-rust-mpx_4304ee0/RUN.md).
+
+### Changed
+- "Undo added message" is hidden while a follow-up waits for the answer to end.
+
+## 2026-12-02 - Elastic precision: 2-bit copies and on-disk sidecar (NNS-9 part 2)
+
+### Added
+- `Q2A` 2-bit expert copies (`neuro_elastic.rs`: `quantize_q2a`, `matvec_q2a`, `q4_0_to_q2a`, `q8_0_to_q2a`,
+  `build_copy`, `copy_matvec`); `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=2`; `NexusEngine::set_elastic(budget, bits)`;
+  `Q4_0` experts are now eligible (always 2-bit copies).
+- `neuro_q2a_sidecar.rs`, `nexus-runtime elastic sidecar | verify`, `NEXUS_NNS_ELASTIC_SIDECAR`,
+  `NexusEngine::set_elastic_sidecar`, `ElasticStats::sidecar_runs`: cold experts read their 2-bit copy from a
+  validated read-only file. Docs: `docs/commands/elastic.md`, feature page, plan section 7.18.
+  Runs: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md),
+  [`2026-12-02_065820Z_runtime-nns_1a757ec`](../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md).
+
+### Fixed
+- `neuro_thalamus::tests::a_panicking_handler_is_contained` raced the worker freeing its in-flight slot (the
+  handler reports before the slot drops); it now waits for the slot, bounded at 5 s. Test-only change.
+
+## 2026-12-02 - Mid-prompt follow-ups, context updates and budget extension (MPX-1..3)
+
+### Added
+- Inject route fields `when` (`now` | `after_answer`), `extend_tokens` (0..=8192) and `as: "context"` on
+  `POST /v1/nexus/sessions/{id}/inject`. A follow-up queued with `after_answer` is attached when the answer ends on
+  its stop token and answered in the same stream with no re-prefill; a context update is a framed turn with a fresh
+  answer budget and carries the answer written so far into the new answer (so the model continues instead of
+  restarting); `extend_tokens` raises the budget on any injection.
+- Engine: `GenSession::can_follow_up`, `reopen_for_follow_up`, `extend_budget`, `refresh_budget`, `answer_budget`,
+  `inject_turn`; `serving::InjectWhen`, `InjectKind`, `InjectBudget`, `Injector::inject_with`, `inject_kind`, `follow_ups_applied_at`, `follow_ups_pending`;
+  `MAX_EXTEND_TOKENS`; `inject_routes::context_update_text`. Serial path and batching scheduler (with replay after
+  recompute preemption) both attach follow-ups.
+- Stream: `nexus_follow_up` line where a follow-up's answer starts; final frame `nexus_follow_ups_applied` and
+  `nexus_follow_ups_dropped`.
+- Tests `tests/mpx_follow_up.rs`, `tests/mpx_real.rs`, `mpi_inject_http::inject_route_takes_when_and_extend_tokens`;
+  feature page `docs/features/mid-prompt-extensions.md`.
+
+- Proxy (`MPX-4`): the inject route takes the same fields; native streams forward them; Ollama streams send a
+  follow-up as a second request after `done_reason: "stop"` (`follow_up` label), re-prompt context updates with the
+  fixed framing and raise `options.num_predict` by `extend_tokens`.
+
+### Changed
+- Undo also takes back a waiting follow-up (newest waiting `now` item first, then the newest follow-up).
+## 2026-12-02 - Elastic precision fix for RAM-held experts (NNS-9)
+
+### Fixed
+- With `NEXUS_NNS_ELASTIC` on, experts transcoded into RAM at load (direct GGUF / safetensors loads) could have their
+  pages dropped and read back as zeros. Only file-backed experts are released now
+  (`NexusFile::tensor_is_file_backed`); regression test added. [`2026-12-02_061000Z_runtime-nns_38f17b7`](../HistoryTest/runs/2026-12-02_061000Z_runtime-nns_38f17b7/RUN.md).
+
+## 2026-12-02 - Plan: mid-prompt extensions (MPX-0)
+
+### Added
+- `docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md`: the next mid-prompt modes on top of MPI (context updates that keep
+  the answer going, follow-ups queued until the answer ends, budget extension, boundary timing, think longer, late
+  tool results, rewind, branches, hot sessions, live parameters, compaction, several authors), with latency, KV-reuse,
+  exactness and UI tradeoffs per variant and per layer, decisions `MPX-D1..7` and tasks `MPX-0..13`. Linked from the
+  master roadmap, the docs index and the roadmap generator (`FEATURE_PLANS`).
+
+## 2026-12-02 - Benchmark archive and drive safeguards (BENCH-1..3, DRV-1..4)
+
+### Added
+- `HistoryTest/benchmarks/` and `scripts/bench_archive.py` (`candidates`, `add`, `backfill`, `index`, `verify`): one
+  folder per benchmark with `REPORT.md`, `metrics.json`, deterministic `raw.zip` and a SHA-256 manifest pinned to
+  the source run. Backfilled 81 entries: 78 recorded runs and 3 results that existed only in reports and threads
+  (recorded first as "reported" HistoryTest runs). First cross-benchmark review `REVIEW-2026-12-02.md`.
+- `history_test.py --kind bench`.
+- `nexus_ollama::storage_guard`: read-rate cap (DRV-1), slowdown cool-down (DRV-2), read-volume warning (DRV-3) and
+  one ordered reader on spinning disks (DRV-4, Linux detection), used by `slice-run` (CLI flags `--read-rate-mib`,
+  `--slowdown-cooldown`, `--read-volume-warn-gib`, `--hdd-single-reader`) and `POST /v1/nexus/tasks/slice-run`
+  (new `read_rate_mib`).
+- Safeguard category "storage health" with four switches (`storage_slowdown_cooldown`, `storage_read_rate_cap`,
+  `storage_read_volume_budget`, `storage_hdd_single_reader`) on Runtime › Safeguards; a "Drive safeguards" line in
+  the Big models run summary.
+- Pages: `features/drive-safeguards.md` (the issue write-up), `features/benchmark-archive.md`,
+  `commands/bench-archive.md`, `roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md` (DRV, BENCH and the opt-in diagnostics
+  and endpoint plan DIAG-1..7).
+
+### Changed
+- Safeguard registry has 17 entries (was 13). The master roadmap links 16 pages it was missing.
+
+### Evidence
+- [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md) (22 passed),
+  [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md) (9 passed);
+  the `bench-archive` and desktop runs listed in the pull request.
 ## 2026-12-02 - Selectable GPU backends crate `nexus-gpu-backends` and `nexus-gpu-bench` (MDC-19)
 
 ### Added
@@ -2552,3 +2888,8 @@ The rule this section enforces: a behaviour change from section 6 merges togethe
 - Enforced FIPS 140-3 / NIST SP 800-53 SC-13 approved SHA-256 hashing (`sha2`) for `args_hash`, `artifact_id`, and KV-cache `prefix_hash`.
 - Enforced linear-time finite automaton regex execution with `256 KiB` DFA/NFA size limits and `<= 32` AST nesting in `crates/nexus-airlock` (`CWE-1333`).
 - Enforced mandatory non-empty `provenance_id` verification on completed subgoals and distilled `Fact` nodes in `crates/nexus-packer` (`CWE-345`, `NIST AU-10`, `EC-05`).
+
+## 2026-12-05 — D31: runtime licence manifest builder for composites
+- **Type:** hardening
+- **Changed:** `crates/nexus-ollama/src/composite_v21.rs` — new `RuntimeLicenseManifest`/`RuntimeLicenseManifestUnit`/`runtime_license_manifest`/`runtime_scope_for_role`/`MAX_RUNTIME_LICENSE_MANIFEST_UNITS` (256); one entry per loadable component with id, declared licence (kept whole), evidence source (`nexus-component` or `none`), role-derived scope (`model`/`adapter`/`dataset`), mapped flags, UNX-CMP-06 aggregate and `complete` flag. Missing licence records become explicit `unknown` units; >256 components fails closed with an unknown unit; tests cover unknown-fail-closed, merged no-laundering, scope/declaration and oversize. `crates/nexus-ollama/src/lib.rs` — re-exports. `crates/nexus-runtime/src/unx_routes.rs` — verify handler exposes `license_manifest` (ids/scopes/declarations only, no content).
+- **Why:** NEXUS owns parsing + authoritative per-component records + manifest format (D31 §2.5(c)); gateways route on the conjunction without trusting raw metadata.

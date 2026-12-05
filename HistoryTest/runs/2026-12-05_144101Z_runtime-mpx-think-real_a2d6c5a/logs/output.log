@@ -1,0 +1,26 @@
+
+running 1 test
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+MPX-THINK q=0 budget=0 think_tokens~317 closed=true ok=true answer="3"
+test think_longer_on_a_real_reasoning_model has been running for over 60 seconds
+MPX-THINK q=0 budget=512 think_tokens=532 cues=2 closed=true ok=true answer="3"
+MPX-THINK q=0 budget=1024 think_tokens=1123 cues=7 closed=true ok=true answer="3"
+MPX-THINK q=1 budget=0 think_tokens~219 closed=true ok=true answer="3"
+MPX-THINK q=1 budget=512 think_tokens=532 cues=6 closed=true ok=true answer="3"
+MPX-THINK q=1 budget=1024 think_tokens=1017 cues=16 closed=true ok=true answer="3"
+MPX-THINK q=2 budget=0 think_tokens~512 closed=true ok=false answer="6"
+MPX-THINK q=2 budget=512 think_tokens=786 cues=1 closed=true ok=false answer="6"
+MPX-THINK q=2 budget=1024 think_tokens=1025 cues=3 closed=true ok=false answer="6"
+MPX-THINK q=3 budget=0 think_tokens~415 closed=true ok=false answer="5"
+MPX-THINK q=3 budget=512 think_tokens=537 cues=1 closed=true ok=false answer="5"
+MPX-THINK q=3 budget=1024 think_tokens=1039 cues=7 closed=true ok=false answer="5"
+MPX-THINK q=4 budget=0 think_tokens~2044 closed=true ok=false answer="To solve the"
+MPX-THINK q=4 budget=512 think_tokens=2042 cues=0 closed=true ok=false answer="To solve the"
+MPX-THINK q=4 budget=1024 think_tokens=2042 cues=0 closed=true ok=false answer="To solve the"
+MPX-THINK q=5 budget=0 think_tokens~385 closed=true ok=true answer="The number of days in February 2024 is 29, and the number of days in March 2024 "
+MPX-THINK q=5 budget=512 think_tokens=599 cues=2 closed=true ok=true answer="To determine the total number of days in February and March 2024 together, we ne"
+MPX-THINK q=5 budget=1024 think_tokens=1062 cues=9 closed=true ok=true answer="To determine the total number of days in February and March 2024 together, we ne"
+MPX-THINK summary model=Qwen3-0.6B-Q8_0.gguf questions=6 right_by_budget=[3, 3, 3] budgets=[0,512,1024]
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2140.26s
+

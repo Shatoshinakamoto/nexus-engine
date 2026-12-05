@@ -7,7 +7,7 @@ Purpose:
     that claim true. It fails when:
       1. a Markdown file outside `HistoryTest/` (and outside generated/build folders) is
          not linked from the master roadmap, or the roadmap links a file that does not
-         exist (both directions of the 155-file index),
+         exist (both directions of the file index),
       2. any link on the master roadmap is broken (relative links must resolve),
       3. any link on the master roadmap points into `HistoryTest/` (the historical
          corpus is deliberately not part of this roadmap; plan acceptance criterion),
@@ -37,11 +37,20 @@ LEDGER_ROW_RE = re.compile(r"^\s*\|\s*F-(\d{2})\s*\|", re.MULTILINE)
 
 
 def corpus(root: pathlib.Path) -> set[pathlib.Path]:
-    """Every Markdown file in the repository that the roadmap must link, as repo-relative paths."""
+    """Every Markdown file in the repository that the roadmap must link, as repo-relative paths.
+
+    Claude Code's git worktrees live under `.claude/worktrees/` and are not part of the
+    document corpus: they are throwaway checkouts of the same documents, so counting them
+    would make the check fail with 9,000+ identical "not linked" findings that never go away.
+    They are excluded from the corpus and from the linked set alike.
+    """
     found: set[pathlib.Path] = set()
     for p in root.rglob("*.md"):
         rel = p.relative_to(root)
         if any(part in PRUNE_DIRS for part in rel.parts):
+            continue
+        # Claude Code worktrees are checkouts, not project documents.
+        if ".claude" in rel.parts and "worktrees" in rel.parts:
             continue
         # `HistoryTest/` at any depth is the excluded historical corpus.
         if any(part == "HistoryTest" for part in rel.parts):

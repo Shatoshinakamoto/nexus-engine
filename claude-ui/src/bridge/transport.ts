@@ -55,7 +55,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     chat: {
       start: (request) => c("chat.start", request),
       cancel: (streamId) => c("chat.cancel", { streamId }),
-      inject: (streamId, content) => c("chat.inject", { streamId, content }),
+      inject: (streamId, content, options) => c("chat.inject", options ? { streamId, content, options } : { streamId, content }),
       undo: (streamId) => c("chat.undo", { streamId }),
     },
     models: {
@@ -114,6 +114,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       remove: (id) => c("connections.remove", { id }),
       setEnabled: (enabled) => c("connections.setEnabled", { enabled }),
       test: (id) => c("connections.test", { id }),
+    },
+    develop: {
+      get: (projectId) => c("develop.get", projectId ? { projectId } : {}),
+      act: (action, payload, as) => c("develop.act", as ? { action, payload, as } : { action, payload }),
     },
     events: {
       on(handler) {

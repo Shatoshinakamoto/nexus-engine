@@ -1,0 +1,154 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-moe-real",
+  "bench_id": "2026-12-01_065134Z_runtime-nns-moe-real_3f9161d",
+  "branch_or_pr": "",
+  "category": "quality-speed",
+  "commit": "3f9161d9",
+  "date_utc": "2026-12-01T06:51:34Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_065134Z_runtime-nns-moe-real_3f9161d",
+  "title": "NNS-3: expert mass on Granite 4.0 H Tiny (Q8_0), with the NNS-2 gate rows repeated",
+  "verdict": "partial"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off 10.79 ppl, 307 ms/token, experts run 9.4 % (top-6). mass 0.95: 10.78, 327 ms, 9.3 %; 0.9: 11.23, 333 ms, 8.5 %; 0.8: 11.42, 291 ms, 7.0 %; 0.7: 12.06, 275 ms, 5.7 %. Gate rows repeat run 2026-12-01_062424Z (same perp...",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 307.0
+  },
+  {
+   "context": "off: ppl 10.794  307.1 ms/token  copies 0 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe2.log",
+   "unit": "ms/token",
+   "value": 307.1
+  },
+  {
+   "context": "sffn=0.75: ppl 10.685  302.7 ms/token  copies 5084 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe2.log",
+   "unit": "ms/token",
+   "value": 302.7
+  },
+  {
+   "context": "sffn=0.6: ppl 11.485  300.2 ms/token  copies 5173 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe2.log",
+   "unit": "ms/token",
+   "value": 300.2
+  },
+  {
+   "context": "sffn=0.5: ppl 11.296  297.5 ms/token  copies 5261 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe2.log",
+   "unit": "ms/token",
+   "value": 297.5
+  },
+  {
+   "context": "sdown=0.5: ppl 11.024  307.0 ms/token  copies 5267 MiB",
+   "name": "ms_per_token",
+   "source": "logs/moe2.log",
+   "unit": "ms/token",
+   "value": 307.0
+  },
+  {
+   "context": "mass=0.95: ppl 10.783  326.7 ms/token  experts run 9.3 %",
+   "name": "ms_per_token",
+   "source": "logs/moe2.log",
+   "unit": "ms/token",
+   "value": 326.7
+  },
+  {
+   "context": "mass=0.9: ppl 11.235  333.4 ms/token  experts run 8.5 %",
+   "name": "ms_per_token",
+   "source": "logs/moe2.log",
+   "unit": "ms/token",
+   "value": 333.4
+  },
+  {
+   "context": "mass=0.8: ppl 11.417  290.6 ms/token  experts run 7.0 %",
+   "name": "ms_per_token",
+   "source": "logs/moe2.log",
+   "unit": "ms/token",
+   "value": 290.6
+  },
+  {
+   "context": "mass=0.7: ppl 12.062  275.4 ms/token  experts run 5.7 %",
+   "name": "ms_per_token",
+   "source": "logs/moe2.log",
+   "unit": "ms/token",
+   "value": 275.4
+  },
+  {
+   "context": "rows[0].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe2.json",
+   "unit": "",
+   "value": 307.0795627889447
+  },
+  {
+   "context": "rows[1].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe2.json",
+   "unit": "",
+   "value": 302.7004825226131
+  },
+  {
+   "context": "rows[2].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe2.json",
+   "unit": "",
+   "value": 300.22376042211056
+  },
+  {
+   "context": "rows[3].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe2.json",
+   "unit": "",
+   "value": 297.5065391055276
+  },
+  {
+   "context": "rows[4].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe2.json",
+   "unit": "",
+   "value": 306.9874660603015
+  },
+  {
+   "context": "rows[5].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe2.json",
+   "unit": "",
+   "value": 326.6904290753769
+  },
+  {
+   "context": "rows[6].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe2.json",
+   "unit": "",
+   "value": 333.40069638693467
+  },
+  {
+   "context": "rows[7].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe2.json",
+   "unit": "",
+   "value": 290.59812896984926
+  },
+  {
+   "context": "rows[8].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/moe2.json",
+   "unit": "",
+   "value": 275.37124391457286
+  }
+ ],
+ "schema": 1
+}

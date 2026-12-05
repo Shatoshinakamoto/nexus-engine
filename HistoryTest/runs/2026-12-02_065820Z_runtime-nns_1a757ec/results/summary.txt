@@ -1,0 +1,11 @@
+id: 2026-12-02_065820Z_runtime-nns_1a757ec
+verdict: pass
+verdict_reason: All tests pass; the clippy findings were fixed.
+passed: 907
+failed: 0
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1200.0
+commit: 1a757ec50731f1eda2e88c8f34c4f9fc99312809
+machine: cloud

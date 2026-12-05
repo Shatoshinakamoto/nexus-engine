@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7b993fc6c3acafdcb0abb7fe4e650eb098e379888d55a125c6a68b1b218fb776",
+   "size": 1572
+  },
+  "command.txt": {
+   "sha256": "2a1a69c60f10678e774a0e659186aef74dad9d005000c7726db8d74c44d7c25a",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "2b48f28b2b6474329e1099cba485896622b45499909fe6e57980e70cd87348a5",
+   "size": 164
+  },
+  "logs/output.log": {
+   "sha256": "445252cd454addb536b8935764ccb93598baceb99bdaab780fa57615b975f062",
+   "size": 30806
+  },
+  "results/summary.txt": {
+   "sha256": "7cd8705d1c3e769ad16c9ba68a3529f04006b8864c37cd5189be6eb17cd9f9ff",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8b99a5939dd6066a677903e2eb8dbdbfa098dd1d074259cf2d5e00561c8384b",
+  "run_id": "2026-12-02_071625Z_claude-ui-mpx-click_7e32dab"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4eb55d342352bdc6997efe1bf65895d1fda2f9ff",
+  "count_unit": "",
+  "date_utc": "2026-12-02T20:44:05Z",
+  "dirty": true,
+  "duration_s": 174.7,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_204405Z_e2e_4eb55d3",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 8
+   }
+  },
+  "requested_by": "Pass 3 M# reconciliation verification",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full 4-tier opaque-box E2E suite (Windows pc, 2026-12-02)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

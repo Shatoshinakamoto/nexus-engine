@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop · NEXUS Engine</title>
+<meta name="description" content="End-to-end engineering map of the NEXUS Engine monorepo — Track 1 middleware, Track 2 native model runtime, all 11 Rust crates, TypeScript MCP Gateway and CLI, NEXUS Desktop (claude-ui + claude-rust), Python weight compiler, SQLite schema, and loopback port topology.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop">
+<meta property="og:description" content="End-to-end engineering map of the NEXUS Engine monorepo — Track 1 middleware, Track 2 native model runtime, all 11 Rust crates, TypeScript MCP Gateway and CLI, NEXUS Desktop (claude-ui + claude-rust), Python weight compiler, SQLite schema, and loopback port topology.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html" aria-current="page">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">1</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">1</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">3</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Start here</span><span class="sep">/</span><span>Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</span></p>
+<article class="content prose">
+<h1 id="full-stack-architecture-across-all-11-rust-crates-typescript-packages-and-nexus-desktop">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Track 1 middleware, Track 2 native runtime, MCP Gateway, and NEXUS Desktop build and pass unit, parity, and E2E suites; multi-host GPU sweeps remain open under M9.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/capability-router.html">See it move: Capability router</a><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: Tool calls, MCP gateway and the sandbox</a><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill pill-lab" href="../lab/rubiks-cube.html">See it move: Rubik's Cube runtime scheduler</a><a class="pill pill-lab" href="../lab/sandbox-os-airlock.html">See it move: Bundled OS Sandbox, Code Execution &amp; MCP Toolkit Airlock</a><a class="pill" href="../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">Full reference: NEXUS Engine</a><a class="pill" href="../reference/features/claude-desktop.html">Full reference: NEXUS Desktop (redesign): the Tauri app and its interface</a><a class="pill" href="../reference/project/project-definition.html">Full reference: Project definition and contracts</a><a class="pill" href="../api/runtime.html#family-v1-nexus-runtime">API routes: Runtime configuration</a><a class="pill" href="../tutorials/fullstack-web-dashboard.html">Follow along: Build a full-stack web dashboard (HTML + JS)</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>NEXUS Engine is not one giant monolith — it is a coordinated workshop of small, specialized programs that each do one job well and talk over private local addresses (<code>127.0.0.1</code>) that only your computer can reach. <strong>Track 1 (the middleware)</strong> keeps prompts tiny, saves bulky tool output to a local database, remembers past facts, and enforces strict safety rules whenever an AI asks to run a tool. <strong>Track 2 (the native runtime)</strong> actually loads and runs AI models directly on your CPU or GPU without needing Ollama, llama.cpp, or Python. Sitting on top of both is <strong>NEXUS Desktop</strong>, a native app that starts and watches those local services, displays live receipts for every reply, and asks for your physical click before any sensitive change happens.</p>
+</div></aside>
+<h2 id="1-dual-track-design-philosophy-and-polyglot-mechanical-sympathy">1. Dual-track design philosophy and polyglot mechanical sympathy</h2>
+<p>NEXUS Engine divides its responsibilities across <strong>two strictly decoupled execution tracks</strong> plus a desktop shell and offline research tooling. Each language in the monorepo is chosen for the layer where it delivers the highest safety and mechanical sympathy:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Architectural layer</th>
+<th>Primary language</th>
+<th>Workspace folders</th>
+<th>Core engineering rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Track 1: Agent Middleware &amp; State Store</strong></td>
+<td>Rust (<code>edition = &quot;2021&quot;</code>, MSRV <code>1.89</code>)</td>
+<td><code>crates/nexus-store</code>, <code>crates/nexus-airlock</code>, <code>crates/nexus-packer</code>, <code>crates/nexus-proxy</code>, <code>crates/nexus-p2p-profile</code></td>
+<td>Microsecond HTTP/SSE routing (<code>axum</code> + <code>tokio</code>), zero-allocation linear-time <code>regex</code> scanning (<code>CWE-1333</code>), memory-safe bundled SQLite (<code>rusqlite 0.43.0</code> with SQLite <code>3.54.1</code> and FTS5), and single-binary deployment across Windows, Linux, and macOS.</td>
+</tr>
+<tr>
+<td><strong>Track 2: Model Compiler, Native Runtime, Detection &amp; Peering</strong></td>
+<td>Rust (<code>edition = &quot;2021&quot;</code>, MSRV <code>1.89</code>)</td>
+<td><code>crates/nexus-ir</code>, <code>crates/nexus-ternary-kernels</code>, <code>crates/nexus-ollama</code>, <code>crates/nexus-runtime</code>, <code>crates/nexus-detect</code>, <code>crates/nexus-swarm</code></td>
+<td>Zero-copy <code>memmap2</code> tensor mapping, hand-tuned AVX2/NEON SIMD and <code>wgpu</code> compute kernels, <code>candle</code> 0.11.1 in-process vision/audio/diffusion execution, and RFC 8489 STUN + QUIC/TLS 1.3 (<code>quinn</code> + <code>rustls</code> + <code>ring</code>) peer swarms. Zero dependency on Track 1 crates.</td>
+</tr>
+<tr>
+<td><strong>MCP Ecosystem Host &amp; Developer CLI</strong></td>
+<td>TypeScript (Node.js <code>22.13+</code>)</td>
+<td><code>packages/mcp-gateway</code>, <code>packages/nexus-cli</code>, <code>benchmarks/baseline-runner</code></td>
+<td>First-class compatibility with <code>@modelcontextprotocol/sdk</code>, <code>zod</code> schema compilation, <code>node:sqlite</code> (<code>DatabaseSync</code>) zero-native-addon SQLite access, and effortless process pooling for community <code>stdio</code>/<code>SSE</code> MCP servers.</td>
+</tr>
+<tr>
+<td><strong>NEXUS Desktop Shell &amp; Interface</strong></td>
+<td>Rust (Tauri 2, MSRV <code>1.92</code>) + React/TypeScript</td>
+<td><code>claude-rust/</code> (<code>core</code>, <code>src-tauri</code>), <code>claude-ui/</code></td>
+<td>Native OS webview (<code>WebKitGTK</code>, <code>WKWebView</code>, <code>WebView2</code>), build-time static capability ACLs (<code>capabilities/main.json</code>), native OS dialogs with Cancel as default, AES-256-GCM vault + OS keyring, and a headless-testable Rust core checked against 2,000+ parity vectors.</td>
+</tr>
+<tr>
+<td><strong>Offline Weight Analysis &amp; Compiler Research</strong></td>
+<td>Python 3 (<code>numpy</code>, <code>scipy</code>, <code>safetensors</code>)</td>
+<td><code>research/weight-compiler/</code></td>
+<td>Report-only SVD low-rank analysis, 1.58-bit Absmean post-training quantization validation, layer cosine-similarity / MSE diagnostics, and domain activation sparsity studies. Never executed in production inference paths.</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout secure"><p class="callout-title">Strict Track 1 / Track 2 decoupling boundary</p><div class="callout-body">
+<p>Inspecting root <code>Cargo.toml</code> and <code>crates/nexus-runtime/Cargo.toml</code> confirms that <strong><code>nexus-runtime</code> has zero dependency on Track 1 crates</strong> (<code>nexus-store</code>, <code>nexus-airlock</code>, <code>nexus-packer</code>, <code>nexus-proxy</code>). You can deploy <code>nexus-runtime</code> alone as a pure model server, deploy <code>nexus-proxy</code> alone in front of upstream Ollama, or chain <code>nexus-proxy -&gt; nexus-runtime</code> via <code>--runtime-url http://127.0.0.1:11436</code> so prompts gain full Track 1 Airlock/Packer compression before reaching Track 2 native execution.</p>
+</div></aside>
+<h2 id="2-end-to-end-system-topology">2. End-to-end system topology</h2>
+<p>The diagram below traces every process, crate boundary, storage file, and loopback socket across a full NEXUS Engine installation.</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/6b43c08cf1d6fe14-dark.svg" title="Open the diagram at full size"><img src="../diagrams/6b43c08cf1d6fe14-dark.svg" alt="NEXUS Engine full-stack end-to-end architecture across all 11 Rust crates, TypeScript packages, SQLite state, and NEXUS Desktop" loading="lazy"></a><a class="only-light" href="../diagrams/6b43c08cf1d6fe14-light.svg" title="Open the diagram at full size"><img src="../diagrams/6b43c08cf1d6fe14-light.svg" alt="NEXUS Engine full-stack end-to-end architecture across all 11 Rust crates, TypeScript packages, SQLite state, and NEXUS Desktop" loading="lazy"></a></figure>
+<h2 id="3-loopback-port-topology-and-trust-boundaries">3. Loopback port topology and trust boundaries</h2>
+<p>By default, <strong>every NEXUS service binds strictly to <code>127.0.0.1</code></strong> (<code>NIST SP 800-53 SC-7</code>). Passing a non-loopback <code>--host</code> address to <code>nexus-proxy</code> or <code>nexus-runtime serve</code> causes immediate startup refusal unless <code>--profile p2p-ai</code> (<code>NEXUS_PROFILE=p2p-ai</code>) is active with a verified regular token file (<code>&gt;= 32</code> bytes, never passed on the command line).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Default address</th>
+<th>Service</th>
+<th>Protocol &amp; API surface</th>
+<th>Authentication &amp; origin rules</th>
+<th>Primary role in topology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>127.0.0.1:11434</code></td>
+<td>Upstream Ollama <em>(optional)</em></td>
+<td>Ollama HTTP/NDJSON + OpenAI <code>/v1/*</code></td>
+<td>External user-managed daemon (NEXUS never starts or stops it)</td>
+<td>Optional fallback upstream for models not served natively by <code>nexus-runtime</code>.</td>
+</tr>
+<tr>
+<td><code>127.0.0.1:11435</code></td>
+<td><code>nexus-proxy</code> (<code>crates/nexus-proxy</code>)</td>
+<td><code>26+</code> routes: <code>/api/chat</code>, <code>/v1/chat/completions</code>, <code>/api/generate</code>, <code>/api/embed</code>, <code>/api/tags</code>, <code>/nexus/*</code></td>
+<td>Loopback bind, localhost-only CORS (<code>http://localhost:*</code>, <code>http://127.0.0.1:*</code>), optional <code>NEXUS_MANAGEMENT_TOKEN</code> on management/shutdown routes, or <code>--profile p2p-ai</code> bearer token</td>
+<td>Primary client entrypoint: packs prompts, runs Vision Airlock dedup, routes top-k <code>ToolCard</code>s, enforces Verifier &amp; Failure Memory, relays mid-prompt injection, and splits traffic between <code>:11436</code> (runtime) and <code>:11434</code> (Ollama).</td>
+</tr>
+<tr>
+<td><code>127.0.0.1:11436</code></td>
+<td><code>nexus-runtime</code> (<code>crates/nexus-runtime</code>)</td>
+<td>OpenAI <code>/v1/*</code>, Ollama <code>/api/*</code>, plus <code>/v1/nexus/*</code> (sweeps, injection, swarm, safeguards, training, growth, media, direct-load, isolation)</td>
+<td>Loopback bind, Host-header allow-list, Origin allow-list, constant-time <code>NEXUS_MANAGEMENT_TOKEN</code> check on state-mutating management routes (<code>401</code>/<code>403</code>)</td>
+<td>Zero-copy native inference engine for <code>.nexus</code>, <code>.nxm</code> v2/v2.1, <code>.gguf</code>, <code>.safetensors</code>, Ollama blobs, and LM Studio stores; executes text, vision, audio, embeddings, diffusion, LoRA training, and peer swarms.</td>
+</tr>
+<tr>
+<td><code>127.0.0.1:11437</code></td>
+<td><code>packages/mcp-gateway</code> (Node.js)</td>
+<td><code>GET /health</code>, <code>GET /ready</code>, <code>GET /v1/status</code>, <code>GET /v1/tools</code>, <code>POST /v1/tools/call</code>, <code>GET /v1/approvals</code>, <code>POST /v1/approvals/decide</code></td>
+<td>Shared high-entropy <code>NEXUS_MCP_GATEWAY_TOKEN</code> (<code>&gt;= 32</code> bytes) for proxy calls; separate <code>NEXUS_MCP_APPROVER_TOKEN</code> (<code>&gt;= 32</code> bytes) for owner approval decisions (<code>NIST AC-5</code>)</td>
+<td>Hosts external <code>stdio</code>/<code>SSE</code> MCP servers, enforces static operator allow-lists, RE2-bounded schema validation, secret redaction, sliding-window rate limits, and one-time owner approvals (<code>HTTP 202</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout note"><p class="callout-title">Historical port migration (NX-P2)</p><div class="callout-body">
+<p>Prior to 2026-11-24, <code>packages/mcp-gateway</code> defaulted to port <code>11436</code>, colliding with <code>nexus-runtime</code>. As part of <code>NX-P2</code>, the MCP Gateway default moved cleanly to <strong><code>127.0.0.1:11437</code></strong>, allowing Ollama (<code>11434</code>), <code>nexus-proxy</code> (<code>11435</code>), <code>nexus-runtime</code> (<code>11436</code>), and <code>mcp-gateway</code> (<code>11437</code>) to run concurrently on one workstation without conflict. (Older deprecated Studio UI lived on <code>11438</code> and moved to <code>deprecated/nexus-desktop/</code>.)</p>
+</div></aside>
+<h2 id="4-complete-inventory-of-all-11-rust-crates">4. Complete inventory of all 11 Rust crates</h2>
+<p>Every member crate in the root Cargo workspace (<code>Cargo.toml</code>) is cataloged below with its exact responsibilities, primary exported Rust structs/modules, and security invariants.</p>
+<h3 id="track-1-crates-agent-middleware-and-cross-cutting-profile">Track 1 crates (agent middleware and cross-cutting profile)</h3>
+<h4 id="1-cratesnexus-store--unified-transactional-sqlite-state--hybrid-retrieval-store">1. <code>crates/nexus-store</code> — Unified Transactional SQLite State &amp; Hybrid Retrieval Store</h4>
+<ul>
+<li><strong>Role:</strong> Embedded single-file persistence (<code>nexus_state.db</code>) using <code>rusqlite 0.43.0</code> (bundled SQLite <code>3.54.1</code> with FTS5 compiled in, <code>PRAGMA foreign_keys = ON;</code>, <code>PRAGMA journal_mode = WAL;</code>).</li>
+<li><strong>Key Rust exports:</strong> <code>NexusStore</code>, <code>Artifact</code>, <code>EpisodicMemory</code>, <code>ScoredMemory</code>, <code>TaskNode</code>, <code>TaskEdge</code>, <code>ToolCard</code>, <code>ScoredToolCard</code>, <code>OsFailureMemory</code>, <code>compute_deterministic_embedding</code>, <code>cosine_similarity</code>, <code>DEFAULT_EMBEDDING_DIMS</code> (<code>64</code>), <code>LOW_ROUTING_CONFIDENCE_THRESHOLD</code> (<code>0.15</code>).</li>
+<li><strong>Security controls:</strong> 100% parameterized <code>?1, ?2, ...</code> SQL queries (<code>CWE-89</code>), alphanumeric FTS5 <code>MATCH</code> sanitization, Rust + SQLite <code>CHECK</code> allow-lists on <code>entry_type</code>, <code>node_type</code>, <code>status</code>, <code>relation</code>, and <code>side_effect_level</code>, and strict <code>budget_tokens</code> / <code>top_k</code> bounds (<code>CWE-400</code>).</li>
+</ul>
+<h4 id="2-cratesnexus-airlock--data-airlock-interceptor--redos-safe-structural-query-engine">2. <code>crates/nexus-airlock</code> — Data Airlock Interceptor &amp; ReDoS-Safe Structural Query Engine</h4>
+<ul>
+<li><strong>Role:</strong> Intercepts bulky MCP tool outputs exceeding <code>DEFAULT_AIRLOCK_THRESHOLD</code> (<code>250</code> estimated tokens) or binary payloads, writes raw bytes losslessly into SQLite <code>artifacts</code>, and returns a compact <code>~30-token</code> structural Concept Map (<code>artifact_id</code>, byte size, line count, top JSON keys, section headers). Also includes <code>build_logs.rs</code> (<code>NX-P5</code>) to retain verbatim compiler/test error lines (<code>rustc</code>, <code>gcc</code>, <code>MSVC</code>, <code>go test</code>, <code>pytest</code>) while compressing boilerplate.</li>
+<li><strong>Key Rust exports:</strong> <code>Airlock</code>, <code>AirlockOutcome</code> (<code>PassThrough</code>, <code>Intercepted</code>), <code>StructureMap</code>, <code>ArtifactQueryResult</code>, <code>AirlockError</code>, <code>estimate_tokens</code>, <code>compute_args_hash</code>, <code>compute_artifact_id</code>, <code>compress_build_or_test_log</code>, <code>MAX_REGEX_SIZE_BYTES</code> (<code>256 KiB</code>), <code>MAX_REGEX_PATTERN_LEN</code> (<code>1024</code>).</li>
+<li><strong>Security controls:</strong> Domain-separated SHA-256 hashing (<code>tool_name || 0x00 || args_hash || 0x00 || raw_payload</code>), linear-time finite-automaton Rust <code>regex</code> (<code>CWE-1333</code>), bounded match counts (<code>MAX_REGEX_MATCH_LINES = 200</code>), and safe handling of non-UTF-8 binary blobs.</li>
+</ul>
+<h4 id="3-cratesnexus-packer--context-packer-kv-prefix-stabilizer-scrubber--virtual-tools">3. <code>crates/nexus-packer</code> — Context Packer, KV-Prefix Stabilizer, Scrubber &amp; Virtual Tools</h4>
+<ul>
+<li><strong>Role:</strong> Enforces the compact active Working Memory budget (<code>DEFAULT_WORKING_MEMORY_WORD_BUDGET = 500</code> words / <code>DEFAULT_WORKING_MEMORY_TOKEN_BUDGET = 650</code> tokens), locks deterministic 6-section prompt layout so upstream inference engines achieve high KV-cache prefix reuse, scrubs completed subgoals into verified <code>Fact</code> nodes, and dispatches the 4 built-in virtual meta-tools (<code>capability.find</code>, <code>artifact.query</code>, <code>memory.recall</code>, <code>task.update</code>). Includes <code>rtk.rs</code> for structured token compression.</li>
+<li><strong>Key Rust exports:</strong> <code>ContextPacker</code>, <code>PackerConfig</code>, <code>PackedPrompt</code> (exposing <code>prefix_hash</code>, the SHA-256 of Sections 1–3), <code>WorkingMemoryTurn</code>, <code>VirtualToolResponse</code>, <code>PackerError::MissingProvenance</code>, <code>builtin_virtual_tools_schema</code>.</li>
+<li><strong>Security controls:</strong> Fails closed (<code>MissingProvenance</code>, <code>CWE-345</code>) if a model attempts to commit a completed <code>Fact</code> without a non-empty <code>provenance_id</code>; allow-lists task statuses (<code>active</code>, <code>completed</code>, <code>pruned</code>, <code>failed</code>).</li>
+</ul>
+<h4 id="4-cratesnexus-proxy--httpsse-reverse-proxy-verifier-cache-failure-memory--workflows">4. <code>crates/nexus-proxy</code> — HTTP/SSE Reverse Proxy, Verifier, Cache, Failure Memory &amp; Workflows</h4>
+<ul>
+<li><strong>Role:</strong> High-speed <code>axum</code> + <code>tokio</code> proxy (<code>127.0.0.1:11435</code>) forwarding packed prompts to <code>--runtime-url</code> (<code>nexus-runtime</code>) and/or <code>--ollama-url</code> (<code>Ollama</code>), with deterministic <code>--mock-ollama</code> mode for headless CI. Orchestrates lazy schema expansion (<code>NEED_CAPABILITY: &lt;tag&gt;</code>), Vision Airlock SHA-256 deduplication (<code>VisionSessionCache</code>: 256 sessions x 64 hashes FIFO), mid-prompt injection relay (<code>MPI-11</code> / <code>MPX-4</code>), exact + semantic <code>readonly</code> tool caching (capped at 1,024 entries / 60 s), <code>FailureMemory</code> loop guards, <code>Verifier</code> schema/policy checks, declarative multi-step workflow pauses, live SSE telemetry (<code>/nexus/events</code>), and offline enforcement (<code>/nexus/offline</code>).</li>
+<li><strong>Key Rust exports:</strong> <code>ProxyConfig</code>, <code>ProxyRuntimeTuning</code>, <code>AppState</code>, <code>Verifier</code>, <code>ToolCache</code>, <code>FailureMemory</code>, <code>execute_tool_pipeline</code>, <code>execute_workflow_pipeline</code>, <code>build_router</code>, <code>run_server</code>.</li>
+</ul>
+<h4 id="5-cratesnexus-p2p-profile--shared-stateless-p2p-ai-node-backend-profile">5. <code>crates/nexus-p2p-profile</code> — Shared Stateless P2P-AI Node Backend Profile</h4>
+<ul>
+<li><strong>Role:</strong> Shared by both <code>nexus-proxy</code> and <code>nexus-runtime</code> when <code>--profile p2p-ai</code> is enabled (<code>ADR-033</code> items <code>C1</code>–<code>C8</code>). Turns a local NEXUS instance into a stateless, authenticated backend for a P2P-AI node while keeping OS-prefixed tool names (<code>universal.*</code>, <code>linux.*</code>, <code>windows.*</code>, <code>macos.*</code>, <code>gateway.*</code>) byte-identical and filtering <code>ToolCard</code>s by <code>p2p.stage</code> (<code>NX-P3</code>, <code>NX-P4</code>).</li>
+<li><strong>Key Rust exports:</strong> <code>P2pProfile</code>, <code>profile_middleware</code>, <code>profile_handler</code>, <code>read_token_file</code>, <code>check_bind</code>, <code>token_matches</code> (constant-time SHA-256 XOR fold), <code>fresh_session_id</code> (128-bit OS CSPRNG), <code>flow_core</code>, <code>node_core</code>, <code>tools</code>.</li>
+</ul>
+<h3 id="track-2-crates-native-model-execution-compilation-detection-and-peering">Track 2 crates (native model execution, compilation, detection and peering)</h3>
+<h4 id="6-cratesnexus-ir--zero-copy-universal-ir-inspector--paged-block-lookahead-prototype">6. <code>crates/nexus-ir</code> — Zero-Copy Universal IR Inspector &amp; Paged Block Lookahead Prototype</h4>
+<ul>
+<li><strong>Role:</strong> Maps <code>.gguf</code> (v2/v3) and <code>.safetensors</code> files via <code>memmap2</code> without loading tensors into RAM, extracting standardized <code>AttentionTopology</code> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo separator="true">,</mo><msub><mi>H</mi><mi>q</mi></msub><mo separator="true">,</mo><msub><mi>H</mi><mrow><mi>k</mi><mi>v</mi></mrow></msub><mo separator="true">,</mo><msub><mi>d</mi><mtext>head</mtext></msub></mrow><annotation encoding="application/x-tex">L, H_q, H_{kv}, d_{\text{head}}</annotation></semantics></math></span>, and exact FP16 KV bytes per token), <code>ArchitectureProfile</code> (Dense, MoE, Mamba/SSM), <code>TensorInfo</code> offsets/strides, and <code>.nexus-ir</code> JSON manifests.</li>
+<li><strong>Key Rust exports:</strong> <code>NexusIrManifest</code>, <code>AttentionTopology</code>, <code>ArchitectureProfile</code>, <code>TensorInfo</code>, <code>PagedBlock</code>, <code>NexusIrError</code>, <code>MAX_SAFETENSORS_HEADER_LEN</code> (<code>100 MiB</code>), <code>MAX_GGUF_TENSOR_COUNT</code> (<code>1_000_000</code>). CLI: <code>nexus-ir inspect</code>, <code>nexus-ir route</code>.</li>
+</ul>
+<h4 id="7-cratesnexus-ternary-kernels--158-bit-ternary-quantized-matvec-simd-wgpu--ssm-kernels">7. <code>crates/nexus-ternary-kernels</code> — 1.58-Bit Ternary, Quantized Matvec, SIMD, WGPU &amp; SSM Kernels</h4>
+<ul>
+<li><strong>Role:</strong> Low-level numeric engine powering Track 2 inference. Implements 2-bit packed Absmean ternary quantization (<code>0b00 = 0</code>, <code>0b01 = +1</code>, <code>0b10 = -1</code>, reserved <code>0b11 -&gt; 0</code>), grouped column-128 ternary matvec, <code>Q4_0</code>/<code>Q8_0</code>/<code>F16</code>/<code>F32</code> matrix-vector operations, AVX2/NEON SIMD dispatch (<code>simd.rs</code>), experimental WGPU <code>Q8_0</code> compute pipelines with strict parity safety guards (<code>gpu_q8.rs</code>, <code>gpu_safety.rs</code>), block-sparse / input-major kernels for Neuro-Synaptic gating (<code>block_sparse.rs</code>), paged GQA attention, RoPE, RMSNorm, SwiGLU/GeGLU, Top-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> MoE routing, and Mamba-1 / Mamba-2 selective state-space scan (<code>ssm.rs</code>).</li>
+<li><strong>Key Rust exports:</strong> <code>TernaryValue</code>, <code>QuantizedTernaryMatrix</code>, <code>GroupedTernaryMatrix</code>, <code>Backend</code> (<code>Auto</code>, <code>Cpu</code>, <code>Simd</code>, <code>Wgpu</code>), <code>gqa_attention_step_paged_ext</code>, <code>matvec_q4_0</code>, <code>matvec_q8_0</code>, <code>matvec_f16</code>, <code>ssm_step</code>, <code>mamba2_step</code>, <code>axpy_q8_0_block_major</code>.</li>
+</ul>
+<h4 id="8-cratesnexus-ollama--unified-ingestion-nexusnxm-compilers--big-model-slicer">8. <code>crates/nexus-ollama</code> — Unified Ingestion, <code>.nexus</code>/<code>.nxm</code> Compilers &amp; Big-Model Slicer</h4>
+<ul>
+<li><strong>Role:</strong> Discovers local Ollama stores (<code>manifests/</code> + <code>blobs/sha256-*</code>) and LM Studio directories, parses GGUF v2/v3 (21+ GGML dequantizers + custom alignment) and single/sharded Hugging Face <code>.safetensors</code>, classifies architectures (Dense, Sparse MoE, DeepSeek MLA, Qwen 3.5 Gated DeltaNet, Mamba/SSM, Gemma 3/SmolVLM/Qwen2-VL vision projectors, Voxtral audio projectors, native embeddings), compiles <code>.nexus</code> v1 and <code>.nxm</code> v2/v2.1 containers, opens foreign formats directly for zero-copy/in-memory loading (<code>direct.rs</code>), and executes RAM-budgeted big-model slicing and SLERP/linear fusing (<code>big_model.rs</code>).</li>
+<li><strong>Key Rust exports:</strong> <code>GgufFile</code>, <code>SafetensorsModel</code>, <code>NexusFile</code>, <code>NexusManifest</code>, <code>UniversalContainer</code>, <code>NxmV2Container</code>, <code>ArchitectureConfig</code>, <code>MlaSpec</code>, <code>GatedDeltaSpec</code>, <code>VisionSpec</code>, <code>AudioSpec</code>, <code>EmbeddingSpec</code>, <code>DirectLoadOptions</code>, <code>CompileOptions</code>, <code>QuantPolicy</code>.</li>
+</ul>
+<h4 id="9-cratesnexus-runtime--native-zero-copy-inference-engine--httpsse-server">9. <code>crates/nexus-runtime</code> — Native Zero-Copy Inference Engine &amp; HTTP/SSE Server</h4>
+<ul>
+<li><strong>Role:</strong> The largest crate in the workspace (<code>110+</code> modules), serving OpenAI/Ollama + NEXUS APIs on <code>127.0.0.1:11436</code>. Runs autoregressive generation over <code>.nexus</code>, <code>.nxm</code>, <code>.gguf</code>, <code>.safetensors</code>, Ollama, and LM Studio models directly in Rust without Ollama or llama.cpp. Houses:
+<ul>
+<li><strong>Execution engines:</strong> <code>engine.rs</code>, <code>serving.rs</code>, <code>batch.rs</code>, <code>paged_kv.rs</code>, <code>paged_attention.rs</code>, <code>gated_delta.rs</code>, <code>speculative.rs</code>, <code>vision_gemma3.rs</code>, <code>vision_qwen2vl.rs</code>, <code>audio_voxtral.rs</code>, <code>speech_asr_candle.rs</code>, <code>audio_musicgen_candle.rs</code>, <code>image_diffusion_candle.rs</code>, <code>image_diffusion_sd.rs</code>, <code>embed_rerank.rs</code>.</li>
+<li><strong>New execution paradigms:</strong> Rubik's Cube lattice &amp; scheduler (<code>cube.rs</code>, <code>cube_sched.rs</code>), Mid-Prompt Injection &amp; Extensions (<code>mid_prompt.rs</code>, <code>inject_routes.rs</code>), Sweep Engine (<code>sweep_exec.rs</code>, <code>retrieval_settings.rs</code>), Neuro-Synaptic Gate / <code>.nxn</code> / Thalamus / Reuse &amp; Step Caches / Elastic Q2A (<code>neuro_gate.rs</code>, <code>nxn.rs</code>, <code>neuro_thalamus.rs</code>, <code>reuse_cache.rs</code>, <code>neuro_step_cache.rs</code>, <code>neuro_elastic.rs</code>), and Omnimodal Generative Cortex (<code>ogec_vae.rs</code>, <code>ogec_tts.rs</code>, <code>ogec_lazy.rs</code>, <code>ogec_barge.rs</code>).</li>
+<li><strong>Fourth Mode, Safeguards &amp; Training:</strong> <code>fourth_mode.rs</code>, <code>fourth_mode_safeguards.rs</code>, <code>lora_train.rs</code>, <code>dp.rs</code>, <code>nxu.rs</code>, <code>nxu_wire.rs</code>, <code>aggregate.rs</code>, <code>passive_train.rs</code>, <code>network_training.rs</code>, <code>grow_native.rs</code>, <code>growth_limits.rs</code>.</li>
+<li><strong>Isolation &amp; Content Safety:</strong> <code>isolation.rs</code>, <code>sandbox_windows.rs</code>, <code>sandboxed_converter.rs</code>, <code>supervisor.rs</code>, <code>media_content_gate.rs</code>, <code>media_stream_gate.rs</code>, <code>media_signing.rs</code>.</li>
+</ul>
+</li>
+</ul>
+<h4 id="10-cratesnexus-detect--read-only-model-file-sniffing-tagging--compatibility-engine">10. <code>crates/nexus-detect</code> — Read-Only Model File Sniffing, Tagging &amp; Compatibility Engine</h4>
+<ul>
+<li><strong>Role:</strong> Implements <code>UNX-P1</code> read-only model detection over untrusted files inside an <code>ApprovedRoot</code>. Never executes, imports, unpickles, or extracts anything (<code>UNX-SR-01</code>). Sniffs file bytes against the declarative format registry (<code>registry/unx-formats.json</code>), detects extension mismatches and ZIP/HDF5 polyglots (<code>UNX-SR-02</code>), parses GGUF/safetensors/ONNX/DDUF/archive headers under strict size/time caps, evaluates declarative rules, aggregates license restriction flags, and emits sanitized <code>TagRecord</code> JSON without leaking absolute local paths (<code>UNX-SR-11</code>).</li>
+<li><strong>Key Rust exports:</strong> <code>acquire::ApprovedRoot</code>, <code>acquire::Limits</code>, <code>registry::FormatRegistry</code>, <code>sniff::sniff_file</code>, <code>rules</code>, <code>record</code>, <code>compat</code>, <code>fingerprint</code>, <code>license_aggregate</code>, <code>DetectError</code>.</li>
+</ul>
+<h4 id="11-cratesnexus-swarm--nexus-owned-peer-discovery-nat-traversal--slice-swarm-protocol">11. <code>crates/nexus-swarm</code> — NEXUS-Owned Peer Discovery, NAT Traversal &amp; Slice Swarm Protocol</h4>
+<ul>
+<li><strong>Role:</strong> Pure-Rust peering layer (<code>SWM-1</code>..<code>SWM-15</code>) completely isolated from P2P-AI files, keys, and directories (<code>SOFTWARE = &quot;nexus-swarm/1&quot;</code>). Implements RFC 8489 STUN client and rate-limited responder (<code>stun.rs</code>, <code>client.rs</code>, <code>responder.rs</code>), dedicated Ed25519 swarm identity (<code>identity.rs</code>), domain-separated <code>NEXUS-SWARM-V1</code> canonical JSON envelopes (<code>envelope.rs</code>), replay-protected adverts (<code>advert.rs</code>), 64 MiB byte-range slice manifests with rarest-first scheduling (<code>manifest.rs</code>, <code>exchange.rs</code>), QUIC + TLS 1.3 (<code>quinn</code> + <code>rustls</code> RFC 7250 raw Ed25519 public keys, <code>transport.rs</code>), LAN UDP multicast discovery (<code>239.255.78.83:37478</code>, <code>discovery.rs</code>), opt-in relay fallback (<code>relay.rs</code>), and consent-gated <code>swarm.json</code> settings + process kill switch (<code>settings.rs</code>).</li>
+</ul>
+<h2 id="5-typescript-packages-nexus-desktop-and-python-weight-compiler">5. TypeScript packages, NEXUS Desktop, and Python weight compiler</h2>
+<h3 id="packagesmcp-gateway-typescript-nodejs-2213"><code>packages/mcp-gateway</code> (TypeScript, Node.js <code>22.13+</code>)</h3>
+<ul>
+<li><strong>Purpose:</strong> Standalone loopback HTTP service (<code>127.0.0.1:11437</code>) and embeddable library managing external <code>stdio</code> and <code>SSE</code> MCP tool servers via <code>@modelcontextprotocol/sdk</code>.</li>
+<li><strong>Internal pipeline:</strong> <code>McpHostPool</code> connects allow-listed servers -&gt; discovers tools across paginated <code>nextCursor</code> responses (capped at 32 pages / 2,048 tools / 2 MiB) -&gt; compiles each tool with <code>compileToolCard</code> into a 64-dim L2-normalized embedding + <code>&lt;= 15</code>-word <code>one_line_purpose</code> + <code>compact_signature</code> -&gt; validates arguments on every call with an RE2-backed bounded JSON Schema validator (<code>tool-argument-validator.ts</code>) -&gt; scrubs secrets (<code>SecretRedactor</code>) -&gt; enforces sliding-window rate limits (<code>RateLimiter</code>) and one-time owner approvals (<code>approvals.ts</code>) -&gt; writes <code>ToolCard</code> rows via <code>node:sqlite</code> <code>DatabaseSync</code>.</li>
+</ul>
+<h3 id="packagesnexus-cli-typescript"><code>packages/nexus-cli</code> (TypeScript)</h3>
+<ul>
+<li><strong>Purpose:</strong> Developer operational CLI (<code>node packages/nexus-cli/dist/index.js &lt;command&gt;</code>) providing <code>status</code>, <code>tools register</code>, <code>tools route</code>, <code>tools catalog</code>, <code>tools add</code>, <code>registry generate</code>, <code>graph inspect</code>, <code>airlock query</code>, and <code>benchmark</code> (which invokes <code>scripts/benchmark-http.py</code> without a shell to measure real streaming endpoints).</li>
+</ul>
+<h3 id="nexus-desktop-claude-ui--claude-rust">NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>)</h3>
+<ul>
+<li><strong>Status:</strong> Default shipping desktop application since 2026-11-24 (<code>dev.nexusengine.nexus-desktop</code>); older prototypes moved to <code>deprecated/</code>.</li>
+<li><strong><code>claude-ui/</code> (React + TypeScript + Vite):</strong> Embeds all views (<code>Home</code>, <code>Chat</code>, <code>Models</code>, <code>ModelWorkshop</code>, <code>Tools</code>, <code>Runtime</code>, <code>RuntimeGpu</code>, <code>RuntimeNeuro</code>, <code>RuntimeRetrieval</code>, <code>RuntimeSessions</code>, <code>FourthMode</code>, <code>Swarm</code>, <code>Memory</code>, <code>Workflows</code>, <code>Api</code>, <code>Activity</code>, <code>Settings</code>, <code>Setup</code>, <code>Help</code>) plus shared deterministic validators (<code>src/shared/config.ts</code>, <code>endpoints.ts</code>, <code>approval-pages.ts</code>, <code>audit.ts</code>, <code>csp.ts</code>, <code>redact.ts</code>).</li>
+<li><strong><code>claude-rust/</code> (Separate Cargo workspace: <code>core/</code> + <code>src-tauri/</code>):</strong>
+<ul>
+<li><code>core/</code> (<code>claude-rust-core</code>): Pure Rust, GUI-free implementation of all 49 bridge methods, settings validator, service supervisor (<code>spawn.rs</code> without a shell), loopback HTTP/1.1 client (<code>hyper</code>, preventing URL path-normalization bypasses of allow-lists), AES-256-GCM encrypted vault (<code>vault.rs</code>), OS keyring (<code>keystore.rs</code>), and SHA-256 hash-chained audit log (<code>audit_log.rs</code>). Verified against <code>claude-ui</code> via <code>core/tests/parity.rs</code> (<code>2,000+</code> generated &amp; hostile test cases).</li>
+<li><code>src-tauri/</code> (<code>claude-rust</code>): Tauri 2 window with build-time static ACL (<code>capabilities/main.json</code> exposing only <code>bridge_call</code> and <code>nexus://event</code>), native OS confirmation dialogs (GTK 3 / NSAlert / Windows TaskDialog) with <strong>Cancel</strong> as default, single-instance lock, and optional minisign-verified in-app updater.</li>
+</ul>
+</li>
+</ul>
+<h3 id="researchweight-compiler-python-3"><code>research/weight-compiler/</code> (Python 3)</h3>
+<ul>
+<li><strong>Purpose:</strong> Offline experimental analysis scripts (<code>compile_weights.py</code>, <code>fidelity_and_bridge_harness.py</code>, <code>qat_ternary_study.py</code>, <code>lowbit_dit_study.py</code>, <code>lowbit_asr_study.py</code>, <code>lowbit_ffn_tiling_study.py</code>, <code>retrieval_fidelity_measure.py</code>).</li>
+<li><strong>Honest scope (<code>UNX-DOC-12</code>):</strong> <code>compile_weights.py</code> performs report-only SVD singular-value decay analysis, post-training Absmean 1.58-bit round-to-nearest ternary quantization, layer-by-layer cosine similarity / MSE reporting, and domain sparsity profiling. It does <strong>not</strong> perform gradient training or distillation; production <code>.nexus</code>/<code>.nxm</code> compilation runs in Rust (<code>crates/nexus-ollama</code>).</li>
+</ul>
+<h2 id="6-unified-sqlite-state-schema-nexus_statedb">6. Unified SQLite state schema (<code>nexus_state.db</code>)</h2>
+<p>Track 1 persistence lives in a single crash-safe SQLite database (<code>NEXUS_DB_PATH</code>, default <code>./nexus_state.db</code>) configured with <code>PRAGMA foreign_keys = ON;</code> and <code>PRAGMA journal_mode = WAL;</code>.</p>
+<aside class="callout plain"><p class="callout-title">Why five tables in one local file?</p><div class="callout-body">
+<p>Instead of forcing you to install Postgres, Redis, and a separate vector database just to chat with local models, NEXUS packs all agent memory into one portable file. Bulky raw tool outputs go into <code>artifacts</code>, remembered lessons go into <code>episodic_memories</code>, your active plan lives as nodes and arrows in <code>task_nodes</code> and <code>task_edges</code>, and compact tool cheat-sheets live in <code>tool_cards</code>.</p>
+</div></aside>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Primary key &amp; key columns</th>
+<th>Indexes / FTS5 virtual tables</th>
+<th>Purpose &amp; security invariants</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>artifacts</code></td>
+<td><code>id TEXT PRIMARY KEY</code>, <code>tool_name</code>, <code>args_hash</code>, <code>raw_payload BLOB</code>, <code>byte_size INTEGER</code>, <code>structure_map TEXT</code>, <code>created_at INTEGER</code>, <code>ttl INTEGER</code></td>
+<td>Primary key lookup (<code>artifact_exists</code> avoids loading heavy BLOBs)</td>
+<td>Lossless raw storage for Data Airlock interceptions (<code>&gt; 250</code> tokens). <code>id</code> is domain-separated SHA-256; <code>get_artifact</code> enforces <code>ttl</code> expiration checks.</td>
+</tr>
+<tr>
+<td><code>episodic_memories</code></td>
+<td><code>id TEXT PRIMARY KEY</code>, <code>session_id</code>, <code>entry_type CHECK(...)</code>, <code>content</code>, <code>source_artifact_id REFERENCES artifacts(id)</code>, <code>confidence REAL CHECK(0.0..=1.0)</code>, <code>embedding BLOB</code>, <code>created_at</code></td>
+<td><code>episodic_memories_fts(id UNINDEXED, session_id UNINDEXED, content)</code></td>
+<td>Hybrid FTS5 BM25 + float32 L2 cosine similarity recall (<code>memory.recall</code>). Session-scoped (no cross-session fallback).</td>
+</tr>
+<tr>
+<td><code>task_nodes</code></td>
+<td><code>id TEXT PRIMARY KEY</code>, <code>session_id</code>, <code>node_type CHECK(...)</code>, <code>status CHECK(...)</code>, <code>summary</code>, <code>provenance_id</code></td>
+<td>Indexed by <code>session_id</code></td>
+<td>Stores <code>Goal</code>, <code>Subgoal</code>, <code>Constraint</code>, <code>Fact</code>, <code>Artifact</code>, <code>ToolCall</code>, <code>Observation</code>, <code>Decision</code>, and <code>Error</code> nodes. Completed <code>Fact</code> nodes require <code>provenance_id</code>.</td>
+</tr>
+<tr>
+<td><code>task_edges</code></td>
+<td><code>PRIMARY KEY (source_id, target_id, relation)</code> referencing <code>task_nodes(id)</code></td>
+<td>Foreign-key enforced</td>
+<td>Directed typed relationships: <code>depends_on</code>, <code>derived_from</code>, <code>produced_by</code>, <code>contradicts</code>, <code>supports</code>, <code>supersedes</code>.</td>
+</tr>
+<tr>
+<td><code>tool_cards</code></td>
+<td><code>id TEXT PRIMARY KEY</code> (<code>&quot;server:tool&quot;</code>), <code>server_name</code>, <code>tool_name</code>, <code>capability_tags</code>, <code>one_line_purpose</code>, <code>compact_signature</code>, <code>full_schema_json</code>, <code>side_effect_level CHECK(...)</code>, <code>embedding BLOB</code></td>
+<td><code>tool_cards_fts(id UNINDEXED, tool_name, capability_tags, one_line_purpose)</code></td>
+<td>Pre-compiled MCP tool engrams. <code>side_effect_level</code> strictly restricted to <code>readonly</code>, <code>write</code>, or <code>destructive</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Additional operational tables managed alongside the five core tables include <code>settings</code> (storing validated <code>proxy.tuning</code> persistence across restarts) and <code>os_failure_memory</code> (<code>NX-P10</code> owner-local OS-specific failure memory in <code>crates/nexus-store/src/failure_memory.rs</code>).</p>
+<h2 id="7-request-lifecycle-across-tracks">7. Request lifecycle across tracks</h2>
+<p>When NEXUS Desktop or an external client sends <code>POST http://127.0.0.1:11435/v1/chat/completions</code> with <code>--runtime-url http://127.0.0.1:11436</code> configured:</p>
+<ol>
+<li><strong>Ingress &amp; Deduplication (<code>nexus-proxy</code>):</strong> Validates HTTP body caps and localhost Origin/CORS; hashes inline images via <code>VisionSessionCache</code> so repeated images across turns collapse into compact markers.</li>
+<li><strong>State &amp; Tool Retrieval (<code>nexus-store</code>):</strong> Queries <code>task_nodes</code> / <code>task_edges</code> for the session, recalls budgeted <code>episodic_memories</code> via hybrid BM25 + cosine fusion, and selects top-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> (<code>1..5</code>) compact <code>ToolCard</code>s.</li>
+<li><strong>Deterministic Packing (<code>nexus-packer</code>):</strong> Assembles the 6 canonical sections, trims <code>[DYNAMIC_WORKING_MEMORY]</code> to <code>~500</code> words while preserving code/paths/errors, and computes SHA-256 <code>prefix_hash</code> over Sections 1–3.</li>
+<li><strong>Upstream Dispatch (<code>nexus-proxy</code>):</strong> Checks the runtime's cached <code>/api/tags</code> catalog (<code>5 s</code> TTL). Models listed by <code>nexus-runtime</code> forward to <code>127.0.0.1:11436</code>; all other models forward to <code>127.0.0.1:11434</code>.</li>
+<li><strong>Native Execution (<code>nexus-runtime</code> + <code>nexus-ternary-kernels</code>):</strong> Maps or reuses the loaded model (<code>NexusEngine</code>), executes prefill and autoregressive decode (CPU SIMD / verified GPU / paged KV cache / optional Neuro-Synaptic gate), streams tokens through <code>media_stream_gate</code> in checked windows, and accepts live steering tokens via the mid-prompt injection mailbox.</li>
+<li><strong>Tool Verification, Gateway &amp; Airlock (<code>nexus-proxy</code> -&gt; <code>mcp-gateway</code> -&gt; <code>nexus-airlock</code>):</strong> Any tool invocation passes through <code>Verifier</code> -&gt; <code>FailureMemory</code> -&gt; <code>ToolCache</code> (readonly only) -&gt; <code>mcp-gateway</code> (<code>11437</code>, RE2 schema check + secret redaction + optional <code>HTTP 202</code> owner approval) -&gt; <code>nexus-airlock</code> (archiving payloads <code>&gt; 250</code> tokens into SQLite <code>artifacts</code> and returning a <code>~30</code>-token Concept Map).</li>
+</ol>
+<h2 id="8-where-to-go-next">8. Where to go next</h2>
+<ul>
+<li>Understand the exact equations behind every subsystem in <a href="mathematical-foundations.html">Mathematical foundations</a>.</li>
+<li>Explore how foreign model formats run natively without conversion in <a href="native-backends-and-backports.html">Native backends and format backports</a>.</li>
+<li>Review OS sandboxes, MCP approvals, safeguards, and supply-chain verification in <a href="sandbox-and-mcp-security.html">Sandbox and MCP security</a>.</li>
+<li>Look up every configuration file, CLI flag, and <code>NEXUS_*</code> environment variable in the <a href="configuration-master-guide.html">Configuration master guide</a>.</li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/index.html"><span>Previous</span>Overview</a><a class="pager-next" href="../learn/engine.html"><span>Next</span>How NEXUS fits together</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-dual-track-design-philosophy-and-polyglot-mechanical-sympathy">1. Dual-track design philosophy and polyglot mechanical sympathy</a></li><li class="toc-l2"><a href="#2-end-to-end-system-topology">2. End-to-end system topology</a></li><li class="toc-l2"><a href="#3-loopback-port-topology-and-trust-boundaries">3. Loopback port topology and trust boundaries</a></li><li class="toc-l2"><a href="#4-complete-inventory-of-all-11-rust-crates">4. Complete inventory of all 11 Rust crates</a></li><li class="toc-l3"><a href="#track-1-crates-agent-middleware-and-cross-cutting-profile">Track 1 crates (agent middleware and cross-cutting profile)</a></li><li class="toc-l3"><a href="#track-2-crates-native-model-execution-compilation-detection-and-peering">Track 2 crates (native model execution, compilation, detection and peering)</a></li><li class="toc-l2"><a href="#5-typescript-packages-nexus-desktop-and-python-weight-compiler">5. TypeScript packages, NEXUS Desktop, and Python weight compiler</a></li><li class="toc-l3"><a href="#packagesmcp-gateway-typescript-nodejs-2213">packages/mcp-gateway (TypeScript, Node.js 22.13+)</a></li><li class="toc-l3"><a href="#packagesnexus-cli-typescript">packages/nexus-cli (TypeScript)</a></li><li class="toc-l3"><a href="#nexus-desktop-claude-ui--claude-rust">NEXUS Desktop (claude-ui/ + claude-rust/)</a></li><li class="toc-l3"><a href="#researchweight-compiler-python-3">research/weight-compiler/ (Python 3)</a></li><li class="toc-l2"><a href="#6-unified-sqlite-state-schema-nexus_statedb">6. Unified SQLite state schema (nexus_state.db)</a></li><li class="toc-l2"><a href="#7-request-lifecycle-across-tracks">7. Request lifecycle across tracks</a></li><li class="toc-l2"><a href="#8-where-to-go-next">8. Where to go next</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

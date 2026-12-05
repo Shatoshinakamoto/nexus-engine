@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/licgen/hf_check.sh target/debug/nexus-runtime /tmp/tmp.DgCIYN2CtJ
