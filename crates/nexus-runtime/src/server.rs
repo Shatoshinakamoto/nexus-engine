@@ -2461,6 +2461,14 @@ pub(crate) struct OpenAiChatRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// MPX-10 hot session: when the answer has ended, keep its KV this many seconds (1..=600) under a random id
+    /// returned in the final frame as `nexus_linger` {id, tokens, expires_in_secs}.
+    #[serde(default)]
+    nexus_linger_secs: Option<u64>,
+    /// MPX-10: the `nexus_linger.id` of an earlier answer; when this prompt starts with that conversation, its KV
+    /// is reused instead of prefilled (the final frame reports `nexus_resumed_tokens`).
+    #[serde(default)]
+    nexus_resume: Option<String>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -2667,7 +2675,20 @@ pub(crate) async fn handle_v1_chat_completions(
             "nexus_min_think_tokens is not available with audio input".into(),
         )));
     }
-    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
+    // MPX-10: audio prompts take another path (no injector), so hot sessions are refused rather than ignored.
+    if (req.nexus_linger_secs.unwrap_or(0) > 0 || req.nexus_resume.is_some()) && !clips.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_linger_secs / nexus_resume are not available with audio input".into(),
+        )));
+    }
+    let think = session_injector(
+        &engine,
+        inject.as_ref(),
+        req.nexus_min_think_tokens,
+        req.nexus_linger_secs,
+        req.nexus_resume.as_deref(),
+    )?;
+    let linger_secs = req.nexus_linger_secs;
 
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
@@ -2922,6 +2943,8 @@ pub(crate) async fn handle_v1_chat_completions(
             if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
                 final_chunk["nexus_think"] = t;
             }
+            // MPX-10: the hot-session id (to this client only) and the prompt tokens taken from a lingering session.
+            linger_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()), &mut final_chunk, linger_secs);
             crate::ogec_output::stamp_into(&mut final_chunk, clock.as_mut());
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
@@ -2939,6 +2962,8 @@ pub(crate) async fn handle_v1_chat_completions(
             .into_response());
     }
 
+    // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
+    let think_after = think.clone();
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
@@ -2988,6 +3013,7 @@ pub(crate) async fn handle_v1_chat_completions(
     if let Some(v) = vision_json {
         body["nexus_vision"] = v;
     }
+    linger_json(think_after.as_ref(), &mut body, linger_secs);
     Ok(Json(body).into_response())
 }
 
@@ -3547,6 +3573,14 @@ struct OllamaChatRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// MPX-10 hot session: when the answer has ended, keep its KV this many seconds (1..=600) under a random id
+    /// returned in the final frame as `nexus_linger` {id, tokens, expires_in_secs}.
+    #[serde(default)]
+    nexus_linger_secs: Option<u64>,
+    /// MPX-10: the `nexus_linger.id` of an earlier answer; when this prompt starts with that conversation, its KV
+    /// is reused instead of prefilled (the final frame reports `nexus_resumed_tokens`).
+    #[serde(default)]
+    nexus_resume: Option<String>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -3627,27 +3661,54 @@ fn open_injection(
 /// # Security
 /// The budget is capped by `Injector::set_min_think_tokens` (`CWE-400`); a model without a thinking block fails the
 /// request when it starts (`CWE-754`). No id is issued for the private injector, so nothing can inject into it.
-fn think_injector(
+///
+/// MPX-10: `nexus_linger_secs` and `nexus_resume` ride on the same injector (a hot session is kept when the answer
+/// ends; a resumed one starts from the lingering KV).
+///
+/// # Security (MPX-10)
+/// Idle time capped at `MAX_LINGER_SECS` and the resume id format allow-listed by the injector (CWE-400, CWE-20);
+/// the linger id is returned only in this request's own response (CWE-639).
+fn session_injector(
     engine: &Arc<NexusEngine>,
     inject: Option<&OpenInjection>,
     budget: Option<usize>,
+    linger_secs: Option<u64>,
+    resume: Option<&str>,
 ) -> std::result::Result<Option<crate::serving::Injector>, ApiError> {
     let n = budget.unwrap_or(0);
-    if n == 0 {
+    let linger = linger_secs.unwrap_or(0);
+    if n == 0 && linger == 0 && resume.is_none() {
         return Ok(None);
     }
-    if engine.tokenizer().think_markers().is_none() {
+    if n > 0 && engine.tokenizer().think_markers().is_none() {
         return Err(ApiError(RuntimeError::InvalidInput(
             "nexus_min_think_tokens: this model has no thinking block (<think> ... </think>)".into(),
         )));
     }
-    if let Some((_, injector, _)) = inject {
+    let (injector, private) = match inject {
+        Some((_, injector, _)) => (injector.clone(), false),
+        None => (engine.new_injector(), true),
+    };
+    if n > 0 {
         injector.set_min_think_tokens(n)?;
-        return Ok(None);
     }
-    let injector = engine.new_injector();
-    injector.set_min_think_tokens(n)?;
-    Ok(Some(injector))
+    injector.set_linger_secs(linger)?;
+    if let Some(id) = resume {
+        injector.set_resume(id)?;
+    }
+    Ok(private.then_some(injector))
+}
+
+/// MPX-10: `nexus_linger` {id, tokens, expires_in_secs} and `nexus_resumed_tokens` for a final frame.
+fn linger_json(injector: Option<&crate::serving::Injector>, frame: &mut serde_json::Value, secs: Option<u64>) {
+    let Some(inj) = injector else { return };
+    if let Some((id, tokens)) = inj.linger_report() {
+        frame["nexus_linger"] = serde_json::json!({ "id": id, "tokens": tokens, "expires_in_secs": secs.unwrap_or(0) });
+    }
+    let resumed = inj.resumed_tokens();
+    if resumed > 0 {
+        frame["nexus_resumed_tokens"] = serde_json::json!(resumed);
+    }
 }
 
 /// MPX-7: `nexus_think` {tokens, cues} for a final frame, when the request had a thinking budget.
@@ -3746,7 +3807,14 @@ async fn handle_api_chat(
     // the capability id goes to this client only, in the first line, and stops working when the stream ends.
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
     // MPX-7: thinking budget (on the open injection, or a private injector).
-    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
+    let think = session_injector(
+        &engine,
+        inject.as_ref(),
+        req.nexus_min_think_tokens,
+        req.nexus_linger_secs,
+        req.nexus_resume.as_deref(),
+    )?;
+    let linger_secs = req.nexus_linger_secs;
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
@@ -3860,6 +3928,8 @@ async fn handle_api_chat(
             if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
                 final_json["nexus_think"] = t;
             }
+            // MPX-10: the hot-session id (to this client only) and the prompt tokens taken from a lingering session.
+            linger_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()), &mut final_json, linger_secs);
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
@@ -3879,6 +3949,8 @@ async fn handle_api_chat(
         return Ok(resp);
     }
 
+    // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
+    let think_after = think.clone();
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
@@ -3892,7 +3964,7 @@ async fn handle_api_chat(
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
 
-    Ok(Json(serde_json::json!({
+    let mut out = serde_json::json!({
         "model": clean_model,
         "message": {
             "role": "assistant",
@@ -3904,8 +3976,9 @@ async fn handle_api_chat(
         "eval_count": res.generated_tokens,
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
-    }))
-    .into_response())
+    });
+    linger_json(think_after.as_ref(), &mut out, linger_secs);
+    Ok(Json(out).into_response())
 }
 
 #[derive(Debug, Deserialize)]
@@ -3923,6 +3996,14 @@ struct OllamaGenerateRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// MPX-10 hot session: when the answer has ended, keep its KV this many seconds (1..=600) under a random id
+    /// returned in the final frame as `nexus_linger` {id, tokens, expires_in_secs}.
+    #[serde(default)]
+    nexus_linger_secs: Option<u64>,
+    /// MPX-10: the `nexus_linger.id` of an earlier answer; when this prompt starts with that conversation, its KV
+    /// is reused instead of prefilled (the final frame reports `nexus_resumed_tokens`).
+    #[serde(default)]
+    nexus_resume: Option<String>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -3962,7 +4043,14 @@ async fn handle_api_generate(
     // MPI-5: raw-prompt streams can be injected into too (`"as": "text"` is the natural mode here).
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
     // MPX-7: thinking budget (on the open injection, or a private injector).
-    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
+    let think = session_injector(
+        &engine,
+        inject.as_ref(),
+        req.nexus_min_think_tokens,
+        req.nexus_linger_secs,
+        req.nexus_resume.as_deref(),
+    )?;
+    let linger_secs = req.nexus_linger_secs;
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
@@ -4077,6 +4165,8 @@ async fn handle_api_generate(
             if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
                 final_json["nexus_think"] = t;
             }
+            // MPX-10: the hot-session id (to this client only) and the prompt tokens taken from a lingering session.
+            linger_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()), &mut final_json, linger_secs);
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
@@ -4097,6 +4187,8 @@ async fn handle_api_generate(
     }
 
     let prompt = req.prompt;
+    // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
+    let think_after = think.clone();
     let res = tokio::task::spawn_blocking(move || {
         let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
         match &think {
@@ -4109,7 +4201,7 @@ async fn handle_api_generate(
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
 
-    Ok(Json(serde_json::json!({
+    let mut out = serde_json::json!({
         "model": clean_model,
         "response": res.text,
         "done": true,
@@ -4118,8 +4210,9 @@ async fn handle_api_generate(
         "eval_count": res.generated_tokens,
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
-    }))
-    .into_response())
+    });
+    linger_json(think_after.as_ref(), &mut out, linger_secs);
+    Ok(Json(out).into_response())
 }
 
 #[derive(Debug, Serialize)]

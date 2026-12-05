@@ -429,3 +429,68 @@ async fn params_route_validates_and_takes_live_updates() {
     }
     assert_eq!(lines(&text).pop().unwrap()["done"], true);
 }
+
+/// MPX-10: `/api/chat` with `nexus_linger_secs` returns a linger id; the next turn with `nexus_resume` reports
+/// the reused tokens and answers exactly like the same request without it; bad values are refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn chat_lingers_and_the_next_turn_resumes() {
+    let s = scratch("mpx10");
+    let base = serve(&s.0).await;
+    let client = reqwest::Client::new();
+    let chat = |body: serde_json::Value| {
+        let client = client.clone();
+        let url = format!("{base}/api/chat");
+        async move { client.post(url).json(&body).send().await.unwrap() }
+    };
+    for bad in [
+        serde_json::json!({"model": "tiny", "stream": false, "messages": [{"role": "user", "content": "hi"}], "nexus_linger_secs": 601}),
+        serde_json::json!({"model": "tiny", "stream": false, "messages": [{"role": "user", "content": "hi"}], "nexus_resume": "nope"}),
+    ] {
+        assert_eq!(chat(bad.clone()).await.status(), 400, "{bad}");
+    }
+    let opts = serde_json::json!({"num_predict": 12, "temperature": 0.0});
+    let first = serde_json::json!([{"role": "user", "content": "hello there"}]);
+    let r: serde_json::Value = chat(serde_json::json!({
+        "model": "tiny", "stream": false, "options": opts, "messages": first, "nexus_linger_secs": 60
+    }))
+    .await
+    .json()
+    .await
+    .unwrap();
+    let id = r["nexus_linger"]["id"].as_str().expect("linger id").to_string();
+    assert_eq!(id.len(), 32);
+    assert_eq!(r["nexus_linger"]["expires_in_secs"], 60);
+    let answer = r["message"]["content"].as_str().unwrap().to_string();
+    let second = serde_json::json!([
+        {"role": "user", "content": "hello there"},
+        {"role": "assistant", "content": answer},
+        {"role": "user", "content": "and more"}
+    ]);
+    let resumed: serde_json::Value = chat(serde_json::json!({
+        "model": "tiny", "stream": false, "options": opts, "messages": second, "nexus_resume": id
+    }))
+    .await
+    .json()
+    .await
+    .unwrap();
+    let plain: serde_json::Value = chat(serde_json::json!({
+        "model": "tiny", "stream": false, "options": opts, "messages": second
+    }))
+    .await
+    .json()
+    .await
+    .unwrap();
+    assert!(resumed["nexus_resumed_tokens"].as_u64().unwrap_or(0) > 0, "{resumed}");
+    assert_eq!(resumed["message"]["content"], plain["message"]["content"]);
+    assert!(plain.get("nexus_resumed_tokens").is_none());
+    // The id resumes once.
+    let again: serde_json::Value = chat(serde_json::json!({
+        "model": "tiny", "stream": false, "options": opts, "messages": second, "nexus_resume": id
+    }))
+    .await
+    .json()
+    .await
+    .unwrap();
+    assert!(again.get("nexus_resumed_tokens").is_none());
+    assert_eq!(again["message"]["content"], plain["message"]["content"]);
+}

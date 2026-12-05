@@ -115,6 +115,8 @@ pub mod merge_backend;
 pub mod merge_native;
 pub mod metadata_hygiene;
 pub mod mid_prompt;
+/// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
+pub mod linger;
 pub mod modification_record;
 pub mod native_io;
 pub mod native_work;
@@ -259,6 +261,7 @@ pub use hardware::{
     LayerResidency, LayerTierAssignment, ModelExecutionMode, QualityTier, StorageKind,
     StorageProfile, TierPlan, TierPlanner, TuneVerdict,
 };
+pub use linger::{LingerStats, MAX_LINGER_SECS};
 pub use sampler::{GenParams, LiveParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS, MAX_LOGIT_BIAS, MAX_LOGIT_BIAS_ENTRIES};
 pub use server::{
     build_router, build_router_with_limit, is_allowed_localhost_origin, resolve_model_path,

@@ -286,6 +286,8 @@ fn check_think_budget(
     obj: &serde_json::Map<String, Value>,
     upstream: &crate::upstream::Upstream,
 ) -> Result<(), ProxyError> {
+    // MPX-10: hot-session fields are checked at the same forward sites.
+    check_linger(obj, upstream)?;
     let Some(v) = obj.get("nexus_min_think_tokens") else {
         return Ok(());
     };
@@ -300,6 +302,37 @@ fn check_think_budget(
     if n > 0 && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
         return Err(ProxyError::BadRequest(
             "nexus_min_think_tokens needs a model the NEXUS runtime serves".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+/// MPX-10: longest `nexus_linger_secs` the proxy passes on (the runtime's `MAX_LINGER_SECS`).
+const MAX_LINGER_SECS: u64 = 600;
+
+/// MPX-10: checks `nexus_linger_secs` (whole number 0..=600) and `nexus_resume` (32 lower-case hex digits) and
+/// refuses them for Ollama-served models, which have no hot sessions, instead of ignoring them silently.
+///
+/// Security: type, range and format allow-lists before forwarding (CWE-20, CWE-400); fails visibly (CWE-754).
+fn check_linger(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream::Upstream) -> Result<(), ProxyError> {
+    let secs = match obj.get("nexus_linger_secs") {
+        None | Some(Value::Null) => 0,
+        Some(Value::Number(n)) => n
+            .as_u64()
+            .filter(|&n| n <= MAX_LINGER_SECS)
+            .ok_or_else(|| ProxyError::BadRequest(format!("nexus_linger_secs must be a whole number 0..={MAX_LINGER_SECS}")))?,
+        Some(_) => {
+            return Err(ProxyError::BadRequest(format!("nexus_linger_secs must be a whole number 0..={MAX_LINGER_SECS}")))
+        }
+    };
+    let resume = match obj.get("nexus_resume") {
+        None | Some(Value::Null) => false,
+        Some(Value::String(id)) if id.len() == 32 && id.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) => true,
+        Some(_) => return Err(ProxyError::BadRequest("nexus_resume must be a 32-digit lower-case hex id".to_string())),
+    };
+    if (secs > 0 || resume) && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+        return Err(ProxyError::BadRequest(
+            "nexus_linger_secs / nexus_resume need a model the NEXUS runtime serves".to_string(),
         ));
     }
     Ok(())
@@ -2008,6 +2041,32 @@ mod tests {
         }
         let e = check_think_budget(&body(json!(256)), &ol).unwrap_err().to_string();
         assert!(e.contains("NEXUS runtime"), "{e}");
+    }
+
+    /// MPX-10: hot-session fields are checked and refused for Ollama-served models, passed on for the runtime.
+    #[test]
+    fn linger_fields_are_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let id = "0123456789abcdef0123456789abcdef";
+        let body = |k: &str, v: Value| json!({"model": "m", k: v}).as_object().unwrap().clone();
+        assert!(check_linger(&body("nexus_linger_secs", json!(60)), &rt).is_ok());
+        assert!(check_linger(&body("nexus_resume", json!(id)), &rt).is_ok());
+        assert!(check_linger(&body("nexus_linger_secs", json!(0)), &ol).is_ok());
+        // SECURITY: wrong types, out-of-range values and malformed ids are refused (CWE-20, CWE-400).
+        for (k, bad) in [
+            ("nexus_linger_secs", json!(601)),
+            ("nexus_linger_secs", json!(-1)),
+            ("nexus_linger_secs", json!("60")),
+            ("nexus_resume", json!("ABC")),
+            ("nexus_resume", json!(7)),
+            ("nexus_resume", json!(id.to_uppercase())),
+        ] {
+            assert!(check_linger(&body(k, bad.clone()), &rt).is_err(), "{k}={bad}");
+        }
+        assert!(check_think_budget(&body("nexus_resume", json!(id)), &ol).is_err());
+        assert!(check_linger(&body("nexus_linger_secs", json!(60)), &ol).is_err());
     }
 
     #[tokio::test]

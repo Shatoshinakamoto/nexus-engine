@@ -387,6 +387,27 @@ struct Mailbox {
     min_think: AtomicUsize,
     /// MPX-7: (thinking tokens in the last block, cues written), recorded when the request ends.
     think_report: Mutex<Option<(usize, usize)>>,
+    /// MPX-10: keep the finished session for this many seconds (0 = off); set before the request starts.
+    linger_secs: AtomicU64,
+    /// MPX-10: (id, tokens kept) of the lingering session, recorded when the request ends.
+    linger_report: Mutex<Option<(String, usize)>>,
+    /// MPX-10: the lingering session this request resumes from.
+    resume: Mutex<Resume>,
+    /// MPX-10: prompt tokens taken from the lingering session instead of being prefilled.
+    resumed_tokens: AtomicUsize,
+}
+
+/// MPX-10: where a request stands with the lingering session it names.
+#[derive(Default)]
+enum Resume {
+    /// No resume asked.
+    #[default]
+    None,
+    /// Not taken yet: the id the client sent.
+    Pending(String),
+    /// Taken at the first admission (kept for a recompute after preemption, so it reuses the same KV), or `None`
+    /// when the id matched nothing.
+    Taken(Option<(Vec<Option<crate::engine::KvLayerCache>>, usize)>),
 }
 
 impl Mailbox {
@@ -396,13 +417,30 @@ impl Mailbox {
         if n > 0 {
             session.set_min_think_tokens(n)?;
         }
+        // MPX-10: start from the named lingering session's KV (taken once; reused as is after a preemption).
+        let mut r = self.resume.lock().unwrap_or_else(|p| p.into_inner());
+        if let Resume::Pending(id) = &*r {
+            let got = session.take_lingering(id);
+            *r = Resume::Taken(got);
+        }
+        if let Resume::Taken(Some((kv, k))) = &*r {
+            let used = session.start_from_kv(kv.clone(), *k);
+            if used > 0 {
+                self.resumed_tokens.store(used, Ordering::Relaxed);
+            }
+        }
         Ok(())
     }
 
-    /// MPX-7: see [`Injector::record_think`].
+    /// MPX-7 / MPX-10: see [`Injector::record_think`].
     fn record_think(&self, session: &GenSession<'_>) {
         if self.min_think.load(Ordering::Relaxed) > 0 {
             *self.think_report.lock().unwrap_or_else(|p| p.into_inner()) = Some(session.think_progress());
+        }
+        let secs = self.linger_secs.load(Ordering::Relaxed);
+        if secs > 0 && session.is_done() {
+            *self.linger_report.lock().unwrap_or_else(|p| p.into_inner()) =
+                session.linger(std::time::Duration::from_secs(secs));
         }
     }
 }
@@ -750,6 +788,55 @@ impl Injector {
         *self.mailbox.think_report.lock().unwrap_or_else(|p| p.into_inner())
     }
 
+    /// MPX-10: when this request's answer has ended, keep its session (prompt and answer KV) for `secs` seconds
+    /// (1..=[`crate::linger::MAX_LINGER_SECS`]; 0 = off) under a random id, reported by [`Self::linger_report`].
+    /// The next request resumes it with [`Self::set_resume`].
+    ///
+    /// # Errors
+    /// `secs` above [`crate::linger::MAX_LINGER_SECS`].
+    ///
+    /// # Security
+    /// Bounded idle time (CWE-400); the id goes only to this request's caller.
+    pub fn set_linger_secs(&self, secs: u64) -> Result<()> {
+        // SECURITY: bounded idle time (CWE-400, NIST SC-5).
+        if secs > crate::linger::MAX_LINGER_SECS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "nexus_linger_secs must be 0..={}",
+                crate::linger::MAX_LINGER_SECS
+            )));
+        }
+        self.mailbox.linger_secs.store(secs, Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// MPX-10: start this request from the lingering session `id` (from an earlier request's
+    /// [`Self::linger_report`]) when its prompt starts with that session's tokens. An unknown, expired or used id
+    /// is not an error: the prompt is prefilled as usual and [`Self::resumed_tokens`] stays 0.
+    ///
+    /// # Errors
+    /// An id that is not 32 lower-case hex digits.
+    ///
+    /// # Security
+    /// Format allow-list before any lookup (CWE-20); the store compares ids in constant time (CWE-208).
+    pub fn set_resume(&self, id: &str) -> Result<()> {
+        if id.len() != 32 || !id.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+            return Err(RuntimeError::InvalidInput("nexus_resume must be a 32-digit lower-case hex id".into()));
+        }
+        *self.mailbox.resume.lock().unwrap_or_else(|p| p.into_inner()) = Resume::Pending(id.to_string());
+        Ok(())
+    }
+
+    /// MPX-10: (id, tokens kept) of this request's lingering session once it ended, when lingering was asked and
+    /// possible.
+    pub fn linger_report(&self) -> Option<(String, usize)> {
+        self.mailbox.linger_report.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    /// MPX-10: prompt tokens this request took from a lingering session instead of prefilling them.
+    pub fn resumed_tokens(&self) -> usize {
+        self.mailbox.resumed_tokens.load(Ordering::Relaxed)
+    }
+
     /// MPX-7: applies this request's thinking budget to a new session (serial path, scheduler admission).
     pub(crate) fn prepare_session(&self, session: &mut GenSession<'_>) -> Result<()> {
         self.mailbox.prepare_session(session)
@@ -1089,6 +1176,24 @@ impl NexusEngine {
         batch.submit(prompt_ids, params, self.manifest().architecture.vocab_size)
     }
 
+    /// [`Self::submit_batched`] with a prepared injector (MPX-7 thinking budget, MPX-10 linger or resume set before
+    /// the request is admitted, so the scheduler sees them at admission).
+    ///
+    /// # Errors
+    /// As [`Self::submit_batched`].
+    pub fn submit_batched_with_injector(
+        &self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        injector: Injector,
+    ) -> Result<RunningRequest> {
+        let batch = self.batcher.get().ok_or_else(|| {
+            RuntimeError::InvalidInput("batching is not enabled for this engine".into())
+        })?;
+        params.validate()?;
+        batch.submit_with(prompt_ids, params, injector, None)
+    }
+
     /// [`Self::submit_batched`] for a request with its own LoRA adapter (RCR-5): it shares each batched pass over
     /// the base weights with requests that use other adapters or none, and gets only its own correction.
     ///
@@ -1140,6 +1245,8 @@ impl NexusEngine {
                 .wait(on_token);
         }
         let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
+        // MPX-10: a resumed session must start from the lingering KV before the prompt is prefilled.
+        injector.prepare_session(&mut session)?;
         session.prefill(usize::MAX)?;
         crate::mid_prompt::drive(session, injector, on_token)
     }

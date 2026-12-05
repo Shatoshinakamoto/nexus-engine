@@ -151,12 +151,16 @@ pub(crate) struct PrefixCache {
     hits: u64,
     misses: u64,
     reused_tokens: u64,
+    /// MPX-10: finished sessions kept for a short time under a random id (cleared with the prefix cache, since
+    /// both hold KV computed with the current weights).
+    pub(crate) linger: crate::linger::LingerStore,
 }
 
 impl PrefixCache {
-    /// Drops every cached prefix (their KV was computed with weights that are about to change).
+    /// Drops every cached prefix and lingering session (their KV was computed with weights that are about to change).
     fn clear(&mut self) {
         self.entries.clear();
+        self.linger.clear();
     }
 
     fn from_env() -> Self {
@@ -4736,6 +4740,11 @@ impl NexusEngine {
         }
     }
 
+    /// MPX-10: counters of lingering (hot) sessions of this model.
+    pub fn linger_stats(&self) -> crate::linger::LingerStats {
+        self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).linger.stats()
+    }
+
     /// Prefix cache counters.
     pub fn prefix_cache_stats(&self) -> PrefixCacheStats {
         self.prefix_cache
@@ -5757,6 +5766,83 @@ impl<'e> GenSession<'e> {
     /// The sequence state a scheduler passes to `forward_batch` for this session's [`StepPlan`].
     pub fn state_mut(&mut self) -> &mut InferenceState {
         &mut self.state
+    }
+
+    /// MPX-10 hot session: keeps this session's KV (prompt and everything written so far that is in the cache) for
+    /// `ttl` under a new random id, so a later request that starts with the same tokens can start from it
+    /// ([`Self::resume_lingering`]) instead of prefilling them again. Call when the session has ended. Returns the
+    /// id and the number of tokens kept, or `None` when lingering is off or the session cannot linger: SSM or
+    /// hybrid state (it cannot be cut back to a shared prefix), a session adapter, or picture tokens.
+    ///
+    /// # Security
+    /// The KV stays in this process; only the holder of the id can resume it, once (CWE-639). Idle time, count and
+    /// tokens are bounded by the store (CWE-400).
+    pub fn linger(&self, ttl: std::time::Duration) -> Option<(String, usize)> {
+        if !self.can_share_kv() {
+            return None;
+        }
+        let kv_len = self.state.kv_caches.iter().flatten().map(|c| c.seq_len).next()?;
+        if kv_len == 0 || kv_len > self.history.len() {
+            return None;
+        }
+        let tokens = self.history[..kv_len].to_vec();
+        let id = self
+            .engine
+            .prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .linger
+            .put(tokens, self.state.kv_caches.clone(), ttl)?;
+        Some((id, kv_len))
+    }
+
+    /// MPX-10: takes the lingering session `id` and, when this session's prompt starts with its tokens, starts from
+    /// its KV instead of prefilling them (only before those tokens were prefilled). Returns the tokens reused (0
+    /// when the id is unknown, expired or used, nothing matches, or this session cannot share KV).
+    pub fn resume_lingering(&mut self, id: &str) -> usize {
+        match self.take_lingering(id) {
+            Some((kv, k)) => self.start_from_kv(kv, k),
+            None => 0,
+        }
+    }
+
+    /// MPX-10: the lingering KV for `id` cut to what this session's prompt shares with it (consumes the id).
+    pub(crate) fn take_lingering(&self, id: &str) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        if !self.can_share_kv() {
+            return None;
+        }
+        self.engine
+            .prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .linger
+            .take(id, &self.prompt_ids)
+    }
+
+    /// MPX-10: replaces the KV of the first `k` prompt tokens with `kv` when that skips prefill work. Returns `k`
+    /// when applied, else 0.
+    ///
+    /// # Security
+    /// Applied only when the layer layout matches and `k` lies inside the prompt (minus its last token), so the KV
+    /// cannot describe tokens other than this prompt's (CWE-664, CWE-20).
+    pub(crate) fn start_from_kv(&mut self, kv: Vec<Option<KvLayerCache>>, k: usize) -> usize {
+        let layout_ok = kv.len() == self.state.kv_caches.len()
+            && kv.iter().zip(&self.state.kv_caches).all(|(a, b)| a.is_some() == b.is_some())
+            && kv.iter().flatten().all(|c| c.seq_len == k);
+        if !layout_ok || k == 0 || k >= self.prompt_ids.len() || k <= self.prefill_pos || self.step > 0 {
+            return 0;
+        }
+        self.state.kv_caches = kv;
+        self.state.tokens_processed = k;
+        self.prefill_pos = k;
+        k
+    }
+
+    /// KV of this session may be cut back and shared: attention-only, no session adapter, no picture tokens.
+    fn can_share_kv(&self) -> bool {
+        self.state.ssm_states.iter().all(Option::is_none)
+            && self.state.adapter.is_none()
+            && self.image_spans.is_empty()
     }
 
     /// MPX-9 live parameter update (V12): changes temperature, top-k, top-p, repetition penalty, the request's stop

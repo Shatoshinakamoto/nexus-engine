@@ -131,6 +131,8 @@ impl NexusEngine {
                 .wait(on_token);
         }
         let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
+        // MPX-10: a resumed session must start from the lingering KV before the prompt is prefilled.
+        injector.prepare_session(&mut session)?;
         session.prefill(usize::MAX)?;
         drive(session, injector, on_token)
     }
