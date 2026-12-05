@@ -1045,6 +1045,20 @@
           "sha256": "4f24c4ef3ce929d02ed9d1cfb050ae9a7365f057c0ddec0d489580982ebe0d02"
         }
       ]
+    },
+    "qwen3-0.6b-gguf": {
+      "repo": "Qwen/Qwen3-0.6B-GGUF",
+      "revision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen3-0.6B (qwen3 family, <think> reasoning block) as GGUF Q8_0 for the MPX-7 think-longer tests",
+      "files": [
+        {
+          "path": "Qwen3-0.6B-Q8_0.gguf",
+          "size": 639446688,
+          "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+        }
+      ]
     }
   }
 }
