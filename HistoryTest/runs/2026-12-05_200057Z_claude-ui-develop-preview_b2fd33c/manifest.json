@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d119f3615347f689845e95dc2e41dbf50026ca50d338a7ddf74484f66840f0fe",
+   "size": 1960
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "c9d50ffbc3579be948dd07cf5f3c1e5d212396892a746c250c56bd8c6c3be395",
+   "size": 5974
+  },
+  "command.txt": {
+   "sha256": "710da25ba3b870a8ddd81d35dce01b2248724e54cba38b2398938c9cebeaf835",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "bbc46b69374254f20d2d8d9f6e4792c9267e35ed5e7cc16f37254b6fb74d3b9b",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "7a1dd4f383c1f1ab1c82134d40b3f9431ab9e0f65630307d7087177321f0ed7f",
+   "size": 1696
+  },
+  "results/summary.txt": {
+   "sha256": "e0ef38cbc8c2942fa6886ddefc4e953dd66f4a0bbf00f2c7cce021a599cf8728",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40c6268c5b5d1a8c09a50521aec920be230bf2fd1ec59490ca3af84a191b1a83",
+  "run_id": "2026-12-05_200045Z_claude-ui_b2fd33c"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "claude/project-thread-lyy4qa",
+  "collected_utc": "",
+  "commit": "b2fd33cbe63ba14fdcdc3821b574c47a4465210e",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:00:57Z",
+  "dirty": false,
+  "duration_s": 17.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Develop tab thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop chat click-through: context window, environment bar, modes, message actions (DEV-13..DEV-16)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

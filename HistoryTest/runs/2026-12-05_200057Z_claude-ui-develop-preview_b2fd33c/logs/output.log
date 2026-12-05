@@ -1,0 +1,101 @@
+{
+  "results": [
+    {
+      "check": "rail shown",
+      "ok": true
+    },
+    {
+      "check": "project page composer",
+      "ok": true
+    },
+    {
+      "check": "instructions card",
+      "ok": true
+    },
+    {
+      "check": "starred section",
+      "ok": true
+    },
+    {
+      "check": "recents section",
+      "ok": true
+    },
+    {
+      "check": "artifact pane",
+      "ok": true
+    },
+    {
+      "check": "subthread link",
+      "ok": true
+    },
+    {
+      "check": "rail kept on Agents & swarm",
+      "ok": true
+    },
+    {
+      "check": "rail kept on Brainstorm & Research",
+      "ok": true
+    },
+    {
+      "check": "rail kept on Plan · Todos · Goals · Roadmap",
+      "ok": true
+    },
+    {
+      "check": "rail kept on Checks",
+      "ok": true
+    },
+    {
+      "check": "rail kept on Credits",
+      "ok": true
+    },
+    {
+      "check": "rail filtered to brainstorm chats",
+      "ok": true
+    },
+    {
+      "check": "artifacts page",
+      "ok": true
+    },
+    {
+      "check": "archived view",
+      "ok": true
+    },
+    {
+      "check": "prompt card opened a chat",
+      "ok": true
+    },
+    {
+      "check": "reply arrived",
+      "ok": true
+    },
+    {
+      "check": "environment bar",
+      "ok": true
+    },
+    {
+      "check": "plan mode selectable",
+      "ok": true
+    },
+    {
+      "check": "run settings",
+      "ok": true
+    },
+    {
+      "check": "context window panel",
+      "ok": true
+    },
+    {
+      "check": "context breakdown lists messages",
+      "ok": true
+    },
+    {
+      "check": "message actions",
+      "ok": true
+    },
+    {
+      "check": "routing in mode bar",
+      "ok": true
+    }
+  ],
+  "errors": []
+}
