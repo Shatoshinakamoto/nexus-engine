@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cargo test -q -p nexus-runtime --test runtime_integration serving_supervisor && cargo test -q -p nexus-runtime --lib supervised_service

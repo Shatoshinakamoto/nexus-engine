@@ -273,6 +273,38 @@ fn stream_with_deferred_vision_commit(
     Body::from_stream(wrapped)
 }
 
+/// MPX-7: largest `nexus_min_think_tokens` the proxy passes on (the runtime's `MAX_MIN_THINK_TOKENS`).
+const MAX_MIN_THINK_TOKENS: u64 = 16384;
+
+/// MPX-7 think longer: `nexus_min_think_tokens` is a native-runtime feature. It must be a whole number in
+/// 0..=16384; a positive value for a model served by Ollama is refused instead of silently ignored, because Ollama
+/// does not know the field.
+///
+/// # Security
+/// Allow-listed type and range at the proxy boundary (CWE-20, CWE-400); honest refusal instead of a silent no-op.
+fn check_think_budget(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+) -> Result<(), ProxyError> {
+    let Some(v) = obj.get("nexus_min_think_tokens") else {
+        return Ok(());
+    };
+    let n = match v {
+        Value::Null => return Ok(()),
+        Value::Number(n) => n.as_u64().filter(|&n| n <= MAX_MIN_THINK_TOKENS),
+        _ => None,
+    }
+    .ok_or_else(|| {
+        ProxyError::BadRequest(format!("nexus_min_think_tokens must be a whole number 0..={MAX_MIN_THINK_TOKENS}"))
+    })?;
+    if n > 0 && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+        return Err(ProxyError::BadRequest(
+            "nexus_min_think_tokens needs a model the NEXUS runtime serves".to_string(),
+        ));
+    }
+    Ok(())
+}
+
 fn strip_proxy_only_fields(forward_obj: &mut serde_json::Map<String, Value>) {
     forward_obj.remove("session_id");
     forward_obj.remove("token_budget");
@@ -852,6 +884,7 @@ pub async fn api_chat_handler(
         // SECURITY: only the two startup-validated upstreams can be chosen (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
         let upstream_url = format!("{}/api/chat", upstream.base());
+        check_think_budget(obj, &upstream)?;
         state.gate_upstream(&upstream_url).await?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
@@ -1107,6 +1140,7 @@ pub async fn openai_chat_completions_handler(
         // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
         let upstream_url = format!("{}/v1/chat/completions", upstream.base());
+        check_think_budget(obj, &upstream)?;
         state.gate_upstream(&upstream_url).await?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
@@ -1351,6 +1385,7 @@ pub async fn api_generate_handler(
         // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
         let upstream_url = format!("{}/api/generate", upstream.base());
+        check_think_budget(obj, &upstream)?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
         forward_obj.insert(
@@ -1954,6 +1989,25 @@ mod tests {
         assert!(fwd_msgs
             .iter()
             .any(|m| m["role"] == "tool" && m["tool_call_id"] == "call_1"));
+    }
+
+    /// MPX-7: the thinking budget is range-checked and refused for Ollama-served models, passed on for the runtime.
+    #[test]
+    fn think_budget_is_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| json!({"model": "m", "nexus_min_think_tokens": v}).as_object().unwrap().clone();
+        assert!(check_think_budget(&json!({"model": "m"}).as_object().unwrap().clone(), &ol).is_ok());
+        assert!(check_think_budget(&body(json!(256)), &rt).is_ok());
+        assert!(check_think_budget(&body(json!(0)), &ol).is_ok());
+        assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
+        // SECURITY: wrong types and out-of-range values are refused (CWE-20, CWE-400).
+        for bad in [json!(-1), json!(1.5), json!("256"), json!(16385), json!([256])] {
+            assert!(check_think_budget(&body(bad.clone()), &rt).is_err(), "{bad}");
+        }
+        let e = check_think_budget(&body(json!(256)), &ol).unwrap_err().to_string();
+        assert!(e.contains("NEXUS runtime"), "{e}");
     }
 
     #[tokio::test]

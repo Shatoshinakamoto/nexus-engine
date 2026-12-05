@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e059aaf827d511f71be15d5bfa766ac793e10dd77c8e1f4374b0263094daac32",
+   "size": 2770
+  },
+  "command.txt": {
+   "sha256": "dc6922d0db98b6b1eb49813b13b5c08a62228b83fc84b2a78790f562a6640232",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "83f1190f7f9b07ca8b889d9da64736772e958284e3b6e2febf2d6b115c8ce2be",
+   "size": 145
+  },
+  "results/summary.txt": {
+   "sha256": "fcf71788b6d2f748e5876aa0e652c7b012c714e78e16a53900c709bcf4ac1f2f",
+   "size": 340
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cd875c1fc354725178e94154b27a455eb08e9aae625dd3b415bdae85d95a31ff",
+  "run_id": "2026-12-02_074343Z_runtime-nns_ae959ee"
+ },
+ "run": {
+  "area": "runtime-nns-elastic-671b",
+  "branch_or_pr": "463",
+  "collected_utc": "2026-12-05T12:04:52Z",
+  "commit": "f724e835",
+  "count_unit": "",
+  "date_utc": "2026-12-02T09:49:42Z",
+  "dirty": false,
+  "duration_s": 1080.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 3,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Neuro-Synaptic runtime (NNS-9 part 2, 671B timing)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DeepSeek 671B on the owner's PC: elastic off vs 2-bit sidecar at 40 and 8 GiB",
+  "verdict": "partial",
+  "verdict_reason": "Answers identical and decoding faster with less disk read; slower first token and the working-set goal not met."
+ },
+ "schema": 1
+}

@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-deepseek",
+  "bench_id": "2026-12-01_094445Z_runtime-deepseek_aff73b8",
+  "branch_or_pr": "",
+  "category": "prefill-latency",
+  "commit": "aff73b8",
+  "date_utc": "2026-12-01T09:44:45Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_094445Z_runtime-deepseek_aff73b8",
+  "title": "DeepSeek-Coder-V2-Lite prefill speed, first run (archived late)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

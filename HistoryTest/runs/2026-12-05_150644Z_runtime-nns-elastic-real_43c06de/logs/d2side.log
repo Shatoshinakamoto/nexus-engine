@@ -1,0 +1,2 @@
+[nexus-runtime] elastic sidecar: 2560 experts at 2 bits
+elastic budget=2: ppl 11.8678, 249 ms/token, RSS loaded 7093 end 3819 MiB (peak 7097), Some(ElasticStats { budget_bytes: 2147483648, hot_runs: 24945, cold_runs: 22815, copies_built: 0, copies_evicted: 0, copy_bytes: 0, hot_experts: 428, released_bytes: 9854435328, bits: 4, sidecar_runs: 22815 })

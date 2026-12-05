@@ -1,0 +1,45 @@
+# =============================================================================
+# File: crates/nexus-gpu-backends/Cargo.toml
+# Purpose: Manifest for the selectable GPU backend layer (roadmap MDC-19, owner request 2026-12-02: "keep and support
+#          rust WGPU just give capability to choose others [...] include support for the others"). The existing
+#          wgpu 0.20 WGSL kernels stay the default; CubeCL backends (wgpu 30, CUDA, ROCm HIP) are optional features.
+# Inputs/Outputs: Compiles the `nexus_gpu_backends` library and the `nexus-gpu-bench` command.
+# Security Controls:
+#   - NIST SP 800-218 (SSDF) PW.4 / SP 800-161: exact pins; every CubeCL crate is optional and off by default, so the
+#     default build compiles no new third-party code (CM-7 least functionality).
+#   - CUDA and HIP are loaded at run time by the driver's fixed library names (no SDK at build time, no DLL from the
+#     current directory; CWE-427).
+#   - OSV checked 2026-12-02: cubecl 0.11.4, cubecl-cuda/-hip/-wgpu 0.11.4, cudarc 0.19.10, wgpu 30.0.2: no advisories.
+# Dependencies: cubecl (MIT OR Apache-2.0, Tracel AI, Rust GPU kernels for CUDA / ROCm / wgpu), wgpu 30 (re-exported by
+#               cubecl-wgpu, needed to build a device that follows docs/security/gpu-safety-rules.md), nexus-ternary-kernels (the
+#               existing WGSL backend, the CPU reference and the GPU safety helpers).
+# =============================================================================
+
+[package]
+name = "nexus-gpu-backends"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Default: only the existing wgpu 0.20 WGSL backend (no new dependency is compiled).
+default = []
+# CubeCL kernels over wgpu 30 (Vulkan, Direct3D 12, Metal; never OpenGL).
+cubecl-wgpu = ["dep:cubecl", "cubecl/wgpu", "dep:pollster"]
+# CubeCL kernels on NVIDIA CUDA (driver and NVRTC loaded at run time).
+cubecl-cuda = ["dep:cubecl", "cubecl/cuda"]
+# CubeCL kernels on AMD ROCm HIP (HIP runtime loaded at run time).
+cubecl-hip = ["dep:cubecl", "cubecl/hip"]
+# Every backend.
+all-backends = ["cubecl-wgpu", "cubecl-cuda", "cubecl-hip"]
+
+[dependencies]
+nexus-ternary-kernels = { path = "../nexus-ternary-kernels" }
+serde.workspace = true
+serde_json.workspace = true
+cubecl = { version = "=0.11.4", default-features = false, features = ["std", "stdlib"], optional = true }
+pollster = { version = "0.3", optional = true }
+
+[[bin]]
+name = "nexus-gpu-bench"
+path = "src/bin/nexus-gpu-bench.rs"

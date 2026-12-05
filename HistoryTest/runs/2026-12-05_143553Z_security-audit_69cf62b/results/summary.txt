@@ -1,0 +1,11 @@
+id: 2026-12-05_143553Z_security-audit_69cf62b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 50
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 22.3
+commit: 69cf62b97e27db2475f83985fb6aa43e739793d4
+machine: cloud

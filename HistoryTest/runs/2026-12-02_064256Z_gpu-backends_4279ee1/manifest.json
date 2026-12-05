@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9f1a58f22e6591917201d109bf0c32abbbbc2efdb7bb22d34387d3b5a03c0b04",
+   "size": 2184
+  },
+  "command.txt": {
+   "sha256": "d86525692355cad3183f12a8745e7841aee7a5c8f347272f23e9223a7fc0b115",
+   "size": 471
+  },
+  "environment.md": {
+   "sha256": "c9b3b147dbf1ed0515f4a27081fe5662cee6e323681f25f74d0cbccd9cc4f406",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "b9d22319d01d3a4a686c174cf0683642ccdd73f7df4e9e78870bb0feba758fbb",
+   "size": 2299
+  },
+  "results/summary.txt": {
+   "sha256": "6ba0df9339171e5f9a5e4560b2ecad2f2facc8e92c19acb8911e553442cff74c",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac19317ccd10516709c4f085619e26b84f5f04fae61a1b115eed460eec8c66ac",
+  "run_id": "2026-12-02_062456Z_docs-roadmap_dc2f293"
+ },
+ "run": {
+  "area": "gpu-backends",
+  "branch_or_pr": "457",
+  "collected_utc": "",
+  "commit": "4279ee13e26cf14b13a5e75fb405739fb62affe1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T06:42:56Z",
+  "dirty": true,
+  "duration_s": 3.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_064256Z_gpu-backends_4279ee1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan multi-GPU and alternative language runtimes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-gpu-backends: unit tests, clippy and no-GPU behaviour, all backends compiled",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

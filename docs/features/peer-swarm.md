@@ -529,7 +529,12 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - The request decoder is fixed-length and unit-tested but has no fuzz target of its own; the complex peer inputs
   (manifest, have map, frames) are fuzzed.
 - Symmetric NATs (a new mapping per destination) defeat hole punching; those peers use a relay (`SWM-12`). The
-  owner's PC NAT is endpoint-independent (measured 2026-12-01).
+  owner's PC NAT was endpoint-independent on 2026-12-01 and endpoint-dependent on 2026-12-05 (3 of 3 servers, two
+  runs): NAT behaviour can change, so keep a relay configured.
+- Download speed from one seeder is bounded by that seeder's `max_upload_kbps` (default 20,000 kbit/s, about
+  2.4 MiB/s): a 610 MiB model took about 4.5 minutes from one peer in the 2026-12-05 run. More seeders add up.
+- `tests/stuns_bin.rs` and the runtime's `tests/swarm_routes.rs` are Unix-only (they use signals and Unix paths),
+  so Windows runs cover them only through the cloud half.
 - Relay: both peers must be registered at the same relay (adverts do not name a relay yet), there is no default
   relay list until NEXUS runs public relays, and the manager uses one relay at a time. A relayed session closes after
   120 s with no traffic and is dialed again when needed. The relay is tested on loopback; the real run over NATs is
@@ -638,3 +643,11 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   checks after merging `main`: 103 of 103, clippy clean.
 - [`2026-12-02_010911Z_swarm_add8379`](../../HistoryTest/runs/2026-12-02_010911Z_swarm_add8379/RUN.md): 518 passed, 0 failed (94 `nexus-swarm`, 3 runtime swarm routes, 186 `claude-rust-core`, 235 `claude-ui`), typecheck, clippy and parity clean. (`SWM-10` desktop peer list).
 - [`2026-12-02_033248Z_swarm_5775526`](../../HistoryTest/runs/2026-12-02_033248Z_swarm_5775526/RUN.md): `SWM-10` checks after merging `main`: 520 passed, 0 failed.
+- [`2026-12-05_141005Z_swarm_69cf62b`](../../HistoryTest/runs/2026-12-05_141005Z_swarm_69cf62b/RUN.md): `SWM-13` cloud
+  half on `main`: every swarm test, clippy clean.
+- [`2026-12-05_143145Z_swarm_6d9c684`](../../HistoryTest/runs/2026-12-05_143145Z_swarm_6d9c684/RUN.md): `SWM-13` real
+  model: Qwen3-0.6B Q8_0 GGUF shared directly and through a relay only; both copies byte-identical, same swarm id,
+  same 12 greedy tokens natively (`tests/swarm_real_model.rs`, opt-in with `NEXUS_SWARM_REAL_GGUF`).
+- PC half of `SWM-13` (Windows 11, A:): runs `2026-12-05_141543Z` (88 of 88), `141620Z` (swarm routes: 0 tests on
+  Windows, partial), `141629Z` (public STUN, EndpointDependent), `141725Z` (`nexus-stuns` STUN + rendezvous + relay);
+  kept on the PC under the test drive and brought into the repository with the next PC run.

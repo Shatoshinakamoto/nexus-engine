@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-11-29_100915Z_grow_269d251",
+ "files": {
+  "REPORT.md": {
+   "bytes": 3520,
+   "sha256": "00f349e74db3ff19ffc6913b9e47459475bbfa366cfd9aba55eeca5271d931a6"
+  },
+  "metrics.json": {
+   "bytes": 970,
+   "sha256": "9062dbf4186f8fdebd5b623d1190c7b68ec74cf6f3b5a82fbcfc434e684947b0"
+  },
+  "raw.zip": {
+   "bytes": 3255,
+   "sha256": "cfac77c923a89dd2940e67567b9db43a2680af406107422b387b127026b7945d"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "24d6c232054c25f4edc6e1a15d0f58a21fc897a5abc5ea4c8f472a0abb0ee4a0"
+}

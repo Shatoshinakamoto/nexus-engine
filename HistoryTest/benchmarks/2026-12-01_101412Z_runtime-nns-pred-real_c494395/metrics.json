@@ -1,0 +1,70 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-pred-real",
+  "bench_id": "2026-12-01_101412Z_runtime-nns-pred-real_c494395",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "quality-speed",
+  "commit": "c4943953e159379e8aa30e096e41e7856bf3eb67",
+  "date_utc": "2026-12-01T10:14:12Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_101412Z_runtime-nns-pred-real_c494395",
+  "title": "NNS-5 gate-guided neurons (pred) on Qwen2.5 0.5B",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off: ppl   19.650  agree 1.000    81.91 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred2-qwen05.log",
+   "unit": "ms/token",
+   "value": 81.91
+  },
+  {
+   "context": "sffn=0.75: ppl   20.105  agree 0.915    67.99 ms/tok  skipped 0.250",
+   "name": "ms_per_token",
+   "source": "logs/pred2-qwen05.log",
+   "unit": "ms/token",
+   "value": 67.99
+  },
+  {
+   "context": "sffn=0.5: ppl   29.497  agree 0.734    67.50 ms/tok  skipped 0.500",
+   "name": "ms_per_token",
+   "source": "logs/pred2-qwen05.log",
+   "unit": "ms/token",
+   "value": 67.5
+  },
+  {
+   "context": "pred=0.75: ppl   20.237  agree 0.864    71.24 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred2-qwen05.log",
+   "unit": "ms/token",
+   "value": 71.24
+  },
+  {
+   "context": "pred=0.5: ppl   39.960  agree 0.643    68.40 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred2-qwen05.log",
+   "unit": "ms/token",
+   "value": 68.4
+  },
+  {
+   "context": "pred=0.35: ppl  139.555  agree 0.397    68.60 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred2-qwen05.log",
+   "unit": "ms/token",
+   "value": 68.6
+  },
+  {
+   "context": "pred=0.25: ppl  679.573  agree 0.226    67.44 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred2-qwen05.log",
+   "unit": "ms/token",
+   "value": 67.44
+  }
+ ],
+ "schema": 1
+}

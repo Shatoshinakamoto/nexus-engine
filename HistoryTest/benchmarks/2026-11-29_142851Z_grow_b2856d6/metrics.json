@@ -1,0 +1,28 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "grow",
+  "bench_id": "2026-11-29_142851Z_grow_b2856d6",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "category": "disk-throughput",
+  "commit": "b2856d6",
+  "date_utc": "2026-11-29T14:28:51Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-11-29_142851Z_grow_b2856d6",
+  "title": "PC phase 2: 603B Coder-32B x22 MoE grown into .nxm; probe could not load it",
+  "verdict": "partial"
+ },
+ "headline": "up to 1.72 tok/s",
+ "metrics": [
+  {
+   "context": "...GB after (another session wrote about 264 GB meanwhile). Probe: parent Coder-32B 8/8, load 32.8 s, 1.72 tok/s. 603B MoE: llama-server did not become ready (twice). Server log: CPU_REPACK buffer of 282,454,917,120 bytes...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 1.72
+  }
+ ],
+ "schema": 1
+}

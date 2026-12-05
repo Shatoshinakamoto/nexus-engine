@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-01_101412Z_runtime-nns-pred-real_c494395",
+ "files": {
+  "REPORT.md": {
+   "bytes": 4269,
+   "sha256": "898380a16d9fe36ab4292342105b70162fd98e24a8c992d2ceeab30d3f0df399"
+  },
+  "metrics.json": {
+   "bytes": 2015,
+   "sha256": "98d901cb56331d2cca93432ec04118f85c9874fee4f5f5a57b07f3908fbb9e29"
+  },
+  "raw.zip": {
+   "bytes": 2976,
+   "sha256": "43bc11706ed76fb0727a2220072734ae6679fa1b452a935ddda5197385bb1305"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "95e5af99ee51c26d4a384171f37876b79395a179985c232166a19d29a387b0c7"
+}

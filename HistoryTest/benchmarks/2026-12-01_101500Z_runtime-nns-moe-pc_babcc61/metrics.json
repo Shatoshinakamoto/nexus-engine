@@ -1,0 +1,35 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-moe-pc",
+  "bench_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "quality-speed",
+  "commit": "babcc61d406d68321015351a203a6a175188145b",
+  "date_utc": "2026-12-01T10:15:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61",
+  "title": "Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)",
+  "verdict": "partial"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off row only: perplexity 6.893, 1256.9 ms/token. The run then stopped: Windows could not commit memory for a new worker thread (os error 1455, page file too small). Test time 2,187 s plus a 1 min 57 s build.",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 1256.9
+  },
+  {
+   "context": "off: ppl 6.893  1256.9 ms/token  copies 0 MiB",
+   "name": "ms_per_token",
+   "source": "logs/pc-mass-1024.log",
+   "unit": "ms/token",
+   "value": 1256.9
+  }
+ ],
+ "schema": 1
+}

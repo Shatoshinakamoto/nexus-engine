@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "64d2a2d135947d83a056320d8b597ab3ad834691b59296da509803069a445288",
+   "size": 1820
+  },
+  "command.txt": {
+   "sha256": "a9e1e6dc5276052f1492c64e95f1b8e093038dde10ba10446dc8560ce9a10c3b",
+   "size": 193
+  },
+  "environment.md": {
+   "sha256": "8be636b6c71fe61c663c89b0cef4b1fe64628ca4c1c62b1bc3425fa0d3ff938e",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "ce88a8b0b26bbac74521ea95ac958555d62ea0cab18900a01286c06d532d63a7",
+   "size": 394
+  },
+  "results/summary.txt": {
+   "sha256": "7365d16e2a7c38b75a27a9db7c6ebe2fbe1ae9cdb222069541eb60fe2e29de9e",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5e555150987b01f529dfd722734eaa27ba75d924490d8fab09a240464870815c",
+  "run_id": "2026-12-05_142513Z_runtime-fit_66f341b"
+ },
+ "run": {
+  "area": "kernels-q8lab",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "66f341bea0ec032fa2a63e6eca11419cea89f21e",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:31:56Z",
+  "dirty": false,
+  "duration_s": 8.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143156Z_kernels-q8lab_66f341b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Brainstorm faster parallel runtime methods (RTM-5)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Q8_0 matvec lab: shipped kernel vs deferred-hsum (A) and int8-dot (B), 1 GiB weights",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

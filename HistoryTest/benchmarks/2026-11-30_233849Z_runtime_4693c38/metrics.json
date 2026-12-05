@@ -1,0 +1,133 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime",
+  "bench_id": "2026-11-30_233849Z_runtime_4693c38",
+  "branch_or_pr": "",
+  "category": "quality-speed",
+  "commit": "4693c38b3dd7bbcdd1517fa4c7efa0fea608ce70",
+  "date_utc": "2026-11-30T23:38:49Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-30_233849Z_runtime_4693c38",
+  "title": "NNS-1b real model: input-major sparse FFN on Qwen2.5 0.5B Instruct Q8_0",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "test real_model_gate_quality_and_speed ...        off: ppl   19.650  agree 1.000    83.90 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 83.9
+  },
+  {
+   "context": "keep=0.9: ppl   21.882  agree 0.879    76.37 ms/tok  skipped 0.099",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 76.37
+  },
+  {
+   "context": "keep=0.75: ppl   31.643  agree 0.779    58.05 ms/tok  skipped 0.250",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 58.05
+  },
+  {
+   "context": "keep=0.5: ppl  157.621  agree 0.437    60.59 ms/tok  skipped 0.500",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 60.59
+  },
+  {
+   "context": "tau=0.1: ppl   19.764  agree 0.990    59.91 ms/tok  skipped 0.040",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 59.91
+  },
+  {
+   "context": "tau=0.3: ppl   21.332  agree 0.884    56.50 ms/tok  skipped 0.077",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 56.5
+  },
+  {
+   "context": "ekeep=0.75: ppl   19.817  agree 0.970    62.58 ms/tok  skipped 0.250",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 62.58
+  },
+  {
+   "context": "ekeep=0.5: ppl   19.689  agree 0.879    55.99 ms/tok  skipped 0.500",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 55.99
+  },
+  {
+   "context": "ekeep=0.35: ppl   21.866  agree 0.854    59.47 ms/tok  skipped 0.650",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 59.47
+  },
+  {
+   "context": "sdown=1: ppl   19.694  agree 0.970    60.75 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 60.75
+  },
+  {
+   "context": "sdown=0.6: ppl   20.152  agree 0.910    58.22 ms/tok  skipped 0.400",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 58.22
+  },
+  {
+   "context": "sdown=0.5: ppl   20.087  agree 0.859    60.63 ms/tok  skipped 0.500",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 60.63
+  },
+  {
+   "context": "sdown=0.4: ppl   21.369  agree 0.834    59.94 ms/tok  skipped 0.600",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 59.94
+  },
+  {
+   "context": "sffn=0.75: ppl   20.105  agree 0.915    57.92 ms/tok  skipped 0.250",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 57.92
+  },
+  {
+   "context": "sffn=0.6: ppl   22.751  agree 0.824    55.78 ms/tok  skipped 0.400",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 55.78
+  },
+  {
+   "context": "sffn=0.5: ppl   29.497  agree 0.734    56.79 ms/tok  skipped 0.500",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 56.79
+  }
+ ],
+ "schema": 1
+}

@@ -1,0 +1,70 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "ollama",
+  "bench_id": "2026-11-30_033000Z_ollama_df7b3cf",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "category": "disk-throughput",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "date_utc": "2026-11-30T03:30:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-30_033000Z_ollama_df7b3cf",
+  "title": "671B fuse DeepSeek-V3-0324 + R1-0528, resume, sliced reload, llama.cpp answer",
+  "verdict": "pass"
+ },
+ "headline": "up to 0.19 tok/s",
+ "metrics": [
+  {
+   "context": "9 shards 377.8 GB, 2.5 GB peak private, 61 tensors via MLA adapter, last shard cosine to parents 0.9995; reload 671.03B params full coverage 8m22s; fused model answered 391 (0.1 tok/s)",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 0.1
+  },
+  {
+   "context": "8.30.333.918 I slot print_timing: id  0 | task 0 | prompt eval time =   89559.50 ms /    17 tokens ( 5268.21 ms per token,     0.19 tokens per second)",
+   "name": "tokens_per_s",
+   "source": "logs/fuse-671b/runs__fuse-671b__03-server.log",
+   "unit": "tok/s",
+   "value": 0.19
+  },
+  {
+   "context": "8.30.333.918 I slot print_timing: id  0 | task 0 | prompt eval time =   89559.50 ms /    17 tokens ( 5268.21 ms per token,     0.19 tokens per second)",
+   "name": "ms_per_token",
+   "source": "logs/fuse-671b/runs__fuse-671b__03-server.log",
+   "unit": "ms/token",
+   "value": 5268.21
+  },
+  {
+   "context": "8.30.333.928 I slot print_timing: id  0 | task 0 |        eval time =    9813.19 ms /     2 tokens ( 9813.19 ms per token,     0.10 tokens per second)",
+   "name": "tokens_per_s",
+   "source": "logs/fuse-671b/runs__fuse-671b__03-server.log",
+   "unit": "tok/s",
+   "value": 0.1
+  },
+  {
+   "context": "8.30.333.928 I slot print_timing: id  0 | task 0 |        eval time =    9813.19 ms /     2 tokens ( 9813.19 ms per token,     0.10 tokens per second)",
+   "name": "ms_per_token",
+   "source": "logs/fuse-671b/runs__fuse-671b__03-server.log",
+   "unit": "ms/token",
+   "value": 9813.19
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "logs/fuse-671b/runs__fuse-671b__out__fuse-progress.jsonl",
+   "unit": "",
+   "value": 139.532234
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "logs/fuse-671b/runs__fuse-671b__report-resume.json",
+   "unit": "",
+   "value": 139.5328627
+  }
+ ],
+ "schema": 1
+}

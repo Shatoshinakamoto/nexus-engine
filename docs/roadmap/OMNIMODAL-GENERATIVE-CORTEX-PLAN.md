@@ -176,7 +176,8 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 | `OGEC-6c` | Native fast voice: a non-autoregressive VITS / Piper-class model on candle inside NEXUS, so speech is faster than real time on CPU without an external process. | new `ogec_vits.rs` | `OGEC-6` | Real-time factor below 1 on 4 vCPU and Whisper WER no worse than Parler on the 9.5 sentences, archived. | todo |
 | `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | done 2026-12-01: release on idle timer or low free memory, status route; section 9.11 |
 | `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
-| `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | todo |
+| `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | partial 2026-12-05: loop built and measured (section 9.12); still clips 7.7x, pan 2.3x and steadier than per-frame; moving objects leave a trail, so `OGEC-9b` (occlusion handling) and the PC run on A: remain |
+| `OGEC-9b` | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:. | `ogec_video.rs` | `OGEC-9` | Moving-object clip steadier than per-frame with no visible trail, archived. | todo |
 | `OGEC-10` | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA). | `lora_train.rs`, `ogec_connector.rs` | `NRT-9`, `OGEC-1b` | CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse. | research |
 | `OGEC-11` | Research: full-duplex speech model (Moshi / Mimi class) natively. | new engine | `OGEC-5`, `NRT-8` | Native run with measured latency, archived. | research |
 | `OGEC-12` | Research: joint audio-video generation / lip sync (`OGEC-C8`). | PC / GPU only | `OGEC-9` | Sync offset measured on a joint model. | research |
@@ -467,6 +468,32 @@ Run [`232648Z`](../../HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/R
   the safety classifiers); the price is the reload, 1-12 s here (more on a cold disk: music took 82 s in the first
   run [`231734Z`](../../HistoryTest/runs/2026-12-01_231734Z_runtime-ogec_36bf007/RUN.md), which also found the status route open without the token,
   fixed).
+
+### 9.12 `OGEC-9`: video loop that refines only what changed
+
+`ogec_video.rs`: frame 0 is refined whole by SD-Turbo image-to-image (2 steps, strength 0.5, same seed every
+frame). For each later frame: block motion between the previous and current source frame (16 px blocks, search
+8 px, zero-motion bias), the previous output warped with it, and 32 px patches marked changed when the warped source
+differs by more than 12 (of 255) or takes over 5% of its pixels from outside the frame. Only the 64-aligned box
+around the changed patches (at least 256 px) is refined, from the source, and blended in with soft edges; above 60%
+changed the frame becomes a keyframe. Harness: `examples/ogec_video_loop.rs`, `tests/real/runtime/ogec_video_measure.py`
+(three 512 px, 8-frame clips made with ffmpeg from local photos; 4 vCPU).
+
+| Clip | Predictable patches (claim `OGEC-C7`) | Per-frame fps | Loop fps | Pixels refined | Steadiness per-frame / loop |
+|---|---|---|---|---|---|
+| Still photo with noise | 100% | 0.015 | 0.115 (7.7x) | 12.5% (keyframe only) | 34.9 / exact dB |
+| Pan, 8 px per frame | 97% | 0.015 | 0.035 (2.3x) | 38% | 19.6 / 29.7 dB |
+| Object moving over a still photo | 90% | 0.015 | 0.039 (2.6x) | 34% | 21.6 / 20.4 dB |
+
+Steadiness = PSNR between each output frame and the previous one moved by the source motion (higher = less flicker).
+Runs: per-frame and first loop [`143229Z`](../../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md), second loop [`151035Z`](../../HistoryTest/runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md), shipped loop [`152645Z`](../../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md).
+
+- `OGEC-C7` (> 85% of pixels predictable) holds on all three clips (90-100%). "Video at image cost" holds for still
+  content (one image plus 30 ms per frame); with motion the loop costs 35-40% of per-frame generation.
+- Visual review: the per-frame baseline flickers (each frame is a new painting); the loop keeps the style steady on
+  still and panned content. Faults fixed during the runs: smeared content entering at the edge, junk from refining a
+  mix of painted and raw pixels, and noise moving still blocks. Still open: a moving object leaves a trail of dragged
+  pixels behind it, and entering content at the pan edge shows small colour seams. That is `OGEC-9b`.
 
 ---
 

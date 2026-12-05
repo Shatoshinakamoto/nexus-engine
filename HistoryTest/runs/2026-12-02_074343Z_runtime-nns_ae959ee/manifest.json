@@ -1,0 +1,73 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4ef6dd6297f0c8f917ee9b116ebb9e295daead26681568b85b9a1da5ec27d49",
+   "size": 2595
+  },
+  "artifacts/wincheck_lib.rs": {
+   "sha256": "535293bb63613852a1dadd8fca17951205c6e01c973ee1dedb981392f9969e71",
+   "size": 1539
+  },
+  "command.txt": {
+   "sha256": "83a9c4ead714ead194b97497d49740882865beb6e2ece15d08197f59b3825f75",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "fa4223ca1bfba49dda08ebfd4fa065e9ad4294a7a2d98799e2618eadb34a27ec",
+   "size": 130
+  },
+  "logs/win_lib.txt": {
+   "sha256": "3a0649756c1637c4b2872d1bca4863382be0aec178eac4a2a6b50f38a60bc109",
+   "size": 814
+  },
+  "logs/win_moe.txt": {
+   "sha256": "46d2a69784912a7466712e1f8a8491b87108b22f67119e8e4306acd4c3ab6fd0",
+   "size": 875
+  },
+  "results/summary.txt": {
+   "sha256": "612f499b7199557e7b07aaff9956783cb42eed673bf05b731157e392b736da54",
+   "size": 334
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8b99a5939dd6066a677903e2eb8dbdbfa098dd1d074259cf2d5e00561c8384b",
+  "run_id": "2026-12-02_071625Z_claude-ui-mpx-click_7e32dab"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-02T07:43:43Z",
+  "commit": "ae959eea8c920f7877010c110eac064d5fb7ee21",
+  "count_unit": "",
+  "date_utc": "2026-12-02T07:43:43Z",
+  "dirty": false,
+  "duration_s": 600.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_074343Z_runtime-nns_ae959ee",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "imported",
+  "redactions": {
+   "logs/win_lib.txt": {
+    "hostname": 1
+   },
+   "logs/win_moe.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "Neuro-Synaptic runtime (NNS-9 Windows page release)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows page release: Linux tests plus a Windows-target compile check",
+  "verdict": "partial",
+  "verdict_reason": "Compiles for Windows and Linux tests pass; the Windows effect still needs a PC run."
+ },
+ "schema": 1
+}

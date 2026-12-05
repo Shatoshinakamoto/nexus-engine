@@ -1,0 +1,160 @@
+# Drive safeguards for sliced and larger-than-RAM models
+
+## 1. Overview: the problem, and why it is a big one
+
+NEXUS runs models far larger than RAM (the 603B grown MoE, the 671B DeepSeek runs) by reading their weights from
+disk in slices, again and again: every sweep of a slice run, and every token when the native runtime memory-maps a
+model that does not fit. The owner noticed that this makes hard drives and NVMe drives slower and less effective
+over time. The project's own measurements on the owner's PC (2026-11-29 to 2026-12-01) agree that disk behaviour,
+not compute, now limits the largest models, and that the drive gets worse the longer it is driven this way:
+
+| What was measured | Where |
+|---|---|
+| 671B prefill read the NVMe at about 0.9 GB/s with CPU at 6 to 8 % of 24 cores; the drive is rated several times faster | `HistoryTest/runs/2026-12-01_101500Z_runtime-deepseek-671b_ebd4065` |
+| The same drive read about 1.3x slower on a later day (387 to 423 MB/s) | `2026-12-01_144858Z_runtime-deepseek-671b_169dfa6` |
+| After about 1.3 TB of writes the disk slowed to about 0.07 GiB/s | `2026-11-29_200000Z_ollama_df7b3cf` |
+| A fuse stopped on a full disk after 8 of 9 shards | `2026-11-30_033000Z_ollama_df7b3cf` |
+| One model file on A: had a single flipped bit with no write to it (refused by the SHA-256 check) | `2026-12-01_153100Z_runtime-cube_a179ac3` |
+| Extra parallel readers (page-in prefetch) made a disk-bound run slower: 471.8 s vs 346.3 s to the first token | `2026-12-01_144858Z_runtime-deepseek-671b_169dfa6` |
+| Windows could not commit memory for a thread (page file too small) during a 30B run | `2026-12-01_101500Z_runtime-nns-moe-pc_babcc61` |
+
+What actually wears or slows a drive, so the safeguards aim at the right thing:
+
+- **Heat (NVMe).** Sustained reads at full speed heat the controller; past its limit it throttles, often to a
+  fraction of its rated speed. This is the most likely cause of speed falling within a long run, and it recovers
+  when the drive cools. Reads at a lower, steady rate stay cooler.
+- **Writes (SSD wear and slow-down).** NAND endurance is spent by writes, not reads. Converting, fusing and growing
+  models writes hundreds of GB; when an SSD's fast write cache fills, writes collapse to the native NAND speed
+  (the 0.07 GiB/s collapse above). A nearly full drive makes both worse. Paging to the system drive when RAM runs
+  short also turns a read workload into a write workload.
+- **Seeks (HDD).** Several readers pulling different slices make the heads jump; that is slow and wears the
+  actuator. HDD workload ratings (TB per year) count reads as well as writes.
+- **Read disturb (SSD).** Very heavy re-reading of the same blocks makes the controller refresh them in the
+  background, which costs some writes and some speed. Minor next to the above, but it grows with read volume.
+- **Silent corruption.** Flipped bits happen on long-running, hot or ageing hardware. The SHA-256 checks at load
+  already refuse damaged files; the safeguards here add early warning, not repair.
+
+Pure reads do not use up an SSD the way writes do. The real risks of sliced loading are heat throttling, write
+spill (paging, temporary files, re-conversion), seek thrash on HDDs, and sheer read volume. The safeguards below
+address those that the sliced loader controls; the rest are planned in
+[roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md](../roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md).
+
+## 2. How it works
+
+`crates/nexus-ollama/src/storage_guard.rs` holds one `StorageGuard` per run, shared by all reader threads. Before
+each slice is read the reader asks the guard how long to wait; after the read it reports the bytes and the time it
+waited. The guard never sleeps itself: the reader sleeps in 100 ms steps and stops at once when the run is
+cancelled.
+
+| Id | Safeguard (Safeguards page title) | Default | What it does |
+|---|---|---|---|
+| DRV-1 | Drive Read-Rate Cap for Sliced Models (`storage_read_rate_cap`) | off | Token bucket with one second of credit: sustained reads stay at or below the cap (1 GiB/s from the desktop, any 1..=65536 MiB/s from the request or CLI). Each wait is at most 30 s |
+| DRV-2 | Drive Slowdown Cool-Down for Sliced Models (`storage_slowdown_cooldown`) | on | Read speed of all readers together is measured in 2-second windows (at least 64 MiB). The best of the first three windows is the baseline. Two windows in a row under half the baseline record a `slowdown` event and pause reads 3 s. At most 20 cool-downs per run; after that the guard records `slowdown-persistent` and only reports. Time the guard itself paused is not counted as drive time |
+| DRV-3 | Drive Read-Volume Budget Warning (`storage_read_volume_budget`) | on | Counts every byte read; one `volume-warning` event when a run passes 2 TiB (CLI: any GiB). Never stops the run |
+| DRV-4 | One Ordered Reader on Spinning Disks (`storage_hdd_single_reader`) | on | Reads the drive type of the model's first file (Linux: `/sys/dev/block/<major>:<minor>/queue/rotational`; Windows since 2026-12-05: the volume's seek penalty, DRV-4b). On an HDD, the run uses one reader in plan order instead of several |
+
+```mermaid
+sequenceDiagram
+  participant W as slice reader (one of N)
+  participant G as StorageGuard (shared)
+  participant D as drive
+  W->>G: before_read(bytes)
+  G-->>W: wait (rate cap + pending cool-down, <= 30 s)
+  W->>W: sleep in 100 ms steps unless cancelled
+  W->>D: positional reads of the slice
+  W->>G: after_read(bytes, waited)
+  G->>G: window throughput vs baseline, volume budget, events
+```
+
+Where it applies today:
+
+- **Desktop:** Model Workshop › Big models › "Load every slice" (`POST /v1/nexus/tasks/slice-run`). The runtime reads
+  the four `storage_*` switches from its safeguard registry (Runtime › Safeguards, category "storage health"); the
+  request can only choose the cap's rate (`read_rate_mib`, 1..=65536, default 1024). The run summary shows a
+  "Drive safeguards" line, and the full report has a `storage` object.
+- **CLI:** `nexus-ollama slice-run --read-rate-mib N --slowdown-cooldown --read-volume-warn-gib N --hdd-single-reader`
+  (all off unless given), see [commands/nexus-ollama-big-model.md](../commands/nexus-ollama-big-model.md).
+- **Profiles:** "Enterprise Air-Gapped Strict" turns every safeguard on, including the rate cap; "Standard Safe"
+  and the others use the defaults above.
+
+Not covered yet (planned, see the plan's DRV rows): the native runtime's memory-mapped per-token reads of models
+larger than RAM (the operating system pages them in, so there is no read call to pace; DRV-5 and DRV-6 add a RAM
+cache for hot experts and one ordered reader per drive), fuse and conversion writes (DRV-7 free-space floor and
+write pacing), macOS drive-type detection (rest of DRV-4b), and drive temperature and health readings (DRV-8, through the
+opt-in diagnostics).
+
+## 3. How it is secure
+
+Threat model: the safeguards protect the person's hardware and the rest of their computer from a long run (a
+denial of service against their own machine), and must never become a way to hang or crash the runtime.
+
+| Control | Standard |
+|---|---|
+| Every wait is capped (30 s), slept in 100 ms steps that honour Cancel; cool-downs and events are bounded (20, 256) | CWE-400, NIST SC-5, SC-6 |
+| All settings range-checked (`StorageGuardConfig::validate`); out-of-range values are refused, never clamped silently; the HTTP route checks `read_rate_mib` first | CWE-20, ASVS V5.1 |
+| The on/off state comes only from the runtime's registry, never from a request; switching one off is audited like every safeguard (`nxguard_` receipts) | NIST AC-3, AU-2, CM-5 |
+| Saturating byte counters | CWE-190 |
+| Drive detection reads fixed sysfs paths built from two integers (Linux), or opens `\\.\<letter>:` built from an allow-listed drive root the OS returns, with no read or write access, for one property query (Windows); never a path from input | CWE-22, CWE-73, NIST AC-6 |
+| A poisoned lock or an unreadable sysfs entry turns the safeguard into a no-op for that call (fail-safe for availability; the run's own checks are unchanged) | NIST SI-17 |
+| The safeguards change when bytes are read, never what is read: digests, coverage and determinism checks are untouched | CWE-345 |
+
+## 4. How to use it
+
+1. Open NEXUS Desktop › Runtime › Safeguards, filter "storage health". The cool-down, volume warning and HDD
+   single-reader switches are on; the read-rate cap is off.
+2. On a laptop, a drive without a heatsink, a shared drive or an HDD, turn on "Drive Read-Rate Cap for Sliced
+   Models".
+3. Model Workshop › Big models: choose the model and press "Load every slice". After the run, the summary line
+   "Drive safeguards" shows the drive type, bytes read, slow windows, cool-downs and time waited.
+
+CLI example (owner's PC, a model on A:, rate-capped at 800 MiB/s with cool-downs):
+
+```
+nexus-ollama slice-run --model A:\models\deepseek\DeepSeek-V3-Q4_0-00001-of-00009.gguf --sweeps 2 \
+    --read-rate-mib 800 --slowdown-cooldown --read-volume-warn-gib 1024 --out A:\nexus-tests\drv\report.json
+```
+
+HTTP example (management token required):
+
+```
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
+  -d '{"model":"/models/qwen.gguf","sweeps":2,"read_rate_mib":512}' http://127.0.0.1:11436/v1/nexus/tasks/slice-run
+```
+
+## 5. Dependencies
+
+`windows-sys` `=0.61.2` (Windows builds only; features `Win32_Foundation`, `Win32_Security`, `Win32_Storage_FileSystem`,
+`Win32_System_IO`, `Win32_System_Ioctl`) for the drive-type query. It was already in `Cargo.lock` (through tokio, mio
+and nexus-runtime), so no new crate enters the build. Everything else in `storage_guard.rs` is the Rust standard
+library; the runtime route uses crates it already had.
+
+## 6. Limitations and known risks
+
+- Slowdown detection is a heuristic. A drive shared with another heavy program also reads as "slow"; the guard
+  then pauses, which is harmless but costs time. Turn the switch off for controlled benchmarks.
+- The baseline is the best of the first three windows. If the page cache serves the start of a run from RAM, the
+  baseline is too high and later disk-bound windows look slow; the cap of 20 cool-downs bounds the cost.
+- No temperature reading: the guard infers heat from speed. Reading NVMe temperature and SMART data needs
+  privileged OS interfaces and is planned behind opt-in diagnostics (DRV-8).
+- Memory-mapped per-token reads in the native runtime are not paced yet (see section 2).
+- On macOS, and on Windows for mount folders, network shares and volumes without a drive letter, the drive type
+  reads as unknown, so DRV-4 keeps the requested readers there.
+- A Windows volume spanning several disks (Storage Spaces, RAID) reports the seek penalty the volume driver gives,
+  which may not match every member disk.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Run slower than before | The read-rate cap is on, or cool-downs fired: check the `storage` events in the report. Turn the cap off for a fast, well-cooled drive |
+| `read_rate_mib must be 1 to 65536` | The request's rate is out of range |
+| `slowdown-persistent` event | 20 cool-downs did not restore the speed: check the drive's temperature, free space and health (SMART), and whether another program is using it |
+| Drive type "unknown" | macOS, a network or virtual drive, or on Windows a path on a mount folder or a volume without a drive letter; DRV-4 does nothing there |
+| `volume-warning` | The run read more than the budget; consider fewer sweeps, a RAM cache, or moving the model to a drive meant for heavy reads |
+
+## 8. Test evidence
+
+Unit tests in `storage_guard.rs` (11) and `fourth_mode_safeguards.rs` (`storage_safeguards_have_their_defaults_and_toggle`),
+archived in [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md)
+(22 passed) and [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md)
+(9 passed). Not yet measured on a real drive: the 24-hour soak on the owner's PC is `DRV-12`.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7045fc5b4cf84d77de1b3119ba6421e060b6c93843fc292d569ee820c6b3d05f",
+   "size": 1852
+  },
+  "command.txt": {
+   "sha256": "42e1ff7545330fb3a17a8440e948c9f9426ceeea8bcc6cd021fb4fc5ddb7c074",
+   "size": 206
+  },
+  "environment.md": {
+   "sha256": "6c10a87d6f85ec4d81b37bb668faadf4a7d91dd13aff381c248da03f89b07262",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "6975aa54599d219bdea8c0e2a09d2dfd3d6ae101c7fad99d79bb721086139de1",
+   "size": 517
+  },
+  "results/summary.txt": {
+   "sha256": "c0e815ea7490e9563d51b0434552ee86308e7548ae4ea882c143c667d7797a99",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68fa40ad65a0f0fbe934141cfaf1bb831a23bcc2ef49294de07f87a1790de441",
+  "run_id": "2026-12-02_053700Z_runtime-nns_c0c1910"
+ },
+ "run": {
+  "area": "docs-roadmap",
+  "branch_or_pr": "claude/project-thread-e3ygov",
+  "collected_utc": "",
+  "commit": "f66398751a300d0e790e61ba7ad2f9a2f6e97c1c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-02T06:22:54Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_062254Z_docs-roadmap_f663987",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan multi-GPU and alternative language runtimes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for the MDC and ALR plans",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

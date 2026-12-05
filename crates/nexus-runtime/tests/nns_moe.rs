@@ -326,15 +326,35 @@ fn elastic_sidecar_matches_ram_copies_and_refuses_bad_files() {
         assert_eq!(sc.len(), rep.experts);
         assert!(sc.verify().is_empty());
 
+        // The sidecar holds exactly the bytes a RAM copy would have (same quantiser), expert by expert.
+        for x in nexus_runtime::neuro_q2a_sidecar::routed_experts(engine.file()) {
+            let src: Vec<&[u8]> =
+                x.names.iter().map(|n| engine.file().tensor_bytes(engine.file().tensor_entry(n).unwrap()).unwrap()).collect();
+            let want = nexus_runtime::neuro_elastic::build_copy(
+                x.dtype == nexus_ollama::nexus_format::NexusTensorDtype::Q8_0, 2, [src[0], src[1], src[2]]).unwrap();
+            let got = sc.copy(x.layer, x.expert).unwrap();
+            assert_eq!((got.gate(), got.up(), got.down()), (want.gate(), want.up(), want.down()));
+        }
+
         let dense = run(&engine, &IDS);
         engine.set_elastic(Some(64 << 10), 2).unwrap();
         let ram = run(&engine, &IDS);
+        let sr = engine.elastic_stats().unwrap();
         engine.set_elastic_sidecar(Some(&out)).unwrap();
+        // Cold start off (the default): the sidecar only replaces RAM copies, byte for byte, so answers match.
+        engine.set_elastic_cold_start(false);
+        engine.set_elastic(Some(64 << 10), 2).unwrap();
+        assert_eq!(run(&engine, &IDS), ram, "sidecar copies equal RAM copies");
+        assert_eq!(engine.elastic_stats().unwrap().cold_runs, sr.cold_runs);
+        engine.set_elastic_cold_start(true);
         engine.set_elastic(Some(64 << 10), 2).unwrap();
         let disk = run(&engine, &IDS);
         let s = engine.elastic_stats().unwrap();
         eprintln!("{}: {rep:?} {s:?}", model.display());
-        assert_eq!(disk, ram, "sidecar copies equal RAM-built 2-bit copies");
+        // With cold start on, new sidecar experts start cold (NNS-9 part 3), so more runs are 2-bit than with RAM copies.
+        assert!(s.cold_runs > sr.cold_runs, "sidecar experts start cold: {s:?} vs {sr:?}");
+        let (dr, dd) = (rel_diff(&dense, &ram), rel_diff(&dense, &disk));
+        assert!(disk.iter().flatten().all(|v| v.is_finite()) && dd < 0.8, "bounded: {dd} (ram {dr})");
         assert!(s.sidecar_runs > 0 && s.sidecar_runs == s.cold_runs, "{s:?}");
         assert_eq!((s.copies_built, s.copy_bytes), (0, 0), "nothing built in RAM: {s:?}");
         engine.set_elastic(None, 4).unwrap();

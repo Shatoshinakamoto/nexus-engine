@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d06116ae38dd8d0b4b7937824fd86a12d7deeb1cfc908404d8da427cf1a7f360",
+   "size": 1968
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "583eaec1ae57d57eb2d2e2aa0c0756d5328b7e08b418e97a86eae83250d10744",
+   "size": 141
+  },
+  "results/src.AXgq/20261121-050658-validation-followup.md": {
+   "sha256": "5665977f44a0a3d922b59e0da54c801f80750cf7b080daf58d34a8113daa8a4b",
+   "size": 19620
+  },
+  "results/summary.txt": {
+   "sha256": "47632a116d0b3aebd6a36d330cb25074c08a7292053939ef5b256ee6abf439b6",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68fa40ad65a0f0fbe934141cfaf1bb831a23bcc2ef49294de07f87a1790de441",
+  "run_id": "2026-12-02_053700Z_runtime-nns_c0c1910"
+ },
+ "run": {
+  "area": "bench-windows-bundle",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-02T06:30:44Z",
+  "commit": "0000000",
+  "count_unit": "",
+  "date_utc": "2026-11-21T05:06:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_050658Z_bench-windows-bundle_0000000",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives (backfill)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows validation follow-up bundle: CPU native chat speed and disk use (backfilled from the 2026-11-21 report)",
+  "verdict": "partial",
+  "verdict_reason": "Partial: reported numbers only."
+ },
+ "schema": 1
+}

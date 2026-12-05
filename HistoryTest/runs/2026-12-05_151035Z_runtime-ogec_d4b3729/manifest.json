@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "daae61cca0f8ec4a99bfa8977cf8067b4783b9b2e3706d8939beed0e790d89b8",
+   "size": 1408
+  },
+  "command.txt": {
+   "sha256": "6ae8c19d35facfc2eb9d645c2822241993d7eba8fddc1ebb33066247536ce918",
+   "size": 412
+  },
+  "environment.md": {
+   "sha256": "b33e65d39cbf83aa20106f4763e58a4c92ebb018d6d4828ad88b9d5e1c5c8ddf",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "50ca1c21e73326a3373dc62f8085062d8708bb77aaf991e240761605afd61ba8",
+   "size": 639
+  },
+  "results/summary.txt": {
+   "sha256": "7920640d0e0c7b1e3e961cf218e745c1d7d2f2729a4a3da04e551bf1787bb1df",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "078fd8f251eb0ffa8bcbd91f3ee61ef52f4417c13b0b98011f9f3ed41333e04f",
+  "run_id": "2026-12-05_143229Z_runtime-ogec_70d2fcb"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d4b37298c0ad9fabcb873c18107f502e12c72d6d",
+  "count_unit": "",
+  "date_utc": "2026-12-05T15:10:35Z",
+  "dirty": false,
+  "duration_s": 701.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_151035Z_runtime-ogec_d4b3729",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-9 rerun of the loop after the edge and refine-source fixes (512 px, 3 clips)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

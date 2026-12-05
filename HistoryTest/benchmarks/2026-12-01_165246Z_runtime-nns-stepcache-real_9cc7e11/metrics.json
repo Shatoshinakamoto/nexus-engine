@@ -1,0 +1,126 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-stepcache-real",
+  "bench_id": "2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "media-speed",
+  "commit": "9cc7e110",
+  "date_utc": "2026-12-01T16:52:46Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:44Z",
+  "source_run": "2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11",
+  "title": "NNS-7 diffusion step cache on SD 2.1-base, 512 px, 20 DDIM steps",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "rows[1].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 1.5974658750086494
+  },
+  {
+   "context": "rows[2].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.03516884229111
+  },
+  {
+   "context": "rows[3].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.0348626476303213
+  },
+  {
+   "context": "rows[4].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.255022938340912
+  },
+  {
+   "context": "rows[5].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.497894730462799
+  },
+  {
+   "context": "rows[7].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 1.5505012333710502
+  },
+  {
+   "context": "rows[8].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 1.9726964136672223
+  },
+  {
+   "context": "rows[9].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.142853873594248
+  },
+  {
+   "context": "rows[10].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.41997527958292
+  },
+  {
+   "context": "rows[11].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.4150737891956693
+  },
+  {
+   "context": "rows[13].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 1.5352264854245734
+  },
+  {
+   "context": "rows[14].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.003902605330512
+  },
+  {
+   "context": "rows[15].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 1.6729057293267626
+  },
+  {
+   "context": "rows[16].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.1710165159494097
+  },
+  {
+   "context": "rows[17].speedup",
+   "name": "speedup",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 2.43918967182916
+  }
+ ],
+ "schema": 1
+}

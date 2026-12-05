@@ -1,0 +1,70 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-moe-pc",
+  "bench_id": "2026-12-01_112700Z_runtime-nns-moe-pc_babcc61",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "quality-speed",
+  "commit": "babcc61d406d68321015351a203a6a175188145b",
+  "date_utc": "2026-12-01T11:27:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_112700Z_runtime-nns-moe-pc_babcc61",
+  "title": "Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC, re-run)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off 6.893 ppl 1441 ms/token; mass 0.95 6.872 / 1321 / 6.1 % experts; 0.9 6.870 / 1037 / 5.4 %; 0.8 6.877 / 1219 / 4.5 %; 0.7 6.911 (+0.3 %) / 610 (2.4x faster) / 3.6 %. Test time 6,178 s.",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 1441.0
+  },
+  {
+   "context": "off 6.893 ppl 1441 ms/token; mass 0.95 6.872 / 1321 / 6.1 % experts; 0.9 6.870 / 1037 / 5.4 %; 0.8 6.877 / 1219 / 4.5 %; 0.7 6.911 (+0.3 %) / 610 (2.4x faster) / 3.6 %. Test time 6,178 s.",
+   "name": "speedup",
+   "source": "RUN.md",
+   "unit": "x",
+   "value": 2.4
+  },
+  {
+   "context": "off: ppl 6.893  1441.1 ms/token  copies 0 MiB",
+   "name": "ms_per_token",
+   "source": "logs/pc-mass-1024-b.log",
+   "unit": "ms/token",
+   "value": 1441.1
+  },
+  {
+   "context": "mass=0.95: ppl 6.872  1321.2 ms/token  experts run 6.1 %",
+   "name": "ms_per_token",
+   "source": "logs/pc-mass-1024-b.log",
+   "unit": "ms/token",
+   "value": 1321.2
+  },
+  {
+   "context": "mass=0.9: ppl 6.870  1037.2 ms/token  experts run 5.4 %",
+   "name": "ms_per_token",
+   "source": "logs/pc-mass-1024-b.log",
+   "unit": "ms/token",
+   "value": 1037.2
+  },
+  {
+   "context": "mass=0.8: ppl 6.877  1219.3 ms/token  experts run 4.5 %",
+   "name": "ms_per_token",
+   "source": "logs/pc-mass-1024-b.log",
+   "unit": "ms/token",
+   "value": 1219.3
+  },
+  {
+   "context": "mass=0.7: ppl 6.911   609.9 ms/token  experts run 3.6 %",
+   "name": "ms_per_token",
+   "source": "logs/pc-mass-1024-b.log",
+   "unit": "ms/token",
+   "value": 609.9
+  }
+ ],
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a922817446b193508e90bddd41cf78991156942038359bb932452c203242c08b",
+   "size": 1743
+  },
+  "command.txt": {
+   "sha256": "2467bef63caaff55cce31387d3119e3860dd155754a563b159d44c76a37b2278",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "ddfed5cff339929955735198afdcfd28ee934ca2081137af41b2bbda48b204c7",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "3191bfa749bfa78fd43a8ce44cb8382ee65f47824147eb735c255ef0edb900c3",
+   "size": 14406
+  },
+  "results/summary.txt": {
+   "sha256": "7d631dcace7db130d7bbd89729902d73545c3ba0bf36c5266eaabe247b44de1b",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96b9c5af8970812b30ecd78c584a4003dfc80698eafb615ac152239ef153966a",
+  "run_id": "2026-12-03_224216Z_site_9020dba"
+ },
+ "run": {
+  "area": "security-audit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "69cf62b97e27db2475f83985fb6aa43e739793d4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:34:59Z",
+  "dirty": true,
+  "duration_s": 52.4,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143459Z_security-audit_69cf62b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 59,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish open roadmap goals across repos (audit fork)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime server tests after the DNS-rebinding guard (AUD-NEX-01)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

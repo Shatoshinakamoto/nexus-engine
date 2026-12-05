@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3744edc0cd9ed8dc582e7960c8b1588c63696e24ae2d49aefcba67fb4b9db5e5",
+   "size": 1429
+  },
+  "command.txt": {
+   "sha256": "9c924cd33eb0efd88b2e2685100af7290f46b2c777cedf426f821e1a093d1c9a",
+   "size": 273
+  },
+  "environment.md": {
+   "sha256": "fc3615d7e376a82b55347c54f715aaf9a1fe2c8e99d63a3a9a811a76070bf470",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "64dd8e5ae5d93eed651467490eb13a8cfbfc6878d409da7dbc1b319405ed3e70",
+   "size": 8281
+  },
+  "results/summary.txt": {
+   "sha256": "250cea6fc47ec87c6d868a37d40b4d1f8d5dde8f1130aa22501384b272e93a99",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "920f8f00d5176e1e3c3e83c189009037b32822a39d0918cb8e7023bdf7776a72",
+  "run_id": "2026-12-05_143629Z_security-scan_69cf62b"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "58953f369ed503e7f293d0ceba00fded672d924b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:45:53Z",
+  "dirty": false,
+  "duration_s": 33.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_144553Z_swarm_58953f3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 97,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-13 part 1 after merging main: nexus-swarm tests, clippy, runtime swarm routes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

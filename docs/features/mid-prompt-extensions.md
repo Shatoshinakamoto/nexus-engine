@@ -16,6 +16,12 @@ Mid-prompt injection lets you add a message to an answer that is still streaming
 | `MPX-3` | `"as": "context"` | **Context update, keep going.** The message is added as a turn ("Context update: ... Continue your previous answer from exactly where it stopped, with this in mind. Do not repeat anything you already wrote."), then the answer written so far is **carried** into the new answer, so the model picks up mid-sentence instead of starting over. The answer gets a fresh budget from that point. |
 | `MPX-6` | `"when": "boundary"` | **At sentence or line end (capped).** Holds the injection in the mailbox until the emitted text hits a newline or sentence-ending punctuation (`.`, `!`, `?`, skipping decimals like `3.14`), or at most `MAX_BOUNDARY_WAIT_TOKENS` (`32`) tokens, so the interruption never cuts mid-word or mid-line. Native runtime only (`400 unsupported_in_restart_mode` in proxy Ollama restart mode). |
 
+A fifth knob is set when the request starts rather than injected (2026-12-05):
+
+| Task | Field | What you get |
+|---|---|---|
+| `MPX-7` | `"nexus_min_think_tokens": n` | **Think longer.** For models with a `<think>` block (Qwen3, Qwen3.5, DeepSeek-R1 distills, GLM-4.5+), an end of thinking (`</think>`) that comes before `n` thinking tokens is replaced by a short cue ("\nWait,"), so the model keeps reasoning before it answers ("budget forcing", as in the s1 paper). Up to 16384 tokens and 16 cues per answer. |
+
 They combine: a context update can also wait for the answer to end (`"as": "context", "when": "after_answer"`),
 and any of them can carry `extend_tokens`.
 
@@ -71,6 +77,19 @@ models restart their list.
 | Route | `inject_routes.rs` | Fields `when`, `extend_tokens`, `as: "context"`; `context_update_text` (fixed frame and tail). |
 | Stream notices | `inject_routes.rs` `RollbackTracker::sync`, `server.rs` | `nexus_follow_up` line where a follow-up's answer begins (all three streaming routes). |
 
+**Think longer (`MPX-7`).** `GenSession::set_min_think_tokens(n)` looks up the model's `<think>`/`</think>` ids
+(`RuntimeTokenizer::think_markers`) and works out whether the prompt already left a thinking block open. While the
+model is inside a block, the session counts its tokens. When the sampler picks `</think>` before `n` tokens, the
+session writes the first token of the fixed cue `THINK_CONTINUE_CUE` ("\nWait,") instead and queues the rest of the
+cue as forced tokens, which go through the model and to the client exactly like sampled ones. So the context is the
+same as if the model had written "Wait," itself, and the output before the first cue is identical to a run without a
+budget. Bounds: at most `MAX_THINK_EXTENSIONS` (16) cues per answer, and a cue is only written while the answer budget
+still has `THINK_ANSWER_ROOM` (64) tokens after it, so the answer is never starved. Speculative drafts are off while
+the budget is enforced (a drafted `</think>` would skip the check). The budget belongs to the request
+(`Injector::set_min_think_tokens`, applied when the serial session starts and at every scheduler admission), so a
+recomputed request after a preemption produces the same text. Streamed final frames carry
+`nexus_think {tokens, cues}`.
+
 **Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
 applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
 there.
@@ -89,6 +108,7 @@ silent loss of a queued message.
 | Follow-ups share the per-request queue cap (`MAX_QUEUED_INJECTIONS` = 16) and are charged to the paged-KV ledger like any token; a request that no longer fits fails visibly. | CWE-400 |
 | A follow-up is attached only after a stop-token end (fails closed otherwise); unattached follow-ups are reported in `nexus_follow_ups_dropped`, never dropped silently. A cancelled request never resumes. | CWE-754 |
 | Same capability ids, uniform 404 and RAII removal as MPI. | CWE-330, CWE-639, CWE-204, CWE-613 |
+| `nexus_min_think_tokens` is capped at 16384 (route, injector, session); at most 16 cues per answer and only while 64 answer tokens remain, so it cannot loop or hold a request past `max_tokens`. The cue is fixed server text. A model without a thinking block refuses the field; the proxy range-checks it and refuses it for Ollama-served models instead of ignoring it. A request without an open injection gets a private injector with no capability id. | CWE-400, CWE-835, CWE-74, CWE-754, CWE-20 |
 
 This follows the project's secure-coding rules; it is not a formal compliance assessment.
 
@@ -172,6 +192,22 @@ message's text, so it can be sent again. At most 8 follow-ups wait per reply. Wh
 stream, **Undo queued follow-up** dequeues the newest waiting follow-up (`undo: "dequeued"`) and restores its text into
 the composer without rolling back already-emitted tokens.
 
+Think longer (`MPX-7`), on any chat or generate route of the runtime, or through the proxy for runtime models:
+
+```bash
+curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen3-0.6b","stream":true,
+  "nexus_min_think_tokens":1024,"options":{"num_predict":2048},
+  "messages":[{"role":"user","content":"How many r are in strawberry?"}]}'
+# ... <think> ... \nWait, ... </think> answer; last line: {"done":true, ..., "nexus_think":{"tokens":1031,"cues":2}}
+```
+
+```rust
+let inj = engine.new_injector();
+inj.set_min_think_tokens(1024)?;
+let r = engine.generate_chat_injectable(&messages, &params, &inj, |_, _| true)?;
+let (thinking_tokens, cues) = inj.think_report().unwrap();
+```
+
 ## 5. Dependencies
 
 No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getrandom` of `nexus-runtime`.
@@ -190,6 +226,15 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - The carried copy costs context positions (once per update); a very long answer carries only its last 4096 tokens
   minus the turn.
 - Desktop: queued follow-ups can be dequeued via **Undo queued follow-up** on native streams (`undo: "dequeued"`); restart-mode Ollama streams do not support `when: "boundary"` (`400 unsupported_in_restart_mode`) or undo rollback. The "Context update:" label is the window's; the history the next request sends contains that labelled turn.
+- Think longer only helps when the model would otherwise stop thinking early. Qwen3-0.6B already thinks for 500 to
+  1000+ tokens on short arithmetic, so a 256-token budget never triggered there (2026-12-05 probe). Leave room: with a
+  long budget, `max_tokens` must cover the thinking plus the answer, or the answer is cut. The cue is English;
+  `nexus_think` is reported on streamed final frames only. Ollama-served models are refused (no budget forcing there).
+- Measured 2026-12-05 on Qwen3-0.6B Q8_0 (six short counting questions, greedy): the thinking grew to the budget
+  every time it ended early (about 320 tokens without a budget, 532 to 786 with 512, 1017 to 1123 with 1024, using 1
+  to 16 cues), and the text before the first cue matched the unbudgeted run exactly. Accuracy did not change: 3 of 6
+  right at 0, 512 and 1024. The same wrong answers came back after longer thinking. Larger reasoning models are
+  where the s1 paper saw gains; not measured here yet.
 - Tool-enabled streams buffer the whole turn: follow-ups are listed in `nexus_injections_applied` but there is no
   in-stream `nexus_follow_up` line.
 
@@ -221,3 +266,7 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   [full 4-tier E2E 234/234 pass](../../HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md),
   [desktop PC click-through 37/37 pass (`llama3.2-1b`, real app core + proxy + native runtime: follow-up, context, undo-queued, sentence-end boundary, Keep going)](../../HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md)
   ([earlier 36/37 try before raising `waitText` prefill timeout to 180s](../../HistoryTest/runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md)).
+- Think longer (`MPX-7`): `crates/nexus-runtime/tests/mpx_think.rs` (refusal without a thinking block, caps,
+  serial and batched fail closed; real model with `NEXUS_REAL_THINK_MODEL`), proxy
+  `think_budget_is_checked_and_refused_for_ollama`. Runs: [Qwen3-0.6B, budgets 0/512/1024](../../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md),
+  [runtime 892 lib + 17 mpx/mpi passed](../../HistoryTest/runs/2026-12-05_151654Z_runtime-mpx-think_a2d6c5a/RUN.md), [proxy 66 passed](../../HistoryTest/runs/2026-12-05_151848Z_proxy-mpx-think_a2d6c5a/RUN.md).

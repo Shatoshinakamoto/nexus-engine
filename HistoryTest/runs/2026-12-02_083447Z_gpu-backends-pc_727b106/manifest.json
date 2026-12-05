@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "33f3a0bde71b4fba3f7b9e17b5e93e36ae50716e8f0bd2e00378026660682c7f",
+   "size": 1952
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "eb059b6bdc594d659eaf765247b54190c8442d52a18991bc953d15ce04b00ca5",
+   "size": 136
+  },
+  "logs/pc-report.txt": {
+   "sha256": "5cda385a94d314b05a7767bfbff8140f7f5d27503de02dc9a6edad60d2e3198e",
+   "size": 1231
+  },
+  "results/summary.txt": {
+   "sha256": "fb08bbb2287833d1a81e80c3ddfb1cd327512ce3875b0fa56c7c6baeaee014cf",
+   "size": 347
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2122dd3e4cd485b96235f0e62199b3d65d795450e24376db4d329251e07c65c",
+  "run_id": "2026-12-02_064256Z_gpu-backends_4279ee1"
+ },
+ "run": {
+  "area": "gpu-backends-pc",
+  "branch_or_pr": "457",
+  "collected_utc": "2026-12-02T08:39:10Z",
+  "commit": "727b1069459cfd1b38dd1713e0899e48c86f4ade",
+  "count_unit": "",
+  "date_utc": "2026-12-02T08:34:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_083447Z_gpu-backends-pc_727b106",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Plan multi-GPU and alternative language runtimes",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-gpu-backends on the owner's PC: tests, release build, GPU listing (GPU runs blocked)",
+  "verdict": "partial",
+  "verdict_reason": "Build, 9 unit tests and listing pass on Windows; the GPU part did not run, so the trial is partial."
+ },
+ "schema": 1
+}

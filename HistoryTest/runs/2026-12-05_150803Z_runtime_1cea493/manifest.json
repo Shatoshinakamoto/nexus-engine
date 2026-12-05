@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "836d236c5b716b3768ee4f4cfa23fbd1280e1b00a668a66a765ac63dead4dcaf",
+   "size": 1605
+  },
+  "command.txt": {
+   "sha256": "8c45cf95a812acd8db51c0659ee7749a2a88044630ec0a6149aad66c8c066112",
+   "size": 205
+  },
+  "environment.md": {
+   "sha256": "834d0a173d313227adc9c81eb5d63ca0fda8c1e97b8c9d2adc2e6a0c76ed88a1",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "05c11ee39a5254b7eb9fba73b43bec35577890edf9baeebb84c45dd63a0f1549",
+   "size": 235
+  },
+  "results/summary.txt": {
+   "sha256": "456f2373908606a49be394ab0371fc72f3cbdc46fd71bcd5162c3c6025dc1149",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "920f8f00d5176e1e3c3e83c189009037b32822a39d0918cb8e7023bdf7776a72",
+  "run_id": "2026-12-05_143629Z_security-scan_69cf62b"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1cea493321065f27d0835c6953c9dda9ef85f884",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T15:08:03Z",
+  "dirty": true,
+  "duration_s": 86.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_150803Z_runtime_1cea493",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Supervisor refuses hard-linked programs (AUD-NEX-04)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

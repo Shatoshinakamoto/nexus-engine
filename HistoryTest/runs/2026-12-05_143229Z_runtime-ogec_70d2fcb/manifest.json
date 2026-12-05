@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d19e2543ded8869f70cce6fa1ed1abd9034a46ea53df4eb1efcd1c24447b1bc",
+   "size": 1414
+  },
+  "command.txt": {
+   "sha256": "4876e6d81fb25d7010ac097e81af178b6325dbafe0d41e8343adcb42ffe8b314",
+   "size": 390
+  },
+  "environment.md": {
+   "sha256": "24dedf78bfb06710fc23550bf78006e3f5289ad862a4f1c470df97a333026400",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "bcd4b087bbf1270826bba31ea23933a1b2d4e0742b6d4796d7bf54931bc6cffa",
+   "size": 1144
+  },
+  "results/summary.txt": {
+   "sha256": "4df0b995cf456021ad036ab47db324d866f4fe229ac71289c3ae9c4baf66d4a7",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96b9c5af8970812b30ecd78c584a4003dfc80698eafb615ac152239ef153966a",
+  "run_id": "2026-12-03_224216Z_site_9020dba"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "70d2fcb5bbecc78c00d9914baeb7a81b1776b6c0",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:32:29Z",
+  "dirty": false,
+  "duration_s": 1997.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143229Z_runtime-ogec_70d2fcb",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-9: video-to-video loop vs per-frame SD-Turbo img2img on three fixed 512 px clips",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

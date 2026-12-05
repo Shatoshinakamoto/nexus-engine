@@ -31,6 +31,9 @@ pub enum SafeguardCategory {
     ReasoningTruth,
     HardwareSla,
     GovernanceOss,
+    /// Drive health for models larger than RAM (DRV-1..DRV-4, 2026-12-02): read-rate cap, slowdown cool-down,
+    /// read-volume budget, one reader on spinning disks.
+    StorageHealth,
     ImmutableCore,
 }
 
@@ -46,6 +49,7 @@ impl SafeguardCategory {
             Self::ReasoningTruth => "reasoning_truth",
             Self::HardwareSla => "hardware_sla",
             Self::GovernanceOss => "governance_oss",
+            Self::StorageHealth => "storage_health",
             Self::ImmutableCore => "immutable_core",
         }
     }
@@ -415,7 +419,7 @@ impl SafeguardPolicyRegistry {
         }
     }
 
-    /// Constructs the default `standard_safe` policy registry containing all 13 self-describing entries.
+    /// Constructs the default `standard_safe` policy registry containing all 17 self-describing entries.
     pub fn new() -> Self {
         Self {
             active_profile: SafeguardProfileId::StandardSafe.as_str().to_string(),
@@ -426,13 +430,21 @@ impl SafeguardPolicyRegistry {
         }
     }
 
+    /// True when the safeguard `id` exists and is switched on (unknown ids read as off).
+    ///
+    /// Used by code paths that apply a safeguard's behaviour themselves, such as the drive safeguards of
+    /// sliced model loads (`storage_*`, DRV-1..DRV-4).
+    pub fn is_enabled(&self, id: &str) -> bool {
+        self.safeguards.iter().any(|s| s.id == id && s.enabled)
+    }
+
     /// Lists all curated preset profiles with user-friendly summaries.
     pub fn available_profiles() -> Vec<SafeguardProfileSummary> {
         vec![
             SafeguardProfileSummary {
                 id: "standard_safe".into(),
                 name: "Standard Safe (Default Recommended)".into(),
-                summary: "Enables all 12 configurable domain safeguards plus immutable sandbox invariants; offline air-gap lock remains OFF so local HuggingFace lookups work if permitted.".into(),
+                summary: "Enables the configurable domain and drive-health safeguards plus immutable sandbox invariants; the offline air-gap lock and the drive read-rate cap stay OFF so local HuggingFace lookups and full-speed loads work if permitted.".into(),
                 intended_audience: "General development, coding assistants, and everyday desktop workflows".into(),
             },
             SafeguardProfileSummary {
@@ -860,7 +872,10 @@ impl SafeguardPolicyRegistry {
     }
 }
 
-/// Canonical list of all 13 self-describing Fourth Model Mode safeguards (`12` configurable + `1` locked core).
+/// Canonical list of all 17 self-describing Fourth Model Mode safeguards (`16` configurable + `1` locked core).
+///
+/// The four `storage_*` entries (2026-12-02, DRV-1..DRV-4) are applied by the sliced-load paths themselves
+/// (`nexus_ollama::storage_guard`, used by `POST /v1/nexus/tasks/slice-run`); see docs/features/drive-safeguards.md.
 pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
     vec![
         SafeguardEntry {
@@ -1056,6 +1071,70 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             policy_note: None,
         },
         SafeguardEntry {
+            id: "storage_slowdown_cooldown".into(),
+            title: "Drive Slowdown Cool-Down for Sliced Models".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Pauses sliced model reads for a few seconds when the drive's read speed falls under half of its early speed, the usual sign of an NVMe drive throttling for heat.".into(),
+            description: "Models larger than RAM are read from disk on every sweep (and every token when memory-mapped). Sustained reads heat NVMe controllers until they throttle, and the 671B runs measured falling speed within and between days. The guard measures aggregate read speed in 2-second windows, takes the best early window as the baseline, and after two slow windows in a row pauses reads for 3 s (at most 20 times per run, then it only reports). Guard pauses are not counted as drive time.".into(),
+            examples_when_on: "A 400 GB sweep whose speed drops from 2.5 GiB/s to 0.9 GiB/s pauses 3 s, logs a 'slowdown' and 'cooldown' event, and continues.".into(),
+            examples_when_off: "Slowdowns are still measured and reported, but reads never pause.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "storage_read_rate_cap".into(),
+            title: "Drive Read-Rate Cap for Sliced Models".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Caps sustained sliced-model reads at 1 GiB/s (or the rate a run asks for), keeping long runs cooler and leaving the drive usable for the rest of the computer.".into(),
+            description: "A token bucket holds one second of credit; reads beyond it wait (each wait at most 30 s, slept in 100 ms steps that honour Cancel). Useful on laptops, shared drives, drives without heatsinks, and spinning disks whose workload rating counts reads. Off by default because it slows loads on fast, well-cooled drives.".into(),
+            examples_when_on: "A slice run on a 7 GB/s NVMe drive reads at no more than 1 GiB/s; the report shows the time spent waiting.".into(),
+            examples_when_off: "Slices are read as fast as the drive allows.".into(),
+            configurable: true,
+            default_enabled: false,
+            enabled: false,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: Some("Off by default so loads run at full speed; turn on for laptops, shared or spinning drives.".into()),
+        },
+        SafeguardEntry {
+            id: "storage_read_volume_budget".into(),
+            title: "Drive Read-Volume Budget Warning".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Records a warning once one sliced run has read 2 TiB, so heavy re-reading of a model shows up before it adds up against a drive's workload rating.".into(),
+            description: "Spinning-disk workload ratings (TB per year) count reads as well as writes; SSD endurance counts writes, but very large read volumes still mean heat and wear on the controller. The guard counts every byte the sliced loader reads and records one 'volume-warning' event when the run passes the budget. It never stops the run.".into(),
+            examples_when_on: "Five sweeps of a 404 GB model record a warning after the fifth sweep starts.".into(),
+            examples_when_off: "Bytes read are still counted in the report; no warning event.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "storage_hdd_single_reader".into(),
+            title: "One Ordered Reader on Spinning Disks".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "When the model sits on a spinning hard disk, sliced loads use one reader in file order instead of several competing ones, avoiding seek thrash.".into(),
+            description: "Several readers on an HDD make the heads jump between slices, which is slower and wears the actuator. The drive type is read from the operating system (Linux sysfs today; Windows detection is planned as DRV-4b, and an unknown drive keeps the requested readers).".into(),
+            examples_when_on: "A slice run asking for 4 workers on an HDD runs with 1 and logs 'hdd-single-reader'.".into(),
+            examples_when_off: "The requested number of readers is used on every drive.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
             id: "core_runtime_memory_and_sandbox_integrity".into(),
             title: "Immutable Core: Memory Safety, Injection & Harm Floor".into(),
             category: SafeguardCategory::ImmutableCore,
@@ -1082,8 +1161,8 @@ mod tests {
     fn test_default_safeguards_have_rich_metadata_and_toggle_controls() {
         let mut reg = SafeguardPolicyRegistry::new();
         assert_eq!(reg.active_profile, "standard_safe");
-        assert_eq!(reg.safeguards.len(), 13);
-        assert_eq!(reg.compact_summaries().len(), 13);
+        assert_eq!(reg.safeguards.len(), 17);
+        assert_eq!(reg.compact_summaries().len(), 17);
 
         for entry in &reg.safeguards {
             assert!(!entry.title.is_empty());
@@ -1132,6 +1211,32 @@ mod tests {
     }
 
     #[test]
+    fn storage_safeguards_have_their_defaults_and_toggle() {
+        let mut reg = SafeguardPolicyRegistry::new();
+        assert!(reg.is_enabled("storage_slowdown_cooldown"));
+        assert!(!reg.is_enabled("storage_read_rate_cap"));
+        assert!(reg.is_enabled("storage_read_volume_budget"));
+        assert!(reg.is_enabled("storage_hdd_single_reader"));
+        assert!(!reg.is_enabled("no_such_safeguard"));
+        reg.toggle_safeguard("storage_read_rate_cap", true, None, None, None)
+            .unwrap();
+        reg.toggle_safeguard("storage_slowdown_cooldown", false, None, None, None)
+            .unwrap();
+        assert!(reg.is_enabled("storage_read_rate_cap"));
+        assert!(!reg.is_enabled("storage_slowdown_cooldown"));
+        assert!(reg
+            .safeguards
+            .iter()
+            .filter(|s| s.id.starts_with("storage_"))
+            .all(|s| s.category == SafeguardCategory::StorageHealth && s.configurable));
+        reg.apply_profile(SafeguardProfileId::StrictAirgap);
+        assert!(
+            reg.is_enabled("storage_read_rate_cap"),
+            "strict profile turns every safeguard on"
+        );
+    }
+
+    #[test]
     fn test_locked_core_invariant_and_profiles_work_fail_closed() {
         let mut reg = SafeguardPolicyRegistry::new();
 
@@ -1158,7 +1263,7 @@ mod tests {
         assert!(!pentest.enabled);
         assert!(pentest.scope_allowlist.contains(&"127.0.0.1/8".to_string()));
 
-        // Strict airgap restores all 12 domain safeguards + offline lockdown ON
+        // Strict airgap restores all 16 configurable safeguards + offline lockdown ON
         reg.apply_profile(SafeguardProfileId::StrictAirgap);
         assert_eq!(reg.active_profile, "strict_airgap");
         assert!(reg.safeguards.iter().all(|s| s.enabled));
@@ -1260,7 +1365,7 @@ mod tests {
             .unwrap()
             .retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
-        assert_eq!(loaded.safeguards.len(), 13);
+        assert_eq!(loaded.safeguards.len(), 17);
         let mut loaded = loaded;
         let d = loaded
             .evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true)

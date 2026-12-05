@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e0da7312ee1ba9a4745c63d029eca679724e468a1f8220f771ee2cfaf81ebf89",
+   "size": 1999
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "318cc90c269c51198b6479e6f3d766ccadf444a4030fe511ef228069730bcefe",
+   "size": 137
+  },
+  "results/src.2zvr/bug-ledger.md": {
+   "sha256": "642b4e17a86373b4e4aab98c20ed2a0e94d3271f369046d290652d1fc52797af",
+   "size": 17827
+  },
+  "results/src.2zvr/w1-runtime.md": {
+   "sha256": "c1fc8128fa47f9195413571f30ed197deeaf64bd264de44679543d3f37061923",
+   "size": 9396
+  },
+  "results/summary.txt": {
+   "sha256": "68c09c3e5b1c48b5d2ae61fba169d5a508ad81cf155463e9e5101eeb18dd419b",
+   "size": 325
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68fa40ad65a0f0fbe934141cfaf1bb831a23bcc2ef49294de07f87a1790de441",
+  "run_id": "2026-12-02_053700Z_runtime-nns_c0c1910"
+ },
+ "run": {
+  "area": "bench-w1-q4-kernel",
+  "branch_or_pr": "#249, #256",
+  "collected_utc": "2026-12-02T06:30:44Z",
+  "commit": "e9c1a7b",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:56:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_135600Z_bench-w1-q4-kernel_e9c1a7b",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives (backfill)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W1: Q4_0 AVX2 matvec kernel speed-up and load-time weight verification cost (backfilled from the thread and w1-runtime.m",
+  "verdict": "pass",
+  "verdict_reason": "Speed-up measured; unit test against the scalar reference passed (RRB-052)."
+ },
+ "schema": 1
+}

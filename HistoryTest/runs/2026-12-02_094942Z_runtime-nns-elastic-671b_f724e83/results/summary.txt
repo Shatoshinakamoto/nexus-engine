@@ -1,0 +1,11 @@
+id: 2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83
+verdict: partial
+verdict_reason: Answers identical and decoding faster with less disk read; slower first token and the working-set goal not met.
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1080.0
+commit: f724e835
+machine: pc

@@ -1,0 +1,11 @@
+id: 2026-12-05_150644Z_runtime-nns-elastic-real_43c06de
+verdict: partial
+verdict_reason: not recorded
+passed: 949
+failed: 1
+skipped: 5
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1500.0
+commit: 43c06de3
+machine: cloud

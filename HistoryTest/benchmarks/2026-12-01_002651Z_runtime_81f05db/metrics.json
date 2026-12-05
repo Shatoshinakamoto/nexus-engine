@@ -1,0 +1,49 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime",
+  "bench_id": "2026-12-01_002651Z_runtime_81f05db",
+  "branch_or_pr": "",
+  "category": "quality-speed",
+  "commit": "81f05db12255dc44e917faf4e78c2c9747330bc6",
+  "date_utc": "2026-12-01T00:26:51Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-01_002651Z_runtime_81f05db",
+  "title": "NNS-1c real model: per-layer calibrated gate on Qwen2.5 0.5B",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off: ppl   19.650    66.34 ms/tok",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 66.34
+  },
+  {
+   "context": "eps=0.1  : ppl   23.017  agree 0.854    61.44 ms/tok  speedup 1.080  mean keep in 0.650 down 0.621  calib 35.9s",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 61.44
+  },
+  {
+   "context": "eps=0.2  : ppl   39.753  agree 0.593    74.09 ms/tok  speedup 0.895  mean keep in 0.433 down 0.450  calib 33.0s",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 74.09
+  },
+  {
+   "context": "eps=0.3  : ppl  340.846  agree 0.302    63.81 ms/tok  speedup 1.040  mean keep in 0.292 down 0.342  calib 28.4s",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 63.81
+  }
+ ],
+ "schema": 1
+}
