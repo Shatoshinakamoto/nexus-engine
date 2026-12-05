@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - BERT-family embedding models run natively (NRT-2b)
+
+### Added
+- `crates/nexus-ollama/src/encoder.rs`: `EncoderSpec` (`architecture.variant.encoder`), `encoder_spec_from_gguf`, `expected_encoder_tensors`, `classify_encoder_gguf` for `bert` and `nomic-bert` GGUFs; `emit_encoder_gguf` in `compiler.rs`.
+- `crates/nexus-runtime/src/encoder_bert.rs`: native bidirectional post-LayerNorm encoder (learned positions + GELU for `bert`; fused QKV, NeoX RoPE and SwiGLU for `nomic-bert`), used by `NexusEngine::embed_text`.
+- Native WordPiece tokenizer for GGUF tokenizer kind `bert` (`build_wordpiece`, through the pinned `tokenizers` crate).
+- nomic-embed-text query / passage prefixes in `embedding_prompt` (texts that already carry a nomic task prefix are left alone).
+- Pinned test model `all-minilm-l6-v2-gguf`; tests `crates/nexus-runtime/tests/encoder_bert_real.rs` and `tests/real/runtime/test_encoder_embeddings_real.py`.
+
+### Changed
+- `bert` and `nomic-bert` are no longer refused at convert; `nomic-bert-moe`, Jina, ModernBERT, NeoBERT and T5 encoders still are.
+
+### Fixed
+- `server::tests::test_fourth_mode_developer_api_endpoints_end_to_end` expected 13 safeguards; the four storage safeguards make 17.
+- `docs/features/native-embeddings.md` said a truncated embedding input is reported in the response; it is only counted in `usage.prompt_tokens`. The page now says so.
+
+### Evidence
+- [`201713Z`](../HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md) (nomic vs float64 reference), [`201728Z`](../HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md) and [`201729Z`](../HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md) (MiniLM F16 / Q8_0 vs the Hugging Face F32 weights), [`201737Z`](../HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md) (server, 4 of 4). Regression [`201752Z`](../HistoryTest/runs/2026-12-05_201752Z_runtime_8576f21/RUN.md): 1047 passed, 1 failed (a stale safeguard count from earlier drive-safeguards work, fixed and rerun in [`202509Z`](../HistoryTest/runs/2026-12-05_202509Z_runtime_8c51869/RUN.md)).
 ## 2026-12-05 - Signed efferent profile for generators (OGEC-13)
 
 ### Added

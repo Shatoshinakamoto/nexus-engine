@@ -158,6 +158,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-05 20:27:51 | drive-safeguards | `b91e77b` | pass | [nexus-runtime full lib suite after fixing the safeguard count assertion (13 -> 19)](runs/2026-12-05_202751Z_drive-safeguards_b91e77b/RUN.md) |
+| 2026-12-05 20:25:09 | runtime | `8c51869` | pass | [Rerun of the one regression failure after correcting its stale safeguard count](runs/2026-12-05_202509Z_runtime_8c51869/RUN.md) |
+| 2026-12-05 20:17:52 | runtime | `8576f21` | fail | [Regression: nexus-runtime + nexus-ollama test suites after NRT-2b](runs/2026-12-05_201752Z_runtime_8576f21/RUN.md) |
+| 2026-12-05 20:17:37 | runtime-embed | `8576f21` | pass | [BERT-family encoders through nexus-runtime serve: /v1/embeddings and /api/embed (nomic-embed-text F16, MiniLM Q8_0)](runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md) |
+| 2026-12-05 20:17:29 | runtime-embed | `8576f21` | pass | [all-MiniLM-L6-v2 Q8_0 GGUF on the native encoder vs the F32 Hugging Face reference (quantisation bounds)](runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md) |
+| 2026-12-05 20:17:28 | runtime-embed | `8576f21` | pass | [all-MiniLM-L6-v2 (bert GGUF F16) on the native encoder vs float64 reference from the Hugging Face weights](runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md) |
+| 2026-12-05 20:17:13 | runtime-embed | `8576f21` | pass | [nomic-embed-text v1.5 (nomic-bert GGUF F16) on the native encoder vs float64 NumPy reference](runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md) |
 | 2026-12-05 20:16:59 | licence | `a6f8a7c` | pass | [Registry tests after adding 8 licences](runs/2026-12-05_201659Z_licence_a6f8a7c/RUN.md) |
 | 2026-12-05 20:16:48 | licence | `a6f8a7c` | pass | [LIC-6 live: runtime loader licence gate on a real GGUF (7 scenarios)](runs/2026-12-05_201648Z_licence_a6f8a7c/RUN.md) |
 | 2026-12-05 20:16:43 | licence | `a6f8a7c` | pass | [LIC-11 real licence texts and Hugging Face cards through licence-detect](runs/2026-12-05_201643Z_licence_a6f8a7c/RUN.md) |

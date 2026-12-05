@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4695699f9100cd1d88338f642d696c35d5a12db4f3b95b31042e0d358fe8e3a1",
+   "size": 2142
+  },
+  "artifacts/minilm_hf_ref.json": {
+   "sha256": "d5063ea8a70493d30556841c82277f76b8dd81438cd2c9be19ee19b1dcf4e862",
+   "size": 68905
+  },
+  "command.txt": {
+   "sha256": "60815df1351d5e9efa42cc856ab32d0921e6f01aaac052f6068b5b9d98bbe81b",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "40ff1eab7e4636ba91ce7c50aefb79e55b4027f2e9e8f259159c21d263604e64",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "0b696ac126ea4757d668cca28563fd5b905362c3e15fa7befd0b221bfaff474b",
+   "size": 1196
+  },
+  "results/summary.txt": {
+   "sha256": "b91f87a0402c1c0caf8dece00d0a166ba5b2d77b358c19906d7b2f11f21c6609",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12db4336f358d6b50606c129b4ce0529c821ae42c804b3102e3565b61e7c859f",
+  "run_id": "2026-12-05_201713Z_runtime-embed_8576f21"
+ },
+ "run": {
+  "area": "runtime-embed",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8576f2171a217f4305f00e0516e89480071d8bce",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:17:28Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201728Z_runtime-embed_8576f21",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native runtime thread, NRT-2b",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "all-MiniLM-L6-v2 (bert GGUF F16) on the native encoder vs float64 reference from the Hugging Face weights",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
