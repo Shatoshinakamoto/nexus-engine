@@ -1054,7 +1054,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:182 | source-unchecked | independently-verified=no | status=research
 [ ] OGEC-12 | Research: joint audio-video generation / lip sync (`OGEC-C8`).
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:183 | source-unchecked | independently-verified=no | status=research
-[ ] OGEC-13 | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`.
+[x] OGEC-13 | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:184 | source-unchecked | independently-verified=no | status=todo
 [ ] OGEC-14 | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:185 | source-unchecked | independently-verified=no | status=todo

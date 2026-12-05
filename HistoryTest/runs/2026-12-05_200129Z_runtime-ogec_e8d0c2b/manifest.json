@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b695d73751725f693e0907055c4deec37729a5c0c778f42a1cac0ad7c51b86bd",
+   "size": 1437
+  },
+  "command.txt": {
+   "sha256": "8d365d96b9aae4baa3b29b87f9559b68e2a30972e87e1d06f2d247c4bb15ed35",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "3dbad6e7dd3f070934e3579f5db3043ad032005c54204355d16b4b94f6577afb",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "e8b1025f5a7e1a1cc7d3c95d798c9a4e92cad205f26065bbf4b963dd0bd48542",
+   "size": 1444
+  },
+  "results/summary.txt": {
+   "sha256": "a74ef06acbc0a445bdf2a2fde05dd638dd7e12c6c8363a41335e644325262e7e",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51cd7fe2c0df3863cbfded6f13e30ecf03869389ad6dd8f5b52cb07f8d3988c9",
+  "run_id": "2026-12-05_190854Z_runtime-nns_71aebbd"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e8d0c2be287c76c69a8ec02551b1d9362b799c7f",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:01:29Z",
+  "dirty": true,
+  "duration_s": 112.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_200129Z_runtime-ogec_e8d0c2b",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-13: real SD-Turbo efferent profile written, verified and refused when tampered",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

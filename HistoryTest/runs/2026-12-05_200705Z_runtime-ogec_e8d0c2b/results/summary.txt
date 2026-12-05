@@ -1,0 +1,11 @@
+id: 2026-12-05_200705Z_runtime-ogec_e8d0c2b
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 1197
+failed: 3
+skipped: 8
+count_unit: tests
+exit_code: 101
+duration_s: 648.2
+commit: e8d0c2be287c76c69a8ec02551b1d9362b799c7f
+machine: cloud

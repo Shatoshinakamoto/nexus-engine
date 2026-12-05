@@ -1162,3 +1162,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"
 2026-12-05_185155Z_swarm_b3c2f9e,2026-12-05T18:51:55Z,swarm,b3c2f9e,,cloud container,pass,97,0,0,"SWM-13 part 1 after merging main (2026-12-05 evening): nexus-swarm tests, clippy, runtime swarm routes"
 2026-12-05_190854Z_runtime-nns_71aebbd,2026-12-05T19:08:54Z,runtime-nns,71aebbd,merge claude/project-thread-d4u7oq into main,cloud container,partial,1188,8,8,"nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main"
+2026-12-05_200129Z_runtime-ogec_e8d0c2b,2026-12-05T20:01:29Z,runtime-ogec,e8d0c2b,,cloud container,pass,,,,"OGEC-13: real SD-Turbo efferent profile written, verified and refused when tampered"
+2026-12-05_200705Z_runtime-ogec_e8d0c2b,2026-12-05T20:07:05Z,runtime-ogec,e8d0c2b,,cloud container,fail,1197,3,8,"OGEC-13: full nexus-runtime suite, no fail-fast"

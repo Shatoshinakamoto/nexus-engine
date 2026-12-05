@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Efferent profile section in signed `.nxn` files (OGEC-13)
+- **Type:** hardening (new signed data format section)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-347, CWE-125, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `nxn.rs` (kind 7, flag bit 1, shared `verify_container`, `build_sections`), new `ogec_profile.rs`, `main.rs` (`nxn efferent`, `nxn inspect-efferent`)
+- **What changed:** a generator's measured defaults are stored as a fixed 32-byte numbers-only record in the same signed container as gate profiles. All container checks (size cap, CRC, aligned non-overlapping sections, per-section SHA-256, Ed25519 signature, trusted key, base digest) run before the record is read; the record is then checked for exact length, version, zero reserved bytes and every range. A gate reader refuses efferent files and the other way round; a flag without its section is refused; readers older than this change refuse kind 7 as unknown. The CLI never overwrites and binds to the U-Net file's SHA-256.
+- **Why it is secure now:** integrity and origin (NIST SI-7, CWE-345/347), deny-by-default key trust (NIST AC-3), input validation (NIST SI-10, CWE-20); refusals are fixed codes (CWE-209). A profile only suggests; nothing applies it automatically.
+- **Dependencies:** none added.
+- **Verification:** `nxn::tests` (13 pass, including every flipped byte refused), `ogec_profile::tests`, `nns_nxn` (3 pass); run [`200129Z`](../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md).
+
 ## 2026-12-05 — nexus-stuns stops cleanly on every Windows console event (SWM-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-404 (improper shutdown), NIST AU-12 (the shutdown counters are the server's audit record)

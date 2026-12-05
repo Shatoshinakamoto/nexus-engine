@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Signed efferent profile for generators (OGEC-13)
+
+### Added
+- `.nxn` section kind 7 and header flag bit 1 (efferent profile); `nxn::build_efferent`, `nxn::parse_efferent`.
+- `ogec_profile.rs`: the 32-byte record (steps, freeze threshold, decode mode and tiles, video threshold and box, audio chunk) with validation; measured SD-Turbo values.
+- `nexus-runtime nxn efferent` and `nxn inspect-efferent`; `scripts/real/ogec_efferent_check.sh`.
+
+### Changed
+- `nxn` readers now share one container check; an unknown flag bit is now any bit above bit 1 (test updated).
+
+### Evidence
+- [`200129Z`](../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md).
+
 ## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
 
 ### Added
