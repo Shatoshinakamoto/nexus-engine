@@ -1,0 +1,11 @@
+id: 2026-12-05_200506Z_runtime-mpx-tool_578b325
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 902
+failed: 2
+skipped: 4
+count_unit: tests
+exit_code: 101
+duration_s: 26.9
+commit: 578b3259aa011acfea372209029ac00bf58fe88e
+machine: cloud
