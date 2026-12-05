@@ -5,10 +5,24 @@ Added 2026-12-05. Status: **Experimental** (badge in the sidebar).
 
 ## 1. Overview
 
-The Develop tab is where a project is planned before and while it is built. It keeps, per project:
+The Develop tab is where a project is planned before and while it is built. It is laid out like the Claude
+desktop app (2026-12-05 redesign, owner request):
 
-- **Threads** laid out like Claude desktop projects, with subagent and swarm threads under their parent and a
-  "Context shrank" notice when a thread no longer fits the model's context.
+- **A left rail** on every section: **New chat**, search, **Chats / Projects / Artifacts**, **Starred**, every
+  project with its chats and subthreads as a tree, **Recents**, and **Archived**. The tree follows the section you
+  are in, so under Brainstorm & Research it lists the project's brainstorm and research chats, under Plan its
+  planning chats, under Agents & swarm the orchestrators with their subagents.
+- **A mode bar** at the top (like Claude desktop's mode switcher) for the sections below.
+- **The project page**: "How can I help with …?" composer, **prompt cards**, the project's chats, and a
+  **Project knowledge** column: **Instructions** (sent with every chat; only you can change them), **Knowledge**
+  (files in the project folders and https links), folders, the board as the project's memory, and recent
+  artifacts. Star, Settings and **Archive** sit in the project menu.
+- **The open chat**: a context meter and the **"Context shrank"** notice, subthreads, prompt cards while empty, and
+  an **artifacts pane** on the right for the documents and code the model saved (`noteAdd` with kind `artifact`).
+
+It keeps, per project:
+
+- **Chats (threads)** with subagent and swarm threads under their parent.
 - **Brainstorm & Research** notes side by side.
 - **Plan · Todos · Goals · Roadmap**: a FocusQueue-style queue ("Today's focus", "Rest of queue", "Review",
   "Blocked & triage") over a four-column split view, each item linked to the threads working on it.
@@ -78,16 +92,21 @@ sequenceDiagram
 | Terminal escape / bidi tricks | Control and bidi characters refused in board text; control characters stripped from check output | CWE-150, CWE-1007, CWE-117 |
 | Two writers at once (app and `nexus-develop`) | O_EXCL lock file (stale after 30 s), re-read, revision bump, atomic owner-only write | CWE-362 |
 | Links | Only http(s) sources and credit URLs are stored; only github.com links open from the app | CWE-601, CWE-79 |
+| A model rewrites the project's standing instructions (persistent prompt injection) or hides work | Project instructions, knowledge and archiving are person-only in the shell; models may star and add artifacts only | OWASP LLM01, NIST AC-6 |
+| Artifact content (model output) | Markdown through the safe renderer (no raw HTML); every other format shown as plain text; nothing executed, mermaid shown as source | CWE-79, CWE-94 |
+| Knowledge entries | https links, or relative paths without `..`; files are still read only from attached folders | CWE-22 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
 
 This is code written to these controls; it is not an assessment or a compliance claim.
 
 ## 4. How to use it
 
-1. Open **Develop** in the sidebar and create a project.
-2. In **Project**, list your workspace folders (one per line) and the docs folder for saved notes.
-3. In **Threads**, start a **Planning** thread and type what you want: "Plan the NEXUS CLI: goals, a roadmap, todos
-   with checklists, and checks for each goal". The board fills in.
+1. Open **Develop** in the sidebar. Under **Projects** in the rail, create a project.
+2. On the project page, set **Instructions** and add **Knowledge** (paths like `docs/README.md` or https links).
+   Open **Settings** in the project menu to list workspace folders and the docs folder.
+3. Type in the project page's composer (pick **Planning** as the kind) or press a prompt card, for example "Plan
+   the NEXUS CLI: goals, a roadmap, todos with checklists, and checks for each goal". The chat opens and the board
+   fills in. Ask "save that as an artifact" to keep a document beside the chat.
 4. In **Checks**, attach the project folder, press **Import GitHub Actions** (optional), then **Review and approve**
    each check you trust and **Run**. Goals with linked checks can now be finished.
 5. In **Credits**, choose **AI review** (default) or **Local scan only**, press **Scan**, confirm the suggestions,

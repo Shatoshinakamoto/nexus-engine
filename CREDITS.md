@@ -75,7 +75,7 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 
 | Project | Licence (as stated by the source, 2026-12-05) | What informed NEXUS | Link |
 |---|---|---|---|
-| **Claude desktop Projects** and **Claude Code** (Anthropic) | Proprietary | Projects with threads, the "context shrank" notice, the terminal agent loop and permission modes planned for `CLI-2` | <https://claude.ai/>, <https://claude.com/claude-code> |
+| **Claude desktop** (Projects, sidebar, artifacts) and **Claude Code** (Anthropic) | Proprietary | The Develop tab layout: sidebar with New chat, Starred, projects above Recents, Archived; mode switcher at the top; project page with instructions, knowledge (folders and links) and chats; artifacts pane beside the chat; the "context shrank" notice. Also the terminal agent loop and permission modes planned for `CLI-2` | <https://claude.ai/>, <https://claude.com/docs/cowork/guide/projects>, <https://claude.com/claude-code> |
 | **Google Antigravity** (already listed above) | Proprietary | Agent manager view of orchestrators with their subagents, reused for the Agents & swarm sub-tab | <https://antigravity.google/> |
 | **FocusQueue** (haelyra) | No licence stated on the repository page | "Today's focus" (first five tasks) and one ordered queue for Plan · Todos | <https://github.com/haelyra/FocusQueue> |
 | **Hermes Agent Kanban** (Nous Research) | Hermes Agent is MIT | Model-driven board: item states (triage, todo, ready, running, blocked, review, done) and board tools a model calls, mirrored by `develop_read` / `develop_act` | <https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban> |

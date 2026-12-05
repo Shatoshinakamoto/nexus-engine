@@ -1,10 +1,10 @@
 /**
  * File: claude-ui/src/components/develop/DevelopThreads.tsx
- * Purpose: Develop › Threads (DEV-2): Claude-desktop-projects-style layout. Left: the project's threads as a tree
- *          (chat, planning, brainstorm, research and credits threads, with subagent and swarm threads under their
- *          parent). Right: the open thread's chat with a context meter and the "context shrank" notice; each finished
- *          reply's ```nexus-develop blocks are applied to the board as the model (lib/develop.ts), so the person can
- *          simply text the model "add a goal …" or "start on the roadmap's next step".
+ * Purpose: Develop › open chat (DEV-2), laid out like a Claude desktop chat: the conversation in the middle with a
+ *          context meter and the "context shrank" notice, prompt cards while it is empty, and the chat's artifacts in
+ *          a panel on the right (Claude's artifact pane). The project's chats and subthreads are in the rail
+ *          (DevelopRail). Each finished reply's ```nexus-develop blocks are applied to the board as the model
+ *          (lib/develop.ts), so the person can simply text the model "add a goal …" or "save that as an artifact".
  * Inputs: board threads, conversations in the app store, chat events (lib/chat.ts).
  * Security: replies are untrusted; only allow-listed actions are applied, with `as: "model"` so the shell enforces
  *          the model actor's limits (NIST AC-6, OWASP LLM01/LLM06 excessive agency). Text renders through the
@@ -13,77 +13,37 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
-import { boardSummary, contextState, developSystemPrompt, estimateTokens, parseDevelopBlocks, threadTree, type ThreadFocus, type ThreadNode } from "../../lib/develop";
+import { boardSummary, contextState, developSystemPrompt, estimateTokens, parseDevelopBlocks, projectArtifacts, PROMPT_CARDS, type ThreadFocus } from "../../lib/develop";
 import { sendMessage } from "../../lib/chat";
 import { Markdown } from "../../lib/markdown";
-import { getState, navigate, newId, setState, toast, useApp, type Conversation } from "../../lib/store";
+import { getState, navigate, setState, toast, useApp } from "../../lib/store";
 import { useBridge } from "../../lib/bridge-context";
-import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Select, TextArea } from "../ui";
+import { Badge, Button, Callout, EmptyState, Meter, Select, TextArea } from "../ui";
 import type { DevPanelProps } from "../../views/Develop";
-
-const KIND_LABEL: Record<ThreadKind, string> = {
-  chat: "Chat",
-  planning: "Planning",
-  brainstorm: "Brainstorm",
-  research: "Research",
-  credits: "Credits",
-  subagent: "Subagent",
-  swarm: "Swarm",
-};
+import { ensureConversation } from "../../views/developConversation";
+import { ArtifactTile, ArtifactViewer } from "./DevelopHome";
+import { KIND_LABEL } from "./DevelopRail";
 
 const STATUS_TONE = { active: "ok", waiting: "warn", done: "neutral", archived: "neutral" } as const;
-
-/** Creates a conversation for a thread without leaving the Develop tab (lib/chat newConversation switches views). */
-function ensureConversation(model: string): string {
-  const id = newId("conv");
-  const now = Date.now();
-  const conv: Conversation = { id, title: "Develop thread", model, createdAt: now, updatedAt: now, pinned: false, turns: [] };
-  setState((s) => ({ conversations: [conv, ...s.conversations] }));
-  return id;
-}
 
 function focusOf(kind: ThreadKind): ThreadFocus {
   return kind === "planning" || kind === "brainstorm" || kind === "research" || kind === "credits" ? kind : "chat";
 }
 
-function Tree({ nodes, selected, onSelect, depth = 0 }: { nodes: ThreadNode[]; selected: string | null; onSelect: (id: string) => void; depth?: number }) {
-  return (
-    <ul className="dev-tree" role={depth === 0 ? "tree" : "group"} aria-label={depth === 0 ? "Threads" : undefined}>
-      {nodes.map((n) => (
-        <li key={n.thread.id} role="treeitem" aria-selected={selected === n.thread.id} aria-expanded={n.children.length ? true : undefined}>
-          <button type="button" className={`dev-tree-row${selected === n.thread.id ? " active" : ""}`} style={{ paddingLeft: 8 + depth * 16 }} onClick={() => onSelect(n.thread.id)}>
-            <Badge tone={STATUS_TONE[n.thread.status]}>{KIND_LABEL[n.thread.kind]}</Badge>
-            <span className="dev-tree-title">{n.thread.title}</span>
-          </button>
-          {n.children.length ? <Tree nodes={n.children} selected={selected} onSelect={onSelect} depth={depth + 1} /> : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export default function DevelopThreads({ board, projectId, act, selectedThread, openThread }: DevPanelProps) {
+export default function DevelopThreads({ board, projectId, act, selectedThread, openThread, startThread, pendingPrompt, clearPending }: DevPanelProps) {
   const bridge = useBridge();
   const conversations = useApp((s) => s.conversations);
   const defaultModel = useApp((s) => s.config?.chat.defaultModel) || "llama3.2";
-  const threads = useMemo(() => board.threads.filter((t) => t.projectId === projectId && t.status !== "archived"), [board, projectId]);
-  const [showArchived, setShowArchived] = useState(false);
-  const archived = board.threads.filter((t) => t.projectId === projectId && t.status === "archived");
-  const tree = useMemo(() => threadTree(showArchived ? [...threads, ...archived] : threads), [threads, archived, showArchived]);
-  const thread = board.threads.find((t) => t.id === selectedThread) ?? threads[0] ?? null;
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<ThreadKind>("planning");
+  const thread = board.threads.find((t) => t.id === selectedThread) ?? null;
   const [text, setText] = useState("");
   const [lastApplied, setLastApplied] = useState<{ applied: string[]; skipped: string[] } | null>(null);
+  const [openArtifact, setOpenArtifact] = useState<string | null>(null);
+  const [panel, setPanel] = useState(true);
   const conv = thread?.conversationId ? (conversations.find((c) => c.id === thread.conversationId) ?? null) : null;
   const streamingTurns = useRef(new Set<string>());
-
-  const startThread = async (parentId: string | null, k: ThreadKind, t: string) => {
-    const conversationId = ensureConversation(defaultModel);
-    const r = await act("threadCreate", { projectId, title: t, kind: k, parentId, conversationId, model: defaultModel });
-    const v = r.value as { id?: string } | undefined;
-    if (r.ok && v?.id) openThread(v.id);
-  };
+  const artifacts = useMemo(() => (thread ? projectArtifacts(board, projectId, thread.id) : []), [board, projectId, thread]);
+  const parent = thread?.parentId ? board.threads.find((t) => t.id === thread.parentId) : null;
+  const children = thread ? board.threads.filter((t) => t.parentId === thread.id && t.status !== "archived") : [];
 
   // Apply the board actions of each reply that finished while this thread was open (never re-applies old turns).
   useEffect(() => {
@@ -128,169 +88,206 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     if (!id) toast("danger", "The message was not sent", "Check that the proxy service is running (Home).");
   };
 
-  const ctx = thread ? contextState(thread.contextTokens, thread.contextLimit) : null;
+  // A chat started from the project home or a prompt card sends its first message once, when it opens.
+  useEffect(() => {
+    if (!thread || !pendingPrompt || pendingPrompt.threadId !== thread.id) return;
+    clearPending();
+    void send(pendingPrompt.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thread?.id, pendingPrompt]);
 
+  const ctx = thread ? contextState(thread.contextTokens, thread.contextLimit) : null;
+  const shown = artifacts.find((n) => n.id === openArtifact) ?? null;
+
+  if (!thread) {
+    return (
+      <EmptyState icon="chat" title="Open or start a chat">
+        <p className="muted">Pick a chat in the rail, or start one with New chat. A planning chat turns what you type into goals, todos and roadmap steps on the board.</p>
+      </EmptyState>
+    );
+  }
+
+  const cards = PROMPT_CARDS[focusOf(thread.kind)];
   return (
-    <div className="dev-split">
-      <Card
-        title="Threads"
-        className="dev-side"
-        actions={
-          <Button size="sm" variant="ghost" onClick={() => setShowArchived((v) => !v)}>
-            {showArchived ? "Hide archived" : `Archived (${archived.length})`}
-          </Button>
-        }
-      >
-        <div className="stack">
-          {tree.length ? <Tree nodes={tree} selected={thread?.id ?? null} onSelect={openThread} /> : <p className="muted small">No threads yet.</p>}
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (title.trim()) void startThread(null, kind, title.trim()).then(() => setTitle(""));
-            }}
-          >
-            <Field label="New thread" htmlFor="dev-thread-title">
-              <Input id="dev-thread-title" value={title} maxLength={200} placeholder="Plan the next release" onChange={(e) => setTitle(e.target.value)} />
-            </Field>
-            <div className="row">
-              <Select
-                aria-label="Thread kind"
-                value={kind}
-                onChange={(e) => setKind(e.target.value as ThreadKind)}
-                options={(["planning", "chat", "brainstorm", "research", "credits"] as ThreadKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))}
-              />
-              <Button type="submit" variant="primary" icon="plus" disabled={!title.trim()}>
-                Start
+    <div className={`dev-chatview${panel && (artifacts.length || shown) ? " with-panel" : ""}`}>
+      <section className="dev-chatview-main" aria-label={`Chat: ${thread.title}`}>
+        <header className="dev-chat-head">
+          <div className="dev-chat-head-title">
+            {parent ? (
+              <button type="button" className="linklike small" onClick={() => openThread(parent.id)}>
+                {parent.title}
+              </button>
+            ) : null}
+            <h2 className="dev-tree-title">{thread.title}</h2>
+            <span className="row small">
+              <Badge tone={STATUS_TONE[thread.status]}>{KIND_LABEL[thread.kind]}</Badge>
+              <span className="muted">{thread.model || defaultModel}</span>
+            </span>
+          </div>
+          <div className="row">
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-pressed={thread.starred}
+              label={thread.starred ? "Unstar chat" : "Star chat"}
+              onClick={() => void act("threadUpdate", { id: thread.id, starred: !thread.starred })}
+            >
+              {thread.starred ? "★" : "☆"}
+            </Button>
+            <Button size="sm" icon="users" onClick={() => void startThread("subagent", `Subagent of ${thread.title}`.slice(0, 200), thread.id)}>
+              Subthread
+            </Button>
+            <Select
+              aria-label="Chat status"
+              value={thread.status}
+              onChange={(e) => void act("threadUpdate", { id: thread.id, status: e.target.value })}
+              options={["active", "waiting", "done", "archived"].map((s) => ({ value: s, label: s === "archived" ? "archive" : s }))}
+            />
+            {artifacts.length ? (
+              <Button size="sm" variant="ghost" icon="panel" aria-pressed={panel} onClick={() => setPanel((v) => !v)}>
+                Artifacts ({artifacts.length})
               </Button>
-            </div>
-          </form>
-        </div>
-      </Card>
-      <div className="dev-main stack">
-        {!thread ? (
-          <EmptyState icon="chat" title="Open or start a thread">
-            <p className="muted">A planning thread turns what you type into goals, todos and roadmap steps on the board.</p>
-          </EmptyState>
-        ) : (
-          <Card
-            title={thread.title}
-            subtitle={
-              <span className="row small">
-                <Badge tone={STATUS_TONE[thread.status]}>{KIND_LABEL[thread.kind]}</Badge>
-                <span className="muted">{thread.model || defaultModel}</span>
-              </span>
-            }
-            actions={
-              <div className="row">
-                <Button size="sm" icon="users" onClick={() => void startThread(thread.id, "subagent", `Subagent of ${thread.title}`.slice(0, 200))}>
-                  Subagent
-                </Button>
-                <Select
-                  aria-label="Thread status"
-                  value={thread.status}
-                  onChange={(e) => void act("threadUpdate", { id: thread.id, status: e.target.value })}
-                  options={["active", "waiting", "done", "archived"].map((s) => ({ value: s, label: s }))}
-                />
-                {thread.conversationId ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon="external"
-                    onClick={() => {
-                      setState({ activeConversation: thread.conversationId });
-                      navigate("chat");
-                    }}
-                  >
-                    Open in Chat
-                  </Button>
-                ) : null}
-              </div>
-            }
-          >
-            <div className="stack">
-              {ctx ? (
-                <div className="row small">
-                  <span className="muted">Context</span>
-                  <div style={{ flex: 1, minWidth: 120 }}>
-                    <Meter value={Math.round(ctx.share * 100)} label="Context used" />
-                  </div>
-                  <span className="muted num">
-                    {thread.contextTokens.toLocaleString()} / {(thread.contextLimit || 8192).toLocaleString()} tokens (estimate)
-                  </span>
-                </div>
-              ) : null}
-              {ctx?.level === "shrinking" || thread.shrunkAt ? (
-                <Callout tone="warn" title="Context shrank">
-                  This thread is longer than the model can see at once, so the oldest messages are left out of new requests.{" "}
-                  <Button
-                    size="sm"
-                    onClick={() => void send("Summarise this thread so far as one research note on the board (noteAdd, kind research), so nothing important is lost when old messages drop out.")}
-                  >
-                    Save a summary note
-                  </Button>
-                </Callout>
-              ) : ctx?.level === "near" ? (
-                <Callout tone="info">This thread is near the model&apos;s context size; older messages will soon be left out of requests.</Callout>
-              ) : null}
-              <div className="dev-chat" aria-live="polite">
-                {conv?.turns.length ? (
-                  conv.turns.map((t) => (
-                    <div key={t.id} className={`dev-turn ${t.role}`}>
-                      <div className="muted small">{t.role === "user" ? "You" : t.model || "Model"}</div>
-                      {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={t.content || (t.streaming ? "…" : "")} />}
-                    </div>
-                  ))
-                ) : (
-                  <p className="muted small">Try: “Add a goal to ship the Develop tab with a checklist, and a check that runs the unit tests.” The model answers and the board updates itself.</p>
-                )}
-              </div>
-              {lastApplied ? (
-                <Callout tone={lastApplied.skipped.length ? "warn" : "ok"} title="Board updated from the reply">
-                  {lastApplied.applied.length ? <div className="small">Applied: {lastApplied.applied.join(" · ")}</div> : null}
-                  {lastApplied.skipped.length ? <div className="small">Skipped: {lastApplied.skipped.join(" · ")}</div> : null}
-                </Callout>
-              ) : null}
-              <form
-                className="stack"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (text.trim()) void send(text.trim());
+            ) : null}
+            {thread.conversationId ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="external"
+                onClick={() => {
+                  setState({ activeConversation: thread.conversationId });
+                  navigate("chat");
                 }}
               >
-                <TextArea
-                  aria-label="Message"
-                  rows={3}
-                  value={text}
-                  maxLength={100000}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Ask the model, or tell it to update goals, todos and the roadmap"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      if (text.trim()) void send(text.trim());
-                    }
+                Open in Chat
+              </Button>
+            ) : null}
+          </div>
+        </header>
+        {ctx ? (
+          <div className="row small dev-context">
+            <span className="muted">Context</span>
+            <div style={{ flex: 1, minWidth: 120 }}>
+              <Meter value={Math.round(ctx.share * 100)} label="Context used" />
+            </div>
+            <span className="muted num">
+              {thread.contextTokens.toLocaleString()} / {(thread.contextLimit || 8192).toLocaleString()} tokens (estimate)
+            </span>
+          </div>
+        ) : null}
+        {ctx?.level === "shrinking" || thread.shrunkAt ? (
+          <Callout tone="warn" title="Context shrank">
+            This chat is longer than the model can see at once, so the oldest messages are left out of new requests.{" "}
+            <Button
+              size="sm"
+              onClick={() => void send("Summarise this chat so far as one research note on the board (noteAdd, kind research), so nothing important is lost when old messages drop out.")}
+            >
+              Save a summary note
+            </Button>
+          </Callout>
+        ) : ctx?.level === "near" ? (
+          <Callout tone="info">This chat is near the model&apos;s context size; older messages will soon be left out of requests.</Callout>
+        ) : null}
+        {children.length ? (
+          <div className="row small dev-subthreads">
+            <span className="muted">Subthreads:</span>
+            {children.map((c) => (
+              <button key={c.id} type="button" className="linklike" onClick={() => openThread(c.id)}>
+                {c.title}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="dev-chat" aria-live="polite">
+          {conv?.turns.length ? (
+            conv.turns.map((t) => (
+              <div key={t.id} className={`dev-turn ${t.role}`}>
+                <div className="muted small">{t.role === "user" ? "You" : t.model || "Model"}</div>
+                {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={t.content || (t.streaming ? "…" : "")} />}
+              </div>
+            ))
+          ) : (
+            <div className="dev-prompt-cards" role="list" aria-label="Suggested prompts">
+              {cards.map((c) => (
+                <div key={c.title} role="listitem">
+                  <button type="button" className="dev-prompt-card" onClick={() => void send(c.prompt)}>
+                    <strong>{c.title}</strong>
+                    <span className="muted small">{c.prompt}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {artifacts.length ? (
+            <div className="dev-inline-artifacts">
+              {artifacts.slice(0, 4).map((n) => (
+                <ArtifactTile
+                  key={n.id}
+                  note={n}
+                  active={n.id === shown?.id && panel}
+                  onOpen={() => {
+                    setOpenArtifact(n.id);
+                    setPanel(true);
                   }}
                 />
-                <div className="row">
-                  <Button type="submit" variant="primary" icon="send" disabled={!text.trim()}>
-                    Send
-                  </Button>
-                  <span className="muted small">Replies can change the board; you approve and run checks yourself.</span>
-                </div>
-              </form>
-              {thread.summary ? (
-                <details>
-                  <summary className="small">Saved summary</summary>
-                  <Markdown text={thread.summary} />
-                </details>
-              ) : null}
+              ))}
             </div>
-          </Card>
-        )}
-      </div>
+          ) : null}
+        </div>
+        {lastApplied ? (
+          <Callout tone={lastApplied.skipped.length ? "warn" : "ok"} title="Board updated from the reply">
+            {lastApplied.applied.length ? <div className="small">Applied: {lastApplied.applied.join(" · ")}</div> : null}
+            {lastApplied.skipped.length ? <div className="small">Skipped: {lastApplied.skipped.join(" · ")}</div> : null}
+          </Callout>
+        ) : null}
+        <form
+          className="dev-composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (text.trim()) void send(text.trim());
+          }}
+        >
+          <TextArea
+            aria-label="Message"
+            rows={3}
+            value={text}
+            maxLength={100000}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Reply, or tell the model to update goals, todos, the roadmap or an artifact"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                if (text.trim()) void send(text.trim());
+              }
+            }}
+          />
+          <div className="row dev-composer-bar">
+            <span className="muted small">Replies can change the board; you approve and run checks yourself.</span>
+            <Button type="submit" variant="primary" icon="send" disabled={!text.trim()}>
+              Send
+            </Button>
+          </div>
+        </form>
+        {thread.summary ? (
+          <details>
+            <summary className="small">Saved summary</summary>
+            <Markdown text={thread.summary} />
+          </details>
+        ) : null}
+      </section>
+      {panel && artifacts.length ? (
+        <aside className="dev-chatview-panel" aria-label="Artifacts">
+          <ArtifactViewer note={shown ?? artifacts[0]} onClose={() => setPanel(false)} />
+          {artifacts.length > 1 ? (
+            <div className="stack">
+              {artifacts.map((n) => (
+                <ArtifactTile key={n.id} note={n} active={n.id === (shown ?? artifacts[0]).id} onOpen={() => setOpenArtifact(n.id)} />
+              ))}
+            </div>
+          ) : null}
+        </aside>
+      ) : null}
     </div>
   );
 }
 
-export type { DevThread };
+export type { DevThread, ThreadKind };

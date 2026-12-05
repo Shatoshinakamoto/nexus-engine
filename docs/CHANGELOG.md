@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Develop tab redesigned like the Claude desktop app
+
+### Changed
+- **Develop tab layout** follows the Claude desktop app (owner request): a left rail on every section (New chat,
+  search, Chats / Projects / Artifacts, Starred, projects with their chats and subthreads, Recents, Archived), a
+  mode-switcher bar at the top for the sections, a project page (composer, prompt cards, chats, Project knowledge
+  with instructions, knowledge, folders, memory and artifacts) and an artifacts pane beside the open chat.
+  The rail's tree follows the section, so Brainstorm & Research and Plan show their chats under the project.
+- Board format: projects gain `instructions`, `knowledge`, `starred`, `archived`; threads gain `starred`; notes gain
+  the `artifact` kind and `format`. Old boards load unchanged. See [`files/develop-board.md`](files/develop-board.md).
+- `nexus-develop` and the chat system prompt include the project's instructions and knowledge, and teach models to
+  save artifacts.
+
 ## 2026-12-05 - Write-side drive safeguards for fuse (DRV-7) and Windows drive type (DRV-4b)
 
 ### Added
