@@ -1113,3 +1113,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site
 2026-12-05_143229Z_runtime-ogec_70d2fcb,2026-12-05T14:32:29Z,runtime-ogec,70d2fcb,,cloud container,pass,,,,OGEC-9: video-to-video loop vs per-frame SD-Turbo img2img on three fixed 512 px clips
 2026-12-05_151035Z_runtime-ogec_d4b3729,2026-12-05T15:10:35Z,runtime-ogec,d4b3729,,cloud container,pass,,,,"OGEC-9 rerun of the loop after the edge and refine-source fixes (512 px, 3 clips)"
+2026-12-05_152645Z_runtime-ogec_b4050fc,2026-12-05T15:26:45Z,runtime-ogec,b4050fc,,cloud container,pass,,,,"OGEC-9 loop with zero-motion bias (512 px, 3 clips)"
+2026-12-05_153549Z_runtime-ogec_b4050fc,2026-12-05T15:35:49Z,runtime-ogec,b4050fc,,cloud container,fail,947,1,4,OGEC-9: full nexus-runtime suite
+2026-12-05_154231Z_runtime-ogec_b4050fc,2026-12-05T15:42:31Z,runtime-ogec,b4050fc,,cloud container,fail,1183,4,7,"OGEC-9: full nexus-runtime suite, no fail-fast"

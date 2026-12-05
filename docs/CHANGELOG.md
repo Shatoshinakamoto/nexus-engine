@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Video loop that refines only what changed (OGEC-9, prototype)
+
+### Added
+- `ogec_video.rs`: block motion, warp, changed-patch mask (warp error or content from outside the frame), aligned refine box, soft-edged blend, `run_loop`, steadiness metric.
+- Example `ogec_video_loop` (`predict`, `loop`, `perframe`) and `tests/real/runtime/ogec_video_measure.py`.
+
+### Evidence
+- [`143229Z`](../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md), [`151035Z`](../HistoryTest/runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md), [`152645Z`](../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md): still clip 7.7x faster than per-frame SD-Turbo, pan 2.3x and steadier (29.7 vs 19.6 dB), moving object 2.6x but leaves a trail (follow-up `OGEC-9b`).
+
 ## 2026-12-04 - Cross-project index, roadmap counts, and the worktree false-failure fix
 
 ### Added

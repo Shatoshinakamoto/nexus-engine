@@ -912,7 +912,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:177 | source-claims-done | independently-verified=no | status=done 2026-12-01: release on idle timer or low free memory, status route; section 9.11
 [ ] OGEC-8 | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:178 | source-unchecked | independently-verified=no | status=todo (blocked on `NRT-7`)
-[ ] OGEC-9 | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured.
+[ ] OGEC-9 | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. (prototype built and measured 2026-12-05, plan 9.12)
+[ ] OGEC-9b | Occlusion-aware video loop: uncovered background and moving objects refined with context; keyframe on scene cuts; PC run on A:.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:179 | source-unchecked | independently-verified=no | status=todo
 [ ] OGEC-10 | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA).
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:180 | source-unchecked | independently-verified=no | status=research

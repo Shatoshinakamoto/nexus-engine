@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Video loop prototype input checks (OGEC-9)
+- **Type:** hardening (new code review)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400, CWE-73, CWE-78
+- **Severity:** not scored; KEV no
+- **Affected:** new `ogec_video.rs`, `examples/ogec_video_loop.rs`, `tests/real/runtime/ogec_video_measure.py`
+- **What changed:** frames are checked for size (side at most 2048) and exact buffer length before use; loop settings are bounded; every motion source index is clamped inside the frame; a refine result of the wrong size is refused. The example bounds frames (1..=240), steps and strength and requires the clip file size to match exactly; the harness passes argument lists to ffmpeg (no shell) and refuses an existing output folder.
+- **Why it is secure now:** no out-of-bounds reads on untrusted frame data (CWE-125, NIST SI-10), bounded work per frame (CWE-400, NIST SC-5). Not exposed over HTTP yet.
+- **Dependencies:** none added; ffmpeg is only used by the test harness.
+- **Verification:** `ogec_video::tests` (3 pass); runs [`143229Z`](../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md), [`152645Z`](../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md).
+
 ## 2026-12-04 — Security audit: cross-spawn critical fixed, Windows test-compile portability, and pre-existing failures documented
 
 - **Type:** dependency vulnerability remediation & test portability fix
