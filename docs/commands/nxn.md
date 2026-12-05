@@ -47,6 +47,34 @@ exists; `inspect` never creates a key) plus every `--trust` id.
 | `--trust` | string, repeatable | none | 16 lowercase hex characters | Also accept this signing key id. Only add keys you know. |
 | `--key` | path | `NEXUS_UPDATE_KEY` or the per-user key | a key file | Whose id is trusted as "this installation". |
 
+## `nxn efferent` (OGEC-13)
+
+Writes a signed efferent profile: the output-side defaults measured for one generator component. Only the
+`sd-turbo` preset exists (values from the OGEC plan, sections 9.1, 9.2, 9.10 and 9.12). The component is the
+SD-Turbo U-Net file, named by its SHA-256 (the same digest the image engine records). Never overwrites.
+
+| Flag | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `--component-dir` | path | required | an SD-Turbo folder with `unet/diffusion_pytorch_model.safetensors` | The component the numbers belong to. |
+| `--preset` | string | `sd-turbo` | `sd-turbo` | Which measured values to write (allow-list). |
+| `--out` | path | `<component-dir>/efferent.nxn` | a path that does not exist | Output file (create-new). |
+| `--key` | path | `NEXUS_UPDATE_KEY` or the per-user key | a PKCS#8 Ed25519 key file | Signing key; created (0600) if missing. |
+
+## `nxn inspect-efferent` (OGEC-13)
+
+Verifies an efferent profile against the component and prints it as JSON; exit code 1 when refused
+(`{"ok": false, "refused": "<code>"}`).
+
+| Flag | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `--component-dir` | path | required | an SD-Turbo folder | The component the profile must match. |
+| `--file` | path | `<component-dir>/efferent.nxn` | regular file, at most 4 MiB | The profile. |
+| `--trust` | string, repeatable | none | 16 lowercase hex characters | Also accept this signing key id. |
+| `--key` | path | `NEXUS_UPDATE_KEY` or the per-user key | a key file | Whose id is trusted as "this installation" (only if it exists). |
+
+A profile only suggests values; nothing applies it automatically yet. Check script:
+`scripts/real/ogec_efferent_check.sh <nexus-runtime> <sd-turbo-dir>` (write, inspect, and four refusals).
+
 ## Examples
 
 ```bash
@@ -56,6 +84,10 @@ nexus-runtime nxn inspect --model ~/models/qwen05.nexus
 
 # Common: stricter quality budget and your own evaluation text.
 nexus-runtime nxn profile --model ~/models/phi4.nexus --max-rise-percent 1 --eval-text my-domain.txt
+
+# Efferent profile for SD-Turbo, then check it.
+nexus-runtime nxn efferent --component-dir ~/models/sd-turbo
+nexus-runtime nxn inspect-efferent --component-dir ~/models/sd-turbo
 
 # Advanced: check a profile a colleague signed.
 nexus-runtime nxn inspect --model ~/models/qwen05.nexus --file shared.nxn --trust 0123456789abcdef

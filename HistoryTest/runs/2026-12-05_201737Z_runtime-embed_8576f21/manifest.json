@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "54b76190a6a1a4db61abeed378406eae50895f4974e8bc67f9d3bac5d6c51b7d",
+   "size": 1932
+  },
+  "command.txt": {
+   "sha256": "5e623c7a63a68bed6288b7ba5d338b56c5d6e52080541e2d63cde4bad2456c45",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "b043b4d7ba27c0c840d76d444f1d28f02595c32c335b5df478b86e2162aef2fa",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "1c8a4164d8b231f481a099bd7ba1329b23d6dbc6500e871dd35f32933d5d1b45",
+   "size": 1724
+  },
+  "results/summary.txt": {
+   "sha256": "94ebbf0937fe7eafd87780b5d2e27b7825ee003a3c0846ea2f34533ed4b70701",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e99a8006a5ceb11e0da36d8edc49dc7f9e44891d500f20e3430a2afc2052aeae",
+  "run_id": "2026-12-05_201729Z_runtime-embed_8576f21"
+ },
+ "run": {
+  "area": "runtime-embed",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8576f2171a217f4305f00e0516e89480071d8bce",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:17:37Z",
+  "dirty": false,
+  "duration_s": 6.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201737Z_runtime-embed_8576f21",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native runtime thread, NRT-2b",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BERT-family encoders through nexus-runtime serve: /v1/embeddings and /api/embed (nomic-embed-text F16, MiniLM Q8_0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

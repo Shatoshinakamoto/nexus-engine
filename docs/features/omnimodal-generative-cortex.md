@@ -103,6 +103,10 @@ flowchart LR
   marks changed patches (`changed_patches`: warp error or content from outside the frame), refines only the aligned
   box around them from the source (`refine_box`, at least `min_box`) and blends it in with soft edges. `refine` is
   any image-to-image closure (SD-Turbo in the harness).
+- `OGEC-13` efferent profile: `ogec_profile::EfferentProfile` (steps, freeze threshold, decode mode and tiles,
+  video threshold and box, audio chunk) is encoded as a 32-byte record and stored in a signed `.nxn` file as section
+  kind 7 (`nxn::build_efferent` / `parse_efferent`), bound to the component's SHA-256. CLI: `nxn efferent`,
+  `nxn inspect-efferent` ([command page](../commands/nxn.md)).
 
 ## 3. How it is secure
 
@@ -126,6 +130,7 @@ flowchart LR
 | A request seeing a half-released engine | the slot is emptied while its own mutex is held | CWE-362 |
 | Generator status leaking machine details | `GET /v1/nexus/generators` needs the management token; shows only kinds, idle seconds, counts and free memory | CWE-200 |
 | Hostile or oversized video frames | `Frame::new` checks side (at most 2048) and buffer length; `VideoSpec::validate` bounds block, radius, patch, thresholds and `min_box`; all motion indexes are clamped; a refine result of another size is refused (`refine-shape`) | CWE-20, CWE-125, CWE-400 |
+| Forged or tampered efferent profile | Ed25519 signature over every section digest, trusted key ids only, bound to the component SHA-256, every field range-checked and reserved bytes zero; every flipped byte refused (unit test) | CWE-345, CWE-347, CWE-20, NIST SI-7 |
 | Leaking prompts | nothing in these modules logs prompts or pixels | CWE-532 |
 | Licence misuse | SD-Turbo and MusicGen fetched only with `--accept-licence` (owner OK 2026-12-01 for cloud tests), never bundled; SD VAE and TAESD are MIT | UNX-LEG |
 
@@ -235,6 +240,8 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 | `step-hook-shape` / `profiler-shape` | A hook returned a tensor of another shape, or the size changed between steps. |
 
 ## 8. Test evidence
+
+- `OGEC-13` efferent profile: [`200129Z`](../../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md) (real SD-Turbo profile written and verified; four refusals). Plan 9.13.
 
 - `OGEC-9` video loop: [`143229Z`](../../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md) (per-frame baseline and first loop), [`151035Z`](../../HistoryTest/runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md), [`152645Z`](../../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md) (shipped loop: still 7.7x,
   pan 2.3x and steadier, moving object 2.6x with a trail). Plan 9.12.

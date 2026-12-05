@@ -86,9 +86,13 @@ function NoteCard({ note, props }: { note: DevNote; props: DevPanelProps }) {
         <Button
           size="sm"
           onClick={() =>
-            void props
-              .act("threadCreate", { projectId: props.projectId, title: note.title, kind: note.kind === "research" ? "research" : "brainstorm" })
-              .then((r) => r.ok && props.openThread((r.value as { id: string }).id))
+            // Opens a chat under the project (shown in the rail) whose first message points the model at this note.
+            void props.startThread(
+              note.kind === "research" ? "research" : "brainstorm",
+              note.title,
+              props.board.threads.some((t) => t.id === note.threadId) ? note.threadId : null,
+              `Let's work on the ${note.kind} note "${note.title}" (${note.id}). Read it on the board, then extend it.`,
+            )
           }
         >
           Discuss in a thread

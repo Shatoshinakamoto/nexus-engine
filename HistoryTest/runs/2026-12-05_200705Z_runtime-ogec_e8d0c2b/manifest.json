@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "35ac9fac1dd85abb01122fdc199e7f6a833a6422d167bd41b41ffdfc81ac272b",
+   "size": 1486
+  },
+  "command.txt": {
+   "sha256": "75b49be6ffa6c253346e7b6e7cce9213d141768a5af322628470737a3b0dc15a",
+   "size": 116
+  },
+  "environment.md": {
+   "sha256": "23fe5a9c1fc25d77ee4dc837d8ff1f0b1255ae1074ae4ab21655ac1965cd19de",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "1762c0389a318eb3448714b1c0dc643410484a3b95b0c4b034e7a958f77a25ef",
+   "size": 110349
+  },
+  "results/summary.txt": {
+   "sha256": "4000fb6100a7f9d117685be3959648da6b04f0a1e1b045a1acda1312b27302b1",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bf7940ff0ba6bccb7642c03c658434a80452c9e632d7d9e22031ca837e2b2cd1",
+  "run_id": "2026-12-05_200129Z_runtime-ogec_e8d0c2b"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e8d0c2be287c76c69a8ec02551b1d9362b799c7f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:07:05Z",
+  "dirty": true,
+  "duration_s": 648.2,
+  "exit_code": 101,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_200705Z_runtime-ogec_e8d0c2b",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 1197,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 37
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-13: full nexus-runtime suite, no fail-fast",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

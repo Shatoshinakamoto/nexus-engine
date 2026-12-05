@@ -318,7 +318,7 @@ pub fn embedding_space(engine: &NexusEngine, prompt_variant: &str) -> EmbeddingS
 
 /// The text a real embedding model is given for a query or a passage (NRT-2): the prompts from the model cards
 /// (EmbeddingGemma `task: search result | query: ` / `title: none | text: `; Qwen3-Embedding's instruction on queries
-/// only). Other models get the text unchanged. Retrieval quality depends on it; it is part of the embedding space
+/// only; nomic-embed-text `search_query: ` / `search_document: `). Other models get the text unchanged. Retrieval quality depends on it; it is part of the embedding space
 /// (`prompt_variant` in the descriptor).
 pub fn embedding_prompt(engine: &NexusEngine, prompt_variant: &str, text: &str) -> String {
     let family = engine.manifest().architecture.family.as_str();
@@ -328,6 +328,17 @@ pub fn embedding_prompt(engine: &NexusEngine, prompt_variant: &str, text: &str) 
         ("qwen3", "query") => format!(
             "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:{text}"
         ),
+        // NRT-2b: nomic-embed-text task prefixes (model card); a text that already names its task (as Ollama clients
+        // send it) is left alone. Plain BERT (MiniLM, BGE) takes the raw text.
+        ("nomic-bert", _)
+            if ["search_query:", "search_document:", "clustering:", "classification:"]
+                .iter()
+                .any(|p| text.starts_with(p)) =>
+        {
+            text.to_string()
+        }
+        ("nomic-bert", "query") => format!("search_query: {text}"),
+        ("nomic-bert", _) => format!("search_document: {text}"),
         _ => text.to_string(),
     }
 }

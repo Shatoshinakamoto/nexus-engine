@@ -1,0 +1,11 @@
+id: 2026-12-05_200808Z_runtime-mpx-tool_578b325
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 57
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 160.9
+commit: 578b3259aa011acfea372209029ac00bf58fe88e
+machine: cloud

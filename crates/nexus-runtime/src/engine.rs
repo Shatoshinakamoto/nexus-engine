@@ -618,6 +618,8 @@ pub struct NexusEngine {
     /// Native audio encoder (Voxtral), built on the first clip a request carries; `Err` keeps the load failure
     /// (NRT-8).
     audio: std::sync::OnceLock<std::result::Result<crate::audio_voxtral::VoxtralAudio, String>>,
+    /// Native BERT-family text encoder (NRT-2b), built on the first text to embed; `Err` keeps the load failure.
+    encoder: std::sync::OnceLock<std::result::Result<crate::encoder_bert::BertEncoder, String>>,
     /// LoRA adapter added on top of the frozen base inside every projection (`NRT-9`); `None` runs the base alone.
     adapter: std::sync::RwLock<Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>>,
     /// Dequantised `kv_b_proj` matrices of multi-head latent attention layers (NRT-3), with any adapter correction
@@ -1087,6 +1089,7 @@ impl NexusEngine {
             adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
             audio: std::sync::OnceLock::new(),
+            encoder: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
             mla_kv_b_session: std::sync::Mutex::new((0, HashMap::new())),
@@ -2080,6 +2083,36 @@ impl NexusEngine {
             ids.push(self.tokenizer.bos_token_id().unwrap_or(0));
         }
         let embeds: Vec<Vec<f32>> = ids.iter().map(|&t| self.token_embedding(t)).collect::<Result<_>>()?;
+        // NRT-2b: BERT-family encoders run their own post-LayerNorm graph; the last block's LayerNorm is the final
+        // norm, so the hidden states are pooled as they are.
+        if let Some(enc_spec) = self.file.manifest().architecture.variant.encoder.as_ref() {
+            let enc = self.encoder.get_or_init(|| {
+                crate::encoder_bert::BertEncoder::load(&self.file, enc_spec, self.file.manifest().architecture.vocab_size)
+                    .map_err(|e| e.to_string())
+            });
+            let enc = enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))?;
+            let hidden = enc.forward(&embeds)?;
+            let mut v = match spec.pooling.as_str() {
+                "mean" => {
+                    let mut acc = vec![0.0f32; enc_spec.hidden];
+                    for h in &hidden {
+                        acc.iter_mut().zip(h).for_each(|(a, b)| *a += b);
+                    }
+                    let n = hidden.len() as f32;
+                    acc.iter_mut().for_each(|a| *a /= n);
+                    acc
+                }
+                "cls" => hidden[0].clone(),
+                other => return Err(RuntimeError::Format(format!("encoder pooling '{other}' is not supported"))),
+            };
+            let len = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+            // SECURITY: a zero or non-finite vector is refused rather than returned as a fake direction (CWE-754).
+            if !len.is_finite() || len == 0.0 {
+                return Err(RuntimeError::Format("embedding is zero or not finite".into()));
+            }
+            v.iter_mut().for_each(|x| *x /= len);
+            return Ok((v, ids.len(), truncated));
+        }
         let mut state = self.new_state()?;
         let hidden = self.embeddings_block_hidden(&embeds, 0, &mut state, !spec.causal)?;
         let arch = &self.file.manifest().architecture;

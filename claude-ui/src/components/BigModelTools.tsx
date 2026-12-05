@@ -20,7 +20,6 @@ import { toast, useApp } from "../lib/store";
 import { TaskStatus, useRuntimeTask } from "./TaskStatus";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, KeyValues, Segmented, Select, fmtBytes, fmtCompact } from "./ui";
 
-/** A local model as the Workshop lists it. */
 /** What the drive safeguards measured and did in one slice run (runtime `storage_guard::StorageReport`). */
 interface StorageReport {
   drive_kind: "solid_state" | "rotational" | "unknown";
@@ -50,6 +49,37 @@ export function storageSummary(r: StorageReport | undefined): string {
   return parts.join(" · ");
 }
 
+/** What the write safeguards measured and did in one fuse (runtime `write_guard::WriteReport`, DRV-7). */
+interface WriteReport {
+  config: { min_free_bytes?: number | null; slowdown_pause: boolean };
+  bytes_written: number;
+  write_s: number;
+  baseline_bytes_per_s: number;
+  slowest_bytes_per_s: number;
+  slow_windows: number;
+  cooldowns: number;
+  paused_ms: number;
+  free_checks: number;
+  min_free_seen: number;
+  events: { kind: string; detail: string }[];
+}
+
+/**
+ * One line for the fuse summary: bytes written, write speed, lowest free space, slowdowns and pauses.
+ * Security: plain text rendered by React (escaped); no HTML from the runtime (CWE-79).
+ */
+export function writeSummary(r: WriteReport | undefined): string {
+  if (!r) return "off for this run";
+  const parts = [`${fmtBytes(r.bytes_written)} written`];
+  if (r.write_s > 0) parts.push(`${fmtBytes(r.bytes_written / r.write_s)}/s while writing`);
+  if (r.min_free_seen > 0) parts.push(`${fmtBytes(r.min_free_seen)} lowest free`);
+  if (r.slow_windows) parts.push(`${r.slow_windows} slow windows`);
+  if (r.cooldowns) parts.push(`${r.cooldowns} pauses`);
+  if (!r.config.min_free_bytes) parts.push("free-space floor off");
+  return parts.join(" · ");
+}
+
+/** A local model as the Workshop lists it. */
 export interface PathModel {
   name: string;
   path: string;
@@ -126,7 +156,7 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
     sweeps?: { wall_s: number; gib_per_s: number }[];
     storage?: StorageReport;
   } | null;
-  const fuseRes = fuseTask.view?.result as { output_folder?: string; tensors?: number; min_cos_quant?: number; mean_cos_out_a?: number; mean_cos_out_b?: number; wall_s?: number } | null;
+  const fuseRes = fuseTask.view?.result as { output_folder?: string; tensors?: number; min_cos_quant?: number; mean_cos_out_a?: number; mean_cos_out_b?: number; wall_s?: number; storage_write?: WriteReport } | null;
 
   return (
     <Card title="Big models" subtitle="Slice, load and merge GGUF models of any size (up to 600B+) without holding them in memory">
@@ -218,6 +248,9 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
           </Field>
         </div>
         {fuseProblem && (fuse.a || fuse.b) ? <span className="small muted">{fuseProblem}</span> : null}
+        <span className="small muted">
+          Drive safeguards (Runtime › Safeguards › storage health) apply to this fuse: it stops before the models drive would keep less than 16 GB free, and pauses writes when the drive slows down. Both are on by default.
+        </span>
         <div className="row">
           <Button variant="primary" icon="play" busy={fuseTask.busy} disabled={!runtimeUp || !!fuseProblem || fuseTask.view?.state === "running"} onClick={() => void fuseTask.start("sliceFuseStart", sliceFuseBody(fuse), "Slice fuse")}>
             Merge models
@@ -232,6 +265,7 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
                 ["Tensors", String(fuseRes.tensors ?? 0)],
                 ["Similarity to A / B", `${(fuseRes.mean_cos_out_a ?? 0).toFixed(4)} / ${(fuseRes.mean_cos_out_b ?? 0).toFixed(4)}`],
                 ["Worst quantization fidelity", (fuseRes.min_cos_quant ?? 0).toFixed(4)],
+                ["Drive safeguards", writeSummary(fuseRes.storage_write)],
               ]}
             />
             <CodeBlock code={JSON.stringify(fuseRes, null, 2)} label="Slice fuse report" />

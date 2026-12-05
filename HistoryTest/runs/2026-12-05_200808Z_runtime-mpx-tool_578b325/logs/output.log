@@ -1,0 +1,99 @@
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 03s
+     Running tests/mpi_inject_families.rs (target/debug/deps/mpi_inject_families-16accf858ff7a858)
+
+running 1 test
+test injection_equals_a_longer_prompt_for_every_family_with_and_without_the_gate ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.13s
+
+     Running tests/mpi_inject_http.rs (target/debug/deps/mpi_inject_http-c1873376b708c5f5)
+
+running 5 tests
+test raw_prompt_injection_equals_a_longer_prompt ... ok
+test inject_route_takes_when_and_extend_tokens ... ok
+test inject_route_refuses_pictures_it_cannot_use ... ok
+test ollama_chat_and_generate_streams_take_injections ... ok
+test tool_enabled_stream_takes_injections ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/mpx_follow_up.rs (target/debug/deps/mpx_follow_up-76e475ef360b0634)
+
+running 10 tests
+test boundary_detector_recognizes_sentence_line_and_cap ... ok
+test context_update_carries_the_answer_and_equals_the_longer_prompt ... ok
+test boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt ... ok
+test batched_follow_ups_match_the_serial_reference ... ok
+test follow_up_is_reported_not_applied_after_a_length_end ... ok
+test reopen_is_refused_unless_the_answer_ended_on_its_stop_token ... ok
+test waiting_follow_up_can_be_undone_and_bounds_hold ... ok
+test follow_up_after_stop_token_equals_the_two_turn_prompt ... ok
+test serial_path_attaches_a_queued_follow_up ... ok
+test extension_equals_a_larger_budget_and_is_bounded ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.29s
+
+     Running tests/mpx_think.rs (target/debug/deps/mpx_think-22123c0a35bcb64a)
+
+running 2 tests
+test think_longer_on_a_real_reasoning_model ... ok
+test budget_is_refused_without_a_thinking_block_and_capped ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/mpx_tool_result.rs (target/debug/deps/mpx_tool_result-b0f0c5ba95ce094e)
+
+running 1 test
+test late_tool_result_is_answered_in_the_same_stream ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 29s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-4d7c931b3371d8ec)
+
+running 38 tests
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 870 filtered out; finished in 0.12s
+

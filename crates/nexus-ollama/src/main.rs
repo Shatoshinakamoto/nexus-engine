@@ -256,6 +256,12 @@ enum Commands {
         /// Write the full report JSON here (must not exist; stdout gets a summary)
         #[arg(long)]
         report: Option<PathBuf>,
+        /// DRV-7: stop before a shard (and every 4 GiB) when the output drive would keep less than N GiB free
+        #[arg(long)]
+        min_free_gib: Option<u64>,
+        /// DRV-7: pause writes for 5 s when the write speed falls under half its early speed (cache full)
+        #[arg(long, default_value_t = false)]
+        write_slowdown_pause: bool,
     },
 
     /// Verify a `.nxm` v2.1 composite container's RFC 8785 JCS directory, ECDSA P-256 signature, and optional linked payloads (`UNX-P2`)
@@ -991,6 +997,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             limit_tensors,
             resume,
             report,
+            min_free_gib,
+            write_slowdown_pause,
         } => {
             let method = match method.as_str() {
                 "linear" => nexus_ollama::big_model::FuseMethod::Linear { t },
@@ -1003,6 +1011,19 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             };
             let out_type = nexus_ollama::quant::GgmlType::from_name(&out_type.to_ascii_uppercase())
                 .ok_or_else(|| nexus_ollama::Error::Format("unknown --out-type".into()))?;
+            // DRV-7 write safeguards: on only when a flag asks for them.
+            let write_cfg = nexus_ollama::write_guard::WriteGuardConfig {
+                min_free_bytes: min_free_gib.map(|g| g.saturating_mul(1 << 30)),
+                slowdown_pause: write_slowdown_pause,
+                cooldown_ms: 0,
+            };
+            let write_guard = if write_cfg.min_free_bytes.is_some() || write_cfg.slowdown_pause {
+                Some(std::sync::Arc::new(
+                    nexus_ollama::write_guard::WriteGuard::new(write_cfg)?,
+                ))
+            } else {
+                None
+            };
             let sa = nexus_ollama::big_model::ShardSet::open(&a)?;
             let sb = nexus_ollama::big_model::ShardSet::open(&b)?;
             let rep = nexus_ollama::big_model::fuse_shard_sets(
@@ -1017,6 +1038,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     limit_tensors,
                     resume,
                     control: Default::default(),
+                    write_guard,
                 },
             )?;
             if let Some(o) = &report {

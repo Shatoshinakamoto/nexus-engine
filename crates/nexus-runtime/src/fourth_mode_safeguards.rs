@@ -419,7 +419,7 @@ impl SafeguardPolicyRegistry {
         }
     }
 
-    /// Constructs the default `standard_safe` policy registry containing all 17 self-describing entries.
+    /// Constructs the default `standard_safe` policy registry containing all 19 self-describing entries.
     pub fn new() -> Self {
         Self {
             active_profile: SafeguardProfileId::StandardSafe.as_str().to_string(),
@@ -872,10 +872,12 @@ impl SafeguardPolicyRegistry {
     }
 }
 
-/// Canonical list of all 17 self-describing Fourth Model Mode safeguards (`16` configurable + `1` locked core).
+/// Canonical list of all 19 self-describing Fourth Model Mode safeguards (`18` configurable + `1` locked core).
 ///
-/// The four `storage_*` entries (2026-12-02, DRV-1..DRV-4) are applied by the sliced-load paths themselves
-/// (`nexus_ollama::storage_guard`, used by `POST /v1/nexus/tasks/slice-run`); see docs/features/drive-safeguards.md.
+/// The four read-side `storage_*` entries (2026-12-02, DRV-1..DRV-4) are applied by the sliced-load paths themselves
+/// (`nexus_ollama::storage_guard`, used by `POST /v1/nexus/tasks/slice-run`); the two write-side ones (2026-12-05,
+/// DRV-7) by the fuse writer (`nexus_ollama::write_guard`, `POST /v1/nexus/tasks/slice-fuse`); see
+/// docs/features/drive-safeguards.md.
 pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
     vec![
         SafeguardEntry {
@@ -1124,9 +1126,41 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             category: SafeguardCategory::StorageHealth,
             risk_tier: SafeguardRiskTier::Low,
             summary: "When the model sits on a spinning hard disk, sliced loads use one reader in file order instead of several competing ones, avoiding seek thrash.".into(),
-            description: "Several readers on an HDD make the heads jump between slices, which is slower and wears the actuator. The drive type is read from the operating system (Linux sysfs today; Windows detection is planned as DRV-4b, and an unknown drive keeps the requested readers).".into(),
+            description: "Several readers on an HDD make the heads jump between slices, which is slower and wears the actuator. The drive type is read from the operating system (Linux sysfs, and on Windows the volume's seek penalty; an unknown drive keeps the requested readers).".into(),
             examples_when_on: "A slice run asking for 4 workers on an HDD runs with 1 and logs 'hdd-single-reader'.".into(),
             examples_when_off: "The requested number of readers is used on every drive.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "storage_write_free_floor".into(),
+            title: "Free-Space Floor for Model Writes".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Moderate,
+            summary: "Fusing a model stops before a shard (and re-checks every 4 GiB) when the output drive would keep less than 16 GiB free, so the drive never fills up.".into(),
+            description: "A fuse once stopped on a full disk after 8 of 9 shards. A nearly full SSD also writes much slower and wears faster, and a full system drive can stop Windows from paging. The fuse stops with a 'disk-floor' message instead; free space, then resume.".into(),
+            examples_when_on: "A 700 GB fuse onto a drive with 650 GB free stops before the shard that would cross the floor, with the shards already written kept for resume.".into(),
+            examples_when_off: "The fuse writes until the operating system refuses because the drive is full.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "storage_write_slowdown_pause".into(),
+            title: "Pause Model Writes When the Drive Slows".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "When a fuse's write speed falls under half its early speed twice in a row (fast cache full or drive hot), writes pause 5 seconds so the drive can catch up; at most 20 pauses per run.".into(),
+            description: "SSDs write fast into a cache, then fall to their native speed when it fills; one run fell to about 0.07 GiB/s. Only the time inside write calls is measured, so slow merging math is not mistaken for a slow drive. A 'write-slowdown' event is recorded whether or not this is on.".into(),
+            examples_when_on: "After 300 GB the write speed drops from 2 GiB/s to 90 MiB/s: the run records 'write-slowdown' and pauses 5 s.".into(),
+            examples_when_off: "The slowdown is recorded in the report but writes continue without pauses.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
@@ -1161,8 +1195,8 @@ mod tests {
     fn test_default_safeguards_have_rich_metadata_and_toggle_controls() {
         let mut reg = SafeguardPolicyRegistry::new();
         assert_eq!(reg.active_profile, "standard_safe");
-        assert_eq!(reg.safeguards.len(), 17);
-        assert_eq!(reg.compact_summaries().len(), 17);
+        assert_eq!(reg.safeguards.len(), 19);
+        assert_eq!(reg.compact_summaries().len(), 19);
 
         for entry in &reg.safeguards {
             assert!(!entry.title.is_empty());
@@ -1217,6 +1251,8 @@ mod tests {
         assert!(!reg.is_enabled("storage_read_rate_cap"));
         assert!(reg.is_enabled("storage_read_volume_budget"));
         assert!(reg.is_enabled("storage_hdd_single_reader"));
+        assert!(reg.is_enabled("storage_write_free_floor"));
+        assert!(reg.is_enabled("storage_write_slowdown_pause"));
         assert!(!reg.is_enabled("no_such_safeguard"));
         reg.toggle_safeguard("storage_read_rate_cap", true, None, None, None)
             .unwrap();
@@ -1263,7 +1299,7 @@ mod tests {
         assert!(!pentest.enabled);
         assert!(pentest.scope_allowlist.contains(&"127.0.0.1/8".to_string()));
 
-        // Strict airgap restores all 16 configurable safeguards + offline lockdown ON
+        // Strict airgap restores all 18 configurable safeguards + offline lockdown ON
         reg.apply_profile(SafeguardProfileId::StrictAirgap);
         assert_eq!(reg.active_profile, "strict_airgap");
         assert!(reg.safeguards.iter().all(|s| s.enabled));
@@ -1365,7 +1401,7 @@ mod tests {
             .unwrap()
             .retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
-        assert_eq!(loaded.safeguards.len(), 17);
+        assert_eq!(loaded.safeguards.len(), 19);
         let mut loaded = loaded;
         let d = loaded
             .evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true)

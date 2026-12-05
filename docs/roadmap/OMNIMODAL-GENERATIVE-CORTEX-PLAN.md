@@ -155,8 +155,14 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 | `tau_vis` | f32 | 0.0..=10.0 | Patch-freeze threshold on the per-patch update norm (0 = off). |
 | `freeze_from_step` | u8 | 1..=8 | First step at which freezing may apply. |
 | `decode_tile` / `decode_overlap` | u16 / u16 | 8..=256 / < tile/2 | Measured-safe tiled-decode settings (latent cells). |
-| `tau_vid` | f32 | 0.0..=10.0 | Video refinement threshold on warped-patch error. |
-| `audio_chunk_frames` | u16 | 1..=250 | Codec frames per streamed audio chunk. |
+| `tau_vid` | f32 | 0.0..=255.0 | Video refinement threshold on warped-patch error (0..255 pixel scale, as measured in `OGEC-9`; was 0..10 before 2026-12-05). |
+| `decode_mode` | u8 | 0..=3 | None / full / banded / tiled (added 2026-12-05 after `OGEC-1b`). |
+| `video_min_box` | u16 | 0 or 64..=2048, multiple of 64 | Smallest video refine box (added 2026-12-05 after `OGEC-9`). |
+| `audio_chunk_frames` | u16 | 0..=250 | Codec frames per streamed audio chunk (0 = not audio). |
+
+Implemented 2026-12-05 as `.nxn` section kind 7 (layout in `docs/files/nxn-format.md`); the component digest is the
+`.nxn` header's `base_sha256`, so it is not repeated in the record; 0 means "not applicable" for the step, tile,
+video and audio fields.
 
 ---
 
@@ -181,7 +187,7 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 | `OGEC-10` | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA). | `lora_train.rs`, `ogec_connector.rs` | `NRT-9`, `OGEC-1b` | CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse. | research |
 | `OGEC-11` | Research: full-duplex speech model (Moshi / Mimi class) natively. | new engine | `OGEC-5`, `NRT-8` | Native run with measured latency, archived. | research |
 | `OGEC-12` | Research: joint audio-video generation / lip sync (`OGEC-C8`). | PC / GPU only | `OGEC-9` | Sync offset measured on a joint model. | research |
-| `OGEC-13` | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`. | `nxn.rs` (owned by `NNS`) | `NNS-6`, `OGEC-1b`, `OGEC-2`, `OGEC-4` | Round trip and refusal tests; a real profile for SD-Turbo. | todo |
+| `OGEC-13` | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`. | `nxn.rs` (owned by `NNS`) | `NNS-6`, `OGEC-1b`, `OGEC-2`, `OGEC-4` | Round trip and refusal tests; a real profile for SD-Turbo. | done 2026-12-05: `.nxn` kind 7 + `ogec_profile.rs`, `nxn efferent` / `inspect-efferent`, real SD-Turbo profile (section 9.13) |
 | `OGEC-14` | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI. | `claude-ui` | `OGEC-4`, `OGEC-5` | Desktop click-through run on the PC. | todo |
 
 ---
@@ -494,6 +500,15 @@ Runs: per-frame and first loop [`143229Z`](../../HistoryTest/runs/2026-12-05_143
   still and panned content. Faults fixed during the runs: smeared content entering at the edge, junk from refining a
   mix of painted and raw pixels, and noise moving still blocks. Still open: a moving object leaves a trail of dragged
   pixels behind it, and entering content at the pan edge shows small colour seams. That is `OGEC-9b`.
+
+### 9.13 `OGEC-13`: signed efferent profile for SD-Turbo
+
+`nexus-runtime nxn efferent --component-dir <sd-turbo>` writes a signed `.nxn` with section kind 7 (32-byte record,
+`ogec_profile.rs`) bound to the U-Net's SHA-256; `nxn inspect-efferent` verifies it. Values written for SD-Turbo:
+1 step, patch freezing off (`OGEC-2` showed no saving on a U-Net), banded decode with 32 / 8 tiles as the
+low-memory fallback, video loop error 12 and a 256 px minimum box. Run [`200129Z`](../../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md): written, verified, and refused
+when written twice, signed by an untrusted key, changed by one byte, or checked against another component. Unit test
+flips every byte of a sample file and expects a refusal each time. Nothing applies the profile automatically yet.
 
 ---
 

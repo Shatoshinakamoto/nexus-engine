@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "91534de4341a4bf73a6981e8e2a9266421eb269cb04547d4edf1dd5766beb35f",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "6e0eb9cb2c508cb24b58da25e7dc5eea79b9abfe4fa4d7bba37ef46b4d81d150",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "62bbb2129fd64f4ad284da99e88ed80b5c22752afdc1a171559cdbf2343a144b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "687f1b7a39a64ba72ddae437b7596e1dd8fc14c14c46cc49863269a04144a58e",
+   "size": 292
+  },
+  "results/summary.txt": {
+   "sha256": "cfd27ab2ccfd3383e50c6d92bab7d98587f350e4deedd40858fa0c93e181b5f1",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "20f3e73ec6356ba143a1ba62ce1c7d1f0ba9016d4e1ad0fc99ab1840b4665ec5",
+  "run_id": "2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a6f8a7ce005f6e71931ef023573b5d9e177a31d7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:12:43Z",
+  "dirty": false,
+  "duration_s": 20.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201243Z_licence_a6f8a7c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 167,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-detect lib tests after LIC-11 (25 licences, license_name)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

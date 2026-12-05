@@ -1,0 +1,48 @@
+{
+  "component_sha256": "438da6db739c8651ec4152341b8133d6896db452ea27afdb6b9b0344f0c40532",
+  "key_id": "3fc97126a84d7723",
+  "ok": true,
+  "profile": {
+    "audio_chunk_frames": 0,
+    "decode_mode": "banded",
+    "decode_overlap": 8,
+    "decode_tile": 32,
+    "freeze_from_step": 0,
+    "steps_default": 1,
+    "tau_vid": 12.0,
+    "tau_vis": 0.0,
+    "video_min_box": 256
+  },
+  "written": "/tmp/tmp.hACkdllF0T/sd-turbo.efferent.nxn"
+}
+{
+  "efferent": {
+    "component_sha256": "438da6db739c8651ec4152341b8133d6896db452ea27afdb6b9b0344f0c40532",
+    "key_id": "3fc97126a84d7723",
+    "profile": {
+      "audio_chunk_frames": 0,
+      "decode_mode": "banded",
+      "decode_overlap": 8,
+      "decode_tile": 32,
+      "freeze_from_step": 0,
+      "steps_default": 1,
+      "tau_vid": 12.0,
+      "tau_vis": 0.0,
+      "video_min_box": 256
+    },
+    "profile_uuid": "dd6c0308bfcddcd4e9717131340cd8ef"
+  },
+  "ok": true
+}
+--- refusal: written again (no overwrite)
+error: Model format error: the output already exists; choose a new name
+--- refusal: untrusted key
+{"ok":false,"refused":"nxn-key-not-trusted"}
+error: Security violation: the .nxn profile was refused
+--- refusal: one byte changed
+{"ok":false,"refused":"nxn-section-digest"}
+error: Security violation: the .nxn profile was refused
+--- refusal: another component
+{"ok":false,"refused":"nxn-base-mismatch"}
+error: Security violation: the .nxn profile was refused
+ALL CHECKS PASSED

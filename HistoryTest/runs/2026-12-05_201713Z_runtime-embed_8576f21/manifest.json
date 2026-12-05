@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df6b983d1f10f9513931efa09e384c0e95a571913a72cddcc93b845f78880af0",
+   "size": 2248
+  },
+  "artifacts/bert_ref.py": {
+   "sha256": "9f2118d4603203a2316a7a86f5aa881ef41e219b734da36c6391ed78a7446374",
+   "size": 9477
+  },
+  "artifacts/ggufr.py": {
+   "sha256": "03caba762406ef5c51d446ffe37d9d9daa089051fd74c3da7a963ac9d401d3b3",
+   "size": 1159
+  },
+  "artifacts/nomic_ref.json": {
+   "sha256": "191a2453880da90a55f8fa14840cf86f01c43e8b08875de144b10ae4e22130da",
+   "size": 137387
+  },
+  "command.txt": {
+   "sha256": "60815df1351d5e9efa42cc856ab32d0921e6f01aaac052f6068b5b9d98bbe81b",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "6dc9f94278c4a10985e7e6d97f1f84eb9d175353b2871acfb5b41ae5d8fc6ef5",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "605115d03fac78e143a1d7961a18c6b3e9d1a9c2adf22290144ba493506cc90e",
+   "size": 1280
+  },
+  "results/summary.txt": {
+   "sha256": "0894010f19bbff7c2241400a6d3164993d3f92dd52ad5ef44ecc2f5d010b526f",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51cd7fe2c0df3863cbfded6f13e30ecf03869389ad6dd8f5b52cb07f8d3988c9",
+  "run_id": "2026-12-05_190854Z_runtime-nns_71aebbd"
+ },
+ "run": {
+  "area": "runtime-embed",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8576f2171a217f4305f00e0516e89480071d8bce",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:17:13Z",
+  "dirty": false,
+  "duration_s": 3.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201713Z_runtime-embed_8576f21",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native runtime thread, NRT-2b",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nomic-embed-text v1.5 (nomic-bert GGUF F16) on the native encoder vs float64 NumPy reference",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
