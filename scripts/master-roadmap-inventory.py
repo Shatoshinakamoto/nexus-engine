@@ -95,6 +95,8 @@ FEATURE_PLANS = {
  'docs/roadmap/SWEEP-MODES-ROADMAP.md': r'SWP-(?:[CRWB])?\d+',
  # 2026-12-02: drive health, benchmark archive and opt-in diagnostics (thread "Archive benchmarks and protect drives").
  'docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md': r'(?:DRV|BENCH|DIAG)-\d+[a-z]?',
+ 'docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md': r'(?:DEV|CLI)-\d+[a-z]?',
+ 'docs/roadmap/RUNTIME-METHODS-PLAN.md': r'RTM-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}
@@ -360,7 +362,7 @@ SCOPE AND COUNTING
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
 Also included: all UNX section-3 task rows, the task rows of the registered
-feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP; see FEATURE_PLANS
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DEV, CLI; see FEATURE_PLANS
 in the generator), PAR/BR/DR requirement rows, and selected explicitly
 registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are

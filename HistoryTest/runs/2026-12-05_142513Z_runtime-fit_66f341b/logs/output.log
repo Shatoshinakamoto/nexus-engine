@@ -1,0 +1,26 @@
+probe: 35.73 GB/s, knee 4 threads, cores 4
+granite-4.0-h-1b-Q8_0.gguf                   roofline   22.96  measured   4.54  eta 0.198
+granite-4.0-h-tiny-Q4_K_M.gguf               roofline   22.73  measured   3.78  eta 0.166
+Phi-4-mini-instruct-Q4_K_M.gguf              roofline    8.75  measured   2.27  eta 0.259
+qwen2.5-0.5b-instruct-q4_k_m.gguf            roofline   67.93  measured  14.55  eta 0.214
+qwen2.5-0.5b-instruct-q8_0.gguf              roofline   67.93  measured  14.48  eta 0.213
+Qwen3.5-0.8B-Q8_0.gguf                       roofline   43.38  measured   9.43  eta 0.217
+SmolLM2-135M-Instruct-Q4_K_M.gguf            roofline  247.24  measured  30.20  eta 0.122
+SmolLM2-135M-Instruct-Q8_0.gguf              roofline  247.24  measured  33.65  eta 0.136
+SmolLM2-135M-Instruct-f16.gguf               roofline  132.04  measured   8.59  eta 0.065
+eta (Q8 kernel) median 0.2055 range 0.1222 - 0.2593
+  calibrate on granite-4.0-h-1b-Q8_0.gguf               median |err| 18.9%  max 61.9%
+  calibrate on granite-4.0-h-tiny-Q4_K_M.gguf           median |err| 22.4%  max 36.1%
+  calibrate on Phi-4-mini-instruct-Q4_K_M.gguf          median |err| 31.1%  max 112.3%
+  calibrate on qwen2.5-0.5b-instruct-q4_k_m.gguf        median |err| 17.4%  max 75.4%
+  calibrate on qwen2.5-0.5b-instruct-q8_0.gguf          median |err| 17.8%  max 74.5%
+  calibrate on Qwen3.5-0.8B-Q8_0.gguf                   median |err| 16.2%  max 77.9%
+  calibrate on SmolLM2-135M-Instruct-Q4_K_M.gguf        median |err| 42.7%  max 52.9%
+  calibrate on SmolLM2-135M-Instruct-Q8_0.gguf          median |err| 36.1%  max 47.5%
+  width   1:    68.1 ms  = 1.0x one step
+  width   2:    89.1 ms  = 1.31x one step
+  width   4:   138.6 ms  = 2.04x one step
+  width   8:   157.6 ms  = 2.31x one step
+  width  16:   266.5 ms  = 3.91x one step
+  width  32:   532.5 ms  = 7.82x one step
+  width  64:   975.4 ms  = 14.32x one step

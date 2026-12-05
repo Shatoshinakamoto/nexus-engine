@@ -128,6 +128,7 @@ pub mod nxu;
 pub mod nxu_wire;
 pub mod ogec_barge;
 pub mod ogec_lazy;
+pub mod ogec_video;
 pub mod ogec_decode;
 pub mod ogec_output;
 pub mod ogec_sampler;
@@ -205,7 +206,7 @@ pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
     ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
-    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS,
+    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS, MAX_MIN_THINK_TOKENS, MAX_THINK_EXTENSIONS, THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};

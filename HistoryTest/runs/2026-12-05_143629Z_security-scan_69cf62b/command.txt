@@ -1,0 +1,1 @@
+cargo audit --json; npm audit --omit=dev --json; pip-audit --no-deps --disable-pip -r <file>; gitleaks detect --no-git --source . --redact

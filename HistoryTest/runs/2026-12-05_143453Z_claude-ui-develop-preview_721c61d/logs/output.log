@@ -1,0 +1,44 @@
+{
+  "results": [
+    {
+      "tab": "Threads",
+      "ok": true,
+      "file": "/tmp/devshots/develop-threads.png"
+    },
+    {
+      "tab": "Agents & swarm",
+      "ok": true,
+      "file": "/tmp/devshots/develop-agents.png"
+    },
+    {
+      "tab": "Brainstorm & Research",
+      "ok": true,
+      "file": "/tmp/devshots/develop-brainstorm.png"
+    },
+    {
+      "tab": "Plan · Todos · Goals · Roadmap",
+      "ok": true,
+      "file": "/tmp/devshots/develop-plan.png"
+    },
+    {
+      "tab": "Checks",
+      "ok": true,
+      "file": "/tmp/devshots/develop-checks.png"
+    },
+    {
+      "tab": "Credits",
+      "ok": true,
+      "file": "/tmp/devshots/develop-credits.png"
+    },
+    {
+      "tab": "Project",
+      "ok": true,
+      "file": "/tmp/devshots/develop-project.png"
+    },
+    {
+      "tab": "Routing appears after dev-orchestrator on",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,40 @@
+# `nexus-fit` (experimental)
+
+Predicts whether GGUF models fit in this machine's RAM and how fast the NEXUS engine can decode them, from a
+memory-bandwidth probe and the files' headers. Part of the [runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md)
+(`RTM-1`..`RTM-3`); feature page: [fit predictor](../features/fit-predictor.md).
+
+**Synopsis:** `nexus-fit [--layout nexus|as-stored] [--ctx N] [--probe-mib N] [--threads N] [--bw-gbs X] [--eta X] [--floor-tps X] [--json] MODEL.gguf...`
+
+**Privileges:** none. Runs as a normal user; reads model files read-only; writes nothing.
+
+## Options
+
+| Flag | Type | Default | Allowed | What it does | Security notes |
+|---|---|---|---|---|---|
+| `--layout` | word | `nexus` | `nexus`, `as-stored` | Which in-memory layout to model (NEXUS today: K-quants as Q8_0, f32 KV; or every type as stored, f16 KV). | none |
+| `--ctx` | integer | 2048 | 0 to 4,194,304 | Context length for KV size and KV read per token. | range-checked (CWE-20) |
+| `--probe-mib` | integer | 256 | clamped to 16..1024 and to 1/8 of available RAM | Probe buffer size. | capped (CWE-400) |
+| `--threads` | integer | sweep 1, 2, 4, ... cores | 1 to 64 | Probe with one fixed thread count instead of the sweep. | capped (CWE-770) |
+| `--bw-gbs` | number | probe | > 0 and < 100,000 | Use this read bandwidth (GB/s) and skip the probe. | none |
+| `--eta` | number | none | > 0 and <= 1 | Measured efficiency of this machine (actual / roofline); turns rooflines into predictions. | none |
+| `--floor-tps` | number | 8 | > 0 | Speed below which a fitting model is "fits-but-slow". | none |
+| `--json` | flag | off | | JSON report instead of a table. | output names files by base name only |
+| `-h`, `--help` | flag | | | Usage. | |
+
+Environment variables: none. Exit codes: 0 success (unreadable models are reported as `skip:` on stderr and
+left out), 2 bad usage.
+
+## Output
+
+Table (default): probe bandwidth per thread count and the knee, then one line per model: parameters, resident MiB,
+active MiB per token, KV bytes per token, roofline tok/s, predicted tok/s (with `--eta`), verdict. JSON: the same
+fields (`read_bandwidth_gbs`, `bandwidth_by_threads_gbs`, `thread_knee`, `models[]`, `recommended`).
+
+## Examples
+
+```sh
+nexus-fit qwen2.5-0.5b-instruct-q8_0.gguf                       # basic
+nexus-fit --ctx 8192 --eta 0.21 --floor-tps 10 models/*.gguf    # common: calibrated recommendation
+nexus-fit --json --bw-gbs 60 --layout as-stored big.gguf        # advanced: what native K-quants would give
+```

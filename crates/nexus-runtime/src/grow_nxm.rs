@@ -21,6 +21,13 @@
 //     recorded `blob_sha256` (full streamed SHA-256) before it is used.
 //   - CWE-20: component ids and aliases are allow-listed.
 //   - CWE-209: errors are fixed strings without host paths.
+//   - D31 licence inheritance (CWE-863, NIST AC-3): a grown component carries
+//     the licence of EVERY source it was built from (SPDX `AND` of the
+//     distinct parts, union of flags). An `.nxm` source's component licence
+//     record is used as recorded; other sources are detected with
+//     `nexus_detect::licence_detect`. Any unknown source makes the grown
+//     licence `NOASSERTION` with `unknown-license`, so a restrictive or
+//     unknown donor is never laundered into a permissive-looking container.
 // Dependencies: `nexus_ollama::composite_v21` (container I/O), `sha2`.
 // =============================================================================
 
@@ -30,8 +37,9 @@ use std::path::{Path, PathBuf};
 
 use nexus_ollama::composite_v21::{
     add_component, create_composite, open_composite, replace_component, ComponentAddInput,
-    ComponentSource, ComponentStore,
+    ComponentLicense, ComponentSource, ComponentStore,
 };
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::grow_native::{GrowPlan, GrowReport};
@@ -150,6 +158,161 @@ pub fn resolve_plan_sources(plan: &mut GrowPlan, store: &ComponentStore) -> NRes
     Ok(cache.len())
 }
 
+/// The licence of one grow source (D31 evidence, no local paths).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SourceLicence {
+    /// File name or `<container file>#<component>` (never a full path, CWE-200).
+    pub source: String,
+    /// The declared SPDX expression / family, or `NOASSERTION`.
+    pub declared: String,
+    /// Flags (composite vocabulary; `unknown-license` when unresolved).
+    pub flags: Vec<String>,
+    /// `nexus-component` for an `.nxm` record, the detector's source label
+    /// otherwise, `none` when nothing was found.
+    pub evidence: String,
+}
+
+/// Turns a registry detection's flags into the composite flag vocabulary.
+fn composite_flags(flags: &[String]) -> Vec<String> {
+    let mut v: Vec<String> = flags
+        .iter()
+        .map(|f| if f == "unknown" { "unknown-license".to_string() } else { f.clone() })
+        .collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// Finds the licence of one plan source (`nxm:` spec or a file path).
+///
+/// # Security
+/// `.nxm` containers are opened only through the bounded composite parser;
+/// file sources go through `nexus_detect`'s bounded header readers (no tensor
+/// data, no pickle). Unknown is reported as unknown, never as permissive.
+pub fn source_licence(spec: &str) -> SourceLicence {
+    let unknown = |source: String| SourceLicence {
+        source,
+        declared: "NOASSERTION".into(),
+        flags: vec!["unknown-license".into()],
+        evidence: "none".into(),
+    };
+    if let Some(rest) = spec.strip_prefix(NXM_PREFIX) {
+        let Some((container, id)) = rest.rsplit_once('#') else {
+            return unknown("nxm source".into());
+        };
+        let label = format!(
+            "{}#{}",
+            Path::new(container)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            id
+        );
+        let Ok(opened) = open_composite(Path::new(container)) else {
+            return unknown(label);
+        };
+        return match opened
+            .directory
+            .identity
+            .licenses
+            .iter()
+            .find(|l| l.component_id == id)
+        {
+            Some(l) if !l.spdx_or_family.trim().is_empty() => SourceLicence {
+                source: label,
+                declared: l.spdx_or_family.clone(),
+                flags: {
+                    let mut f = l.flags.clone();
+                    f.sort();
+                    f.dedup();
+                    f
+                },
+                evidence: "nexus-component".into(),
+            },
+            _ => unknown(label),
+        };
+    }
+    let path = Path::new(spec);
+    let label = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let det = nexus_detect::licence_detect::detect_model_licence(
+        nexus_detect::record::Vocabulary::builtin(),
+        path,
+        &nexus_detect::acquire::Limits::default(),
+    );
+    if det.id == "unknown" {
+        return unknown(label);
+    }
+    SourceLicence {
+        source: label,
+        declared: det.spdx,
+        flags: composite_flags(&det.flags),
+        evidence: det
+            .decided_by
+            .map(|s| s.label().to_string())
+            .unwrap_or_else(|| "none".into()),
+    }
+}
+
+/// The licence a grown model inherits from all of its sources (D31).
+///
+/// Distinct declared licences are joined with SPDX `AND` (the grown weights
+/// carry every source's obligations); flags are the union, except that
+/// `permissive` and `commercial-allowed` stay only when EVERY part has them. Any unknown source makes the whole record
+/// `NOASSERTION` + `unknown-license` (fail closed, CWE-20/CWE-863).
+///
+/// Call it with the plan as written (before `resolve_plan_sources`), so
+/// `nxm:` sources are read from their component licence records.
+pub fn grown_licence(plan: &GrowPlan) -> (ComponentLicense, Vec<SourceLicence>) {
+    let parts: Vec<SourceLicence> = plan.model_paths().iter().map(|p| source_licence(p)).collect();
+    (combine_licences(&parts), parts)
+}
+
+/// Combines source licences into one component record (pure; see
+/// [`grown_licence`] for the rule).
+pub fn combine_licences(parts: &[SourceLicence]) -> ComponentLicense {
+    let mut flags: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut declared: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut any_unknown = parts.is_empty();
+    for p in parts {
+        flags.extend(p.flags.iter().cloned());
+        if p.declared == "NOASSERTION" || p.flags.iter().any(|f| f == "unknown-license") {
+            any_unknown = true;
+        } else {
+            declared.insert(p.declared.clone());
+        }
+    }
+    if any_unknown {
+        flags.insert("unknown-license".into());
+    }
+    // "permissive" describes the whole only when every part is permissive.
+    if parts.is_empty() || !parts.iter().all(|p| p.flags.iter().any(|f| f == "permissive")) {
+        flags.remove("permissive");
+    }
+    // Commercial use needs every part to allow it (most restrictive wins).
+    if parts.is_empty() || !parts.iter().all(|p| p.flags.iter().any(|f| f == "commercial-allowed")) || any_unknown {
+        flags.remove("commercial-allowed");
+    }
+    let spdx = if any_unknown {
+        "NOASSERTION".to_string()
+    } else if declared.len() == 1 {
+        declared.into_iter().next().unwrap_or_default()
+    } else {
+        declared
+            .into_iter()
+            .map(|d| if d.contains(' ') { format!("({d})") } else { d })
+            .collect::<Vec<_>>()
+            .join(" AND ")
+    };
+    ComponentLicense {
+        component_id: String::new(),
+        spdx_or_family: spdx,
+        flags: flags.into_iter().collect(),
+    }
+}
+
 /// Validates a component id (lower-case `a-z0-9._-`, 1..=64, `CWE-20`).
 pub fn valid_component_id(id: &str) -> bool {
     !id.is_empty()
@@ -205,6 +368,30 @@ pub fn add_grown_to_nxm(
     replace: Option<&str>,
     report: &GrowReport,
 ) -> NResult<String> {
+    add_grown_to_nxm_licensed(container, store, roots, out, component_id, replace, report, None)
+}
+
+/// [`add_grown_to_nxm`] with the grown component's licence record (D31).
+///
+/// `licence` is normally [`grown_licence`] computed from the plan BEFORE its
+/// `nxm:` sources were resolved; its `component_id` is rewritten to
+/// `component_id`. `None` records no licence, which the runtime licence
+/// manifest reports as an explicit `unknown` unit (fail closed).
+#[allow(clippy::too_many_arguments)]
+pub fn add_grown_to_nxm_licensed(
+    container: &Path,
+    store: &ComponentStore,
+    roots: &[String],
+    out: &Path,
+    component_id: &str,
+    replace: Option<&str>,
+    report: &GrowReport,
+    licence: Option<ComponentLicense>,
+) -> NResult<String> {
+    let licence = licence.map(|mut l| {
+        l.component_id = component_id.to_string();
+        l
+    });
     if !valid_component_id(component_id) {
         return Err("component id must be 1..=64 of a-z 0-9 . _ -".into());
     }
@@ -265,7 +452,7 @@ pub fn add_grown_to_nxm(
         view: None,
         props,
         tag_record: None,
-        license: None,
+        license: licence,
         source: ComponentSource::LinkedFile {
             root_alias,
             rel_path,
@@ -315,4 +502,83 @@ pub fn add_grown_to_nxm(
         )
     })?;
     Ok(opened.locator.generation.to_string())
+}
+
+#[cfg(test)]
+mod licence_tests {
+    use super::*;
+
+    fn part(declared: &str, flags: &[&str]) -> SourceLicence {
+        SourceLicence {
+            source: "x".into(),
+            declared: declared.into(),
+            flags: flags.iter().map(|f| f.to_string()).collect(),
+            evidence: "weight_header".into(),
+        }
+    }
+
+    #[test]
+    fn same_licence_everywhere_is_kept() {
+        let l = combine_licences(&[
+            part("Apache-2.0", &["permissive", "commercial-allowed", "attribution"]),
+            part("Apache-2.0", &["permissive", "commercial-allowed", "attribution"]),
+        ]);
+        assert_eq!(l.spdx_or_family, "Apache-2.0");
+        assert!(l.flags.contains(&"commercial-allowed".to_string()));
+        assert!(l.flags.contains(&"permissive".to_string()));
+    }
+
+    #[test]
+    fn nc_donor_is_not_laundered() {
+        let l = combine_licences(&[
+            part("Apache-2.0", &["permissive", "commercial-allowed", "attribution"]),
+            part("CC-BY-NC-4.0", &["non-commercial", "attribution"]),
+        ]);
+        assert_eq!(l.spdx_or_family, "Apache-2.0 AND CC-BY-NC-4.0");
+        assert!(l.flags.contains(&"non-commercial".to_string()));
+        assert!(!l.flags.contains(&"commercial-allowed".to_string()));
+        assert!(!l.flags.contains(&"permissive".to_string()));
+    }
+
+    #[test]
+    fn rail_keeps_commercial_but_not_permissive() {
+        let l = combine_licences(&[
+            part("MIT", &["permissive", "commercial-allowed", "attribution"]),
+            part("LicenseRef-OpenRAIL++", &["commercial-allowed", "use-restrictions", "rail"]),
+        ]);
+        assert!(l.flags.contains(&"commercial-allowed".to_string()));
+        assert!(!l.flags.contains(&"permissive".to_string()));
+        assert!(l.flags.contains(&"use-restrictions".to_string()));
+    }
+
+    #[test]
+    fn unknown_donor_makes_the_whole_unknown() {
+        let l = combine_licences(&[
+            part("MIT", &["permissive", "commercial-allowed"]),
+            part("NOASSERTION", &["unknown-license"]),
+        ]);
+        assert_eq!(l.spdx_or_family, "NOASSERTION");
+        assert!(l.flags.contains(&"unknown-license".to_string()));
+        assert!(!l.flags.contains(&"commercial-allowed".to_string()));
+        assert_eq!(combine_licences(&[]).spdx_or_family, "NOASSERTION");
+    }
+
+    #[test]
+    fn compound_expressions_are_parenthesised() {
+        let l = combine_licences(&[
+            part("MIT OR Apache-2.0", &["permissive", "commercial-allowed"]),
+            part("GPL-3.0-or-later", &["copyleft", "share-alike"]),
+        ]);
+        assert_eq!(l.spdx_or_family, "GPL-3.0-or-later AND (MIT OR Apache-2.0)");
+    }
+
+    #[test]
+    fn missing_file_source_is_unknown() {
+        let s = source_licence("/definitely/not/here/model.gguf");
+        assert_eq!(s.declared, "NOASSERTION");
+        assert_eq!(s.source, "model.gguf");
+        let s = source_licence("nxm:/not/here.nxm#backbone");
+        assert_eq!(s.declared, "NOASSERTION");
+        assert_eq!(s.source, "here.nxm#backbone");
+    }
 }

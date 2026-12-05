@@ -1,0 +1,139 @@
+   Compiling nexus-runtime v0.1.0 (/tmp/audit/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.81s
+     Running tests/runtime_integration.rs (target/debug/deps/runtime_integration-7f514286f1df6331)
+
+running 63 tests
+test adapter_fit_and_draft_vocabulary_validation_routes ... ok
+test av_plan_binds_encoders_and_names_the_refusals ... ok
+test audio_routes_accept_the_openai_shapes_and_refuse_honestly ... ok
+test backend_distribution_catalog_plan_and_installed_routes ... ok
+test backends_route_reports_health_what_unlocks_and_policy_blocks ... ok
+test conformance_route_declares_the_first_backend_contract ... ok
+test capability_router_routes_plans_and_applies_bookkeeping ... ok
+test api_surface_streamed_media_upload_fetch_and_route_limits ... ok
+test documents_ingest_search_cite_and_recall ... ok
+test dialect_adapters_are_off_by_default_and_translate_when_enabled ... ok
+test download_job_reports_progress_from_the_store_feed ... ok
+test experimental_q8_gpu_forward_matches_cpu_over_multiple_tokens ... ignored, requires a real WGPU hardware adapter
+test benchmark_reports_actual_cpu_backend_and_termination ... ok
+test f16_embedding_rows_match_decoded_tensor ... ok
+test embedded_model_stop_is_applied_to_generation_and_stream ... ok
+test fit_estimate_vs_measured_load_error_is_recorded ... ok
+test generation_record_format_and_marking_decision ... ok
+test gpu_diagnostic_real_adapter_when_explicitly_requested ... ignored, requires a real WGPU hardware adapter
+test generation_schema_route_and_openai_subset_refusals ... ok
+test gpu_offload_rejects_invalid_configuration_before_enumerating_adapters ... ok
+test handoff_plan_route_records_the_per_platform_decision ... ok
+test embeddings_rerank_and_chat_image_parts_additive_surface ... ok
+test helper_lifetime_registry_route_and_orphan_sweep ... ok
+test experimental_sharded_matvec_matches_existing_kernels_and_plan_cli ... ok
+test isolation_route_reports_profiles ... ok
+test hub_lookup_route_refuses_without_explicit_consent_and_allowlist ... ok
+test isolation_self_probe ... ok
+test load_plan_route_reports_shards_mmproj_and_refusals ... ok
+test media_safeguards_locked_core_and_consent_records ... ok
+test memory_arbiter_refuses_or_evicts_and_tells_why ... ok
+test management_guard_refuses_cross_origin_and_unauthorized_calls ... ok
+test q8_model_tensor_runs_on_two_selected_adapters ... ignored, requires two distinct real WGPU devices; verify names before running
+test sandboxed_converter_route_refuses_and_gates_unverified_output ... ok
+test selected_ffn_all_shards_match_existing_synthetic_model_block ... ok
+test packed_gguf_moe_runs_sparse_experts_after_q8_conversion ... ok
+test serving_batching::oversized_prompt_is_refused_and_cancel_works ... ok
+test nxm_v2_universal_loader_and_http_inference_parity ... ok
+test prompt_id_diagnostics_are_opt_in_and_match_raw_and_chat_generation ... ok
+test serving_session::forward_batch_is_bit_identical_to_forward_token ... ok
+test serving_session::kv_pages_are_claimed_per_page_and_released_on_truncate ... ok
+test serving_session::interleaved_chunked_sessions_match_serial_runs ... ok
+test serving_session::speculation_is_disabled_for_sampling_and_penalties ... ok
+test serving_session::speculative_greedy_output_equals_plain_and_rolls_back_kv ... ok
+test serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs ... ok
+test serving_batching::batched_requests_equal_serial_runs ... ok
+test serving_supervisor::isolation_profile_is_applied_to_the_real_helper_process ... ok
+test serving_supervisor::orphan_sweep_kills_a_previous_runs_helper_but_never_a_reused_pid ... ok
+test serving_supervisor::crashed_helper_is_restarted_with_a_new_pid_then_budget_stops_it ... ok
+test serving_supervisor::supervisor_routes_start_an_isolated_helper_and_sweep ... ok
+test speech_contract_serves_tasks_dialect_and_metrics ... ok
+test speech_protocol_publishes_sets_and_enforces_record_shape ... ok
+test supervised_spec_with_isolation_spawns_hardened ... ok
+test serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused ... FAILED
+test test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion ... ok
+test test_live_axum_http_sse_ndjson_endpoints_and_security_controls ... ok
+test test_mamba_ssm_has_zero_kv_cache_and_constant_o1_state_across_sequence_lengths ... ok
+test test_sparse_moe_skips_inactive_experts_and_reduces_active_param_ratio ... ok
+test threaded_row_sharded_matvec_is_bit_identical_to_serial ... ok
+test vision_contract_serves_the_flip_rule_and_zero_shot_ranks ... ok
+test voice_cascade_plans_stages_and_gates_cloning ... ok
+test test_all_four_architectures_genuine_forward_pass_and_generation ... ok
+test serving_supervisor::health_probe_keeps_a_healthy_helper_and_restarts_a_silent_one ... ok
+test serving_batching::tight_kv_budget_preempts_and_still_matches_serial ... ok
+
+failures:
+
+---- serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused stdout ----
+
+thread 'serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused' (4228) panicked at crates/nexus-runtime/tests/runtime_integration.rs:6945:13:
+link.sh must be refused
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/panicking.rs:689:5
+   1: core::panicking::panic_fmt
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/panicking.rs:80:14
+   2: runtime_integration::serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused::{closure#0}
+             at ./tests/runtime_integration.rs:6945:13
+   3: <core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>> as core::future::future::Future>::poll
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/future/future.rs:133:9
+   4: <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}::{closure#0}
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/current_thread/mod.rs:830:70
+   5: tokio::task::coop::with_budget::<core::task::poll::Poll<()>, <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/task/coop/mod.rs:167:5
+   6: tokio::task::coop::budget::<core::task::poll::Poll<()>, <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/task/coop/mod.rs:133:5
+   7: <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/current_thread/mod.rs:830:25
+   8: <tokio::runtime::scheduler::current_thread::Context>::enter::<core::task::poll::Poll<()>, <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/current_thread/mod.rs:486:19
+   9: <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/current_thread/mod.rs:829:44
+  10: <tokio::runtime::scheduler::current_thread::CoreGuard>::enter::<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/current_thread/mod.rs:906:68
+  11: <tokio::runtime::context::scoped::Scoped<tokio::runtime::scheduler::Context>>::set::<<tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}, (alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>)>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/context/scoped.rs:40:9
+  12: tokio::runtime::context::set_scheduler::<(alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>), <tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}>::{closure#0}
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/context.rs:186:38
+  13: <std::thread::local::LocalKey<tokio::runtime::context::Context>>::try_with::<tokio::runtime::context::set_scheduler<(alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>), <tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}>::{closure#0}, (alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>)>
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/thread/local.rs:462:12
+  14: <std::thread::local::LocalKey<tokio::runtime::context::Context>>::with::<tokio::runtime::context::set_scheduler<(alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>), <tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}>::{closure#0}, (alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>)>
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/thread/local.rs:426:20
+  15: tokio::runtime::context::set_scheduler::<(alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>), <tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/context.rs:186:17
+  16: <tokio::runtime::scheduler::current_thread::CoreGuard>::enter::<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/current_thread/mod.rs:906:27
+  17: <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/current_thread/mod.rs:819:24
+  18: <tokio::runtime::scheduler::current_thread::CurrentThread>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/current_thread/mod.rs:216:33
+  19: tokio::runtime::context::runtime::enter_runtime::<<tokio::runtime::scheduler::current_thread::CurrentThread>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, ()>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/context/runtime.rs:65:16
+  20: <tokio::runtime::scheduler::current_thread::CurrentThread>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/current_thread/mod.rs:204:9
+  21: <tokio::runtime::runtime::Runtime>::block_on_inner::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/runtime.rs:379:52
+  22: <tokio::runtime::runtime::Runtime>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/runtime.rs:348:18
+  23: runtime_integration::serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused
+             at ./tests/runtime_integration.rs:6963:10
+  24: runtime_integration::serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused::{closure#0}
+             at ./tests/runtime_integration.rs:6914:67
+  25: <runtime_integration::serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/ops/function.rs:250:5
+  26: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused
+
+test result: FAILED. 59 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 5.46s
+
+error: test failed, to rerun pass `-p nexus-runtime --test runtime_integration`

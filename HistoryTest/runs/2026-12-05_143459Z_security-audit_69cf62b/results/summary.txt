@@ -1,0 +1,11 @@
+id: 2026-12-05_143459Z_security-audit_69cf62b
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 59
+failed: 1
+skipped: 3
+count_unit: tests
+exit_code: 101
+duration_s: 52.4
+commit: 69cf62b97e27db2475f83985fb6aa43e739793d4
+machine: cloud

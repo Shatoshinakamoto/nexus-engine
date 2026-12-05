@@ -1267,6 +1267,25 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .get("access-control-allow-origin")
         .is_none());
 
+    // AUD-NEX-01 (audit 2026-12-05): DNS-rebinding guard. Without a management token, a
+    // management read whose Host names another domain is refused even with no Origin header.
+    let rebound = client
+        .get(format!("{base}/v1/nexus/production/records"))
+        .header("Host", "attacker.example:11436")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(rebound.status(), 403);
+    let rebound_json: serde_json::Value = rebound.json().await.unwrap();
+    assert_eq!(rebound_json["code"], "foreign_host_refused");
+    // The same read with the local Host still passes the guard (any answer but 403).
+    let local = client
+        .get(format!("{base}/v1/nexus/production/records"))
+        .send()
+        .await
+        .unwrap();
+    assert_ne!(local.status(), 403);
+
     // 2. GET /v1/models
     let models_json: serde_json::Value = client
         .get(format!("{base}/v1/models"))

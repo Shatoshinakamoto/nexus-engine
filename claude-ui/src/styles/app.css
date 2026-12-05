@@ -2246,3 +2246,107 @@ button.unstyled {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Develop tab (plan DEV-1..DEV-9) ---------- */
+/* Claude-desktop-projects-style split: thread list on the left, the open thread on the right. */
+.dev-split {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+.dev-columns {
+  display: grid;
+  gap: var(--s-4);
+  align-items: start;
+}
+.dev-columns.cols-2 {
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+.dev-columns.cols-3 {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.dev-columns.cols-4 {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+@media (max-width: 900px) {
+  .dev-split {
+    grid-template-columns: 1fr;
+  }
+}
+.dev-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dev-tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dev-tree-row:hover {
+  background: var(--surface-hover);
+}
+.dev-tree-row.active {
+  background: var(--surface-active);
+}
+.dev-tree-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dev-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  max-height: 55vh;
+  overflow: auto;
+}
+.dev-turn {
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.dev-turn.user {
+  background: var(--accent-soft);
+}
+.dev-item {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.dev-item.state-now {
+  border-color: var(--accent);
+}
+.dev-item.state-review {
+  border-color: var(--warn, var(--border-strong));
+}
+.dev-item-title {
+  font-weight: 600;
+  text-align: left;
+}
+.dev-argv {
+  display: block;
+  margin-top: 4px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.linklike {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent-text);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

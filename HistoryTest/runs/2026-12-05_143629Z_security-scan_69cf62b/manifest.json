@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c30122ede05943021cde3c312614222fe5a34fcfcf613c8d1e9a847365d8e44b",
+   "size": 3058
+  },
+  "command.txt": {
+   "sha256": "ebadc41022bedeb55fdd2f8fe9b07fa21981636e59b93d55771fba17daac42a8",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "c625172c712c841176be47b0656573507c3f74c0952b56883359351be7303bd0",
+   "size": 132
+  },
+  "results/pack_nexus-engine/cargo_nexus-engine__Cargo_lock.json": {
+   "sha256": "7cb502a9d143cf8860699a762876ad58b699afe8963ebbb56a3a7ef21da91bf6",
+   "size": 2085
+  },
+  "results/pack_nexus-engine/cargo_nexus-engine__claude-rust_Cargo_lock.json": {
+   "sha256": "1bf3a5263e0474ef6d9ac4b9ae85bc2f939c135e8e1bee4b94fe05e6a35c2853",
+   "size": 12489
+  },
+  "results/pack_nexus-engine/gitleaks_nexus-engine.json": {
+   "sha256": "043b74486ccc7fb7af261a9c3298dbce923166bf751244d94acd93a9ba2a8423",
+   "size": 14074
+  },
+  "results/pack_nexus-engine/hidden_nexus-engine.txt": {
+   "sha256": "dec2b33dd1b09ff07dbe751086b211d13e7385e86403e1cd3b95a265fe1ff234",
+   "size": 24
+  },
+  "results/pack_nexus-engine/npm_nexus-engine__.json": {
+   "sha256": "637f1703648486633de2809b5c14486fb3dfd781c17d9dea149d3b20d0c91bf6",
+   "size": 364
+  },
+  "results/pack_nexus-engine/npm_nexus-engine___claude-rust.json": {
+   "sha256": "354cfef2a7884b2cea108295f2486af57451f710e9d0b5be1694ee094218847b",
+   "size": 361
+  },
+  "results/pack_nexus-engine/npm_nexus-engine___claude-ui.json": {
+   "sha256": "d4f8264c04e9166a7b0c85cd501c3de670b3e639f9f1d5df3a0d1bb48b62a981",
+   "size": 363
+  },
+  "results/pack_nexus-engine/npm_nexus-engine___site_tools.json": {
+   "sha256": "85eba492d3c478d17c3a0a79101ce7bf573fd41934d7a570bb7f31300ce04300",
+   "size": 362
+  },
+  "results/pack_nexus-engine/pip_nexus-engine_claude-rust_scripts_requirements-fido-signing_txt.json": {
+   "sha256": "7b8c5ed178472596fd9116799bd847d92fdaf0e198fae65d90fdc738f503f10a",
+   "size": 250
+  },
+  "results/pack_nexus-engine/tools.txt": {
+   "sha256": "74b6c1bf57ab0fb4bad224e4e0a52d187b0f752b99e6ffe43035b5137e8e4fd8",
+   "size": 615
+  },
+  "results/summary.txt": {
+   "sha256": "2f07b6a4265f2f0265527bc215642961de5a75abee8cde16d61e4ddaf4248745",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1ae8a3d3ef4023728b8e822155f936bfb7eff65c4cc5d9edb9ccba7ea5681fcd",
+  "run_id": "2026-12-05_143553Z_security-audit_69cf62b"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-05T14:36:29Z",
+  "commit": "69cf62b97e27db2475f83985fb6aa43e739793d4",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:36:29Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143629Z_security-scan_69cf62b",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "reported",
+  "redactions": {
+   "results/pack_nexus-engine/gitleaks_nexus-engine.json": {
+    "secret": 38
+   }
+  },
+  "requested_by": "Finish open roadmap goals across repos (audit fork)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full dependency, secret and hidden-character scan (security audit 2026-12-05)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

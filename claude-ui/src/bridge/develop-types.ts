@@ -1,0 +1,189 @@
+/**
+ * File: claude-ui/src/bridge/develop-types.ts
+ * Purpose: TypeScript shapes of the Develop board (claude-rust core/src/develop.rs) as the bridge returns them
+ *          from `develop.get` / `develop.act`. Owner request 2026-12-05, plan DEV-1..DEV-9
+ *          (docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md).
+ * Inputs/outputs: types only.
+ * Security: the board is validated by the shell (allow-listed actions, capped texts, model actor limits); the
+ *           window renders every field as text (no HTML), see views/Develop.tsx.
+ * Dependencies: none.
+ */
+
+export type ThreadKind = "chat" | "planning" | "brainstorm" | "research" | "credits" | "subagent" | "swarm";
+export type ThreadStatus = "active" | "waiting" | "done" | "archived";
+export type NoteKind = "brainstorm" | "research" | "credits";
+export type ItemKind = "plan" | "todo" | "goal" | "roadmap";
+export type ItemState = "triage" | "queued" | "now" | "blocked" | "review" | "done" | "cancelled";
+export type CreditKind = "code" | "idea" | "data" | "model" | "tool" | "paper";
+export type CreditStatus = "suggested" | "confirmed" | "rejected";
+export type RoutingMode = "auto" | "single" | "ladder" | "ladder-repeat" | "till-solved" | "fan-out" | "prompt-tier";
+export type Backend = "ollama" | "nexus" | "nexus-sliced" | "nexus-proxy";
+
+export interface DevProject {
+  id: string;
+  name: string;
+  description: string;
+  workspaces: string[];
+  docsFolder: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface DevThread {
+  id: string;
+  projectId: string;
+  parentId: string | null;
+  title: string;
+  kind: ThreadKind;
+  status: ThreadStatus;
+  conversationId: string | null;
+  model: string;
+  contextTokens: number;
+  contextLimit: number;
+  shrunkAt: number | null;
+  summary: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface DevNote {
+  id: string;
+  projectId: string;
+  kind: NoteKind;
+  title: string;
+  body: string;
+  sources: string[];
+  threadId: string | null;
+  author: "person" | "model";
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface DevItem {
+  id: string;
+  projectId: string;
+  kind: ItemKind;
+  title: string;
+  detail: string;
+  state: ItemState;
+  priority: 0 | 1 | 2 | 3;
+  order: number;
+  parentId: string | null;
+  dependsOn: string[];
+  threadIds: string[];
+  checkIds: string[];
+  checklist: { text: string; done: boolean }[];
+  milestone: string;
+  author: "person" | "model";
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface DevCheckRun {
+  at: number;
+  exitCode: number | null;
+  passed: boolean;
+  timedOut: boolean;
+  durationMs: number;
+  digest: string;
+  outputTail: string;
+}
+
+export interface DevCheck {
+  id: string;
+  projectId: string;
+  name: string;
+  argv: string[];
+  workdir: string;
+  timeoutSecs: number;
+  source: "person" | "model" | "github-actions";
+  approvedDigest: string | null;
+  lastRun: DevCheckRun | null;
+  /** Computed by the shell: approved for the current command, and passed with it. */
+  approved: boolean;
+  passed: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface DevCredit {
+  id: string;
+  projectId: string;
+  name: string;
+  url: string;
+  licence: string;
+  kind: CreditKind;
+  usedIn: string[];
+  evidence: string;
+  status: CreditStatus;
+  source: "person" | "model" | "scan";
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface DevTier {
+  name: string;
+  backends: Backend[];
+  escalateBelow: number;
+}
+
+export interface RoutingPolicy {
+  mode: RoutingMode;
+  backends: Backend[];
+  tiers: DevTier[];
+  maxPasses: number;
+  lightShare: number;
+  licences: string[];
+  devOrchestrator: boolean;
+}
+
+export interface DevBoard {
+  version: number;
+  rev: number;
+  projects: DevProject[];
+  threads: DevThread[];
+  notes: DevNote[];
+  items: DevItem[];
+  checks: DevCheck[];
+  credits: DevCredit[];
+  routing: RoutingPolicy;
+  activity: { at: number; actor: string; text: string }[];
+}
+
+export interface CreditFinding {
+  path: string;
+  line: number;
+  text: string;
+  url: string | null;
+}
+
+export type DevelopAction =
+  | "projectCreate"
+  | "projectUpdate"
+  | "projectRemove"
+  | "threadCreate"
+  | "threadUpdate"
+  | "threadRemove"
+  | "noteAdd"
+  | "noteUpdate"
+  | "noteRemove"
+  | "itemAdd"
+  | "itemUpdate"
+  | "itemMove"
+  | "itemRemove"
+  | "checkAdd"
+  | "checkUpdate"
+  | "checkRemove"
+  | "checkRevoke"
+  | "creditAdd"
+  | "creditUpdate"
+  | "creditRemove"
+  | "routingSet"
+  | "activityClear"
+  | "checkApprove"
+  | "checkRun"
+  | "creditScan"
+  | "importWorkflows";
+
+export type DevelopFail = { ok: false; error: string; code?: string; declined?: boolean };
+export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number } } | DevelopFail;
