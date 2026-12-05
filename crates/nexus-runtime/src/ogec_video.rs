@@ -241,6 +241,39 @@ pub struct Predictability {
     pub mean_error: f32,
 }
 
+/// A patch with more than this share of pixels warped from outside the frame counts as changed.
+pub const OUTSIDE_SHARE: f32 = 0.05;
+
+/// Per patch: the share of pixels whose motion source lies outside the frame.
+pub fn outside_share(
+    motion: &[Motion],
+    w: usize,
+    h: usize,
+    block: usize,
+    patch: usize,
+) -> Vec<f32> {
+    let bw = w.div_ceil(block);
+    let (pw, ph) = (w.div_ceil(patch), h.div_ceil(patch));
+    let mut count = vec![0u32; pw * ph];
+    let mut total = vec![0u32; pw * ph];
+    for y in 0..h {
+        for x in 0..w {
+            let (dx, dy) = motion[(y / block) * bw + x / block];
+            let (sx, sy) = (x as i64 + dx as i64, y as i64 + dy as i64);
+            let k = (y / patch) * pw + x / patch;
+            total[k] += 1;
+            if sx < 0 || sy < 0 || sx >= w as i64 || sy >= h as i64 {
+                count[k] += 1;
+            }
+        }
+    }
+    count
+        .iter()
+        .zip(&total)
+        .map(|(c, t)| *c as f32 / (*t).max(1) as f32)
+        .collect()
+}
+
 /// Motion, warp and the changed mask of one source step.
 pub fn changed_patches(
     prev: &Frame,
@@ -250,7 +283,15 @@ pub fn changed_patches(
     let motion = estimate_motion(prev, cur, spec.block, spec.radius);
     let warped = warp(prev, &motion, spec.block);
     let errs = patch_errors(&warped, cur, spec.patch);
-    let changed: Vec<bool> = errs.iter().map(|e| *e > spec.threshold).collect();
+    // Content entering at the frame edge has no source inside the previous
+    // frame (the warp repeats the edge pixel); such patches are new content
+    // even when their error is small.
+    let outside = outside_share(&motion, cur.w, cur.h, spec.block, spec.patch);
+    let changed: Vec<bool> = errs
+        .iter()
+        .zip(&outside)
+        .map(|(e, o)| *e > spec.threshold || *o > OUTSIDE_SHARE)
+        .collect();
     let n = errs.len().max(1) as f32;
     let p = Predictability {
         predictable: changed.iter().filter(|c| !**c).count() as f32 / n,
@@ -347,10 +388,10 @@ pub fn run_loop(
                 match refine_box(&changed, w, h, spec.patch, spec.min_box) {
                     None => (next, (false, 0.0, 0.0, pred.predictable)),
                     Some((bx, by, bw, bh)) => {
-                        // New content comes from the source; kept content from the warped output.
-                        let mut init = next.clone();
-                        paste_patches(&mut init, cur, &changed, spec.patch);
-                        let crop = init.crop(bx, by, bw, bh);
+                        // The box is refined from the source itself (like a whole-frame
+                        // refine with the same seed would), and only the changed
+                        // patches are blended in; the rest stays the warped output.
+                        let crop = cur.crop(bx, by, bw, bh);
                         let refined = checked(refine(&crop, i)?, bw, bh)?;
                         let mut full = next.clone();
                         for r in 0..bh {
@@ -386,23 +427,6 @@ fn checked(f: Frame, w: usize, h: usize) -> Result<Frame, String> {
         return Err("refine-shape".into());
     }
     Ok(f)
-}
-
-/// Copies the changed patches of `src` into `dst` (same size).
-fn paste_patches(dst: &mut Frame, src: &Frame, changed: &[bool], patch: usize) {
-    let (w, h) = (dst.w, dst.h);
-    let pw = w.div_ceil(patch);
-    for (i, c) in changed.iter().enumerate() {
-        if !*c {
-            continue;
-        }
-        let (x0, y0) = ((i % pw) * patch, (i / pw) * patch);
-        let x1 = (x0 + patch).min(w);
-        for y in y0..(y0 + patch).min(h) {
-            let (s, e) = ((y * w + x0) * 3, (y * w + x1) * 3);
-            dst.rgb[s..e].copy_from_slice(&src.rgb[s..e]);
-        }
-    }
 }
 
 /// Blends `src` into `dst` inside `bx`: weight 1 on changed patches, falling

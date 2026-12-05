@@ -7,7 +7,7 @@ wide photo, a small object moving over a still background), then run examples/og
 image-to-image on every whole frame, the baseline) and `loop` (refine only the changed part). Writes the JSON lines,
 the output clips as MP4 and a first/last-frame strip per clip for visual review.
 Inputs: --bench (example binary), --sd (SD-Turbo folder), --bg / --pan / --obj (photos), --out (new folder),
---frames (2..=64), --side (256/384/512), --min-box (64..256, smallest refined box), --steps (1..=4), --strength (0.05..=1).
+--frames (2..=64), --modes (comma list of predict, perframe, loop), --side (256/384/512), --min-box (64..256, smallest refined box), --steps (1..=4), --strength (0.05..=1).
 Outputs: <out>/<clip>_<mode>.jsonl, <out>/<clip>_<mode>.mp4, <out>/<clip>_strip.png, <out>/summary.json.
 Security: argument lists only (no shell, CWE-78); output folder must not exist (no overwrite, CWE-73); the prompt is a
 fixed benign style prompt. Dependencies: Python standard library, ffmpeg on PATH.
@@ -18,6 +18,7 @@ ap = argparse.ArgumentParser()
 for a in ("--bench", "--sd", "--bg", "--pan", "--obj", "--out"):
     ap.add_argument(a, required=True)
 ap.add_argument("--frames", type=int, default=16)
+ap.add_argument("--modes", default="predict,perframe,loop")
 ap.add_argument("--side", type=int, default=256, choices=[256, 384, 512])
 ap.add_argument("--min-box", type=int, default=64, choices=[64, 128, 192, 256])
 ap.add_argument("--steps", type=int, default=2)
@@ -51,7 +52,8 @@ clips = {
 }
 summary = {}
 for name, path in clips.items():
-    for mode in ("predict", "perframe", "loop"):
+    modes = [m for m in a.modes.split(",") if m in ("predict", "perframe", "loop")]
+    for mode in modes:
         out_rgb = os.path.join(a.out, f"{name}_{mode}.out.rgb")
         cmd = [a.bench, mode, a.sd if mode != "predict" else "-", path, str(W), str(H), str(N), str(a.steps),
                str(a.strength), out_rgb, "--", PROMPT]
@@ -65,14 +67,15 @@ for name, path in clips.items():
         if mode != "predict":
             subprocess.run(FF + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "8", "-i", out_rgb,
                                  "-pix_fmt", "yuv420p", os.path.join(a.out, f"{name}_{mode}.mp4")], check=True)
-    # Strip: source, per-frame, loop; first and last frame of each.
+    # Strip: source and each model output; first and last frame of each.
     ins, parts = [], []
-    for k, src in enumerate([path, os.path.join(a.out, f"{name}_perframe.out.rgb"), os.path.join(a.out, f"{name}_loop.out.rgb")]):
+    srcs = [path] + [os.path.join(a.out, f"{name}_{m}.out.rgb") for m in ("perframe", "loop") if m in modes]
+    for k, src in enumerate(srcs):
         ins += ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-i", src]
         parts.append(f"[{k}]select='eq(n\\,0)+eq(n\\,{N-1})',tile=2x1[t{k}]")
-    subprocess.run(FF + ins + ["-filter_complex", ";".join(parts) + ";[t0][t1][t2]vstack=3", "-frames:v", "1",
+    subprocess.run(FF + ins + ["-filter_complex", ";".join(parts) + ";" + "".join(f"[t{k}]" for k in range(len(srcs))) + f"vstack={len(srcs)}", "-frames:v", "1",
                                os.path.join(a.out, f"{name}_strip.png")], check=True)
-    for m in ("perframe", "loop"):
+    for m in [m for m in ("perframe", "loop") if m in modes]:
         os.remove(os.path.join(a.out, f"{name}_{m}.out.rgb"))
     os.remove(path)
 with open(os.path.join(a.out, "summary.json"), "x") as f:
