@@ -1,0 +1,12 @@
+Commit 94700b64aa922e41edad766566769daf0bd2c2ae (detached worktree on A:), release build 3 min 01 s, exit 0.
+Model: qwen2.5-0.5b-instruct-q8_0.gguf (SHA-256 ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e) compiled with --policy f16 (63 s, 291 tensors, mean cosine 0.99999999, 1,264,392,128 bytes).
+NEXUS_NET_STEPS=8 NEXUS_NET_TIMEOUT_S=900, work and TEMP on A:. Started 2026-12-05T20:43:03Z.
+sender0: trained in 92 s, eps 2.07578672827435
+sender1: trained in 72 s, eps 2.07578672827435
+sender2: trained in 73 s, eps 2.07578672827435
+plain: trained in 76 s, eps None
+{"receiver_inbox": {"accepted": 3, "duplicates": 0, "refused": {}, "strikes_reported": 0, "rounds": 1, "signers_known": 3, "signers_established": 3, "waiting_new_signers": 0}, "live": {"base_sha256": "69d897b6688b6a566c33927dbc552a295484dec1aa1545038408985cc76cb175", "last_error": null, "subscribed": true}, "sender0": {"published": 1, "last_error": null}, "sender1": {"published": 1, "last_error": null}, "sender2": {"published": 1, "last_error": null}, "plain": {"published": 1, "last_error": null}}
+{"merged_update": "5e025de57bda46ec", "merged_dp_epsilon_milli": 2076, "merged_rank": 8, "merged_targets": 168}
+test_round_between_serve_processes (__main__.NetworkServeReal.test_round_between_serve_processes) ... ok
+Ran 1 test in 410.705s
+OK

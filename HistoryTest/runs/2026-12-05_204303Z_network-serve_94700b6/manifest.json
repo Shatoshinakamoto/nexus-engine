@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cafc3bd0946e060cd5fcce766abd83e041e76f6526dcfeb459308359d14fce9f",
+   "size": 2314
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ba8b331dabfd27659c4822614c28f369fd3c5f4aecc39d169ac5398a4c5f7fa6",
+   "size": 134
+  },
+  "logs/pc_net.log": {
+   "sha256": "a50844380c118b96a7ab790c7ca7d8fcedee4789ac28158fb5a73dd519735050",
+   "size": 1330
+  },
+  "results/summary.txt": {
+   "sha256": "ad9cd9cc361622406d405bc0bfbfcf1f0826d6c832e38a278ba3fc0b578c1fd7",
+   "size": 340
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a94ebda0a7775e96aeef13c7f565af1a99a937c942de09c8e39cc6712b23afbe",
+  "run_id": "2026-12-05_204149Z_runtime_03f4022"
+ },
+ "run": {
+  "area": "network-serve",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-05T20:51:16Z",
+  "commit": "94700b64aa922e41edad766566769daf0bd2c2ae",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:43:03Z",
+  "dirty": false,
+  "duration_s": 411.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_204303Z_network-serve_94700b6",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Five serve processes exchange DP updates over the swarm (owner's PC, A:)",
+  "verdict": "pass",
+  "verdict_reason": "NT-08/NT-10 cloud + PC dual run (the cloud box has no LAN address; see run 2026-12-05_202802Z)"
+ },
+ "schema": 1
+}

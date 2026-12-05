@@ -1200,3 +1200,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_202829Z_runtime-mpx-params-lib_e6545e3,2026-12-05T20:28:29Z,runtime-mpx-params-lib,e6545e3,,cloud container,fail,903,1,4,nexus-runtime library tests after MPX-9
 2026-12-05_203546Z_runtime_03f4022,2026-12-05T20:35:46Z,runtime,03f4022,,cloud container,fail,1248,3,9,nexus-runtime + nexus-ternary-kernels test suites with the new default exact CPU kernels
 2026-12-05_204149Z_runtime_03f4022,2026-12-05T20:41:49Z,runtime,03f4022,,cloud container,fail,0,3,0,Re-run of the 3 failing runtime tests with NEXUS_CPU_KERNELS=classic
+2026-12-05_204303Z_network-serve_94700b6,2026-12-05T20:43:03Z,network-serve,94700b6,main,user PC (Windows),pass,1,0,,"Five serve processes exchange DP updates over the swarm (owner's PC, A:)"
