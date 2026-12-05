@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9c139f1a185bf0677dea7c290603f2ece996191b8e0850e6d1a6022717d4936b",
+   "size": 1499
+  },
+  "command.txt": {
+   "sha256": "78da60f32677183c5ff9526e428a9e357fb854a8dcdb9fafb54614f8c188720f",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "473a61977e9c54564cc1fd49d959246145f4981c1d762ed8ab6a127e36633e0b",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "6a441a07064cb596ac8a51bc1a9144a989976c900ffebc3df0e942c962901134",
+   "size": 72423
+  },
+  "results/summary.txt": {
+   "sha256": "fb082c285c40d5659c5d4eb440a6b84ed0eb06294e187679b6137e794b003d2c",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cf40f9d13f4762a3239c29e9e8821aa1452c8560610eb2b2465fa8c992aa953",
+  "run_id": "2026-12-05_201659Z_licence_a6f8a7c"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b91e77b6bc2289ac27d8aade6a95106c355c25f0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:27:51Z",
+  "dirty": true,
+  "duration_s": 113.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202751Z_drive-safeguards_b91e77b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 912,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 38
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full lib suite after fixing the safeguard count assertion (13 -> 19)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

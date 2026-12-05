@@ -158,6 +158,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-05 20:28:02 | network-serve | `e8d0c2b` | invalid | [Five serve processes exchange DP updates over the swarm (cloud trial)](runs/2026-12-05_202802Z_network-serve_e8d0c2b/RUN.md) |
+| 2026-12-05 20:27:51 | drive-safeguards | `b91e77b` | pass | [nexus-runtime full lib suite after fixing the safeguard count assertion (13 -> 19)](runs/2026-12-05_202751Z_drive-safeguards_b91e77b/RUN.md) |
 | 2026-12-05 20:25:09 | runtime | `8c51869` | pass | [Rerun of the one regression failure after correcting its stale safeguard count](runs/2026-12-05_202509Z_runtime_8c51869/RUN.md) |
 | 2026-12-05 20:24:18 | dp-ledger | `5b18531` | pass | [DP ledger: bin tests, UI unit suite, parity](runs/2026-12-05_202418Z_dp-ledger_5b18531/RUN.md) |
 | 2026-12-05 20:17:52 | runtime | `8576f21` | fail | [Regression: nexus-runtime + nexus-ollama test suites after NRT-2b](runs/2026-12-05_201752Z_runtime_8576f21/RUN.md) |

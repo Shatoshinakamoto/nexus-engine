@@ -1190,4 +1190,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_201752Z_runtime_8576f21,2026-12-05T20:17:52Z,runtime,8576f21,,cloud container,fail,1047,1,4,Regression: nexus-runtime + nexus-ollama test suites after NRT-2b
 2026-12-05_202418Z_dp-ledger_5b18531,2026-12-05T20:24:18Z,dp-ledger,5b18531,main,cloud container,pass,256,0,0,"DP ledger: bin tests, UI unit suite, parity"
 2026-12-05_202509Z_runtime_8c51869,2026-12-05T20:25:09Z,runtime,8c51869,,cloud container,pass,1,0,0,Rerun of the one regression failure after correcting its stale safeguard count
+2026-12-05_202751Z_drive-safeguards_b91e77b,2026-12-05T20:27:51Z,drive-safeguards,b91e77b,,cloud container,pass,912,0,4,nexus-runtime full lib suite after fixing the safeguard count assertion (13 -> 19)
 2026-12-05_202802Z_network-serve_e8d0c2b,2026-12-05T20:28:02Z,network-serve,e8d0c2b,main,cloud container,invalid,0,1,,Five serve processes exchange DP updates over the swarm (cloud trial)
