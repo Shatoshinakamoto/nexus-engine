@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -m pytest -q tests/test_unx_p0_registries.py

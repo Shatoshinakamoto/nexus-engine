@@ -75,6 +75,8 @@ mod gpu_inference;
 pub mod gpu_model_check;
 pub mod grow_native;
 pub mod grow_nxm;
+/// LIC-6: opt-in licence gate for the model loader (`NEXUS_LICENCE_ACCEPTED`).
+pub mod licence_gate;
 /// User-settable growth caps: parameters, storage and a free-disk floor (owner 2026-11-30).
 pub mod growth_limits;
 pub mod handoff;
@@ -128,6 +130,7 @@ pub mod nxu;
 pub mod nxu_wire;
 pub mod ogec_barge;
 pub mod ogec_lazy;
+pub mod ogec_profile;
 pub mod ogec_video;
 pub mod ogec_decode;
 pub mod ogec_output;

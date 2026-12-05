@@ -141,6 +141,73 @@
       ]
     },
     {
+      "id": "llama3.1",
+      "spdx": "LicenseRef-Llama-3.1-Community",
+      "flags": [
+        "use-restrictions",
+        "attribution"
+      ]
+    },
+    {
+      "id": "llama3.3",
+      "spdx": "LicenseRef-Llama-3.3-Community",
+      "flags": [
+        "use-restrictions",
+        "attribution"
+      ]
+    },
+    {
+      "id": "llama4",
+      "spdx": "LicenseRef-Llama-4-Community",
+      "flags": [
+        "use-restrictions",
+        "attribution"
+      ]
+    },
+    {
+      "id": "qwen",
+      "spdx": "LicenseRef-Qwen-License",
+      "flags": [
+        "use-restrictions",
+        "attribution"
+      ]
+    },
+    {
+      "id": "qwen-research",
+      "spdx": "LicenseRef-Qwen-Research-License",
+      "flags": [
+        "non-commercial",
+        "use-restrictions",
+        "attribution"
+      ]
+    },
+    {
+      "id": "stabilityai-ai-community",
+      "spdx": "LicenseRef-Stability-AI-Community",
+      "flags": [
+        "use-restrictions",
+        "attribution"
+      ]
+    },
+    {
+      "id": "deepseek",
+      "spdx": "LicenseRef-DeepSeek-License",
+      "flags": [
+        "commercial-allowed",
+        "use-restrictions",
+        "rail",
+        "attribution"
+      ]
+    },
+    {
+      "id": "mrl",
+      "spdx": "LicenseRef-Mistral-Research-License",
+      "flags": [
+        "non-commercial",
+        "use-restrictions"
+      ]
+    },
+    {
       "id": "unknown",
       "spdx": "NOASSERTION",
       "flags": [

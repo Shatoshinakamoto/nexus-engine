@@ -1,0 +1,11 @@
+proj-deepseek -> deepseek LicenseRef-DeepSeek-License False
+proj-llama3.1 -> llama3.1 LicenseRef-Llama-3.1-Community False
+proj-llama3.3 -> llama3.3 LicenseRef-Llama-3.3-Community False
+proj-llama4 -> llama4 LicenseRef-Llama-4-Community False
+proj-mrl -> mrl LicenseRef-Mistral-Research-License False
+proj-qwen -> qwen LicenseRef-Qwen-License False
+proj-qwen-research -> qwen-research LicenseRef-Qwen-Research-License False
+proj-sai-nc -> stabilityai-ai-community LicenseRef-Stability-AI-Community False
+card-dsv2-card -> deepseek model_card False
+card-qwen3b-card -> qwen-research model_card False
+card-qwen72-card -> qwen model_card False

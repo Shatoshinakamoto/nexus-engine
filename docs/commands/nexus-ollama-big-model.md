@@ -79,6 +79,7 @@ non-finite value and every repeated slice hashed the same; 1 otherwise (`CWE-754
 ```
 nexus-ollama slice-fuse --a <PATH> --b <PATH> --out-dir <NEW DIR> [--method linear|slerp] [--t F]
                         [--out-type q8_0|q4_0|f16] [--workers N] [--chunk-elements N] [--limit-tensors N] [--report FILE]
+                        [--resume] [--min-free-gib N] [--write-slowdown-pause]
 ```
 
 Streams a weight merge of two same-architecture GGUF shard sets. Both must hold the same tensor names with the same
@@ -101,6 +102,13 @@ and its re-quantized form.
 | `--chunk-elements` | integer 4096..=64Mi | `4194304` | Elements per worker chunk |
 | `--limit-tensors` | integer | none | Stop after N tensors; files are named `partial-*` so they are never taken for a model |
 | `--report` | path | none | Full per-tensor report JSON |
+| `--min-free-gib` | integer GiB, at most 65536 | off | DRV-7 free-space floor: before each shard, and every 4 GiB written, the output drive must hold what is still to be written plus N GiB; otherwise the fuse stops with `disk-floor: ...` (exit 1) and `--resume` continues after space is freed |
+| `--write-slowdown-pause` | switch | off | DRV-7: when the write speed (time inside write calls only) falls under half its early speed twice in a row, pause writes 5 s; at most 20 pauses. Slowdowns are reported in `storage_write` either way once either DRV-7 flag is given |
+
+With either DRV-7 flag the report gains a `storage_write` object: bytes written, seconds inside write calls,
+baseline and slowest write speed, slow windows, pauses, free-space checks, the lowest free space seen and events
+(`disk-floor`, `free-unknown`, `write-slowdown`, `write-cooldown`, `write-slowdown-persistent`). See
+[features/drive-safeguards.md](../features/drive-safeguards.md).
 
 ## `--root ALIAS=DIR` on `composite-create`, `composite-add`, `composite-verify`
 

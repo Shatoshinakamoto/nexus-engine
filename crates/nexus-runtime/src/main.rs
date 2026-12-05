@@ -948,6 +948,51 @@ enum NxnAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
+    /// OGEC-13: write a signed efferent profile (measured output-side numbers) for a generator component.
+    /// Only the `sd-turbo` preset exists today; the component is the SD-Turbo U-Net file, named by its SHA-256.
+    /// Never overwrites an existing file.
+    Efferent {
+        /// The SD-Turbo folder (its `unet/diffusion_pytorch_model.safetensors` is the component).
+        #[arg(long)]
+        component_dir: PathBuf,
+        /// Which measured values to write (`sd-turbo`).
+        #[arg(long, default_value = "sd-turbo")]
+        preset: String,
+        /// Output `.nxn` path (default: `<component-dir>/efferent.nxn`; must not exist).
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Signing key (default: NEXUS_UPDATE_KEY or the per-user update-signing key).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
+    /// OGEC-13: verify an efferent profile against its component and print it as JSON (exit 1 when refused).
+    InspectEfferent {
+        /// The SD-Turbo folder the profile is for.
+        #[arg(long)]
+        component_dir: PathBuf,
+        /// The `.nxn` file (default: `<component-dir>/efferent.nxn`).
+        #[arg(long)]
+        file: Option<PathBuf>,
+        /// Extra trusted key id (16 lowercase hex characters); repeatable.
+        #[arg(long = "trust")]
+        trust: Vec<String>,
+        /// Signing key file whose id is trusted (default: NEXUS_UPDATE_KEY or the per-user key).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
+}
+
+/// The component digest of an SD-Turbo folder: SHA-256 of its U-Net file (the same digest the image engine
+/// records as `model_sha256`). Regular files only (CWE-59).
+fn sd_turbo_component_digest(dir: &std::path::Path) -> Result<[u8; 32], String> {
+    let unet = dir.join("unet").join("diffusion_pytorch_model.safetensors");
+    let meta = std::fs::symlink_metadata(&unet).map_err(|_| "no unet/diffusion_pytorch_model.safetensors in the folder".to_string())?;
+    // A symlinked folder entry is allowed (models are often linked), but the file itself must resolve to a regular file.
+    if !(meta.file_type().is_file() || std::fs::metadata(&unet).map(|m| m.is_file()).unwrap_or(false)) {
+        return Err("the U-Net is not a regular file".into());
+    }
+    let hexd = nexus_runtime::native_io::sha256_file(&unet).map_err(|e| e.to_string())?;
+    nexus_runtime::nxn::parse_sha256_hex(&hexd).ok_or_else(|| "digest error".to_string())
 }
 
 /// `nexus-runtime elastic ...` actions (see docs/commands/elastic.md).
@@ -1038,7 +1083,59 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
     let key_path = |key: Option<PathBuf>| -> Result<PathBuf, String> {
         key.or_else(nexus_runtime::nxu::default_key_path).ok_or_else(|| "no signing key path".to_string())
     };
+    let trusted_set = |trust: Vec<String>, key: Option<PathBuf>| -> Result<std::collections::BTreeSet<String>, String> {
+        let mut trusted = std::collections::BTreeSet::new();
+        for t in trust {
+            // SECURITY: key ids are exactly 16 lowercase hex characters (CWE-20).
+            if t.len() != 16 || !t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+                return Err("--trust takes a 16-character lowercase hex key id".into());
+            }
+            trusted.insert(t);
+        }
+        let kp = key_path(key)?;
+        if kp.is_file() {
+            trusted.insert(nexus_runtime::media_signing::SigningKey::load_or_create_at(&kp)?.key_id());
+        }
+        Ok(trusted)
+    };
     match action {
+        NxnAction::Efferent { component_dir, preset, out, key } => {
+            // SECURITY: allow-list of presets; only measured values are ever written (CWE-20).
+            let record = match preset.as_str() {
+                "sd-turbo" => nexus_runtime::ogec_profile::EfferentProfile::sd_turbo_measured(),
+                _ => return Err("--preset must be sd-turbo".into()),
+            };
+            let out = out.unwrap_or_else(|| component_dir.join("efferent.nxn"));
+            if out.exists() {
+                return Err("the output already exists; choose a new name".into());
+            }
+            let digest = sd_turbo_component_digest(&component_dir)?;
+            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path(key)?)?;
+            let bytes = nxn::build_efferent(digest, &record, &signing).map_err(|r| r.code().to_string())?;
+            nexus_runtime::nxu::write_update_file(&out, &bytes)?;
+            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
+                "ok": true, "written": out.display().to_string(), "key_id": signing.key_id(),
+                "component_sha256": hex::encode(digest), "profile": record,
+            })).unwrap_or_default());
+            Ok(true)
+        }
+        NxnAction::InspectEfferent { component_dir, file, trust, key } => {
+            let trusted = trusted_set(trust, key)?;
+            let file = file.unwrap_or_else(|| component_dir.join("efferent.nxn"));
+            let bytes = nexus_runtime::nxu::read_update_file(&file, nxn::MAX_FILE_BYTES as u64)
+                .map_err(|_| "the .nxn file is missing, not a regular file, or too large".to_string())?;
+            let digest = sd_turbo_component_digest(&component_dir)?;
+            match nxn::parse_efferent(&bytes, &digest, &trusted) {
+                Ok(e) => {
+                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "efferent": e})).unwrap_or_default());
+                    Ok(true)
+                }
+                Err(r) => {
+                    println!("{}", serde_json::json!({"ok": false, "refused": r.code()}));
+                    Ok(false)
+                }
+            }
+        }
         NxnAction::Profile { model, out, eps, percentile, max_rise_percent, calibration_text, eval_text, key } => {
             // SECURITY: range-check every number before use (CWE-20, NNS-SR-2).
             if !(0.001..=0.5).contains(&eps) || !(0.5..=1.0).contains(&percentile) || !(0.0..=100.0).contains(&max_rise_percent) {

@@ -14,8 +14,8 @@ offset  size  field
 0x00    8     magic            "NXN\x01\0\0\0\0"
 0x08    2     version_major    1 (anything else is refused)
 0x0A    2     version_minor    0
-0x0C    4     flags            bit 0 = thresholds present (must be set); all other bits must be 0
-0x10    32    base_sha256      raw payload SHA-256 of the model the profile was measured on
+0x0C    4     flags            bit 0 = thresholds present, bit 1 = efferent present; other bits must be 0
+0x10    32    base_sha256      raw payload SHA-256 of the model (gate file) or component (efferent file) measured
 0x30    16    profile_uuid     random lineage id (OS CSPRNG)
 0x40    4     section_count    2..=16, includes the signature
 0x44    4     header_crc32     IEEE CRC-32 of these 128 bytes with this field zero (corruption check only)
@@ -36,9 +36,12 @@ The file is at most 4 MiB. The last section is the signature.
 | 4 | Fast-path tables | reserved, refused | Speculative / fused paths (`NNS-10`) | NNS plan | 2026-12-01 |
 | 5 | Expert hot/cold statistics | reserved, refused | MoE gating and elastic precision (`NNS-3`, `NNS-9`) | NNS plan | 2026-12-01 |
 | 6 | Signature | implemented, required, last | Integrity and origin | NNS plan | 2026-12-01 |
+| 7 | Efferent profile | implemented (efferent files) | Measured output-side defaults of one generator component (`OGEC-13`, decision `OGEC-D1`); numbers only | OGEC plan, reserved by the NNS plan | 2026-12-05 |
 
-Any other kind is refused as unknown. Each kind appears at most once. A small numbers-only "efferent profile" record
-for the generative cortex plan (`OGEC`) may be added as a new kind later, by agreement with that thread.
+Any other kind is refused as unknown. Each kind appears at most once. A gate profile file carries kind 2 and sets
+flag bit 0 (`parse_and_verify`); an efferent file carries kind 7 and sets flag bit 1 (`parse_efferent`); each reader
+refuses the other's file. A flag bit without its section, or kind 7 without bit 1, is refused. Readers older than
+2026-12-05 refuse kind 7 as unknown, as the rules below require.
 
 ## Thresholds section (kind 2)
 
@@ -58,6 +61,25 @@ for the generative cortex plan (`OGEC`) may be added as a new kind later, by agr
 
 The section length must be exactly `36 + 12 * layer_count`.
 
+## Efferent profile section (kind 7)
+
+Exactly 32 bytes, read by `ogec_profile::EfferentProfile::decode` (written by `encode`, which refuses the same values):
+
+```text
+0   u32  version             1
+4   u8   steps_default       0..=8 (0 = not a step sampler)
+5   u8   freeze_from_step    0..=8 (0 = never)
+6   u8   decode_mode         0 none, 1 full, 2 banded, 3 tiled
+7   u8   reserved            zero
+8   f32  tau_vis             0..=10, patch-freeze threshold (0 = off)
+12  u16  decode_tile         0, or 8..=256 latent cells (tiled needs a tile)
+14  u16  decode_overlap      below tile / 2 (0 without a tile)
+16  f32  tau_vid             0..=255, video loop warped-patch error (0 = not video)
+20  u16  video_min_box       0, or a multiple of 64 in 64..=2048
+22  u16  audio_chunk_frames  0..=250 (0 = not audio)
+24  8    reserved            zero
+```
+
 ## Signature section (kind 6)
 
 96 bytes: the Ed25519 public key (32) followed by the signature (64). The signed message is
@@ -74,7 +96,8 @@ first 16 hex characters of the SHA-256 of the public key; the reader accepts onl
 `nxn-too-large`, `nxn-malformed`, `nxn-bad-magic`, `nxn-version-unsupported`, `nxn-flags-invalid`,
 `nxn-reserved-not-zero`, `nxn-header-corrupt`, `nxn-section-count`, `nxn-section-bounds`, `nxn-section-digest`,
 `nxn-kind-unknown`, `nxn-kind-unsupported`, `nxn-kind-repeated`, `nxn-signature-missing`, `nxn-signature-invalid`,
-`nxn-key-not-trusted`, `nxn-base-mismatch`, `nxn-thresholds-invalid`, `nxn-suggestion-invalid`; and from the engine,
+`nxn-key-not-trusted`, `nxn-base-mismatch`, `nxn-thresholds-invalid`, `nxn-suggestion-invalid`,
+`nxn-efferent-invalid`; and from the engine,
 `nxn-base-digest-not-recorded`.
 
 ## Changing the format safely

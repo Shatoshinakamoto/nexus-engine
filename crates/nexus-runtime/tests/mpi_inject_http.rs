@@ -314,6 +314,8 @@ async fn inject_route_takes_when_and_extend_tokens() {
         serde_json::json!({ "content": "x", "when": "later" }),
         serde_json::json!({ "content": "x", "as": "bogus" }),
         serde_json::json!({ "content": "x", "as": "text", "when": "after_answer" }),
+        // MPX-8: a tool result is a turn; it takes no picture.
+        serde_json::json!({ "content": "x", "as": "tool_result", "images": ["aGk="] }),
         serde_json::json!({ "content": "x", "extend_tokens": nexus_runtime::MAX_EXTEND_TOKENS + 1 }),
         serde_json::json!({ "content": "x", "extend_tokens": -1 }),
     ] {
@@ -323,6 +325,7 @@ async fn inject_route_takes_when_and_extend_tokens() {
     for ok in [
         serde_json::json!({ "content": "x", "as": "context", "when": "after_answer", "extend_tokens": 16 }),
         serde_json::json!({ "content": "x", "as": "text", "extend_tokens": 16 }),
+        serde_json::json!({ "content": "{\"temp_c\": 21}", "as": "tool_result", "when": "after_answer" }),
     ] {
         let r = client.post(&ghost).json(&ok).send().await.unwrap();
         assert_eq!(r.status(), 404, "{ok}");

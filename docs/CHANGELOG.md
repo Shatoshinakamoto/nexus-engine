@@ -24,6 +24,98 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201713Z`](../HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md) (nomic vs float64 reference), [`201728Z`](../HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md) and [`201729Z`](../HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md) (MiniLM F16 / Q8_0 vs the Hugging Face F32 weights), [`201737Z`](../HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md) (server, 4 of 4). Regression [`201752Z`](../HistoryTest/runs/2026-12-05_201752Z_runtime_8576f21/RUN.md): 1047 passed, 1 failed (a stale safeguard count from earlier drive-safeguards work, fixed and rerun in [`202509Z`](../HistoryTest/runs/2026-12-05_202509Z_runtime_8c51869/RUN.md)).
+## 2026-12-05 - Signed efferent profile for generators (OGEC-13)
+
+### Added
+- `.nxn` section kind 7 and header flag bit 1 (efferent profile); `nxn::build_efferent`, `nxn::parse_efferent`.
+- `ogec_profile.rs`: the 32-byte record (steps, freeze threshold, decode mode and tiles, video threshold and box, audio chunk) with validation; measured SD-Turbo values.
+- `nexus-runtime nxn efferent` and `nxn inspect-efferent`; `scripts/real/ogec_efferent_check.sh`.
+
+### Changed
+- `nxn` readers now share one container check; an unknown flag bit is now any bit above bit 1 (test updated).
+
+### Evidence
+- [`200129Z`](../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md).
+
+## 2026-12-05 - Licence gate in the loader, licence report in /api/show, 8 more licences (LIC-6, LIC-7, LIC-11)
+
+### Added
+- **Loader licence gate (LIC-6, opt-in):** `crates/nexus-runtime/src/licence_gate.rs`. With `NEXUS_LICENCE_ACCEPTED`
+  set, `serve` refuses a model whose licence is not accepted before any weight is read (files, `.nxm` composites
+  through licence pools, direct GGUF / safetensors / LM Studio, Ollama licence layers); `NEXUS_LICENCE_ALLOW_UNKNOWN`
+  lets unidentified licences through. Refusals are security events.
+- **`/api/show` `nexus_licence` (LIC-7):** the model's licence id, evidence source, conflict flag and per-component
+  licences for composites.
+- **8 registry licences (LIC-11):** `llama3.1`, `llama3.3`, `llama4`, `qwen`, `qwen-research`,
+  `stabilityai-ai-community`, `deepseek`, `mrl`, with fingerprints and SPDX ids.
+
+### Changed
+- Model cards with `license: other` are read through `license_name`.
+- `DirectModel` keeps the Ollama licence layer text (not serialised) for the gate.
+
+## 2026-12-05 - Late tool results (MPX-8)
+
+### Added
+- Inject route value `"as": "tool_result"` (runtime and proxy): a tool's output enters as the template's own tool
+  turn, now, at a boundary or after the answer (an agent step answered in the same stream).
+  `RuntimeTokenizer::tool_result_injection`.
+- Tests: tokenizer `tool_result_injection_is_the_templates_own_tool_turn`, `tests/mpx_tool_result.rs`, proxy
+  `restart_tool_result_becomes_a_tool_message`. Runs: [real](../HistoryTest/runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md), [integration](../HistoryTest/runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md).
+
+### Fixed
+- ChatML conversations that contain a `tool` message no longer fall back to the free-text chat format. Hermes tool
+  templates (Qwen 2.5) render tool results as the model's template does (`<tool_response>` in a user turn).
+
+## 2026-12-05 - Develop chats: context window, Compact, Ask / Plan / Auto, add to the answer
+
+### Added
+- **Context window** ring in the Develop composer and a panel like Claude Code's `/context`: board rules, project
+  instructions and knowledge, board summary, compacted summary, messages, reply reserve and free, with what would
+  be left out (measured numbers when the runtime reports them). **Compact** summarises the chat and continues it
+  from the summary (DEV-13, DEV-14).
+- **Environment bar**: model picker, **Ask / Plan / Auto** modes, run settings (temperature, context size), folders
+  and knowledge counts (DEV-15). **Copy, Retry, Edit and resend**, reply token lines, and **Add to the answer** while
+  a reply streams (DEV-16).
+- Feature map of what Develop takes from ChatGPT, Google AI Studio, Grok, Codex, Hermes, OpenClaw and Antigravity on
+  top of the Claude layout, with rows DEV-13..DEV-20 in the plan.
+
+### Changed
+- Develop chat messages look like Claude's (your messages in a bubble, replies in a serif face).
+- The chat system prompt is built within its 8,000-character limit: rules and mode first, then the compacted
+  summary, then the board summary.
+
+## 2026-12-05 - Develop tab redesigned like the Claude desktop app
+
+### Changed
+- **Develop tab layout** follows the Claude desktop app (owner request): a left rail on every section (New chat,
+  search, Chats / Projects / Artifacts, Starred, projects with their chats and subthreads, Recents, Archived), a
+  mode-switcher bar at the top for the sections, a project page (composer, prompt cards, chats, Project knowledge
+  with instructions, knowledge, folders, memory and artifacts) and an artifacts pane beside the open chat.
+  The rail's tree follows the section, so Brainstorm & Research and Plan show their chats under the project.
+- Board format: projects gain `instructions`, `knowledge`, `starred`, `archived`; threads gain `starred`; notes gain
+  the `artifact` kind and `format`. Old boards load unchanged. See [`files/develop-board.md`](files/develop-board.md).
+- `nexus-develop` and the chat system prompt include the project's instructions and knowledge, and teach models to
+  save artifacts.
+
+## 2026-12-05 - Write-side drive safeguards for fuse (DRV-7) and Windows drive type (DRV-4b)
+
+### Added
+- `nexus_ollama::write_guard`: a free-space floor checked before each fuse shard and every 4 GiB written (stops
+  with `disk-floor` before the drive fills; `--resume` continues), and a write-slowdown watch that times only the
+  write calls and pauses 5 s (at most 20 times) when the speed falls under half its early speed. Fuse reports gain
+  `storage_write`.
+- `slice-fuse --min-free-gib N --write-slowdown-pause`; `POST /v1/nexus/tasks/slice-fuse` reads two new switches,
+  `storage_write_free_floor` (16 GiB) and `storage_write_slowdown_pause`, both on by default. The Big models fuse
+  summary has a "Drive safeguards" line.
+- Windows drive-type detection for the HDD single-reader safeguard (seek-penalty property query).
+
+### Changed
+- Safeguard registry has 19 entries (was 17).
+
+### Evidence
+- [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md) (32 passed),
+  [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) (9 passed),
+  [`2026-12-05_195656Z_desktop-ui_e8d0c2b`](../HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md) (260 passed, 1 skipped).
 
 ## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
 

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dccd02571e3370ef766e9c302a8d445dc68c9cec7878a30389bd2d177a5d44a8",
+   "size": 1459
+  },
+  "command.txt": {
+   "sha256": "57cb8a803581d832b706acd31cc8243b340627cdc273b8f5167e24d623be272e",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "ff5fdc39407d4c715b3c3a06219b6d33aa72fae702b455eaf87a9d1dd90cb103",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "c23357b361bc804fa24863a0467b47726cec4f64769b671a9d35ce65175846ef",
+   "size": 7339
+  },
+  "results/summary.txt": {
+   "sha256": "cd8475a2d3d0e705b965e81be3bfff5784eb11089020129fa40585fa745c7cab",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9a217a829c4bd2b98e55d987a0085cc90f37275dd0f18eb8376443f9820f50ea",
+  "run_id": "2026-12-05_200506Z_runtime-mpx-tool_578b325"
+ },
+ "run": {
+  "area": "proxy-mpx-tool",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "578b3259aa011acfea372209029ac00bf58fe88e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:05:33Z",
+  "dirty": false,
+  "duration_s": 5.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_200533Z_proxy-mpx-tool_578b325",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 73,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt extensions thread, MPX-8",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy tests with MPX-8 tool results",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

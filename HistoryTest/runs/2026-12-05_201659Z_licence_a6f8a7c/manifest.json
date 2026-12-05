@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f1d938a33d3a1d64326eb55f55a45b01ca1e3f63befad90594067de65adf57e4",
+   "size": 1462
+  },
+  "command.txt": {
+   "sha256": "0717b286330baf17429d264e7a46bc954c490875aab7855f54e8fdb2e9b4abbc",
+   "size": 116
+  },
+  "environment.md": {
+   "sha256": "79a8a1d4546d2bd7027295ec5a543644c1bd08e43b5577f4b1f3ee6cf0991c44",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "c2cba0e5b1275bde99432021fd22a26635493fa35d0886fcd5cd38708b0f7cca",
+   "size": 98
+  },
+  "results/summary.txt": {
+   "sha256": "6126d9a5940386ed917cecf86e7a24bc75ea00fa628fbdeda15f504b4a00513f",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "891489358b4a7f33948e52f17a2b04ffa7e0256a80fed92c0c7e77a69ea20129",
+  "run_id": "2026-12-05_201648Z_licence_a6f8a7c"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a6f8a7ce005f6e71931ef023573b5d9e177a31d7",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:16:59Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201659Z_licence_a6f8a7c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Registry tests after adding 8 licences",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -163,6 +163,26 @@ runs.
 | 2026-12-05 20:17:29 | runtime-embed | `8576f21` | pass | [all-MiniLM-L6-v2 Q8_0 GGUF on the native encoder vs the F32 Hugging Face reference (quantisation bounds)](runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md) |
 | 2026-12-05 20:17:28 | runtime-embed | `8576f21` | pass | [all-MiniLM-L6-v2 (bert GGUF F16) on the native encoder vs float64 reference from the Hugging Face weights](runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md) |
 | 2026-12-05 20:17:13 | runtime-embed | `8576f21` | pass | [nomic-embed-text v1.5 (nomic-bert GGUF F16) on the native encoder vs float64 NumPy reference](runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md) |
+| 2026-12-05 20:16:59 | licence | `a6f8a7c` | pass | [Registry tests after adding 8 licences](runs/2026-12-05_201659Z_licence_a6f8a7c/RUN.md) |
+| 2026-12-05 20:16:48 | licence | `a6f8a7c` | pass | [LIC-6 live: runtime loader licence gate on a real GGUF (7 scenarios)](runs/2026-12-05_201648Z_licence_a6f8a7c/RUN.md) |
+| 2026-12-05 20:16:43 | licence | `a6f8a7c` | pass | [LIC-11 real licence texts and Hugging Face cards through licence-detect](runs/2026-12-05_201643Z_licence_a6f8a7c/RUN.md) |
+| 2026-12-05 20:13:07 | licence | `a6f8a7c` | fail | [nexus-runtime lib tests after LIC-6/LIC-7 (licence gate, /api/show nexus_licence)](runs/2026-12-05_201307Z_licence_a6f8a7c/RUN.md) |
+| 2026-12-05 20:12:43 | licence | `a6f8a7c` | pass | [nexus-detect lib tests after LIC-11 (25 licences, license_name)](runs/2026-12-05_201243Z_licence_a6f8a7c/RUN.md) |
+| 2026-12-05 20:08:08 | runtime-mpx-tool | `578b325` | pass | [MPX-8 integration tests (inject route, follow-ups, think, families) with no-fail-fast](runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md) |
+| 2026-12-05 20:07:05 | runtime-ogec | `e8d0c2b` | fail | [OGEC-13: full nexus-runtime suite, no fail-fast](runs/2026-12-05_200705Z_runtime-ogec_e8d0c2b/RUN.md) |
+| 2026-12-05 20:05:33 | proxy-mpx-tool | `578b325` | pass | [nexus-proxy tests with MPX-8 tool results](runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md) |
+| 2026-12-05 20:05:06 | runtime-mpx-tool | `578b325` | fail | [MPX-8 fixtures plus runtime library and mid-prompt regression](runs/2026-12-05_200506Z_runtime-mpx-tool_578b325/RUN.md) |
+| 2026-12-05 20:04:49 | runtime-mpx-tool-real | `578b325` | pass | [Late tool result on Qwen 2.5 0.5B: tool call, result attached after the turn, answer in the same stream](runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md) |
+| 2026-12-05 20:01:29 | runtime-ogec | `e8d0c2b` | pass | [OGEC-13: real SD-Turbo efferent profile written, verified and refused when tampered](runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md) |
+| 2026-12-05 20:00:57 | claude-ui-develop-preview | `b2fd33c` | pass | [Develop chat click-through: context window, environment bar, modes, message actions (DEV-13..DEV-16)](runs/2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c/RUN.md) |
+| 2026-12-05 20:00:45 | claude-ui | `b2fd33c` | pass | [claude-ui tests with Develop context window, Compact and chat modes (DEV-13..DEV-16)](runs/2026-12-05_200045Z_claude-ui_b2fd33c/RUN.md) |
+| 2026-12-05 19:57:07 | desktop-ui | `e8d0c2b` | pass | [claude-ui typecheck after the fuse Drive safeguards line](runs/2026-12-05_195707Z_desktop-ui_e8d0c2b/RUN.md) |
+| 2026-12-05 19:56:56 | desktop-ui | `e8d0c2b` | pass | [claude-ui tests and typecheck after the fuse Drive safeguards line](runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md) |
+| 2026-12-05 19:56:43 | drive-safeguards | `e8d0c2b` | pass | [DRV-7 registry switches and fuse route: nexus-runtime safeguards and desktop task route tests](runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) |
+| 2026-12-05 19:56:40 | drive-safeguards | `e8d0c2b` | pass | [DRV-7 write guard and DRV-4b: nexus-ollama write_guard, storage_guard, big_model (fuse) tests](runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md) |
+| 2026-12-05 19:50:46 | claude-ui-develop-preview | `521a685` | pass | [Claude-desktop Develop layout click-through in the browser preview (DEV-2)](runs/2026-12-05_195046Z_claude-ui-develop-preview_521a685/RUN.md) |
+| 2026-12-05 19:50:29 | claude-ui | `521a685` | pass | [claude-ui tests after the Claude-desktop Develop redesign (DEV-2)](runs/2026-12-05_195029Z_claude-ui_521a685/RUN.md) |
+| 2026-12-05 19:50:20 | claude-rust | `521a685` | pass | [claude-rust-core tests after the Claude-desktop Develop redesign (DEV-2)](runs/2026-12-05_195020Z_claude-rust_521a685/RUN.md) |
 | 2026-12-05 19:08:54 | runtime-nns | `71aebbd` | partial | [nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main](runs/2026-12-05_190854Z_runtime-nns_71aebbd/RUN.md) |
 | 2026-12-05 18:51:55 | swarm | `b3c2f9e` | pass | [SWM-13 part 1 after merging main (2026-12-05 evening): nexus-swarm tests, clippy, runtime swarm routes](runs/2026-12-05_185155Z_swarm_b3c2f9e/RUN.md) |
 | 2026-12-05 15:42:31 | runtime-ogec | `b4050fc` | fail | [OGEC-9: full nexus-runtime suite, no fail-fast](runs/2026-12-05_154231Z_runtime-ogec_b4050fc/RUN.md) |

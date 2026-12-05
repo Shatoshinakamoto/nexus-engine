@@ -121,6 +121,13 @@ variables in this version.
 | `NEXUS_MATVEC_POOL` | nexus-runtime, first sharded matvec | on | `on`/`1`, `off`/`0` (plan section 7.13) | Runs row-sharded matvecs on one persistent worker pool (at most `NEXUS_MATVEC_THREADS` workers) instead of new threads per matvec. Results are identical either way; other values keep it on with one warning. |
 | `NEXUS_ASR_SKIP_SILENT` | nexus-runtime, when a Whisper model loads | unset | `1` | Skips 30-second windows with no speech; can drop very quiet speech, so opt-in. |
 
+## Added 2026-12-05 (loader licence gate, LIC-6)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_LICENCE_ACCEPTED` | nexus-runtime server (`serve`), once at the first model load | unset (gate off) | comma-separated registry licence ids, at most 64 (`registry/unx-license-flags.json`), SPDX spellings accepted | When set, a model whose licence is not listed is refused before any weight is read (NIST AC-3, CWE-863). A non-registry id or `unknown` in the list refuses every load (fail closed). ([feature page](../features/licence-detection-and-pools.md) 2.5) |
+| `NEXUS_LICENCE_ALLOW_UNKNOWN` | same | off | `1`, `true`, `yes` | Lets models with an unidentified or conflicting licence load while the gate is on. Leave off unless every model in the folder is known to you. |
+
 ## Added 2026-12-01 (image decoding, OGEC-1b)
 
 | Variable | Read by | Default | Values | Security note |

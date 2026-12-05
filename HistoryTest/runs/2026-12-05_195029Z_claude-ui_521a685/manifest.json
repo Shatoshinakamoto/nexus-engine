@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d9f1d26b4f42ddcc95ddbe08230be39fbd36079724ea712ade317c3a34abed1a",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "46977545cb2fbe966bde175607dd98f0cf05cb7156ea347ce4eb9b87471da113",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "03fecfb29fb7c048ed1937fafbb62dfd1aaf0054c64ffcdc3b7740a8d320d78e",
+   "size": 52775
+  },
+  "results/summary.txt": {
+   "sha256": "317e9e57468aa65f358fc9b5edbbd0b6fd93083e7671c46bd8cd37dc12e1d690",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed5fe8d2a9a6e3e485fca54fc3988d4bff6baea16c45b58ae7dbd9f6e96bb694",
+  "run_id": "2026-12-05_195020Z_claude-rust_521a685"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-lyy4qa",
+  "collected_utc": "",
+  "commit": "521a6857b266c10c93139939d9029f797d3a29e5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T19:50:29Z",
+  "dirty": false,
+  "duration_s": 10.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_195029Z_claude-ui_521a685",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 260,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Develop tab thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests after the Claude-desktop Develop redesign (DEV-2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
