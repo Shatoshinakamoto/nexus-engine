@@ -109,6 +109,14 @@ where
         if session.is_done() {
             continue;
         }
+        // MPX-13: on request only, a nearly full context window is compacted (head + marker + tail) and the answer
+        // goes on; earlier undo points no longer apply to the shorter context.
+        if session.wants_compaction() {
+            let r = session.compact()?;
+            session.prefill(usize::MAX)?;
+            points.clear();
+            injector.record_compaction(emitted, r);
+        }
         session.step(&mut |t: u32, piece: &str| {
             emitted += 1;
             injector.observe_emitted_piece(piece);

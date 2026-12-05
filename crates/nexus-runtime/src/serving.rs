@@ -426,6 +426,10 @@ struct Mailbox {
     rewinds: AtomicUsize,
     /// MPX-11: branch requests waiting for the next step boundary (bounded by `MAX_BRANCH_WAITERS`).
     branch_waiters: Mutex<Vec<std::sync::mpsc::Sender<Option<BranchPoint>>>>,
+    /// MPX-13: context compaction asked for: `(keep_head, keep_tail)`; set before the request starts.
+    compact: Mutex<Option<(usize, usize)>>,
+    /// MPX-13: compactions applied, as (emitted tokens at that point, report), in order.
+    compactions: Mutex<Vec<(usize, crate::engine::CompactReport)>>,
 }
 
 /// MPX-11: how long a branch point waits for its branch request to resume it.
@@ -450,6 +454,10 @@ impl Mailbox {
         let n = self.min_think.load(Ordering::Relaxed);
         if n > 0 {
             session.set_min_think_tokens(n)?;
+        }
+        // MPX-13: context compaction, on request only (also on a recompute after a preemption).
+        if let Some((head, tail)) = *self.compact.lock().unwrap_or_else(|p| p.into_inner()) {
+            session.set_compaction(head, tail)?;
         }
         // MPX-10: start from the named lingering session's KV (taken once; reused as is after a preemption).
         let mut r = self.resume.lock().unwrap_or_else(|p| p.into_inner());
@@ -961,6 +969,37 @@ impl Injector {
         self.mailbox.prepare_session(session)
     }
 
+    /// MPX-13 context compaction (lossy, on request only): when the context window is nearly full, the answer goes
+    /// on in a context made of the first `keep_head` tokens, a marker saying how many were left out, and the last
+    /// `keep_tail` tokens. Set before the request starts; the session checks the sizes against its window.
+    ///
+    /// # Errors
+    /// `keep_tail` below [`crate::engine::MIN_COMPACT_TAIL`] or sizes above 1 << 20 (the session checks the window).
+    ///
+    /// # Security
+    /// Bounded sizes (CWE-20, CWE-400); compactions per answer are capped by the session.
+    pub fn set_compaction(&self, keep_head: usize, keep_tail: usize) -> Result<()> {
+        if keep_tail < crate::engine::MIN_COMPACT_TAIL || keep_head > 1 << 20 || keep_tail > 1 << 20 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "nexus_compact: keep_tail must be at least {} and both sizes at most {}",
+                crate::engine::MIN_COMPACT_TAIL,
+                1 << 20
+            )));
+        }
+        *self.mailbox.compact.lock().unwrap_or_else(|p| p.into_inner()) = Some((keep_head, keep_tail));
+        Ok(())
+    }
+
+    /// MPX-13: compactions applied so far, as (emitted tokens at that point, report).
+    pub fn compactions(&self) -> Vec<(usize, crate::engine::CompactReport)> {
+        self.mailbox.compactions.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    /// MPX-13: records a compaction after `emitted` tokens (serial path).
+    pub(crate) fn record_compaction(&self, emitted: usize, r: crate::engine::CompactReport) {
+        self.mailbox.compactions.lock().unwrap_or_else(|p| p.into_inner()).push((emitted, r));
+    }
+
     /// MPX-7: records the session's thinking counts when it ends.
     pub(crate) fn record_think(&self, session: &GenSession<'_>) {
         self.mailbox.record_think(session);
@@ -1229,6 +1268,12 @@ struct Pending {
     injections: Vec<(usize, Queued)>,
     /// RCR-5: this request's own LoRA adapter (re-attached on every admission, including after preemption).
     adapter: Option<Arc<crate::lora_overlay::LoraOverlay>>,
+    /// MPX-13: callbacks produced before the last compaction; a recompute after a preemption starts the compacted
+    /// context and counts on from here, so delivery and the injection log stay in step.
+    produced_base: usize,
+    /// MPX-13: tokens and text written before the last compaction; a recompute of the compacted context does not
+    /// write them again, so they are put in front of its result.
+    prior_output: (Vec<u32>, String),
 }
 
 struct Active<'e> {
@@ -1237,6 +1282,8 @@ struct Active<'e> {
     produced: usize,
     /// Logged injections already re-applied by this incarnation (after a preemption).
     replayed: usize,
+    /// MPX-13: output from before the compacted context this incarnation started from (not in its session).
+    prior: (Vec<u32>, String),
     /// RCR-6: checkpoints taken just before each fresh injection of this incarnation, oldest first (at most
     /// `MAX_UNDO_POINTS`). A recompute preemption drops them, so an undo after one is refused, not guessed.
     undo: Vec<UndoPoint<'e>>,
@@ -1565,7 +1612,8 @@ fn scheduler_thread(
                             id.clone(),
                             Active {
                                 session,
-                                produced: 0,
+                                produced: p.produced_base,
+                                prior: p.prior_output.clone(),
                                 replayed: 0,
                                 undo: Vec::new(),
                             },
@@ -1648,6 +1696,7 @@ fn scheduler_thread(
                     produced,
                     replayed,
                     undo,
+                    prior,
                 } = act;
                 // RCR-4 Safe Mutation Window: before this decode step, re-apply logged injections that a recompute
                 // reached again, then take new ones from the caller's mailbox (logged for future recomputes).
@@ -1810,6 +1859,48 @@ fn scheduler_thread(
                         // instead of being dropped silently (CWE-754).
                         finished.push((id, Err(e)));
                         continue;
+                    }
+                }
+                // MPX-13: compaction at a live step boundary (not while a preempted request replays its log).
+                if *replayed == p.injections.len() && session.wants_compaction() {
+                    match session.compact() {
+                        Ok(r) => {
+                            // SECURITY: the ledger now holds the compacted context; one that no longer fits fails
+                            // visibly (CWE-400). A recompute after preemption starts from it, replaying only live
+                            // parameter updates (they carry no tokens).
+                            let _ = sched.cache_mut().truncate(&id, 0);
+                            if let Err(e) = kv_charge(sched.cache_mut(), &id, session.prompt_ids().len()) {
+                                finished.push((
+                                    id,
+                                    Err(RuntimeError::InvalidInput(format!(
+                                        "compacted context does not fit the batching KV budget: {e}"
+                                    ))),
+                                ));
+                                continue;
+                            }
+                            p.prompt_ids = session.prompt_ids().to_vec();
+                            p.params = session.compacted_params();
+                            // The session's output before this compaction (its own carried output, after what an
+                            // earlier incarnation left in `prior`).
+                            let (toks, text) = session.output_so_far();
+                            let mut all = prior.clone();
+                            all.0.extend_from_slice(&toks);
+                            all.1.push_str(&text);
+                            p.prior_output = all;
+                            let at = *produced;
+                            p.injections.retain(|(_, q)| q.ids.is_empty() && q.params.is_some());
+                            for e in p.injections.iter_mut() {
+                                e.0 = at;
+                            }
+                            *replayed = p.injections.len();
+                            p.produced_base = at;
+                            undo.clear();
+                            p.mailbox.compactions.lock().unwrap_or_else(|e| e.into_inner()).push((at, r));
+                        }
+                        Err(e) => {
+                            finished.push((id, Err(e)));
+                            continue;
+                        }
                     }
                 }
                 let live_observe = *replayed == p.injections.len();
@@ -1980,7 +2071,17 @@ fn scheduler_thread(
                             true
                         };
                         p.mailbox.record_think(&act.session);
-                        Event::Done(Ok(act.session.finish(&mut cb)))
+                        let mut r = act.session.finish(&mut cb);
+                        // MPX-13: an incarnation that started from a compacted context lacks what came before it.
+                        if !act.prior.0.is_empty() {
+                            let (mut toks, mut text) = act.prior;
+                            toks.extend_from_slice(&r.token_ids);
+                            text.push_str(&r.text);
+                            r.token_ids = toks;
+                            r.text = text;
+                            r.generated_tokens = r.token_ids.len();
+                        }
+                        Event::Done(Ok(r))
                     }
                 };
                 // Count before the caller can see the result, so a reader that has its answer also sees the counter.
@@ -2044,6 +2145,8 @@ fn intake(
                     mailbox: s.mailbox,
                     injections: Vec::new(),
                     adapter: s.adapter,
+                    produced_base: 0,
+                    prior_output: (Vec::new(), String::new()),
                 },
             );
         }

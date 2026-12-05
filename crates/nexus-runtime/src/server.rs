@@ -2493,6 +2493,11 @@ pub(crate) struct OpenAiChatRequest {
     /// is reused instead of prefilled (the final frame reports `nexus_resumed_tokens`).
     #[serde(default)]
     nexus_resume: Option<String>,
+    /// MPX-13 context compaction (lossy, on request only): `true` for default sizes or `{"keep_head", "keep_tail"}`.
+    /// When the context window is nearly full the middle is left out (a marker says how much) and the answer goes on
+    /// up to `max_tokens`; final frames list `nexus_compactions`.
+    #[serde(default)]
+    nexus_compact: Option<CompactField>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -2700,6 +2705,10 @@ pub(crate) async fn handle_v1_chat_completions(
         )));
     }
     // MPX-10: audio prompts take another path (no injector), so hot sessions are refused rather than ignored.
+    // MPX-13: nor context compaction.
+    if req.nexus_compact.is_some() && !clips.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput("nexus_compact is not available with audio input".into())));
+    }
     if (req.nexus_linger_secs.unwrap_or(0) > 0 || req.nexus_resume.is_some()) && !clips.is_empty() {
         return Err(ApiError(RuntimeError::InvalidInput(
             "nexus_linger_secs / nexus_resume are not available with audio input".into(),
@@ -2711,6 +2720,7 @@ pub(crate) async fn handle_v1_chat_completions(
         req.nexus_min_think_tokens,
         req.nexus_linger_secs,
         req.nexus_resume.as_deref(),
+        req.nexus_compact,
     )?;
     let linger_secs = req.nexus_linger_secs;
 
@@ -3613,6 +3623,11 @@ struct OllamaChatRequest {
     /// is reused instead of prefilled (the final frame reports `nexus_resumed_tokens`).
     #[serde(default)]
     nexus_resume: Option<String>,
+    /// MPX-13 context compaction (lossy, on request only): `true` for default sizes or `{"keep_head", "keep_tail"}`.
+    /// When the context window is nearly full the middle is left out (a marker says how much) and the answer goes on
+    /// up to `max_tokens`; final frames list `nexus_compactions`.
+    #[serde(default)]
+    nexus_compact: Option<CompactField>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -3706,10 +3721,29 @@ fn session_injector(
     budget: Option<usize>,
     linger_secs: Option<u64>,
     resume: Option<&str>,
+    compact: Option<CompactField>,
 ) -> std::result::Result<Option<crate::serving::Injector>, ApiError> {
     let n = budget.unwrap_or(0);
     let linger = linger_secs.unwrap_or(0);
-    if n == 0 && linger == 0 && resume.is_none() {
+    // MPX-13: sizes from the request, or defaults from the model's window (an eighth kept at the start, a quarter
+    // at the end).
+    let max_seq = engine.manifest().architecture.max_seq_len;
+    let compact = match compact {
+        None | Some(CompactField::On(false)) => None,
+        Some(CompactField::On(true)) => Some((max_seq / 8, max_seq / 4)),
+        Some(CompactField::Sizes(c)) => Some((c.keep_head.unwrap_or(max_seq / 8), c.keep_tail.unwrap_or(max_seq / 4))),
+    };
+    if let Some((head, tail)) = compact {
+        // SECURITY: sizes checked against the window before the request starts (CWE-20); the session checks again.
+        if tail < crate::engine::MIN_COMPACT_TAIL || head.saturating_add(tail) > max_seq / 2 {
+            return Err(ApiError(RuntimeError::InvalidInput(format!(
+                "nexus_compact: keep_tail must be at least {} and keep_head + keep_tail at most {} (half the context window)",
+                crate::engine::MIN_COMPACT_TAIL,
+                max_seq / 2
+            ))));
+        }
+    }
+    if n == 0 && linger == 0 && resume.is_none() && compact.is_none() {
         return Ok(None);
     }
     if n > 0 && engine.tokenizer().think_markers().is_none() {
@@ -3728,7 +3762,28 @@ fn session_injector(
     if let Some(id) = resume {
         injector.set_resume(id)?;
     }
+    if let Some((head, tail)) = compact {
+        injector.set_compaction(head, tail)?;
+    }
     Ok(private.then_some(injector))
+}
+
+/// MPX-13: the `nexus_compact` request field: `true` / `false`, or explicit sizes.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum CompactField {
+    /// `true` turns compaction on with default sizes.
+    On(bool),
+    /// Explicit sizes.
+    Sizes(CompactSizes),
+}
+
+/// MPX-13: explicit compaction sizes (tokens kept at the start and at the end).
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CompactSizes {
+    keep_head: Option<usize>,
+    keep_tail: Option<usize>,
 }
 
 /// MPX-10: `nexus_linger` {id, tokens, expires_in_secs} and `nexus_resumed_tokens` for a final frame.
@@ -3740,6 +3795,14 @@ fn linger_json(injector: Option<&crate::serving::Injector>, frame: &mut serde_js
     let resumed = inj.resumed_tokens();
     if resumed > 0 {
         frame["nexus_resumed_tokens"] = serde_json::json!(resumed);
+    }
+    // MPX-13: compactions are reported on every final frame, so a client always knows the context was cut (lossy).
+    let compactions = inj.compactions();
+    if !compactions.is_empty() {
+        frame["nexus_compactions"] = serde_json::json!(compactions
+            .iter()
+            .map(|(at, r)| serde_json::json!({ "tokens": at, "dropped": r.dropped, "kept": r.kept, "recomputed": r.recomputed }))
+            .collect::<Vec<_>>());
     }
 }
 
@@ -3848,6 +3911,7 @@ async fn handle_api_chat(
         req.nexus_min_think_tokens,
         req.nexus_linger_secs,
         req.nexus_resume.as_deref(),
+        req.nexus_compact,
     )?;
     let linger_secs = req.nexus_linger_secs;
     // OGEC-3 (text): the clock starts when the request is accepted.
@@ -4041,6 +4105,11 @@ struct OllamaGenerateRequest {
     /// is reused instead of prefilled (the final frame reports `nexus_resumed_tokens`).
     #[serde(default)]
     nexus_resume: Option<String>,
+    /// MPX-13 context compaction (lossy, on request only): `true` for default sizes or `{"keep_head", "keep_tail"}`.
+    /// When the context window is nearly full the middle is left out (a marker says how much) and the answer goes on
+    /// up to `max_tokens`; final frames list `nexus_compactions`.
+    #[serde(default)]
+    nexus_compact: Option<CompactField>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -4086,6 +4155,7 @@ async fn handle_api_generate(
         req.nexus_min_think_tokens,
         req.nexus_linger_secs,
         req.nexus_resume.as_deref(),
+        req.nexus_compact,
     )?;
     let linger_secs = req.nexus_linger_secs;
     // OGEC-3 (text): the clock starts when the request is accepted.

@@ -865,11 +865,13 @@ pub(crate) struct RollbackTracker {
     seen: usize,
     /// MPX-1: entries of `Injector::follow_ups_applied_at` already announced.
     follow_ups_seen: usize,
+    /// MPX-13: compactions already announced.
+    compactions_seen: usize,
 }
 
 impl RollbackTracker {
     pub(crate) fn new() -> Self {
-        Self { marks: vec![0], seen: 0, follow_ups_seen: 0 }
+        Self { marks: vec![0], seen: 0, follow_ups_seen: 0, compactions_seen: 0 }
     }
 
     /// Handles rollbacks and follow-ups that happened since the last call; returns `(key, notice)` pairs: one
@@ -909,6 +911,15 @@ impl RollbackTracker {
             ));
         }
         self.follow_ups_seen = follow.len();
+        // MPX-13: one `nexus_compacted` notice per compaction (labelled lossy: the model no longer sees the middle).
+        let compactions = injector.compactions();
+        for (at, r) in compactions.iter().skip(self.compactions_seen) {
+            out.push((
+                "nexus_compacted",
+                serde_json::json!({ "tokens": at, "dropped": r.dropped, "kept": r.kept, "lossy": true }),
+            ));
+        }
+        self.compactions_seen = compactions.len();
         out
     }
 

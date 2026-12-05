@@ -19,6 +19,11 @@ pub(crate) struct OutputBuffer<'a> {
 }
 
 impl<'a> OutputBuffer<'a> {
+    /// MPX-13: true while text is held back to check a stop string.
+    pub(crate) fn has_pending(&self) -> bool {
+        !self.pending_tokens.is_empty() || !self.pending_text.is_empty()
+    }
+
     #[allow(dead_code)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     pub(crate) fn new(stops: &'a [String]) -> Self {
         Self {

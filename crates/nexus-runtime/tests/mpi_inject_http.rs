@@ -700,3 +700,40 @@ async fn authors_and_feeds_are_revocable_rate_limited_sub_capabilities() {
     // Author ids end with their stream.
     assert_eq!(inject(&fid, serde_json::json!({ "content": "late" })).await.status(), 404, "feed outlived its stream");
 }
+
+/// MPX-13: `nexus_compact` over HTTP: sizes are checked, and a long answer on a nearly full window is compacted with
+/// a labelled `nexus_compacted` notice in the stream and `nexus_compactions` in the final frame.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compaction_is_requested_checked_and_reported() {
+    let s = scratch("mpx13");
+    let base = serve(&s.0).await;
+    let client = reqwest::Client::new();
+    let mut prompt = String::new();
+    for i in 0..60u32 {
+        prompt.push_str(&format!("w{} x{} ", i % 37, i % 11));
+    }
+    for bad in [serde_json::json!({ "keep_tail": 4 }), serde_json::json!({ "keep_head": 300, "keep_tail": 64 }), serde_json::json!("yes"), serde_json::json!({ "keep_tail": 64, "x": 1 })] {
+        let body = serde_json::json!({ "model": "tiny", "prompt": "hi", "stream": false, "nexus_compact": bad });
+        let st = client.post(format!("{base}/api/generate")).json(&body).send().await.unwrap().status().as_u16();
+        assert!(st == 400 || st == 422, "{bad} gave {st}");
+    }
+    let body = serde_json::json!({
+        "model": "tiny", "prompt": prompt, "stream": true, "nexus_inject": true,
+        "options": { "num_predict": 300, "temperature": 0.0 },
+        "nexus_compact": { "keep_head": 16, "keep_tail": 64 },
+    });
+    let text = client.post(format!("{base}/api/generate")).json(&body).send().await.unwrap().text().await.unwrap();
+    let all = lines(&text);
+    let last = all.last().unwrap();
+    let n: usize = all.iter().filter(|v| v["response"].as_str().is_some_and(|t| !t.is_empty())).count();
+    eprintln!("MPX-13 pieces {n} done_reason {} compactions {}", last["done_reason"], last["nexus_compactions"]);
+    assert_eq!(last["done"], true);
+    if last["done_reason"] == "stop" && last.get("nexus_compactions").is_none() {
+        eprintln!("MPX-13: the test model stopped before the window was full; nothing to compact");
+        return;
+    }
+    let c = last["nexus_compactions"].as_array().expect("compactions reported");
+    assert!(!c.is_empty() && c[0]["dropped"].as_u64().unwrap() > 0);
+    let notice = all.iter().find(|v| v.get("nexus_compacted").is_some()).expect("labelled notice in the stream");
+    assert_eq!(notice["nexus_compacted"]["lossy"], true);
+}

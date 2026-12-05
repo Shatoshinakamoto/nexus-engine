@@ -4900,6 +4900,9 @@ impl NexusEngine {
             logit_bias: Vec::new(),
             live_updates: 0,
             base_params: params.clone(),
+            compact: None,
+            compact_left: 0,
+            compactions: 0,
         })
     }
 
@@ -5462,6 +5465,37 @@ pub struct GenSession<'e> {
     live_updates: usize,
     /// MPX-11: the request's own parameters (before any live update); a rewind starts over with them.
     base_params: GenParams,
+    /// MPX-13: context compaction asked for by the request: `(keep_head, keep_tail)` tokens (None = off).
+    compact: Option<(usize, usize)>,
+    /// MPX-13: answer tokens the request still wants beyond what the context window allows (set when compaction
+    /// is turned on; carried, minus what was written, into the compacted session).
+    compact_left: usize,
+    /// MPX-13: compactions applied to this answer.
+    compactions: usize,
+}
+
+/// MPX-13: what one context compaction did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct CompactReport {
+    /// Tokens left out of the context (the middle).
+    pub dropped: usize,
+    /// Tokens kept (head plus tail; the marker is extra).
+    pub kept: usize,
+    /// Tokens of the new context that had to be computed again (the marker and the tail).
+    pub recomputed: usize,
+}
+
+/// MPX-13: most compactions one answer may make (`CWE-400`, `CWE-835`).
+pub const MAX_COMPACTIONS: usize = 32;
+/// MPX-13: a compaction happens when this many or fewer positions of the context window are left.
+pub const COMPACT_MARGIN: usize = 8;
+/// MPX-13: the smallest tail a compaction keeps (the text the model is continuing).
+pub const MIN_COMPACT_TAIL: usize = 32;
+
+/// MPX-13: the fixed text that marks where a compaction left tokens out, so the model and anyone reading the
+/// context see that something is missing (labelled lossy). Server text; nothing from the client goes in it.
+pub fn compaction_marker(dropped: usize) -> String {
+    format!("\n\n[... {dropped} earlier tokens were left out here to fit the context window ...]\n\n")
 }
 
 /// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
@@ -5735,7 +5769,8 @@ impl<'e> GenSession<'e> {
                 self.sampler.sample(&biased, &self.history, &self.params)?
             }
         };
-        if self.step == 0 {
+        // MPX-13: a compacted session keeps the time to first token of the answer it continues.
+        if self.step == 0 && self.ttft_ms == 0.0 {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
         }
         tok = self.think_longer(tok);
@@ -5893,6 +5928,147 @@ impl<'e> GenSession<'e> {
         }
         *self = next;
         Ok(k)
+    }
+
+    /// MPX-13 context compaction (V13), on request only: when the context window is nearly full, the answer goes on
+    /// in a shorter context made of the first `keep_head` tokens (system prompt and first turn), a fixed marker that
+    /// says how many tokens were left out, and the last `keep_tail` tokens. `max_tokens` then bounds the answer as
+    /// requested instead of the window. Lossy: the model no longer sees the middle.
+    ///
+    /// # Errors
+    /// `InvalidInput` when the sizes leave no room to drop anything (`keep_head + keep_tail` must be at most half
+    /// the window, `keep_tail` at least [`MIN_COMPACT_TAIL`]).
+    ///
+    /// # Security
+    /// Sizes are checked against the window (CWE-20); compactions per answer are bounded (CWE-400, CWE-835).
+    pub fn set_compaction(&mut self, keep_head: usize, keep_tail: usize) -> Result<()> {
+        let max_seq = self.engine.manifest().architecture.max_seq_len;
+        if keep_tail < MIN_COMPACT_TAIL || keep_head.saturating_add(keep_tail) > max_seq / 2 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "nexus_compact: keep_tail must be at least {MIN_COMPACT_TAIL} and keep_head + keep_tail at most {} \
+                 (half the context window)",
+                max_seq / 2
+            )));
+        }
+        self.compact = Some((keep_head, keep_tail));
+        self.compact_left = self.params.max_tokens.saturating_sub(self.step);
+        Ok(())
+    }
+
+    /// MPX-13: compactions applied to this answer.
+    pub fn compactions(&self) -> usize {
+        self.compactions
+    }
+
+    /// MPX-13: the tokens and text emitted so far (what a recompute of a compacted context does not produce again).
+    pub(crate) fn output_so_far(&self) -> (Vec<u32>, String) {
+        (self.output.tokens.clone(), self.output.text.clone())
+    }
+
+    /// MPX-13: the prompt this session was started from (after a compaction, the compacted context).
+    pub fn prompt_ids(&self) -> &[u32] {
+        &self.prompt_ids
+    }
+
+    /// MPX-13: the request's own parameters with the answer budget still left; a recompute after a preemption
+    /// starts the compacted context with these (live updates are replayed on top).
+    pub(crate) fn compacted_params(&self) -> GenParams {
+        let mut p = self.base_params.clone();
+        p.max_tokens = self.compact_left.max(1);
+        p
+    }
+
+    /// MPX-13: true at a step boundary when compaction is on, the window has at most [`COMPACT_MARGIN`] positions
+    /// left, the answer still wants more tokens than fit, and the context can be compacted.
+    pub fn wants_compaction(&self) -> bool {
+        let Some((head, tail)) = self.compact else { return false };
+        if self.done || self.needs_prefill() || self.compactions >= MAX_COMPACTIONS || !self.can_share_kv() {
+            return false;
+        }
+        // Held-back text (a possible stop string or a split character) must be out first, so a recompute of the
+        // compacted context after a preemption continues from text the caller already has.
+        if !self.pending_inject.is_empty() || !self.forced.is_empty() || self.output.has_pending() || self.decoder.has_pending() {
+            return false;
+        }
+        let max_seq = self.engine.manifest().architecture.max_seq_len;
+        let room = max_seq.saturating_sub(self.history.len());
+        let window_left = self.max_gen.saturating_sub(self.step);
+        room <= COMPACT_MARGIN
+            && self.compact_left.saturating_sub(self.step) > window_left
+            && self.history.len() > head + tail + 64
+    }
+
+    /// MPX-13: compacts the context now (see [`Self::set_compaction`]). The KV of the kept head is reused; the marker
+    /// and the tail are computed again (call `prefill` before the next step). Sampling state, output, stop
+    /// strings, live settings and timing carry over, so the answer continues seamlessly. Returns what it did.
+    ///
+    /// # Errors
+    /// `InvalidInput` when compaction is off or the context cannot be compacted (recurrent state, pictures,
+    /// adapter, or nothing to drop).
+    ///
+    /// # Security
+    /// The marker is fixed server text encoded as text (CWE-74); the new context is shorter than the window by
+    /// construction and re-checked by `begin_session_inner` (CWE-20, CWE-400).
+    pub fn compact(&mut self) -> Result<CompactReport> {
+        let Some((head, tail)) = self.compact else {
+            return Err(RuntimeError::InvalidInput("compaction is off for this request".into()));
+        };
+        if !self.can_share_kv() || !self.pending_inject.is_empty() {
+            return Err(RuntimeError::InvalidInput("this context cannot be compacted".into()));
+        }
+        let n = self.history.len();
+        if n <= head + tail + 64 {
+            return Err(RuntimeError::InvalidInput("nothing to compact".into()));
+        }
+        let head = head.min(self.prompt_ids.len());
+        let dropped = n - head - tail;
+        let marker = self.engine.tokenizer.encode(&compaction_marker(dropped), false);
+        let mut new_prompt = Vec::with_capacity(head + marker.len() + tail);
+        new_prompt.extend_from_slice(&self.history[..head]);
+        new_prompt.extend_from_slice(&marker);
+        new_prompt.extend_from_slice(&self.history[n - tail..]);
+        let left = self.compact_left.saturating_sub(self.step).max(1);
+        let mut params = self.params.clone();
+        params.max_tokens = left;
+        let mut next = self.engine.begin_session_inner(new_prompt, &params, SpecOptions::off(), false)?;
+        let kv_len = self.state.kv_caches.iter().flatten().map(|c| c.seq_len).next().unwrap_or(0);
+        let usable = next.prompt_ids.len().saturating_sub(1);
+        let k = self.history[..kv_len.min(n)]
+            .iter()
+            .zip(&next.prompt_ids)
+            .take(usable)
+            .take_while(|(a, b)| a == b)
+            .count();
+        if k > 0 {
+            let mut kv = self.state.kv_caches.clone();
+            for c in kv.iter_mut().flatten() {
+                c.truncate(k);
+            }
+            next.state.kv_caches = kv;
+            next.state.tokens_processed = k;
+            next.prefill_pos = k;
+        }
+        let recomputed = next.prompt_ids.len() - k;
+        // Carry everything that belongs to the answer rather than to the context.
+        let old = std::mem::replace(self, next);
+        self.sampler = old.sampler;
+        self.output = old.output;
+        self.decoder = old.decoder;
+        self.start = old.start;
+        self.ttft_ms = old.ttft_ms;
+        self.spec_report = old.spec_report;
+        self.logit_bias = old.logit_bias;
+        self.live_updates = old.live_updates;
+        self.base_params = old.base_params;
+        self.min_think = old.min_think;
+        self.think_markers = old.think_markers;
+        self.in_think = old.in_think;
+        self.think_tokens = old.think_tokens;
+        self.think_extensions = old.think_extensions;
+        self.compact = old.compact;
+        self.compact_left = left;
+        self.compactions = old.compactions + 1;
+        Ok(CompactReport { dropped, kept: head + tail, recomputed })
     }
 
     /// MPX-11 branch (V10): keeps this exact point (context and KV, shared copy-on-write) as a lingering session for

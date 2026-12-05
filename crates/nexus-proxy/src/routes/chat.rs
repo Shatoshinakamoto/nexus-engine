@@ -335,6 +335,28 @@ fn check_linger(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream
             "nexus_linger_secs / nexus_resume need a model the NEXUS runtime serves".to_string(),
         ));
     }
+    // MPX-13: context compaction is `true`/`false` or `{"keep_head", "keep_tail"}` (whole numbers); the runtime
+    // checks the sizes against the model's window. SECURITY: shape allow-listed (CWE-20); refused for Ollama-served
+    // models instead of being ignored (CWE-754).
+    let compact = match obj.get("nexus_compact") {
+        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
+        Some(Value::Bool(true)) => true,
+        Some(Value::Object(m))
+            if m.iter().all(|(k, v)| {
+                matches!(k.as_str(), "keep_head" | "keep_tail") && v.as_u64().is_some_and(|n| n <= 1 << 20)
+            }) =>
+        {
+            true
+        }
+        Some(_) => {
+            return Err(ProxyError::BadRequest(
+                "nexus_compact must be true, false or {\"keep_head\": n, \"keep_tail\": n}".to_string(),
+            ))
+        }
+    };
+    if compact && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+        return Err(ProxyError::BadRequest("nexus_compact needs a model the NEXUS runtime serves".to_string()));
+    }
     Ok(())
 }
 
@@ -2067,6 +2089,23 @@ mod tests {
         }
         assert!(check_think_budget(&body("nexus_resume", json!(id)), &ol).is_err());
         assert!(check_linger(&body("nexus_linger_secs", json!(60)), &ol).is_err());
+    }
+
+    /// MPX-13: `nexus_compact` shape is allow-listed and refused for Ollama-served models.
+    #[test]
+    fn compact_field_is_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| json!({"model": "m", "nexus_compact": v}).as_object().unwrap().clone();
+        for ok in [json!(true), json!(false), json!({"keep_head": 64, "keep_tail": 512}), json!({})] {
+            assert!(check_linger(&body(ok.clone()), &rt).is_ok(), "{ok}");
+        }
+        for bad in [json!("yes"), json!(1), json!({"keep_tail": -1}), json!({"keep_tail": "9"}), json!({"x": 1}), json!({"keep_head": 2_000_000})] {
+            assert!(check_linger(&body(bad.clone()), &rt).is_err(), "{bad}");
+        }
+        assert!(check_linger(&body(json!(true)), &ol).is_err());
+        assert!(check_linger(&body(json!(false)), &ol).is_ok());
     }
 
     #[tokio::test]
