@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8aab07d50e33b831355506597b015a9def987d64b2e42017e7cc5e1167fcb2c6",
+   "size": 1390
+  },
+  "command.txt": {
+   "sha256": "086b64b46593bd6ad5aad76cea9a9b031fee2710dfe3ec50beb0e6c51f6b18c5",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "da6acce46d84c3a1b6748ccf3656a47534117b16be5d46952e603510892974a9",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d87595af3d1c560fe80e45463b169f7d443480a3788a73b1653e2c0b40422737",
+   "size": 184
+  },
+  "results/summary.txt": {
+   "sha256": "772d03a13b058a4a402c1ff790a76df5513575a1c31cc04f0cf792fafe6409ad",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87dd6acc0894e2e07d6a003682a971db85f45575c8c9e6a61205de5caa48269f",
+  "run_id": "2026-12-05_211227Z_runtime-mpx-rewind_4c2ff94"
+ },
+ "run": {
+  "area": "proxy-mpx-rewind",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c2ff94f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T21:12:54Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_211254Z_proxy-mpx-rewind_4c2ff94",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 69,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-11 proxy relay of rewind and branch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

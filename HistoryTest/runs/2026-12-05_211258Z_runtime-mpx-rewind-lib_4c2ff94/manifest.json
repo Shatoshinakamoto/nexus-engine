@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff785d6449415e73dc45add5d78bc10b93073d11ea37c381768d95294e829d43",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "31e2f51ce97f31f7dc855b00720eebfe1b2e2e98c3ac24ee5093b1fbfebafd10",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "5ca0e403281c53f1f8273a2e6391ca3581baa3e6cb06d47232bb0225ec3baf9d",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "cb6fc699b09b1e1c7701fe06e271b300e16a8df55fb3a0cf6bdb9f76d8d92a1b",
+   "size": 2882
+  },
+  "results/summary.txt": {
+   "sha256": "931d4162bfa540f5ba7c0f88be18f1dd95771301601c2d6c7d47f4b0b86e93c7",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9617395f91247a81a40c4b437c8c5b5900861429a933020e582296bf933dfdcc",
+  "run_id": "2026-12-05_211254Z_proxy-mpx-rewind_4c2ff94"
+ },
+ "run": {
+  "area": "runtime-mpx-rewind-lib",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c2ff94f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T21:12:58Z",
+  "dirty": false,
+  "duration_s": 93.8,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_211258Z_runtime-mpx-rewind-lib_4c2ff94",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 917,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime library tests after MPX-11",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

@@ -23,6 +23,7 @@ A tool result can be injected too (2026-12-05):
 | `MPX-8` | `"as": "tool_result"` | **Late tool result.** The output of a tool the model called is added as the template's own tool turn (Qwen's `<tool_response>` inside a user turn, Llama 3's tool header, each structured template's form) and the model answers with it. With `"when": "after_answer"` it waits for the tool-call turn to end and is answered in the same stream: an agent loop without re-sending the conversation. |
 | `MPX-9` | `POST .../params` | **Live parameter update.** Change temperature, top-k, top-p, repetition penalty, the stop strings or a logit bias while the answer is written. No token is added; the answer continues from the same point under the new settings (for example "stop after item 5" or "never write this word again"). |
 | `MPX-10` | `nexus_linger_secs`, `nexus_resume` | **Hot session.** When an answer ends, its KV (prompt and answer) is kept for up to 10 minutes under a random id. The next turn names that id and starts from it, so the whole earlier conversation is not prefilled again, even though the follow-up was written after the stream ended. |
+| `MPX-11` | `POST .../rewind`, `POST .../branch` | **Rewind and branch.** *Rewind:* edit the prompt while the answer is written; the answer starts over for the edited prompt, keeping the KV of the part that did not change. *Branch:* ask "what if I added this here?" at the current point; the running answer goes on unchanged and the branch's answer comes back separately, starting from the shared KV (A/B comparison without a second prefill). |
 
 A sixth knob is set when the request starts rather than injected (2026-12-05):
 
@@ -129,6 +130,20 @@ id, so one client cannot reuse or time another's conversation. Entries expire, a
 whenever weights, adapters or gates change. SSM and hybrid models, session adapters and picture prompts do not
 linger (their state cannot be cut back to a shared prefix).
 
+**Rewind and branch (`MPX-11`).** `POST /v1/nexus/sessions/{id}/rewind` takes `messages` (rendered with the
+model's chat template) or `prompt` (raw text). The route tokenizes it and queues a rewind; at the next step boundary
+`GenSession::rewind` makes a new session for the edited prompt that keeps the KV of the longest common prefix with
+the current context (copy-on-write pages, the last prompt token recomputed for logits) and prefills only the rest.
+The stream gets `nexus_rollback` with `tokens: 0` (drop what was received), then the new answer; earlier
+injections, undo points and replay logs of the old answer are dropped. On the batching scheduler the paged-KV
+ledger is cut to zero and charged for the new prompt, so a rewind that no longer fits fails visibly.
+`POST /v1/nexus/sessions/{id}/branch` takes `content` and `as` like `inject`. At the next boundary the stream keeps
+its exact point with `GenSession::branch_point` (the same store as hot sessions, a single-use id that never leaves
+the runtime) and goes on unchanged. The branch request then runs "context so far + added content" as a separate
+request that resumes that KV, and answers `200 {response, done, done_reason, nexus_branch {from_tokens,
+resumed_tokens}}` once the branch is finished. Recurrent (SSM/hybrid) models, adapters and picture prompts refuse
+both (their state cannot be cut back).
+
 **Undo** (`POST .../undo`) takes the newest item: a waiting `now` injection, else a waiting follow-up, else the last
 applied injection. Undoing an applied follow-up returns the session to the finished answer, so the request ends
 there.
@@ -152,6 +167,7 @@ silent loss of a queued message.
 
 | Live parameter updates pass the same validation as a new request and are applied all or nothing; `seed` and `max_tokens` cannot change; logit-bias keys must be decimal token ids inside the vocabulary, at most 300 entries, values finite within -100..100; unknown fields are refused (the proxy rebuilds the body from allow-listed fields and passes back only allow-listed answer fields). An update adds no content to the context, so there is nothing for the content gate to read. | CWE-20, CWE-129, CWE-400, NIST SI-10 |
 | Hot sessions: the linger id is 128 bits from the OS CSPRNG, returned only to the requesting client, compared in constant time and used once; there is no lookup by content, so another client cannot reuse or probe the conversation (the shared prefix cache can be timed; this store cannot). Idle time is capped at 600 s and the store at 16 entries and a token budget; entries are dropped when weights or gates change. `nexus_resume` is format-checked (32 lower-case hex) at the runtime and the proxy; the proxy refuses both fields for Ollama-served models. An unknown or used id reuses nothing and the request runs normally. | CWE-330, CWE-639, CWE-208, CWE-200, CWE-400, CWE-664, CWE-20 |
+| Rewind and branch use the stream's capability id and the uniform 404. A rewind body is at most 512 KiB of text in 1..=256 messages with allow-listed roles (`system`, `user`, `assistant`, `tool`), every text passes the prompt content gate and is rendered by the model's own template; the new prompt is capped at 131072 tokens and charged to the KV ledger. A branch's content is capped like an injection, `as` is allow-listed, the branch's answer passes the output gate, at most 4 branch requests wait per stream and each waits at most 30 s. The branch point's id stays inside the runtime and is used once. The proxy relays both only for runtime streams, rebuilds the body from allow-listed fields, caps the rewind body and refuses Ollama-served streams. | CWE-639, CWE-204, CWE-20, CWE-400, CWE-74, OWASP LLM01 |
 
 This follows the project's secure-coding rules; it is not a formal compliance assessment.
 
@@ -284,6 +300,31 @@ inj2.set_resume(&id)?;                // request 2
 Both fields work on the OpenAI and Ollama chat routes and `/api/generate`, streamed or not, and through the proxy
 for runtime models.
 
+Rewind (`MPX-11`): edit the question while it is being answered. The stream's first line carries
+`nexus_rewind_url` and `nexus_branch_url`:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/rewind -d '{"messages":[
+  {"role":"user","content":"<long text> Which station was the warmest?"}]}'
+# 202 {"rewind":"queued","prompt_tokens":648}
+# stream: {"nexus_rollback":{"tokens":0,...}} then the new answer; final frame "nexus_rewinds":1
+```
+
+Branch: try an addition without disturbing the running answer:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/branch -d '{"content":"Answer in French.","as":"user_turn"}'
+# 200 {"response":"...","done":true,"done_reason":"stop","nexus_branch":{"from_tokens":653,"resumed_tokens":653}}
+```
+
+```rust
+inj.rewind(&engine.chat_prompt_token_ids(&edited)?)?;   // MPX-11 rewind
+let rx = inj.request_branch()?;                         // MPX-11 branch point
+let point = rx.recv()?.expect("model can branch");     // { id, tokens, params }
+```
+
+Through the proxy, use `/api/nexus/sessions/<id>/rewind` and `/branch` (runtime models only).
+
 Think longer (`MPX-7`), on any chat or generate route of the runtime, or through the proxy for runtime models:
 
 ```bash
@@ -339,6 +380,13 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   update that leaves greedy decoding ends speculative drafting for the rest of the answer, so it may decode slower.
 - Tool-enabled streams buffer the whole turn: follow-ups are listed in `nexus_injections_applied` but there is no
   in-stream `nexus_follow_up` line.
+- Rewind restarts the answer; the client must drop what it received when `nexus_rollback` says `tokens: 0`. Only
+  the shared start of the prompt is kept: editing the first message keeps almost nothing. Earlier injections of the
+  rewound answer are dropped, not re-applied. Recurrent and hybrid models, session adapters and picture prompts
+  cannot rewind or branch.
+- A branch waits for the stream's next step and runs to its own end before the route answers (no streaming of the
+  branch yet); it uses the stream's sampling settings. A branch that cannot start within 30 s, or a stream that
+  ends first, is refused. The branch shares the model with the running stream, so both slow down while it runs.
 
 ## 7. Troubleshooting
 
@@ -349,6 +397,8 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 | `nexus_follow_ups_dropped` > 0 | The answer did not end on its stop token (length, stop string, cancel). Raise `max_tokens` or add `extend_tokens`. |
 | `400 this model's chat format has no user-turn injection` | The template has no markers; only `"as": "text"` works there. |
 | `404 session_not_found` | The stream already ended, or the id is wrong. |
+| Rewind `400 ... recurrent state` or branch `400 ... cannot branch` | The model is SSM/hybrid, uses an adapter or has pictures; send a new request instead. |
+| Branch `400 the stream ended before it could branch` | The answer finished (or 30 s passed) before the next step; branch earlier, or start a new request with `nexus_resume`. |
 
 ## 8. Test evidence
 
@@ -393,3 +443,8 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   [integration 38 passed](../../HistoryTest/runs/2026-12-05_204918Z_runtime-mpx-linger_a280f4d/RUN.md),
   [library 917/918, the failure is a known flaky test on main](../../HistoryTest/runs/2026-12-05_204941Z_runtime-mpx-linger-lib_a280f4d/RUN.md),
   [proxy 68 passed](../../HistoryTest/runs/2026-12-05_205120Z_proxy-mpx-linger_a280f4d/RUN.md).
+- Rewind and branch (`MPX-11`): `crates/nexus-runtime/tests/mpx_rewind_branch.rs` (session rewind keeps the shared
+  prefix and equals a fresh run; serial rewind with client roll-back; batched rewinds under preemption; branch on the
+  serial and batched paths leaves the answer unchanged and equals a separate run; misuse refused),
+  `mpi_inject_http.rs` `rewind_and_branch_routes`, proxy `rewind_and_branch_are_relayed_for_native_streams`, real
+  model `tests/mpx_rewind_branch_real.rs` (`NEXUS_REAL_REWIND_MODEL`). Runs: [real Qwen 2.5 0.5B: rewind kept 633 of 648 tokens, first new token 0.31 s vs 9.4 s, same answer; branch reused 653 of 653](../../HistoryTest/runs/2026-12-05_211108Z_runtime-mpx-rewind-real_4c2ff94/RUN.md), [integration 44 passed](../../HistoryTest/runs/2026-12-05_211227Z_runtime-mpx-rewind_4c2ff94/RUN.md), [library 917/918, the failure is a known flaky test on main](../../HistoryTest/runs/2026-12-05_211258Z_runtime-mpx-rewind-lib_4c2ff94/RUN.md), [proxy 69 passed](../../HistoryTest/runs/2026-12-05_211254Z_proxy-mpx-rewind_4c2ff94/RUN.md).

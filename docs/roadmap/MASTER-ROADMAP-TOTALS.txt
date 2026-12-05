@@ -4,16 +4,16 @@ Reachable Markdown documents: 316
 
 SOURCE_ENTRIES_TOTAL = 18070
 SOURCE_CHECKED_CHECKBOXES = 301
-SOURCE_CLAIMS_DONE_ROWS = 270
+SOURCE_CLAIMS_DONE_ROWS = 271
 SOURCE_PARTIAL_ROWS = 83
-SOURCE_UNCHECKED_CHECKBOXES = 17026
+SOURCE_UNCHECKED_CHECKBOXES = 17025
 SOURCE_UNMARKED_ENTRIES = 390
-SOURCE_CHECKED_OR_CLAIMED_DONE = 571
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17499
+SOURCE_CHECKED_OR_CLAIMED_DONE = 572
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17498
 FEATURE_PLAN_TASK_ROWS = 291
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 109
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 110
 FEATURE_PLAN_ROWS_PARTIAL = 53
-FEATURE_PLAN_ROWS_NOT_STARTED = 129
+FEATURE_PLAN_ROWS_NOT_STARTED = 128
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 18067
 
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=291; checked=0; claims-done=109; partial=53; unchecked=129; unmarked=0; independently-verified=0
+Feature-plan task rows: total=291; checked=0; claims-done=110; partial=53; unchecked=128; unmarked=0; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=211; checked=202; claims-done=0; partial=0; unchecked=9; unmarked=0; independently-verified=0
@@ -53,7 +53,7 @@ docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checke
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=1; partial-unchecked-or-unmarked=12
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md: total=31; checked-or-claimed=9; partial-unchecked-or-unmarked=22
-docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md: total=14; checked-or-claimed=9; partial-unchecked-or-unmarked=5
+docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md: total=14; checked-or-claimed=10; partial-unchecked-or-unmarked=4
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=10; partial-unchecked-or-unmarked=3
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md: total=20; checked-or-claimed=1; partial-unchecked-or-unmarked=19
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md: total=10; checked-or-claimed=2; partial-unchecked-or-unmarked=8

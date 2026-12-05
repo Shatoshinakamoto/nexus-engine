@@ -1,0 +1,11 @@
+id: 2026-12-05_211254Z_proxy-mpx-rewind_4c2ff94
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 69
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.0
+commit: 4c2ff94f
+machine: cloud

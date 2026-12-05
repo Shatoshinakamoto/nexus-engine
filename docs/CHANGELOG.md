@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Rewind and branch of a running answer (MPX-11)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/rewind` (`messages` or `prompt`): edit the prompt while it is answered. At the next
+  step the answer starts over for the edited prompt, keeping the KV of the shared start; the stream sends
+  `nexus_rollback` with `tokens: 0`, and final frames count `nexus_rewinds`. `GenSession::rewind`,
+  `Injector::rewind`/`rewinds`, serial and batching-scheduler support (ledger cut and re-charged).
+- `POST /v1/nexus/sessions/{id}/branch` (`content`, `as`): A/B branch at the current point; the running answer is
+  unchanged and the branch's answer is returned, resumed from the shared KV. `GenSession::branch_point`,
+  `Injector::request_branch`, `BranchPoint`, `NexusEngine::generate_ids_injectable`.
+- Stream first lines carry `nexus_rewind_url` and `nexus_branch_url`; the proxy relays both under `/api/nexus/...`
+  and `/v1/nexus/...` for runtime streams.
+- Tests `mpx_rewind_branch.rs` and `mpx_rewind_branch_real.rs` (`NEXUS_REAL_REWIND_MODEL`); real Qwen 2.5 0.5B kept
+  633 of 648 prompt tokens on a rewind (first new token 0.31 s instead of 9.4 s) with the same answer as a fresh run.
+
+---
+
 ## 2026-12-05 - Hot sessions (MPX-10)
 
 ### Added

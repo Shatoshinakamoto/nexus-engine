@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Rewind and branch stay inside the stream's capability (MPX-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-639, CWE-204, CWE-20, CWE-400, CWE-74, OWASP LLM01
+- **Severity:** none (new feature, controls built in)
+- **Affected:** `crates/nexus-runtime/src/{engine.rs,serving.rs,mid_prompt.rs,inject_routes.rs,server.rs}`, `crates/nexus-proxy/src/{routes/inject.rs,server.rs}`
+- **What changed:** two new routes act on a running stream. Both need the stream's capability id and answer a uniform 404 otherwise. Rewind bodies are capped (512 KiB, 1..=256 messages, allow-listed roles, unknown fields refused), every text passes the prompt content gate and is rendered by the model's own template, and the new prompt (at most 131072 tokens) is charged to the paged-KV ledger. Branch content is capped like an injection with an allow-listed `as`; the branch's answer passes the output gate; at most 4 branch requests wait per stream for at most 30 s. The branch point is stored under a single-use CSPRNG id that never leaves the runtime. Models whose state cannot be cut back (SSM/hybrid, adapters, pictures) refuse both rather than give a wrong answer. The proxy relays both only for runtime streams with allow-listed body and answer fields.
+- **Why it is secure now:** capability-based access (NIST AC-3), input validation (NIST SI-10), bounded resources (NIST SC-5), output filtering (W5-F6 gate).
+- **Verification:** `tests/mpx_rewind_branch.rs` (`misuse_is_refused`), `mpi_inject_http.rs` `rewind_and_branch_routes`, proxy `rewind_and_branch_are_relayed_for_native_streams`; runs `HistoryTest/runs/2026-12-05_211227Z_runtime-mpx-rewind_4c2ff94`, `2026-12-05_211254Z_proxy-mpx-rewind_4c2ff94`, `2026-12-05_211108Z_runtime-mpx-rewind-real_4c2ff94`.
+
 ## 2026-12-05 — Hot sessions are single-use capabilities, not a content cache (MPX-10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-330, CWE-639, CWE-208, CWE-200, CWE-400, CWE-664, CWE-20

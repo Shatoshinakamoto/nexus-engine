@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b028b659633e96ee5963cf09877f4c02d589821e7fa14bd950907ff98b408f20",
+   "size": 1504
+  },
+  "command.txt": {
+   "sha256": "99c195c07426b2aa6e498ffedcc2c20b78b11801160e4047de534352795ab515",
+   "size": 303
+  },
+  "environment.md": {
+   "sha256": "83fd956c194b9f06e8ea0251fae94e39efa7de0571c033ee5115e2a7a0fc6ea0",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "dafa7b8135cd128f51e627f33b0b0fec201dcbdd86111aa803c9e15899cd8ffe",
+   "size": 1062
+  },
+  "results/summary.txt": {
+   "sha256": "74703fd0767295b8460d6db5b714b6e71610f27e26807943e7473dd7fc4c3a5a",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "77a806a68b5cdc6cbc57b768abe4f725b5318d5999f8ff539203df999175eca1",
+  "run_id": "2026-12-05_211108Z_runtime-mpx-rewind-real_4c2ff94"
+ },
+ "run": {
+  "area": "runtime-mpx-rewind",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c2ff94f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T21:12:27Z",
+  "dirty": false,
+  "duration_s": 26.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_211227Z_runtime-mpx-rewind_4c2ff94",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 44,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-11 fixture tests and earlier MPI/MPX suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

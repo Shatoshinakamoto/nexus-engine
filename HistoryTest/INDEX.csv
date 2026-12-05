@@ -1205,3 +1205,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_204918Z_runtime-mpx-linger_a280f4d,2026-12-05T20:49:18Z,runtime-mpx-linger,a280f4d,,cloud container,pass,38,0,1,"MPX-10 fixtures, HTTP and regression integration tests"
 2026-12-05_204941Z_runtime-mpx-linger-lib_a280f4d,2026-12-05T20:49:41Z,runtime-mpx-linger-lib,a280f4d,,cloud container,fail,917,1,4,nexus-runtime library tests after MPX-10
 2026-12-05_205120Z_proxy-mpx-linger_a280f4d,2026-12-05T20:51:20Z,proxy-mpx-linger,a280f4d,,cloud container,pass,68,0,0,MPX-10 proxy linger field checks and full proxy unit tests
+2026-12-05_211108Z_runtime-mpx-rewind-real_4c2ff94,2026-12-05T21:11:08Z,runtime-mpx-rewind-real,4c2ff94,,cloud container,pass,1,0,0,MPX-11 rewind and branch on real Qwen 2.5 0.5B
+2026-12-05_211227Z_runtime-mpx-rewind_4c2ff94,2026-12-05T21:12:27Z,runtime-mpx-rewind,4c2ff94,,cloud container,pass,44,0,1,MPX-11 fixture tests and earlier MPI/MPX suites
+2026-12-05_211254Z_proxy-mpx-rewind_4c2ff94,2026-12-05T21:12:54Z,proxy-mpx-rewind,4c2ff94,,cloud container,pass,69,0,0,MPX-11 proxy relay of rewind and branch
+2026-12-05_211258Z_runtime-mpx-rewind-lib_4c2ff94,2026-12-05T21:12:58Z,runtime-mpx-rewind-lib,4c2ff94,,cloud container,fail,917,1,4,nexus-runtime library tests after MPX-11
