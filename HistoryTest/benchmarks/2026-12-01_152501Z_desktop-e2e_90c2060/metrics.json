@@ -1,0 +1,56 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "desktop-e2e",
+  "bench_id": "2026-12-01_152501Z_desktop-e2e_90c2060",
+  "branch_or_pr": "",
+  "category": "other",
+  "commit": "90c206010a2f9f757c459f61809d87ad2a6c351a",
+  "date_utc": "2026-12-01T15:25:01Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-01_152501Z_desktop-e2e_90c2060",
+  "title": "Windows PC real-window click-through on the GPU-safe code (A: drive)",
+  "verdict": "pass"
+ },
+ "headline": "up to 12.6 tok/s; up to 0.84 GiB/s read; first token 93 ms",
+ "metrics": [
+  {
+   "context": "9 16.1 s 30 slices (largest 64 MB); 0.82 / 0.84 GiB/s; fused similarity 1.0000 / 1.0000",
+   "name": "read_throughput",
+   "source": "logs/report.txt",
+   "unit": "GiB/s",
+   "value": 0.84
+  },
+  {
+   "context": "...ailed\". Benchmark on adapter 0, output.weight 151936x896, 8 tokens: same answer on CPU and GPU; CPU 12.55 tokens/s (first token 93 ms), with GPU matrix 7.34 tokens/s (first token 555 ms)....",
+   "name": "tokens_per_s",
+   "source": "logs/report.txt",
+   "unit": "tok/s",
+   "value": 12.55
+  },
+  {
+   "context": "...x896, 8 tokens: same answer on CPU and GPU; CPU 12.55 tokens/s (first token 93 ms), with GPU matrix 7.34 tokens/s (first token 555 ms)....",
+   "name": "tokens_per_s",
+   "source": "logs/report.txt",
+   "unit": "tok/s",
+   "value": 7.34
+  },
+  {
+   "context": "...k on adapter 0, output.weight 151936x896, 8 tokens: same answer on CPU and GPU; CPU 12.55 tokens/s (first token 93 ms), with GPU matrix 7.34 tokens/s (first token 555 ms)....",
+   "name": "time_to_first_token",
+   "source": "logs/report.txt",
+   "unit": "ms",
+   "value": 93.0
+  },
+  {
+   "context": "...same answer on CPU and GPU; CPU 12.55 tokens/s (first token 93 ms), with GPU matrix 7.34 tokens/s (first token 555 ms)....",
+   "name": "time_to_first_token",
+   "source": "logs/report.txt",
+   "unit": "ms",
+   "value": 555.0
+  }
+ ],
+ "schema": 1
+}

@@ -1,0 +1,105 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-pool-real",
+  "bench_id": "2026-12-02_011000Z_runtime-nns-pool-real_d71fe0e",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "token-speed",
+  "commit": "d71fe0e9",
+  "date_utc": "2026-12-02T01:10:00Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:44Z",
+  "source_run": "2026-12-02_011000Z_runtime-nns-pool-real_d71fe0e",
+  "title": "NNS-10 matvec pool first trial (pool only in the single matvec path)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "qwen05-q8.nexus: pool true, prefill 17 tokens 0.24 s, decode 128 tokens 7.48 s (58.5 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 58.5
+  },
+  {
+   "context": "phi4mini-q8.nexus: pool true, prefill 16 tokens 1.89 s, decode 101 tokens 42.29 s (418.7 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 418.7
+  },
+  {
+   "context": "qwen05-q8.nexus: pool false, prefill 17 tokens 0.29 s, decode 128 tokens 8.76 s (68.5 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 68.5
+  },
+  {
+   "context": "phi4mini-q8.nexus: pool false, prefill 16 tokens 1.96 s, decode 101 tokens 44.12 s (436.8 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 436.8
+  },
+  {
+   "context": "qwen05-q8.nexus: pool true, prefill 17 tokens 0.30 s, decode 128 tokens 7.90 s (61.7 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 61.7
+  },
+  {
+   "context": "phi4mini-q8.nexus: pool true, prefill 16 tokens 1.85 s, decode 101 tokens 39.86 s (394.7 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 394.7
+  },
+  {
+   "context": "qwen05-q8.nexus: pool false, prefill 17 tokens 0.33 s, decode 128 tokens 7.61 s (59.5 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 59.5
+  },
+  {
+   "context": "phi4mini-q8.nexus: pool false, prefill 16 tokens 1.86 s, decode 101 tokens 42.05 s (416.4 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 416.4
+  },
+  {
+   "context": "qwen05-q8.nexus: pool true, prefill 17 tokens 0.27 s, decode 128 tokens 7.92 s (61.8 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 61.8
+  },
+  {
+   "context": "phi4mini-q8.nexus: pool true, prefill 16 tokens 2.05 s, decode 101 tokens 42.05 s (416.3 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 416.3
+  },
+  {
+   "context": "qwen05-q8.nexus: pool false, prefill 17 tokens 0.28 s, decode 128 tokens 8.35 s (65.3 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 65.3
+  },
+  {
+   "context": "phi4mini-q8.nexus: pool false, prefill 16 tokens 1.84 s, decode 101 tokens 43.91 s (434.8 ms/token)",
+   "name": "ms_per_token",
+   "source": "logs/run.log",
+   "unit": "ms/token",
+   "value": 434.8
+  }
+ ],
+ "schema": 1
+}

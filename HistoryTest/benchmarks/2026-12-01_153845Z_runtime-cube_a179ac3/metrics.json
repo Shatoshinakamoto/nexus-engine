@@ -1,0 +1,161 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-cube",
+  "bench_id": "2026-12-01_153845Z_runtime-cube_a179ac3",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "category": "token-speed",
+  "commit": "a179ac3",
+  "date_utc": "2026-12-01T15:38:45Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_153845Z_runtime-cube_a179ac3",
+  "title": "RCR-14 benchmark matrix in the cloud: Qwen 2.5 0.5B q8 and Granite 3 MoE 1B",
+  "verdict": "pass"
+ },
+ "headline": "up to 33.2 tok/s",
+ "metrics": [
+  {
+   "context": "Qwen served: 15.3 / 23.1 / 25.7 / 25.4 tok/s at 1/4/8/12 sessions (28.9 to 48.5 tok/s per GB); inter-token p50 54 / 134 / 233 / 357 ms; injection enters within one to two ticks (161 to 754 ms p50), undo within one tick (...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 25.4
+  },
+  {
+   "context": "...do within one tick (60 to 341 ms); KV fragmentation average 14.3 %. Slice axis at 8 sessions: whole 31.2 tok/s, pipeline 13.6 / 18.2 / 20.9 at 2/4/8 slices: whole pass best. Granite MoE: whole pass 17.5 tok/s, pipeline 1...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 31.2
+  },
+  {
+   "context": "...e 31.2 tok/s, pipeline 13.6 / 18.2 / 20.9 at 2/4/8 slices: whole pass best. Granite MoE: whole pass 17.5 tok/s, pipeline 13.6 / 23.2 / 33.2 at 2/4/8 slices: the 8-slice stage-parallel ring is 1.9x faster than the batched...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 17.5
+  },
+  {
+   "context": "...le pass 17.5 tok/s, pipeline 13.6 / 23.2 / 33.2 at 2/4/8 slices: the 8-slice stage-parallel ring is 1.9x faster than the batched whole pass for this MoE model; identical ids in every mode. Granite served requests end ear...",
+   "name": "speedup",
+   "source": "RUN.md",
+   "unit": "x",
+   "value": 1.9
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_granite.jsonl",
+   "unit": "",
+   "value": 4.48
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_granite.jsonl",
+   "unit": "",
+   "value": 6.33
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_granite.jsonl",
+   "unit": "",
+   "value": 8.84
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_granite.jsonl",
+   "unit": "",
+   "value": 10.11
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_granite.jsonl",
+   "unit": "",
+   "value": 17.48
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_granite.jsonl",
+   "unit": "",
+   "value": 13.63
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_granite.jsonl",
+   "unit": "",
+   "value": 23.24
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_granite.jsonl",
+   "unit": "",
+   "value": 33.2
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_qwen.jsonl",
+   "unit": "",
+   "value": 15.31
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_qwen.jsonl",
+   "unit": "",
+   "value": 23.07
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_qwen.jsonl",
+   "unit": "",
+   "value": 25.65
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_qwen.jsonl",
+   "unit": "",
+   "value": 25.39
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_qwen.jsonl",
+   "unit": "",
+   "value": 31.23
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_qwen.jsonl",
+   "unit": "",
+   "value": 13.55
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_qwen.jsonl",
+   "unit": "",
+   "value": 18.21
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_qwen.jsonl",
+   "unit": "",
+   "value": 20.91
+  }
+ ],
+ "schema": 1
+}

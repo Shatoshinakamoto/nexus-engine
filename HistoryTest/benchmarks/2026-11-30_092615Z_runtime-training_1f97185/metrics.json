@@ -1,0 +1,35 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-training",
+  "bench_id": "2026-11-30_092615Z_runtime-training_1f97185",
+  "branch_or_pr": "",
+  "category": "other",
+  "commit": "1f971857eb4b5679cfad20c1626a92e5abe52de1",
+  "date_utc": "2026-11-30T09:26:15Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-11-30_092615Z_runtime-training_1f97185",
+  "title": "NRT-9 CLI smoke after merging #345 (CLI now runs on a 16 MiB-stack thread)",
+  "verdict": "pass"
+ },
+ "headline": "up to 6.63 tok/s",
+ "metrics": [
+  {
+   "context": "[nexus-runtime] prompt_tokens=37 generated_tokens=14 ttft_ms=806.76 tok/s=6.63 active_ratio=1.000 kv_bytes=1253376 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 806.76
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=37 generated_tokens=14 ttft_ms=806.76 tok/s=6.63 active_ratio=1.000 kv_bytes=1253376 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 6.63
+  }
+ ],
+ "schema": 1
+}

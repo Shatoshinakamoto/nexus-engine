@@ -315,7 +315,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   sliceRunStart: (b) => ({
     method: "POST",
     path: "/v1/nexus/tasks/slice-run",
-    body: pick(obj(b), ["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices"]),
+    body: pick(obj(b), ["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices", "read_rate_mib"]),
   }),
   sliceFuseStart: (b) => ({
     method: "POST",

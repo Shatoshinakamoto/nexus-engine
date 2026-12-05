@@ -1,0 +1,210 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "w4-benchmarks",
+  "bench_id": "2026-11-28_134857Z_w4-benchmarks_3534a17",
+  "branch_or_pr": "claude/project-thread-lxmm9h",
+  "category": "token-speed",
+  "commit": "3534a176552db75ff696193fcfe923031f14b03f",
+  "date_utc": "2026-11-28T13:48:57Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-28_134857Z_w4-benchmarks_3534a17",
+  "title": "Runtime vs proxy HTTP benchmark, native q8_0 vs q4_0, conformance with a real model",
+  "verdict": "pass"
+ },
+ "headline": "up to 14.2 tok/s; first token 328 ms",
+ "metrics": [
+  {
+   "context": "...the proxy (the proxy packs 562 tokens around a 2-token message; CPU prefill). Native decode median 14.2 tok/s q8_0, 6.7 tok/s q4_0 (q4_0 slower), ttft 328 ms vs 668 ms. Conformance: live checks pass for text-generation,...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 14.2
+  },
+  {
+   "context": "...roxy packs 562 tokens around a 2-token message; CPU prefill). Native decode median 14.2 tok/s q8_0, 6.7 tok/s q4_0 (q4_0 slower), ttft 328 ms vs 668 ms. Conformance: live checks pass for text-generation, chat, tool-use (...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 6.7
+  },
+  {
+   "context": "...2-token message; CPU prefill). Native decode median 14.2 tok/s q8_0, 6.7 tok/s q4_0 (q4_0 slower), ttft 328 ms vs 668 ms. Conformance: live checks pass for text-generation, chat, tool-use (200 plus content only), embedd...",
+   "name": "time_to_first_token",
+   "source": "RUN.md",
+   "unit": "ms",
+   "value": 328.0
+  },
+  {
+   "context": "models[0].warmups[0].measurement.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 16.216307739742263
+  },
+  {
+   "context": "models[0].warmups[0].measurement.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 269.55521300000004
+  },
+  {
+   "context": "models[0].trials[0].measurement.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 16.11043088173053
+  },
+  {
+   "context": "models[0].trials[0].measurement.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 280.356416
+  },
+  {
+   "context": "models[0].trials[1].measurement.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 14.235573443882242
+  },
+  {
+   "context": "models[0].trials[1].measurement.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 327.61141599999996
+  },
+  {
+   "context": "models[0].trials[2].measurement.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 13.9497018755593
+  },
+  {
+   "context": "models[0].trials[2].measurement.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 328.48272000000003
+  },
+  {
+   "context": "models[0].summary.median_tokens_per_second",
+   "name": "median_tokens_per_second",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 14.235573443882242
+  },
+  {
+   "context": "models[0].summary.min_tokens_per_second",
+   "name": "min_tokens_per_second",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 13.9497018755593
+  },
+  {
+   "context": "models[0].summary.max_tokens_per_second",
+   "name": "max_tokens_per_second",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 16.11043088173053
+  },
+  {
+   "context": "models[0].summary.median_ttft_ms",
+   "name": "median_ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 327.61141599999996
+  },
+  {
+   "context": "models[1].warmups[0].measurement.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 6.493757770833872
+  },
+  {
+   "context": "models[1].warmups[0].measurement.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 655.9467460000001
+  },
+  {
+   "context": "models[1].trials[0].measurement.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 6.619584746043221
+  },
+  {
+   "context": "models[1].trials[0].measurement.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 659.305746
+  },
+  {
+   "context": "models[1].trials[1].measurement.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 6.8808598491048505
+  },
+  {
+   "context": "models[1].trials[1].measurement.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 667.999378
+  },
+  {
+   "context": "models[1].trials[2].measurement.tokens_per_sec",
+   "name": "tokens_per_sec",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 6.688956292442364
+  },
+  {
+   "context": "models[1].trials[2].measurement.ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 701.4806
+  },
+  {
+   "context": "models[1].summary.median_tokens_per_second",
+   "name": "median_tokens_per_second",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 6.688956292442364
+  },
+  {
+   "context": "models[1].summary.min_tokens_per_second",
+   "name": "min_tokens_per_second",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 6.619584746043221
+  },
+  {
+   "context": "models[1].summary.max_tokens_per_second",
+   "name": "max_tokens_per_second",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 6.8808598491048505
+  },
+  {
+   "context": "models[1].summary.median_ttft_ms",
+   "name": "median_ttft_ms",
+   "source": "results/bench/native.json",
+   "unit": "",
+   "value": 667.999378
+  }
+ ],
+ "schema": 1
+}

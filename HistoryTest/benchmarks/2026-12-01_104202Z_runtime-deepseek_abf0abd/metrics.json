@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-deepseek",
+  "bench_id": "2026-12-01_104202Z_runtime-deepseek_abf0abd",
+  "branch_or_pr": "claude/project-thread-hn5ooy",
+  "category": "prefill-latency",
+  "commit": "abf0abd075b3a17939c375ac99305145bb5cd1fb",
+  "date_utc": "2026-12-01T10:42:02Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_104202Z_runtime-deepseek_abf0abd",
+  "title": "Batched MLA on main's batched MoE, with forced weight prefetch: bit-identity and Lite prefill speed",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

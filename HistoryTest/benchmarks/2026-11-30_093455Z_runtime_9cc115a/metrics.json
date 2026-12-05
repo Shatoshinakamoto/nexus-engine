@@ -1,0 +1,56 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime",
+  "bench_id": "2026-11-30_093455Z_runtime_9cc115a",
+  "branch_or_pr": "",
+  "category": "sweep",
+  "commit": "9cc115a7146ed95dd48f1454d2316cfca24416a0",
+  "date_utc": "2026-11-30T09:34:55Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-30_093455Z_runtime_9cc115a",
+  "title": "RR-SWEEP-01 cloud: sweep modes benchmark, Phi-4-mini Q4, 1 question x 4 configs",
+  "verdict": "pass"
+ },
+ "headline": "up to 1 tok/s",
+ "metrics": [
+  {
+   "context": "4/4 correct, all grounded in 1 cycle. Prompt tokens: one-shot 649, doubling 197, ranked 286, incremental 286. Model time: 613 s, 152 s, 215 s, 222 s (4-core cloud CPU, ~1 tok/s prompt).",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 1.0
+  },
+  {
+   "context": "[0].wall_s",
+   "name": "wall_s",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 739.0
+  },
+  {
+   "context": "[1].wall_s",
+   "name": "wall_s",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 155.1
+  },
+  {
+   "context": "[2].wall_s",
+   "name": "wall_s",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 218.3
+  },
+  {
+   "context": "[3].wall_s",
+   "name": "wall_s",
+   "source": "results/results.json",
+   "unit": "",
+   "value": 225.0
+  }
+ ],
+ "schema": 1
+}

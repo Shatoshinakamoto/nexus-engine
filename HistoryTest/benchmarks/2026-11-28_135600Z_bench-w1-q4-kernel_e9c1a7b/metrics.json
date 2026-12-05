@@ -1,0 +1,84 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "bench-w1-q4-kernel",
+  "bench_id": "2026-11-28_135600Z_bench-w1-q4-kernel_e9c1a7b",
+  "branch_or_pr": "#249, #256",
+  "category": "token-speed",
+  "commit": "e9c1a7b",
+  "date_utc": "2026-11-28T13:56:00Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:30:56Z",
+  "source_run": "2026-11-28_135600Z_bench-w1-q4-kernel_e9c1a7b",
+  "title": "W1: Q4_0 AVX2 matvec kernel speed-up and load-time weight verification cost (backfilled from the thread and w1-runtime.m",
+  "verdict": "pass"
+ },
+ "headline": "up to 16.7 tok/s",
+ "metrics": [
+  {
+   "context": "Q8_0 16.7 tok/s; Q4_0 6.9 -> 10.2 tok/s after the AVX2 kernel; F16 3.5 tok/s. Payload verification at load costs one sequential read of the file, about 0.2 s for 270 MB.",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 16.7
+  },
+  {
+   "context": "Q8_0 16.7 tok/s; Q4_0 6.9 -> 10.2 tok/s after the AVX2 kernel; F16 3.5 tok/s. Payload verification at load costs one sequential read of the file, about 0.2 s for 270 MB.",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 10.2
+  },
+  {
+   "context": "Q8_0 16.7 tok/s; Q4_0 6.9 -> 10.2 tok/s after the AVX2 kernel; F16 3.5 tok/s. Payload verification at load costs one sequential read of the file, about 0.2 s for 270 MB.",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 3.5
+  },
+  {
+   "context": "| RRB-045 | runtime | W4 benchmark | low | open | none | q4_0 decode (6.7 tok/s) is slower than q8_0 (14.2); a W1 matter |",
+   "name": "tokens_per_s",
+   "source": "results/src.2zvr/bug-ledger.md",
+   "unit": "tok/s",
+   "value": 6.7
+  },
+  {
+   "context": "| RRB-052 | runtime | RRW1-07 | medium | fixed | #256 | Q4_0 matvec was scalar (about half the speed of Q8_0); AVX2 kernel added (6.9 to 10.2 tok/s) |",
+   "name": "tokens_per_s",
+   "source": "results/src.2zvr/bug-ledger.md",
+   "unit": "tok/s",
+   "value": 10.2
+  },
+  {
+   "context": "..., #268, #275, #280 | Closes the main part of `RRB-054`: sharded matvec (identical token ids, 4.4 to 11.7 tok/s on 4 threads), paged KV, continuous batching (8 concurrent chats equal serial replies, preemption seen, overs...",
+   "name": "tokens_per_s",
+   "source": "results/src.2zvr/bug-ledger.md",
+   "unit": "tok/s",
+   "value": 11.7
+  },
+  {
+   "context": "Measured on this CPU (SmolLM2-135M, 48 tokens, greedy): Q8_0 16.7 tok/s, Q4_0 6.9 -> 10.2 tok/s after the new AVX2",
+   "name": "tokens_per_s",
+   "source": "results/src.2zvr/w1-runtime.md",
+   "unit": "tok/s",
+   "value": 16.7
+  },
+  {
+   "context": "Measured on this CPU (SmolLM2-135M, 48 tokens, greedy): Q8_0 16.7 tok/s, Q4_0 6.9 -> 10.2 tok/s after the new AVX2",
+   "name": "tokens_per_s",
+   "source": "results/src.2zvr/w1-runtime.md",
+   "unit": "tok/s",
+   "value": 10.2
+  },
+  {
+   "context": "kernel, F16 3.5 tok/s. Loading with payload verification costs one sequential read of the file (about 0.2 s for 270 MB,",
+   "name": "tokens_per_s",
+   "source": "results/src.2zvr/w1-runtime.md",
+   "unit": "tok/s",
+   "value": 3.5
+  }
+ ],
+ "schema": 1
+}

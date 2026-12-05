@@ -38,7 +38,7 @@ Options of `run` and `add`:
 |---|---|---|
 | `--area` | name, required; lower case letters, digits, `.`, `-`, `_`, max 40 | Short tag of what was tested (`claude-ui`, `claude-electron`, `claude-rust`, `proxy`, `runtime`, `gateway`, `release`, `security-scan`, ...). Part of the folder name. |
 | `--title` | text, default the area | One line saying what the run was. Shown in the index. |
-| `--kind` | `unit`, `integration`, `e2e`, `eval`, `scan`, `build`, `manual`, `other` (default) | Kind of test. |
+| `--kind` | `unit`, `integration`, `e2e`, `eval`, `bench`, `scan`, `build`, `manual`, `other` (default) | Kind of test. `bench` (added 2026-12-02) marks a pure benchmark; give it a benchmark entry with [`bench_archive.py`](bench-archive.md). |
 | `--machine` | `cloud` (default), `pc`, `ci`, `other` | Where it ran: cloud container, user PC (Windows), CI runner. |
 | `--commit` | hex commit id, default `HEAD` of this checkout | Commit under test. Without it the record also notes uncommitted changes. |
 | `--harness-commit` | hex commit id | Commit of the test scripts when it differs from the commit under test. |

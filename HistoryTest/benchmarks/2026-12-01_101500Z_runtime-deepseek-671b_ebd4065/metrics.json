@@ -1,0 +1,77 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-deepseek-671b",
+  "bench_id": "2026-12-01_101500Z_runtime-deepseek-671b_ebd4065",
+  "branch_or_pr": "",
+  "category": "disk-throughput",
+  "commit": "ebd4065ceb1aa0fccdedf650fc8e921d7f6da378",
+  "date_utc": "2026-12-01T10:15:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_101500Z_runtime-deepseek-671b_ebd4065",
+  "title": "671B prefill profile: disk page faults, not compute, limit both paths",
+  "verdict": "partial"
+ },
+ "headline": "up to 0.01 tok/s; first token 176 s",
+ "metrics": [
+  {
+   "context": "...260 s. Routed experts take 70-75 % of the time in all runs. CPU 6-8 % of 24 cores, disk reads about 0.9 GB/s (an NVMe that reads several times faster). Batching halves the expert passes (4140 vs 8352) but reads as many b...",
+   "name": "read_throughput",
+   "source": "RUN.md",
+   "unit": "GB/s",
+   "value": 0.9
+  },
+  {
+   "context": "...8352) but reads as many bytes (185 GB vs 155-174 GB), and has near-idle stretches (1-2 % CPU, about 150 MB/s) that token by token does not....",
+   "name": "read_throughput",
+   "source": "RUN.md",
+   "unit": "MB/s",
+   "value": 150.0
+  },
+  {
+   "context": "Token by token 197 s and 176 s to the first token, batched 260 s. Routed experts take 70-75 % of the time in all runs. CPU 6-8 % of 24 cores, disk reads about 0.9 GB/s (an NVMe that reads several times faster). Batching...",
+   "name": "time_to_first_token",
+   "source": "RUN.md",
+   "unit": "s",
+   "value": 176.0
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=1 ttft_ms=197007.19 tok/s=0.01 active_ratio=0.057 kv_bytes=5059584 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/pc_profile.log",
+   "unit": "",
+   "value": 197007.19
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=1 ttft_ms=197007.19 tok/s=0.01 active_ratio=0.057 kv_bytes=5059584 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/pc_profile.log",
+   "unit": "",
+   "value": 0.01
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=1 ttft_ms=259901.81 tok/s=0.00 active_ratio=0.057 kv_bytes=5059584 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/pc_profile.log",
+   "unit": "",
+   "value": 259901.81
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=1 ttft_ms=259901.81 tok/s=0.00 active_ratio=0.057 kv_bytes=5059584 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/pc_profile.log",
+   "unit": "",
+   "value": 0.0
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=18 generated_tokens=1 ttft_ms=175726.55 tok/s=0.01 active_ratio=0.057 kv_bytes=5059584 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/pc_profile.log",
+   "unit": "",
+   "value": 175726.55
+  }
+ ],
+ "schema": 1
+}

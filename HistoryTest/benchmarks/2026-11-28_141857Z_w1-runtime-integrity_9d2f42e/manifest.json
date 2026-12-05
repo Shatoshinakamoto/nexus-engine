@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-11-28_141857Z_w1-runtime-integrity_9d2f42e",
+ "files": {
+  "REPORT.md": {
+   "bytes": 2820,
+   "sha256": "e94935fb80389ab50a34802a5ba37b3637f201eec5b8a393259924c22156def3"
+  },
+  "metrics.json": {
+   "bytes": 634,
+   "sha256": "6545d6d44e63faee4321655533f15090923f3b0b06af6098e00960d80e973b3b"
+  },
+  "raw.zip": {
+   "bytes": 1975,
+   "sha256": "3f44aabd3b31c0dc6e97e751de04f572a5e7e707837117169a237ca14cff8573"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "4c205af5c194685b2f6cc5c7761d3f4a2b6245616e96df60aa063050b045fc22"
+}

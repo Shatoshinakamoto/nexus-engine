@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eb9ef3686edf2017bf779de29fd0864fbbe674d5795e89f4305a791337540a9f",
+   "size": 1593
+  },
+  "command.txt": {
+   "sha256": "3cc63251f00896b3f539da3c39ae24b9ba08f3fb65bc58ce47192ca4b351b70a",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "28b458940ffe140a540b243c57690738202a48e0efc7f0eed29a289438ef3bfe",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "072b7b6e180d5f5c869f48c15030f8c14db62ea496487fad1a9df44d5593544b",
+   "size": 138
+  },
+  "results/summary.txt": {
+   "sha256": "f5a9187630d3663a60edf892bf1324fd44e6ed3c148f77e11d797d2a722207ac",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68fa40ad65a0f0fbe934141cfaf1bb831a23bcc2ef49294de07f87a1790de441",
+  "run_id": "2026-12-02_053700Z_runtime-nns_c0c1910"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5f4d4bdb1873717caac1c3aa5d109060b6a36baf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T06:31:38Z",
+  "dirty": true,
+  "duration_s": 32.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_063138Z_drive-safeguards_5f4d4bd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Drive safeguards: storage_guard, big_model, safeguard registry and slice-run route tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

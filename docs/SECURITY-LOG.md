@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — nexus-stuns stops cleanly on every Windows console event (SWM-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-404 (improper shutdown), NIST AU-12 (the shutdown counters are the server's audit record)
+- **Severity:** low; KEV no
+- **Affected:** `crates/nexus-swarm/src/bin/nexus-stuns.rs` (`shutdown_signal`, Windows only)
+- **What changed:** the PC run found that on Windows only Ctrl-C stopped the server with its final counters. Ctrl-Break, closing the console and system shutdown now also end it the same way.
+- **Why it is secure now:** every normal stop path writes the counters line, so an operator always has the record of what the server answered and dropped (NIST AU-12).
+- **Dependencies:** none (tokio's Windows signal API).
+- **Verification:** Linux build and tests in the cloud runs; the Windows build and a Ctrl-Break stop are checked in the next PC run (not yet done).
+
 ## 2026-12-05 — Video loop prototype input checks (OGEC-9)
 - **Type:** hardening (new code review)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400, CWE-73, CWE-78
@@ -214,6 +224,24 @@ This log records every security control, hardening change, vulnerability check, 
   integrity of the computation).
 - **Verification:** regression test `nns_moe::elastic_precision_never_drops_ram_held_experts` fails on the merged code
   (12,288 bytes released, [`2026-12-02_060900Z_runtime-nns_38f17b7`](../HistoryTest/runs/2026-12-02_060900Z_runtime-nns_38f17b7/RUN.md)) and passes with the fix; nns_moe 7 and nexus-ollama 73 passed ([`2026-12-02_061000Z_runtime-nns_38f17b7`](../HistoryTest/runs/2026-12-02_061000Z_runtime-nns_38f17b7/RUN.md)).
+
+## 2026-12-02 — Drive safeguards and benchmark archive are bounded and confined (DRV-1..4, BENCH-1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-22, CWE-59, CWE-190, CWE-409, CWE-532, CWE-1333
+- **Severity:** none (new safeguards against a self-inflicted denial of service; development-only archive tool)
+- **Affected:** `crates/nexus-ollama/src/storage_guard.rs`, `big_model.rs`, `main.rs`,
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`, `scripts/bench_archive.py`
+- **What changed:** sliced reads can be paced and paused to protect the drive; every wait is capped at 30 s and
+  slept in 100 ms steps that honour Cancel; cool-downs (20) and events (256) are bounded; settings are range-checked
+  and refused, never clamped; the on/off state comes only from the audited safeguard registry, a request can only
+  choose the rate (1..=65536 MiB/s). Drive detection reads fixed sysfs paths built from two integers. The archive
+  tool redacts every report and ZIP member with the HistoryTest rules, allow-lists ZIP member names, rejects
+  symlink members, caps file (8 MiB), ZIP (6 MiB) and inflate (256 MiB) sizes, and pins SHA-256 manifests.
+- **Why it is secure now:** resource limits (NIST SP 800-53 SC-5, SC-6), input validation (SI-10), audited
+  configuration (CM-5, AU-2), protected audit records (AU-9, AU-10).
+- **Verification:** [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md),
+  [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md);
+  `bench_archive.py verify` clean on 81 entries.
 
 ## 2026-12-02 — Elastic precision is bounded, off by default and only advises the OS (NNS-9)
 - **Type:** hardening

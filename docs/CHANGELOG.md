@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
+
+### Added
+- `crates/nexus-runtime/tests/swarm_real_model.rs`: opt-in (`NEXUS_SWARM_REAL_GGUF`) real-model swarm test; a real GGUF is fetched directly and through a relay, checked byte for byte, by swarm id and by native greedy tokens.
+
+### Fixed
+- `nexus-stuns` on Windows now also stops cleanly (printing its `stopped` counters) on Ctrl-Break, console close and system shutdown, not only Ctrl-C.
+
+### Evidence
+- [`2026-12-05_141005Z_swarm_69cf62b`](../HistoryTest/runs/2026-12-05_141005Z_swarm_69cf62b/RUN.md), [`2026-12-05_143145Z_swarm_6d9c684`](../HistoryTest/runs/2026-12-05_143145Z_swarm_6d9c684/RUN.md); PC runs listed in [`features/peer-swarm.md`](features/peer-swarm.md) section 8.
+
 ## 2026-12-05 - Video loop that refines only what changed (OGEC-9, prototype)
 
 ### Added
@@ -304,6 +315,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   tool results, rewind, branches, hot sessions, live parameters, compaction, several authors), with latency, KV-reuse,
   exactness and UI tradeoffs per variant and per layer, decisions `MPX-D1..7` and tasks `MPX-0..13`. Linked from the
   master roadmap, the docs index and the roadmap generator (`FEATURE_PLANS`).
+
+## 2026-12-02 - Benchmark archive and drive safeguards (BENCH-1..3, DRV-1..4)
+
+### Added
+- `HistoryTest/benchmarks/` and `scripts/bench_archive.py` (`candidates`, `add`, `backfill`, `index`, `verify`): one
+  folder per benchmark with `REPORT.md`, `metrics.json`, deterministic `raw.zip` and a SHA-256 manifest pinned to
+  the source run. Backfilled 81 entries: 78 recorded runs and 3 results that existed only in reports and threads
+  (recorded first as "reported" HistoryTest runs). First cross-benchmark review `REVIEW-2026-12-02.md`.
+- `history_test.py --kind bench`.
+- `nexus_ollama::storage_guard`: read-rate cap (DRV-1), slowdown cool-down (DRV-2), read-volume warning (DRV-3) and
+  one ordered reader on spinning disks (DRV-4, Linux detection), used by `slice-run` (CLI flags `--read-rate-mib`,
+  `--slowdown-cooldown`, `--read-volume-warn-gib`, `--hdd-single-reader`) and `POST /v1/nexus/tasks/slice-run`
+  (new `read_rate_mib`).
+- Safeguard category "storage health" with four switches (`storage_slowdown_cooldown`, `storage_read_rate_cap`,
+  `storage_read_volume_budget`, `storage_hdd_single_reader`) on Runtime › Safeguards; a "Drive safeguards" line in
+  the Big models run summary.
+- Pages: `features/drive-safeguards.md` (the issue write-up), `features/benchmark-archive.md`,
+  `commands/bench-archive.md`, `roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md` (DRV, BENCH and the opt-in diagnostics
+  and endpoint plan DIAG-1..7).
+
+### Changed
+- Safeguard registry has 17 entries (was 13). The master roadmap links 16 pages it was missing.
+
+### Evidence
+- [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md) (22 passed),
+  [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md) (9 passed);
+  the `bench-archive` and desktop runs listed in the pull request.
 
 ## 2026-12-02 - Elastic precision for MoE experts (NNS-9)
 

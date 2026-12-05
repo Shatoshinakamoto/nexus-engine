@@ -158,6 +158,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-05 19:08:54 | runtime-nns | `71aebbd` | partial | [nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main](runs/2026-12-05_190854Z_runtime-nns_71aebbd/RUN.md) |
+| 2026-12-05 18:51:55 | swarm | `b3c2f9e` | pass | [SWM-13 part 1 after merging main (2026-12-05 evening): nexus-swarm tests, clippy, runtime swarm routes](runs/2026-12-05_185155Z_swarm_b3c2f9e/RUN.md) |
 | 2026-12-05 15:42:31 | runtime-ogec | `b4050fc` | fail | [OGEC-9: full nexus-runtime suite, no fail-fast](runs/2026-12-05_154231Z_runtime-ogec_b4050fc/RUN.md) |
 | 2026-12-05 15:35:49 | runtime-ogec | `b4050fc` | fail | [OGEC-9: full nexus-runtime suite](runs/2026-12-05_153549Z_runtime-ogec_b4050fc/RUN.md) |
 | 2026-12-05 15:26:45 | runtime-ogec | `b4050fc` | pass | [OGEC-9 loop with zero-motion bias (512 px, 3 clips)](runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md) |
@@ -167,6 +168,7 @@ runs.
 | 2026-12-05 15:09:42 | security-scan | `1cea493` | pass | [pip-audit of the hash-locked weight-compiler set (AUD-NEX-03)](runs/2026-12-05_150942Z_security-scan_1cea493/RUN.md) |
 | 2026-12-05 15:08:03 | runtime | `1cea493` | pass | [Supervisor refuses hard-linked programs (AUD-NEX-04)](runs/2026-12-05_150803Z_runtime_1cea493/RUN.md) |
 | 2026-12-05 15:06:44 | runtime-nns-elastic-real | `43c06de` | partial | [Granite 4 Tiny: faster Q2A kernel and opt-in sidecar cold start; nexus-runtime crate tests](runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md) |
+| 2026-12-05 14:45:53 | swarm | `58953f3` | pass | [SWM-13 part 1 after merging main: nexus-swarm tests, clippy, runtime swarm routes](runs/2026-12-05_144553Z_swarm_58953f3/RUN.md) |
 | 2026-12-05 14:41:01 | runtime-mpx-think-real | `a2d6c5a` | pass | [Think longer (minimum thinking budget) on Qwen3-0.6B, six short counting questions](runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md) |
 | 2026-12-05 14:36:29 | security-scan | `69cf62b` | pass | [Full dependency, secret and hidden-character scan (security audit 2026-12-05)](runs/2026-12-05_143629Z_security-scan_69cf62b/RUN.md) |
 | 2026-12-05 14:35:53 | security-audit | `69cf62b` | pass | [nexus-runtime server unit tests (AUD-NEX-01 Host allow-list)](runs/2026-12-05_143553Z_security-audit_69cf62b/RUN.md) |
@@ -182,7 +184,9 @@ runs.
 | 2026-12-05 14:32:00 | licence | `2d2aace` | pass | [D31 licence pools: nexus-ollama lib tests](runs/2026-12-05_143200Z_licence_2d2aace/RUN.md) |
 | 2026-12-05 14:31:56 | kernels-q8lab | `66f341b` | pass | [Q8_0 matvec lab: shipped kernel vs deferred-hsum (A) and int8-dot (B), 1 GiB weights](runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md) |
 | 2026-12-05 14:31:52 | licence | `2d2aace` | pass | [D31 licence detection + pools: nexus-detect lib tests](runs/2026-12-05_143152Z_licence_2d2aace/RUN.md) |
+| 2026-12-05 14:31:45 | swarm | `6d9c684` | pass | [SWM-13 cloud: real Qwen3-0.6B Q8_0 GGUF shared directly and through a NEXUS relay](runs/2026-12-05_143145Z_swarm_6d9c684/RUN.md) |
 | 2026-12-05 14:25:13 | runtime-fit | `66f341b` | pass | [Fit predictor: one bandwidth probe + GGUF header vs real native decode speed, 8 models](runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md) |
+| 2026-12-05 14:10:05 | swarm | `69cf62b` | pass | [SWM-13 cloud half: every nexus-swarm test, clippy, runtime swarm routes on main](runs/2026-12-05_141005Z_swarm_69cf62b/RUN.md) |
 | 2026-12-03 22:42:16 | site | `9020dba` | pass | [site](runs/2026-12-03_224216Z_site_9020dba/RUN.md) |
 | 2026-12-03 22:34:10 | claude-ui-mpx-click | `9020dba` | pass | [Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)](runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md) |
 | 2026-12-03 22:26:36 | claude-ui-mpx-click | `9020dba` | fail | [Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)](runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md) |
@@ -214,7 +218,16 @@ runs.
 | 2026-12-02 06:54:57 | proxy-mpx | `a6d4acf` | pass | [MPX-4 proxy: follow-ups, context updates, extend_tokens](runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md) |
 | 2026-12-02 06:52:01 | runtime-mpx | `450ad13` | pass | [MPX-1..3 fixtures and mid-prompt injection regression](runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md) |
 | 2026-12-02 06:51:24 | runtime-mpx-real | `450ad13` | pass | [MPX-1/3 on real models: follow-up after the answer, context updates](runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md) |
+| 2026-12-02 06:39:28 | drive-safeguards | `5f4d4bd` | pass | [clippy on nexus-ollama and nexus-runtime after drive safeguards](runs/2026-12-02_063928Z_drive-safeguards_5f4d4bd/RUN.md) |
+| 2026-12-02 06:38:08 | desktop-rust | `5f4d4bd` | pass | [claude-rust core tests (endpoint parity, read_rate_mib)](runs/2026-12-02_063808Z_desktop-rust_5f4d4bd/RUN.md) |
+| 2026-12-02 06:37:57 | desktop-ui | `5f4d4bd` | pass | [claude-ui tests after Drive safeguards summary](runs/2026-12-02_063757Z_desktop-ui_5f4d4bd/RUN.md) |
+| 2026-12-02 06:37:55 | desktop-ui | `5f4d4bd` | pass | [claude-ui typecheck after Drive safeguards summary](runs/2026-12-02_063755Z_desktop-ui_5f4d4bd/RUN.md) |
+| 2026-12-02 06:37:33 | docs | `5f4d4bd` | fail | [docs tests after drive safeguards and benchmark archive pages](runs/2026-12-02_063733Z_docs_5f4d4bd/RUN.md) |
+| 2026-12-02 06:37:32 | bench-archive | `5f4d4bd` | pass | [bench_archive verify of all 81 entries](runs/2026-12-02_063732Z_bench-archive_5f4d4bd/RUN.md) |
+| 2026-12-02 06:37:31 | bench-archive | `5f4d4bd` | pass | [bench_archive unit tests (zip-slip, symlink, zip bomb, secrets, tamper, metric false positives)](runs/2026-12-02_063731Z_bench-archive_5f4d4bd/RUN.md) |
 | 2026-12-02 06:36:00 | runtime-nns-elastic-real | `6895482` | partial | [Granite 4 Tiny: 2-bit expert copies and the on-disk Q2A sidecar vs 4-bit copies](runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) |
+| 2026-12-02 06:32:11 | drive-safeguards | `5f4d4bd` | pass | [nexus-runtime safeguards and desktop task route tests](runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md) |
+| 2026-12-02 06:31:38 | drive-safeguards | `5f4d4bd` | pass | [Drive safeguards: storage_guard, big_model, safeguard registry and slice-run route tests](runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md) |
 | 2026-12-02 06:10:00 | runtime-nns | `38f17b7` | pass | [NNS-9 RAM-held expert fix: nns_moe and nexus-ollama tests pass](runs/2026-12-02_061000Z_runtime-nns_38f17b7/RUN.md) |
 | 2026-12-02 06:09:00 | runtime-nns | `38f17b7` | fail | [NNS-9 RAM-held expert fix: regression test fails without the fix](runs/2026-12-02_060900Z_runtime-nns_38f17b7/RUN.md) |
 | 2026-12-02 05:37:00 | runtime-nns | `c0c1910` | pass | [nexus-runtime library, nns_moe and lora_native tests after NNS-9](runs/2026-12-02_053700Z_runtime-nns_c0c1910/RUN.md) |
@@ -815,6 +828,7 @@ runs.
 | 2026-11-28 14:18:57 | w1-runtime-integrity | `9d2f42e` | pass | [RR-W1 weight verification at load on a real compiled model](runs/2026-11-28_141857Z_w1-runtime-integrity_9d2f42e/RUN.md) |
 | 2026-11-28 14:18:19 | w1-runtime-server | `9d2f42e` | pass | [RR-W1 real server L2 suite with SmolLM2-135M-Instruct Q8_0](runs/2026-11-28_141819Z_w1-runtime-server_9d2f42e/RUN.md) |
 | 2026-11-28 14:13:04 | w1-runtime-greedy | `9d2f42e` | pass | [RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)](runs/2026-11-28_141304Z_w1-runtime-greedy_9d2f42e/RUN.md) |
+| 2026-11-28 13:56:00 | bench-w1-q4-kernel | `e9c1a7b` | pass | [W1: Q4_0 AVX2 matvec kernel speed-up and load-time weight verification cost (backfilled from the thread and w1-runtime.m](runs/2026-11-28_135600Z_bench-w1-q4-kernel_e9c1a7b/RUN.md) |
 | 2026-11-28 13:48:57 | w4-unit | `3534a17` | partial | [Unit tests of proxy, airlock, p2p-profile, npm workspaces, python tests](runs/2026-11-28_134857Z_w4-unit_3534a17/RUN.md) |
 | 2026-11-28 13:48:57 | w4-e2e-4tier | `3534a17` | pass | [4-tier Python E2E suite on a release build](runs/2026-11-28_134857Z_w4-e2e-4tier_3534a17/RUN.md) |
 | 2026-11-28 13:48:57 | w4-benchmarks | `3534a17` | pass | [Runtime vs proxy HTTP benchmark, native q8_0 vs q4_0, conformance with a real model](runs/2026-11-28_134857Z_w4-benchmarks_3534a17/RUN.md) |
@@ -1298,4 +1312,6 @@ runs.
 | 2026-11-23 13:54:08 | claude-ui | `5900045` | pass | [Shared UI type check and production build](runs/2026-11-23_135408Z_claude-ui_5900045/RUN.md) |
 | 2026-11-23 13:54:07 | history-test | `5900045` | pass | [Recorder self-test after porting it to nexus-engine (19 tests)](runs/2026-11-23_135407Z_history-test_5900045/RUN.md) |
 | 2026-11-23 13:54:07 | claude-ui | `5900045` | pass | [Shared UI unit tests (86): validator, routes, approvals, audit chain, links, Markdown, launch plans, bridges](runs/2026-11-23_135407Z_claude-ui_5900045/RUN.md) |
+| 2026-11-21 05:06:58 | bench-windows-bundle | `0000000` | partial | [Windows validation follow-up bundle: CPU native chat speed and disk use (backfilled from the 2026-11-21 report)](runs/2026-11-21_050658Z_bench-windows-bundle_0000000/RUN.md) |
+| 2026-11-20 12:00:00 | bench-windows-bundle | `0000000` | partial | [Windows validation bundles: CPU native chat speed of four models (backfilled from the 2026-11-20 reports)](runs/2026-11-20_120000Z_bench-windows-bundle_0000000/RUN.md) |
 <!-- index:end -->

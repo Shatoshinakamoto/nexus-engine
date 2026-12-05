@@ -195,6 +195,18 @@ enum Commands {
         /// Seconds to wait for free RAM when a slice is already at its smallest size
         #[arg(long, default_value_t = 30)]
         pressure_wait_s: u64,
+        /// Drive safeguard DRV-1: cap sustained reads at this many MiB/s (1..=65536; default: no cap)
+        #[arg(long)]
+        read_rate_mib: Option<u64>,
+        /// Drive safeguard DRV-2: pause reads briefly when read speed falls under half of its early speed
+        #[arg(long)]
+        slowdown_cooldown: bool,
+        /// Drive safeguard DRV-3: record a warning once a run has read this many GiB
+        #[arg(long)]
+        read_volume_warn_gib: Option<u64>,
+        /// Drive safeguard DRV-4: use one ordered reader when the model is on a spinning disk (Linux detection)
+        #[arg(long)]
+        hdd_single_reader: bool,
         /// Component store root for a `.nxm` (default: its directory)
         #[arg(long)]
         store: Option<PathBuf>,
@@ -883,12 +895,32 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             max_slice_mib,
             limit_slices,
             pressure_wait_s,
+            read_rate_mib,
+            slowdown_cooldown,
+            read_volume_warn_gib,
+            hdd_single_reader,
             store,
             component,
             roots,
             out,
         } => {
             let set = open_big_model(&model, store.as_deref(), component.as_deref(), &roots)?;
+            // Drive safeguards (DRV-1..4): off unless a flag asks; values are range-checked by the guard.
+            let storage_cfg = nexus_ollama::storage_guard::StorageGuardConfig {
+                read_rate_cap: read_rate_mib.map(|m| m.saturating_mul(1 << 20)),
+                slowdown_cooldown,
+                read_volume_warn: read_volume_warn_gib.map(|g| g.saturating_mul(1 << 30)),
+                hdd_single_reader,
+                ..Default::default()
+            };
+            let guard = if storage_cfg.any_on() {
+                let kind = nexus_ollama::storage_guard::drive_kind(&model);
+                Some(std::sync::Arc::new(
+                    nexus_ollama::storage_guard::StorageGuard::new(storage_cfg, kind)?,
+                ))
+            } else {
+                None
+            };
             let budget = if budget.eq_ignore_ascii_case("auto") {
                 nexus_ollama::big_model::BudgetMode::Auto {
                     fraction: auto_fraction,
@@ -916,6 +948,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     limit_slices,
                     pressure_wait: std::time::Duration::from_secs(pressure_wait_s.min(3600)),
                     control: Default::default(),
+                    storage: guard,
                 },
             )?;
             if let Some(o) = &out {
