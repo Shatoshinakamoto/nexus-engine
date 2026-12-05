@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "653fbd07265deba3e6ee45a0a2b96efe388a8be2439739b0cc73ecd01997e860",
+   "size": 1372
+  },
+  "command.txt": {
+   "sha256": "af53eda84b45316f171eeea87ccbb66cd7075c3c30b9ffab6078c229ad285e5f",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "047fd4ada30ddc6226ac4700eb0bdb642e82ad677c082eef6ba2af92d7cf0669",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "f6d7d2230512474235114a7bc69f7472c6ac6613d863dd09aa5583432e7d5628",
+   "size": 3857
+  },
+  "results/summary.txt": {
+   "sha256": "a4766e391b0e23dfb4d70d15560e45c5867badecc6fea2690791968a4dd6c8ce",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "256f21117f36dbbd21949b48d3807f5007bfa3124b91666d47b7e80549c03c0c",
+  "run_id": "2026-12-02_063731Z_bench-archive_5f4d4bd"
+ },
+ "run": {
+  "area": "bench-archive",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5f4d4bdb1873717caac1c3aa5d109060b6a36baf",
+  "count_unit": "packages",
+  "date_utc": "2026-12-02T06:37:32Z",
+  "dirty": true,
+  "duration_s": 1.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_063732Z_bench-archive_5f4d4bd",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 81,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "bench_archive verify of all 81 entries",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

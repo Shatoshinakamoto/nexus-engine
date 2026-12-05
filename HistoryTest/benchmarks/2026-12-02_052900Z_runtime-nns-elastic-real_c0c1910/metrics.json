@@ -1,0 +1,91 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-elastic-real",
+  "bench_id": "2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "memory",
+  "commit": "c0c19105",
+  "date_utc": "2026-12-02T05:29:00Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:44Z",
+  "source_run": "2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910",
+  "title": "NNS-9 elastic precision, final policy, Granite 4 Tiny off/2/4/6 GiB",
+  "verdict": "partial"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off: ppl 10.794, 262 ms/token, RSS end 7,100 MiB. 2 GiB: ppl 10.911 (+1.1 %), 558 ms/token, end 3,257 MiB. 4 GiB: 10.680 (-1.1 %), 358 ms, 5,188 MiB. 6 GiB: 10.705, 329 ms, 5,535 MiB. Loaded RSS 7,093 MiB and peak about...",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 262.0
+  },
+  {
+   "context": "off: ppl 10.794, 262 ms/token, RSS end 7,100 MiB. 2 GiB: ppl 10.911 (+1.1 %), 558 ms/token, end 3,257 MiB. 4 GiB: 10.680 (-1.1 %), 358 ms, 5,188 MiB. 6 GiB: 10.705, 329 ms, 5,535 MiB. Loaded RSS 7,093 MiB and peak about...",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 558.0
+  },
+  {
+   "context": "elastic off: ppl 10.7944, 262 ms/token, RSS loaded 7093 end 7100 MiB (peak 7154), None",
+   "name": "ms_per_token",
+   "source": "logs/granite2.log",
+   "unit": "ms/token",
+   "value": 262.0
+  },
+  {
+   "context": "elastic budget=2: ppl 10.9111, 558 ms/token, RSS loaded 7093 end 3257 MiB (peak 7097), Some(ElasticStats { budget_bytes: 2147483648, hot_runs: 24917, cold_runs: 22843, copies_built: 5623, copies_evicted: 4814, copy_bytes...",
+   "name": "ms_per_token",
+   "source": "logs/granite2.log",
+   "unit": "ms/token",
+   "value": 558.0
+  },
+  {
+   "context": "elastic budget=4: ppl 10.6799, 358 ms/token, RSS loaded 7093 end 5188 MiB (peak 7096), Some(ElasticStats { budget_bytes: 4294967296, hot_runs: 36864, cold_runs: 10896, copies_built: 1657, copies_evicted: 39, copy_bytes:...",
+   "name": "ms_per_token",
+   "source": "logs/granite2.log",
+   "unit": "ms/token",
+   "value": 358.0
+  },
+  {
+   "context": "elastic budget=6: ppl 10.7048, 329 ms/token, RSS loaded 7093 end 5535 MiB (peak 7097), Some(ElasticStats { budget_bytes: 6442450944, hot_runs: 43778, cold_runs: 3982, copies_built: 1209, copies_evicted: 0, copy_bytes: 16...",
+   "name": "ms_per_token",
+   "source": "logs/granite2.log",
+   "unit": "ms/token",
+   "value": 329.0
+  },
+  {
+   "context": "ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/granite2.jsonl",
+   "unit": "",
+   "value": 262.1731393718593
+  },
+  {
+   "context": "ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/granite2.jsonl",
+   "unit": "",
+   "value": 557.7338820201005
+  },
+  {
+   "context": "ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/granite2.jsonl",
+   "unit": "",
+   "value": 357.77222437185924
+  },
+  {
+   "context": "ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/granite2.jsonl",
+   "unit": "",
+   "value": 328.65175388442213
+  }
+ ],
+ "schema": 1
+}

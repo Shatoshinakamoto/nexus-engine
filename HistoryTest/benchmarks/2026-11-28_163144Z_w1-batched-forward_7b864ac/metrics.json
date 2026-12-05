@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "w1-batched-forward",
+  "bench_id": "2026-11-28_163144Z_w1-batched-forward_7b864ac",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "7b864acf1fc2b1aff43480f0c1706b2d6737caab",
+  "date_utc": "2026-11-28T16:31:44Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-28_163144Z_w1-batched-forward_7b864ac",
+  "title": "Batched multi-sequence weight pass: identical output and speed-up on real models",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

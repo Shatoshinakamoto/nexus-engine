@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-ogec",
+  "bench_id": "2026-12-01_014503Z_runtime-ogec_70c4366",
+  "branch_or_pr": "",
+  "category": "media-speed",
+  "commit": "70c4366cbec36b79a34355abecd3135aa6dbd94f",
+  "date_utc": "2026-12-01T01:45:03Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_014503Z_runtime-ogec_70c4366",
+  "title": "OGEC-1 full vs tiled vs TAESD decode of SD latents, real photos, CPU",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a50af85d8a47e588466b06e13bbb83be4e3f94167c7c74201f46f92c182fbbbb",
+   "size": 1393
+  },
+  "command.txt": {
+   "sha256": "1328a9aa829d9a6333d05eb6c1a2bb0bb50d9694a9fd176cfa65fd30e9689a60",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "7dfb1ce74a2f54f8ec63de6a2002591693a69a534a41ff4579338701188e80c2",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "9de475cab8236cdeda262471edfc1e1f0e9e50ff751b10530efa4f0e8ad7429b",
+   "size": 76
+  },
+  "results/summary.txt": {
+   "sha256": "d177b23d623dcc2b9b7b3103dad769ef5d47f41e3462bf969bb006a2c1ee4180",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35b6e205b4fe26b263cdf3675892b091ba256ced809cf9dfd49d96b00e7236d5",
+  "run_id": "2026-12-02_063733Z_docs_5f4d4bd"
+ },
+ "run": {
+  "area": "desktop-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5f4d4bdb1873717caac1c3aa5d109060b6a36baf",
+  "count_unit": "",
+  "date_utc": "2026-12-02T06:37:55Z",
+  "dirty": true,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_063755Z_desktop-ui_5f4d4bd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui typecheck after Drive safeguards summary",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

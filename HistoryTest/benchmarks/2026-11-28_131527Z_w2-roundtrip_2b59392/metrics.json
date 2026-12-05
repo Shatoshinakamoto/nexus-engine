@@ -1,0 +1,49 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "w2-roundtrip",
+  "bench_id": "2026-11-28_131527Z_w2-roundtrip_2b59392",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "2b593928d8552c15cc2b54c3ee4a73b4632256a1",
+  "date_utc": "2026-11-28T13:15:27Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:40Z",
+  "source_run": "2026-11-28_131527Z_w2-roundtrip_2b59392",
+  "title": "W2 real-model conversion round trips, load-and-run, tamper and hostile files",
+  "verdict": "pass"
+ },
+ "headline": "up to 277.8 tok/s",
+ "metrics": [
+  {
+   "context": "[FAIL   ] R6-flip-weights load of tampered file: rc=0 leak=False msg='[nexus-runtime] prompt_tokens=2 generated_tokens=4 ttft_ms=7.07 tok/s=276.56 active_ratio=1.000 kv_b'",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 7.07
+  },
+  {
+   "context": "[FAIL   ] R6-flip-weights load of tampered file: rc=0 leak=False msg='[nexus-runtime] prompt_tokens=2 generated_tokens=4 ttft_ms=7.07 tok/s=276.56 active_ratio=1.000 kv_b'",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 276.56
+  },
+  {
+   "context": "[FAIL   ] R6-append-garbage load of tampered file: rc=0 leak=False msg='[nexus-runtime] prompt_tokens=2 generated_tokens=4 ttft_ms=6.63 tok/s=277.80 active_ratio=1.000 kv_b'",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 6.63
+  },
+  {
+   "context": "[FAIL   ] R6-append-garbage load of tampered file: rc=0 leak=False msg='[nexus-runtime] prompt_tokens=2 generated_tokens=4 ttft_ms=6.63 tok/s=277.80 active_ratio=1.000 kv_b'",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 277.8
+  }
+ ],
+ "schema": 1
+}

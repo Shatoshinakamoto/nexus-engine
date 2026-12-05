@@ -1,0 +1,77 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-pred-real",
+  "bench_id": "2026-12-01_101411Z_runtime-nns-pred-real_c494395",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "quality-speed",
+  "commit": "c4943953e159379e8aa30e096e41e7856bf3eb67",
+  "date_utc": "2026-12-01T10:14:11Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_101411Z_runtime-nns-pred-real_c494395",
+  "title": "NNS-5 low-rank neuron predictor on Qwen2.5 0.5B (negative)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off 19.650 ppl 82.7 ms/token; sffn 0.75 20.105 / 77.6; sffn 0.5 29.497 / 72.6; low-rank 0.9 30.631 / 109.0; 0.75 79.717 / 97.3; 0.5 667.8 / 89.9; 0.35 2713 / 84.2. The low-rank predictor ranks neurons badly and its cost...",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 82.7
+  },
+  {
+   "context": "off: ppl   19.650  agree 1.000    82.75 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred-qwen05.log",
+   "unit": "ms/token",
+   "value": 82.75
+  },
+  {
+   "context": "sffn=0.75: ppl   20.105  agree 0.915    77.61 ms/tok  skipped 0.250",
+   "name": "ms_per_token",
+   "source": "logs/pred-qwen05.log",
+   "unit": "ms/token",
+   "value": 77.61
+  },
+  {
+   "context": "sffn=0.5: ppl   29.497  agree 0.734    72.64 ms/tok  skipped 0.500",
+   "name": "ms_per_token",
+   "source": "logs/pred-qwen05.log",
+   "unit": "ms/token",
+   "value": 72.64
+  },
+  {
+   "context": "pred=0.9: ppl   30.631  agree 0.678   109.01 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred-qwen05.log",
+   "unit": "ms/token",
+   "value": 109.01
+  },
+  {
+   "context": "pred=0.75: ppl   79.717  agree 0.422    97.34 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred-qwen05.log",
+   "unit": "ms/token",
+   "value": 97.34
+  },
+  {
+   "context": "pred=0.5: ppl  667.771  agree 0.181    89.90 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred-qwen05.log",
+   "unit": "ms/token",
+   "value": 89.9
+  },
+  {
+   "context": "pred=0.35: ppl 2713.452  agree 0.055    84.16 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/pred-qwen05.log",
+   "unit": "ms/token",
+   "value": 84.16
+  }
+ ],
+ "schema": 1
+}

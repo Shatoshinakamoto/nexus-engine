@@ -1,21 +1,21 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 295
+Reachable Markdown documents: 299
 
-SOURCE_ENTRIES_TOTAL = 17953
+SOURCE_ENTRIES_TOTAL = 17979
 SOURCE_CHECKED_CHECKBOXES = 297
-SOURCE_CLAIMS_DONE_ROWS = 245
-SOURCE_PARTIAL_ROWS = 65
-SOURCE_UNCHECKED_CHECKBOXES = 16956
+SOURCE_CLAIMS_DONE_ROWS = 252
+SOURCE_PARTIAL_ROWS = 68
+SOURCE_UNCHECKED_CHECKBOXES = 16972
 SOURCE_UNMARKED_ENTRIES = 390
-SOURCE_CHECKED_OR_CLAIMED_DONE = 542
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17411
-FEATURE_PLAN_TASK_ROWS = 180
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 84
-FEATURE_PLAN_ROWS_PARTIAL = 35
-FEATURE_PLAN_ROWS_NOT_STARTED = 61
+SOURCE_CHECKED_OR_CLAIMED_DONE = 549
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17430
+FEATURE_PLAN_TASK_ROWS = 206
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 91
+FEATURE_PLAN_ROWS_PARTIAL = 38
+FEATURE_PLAN_ROWS_NOT_STARTED = 77
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 17950
+NOT_INDEPENDENTLY_VERIFIED = 17976
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=180; checked=0; claims-done=84; partial=35; unchecked=61; unmarked=0; independently-verified=0
+Feature-plan task rows: total=206; checked=0; claims-done=91; partial=38; unchecked=77; unmarked=0; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=205; checked=198; claims-done=0; partial=0; unchecked=7; unmarked=0; independently-verified=0
@@ -61,6 +61,7 @@ docs/roadmap/NXLLM-ROADMAP.md: total=88; checked-or-claimed=32; partial-unchecke
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md: total=18; checked-or-claimed=8; partial-unchecked-or-unmarked=10
 docs/roadmap/PEER-SWARM-PLAN.md: total=20; checked-or-claimed=12; partial-unchecked-or-unmarked=8
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md: total=42; checked-or-claimed=30; partial-unchecked-or-unmarked=12
+docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md: total=26; checked-or-claimed=7; partial-unchecked-or-unmarked=19
 docs/roadmap/SWEEP-MODES-ROADMAP.md: total=45; checked-or-claimed=21; partial-unchecked-or-unmarked=24
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0
 docs/roadmap/universal-nxm/07-nexus-parity-map.md: total=181; checked-or-claimed=0; partial-unchecked-or-unmarked=181

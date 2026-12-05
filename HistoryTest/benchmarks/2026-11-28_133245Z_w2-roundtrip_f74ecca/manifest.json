@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-11-28_133245Z_w2-roundtrip_f74ecca",
+ "files": {
+  "REPORT.md": {
+   "bytes": 3452,
+   "sha256": "7ad7e59be7ebd87c3603a96e66dd94c9ebe6c15955be69f65573704d82b16c38"
+  },
+  "metrics.json": {
+   "bytes": 1147,
+   "sha256": "2810376e6c897386a272dbc6d49e44dee02cda50d057ac1b5f44cedaee4fa6d5"
+  },
+  "raw.zip": {
+   "bytes": 3411,
+   "sha256": "abece17592163b975c2ab0ba208c5b016abd7a8a8e122ed5b11cf7cfb0f0308b"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "da93c1f09547612ef039390fe454813634427738f994703781405f56f6bf2801"
+}

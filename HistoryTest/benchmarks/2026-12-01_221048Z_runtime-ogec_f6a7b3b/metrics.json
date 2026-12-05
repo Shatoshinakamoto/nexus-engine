@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-ogec",
+  "bench_id": "2026-12-01_221048Z_runtime-ogec_f6a7b3b",
+  "branch_or_pr": "",
+  "category": "media-speed",
+  "commit": "f6a7b3ba8843da8f7e693b2ed70b149ec84bda97",
+  "date_utc": "2026-12-01T22:10:48Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-01_221048Z_runtime-ogec_f6a7b3b",
+  "title": "OGEC-1b: banded native VAE decode vs candle full decode vs plain tiles (512 and 768 px, 3 photos)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

@@ -1,0 +1,154 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-moe-pc",
+  "bench_id": "2026-12-01_074500Z_runtime-nns-moe-pc_be95632",
+  "branch_or_pr": "",
+  "category": "quality-speed",
+  "commit": "be956323f9536c12fb0ec7bc52fc64e0cb0e1803",
+  "date_utc": "2026-12-01T07:45:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_074500Z_runtime-nns-moe-pc_be95632",
+  "title": "NNS-2 / NNS-3 on gpt-oss-20b (owner's PC)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "off 12.40 ppl, 363 ms/token, 12.5 % experts; mass 0.8: 13.23 (+6.6 %), 334 ms (-8 %), 10.1 %; 0.7: 13.18, 345 ms, 9.1 %; sffn and sdown: no speed-up (sffn=0.6 307 ms single-pass outlier), +0.8 % to +15 % ppl.",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 363.0
+  },
+  {
+   "context": "off: ppl 12.402  362.7 ms/token  copies 0 MiB",
+   "name": "ms_per_token",
+   "source": "logs/pc_gptoss.log",
+   "unit": "ms/token",
+   "value": 362.7
+  },
+  {
+   "context": "sffn=0.75: ppl 12.498  387.3 ms/token  copies 6143 MiB",
+   "name": "ms_per_token",
+   "source": "logs/pc_gptoss.log",
+   "unit": "ms/token",
+   "value": 387.3
+  },
+  {
+   "context": "sffn=0.6: ppl 13.523  307.2 ms/token  copies 6143 MiB",
+   "name": "ms_per_token",
+   "source": "logs/pc_gptoss.log",
+   "unit": "ms/token",
+   "value": 307.2
+  },
+  {
+   "context": "sffn=0.5: ppl 14.269  389.2 ms/token  copies 6143 MiB",
+   "name": "ms_per_token",
+   "source": "logs/pc_gptoss.log",
+   "unit": "ms/token",
+   "value": 389.2
+  },
+  {
+   "context": "sdown=0.5: ppl 13.136  381.0 ms/token  copies 6143 MiB",
+   "name": "ms_per_token",
+   "source": "logs/pc_gptoss.log",
+   "unit": "ms/token",
+   "value": 381.0
+  },
+  {
+   "context": "mass=0.95: ppl 12.419  373.6 ms/token  experts run 12.5 %",
+   "name": "ms_per_token",
+   "source": "logs/pc_gptoss.log",
+   "unit": "ms/token",
+   "value": 373.6
+  },
+  {
+   "context": "mass=0.9: ppl 12.382  371.3 ms/token  experts run 12.4 %",
+   "name": "ms_per_token",
+   "source": "logs/pc_gptoss.log",
+   "unit": "ms/token",
+   "value": 371.3
+  },
+  {
+   "context": "mass=0.8: ppl 13.226  333.8 ms/token  experts run 10.1 %",
+   "name": "ms_per_token",
+   "source": "logs/pc_gptoss.log",
+   "unit": "ms/token",
+   "value": 333.8
+  },
+  {
+   "context": "mass=0.7: ppl 13.177  344.9 ms/token  experts run 9.1 %",
+   "name": "ms_per_token",
+   "source": "logs/pc_gptoss.log",
+   "unit": "ms/token",
+   "value": 344.9
+  },
+  {
+   "context": "rows[0].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/pc_gptoss.json",
+   "unit": "",
+   "value": 362.7065542713568
+  },
+  {
+   "context": "rows[1].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/pc_gptoss.json",
+   "unit": "",
+   "value": 387.3043175879397
+  },
+  {
+   "context": "rows[2].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/pc_gptoss.json",
+   "unit": "",
+   "value": 307.20503618090453
+  },
+  {
+   "context": "rows[3].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/pc_gptoss.json",
+   "unit": "",
+   "value": 389.1521025125628
+  },
+  {
+   "context": "rows[4].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/pc_gptoss.json",
+   "unit": "",
+   "value": 380.9861577889447
+  },
+  {
+   "context": "rows[5].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/pc_gptoss.json",
+   "unit": "",
+   "value": 373.5855929648241
+  },
+  {
+   "context": "rows[6].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/pc_gptoss.json",
+   "unit": "",
+   "value": 371.26190251256276
+  },
+  {
+   "context": "rows[7].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/pc_gptoss.json",
+   "unit": "",
+   "value": 333.8201226130653
+  },
+  {
+   "context": "rows[8].ms_per_token",
+   "name": "ms_per_token",
+   "source": "results/pc_gptoss.json",
+   "unit": "",
+   "value": 344.8933859296483
+  }
+ ],
+ "schema": 1
+}

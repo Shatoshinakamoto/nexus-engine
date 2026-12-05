@@ -1,0 +1,100 @@
+# Drive health, benchmark archive and opt-in diagnostics: plan (`DRV-*`, `BENCH-*`, `DIAG-*`)
+
+Started 2026-12-02 by the thread "Archive benchmarks and protect drives" from the owner's request:
+
+1. keep every benchmark in full detail, with a readable report and zipped raw data, so efficiency work (energy,
+   token speed, output speed, token handling) can be decided later with full context;
+2. treat the slowing of hard drives and NVMe drives by dynamically sliced models as a major issue, and build
+   switchable safeguards for it on the desktop's Safeguards page;
+3. plan built-in, opt-in diagnostics and a diagnostics endpoint that collect more benchmark data.
+
+Multi-GPU support and alternative language runtimes were asked for in the same message and belong to the thread
+"Plan multi-GPU and alternative language runtimes"; they are not planned here. Status cells are the author's claim,
+not verification (see [the master roadmap](MASTER-UNIFIED-ROADMAP.md#feature-plan-streams-2026-12-01)).
+
+Pages: [features/drive-safeguards.md](../features/drive-safeguards.md) (the issue write-up and the safeguards),
+[features/benchmark-archive.md](../features/benchmark-archive.md), [commands/bench-archive.md](../commands/bench-archive.md).
+
+## 1. Goals
+
+| Goal | Measure of done |
+|---|---|
+| G1. No benchmark is lost | Every run with performance numbers has an entry in `HistoryTest/benchmarks/`; reviews cite entries, not memory |
+| G2. Big models do not wear out or choke the drive they run from | A 24-hour slice-swept run on the owner's PC keeps read speed within 20 % of its first hour, with no paging to the system drive, and the report says so |
+| G3. Every benchmark can say what it cost in energy | Energy per token (J/token) recorded where the OS exposes it, or the reason it could not be |
+| G4. The person decides what leaves their computer | Diagnostics are off by default, local first, previewable, and never sent without a separate yes |
+
+## 2. Benchmark archive (`BENCH-*`)
+
+| Id | What | Done when | Status |
+|---|---|---|---|
+| `BENCH-1` | `scripts/bench_archive.py` and `HistoryTest/benchmarks/`: REPORT.md, metrics.json, raw.zip, manifest, index, verify | Tool, rules page, command page, tests; `verify` clean | `[x]` 2026-12-02 |
+| `BENCH-2` | Backfill every past benchmark | All recorded runs with speed numbers have entries; report-only results recorded as "reported" runs | `[x]` 81 entries (78 runs + 3 report-only results) |
+| `BENCH-3` | `history_test.py --kind bench` | Kind accepted and documented | `[x]` |
+| `BENCH-4` | Benchmark harnesses write a standard metrics JSON (`serve_bench`, `cube_bench`, `slice-run`, `benchmark-native.py`, sweep benchmark) so `--metrics` needs no hand-written file | Each harness emits `{name, value, unit, context}` rows including tokens in/out, TTFT, decode tok/s, peak RAM, bytes read | `[ ]` |
+| `BENCH-5` | Review cadence: one dated `REVIEW-YYYY-MM-DD.md` per batch of new benchmarks, with improvement candidates fed back into the plans | Second review written after the next 10 entries | `[~]` first review 2026-12-02 |
+| `BENCH-6` | Matched protocol for comparisons (same binary, model hash, prompt set, warm/cold definition) as a checklist in the archive README | Checklist used by the next two comparison benchmarks | `[ ]` |
+
+## 3. Drive health (`DRV-*`)
+
+The issue, its evidence and what wears a drive are written up in
+[features/drive-safeguards.md](../features/drive-safeguards.md#1-overview-the-problem-and-why-it-is-a-big-one).
+
+| Id | What | Done when | Status |
+|---|---|---|---|
+| `DRV-1` | Read-rate cap (token bucket) for sliced reads; Safeguards switch `storage_read_rate_cap` (off by default) | Unit tests; slice-run route and CLI flag; report shows waits | `[x]` code and tests; PC run open |
+| `DRV-2` | Slowdown cool-down: windowed throughput against an early baseline, bounded pauses; switch `storage_slowdown_cooldown` (on) | Unit tests; slowdown and cool-down events in the report | `[x]` code and tests; PC run open |
+| `DRV-3` | Read-volume budget warning per run; switch `storage_read_volume_budget` (on, 2 TiB) | Unit tests; event in the report | `[x]` |
+| `DRV-4` | One ordered reader on spinning disks; switch `storage_hdd_single_reader` (on); Linux detection | Unit tests; event in the report | `[x]` Linux |
+| `DRV-4b` | Windows and macOS drive-type detection (Windows: storage seek-penalty property query; macOS: IOKit medium type) | Owner's PC reports its NVMe drives as solid state and any HDD as rotational | `[~]` Windows code 2026-12-05; PC check and macOS open |
+| `DRV-5` | RAM cache for hot slices and hot MoE experts within the RAM budget, so repeated sweeps and per-token expert reads come from RAM | A 671B decode reads at least 30 % fewer bytes per token for the same output | `[ ]` |
+| `DRV-6` | One ordered reader per drive for memory-mapped models larger than RAM (replaces the competing page-in prefetch, which measured slower); paced by the DRV-1/DRV-2 guard | 671B time to first token no worse than token by token without prefetch, with a steady read queue | `[ ]` |
+| `DRV-7` | Write-side guard for fuse, convert and grow: free-space floor checked before each shard (reuse `growth_limits` free-space query), write pacing after the drive's fast cache fills, temporary files on the output drive only | A fuse refuses to start or pauses before the drive is full; no collapse below a set write speed without an event | `[ ]` |
+| `DRV-8` | Drive temperature and health readings (NVMe temperature, percentage used, media errors; HDD SMART) through the opt-in diagnostics (`DIAG-2`), feeding DRV-2 with a real temperature instead of a speed heuristic | Readings on the owner's PC with a clear message when not permitted | `[ ]` |
+| `DRV-9` | Paging guard: refuse or shrink a run that would push the OS into heavy paging of model data to the system drive (Windows commit charge and page file, Linux swap use) | The 30B run that hit "page file too small" fails early with a clear reason, or fits | `[ ]` |
+| `DRV-10` | Integrity watch: periodic re-hash of large model files on drives that showed a flipped bit; a warning on the Safeguards page with a link to the OS disk and memory checks | A changed hash is reported before a run uses the file | `[~]` load-time SHA-256 checks already refuse damaged files |
+| `DRV-11` | Desktop: drive-health card on Runtime › Safeguards (storage health) showing the last run's storage report; the switches are already on the page | Card in claude-ui with tests | `[ ]` |
+| `DRV-12` | 24-hour soak on the owner's PC (A: drive only) with and without the safeguards, archived as a benchmark | Two benchmark entries with storage reports and, once `DIAG-3` lands, energy | `[ ]` |
+
+## 4. Opt-in diagnostics and endpoint (`DIAG-*`)
+
+Purpose: collect the facts every benchmark needs (hardware, drive, timings, energy) automatically and, only if the
+person agrees, share them to improve NEXUS. Built so that saying no costs nothing and saying yes is never permanent.
+
+```mermaid
+flowchart LR
+  E[engine and desktop timers] --> L["local diagnostics store (off by default)"]
+  S[OS sensors: CPU energy counters, drive health] -->|opt-in, per sensor| L
+  L --> V[desktop: Diagnostics page, preview and export]
+  V -->|separate yes per upload| U["diagnostics endpoint (planned)"]
+  L -->|bench_archive.py --metrics| B[HistoryTest/benchmarks]
+```
+
+| Id | What | Done when | Status |
+|---|---|---|---|
+| `DIAG-1` | Local diagnostics store and switch: a Settings toggle (off by default) and a `diagnostics` safeguard-style switch; when on, the runtime keeps a bounded local log of run facts (model hash, quantisation, threads, tokens in/out, TTFT, decode tok/s, peak RAM, bytes read and written, storage report) | Off by default; bounded size; one click deletes everything; tests | `[ ]` |
+| `DIAG-2` | Sensors, each its own opt-in: CPU package energy (Linux RAPL `powercap`, Windows energy counters where exposed), drive temperature and SMART (`DRV-8`), GPU power only through the GPU safety rules and only on a yes | Each sensor reports "not available" or "not permitted" plainly; no elevated rights requested silently | `[ ]` |
+| `DIAG-3` | Energy per benchmark: joules and J/token from `DIAG-2`, or a wall-meter reading typed in; written into `metrics.json` | Two archived benchmarks with energy | `[ ]` |
+| `DIAG-4` | Local endpoint `GET /v1/nexus/diagnostics` (management token, local origin) returning the store; `POST /v1/nexus/diagnostics/export` writing a redacted bundle the person can attach to a benchmark | Route tests; redaction tests; no data when the switch is off | `[ ]` |
+| `DIAG-5` | Desktop Diagnostics page: what is collected, a live preview of exactly what would be sent, export to file, delete | claude-ui tests and a real-window run | `[ ]` |
+| `DIAG-6` | Remote diagnostics endpoint (planned service): receives only bundles the person previewed and approved one by one; no account needed; anonymous ids rotated per upload; TLS 1.3; schema-validated; size-capped; rate-limited; documented retention; a public page of aggregate results | Threat model and privacy notice reviewed by the owner before any server exists | `[ ]` design only |
+| `DIAG-7` | Use for training and tuning: aggregate (never raw) results feed device tuning defaults and the efficiency reviews; any use for model training follows the network-training consent rules | Rule written into the network-training plan | `[ ]` |
+
+Security and privacy rules for every `DIAG` row:
+
+- Off by default; nothing leaves the computer without a separate, explicit yes per upload (NIST SP 800-53 PT-2,
+  PT-4; GDPR-style consent). Turning it off stops collection at once and offers deletion.
+- Collect the minimum: no prompts, outputs, file names, user names, host names or IP addresses; model files are
+  identified by hash only (CWE-359, CWE-200). The HistoryTest redaction rules run on every export (CWE-532).
+- Bounded local storage and bounded uploads (CWE-400); schema-validated input on the endpoint (CWE-20); management
+  token and local origin for the local routes (CWE-306).
+- Sensors never need administrator rights silently; where a sensor needs them, the page says so and the person
+  decides (NIST AC-6).
+- GPU readings follow [the GPU safety rules](../security/gpu-safety-rules.md): listing is fine, running anything on a
+  GPU needs a yes.
+
+## 5. Order
+
+`BENCH-1..3` and `DRV-1..4` (done 2026-12-02) → `DRV-12` PC soak to measure them → `DRV-6` and `DRV-5` (biggest
+expected gain for 600B-class models) → `DIAG-1`, `DIAG-2`, `DIAG-3` (energy) → `DRV-7`, `DRV-9`, `DRV-8` →
+`BENCH-4` → `DIAG-4`, `DIAG-5` → `DIAG-6` design review with the owner.

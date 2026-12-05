@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-ogec",
+  "bench_id": "2026-12-01_231734Z_runtime-ogec_36bf007",
+  "branch_or_pr": "",
+  "category": "memory",
+  "commit": "36bf007b473446527fc77ede1916068ea77af2f3",
+  "date_utc": "2026-12-01T23:17:34Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-01_231734Z_runtime-ogec_36bf007",
+  "title": "OGEC-7: generator engines released when idle or short of memory (real speech, music, SD-Turbo)",
+  "verdict": "fail"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

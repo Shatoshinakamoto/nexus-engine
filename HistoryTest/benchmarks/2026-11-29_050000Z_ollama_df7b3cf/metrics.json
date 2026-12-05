@@ -1,0 +1,1421 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "ollama",
+  "bench_id": "2026-11-29_050000Z_ollama_df7b3cf",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "category": "disk-throughput",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "date_utc": "2026-11-29T05:00:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-11-29_050000Z_ollama_df7b3cf",
+  "title": "612B local-models linked .nxm: create, verify, slice-load every component",
+  "verdict": "pass"
+ },
+ "headline": "up to 1.12 GiB/s read",
+ "metrics": [
+  {
+   "context": "peak_inflight_bytes",
+   "name": "peak_inflight_bytes",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 8494443008.0
+  },
+  {
+   "context": "sweeps[0].wall_s",
+   "name": "wall_s",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 52.9646474
+  },
+  {
+   "context": "sweeps[0].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 1.1143647972702861
+  },
+  {
+   "context": "slices[0].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 1932.1986
+  },
+  {
+   "context": "slices[1].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3896.5276
+  },
+  {
+   "context": "slices[2].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4960.5785000000005
+  },
+  {
+   "context": "slices[3].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4960.6975999999995
+  },
+  {
+   "context": "slices[4].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4960.8137
+  },
+  {
+   "context": "slices[5].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4411.2361
+  },
+  {
+   "context": "slices[6].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4216.9951
+  },
+  {
+   "context": "slices[7].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3160.1531999999997
+  },
+  {
+   "context": "slices[8].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3076.2931
+  },
+  {
+   "context": "slices[9].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3066.6129
+  },
+  {
+   "context": "slices[10].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4358.4933
+  },
+  {
+   "context": "slices[11].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3177.4613999999997
+  },
+  {
+   "context": "slices[12].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 6570.709199999999
+  },
+  {
+   "context": "slices[13].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3976.4653000000003
+  },
+  {
+   "context": "slices[14].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3050.2981999999997
+  },
+  {
+   "context": "slices[15].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 372.26910000000004
+  },
+  {
+   "context": "slices[16].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3516.0669000000003
+  },
+  {
+   "context": "slices[17].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3748.1789
+  },
+  {
+   "context": "slices[18].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3805.2055
+  },
+  {
+   "context": "slices[19].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4619.7219000000005
+  },
+  {
+   "context": "slices[20].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4655.7036
+  },
+  {
+   "context": "slices[21].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 1838.2493
+  },
+  {
+   "context": "slices[22].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4180.8264
+  },
+  {
+   "context": "slices[23].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4105.3565
+  },
+  {
+   "context": "slices[24].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 2442.5913
+  },
+  {
+   "context": "slices[25].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3277.1392
+  },
+  {
+   "context": "slices[26].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3156.1882
+  },
+  {
+   "context": "slices[27].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3963.7082
+  },
+  {
+   "context": "slices[28].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3242.9494999999997
+  },
+  {
+   "context": "slices[29].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 850.8791
+  },
+  {
+   "context": "slices[30].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3131.9472
+  },
+  {
+   "context": "slices[31].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3912.7644
+  },
+  {
+   "context": "slices[32].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 5200.3417
+  },
+  {
+   "context": "slices[33].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4445.238899999999
+  },
+  {
+   "context": "slices[34].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 5200.762100000001
+  },
+  {
+   "context": "slices[35].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4764.276
+  },
+  {
+   "context": "slices[36].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4668.7678000000005
+  },
+  {
+   "context": "slices[37].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 2051.8057
+  },
+  {
+   "context": "slices[38].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 2695.1822
+  },
+  {
+   "context": "slices[39].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3526.8712
+  },
+  {
+   "context": "slices[40].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3099.4883
+  },
+  {
+   "context": "slices[41].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 2819.5465999999997
+  },
+  {
+   "context": "slices[42].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 291.0179
+  },
+  {
+   "context": "slices[43].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3358.7072
+  },
+  {
+   "context": "slices[44].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 1417.5952
+  },
+  {
+   "context": "slices[45].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3319.4325999999996
+  },
+  {
+   "context": "slices[46].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3117.2962
+  },
+  {
+   "context": "slices[47].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4079.7537
+  },
+  {
+   "context": "slices[48].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4252.1639000000005
+  },
+  {
+   "context": "slices[49].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 5774.0406
+  },
+  {
+   "context": "slices[50].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4761.4096
+  },
+  {
+   "context": "slices[51].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 5612.9698
+  },
+  {
+   "context": "slices[52].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 2630.5659
+  },
+  {
+   "context": "slices[53].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3699.929
+  },
+  {
+   "context": "slices[54].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 1816.6658999999997
+  },
+  {
+   "context": "slices[55].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4834.8105
+  },
+  {
+   "context": "slices[56].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4329.0292
+  },
+  {
+   "context": "slices[57].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4753.811500000001
+  },
+  {
+   "context": "slices[58].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 6338.614299999999
+  },
+  {
+   "context": "slices[59].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 5067.841299999999
+  },
+  {
+   "context": "slices[60].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 2176.5121
+  },
+  {
+   "context": "slices[61].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4303.4857
+  },
+  {
+   "context": "slices[62].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 1307.5347
+  },
+  {
+   "context": "slices[63].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 2813.0443
+  },
+  {
+   "context": "slices[64].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3655.6151
+  },
+  {
+   "context": "slices[65].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4746.8060000000005
+  },
+  {
+   "context": "slices[66].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4659.9676
+  },
+  {
+   "context": "slices[67].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 2315.7809
+  },
+  {
+   "context": "slices[68].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 4600.6305
+  },
+  {
+   "context": "slices[69].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 1327.8673999999999
+  },
+  {
+   "context": "slices[70].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 5504.0234
+  },
+  {
+   "context": "slices[71].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 2834.4269
+  },
+  {
+   "context": "slices[72].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3363.8212
+  },
+  {
+   "context": "slices[73].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-01.json",
+   "unit": "",
+   "value": 3503.4813
+  },
+  {
+   "context": "peak_inflight_bytes",
+   "name": "peak_inflight_bytes",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 4966676480.0
+  },
+  {
+   "context": "sweeps[0].wall_s",
+   "name": "wall_s",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 40.2207565
+  },
+  {
+   "context": "sweeps[0].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1.1225917695378707
+  },
+  {
+   "context": "slices[0].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 209.6654
+  },
+  {
+   "context": "slices[1].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2089.0649
+  },
+  {
+   "context": "slices[2].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2709.8027
+  },
+  {
+   "context": "slices[3].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2714.2569
+  },
+  {
+   "context": "slices[4].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2724.2476
+  },
+  {
+   "context": "slices[5].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 100.3998
+  },
+  {
+   "context": "slices[6].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2297.0398
+  },
+  {
+   "context": "slices[7].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2209.7826999999997
+  },
+  {
+   "context": "slices[8].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1973.9319
+  },
+  {
+   "context": "slices[9].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1958.3527
+  },
+  {
+   "context": "slices[10].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2104.3061000000002
+  },
+  {
+   "context": "slices[11].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2466.3700999999996
+  },
+  {
+   "context": "slices[12].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 3478.1763
+  },
+  {
+   "context": "slices[13].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 3225.4556000000002
+  },
+  {
+   "context": "slices[14].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1158.7133999999999
+  },
+  {
+   "context": "slices[15].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1389.7755
+  },
+  {
+   "context": "slices[16].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 551.4621
+  },
+  {
+   "context": "slices[17].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1949.5662
+  },
+  {
+   "context": "slices[18].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2617.0163
+  },
+  {
+   "context": "slices[19].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2211.4143999999997
+  },
+  {
+   "context": "slices[20].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2504.8327
+  },
+  {
+   "context": "slices[21].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1182.892
+  },
+  {
+   "context": "slices[22].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2328.3426999999997
+  },
+  {
+   "context": "slices[23].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2331.1921
+  },
+  {
+   "context": "slices[24].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2030.5449
+  },
+  {
+   "context": "slices[25].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2444.4906
+  },
+  {
+   "context": "slices[26].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2495.6298
+  },
+  {
+   "context": "slices[27].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2138.8009
+  },
+  {
+   "context": "slices[28].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2158.5902
+  },
+  {
+   "context": "slices[29].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2208.1833
+  },
+  {
+   "context": "slices[30].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2450.953
+  },
+  {
+   "context": "slices[31].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1993.4752
+  },
+  {
+   "context": "slices[32].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2471.7383
+  },
+  {
+   "context": "slices[33].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2122.0887
+  },
+  {
+   "context": "slices[34].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2153.3477
+  },
+  {
+   "context": "slices[35].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2275.8995999999997
+  },
+  {
+   "context": "slices[36].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1946.8459999999998
+  },
+  {
+   "context": "slices[37].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2377.6288
+  },
+  {
+   "context": "slices[38].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2341.4381999999996
+  },
+  {
+   "context": "slices[39].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2000.0375
+  },
+  {
+   "context": "slices[40].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2041.3985
+  },
+  {
+   "context": "slices[41].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2132.5801
+  },
+  {
+   "context": "slices[42].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2325.6031999999996
+  },
+  {
+   "context": "slices[43].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2288.4169
+  },
+  {
+   "context": "slices[44].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1887.1286
+  },
+  {
+   "context": "slices[45].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1931.845
+  },
+  {
+   "context": "slices[46].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2008.5533
+  },
+  {
+   "context": "slices[47].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2101.7117000000003
+  },
+  {
+   "context": "slices[48].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2239.9776
+  },
+  {
+   "context": "slices[49].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1802.1799999999998
+  },
+  {
+   "context": "slices[50].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2197.7734
+  },
+  {
+   "context": "slices[51].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1916.8970000000002
+  },
+  {
+   "context": "slices[52].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1974.7234
+  },
+  {
+   "context": "slices[53].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2031.4325000000001
+  },
+  {
+   "context": "slices[54].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1691.1086
+  },
+  {
+   "context": "slices[55].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2083.3392000000003
+  },
+  {
+   "context": "slices[56].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2235.1636
+  },
+  {
+   "context": "slices[57].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2612.2369
+  },
+  {
+   "context": "slices[58].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 3325.0925
+  },
+  {
+   "context": "slices[59].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 3270.2243
+  },
+  {
+   "context": "slices[60].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1968.5534
+  },
+  {
+   "context": "slices[61].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2251.5231
+  },
+  {
+   "context": "slices[62].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2135.2399
+  },
+  {
+   "context": "slices[63].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2863.9172
+  },
+  {
+   "context": "slices[64].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1877.5172
+  },
+  {
+   "context": "slices[65].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1881.4049000000002
+  },
+  {
+   "context": "slices[66].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 3204.533
+  },
+  {
+   "context": "slices[67].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1582.2750999999998
+  },
+  {
+   "context": "slices[68].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2485.1618000000003
+  },
+  {
+   "context": "slices[69].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2443.8936999999996
+  },
+  {
+   "context": "slices[70].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1367.9190999999998
+  },
+  {
+   "context": "slices[71].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1953.1860000000001
+  },
+  {
+   "context": "slices[72].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1331.5992999999999
+  },
+  {
+   "context": "slices[73].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2047.1148
+  },
+  {
+   "context": "slices[74].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2022.8022999999998
+  },
+  {
+   "context": "slices[75].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2450.7774
+  },
+  {
+   "context": "slices[76].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2274.8401999999996
+  },
+  {
+   "context": "slices[77].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1029.4224000000002
+  },
+  {
+   "context": "slices[78].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2084.7577
+  },
+  {
+   "context": "slices[79].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2787.9687
+  },
+  {
+   "context": "slices[80].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2165.7224
+  },
+  {
+   "context": "slices[81].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2554.2999
+  },
+  {
+   "context": "slices[82].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2553.5009
+  },
+  {
+   "context": "slices[83].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 785.5121
+  },
+  {
+   "context": "slices[84].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2276.1785
+  },
+  {
+   "context": "slices[85].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2349.5744
+  },
+  {
+   "context": "slices[86].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1523.4548000000002
+  },
+  {
+   "context": "slices[87].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2322.5361
+  },
+  {
+   "context": "slices[88].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2497.749
+  },
+  {
+   "context": "slices[89].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 3011.0514
+  },
+  {
+   "context": "slices[90].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2610.4963
+  },
+  {
+   "context": "slices[91].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 293.7799
+  },
+  {
+   "context": "slices[92].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2566.3437999999996
+  },
+  {
+   "context": "slices[93].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1331.3364000000001
+  },
+  {
+   "context": "slices[94].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1254.2618
+  },
+  {
+   "context": "slices[95].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2705.4273000000003
+  },
+  {
+   "context": "slices[96].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 1972.0322
+  },
+  {
+   "context": "slices[97].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-02.json",
+   "unit": "",
+   "value": 2061.7886
+  },
+  {
+   "context": "peak_inflight_bytes",
+   "name": "peak_inflight_bytes",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 2505056384.0
+  },
+  {
+   "context": "sweeps[0].wall_s",
+   "name": "wall_s",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 23.1182624
+  },
+  {
+   "context": "sweeps[0].gib_per_s",
+   "name": "gib_per_s",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 0.8528041773203707
+  },
+  {
+   "context": "slices[0].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 196.6106
+  },
+  {
+   "context": "slices[1].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 223.41140000000001
+  },
+  {
+   "context": "slices[2].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 253.91209999999998
+  },
+  {
+   "context": "slices[3].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 196.5769
+  },
+  {
+   "context": "slices[4].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 306.95349999999996
+  },
+  {
+   "context": "slices[5].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 457.7012
+  },
+  {
+   "context": "slices[6].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 345.0858
+  },
+  {
+   "context": "slices[7].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 524.1858000000001
+  },
+  {
+   "context": "slices[8].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 136.7645
+  },
+  {
+   "context": "slices[9].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 519.6342000000001
+  },
+  {
+   "context": "slices[10].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 201.6877
+  },
+  {
+   "context": "slices[11].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 527.4006999999999
+  },
+  {
+   "context": "slices[12].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 255.2782
+  },
+  {
+   "context": "slices[13].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 204.5745
+  },
+  {
+   "context": "slices[14].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 576.9915
+  },
+  {
+   "context": "slices[15].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 478.6691
+  },
+  {
+   "context": "slices[16].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 246.0814
+  },
+  {
+   "context": "slices[17].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 491.3508
+  },
+  {
+   "context": "slices[18].read_ms",
+   "name": "read_ms",
+   "source": "logs/local-612b/local__runs__slice-local-03.json",
+   "unit": "",
+   "value": 231.7986
+  }
+ ],
+ "schema": 1
+}

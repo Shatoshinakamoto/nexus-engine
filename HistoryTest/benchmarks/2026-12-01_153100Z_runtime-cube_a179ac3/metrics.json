@@ -1,0 +1,91 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-cube",
+  "bench_id": "2026-12-01_153100Z_runtime-cube_a179ac3",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "category": "token-speed",
+  "commit": "a179ac34fe4467d31c7dd12bce4907ea6f58bf14",
+  "date_utc": "2026-12-01T15:31:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_153100Z_runtime-cube_a179ac3",
+  "title": "RCR-14 benchmark matrix on the owner's PC (Ryzen 9 5900X, llama3.2:1b q8_0)",
+  "verdict": "pass"
+ },
+ "headline": "up to 46.4 tok/s",
+ "metrics": [
+  {
+   "context": "Served: 10.5 / 26.5 / 33.4 / 37.0 tok/s at 1/4/8/12 sessions (8.0 to 28.1 tok/s per GB); inter-token p50 168 / 121 / 182 / 245 ms; injection p50 191 to 713 ms; undo p50 122 to 238 ms; KV fragmentation average 14.2 %. Sli...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 37.0
+  },
+  {
+   "context": "...ction p50 191 to 713 ms; undo p50 122 to 238 ms; KV fragmentation average 14.2 %. Slice axis: whole 46.4 tok/s, pipeline 14.8 / 20.7 / 23.3 at 2/4/8 slices; whole pass best; identical ids in every mode....",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 46.4
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_pc.jsonl",
+   "unit": "",
+   "value": 10.5
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_pc.jsonl",
+   "unit": "",
+   "value": 26.5
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_pc.jsonl",
+   "unit": "",
+   "value": 33.36
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_pc.jsonl",
+   "unit": "",
+   "value": 37.04
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_pc.jsonl",
+   "unit": "",
+   "value": 46.38
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_pc.jsonl",
+   "unit": "",
+   "value": 14.76
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_pc.jsonl",
+   "unit": "",
+   "value": 20.72
+  },
+  {
+   "context": "tokens_per_second",
+   "name": "tokens_per_second",
+   "source": "logs/bench_pc.jsonl",
+   "unit": "",
+   "value": 23.29
+  }
+ ],
+ "schema": 1
+}

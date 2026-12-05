@@ -1,0 +1,49 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-cube",
+  "bench_id": "2026-12-01_160040Z_runtime-cube_2d137b9",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "category": "token-speed",
+  "commit": "2d137b9f",
+  "date_utc": "2026-12-01T16:00:40Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:44Z",
+  "source_run": "2026-12-01_160040Z_runtime-cube_2d137b9",
+  "title": "Batched MoE experts on parallel threads: bit-identity and speed (Granite 3 MoE 1B)",
+  "verdict": "pass"
+ },
+ "headline": "up to 29.9 tok/s",
+ "metrics": [
+  {
+   "context": "After RCR-14 showed the 8-slice ring 1.9x faster than the batched whole pass on Granite 3 MoE, batched MoE now runs experts on several threads. Checks bit-identity and measures the whole pass again.",
+   "name": "speedup",
+   "source": "RUN.md",
+   "unit": "x",
+   "value": 1.9
+  },
+  {
+   "context": "...(synthetic MoE, gated, variants, real Granite MoE and Qwen bit-identical). Whole pass, 8 sessions: 15.7 tok/s before (same build without the change, 4 matvec threads) to 28.7 tok/s, ids sha256 unchanged (f79b1b7e...); 1...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 15.7
+  },
+  {
+   "context": "...al). Whole pass, 8 sessions: 15.7 tok/s before (same build without the change, 4 matvec threads) to 28.7 tok/s, ids sha256 unchanged (f79b1b7e...); 16 sessions 29.9 tok/s. The 8-slice pipeline measured 28.6 in the same s...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 28.7
+  },
+  {
+   "context": "...ithout the change, 4 matvec threads) to 28.7 tok/s, ids sha256 unchanged (f79b1b7e...); 16 sessions 29.9 tok/s. The 8-slice pipeline measured 28.6 in the same session, so the whole pass now matches the ring. Served path...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 29.9
+  }
+ ],
+ "schema": 1
+}

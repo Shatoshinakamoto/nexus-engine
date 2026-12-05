@@ -69,7 +69,7 @@ SCHEMA = 1
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_DIR = os.path.join(ROOT, "HistoryTest")
 
-KINDS = ("unit", "integration", "e2e", "eval", "scan", "build", "manual", "other")
+KINDS = ("unit", "integration", "e2e", "eval", "bench", "scan", "build", "manual", "other")
 MACHINES = {"cloud": "cloud container", "pc": "user PC (Windows)", "ci": "CI runner", "other": "other"}
 VERDICTS = ("pass", "fail", "partial", "invalid")
 INDEX_COLUMNS = ("run_id", "date_utc", "area", "commit", "branch_or_pr", "machine", "verdict", "passed", "failed",

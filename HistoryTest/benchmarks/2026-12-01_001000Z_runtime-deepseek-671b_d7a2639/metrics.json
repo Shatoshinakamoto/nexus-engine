@@ -1,0 +1,49 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-deepseek-671b",
+  "bench_id": "2026-12-01_001000Z_runtime-deepseek-671b_d7a2639",
+  "branch_or_pr": "",
+  "category": "disk-throughput",
+  "commit": "d7a2639712097b377c0a936ce5841a0d00127f59",
+  "date_utc": "2026-12-01T00:10:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-01_001000Z_runtime-deepseek-671b_d7a2639",
+  "title": "671B DeepSeek-V3 generates natively in nexus-runtime from the fused Q4_0 split GGUF (zero-copy)",
+  "verdict": "pass"
+ },
+ "headline": "up to 0.04 tok/s",
+ "metrics": [
+  {
+   "context": "[nexus-runtime] prompt_tokens=13 generated_tokens=8 ttft_ms=141274.60 tok/s=0.04 active_ratio=0.057 kv_bytes=5621760 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/pc-report.log",
+   "unit": "",
+   "value": 141274.6
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=13 generated_tokens=8 ttft_ms=141274.60 tok/s=0.04 active_ratio=0.057 kv_bytes=5621760 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/pc-report.log",
+   "unit": "",
+   "value": 0.04
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=19 generated_tokens=9 ttft_ms=171939.88 tok/s=0.03 active_ratio=0.057 kv_bytes=7870464 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/pc-report.log",
+   "unit": "",
+   "value": 171939.88
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=19 generated_tokens=9 ttft_ms=171939.88 tok/s=0.03 active_ratio=0.057 kv_bytes=7870464 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/pc-report.log",
+   "unit": "",
+   "value": 0.03
+  }
+ ],
+ "schema": 1
+}
