@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1b513d99fc85e24f6135971e3fe139c1059bc022c11b6b862d8b6e03d86d87d",
+   "size": 1750
+  },
+  "command.txt": {
+   "sha256": "c26b1b229ca0b01d185057e5ebe8aaaa31cfb865c93353e05b5cdc8f65542695",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "c07dda10e2448e3772811c3ad89eed085b745f167db8ce0b8375febf5697e63f",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "7c1318c94b692e485922c7e638cada7ac68e0b1e55f6d40b50d916cb4a5f9691",
+   "size": 641
+  },
+  "results/summary.txt": {
+   "sha256": "5a9582681318d7fed4564387799113371f95132ce0d9c73a9875d34e869939c8",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d81977574dfda0efc00a59466fb81c88f4dd32bad5342abf8d2278b147c09ff3",
+  "run_id": "2026-12-05_201307Z_licence_a6f8a7c"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a6f8a7ce005f6e71931ef023573b5d9e177a31d7",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:16:43Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201643Z_licence_a6f8a7c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-11 real licence texts and Hugging Face cards through licence-detect",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

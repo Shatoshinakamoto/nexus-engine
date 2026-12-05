@@ -1171,3 +1171,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_195707Z_desktop-ui_e8d0c2b,2026-12-05T19:57:07Z,desktop-ui,e8d0c2b,,cloud container,pass,,,,claude-ui typecheck after the fuse Drive safeguards line
 2026-12-05_200045Z_claude-ui_b2fd33c,2026-12-05T20:00:45Z,claude-ui,b2fd33c,claude/project-thread-lyy4qa,cloud container,pass,268,0,0,"claude-ui tests with Develop context window, Compact and chat modes (DEV-13..DEV-16)"
 2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c,2026-12-05T20:00:57Z,claude-ui-develop-preview,b2fd33c,claude/project-thread-lyy4qa,cloud container,pass,,,,"Develop chat click-through: context window, environment bar, modes, message actions (DEV-13..DEV-16)"
+2026-12-05_201243Z_licence_a6f8a7c,2026-12-05T20:12:43Z,licence,a6f8a7c,,cloud container,pass,167,0,0,"nexus-detect lib tests after LIC-11 (25 licences, license_name)"
+2026-12-05_201307Z_licence_a6f8a7c,2026-12-05T20:13:07Z,licence,a6f8a7c,,cloud container,fail,908,1,4,"nexus-runtime lib tests after LIC-6/LIC-7 (licence gate, /api/show nexus_licence)"
+2026-12-05_201643Z_licence_a6f8a7c,2026-12-05T20:16:43Z,licence,a6f8a7c,,cloud container,pass,,,,LIC-11 real licence texts and Hugging Face cards through licence-detect
+2026-12-05_201648Z_licence_a6f8a7c,2026-12-05T20:16:48Z,licence,a6f8a7c,,cloud container,pass,,,,LIC-6 live: runtime loader licence gate on a real GGUF (7 scenarios)
+2026-12-05_201659Z_licence_a6f8a7c,2026-12-05T20:16:59Z,licence,a6f8a7c,,cloud container,pass,,,,Registry tests after adding 8 licences

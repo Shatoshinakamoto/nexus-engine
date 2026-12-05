@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Licence gate in the loader, licence report in /api/show, 8 more licences (LIC-6, LIC-7, LIC-11)
+
+### Added
+- **Loader licence gate (LIC-6, opt-in):** `crates/nexus-runtime/src/licence_gate.rs`. With `NEXUS_LICENCE_ACCEPTED`
+  set, `serve` refuses a model whose licence is not accepted before any weight is read (files, `.nxm` composites
+  through licence pools, direct GGUF / safetensors / LM Studio, Ollama licence layers); `NEXUS_LICENCE_ALLOW_UNKNOWN`
+  lets unidentified licences through. Refusals are security events.
+- **`/api/show` `nexus_licence` (LIC-7):** the model's licence id, evidence source, conflict flag and per-component
+  licences for composites.
+- **8 registry licences (LIC-11):** `llama3.1`, `llama3.3`, `llama4`, `qwen`, `qwen-research`,
+  `stabilityai-ai-community`, `deepseek`, `mrl`, with fingerprints and SPDX ids.
+
+### Changed
+- Model cards with `license: other` are read through `license_name`.
+- `DirectModel` keeps the Ollama licence layer text (not serialised) for the gate.
+
 ## 2026-12-05 - Develop chats: context window, Compact, Ask / Plan / Auto, add to the answer
 
 ### Added
