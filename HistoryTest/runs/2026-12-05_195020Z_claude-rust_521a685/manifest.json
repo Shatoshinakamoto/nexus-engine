@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d8e2b5a98affd2cb2fc74b157e3df6362aaa715a4530b1b289109b070842410b",
+   "size": 1616
+  },
+  "command.txt": {
+   "sha256": "04618728aa9f714b2768b5ae75a93dd9f34c712ae236cd74ae56ae1dde084d16",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "88f9a86346d24a5cb5dfb5ca9cdd764256de0f5611a34c9359838bb2ece025fc",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "a1ea19f0bb5c02bfa821366a3104b5749ee3148a562302b77290d2c06ee08ef4",
+   "size": 14329
+  },
+  "results/summary.txt": {
+   "sha256": "9fb0bd9bb98f94076b30cc0996e58925f8013116f1441a0f7e628a860330e60b",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51cd7fe2c0df3863cbfded6f13e30ecf03869389ad6dd8f5b52cb07f8d3988c9",
+  "run_id": "2026-12-05_190854Z_runtime-nns_71aebbd"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-lyy4qa",
+  "collected_utc": "",
+  "commit": "521a6857b266c10c93139939d9029f797d3a29e5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T19:50:20Z",
+  "dirty": false,
+  "duration_s": 6.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_195020Z_claude-rust_521a685",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 200,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Develop tab thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core tests after the Claude-desktop Develop redesign (DEV-2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

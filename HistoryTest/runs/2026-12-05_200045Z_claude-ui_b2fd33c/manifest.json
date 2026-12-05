@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ba50a34529187dccb8ed46ba98b9d193f4daac075fcb2cc5f2b15ba0b782497",
+   "size": 1506
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "d1b067706432f1b51da7728c2f88ec13581c0afd92c5d18da4a3b78d5b866c7a",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "cfb1f87132036f252af123386825ec0ca1d5b35e6f241b13e737313d8d9697a1",
+   "size": 54617
+  },
+  "results/summary.txt": {
+   "sha256": "507bb9600be98aa47fd6b6097afcef04373ffefcd274268427897d4d1f42155f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "123d4ac1d16535d3eba5b89baa5eb356f7a71acce1c5e4ef2a6324de0bea8e6f",
+  "run_id": "2026-12-05_195707Z_desktop-ui_e8d0c2b"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-lyy4qa",
+  "collected_utc": "",
+  "commit": "b2fd33cbe63ba14fdcdc3821b574c47a4465210e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:00:45Z",
+  "dirty": false,
+  "duration_s": 10.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_200045Z_claude-ui_b2fd33c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 268,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Develop tab thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests with Develop context window, Compact and chat modes (DEV-13..DEV-16)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

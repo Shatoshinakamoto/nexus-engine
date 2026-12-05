@@ -1,0 +1,18 @@
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.82s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-3ded0efbbf42334a)
+
+running 9 tests
+test fourth_mode_safeguards::tests::scope_matcher_compares_addresses_and_path_segments_not_text ... ok
+test fourth_mode_safeguards::tests::storage_safeguards_have_their_defaults_and_toggle ... ok
+test fourth_mode_safeguards::tests::test_default_safeguards_have_rich_metadata_and_toggle_controls ... ok
+test fourth_mode_safeguards::tests::receipts_are_keyed_chained_and_a_deleted_record_is_detected ... ok
+test fourth_mode_safeguards::tests::test_locked_core_invariant_and_profiles_work_fail_closed ... ok
+test server::desktop_task_routes::tests::task_ids_are_checked ... ok
+test server::desktop_task_routes::tests::output_names_are_one_plain_segment ... ok
+test fourth_mode_safeguards::tests::a_tampered_state_file_cannot_unlock_or_remove_the_core ... ok
+test server::desktop_task_routes::tests::updates_dir_refuses_a_link ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 898 filtered out; finished in 0.00s
+

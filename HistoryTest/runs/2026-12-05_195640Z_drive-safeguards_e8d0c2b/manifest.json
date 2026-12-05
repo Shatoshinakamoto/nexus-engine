@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "756690367ab7385dbdd64317753d2d9c408f5ef080e6aeb814c18a662f6527b2",
+   "size": 1433
+  },
+  "command.txt": {
+   "sha256": "9116d9941bbb5bb0ca043c662af08efbda5cf4bc8aaecbc4d8c9bf456a480736",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "d149313468c1d744579a6516592f8252c9e7ba0388df6b0912b3eeef6d016703",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "7bc3d1a6ee241a8cd64c5d61f09f873494f6cf8293ef4c250e393ad775901e63",
+   "size": 2532
+  },
+  "results/summary.txt": {
+   "sha256": "503d7128350cb9754d738443d186d0c6c6a5f906186d58382f8a7721cf7323d7",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51cd7fe2c0df3863cbfded6f13e30ecf03869389ad6dd8f5b52cb07f8d3988c9",
+  "run_id": "2026-12-05_190854Z_runtime-nns_71aebbd"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e8d0c2be287c76c69a8ec02551b1d9362b799c7f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T19:56:40Z",
+  "dirty": true,
+  "duration_s": 2.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_195640Z_drive-safeguards_e8d0c2b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 32,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-7 write guard and DRV-4b: nexus-ollama write_guard, storage_guard, big_model (fuse) tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

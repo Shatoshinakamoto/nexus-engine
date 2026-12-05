@@ -17,7 +17,7 @@
  *          (https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban). Ideas only; no code copied.
  */
 
-import type { DevBoard, DevItem, DevThread, DevelopAction, ItemState } from "../bridge/develop-types";
+import type { DevBoard, DevItem, DevNote, DevThread, DevelopAction, ItemState, ThreadKind } from "../bridge/develop-types";
 
 /** Actions a model may ask for from a reply (the shell enforces the same list for the model actor). */
 export const MODEL_ACTIONS: readonly DevelopAction[] = [
@@ -101,7 +101,12 @@ export function parseDevelopBlocks(reply: string): ParseResult {
 export function boardSummary(board: DevBoard, projectId: string, maxChars = 6000): string {
   const out: string[] = [];
   const pr = board.projects.find((p) => p.id === projectId);
-  if (pr) out.push(`Project ${pr.name} (${pr.id})`);
+  if (pr) {
+    out.push(`Project ${pr.name} (${pr.id})`);
+    // The person's standing instructions and knowledge list (person-only fields; mirrors summary_for_model).
+    if (pr.instructions) out.push(`[instructions from the person]\n${pr.instructions.slice(0, 2000)}`);
+    if (pr.knowledge?.length) out.push(`[knowledge] ${pr.knowledge.join(", ")}`);
+  }
   for (const state of ["now", "review", "blocked", "queued", "triage"] as ItemState[]) {
     const items = board.items.filter((i) => i.projectId === projectId && i.state === state);
     if (!items.length) continue;
@@ -140,9 +145,11 @@ export function developSystemPrompt(focus: ThreadFocus, summary: string, project
     `[{"action":"itemAdd","payload":{"projectId":"${projectId}","kind":"goal","title":"...","priority":2,"checklist":["..."]}},`,
     ` {"action":"itemMove","payload":{"id":"it_...","state":"now"}},`,
     ` {"action":"noteAdd","payload":{"projectId":"${projectId}","kind":"research","title":"...","body":"...","sources":["https://..."]}},`,
+    ` {"action":"noteAdd","payload":{"projectId":"${projectId}","kind":"artifact","format":"code","title":"main.rs","body":"..."}},`,
     ` {"action":"checkAdd","payload":{"projectId":"${projectId}","name":"unit tests","argv":["cargo","test"]}}]`,
     "```",
     "Kinds: plan, todo, goal, roadmap. States: triage, queued, now, blocked, review, done, cancelled.",
+    "Save a document, plan draft or code you wrote as an artifact note (formats: markdown, code, text, json, mermaid, csv); it opens beside the chat.",
     "Rules: a goal is only done when its checks pass; if you mark it done without a passing check it goes to review.",
     "You cannot approve or run checks; the person does. Only use ids that appear below.",
     "Current board:",
@@ -265,3 +272,241 @@ export const BACKEND_LABEL: Record<string, string> = {
   "nexus-sliced": "NEXUS engine with dynamic slicing",
   "nexus-proxy": "NEXUS proxy in front of Ollama",
 };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Claude-desktop layout helpers (rail, sections, prompt cards, artifacts).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The Develop sections, picked with the mode switcher at the top (like Claude desktop's Chat / Cowork switch). */
+export type DevSection = "chats" | "projects" | "artifacts" | "agents" | "ideas" | "plan" | "checks" | "credits" | "routing" | "settings";
+
+/** Thread kinds each section lists in the rail; sections without an entry list every kind. */
+export const SECTION_KINDS: Partial<Record<DevSection, readonly ThreadKind[]>> = {
+  agents: ["subagent", "swarm"],
+  ideas: ["brainstorm", "research"],
+  plan: ["planning"],
+  credits: ["credits"],
+};
+
+/** The kind a "New chat" from a section starts with. */
+export function newThreadKind(section: DevSection): ThreadKind {
+  if (section === "ideas") return "brainstorm";
+  if (section === "plan") return "planning";
+  if (section === "credits") return "credits";
+  return "chat";
+}
+
+/**
+ * The threads the rail shows for one project in one section: archived ones only when asked, subagents and swarm
+ * workers kept with their parent (so the tree stays whole), filtered by a case-insensitive title search.
+ * @param query plain text (no regular expression is built from it, so no ReDoS; CWE-1333).
+ */
+export function railThreads(board: DevBoard, projectId: string, section: DevSection, query: string, archived: boolean): DevThread[] {
+  const kinds = SECTION_KINDS[section];
+  const q = query.trim().toLowerCase();
+  const mine = board.threads.filter((t) => t.projectId === projectId && (archived ? t.status === "archived" : t.status !== "archived"));
+  const byId = new Map(mine.map((t) => [t.id, t]));
+  const match = (t: DevThread) =>
+    (!kinds || kinds.includes(t.kind) || (section === "agents" && mine.some((c) => c.parentId === t.id && kinds.includes(c.kind)))) && (!q || t.title.toLowerCase().includes(q));
+  const keep = new Set<string>();
+  for (const t of mine) {
+    if (!match(t)) continue;
+    keep.add(t.id);
+    // Keep the path to the root so a matching subthread still shows under its parent.
+    for (let cur = t, i = 0; i < 32 && cur.parentId && byId.has(cur.parentId); i++) {
+      cur = byId.get(cur.parentId)!;
+      keep.add(cur.id);
+    }
+  }
+  return mine.filter((t) => keep.has(t.id));
+}
+
+/** The most recently changed threads across every project (Claude's "Recents"). */
+export function recentThreads(board: DevBoard, limit = 8): DevThread[] {
+  const live = new Set(board.projects.filter((p) => !p.archived).map((p) => p.id));
+  return board.threads
+    .filter((t) => t.status !== "archived" && live.has(t.projectId) && t.kind !== "subagent" && t.kind !== "swarm")
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, limit);
+}
+
+/** Artifacts of a project, newest first; with a thread id, only that thread's. */
+export function projectArtifacts(board: DevBoard, projectId: string, threadId?: string | null): DevNote[] {
+  return board.notes.filter((n) => n.projectId === projectId && n.kind === "artifact" && (threadId === undefined || n.threadId === threadId)).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** Prompt cards shown on an empty chat or the project home (Claude desktop's starter cards), per section. */
+export const PROMPT_CARDS: Record<"chat" | "planning" | "brainstorm" | "research" | "credits", { title: string; prompt: string }[]> = {
+  chat: [
+    { title: "What should I work on next?", prompt: "Look at the board and tell me the next most useful item to work on, then move it to now." },
+    { title: "Summarise the project", prompt: "Summarise where this project stands from the board, and save the summary as an artifact (markdown)." },
+    { title: "Add a goal with checks", prompt: "Add a goal for the next milestone with a checklist and a check that runs the unit tests." },
+  ],
+  planning: [
+    { title: "Draft a roadmap", prompt: "Draft a roadmap for this project as roadmap items in order, each with a milestone name." },
+    { title: "Break a goal into todos", prompt: "Take the goal in progress and break it into small todos with dependencies." },
+    { title: "Plan validation checks", prompt: "Propose validation checks (commands) that prove each open goal is done." },
+  ],
+  brainstorm: [
+    { title: "Ten ideas", prompt: "Brainstorm ten distinct ideas for this project and save each as a brainstorm note." },
+    { title: "Make the best idea a todo", prompt: "Pick the strongest brainstorm note and turn it into a todo with a checklist." },
+    { title: "Challenge an idea", prompt: "Argue against the newest brainstorm note and append the risks to it." },
+  ],
+  research: [
+    { title: "Research with sources", prompt: "Research the open questions of this project and save findings as research notes with source links." },
+    { title: "Compare options", prompt: "Compare the options named in the brainstorm notes in a table, as a markdown artifact." },
+    { title: "Find prior art", prompt: "List existing projects that do something similar, with links and licences when known." },
+  ],
+  credits: [
+    { title: "Review the scan", prompt: "Review the credit scan findings and suggest a credit for each borrowed piece, with link and licence." },
+    { title: "Draft CREDITS.md", prompt: "Draft a CREDITS.md section from the confirmed credits as a markdown artifact." },
+    { title: "Check a dependency", prompt: "Which dependencies of this project need an attribution notice? Suggest credits for them." },
+  ],
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Context window, compaction and chat modes (Claude desktop's context indicator and /context breakdown, Claude
+// Code's /compact, and the Ask / Plan / Auto permission modes). Owner request 2026-12-05.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** How a Develop chat may change the board: answer only, propose for review, or apply (as the model actor). */
+export type ChatMode = "ask" | "plan" | "auto";
+
+export const CHAT_MODE_LABEL: Record<ChatMode, string> = {
+  ask: "Ask",
+  plan: "Plan",
+  auto: "Auto",
+};
+
+export const CHAT_MODE_HINT: Record<ChatMode, string> = {
+  ask: "Answers only. Board blocks in replies are ignored.",
+  plan: "The model proposes board changes; you review and apply them.",
+  auto: "Board changes in replies are applied with the model's limited rights.",
+};
+
+/** The system prompt's size limit in lib/chat.ts sendMessage (characters). */
+export const SYSTEM_PROMPT_CHARS = 8000;
+/** Most characters of a compaction summary carried in the system prompt. */
+export const SUMMARY_CHARS = 2400;
+/** Tokens kept free for the model's reply when the app decides what fits. */
+export const REPLY_RESERVE = 1024;
+
+/** The instruction sent to make the model write a compaction summary (no board block, plain text). */
+export const COMPACT_PROMPT =
+  "Compact this conversation: write a summary you can continue from later. Include decisions, open questions, files and items mentioned (with ids), and the next steps. Plain text, at most 300 words. Do not include a nexus-develop block.";
+
+const MODE_HINT_FOR_MODEL: Record<ChatMode, string> = {
+  ask: "Mode: Ask. Do not change the board; do not write nexus-develop blocks.",
+  plan: "Mode: Plan. Propose board changes in one nexus-develop block; the person reviews them before anything changes.",
+  auto: "Mode: Auto. Board changes in your nexus-develop block are applied directly (with your limited rights).",
+};
+
+/**
+ * Builds a chat's system prompt within the size limit, in priority order: rules and mode, the compaction summary
+ * (capped), then the board summary with whatever room is left (the board summary also carries the project's
+ * instructions and knowledge first). Returns the prompt and the parts' character counts for the context panel.
+ */
+export function chatSystemPrompt(
+  focus: ThreadFocus,
+  mode: ChatMode,
+  board: DevBoard,
+  projectId: string,
+  summary: string,
+): { prompt: string; rulesChars: number; summaryChars: number; boardChars: number } {
+  const rules = `${developSystemPrompt(focus, "", projectId).replace(/\n\(empty\)$/, "")}\n${MODE_HINT_FOR_MODEL[mode]}`;
+  const sum = summary ? `Summary of the earlier conversation (compacted):\n${summary.slice(0, SUMMARY_CHARS)}` : "";
+  const room = Math.max(0, SYSTEM_PROMPT_CHARS - rules.length - sum.length - 4);
+  const boardText = boardSummary(board, projectId, room);
+  const prompt = [rules, boardText || "(empty)", sum].filter(Boolean).join("\n");
+  return { prompt: prompt.slice(0, SYSTEM_PROMPT_CHARS), rulesChars: rules.length, summaryChars: sum.length, boardChars: boardText.length };
+}
+
+export interface ContextPart {
+  key: "rules" | "instructions" | "board" | "summary" | "messages" | "reserve" | "free";
+  label: string;
+  tokens: number;
+}
+
+export interface ContextBreakdown {
+  parts: ContextPart[];
+  /** Tokens the next request will use (everything but reserve and free). */
+  used: number;
+  limit: number;
+  share: number;
+  /** Messages that no longer fit and would be left out of the next request. */
+  dropped: number;
+  level: "ok" | "near" | "shrinking";
+  /** True when the runtime reported the last prompt's real token count. */
+  measured: boolean;
+}
+
+/**
+ * What fills a chat's context window, by part (Claude Code's /context, Claude desktop's context indicator).
+ * Messages are counted newest first until the window minus the fixed parts and the reply reserve is full; older
+ * ones count as dropped. Token counts are estimates (four characters a token) unless `measuredPrompt` is given.
+ */
+export function contextBreakdown(input: {
+  rulesChars: number;
+  instructions: string;
+  knowledge: string[];
+  boardChars: number;
+  summaryChars: number;
+  messages: { content: string }[];
+  limit: number;
+  measuredPrompt?: number | null;
+}): ContextBreakdown {
+  const limit = input.limit > 0 ? input.limit : DEFAULT_CONTEXT;
+  const tok = (n: number) => Math.ceil(n / 4);
+  const instr = tok(input.instructions.slice(0, 2000).length + (input.knowledge.join(", ").length || 0));
+  const rules = tok(input.rulesChars);
+  const board = Math.max(0, tok(input.boardChars) - instr);
+  const summary = tok(input.summaryChars);
+  const fixed = rules + instr + board + summary;
+  const reserve = Math.min(REPLY_RESERVE, Math.floor(limit / 4));
+  let room = Math.max(0, limit - fixed - reserve);
+  let messages = 0;
+  let kept = 0;
+  for (let i = input.messages.length - 1; i >= 0; i--) {
+    const t = estimateTokens(input.messages[i].content);
+    if (kept > 0 && t > room) break;
+    messages += t;
+    room -= t;
+    kept += 1;
+  }
+  const dropped = input.messages.length - kept;
+  let used = fixed + messages;
+  const measured = typeof input.measuredPrompt === "number" && input.measuredPrompt > 0;
+  if (measured) used = Math.max(used, input.measuredPrompt as number);
+  const free = Math.max(0, limit - used - reserve);
+  const share = Math.min(1, used / limit);
+  return {
+    parts: [
+      { key: "rules", label: "Board rules and mode", tokens: rules },
+      { key: "instructions", label: "Project instructions and knowledge", tokens: instr },
+      { key: "board", label: "Board summary (memory)", tokens: board },
+      { key: "summary", label: "Compacted summary", tokens: summary },
+      { key: "messages", label: "Messages", tokens: measured ? Math.max(messages, used - fixed) : messages },
+      { key: "reserve", label: "Kept free for the reply", tokens: reserve },
+      { key: "free", label: "Free", tokens: free },
+    ],
+    used,
+    limit,
+    share,
+    dropped,
+    level: share >= 0.9 || dropped > 0 ? "shrinking" : share >= 0.7 ? "near" : "ok",
+    measured,
+  };
+}
+
+/** Board actions in a reply, as a list the person can review (Plan mode). Same parser and limits as Auto. */
+export function proposalsOf(reply: string): ParsedAction[] {
+  return parseDevelopBlocks(reply).actions;
+}
+
+/** One-line description of a proposed action for the review list (text only). */
+export function describeAction(a: ParsedAction): string {
+  const p = a.payload as Record<string, unknown>;
+  const name = typeof p.title === "string" ? p.title : typeof p.name === "string" ? p.name : typeof p.id === "string" ? p.id : "";
+  const extra = typeof p.state === "string" ? ` → ${p.state}` : typeof p.kind === "string" ? ` (${p.kind})` : "";
+  return `${a.action}${name ? `: ${name.slice(0, 120)}` : ""}${extra}`;
+}

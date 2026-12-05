@@ -3722,6 +3722,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "hex",
+ "libc",
  "memmap2",
  "nexus-detect",
  "nexus-ternary-kernels",
