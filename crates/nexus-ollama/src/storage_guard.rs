@@ -146,10 +146,17 @@ pub enum DriveKind {
     Unknown,
 }
 
-/// Reads the drive kind for `path`. Linux: `/sys/dev/block/<major>:<minor>/[..]/queue/rotational`.
-/// Other systems return `Unknown` (Windows: planned through the storage seek-penalty query, DRV-4b).
+/// Reads the drive kind for `path`.
 ///
-/// Security: only fixed sysfs paths built from two integers are read (no path from input, CWE-22).
+/// - Linux: `/sys/dev/block/<major>:<minor>/[..]/queue/rotational`.
+/// - Windows (DRV-4b): the volume that holds `path` is asked for its seek penalty
+///   (`IOCTL_STORAGE_QUERY_PROPERTY`, `StorageDeviceSeekPenaltyProperty`); a penalty means a spinning disk.
+/// - Other systems (macOS is planned) return `Unknown`.
+///
+/// Security: Linux reads only fixed sysfs paths built from two integers (no path from input, CWE-22).
+/// Windows opens only `\\.\<letter>:` built from the volume root that the OS returns for the path, with no
+/// read or write access (a metadata query only), so no file or device data is read (least privilege, NIST AC-6).
+/// Any failure gives `Unknown`, which leaves the caller's settings unchanged (fail-safe, NIST SI-17).
 pub fn drive_kind(path: &Path) -> DriveKind {
     #[cfg(target_os = "linux")]
     {
@@ -177,10 +184,132 @@ pub fn drive_kind(path: &Path) -> DriveKind {
         }
         DriveKind::Unknown
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        windows_drive::kind(path)
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = path;
         DriveKind::Unknown
+    }
+}
+
+/// Windows drive-type detection (DRV-4b) through the storage seek-penalty property.
+#[cfg(windows)]
+mod windows_drive {
+    use super::DriveKind;
+    use std::os::windows::ffi::OsStrExt;
+    use std::path::Path;
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Storage::FileSystem::{
+        CreateFileW, GetVolumePathNameW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    };
+    use windows_sys::Win32::System::Ioctl::{
+        PropertyStandardQuery, StorageDeviceSeekPenaltyProperty, DEVICE_SEEK_PENALTY_DESCRIPTOR,
+        IOCTL_STORAGE_QUERY_PROPERTY, STORAGE_PROPERTY_QUERY,
+    };
+    use windows_sys::Win32::System::IO::DeviceIoControl;
+
+    /// Longest volume root we accept back from the OS, in UTF-16 units (bounded buffer, CWE-120).
+    const VOLUME_BUF: usize = 260;
+
+    /// Closes a handle when dropped, so every return path releases it (CWE-772).
+    struct Handle(windows_sys::Win32::Foundation::HANDLE);
+    impl Drop for Handle {
+        fn drop(&mut self) {
+            // SAFETY: the handle came from a successful CreateFileW and is closed exactly once.
+            unsafe {
+                CloseHandle(self.0);
+            }
+        }
+    }
+
+    /// Returns the drive kind of the volume holding `path`, or `Unknown` on any failure.
+    pub(super) fn kind(path: &Path) -> DriveKind {
+        let Some(letter) = volume_letter(path) else {
+            return DriveKind::Unknown;
+        };
+        // SECURITY: the device name is built only from one ASCII letter the OS returned (CWE-22, CWE-73).
+        let device: Vec<u16> = format!("\\\\.\\{letter}:")
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect();
+        // SECURITY: desired access 0 = no read or write of device data; only the property query below
+        // (least privilege, NIST AC-6). Sharing read and write so nothing else on the drive is blocked.
+        // SAFETY: `device` is a NUL-terminated UTF-16 string that outlives the call.
+        let raw = unsafe {
+            CreateFileW(
+                device.as_ptr(),
+                0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                std::ptr::null(),
+                OPEN_EXISTING,
+                0,
+                std::ptr::null_mut(),
+            )
+        };
+        if raw == INVALID_HANDLE_VALUE || raw.is_null() {
+            return DriveKind::Unknown;
+        }
+        let handle = Handle(raw);
+        let query = STORAGE_PROPERTY_QUERY {
+            PropertyId: StorageDeviceSeekPenaltyProperty,
+            QueryType: PropertyStandardQuery,
+            AdditionalParameters: [0],
+        };
+        // SAFETY: plain C struct; all-zero is a valid value and the OS fills it in.
+        let mut out: DEVICE_SEEK_PENALTY_DESCRIPTOR = unsafe { std::mem::zeroed() };
+        let mut returned: u32 = 0;
+        // SECURITY: fixed-size input and output buffers whose sizes are passed to the OS (CWE-120).
+        // SAFETY: both pointers are valid for the sizes given; the call is synchronous (no OVERLAPPED).
+        let ok = unsafe {
+            DeviceIoControl(
+                handle.0,
+                IOCTL_STORAGE_QUERY_PROPERTY,
+                &query as *const STORAGE_PROPERTY_QUERY as *const core::ffi::c_void,
+                std::mem::size_of::<STORAGE_PROPERTY_QUERY>() as u32,
+                &mut out as *mut DEVICE_SEEK_PENALTY_DESCRIPTOR as *mut core::ffi::c_void,
+                std::mem::size_of::<DEVICE_SEEK_PENALTY_DESCRIPTOR>() as u32,
+                &mut returned,
+                std::ptr::null_mut(),
+            )
+        };
+        // A short answer is not trusted (fail-safe to Unknown).
+        if ok == 0 || (returned as usize) < std::mem::size_of::<DEVICE_SEEK_PENALTY_DESCRIPTOR>() {
+            return DriveKind::Unknown;
+        }
+        if out.IncursSeekPenalty {
+            DriveKind::Rotational
+        } else {
+            DriveKind::SolidState
+        }
+    }
+
+    /// The drive letter of the volume that holds `path` (`A:\models\x.gguf` -> `'A'`).
+    /// Mount folders, UNC shares and volume GUID paths give `None`: they are reported as `Unknown`.
+    fn volume_letter(path: &Path) -> Option<char> {
+        let wide: Vec<u16> = path
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let mut buf = [0u16; VOLUME_BUF];
+        // SAFETY: `wide` is NUL-terminated; `buf` is valid for VOLUME_BUF units, which is the length passed.
+        let ok = unsafe { GetVolumePathNameW(wide.as_ptr(), buf.as_mut_ptr(), VOLUME_BUF as u32) };
+        if ok == 0 {
+            return None;
+        }
+        let len = buf.iter().position(|&c| c == 0).unwrap_or(VOLUME_BUF);
+        let root = String::from_utf16(&buf[..len]).ok()?;
+        volume_root_letter(&root)
+    }
+
+    /// Accepts only a plain drive root such as `A:\` (allow-list, CWE-20).
+    pub(super) fn volume_root_letter(root: &str) -> Option<char> {
+        let b = root.as_bytes();
+        (b.len() == 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\')
+            .then(|| (b[0] as char).to_ascii_uppercase())
     }
 }
 
@@ -717,5 +846,16 @@ mod tests {
     fn drive_kind_never_panics() {
         let _ = drive_kind(Path::new("/definitely/not/here"));
         let _ = drive_kind(Path::new("."));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_volume_roots_are_allow_listed() {
+        use super::windows_drive::volume_root_letter;
+        assert_eq!(volume_root_letter("A:\\"), Some('A'));
+        assert_eq!(volume_root_letter("d:\\"), Some('D'));
+        assert_eq!(volume_root_letter("C:\\mnt\\x\\"), None);
+        assert_eq!(volume_root_letter("\\\\server\\share\\"), None);
+        assert_eq!(volume_root_letter("\\\\?\\Volume{0}\\"), None);
     }
 }
