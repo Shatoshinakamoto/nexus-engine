@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-05 — Experimental fit predictor and kernel lab: bounded parsing and probes
+
+- **Type:** hardening (new opt-in tools reviewed before commit)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-78, CWE-119, CWE-125, CWE-190, CWE-200, CWE-400, CWE-532, CWE-770
+- **Severity:** not applicable (no vulnerability; new code that reads untrusted model headers)
+- **Affected:** `crates/nexus-runtime/src/bin/nexus-fit.rs`, `crates/nexus-ternary-kernels/examples/q8_kernel_lab.rs`, `tests/real/runtime/fit_predict_real.py`
+- **What changed:** `nexus-fit` parses GGUF headers only through the bounded `nexus_detect::gguf` reader (no tensor data read), uses checked/saturating arithmetic, clamps its bandwidth-probe buffer to 16..1024 MiB and 1/8 of available RAM, caps threads at 64, range-checks every numeric flag, and names files by base name only. The kernel lab asserts buffer sizes before its `unsafe` SIMD loops and detects CPU features at runtime. The Python harness runs subprocesses with argument lists (no shell) and timeouts. No new third-party dependency.
+- **Why it is secure now:** untrusted input stays behind the existing reviewed parser (ASVS V5, NIST SI-10); resource use is bounded (NIST SC-5); output carries no paths (NIST AU-9).
+- **Verification:** `cargo build --release -p nexus-runtime --bin nexus-fit` and `cargo clippy --release -p nexus-ternary-kernels --example q8_kernel_lab` (no warnings in the new files); real runs `2026-12-05_142513Z_runtime-fit_66f341b`, `2026-12-05_143156Z_kernels-q8lab_66f341b`; `python3 scripts/history_test.py verify` (1114 runs, 0 problems).
+
 ## 2026-12-04 — Security audit: cross-spawn critical fixed, Windows test-compile portability, and pre-existing failures documented
 
 - **Type:** dependency vulnerability remediation & test portability fix

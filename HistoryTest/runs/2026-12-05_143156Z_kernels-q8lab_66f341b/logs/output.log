@@ -1,0 +1,8 @@
+weights 1046 MiB in 41 matrices 8192x3072, 4 threads
+current    9.06 GB/s  max err/rms 6.91e-7
+A         13.83 GB/s  max err/rms 6.02e-7  (1.53x)
+B         16.59 GB/s  max err/rms 8.41e-3  (1.83x)
+weights 1046 MiB in 41 matrices 8192x3072, 4 threads
+current    8.86 GB/s  max err/rms 6.91e-7
+A         14.21 GB/s  max err/rms 6.02e-7  (1.60x)
+B         16.01 GB/s  max err/rms 8.41e-3  (1.81x)

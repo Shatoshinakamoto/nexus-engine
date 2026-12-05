@@ -1,0 +1,81 @@
+# Runtime methods plan: faster, more parallel, smaller, and "Auto" with no hardware or model changes
+
+Started 2026-12-05 at the owner's request (thread "Brainstorm faster parallel runtime methods"). The reasoning,
+measurements and sources are in the [research page](../research/runtime-methods-brainstorm.md); this page is the
+task list. It builds on, and does not duplicate, the
+[Rubik's Cube](RUBIKS-CUBE-RUNTIME-PLAN.md) (`RCR`), [Neuro-Synaptic](NEURO-SYNAPTIC-PLAN.md) (`NNS`),
+[mid-prompt](MID-PROMPT-INJECTION-PLAN.md) (`MPI`, [`MPX`](MID-PROMPT-EXTENSIONS-PLAN.md)),
+[native format loading](NATIVE-FORMAT-LOADING-PLAN.md) (`NFL`) and [sweep](SWEEP-MODES-ROADMAP.md) (`SWP`) plans.
+
+Ids in this plan: tasks `RTM-<n>`, decisions `RTM-D<n>`, rules `RTM-SR-<n>`.
+
+**Owner rule for this work (2026-12-05):** commit directly to `main`; keep unstable code in separate opt-in files
+that can be removed by deleting one file or one line. Every speed or quality row is **done** only when a native
+NEXUS run on a real model file shows it, archived in `HistoryTest/`.
+
+---
+
+## 1. Starting point (measured 2026-12-05)
+
+| Fact | Number | Run |
+|---|---|---|
+| Decode efficiency versus the memory-bandwidth ceiling | `eta` median 0.21 (0.12 to 0.26) over 8 models | [runtime-fit](../../HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md) |
+| Shipped Q8_0 kernel | 8.9 to 9.1 GB/s of weights vs a 36 to 39 GB/s probe | [kernels-q8lab](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md) |
+| Kernel variants | A (exact) 1.53 to 1.60x, B (int8 dot) 1.81 to 1.83x | same |
+| Batched width cost (Qwen2.5 0.5B) | 2 tokens 1.31x, 4 tokens 2.04x, 8 tokens 2.31x one step | runtime-fit |
+| Cross-model prediction from one `eta` | median error 16 to 18 %, worst 2.1x | runtime-fit |
+| F16 kernel | 3.9x slower than Q8_0 on the same model | runtime-fit |
+
+The constraint today is the CPU kernel, not memory. Order of work follows from that: kernel, then width-aware
+parallelism, then memory, then Auto on top of measured numbers.
+
+## 2. Decisions
+
+| Id | Decision | Why |
+|---|---|---|
+| `RTM-D1` | Auto predicts to **shortlist** and measures to **decide**. A prediction is never shown as a measurement. | One `eta` is off by up to 2x across architectures (measured). |
+| `RTM-D2` | Exact methods (kernel A, shared-prefix attention, KV f16) may become defaults after their real runs; lossy ones (kernel B, KV Q8, F16 to Q8 transcode, 1-bit deltas, superposed drafts) stay opt-in switches with their measured quality cost shown. | Same rule as `NNS-SR-1` (gates off by default). |
+| `RTM-D3` | No layer pipelining on one CPU. | Measured slower (`RCR-2`, `RCR-10`). |
+| `RTM-D4` | Parallel methods (speculation depth, batch width, parallel drafts) are chosen from the measured width cost `c(W)`, not fixed defaults. | Width is not free on CPU (measured). |
+| `RTM-D5` | Experimental code lives in its own file (`src/bin/nexus-fit.rs`, `examples/q8_kernel_lab.rs`, new modules behind one `mod` line and an env switch). | Owner rule: one line from removal. |
+
+## 3. Tasks
+
+| Id | Task | Acceptance | Status |
+|---|---|---|---|
+| `RTM-0` | This plan and the research page, registered in the master roadmap. | Both pages linked from the master roadmap; `master-roadmap-check.py` passes. | done |
+| `RTM-1` | Bandwidth probe by thread count with the knee (fewest threads reaching 90 % of peak). Prototype in `nexus-fit`; then into `HardwareProfile` (cached, at most once per process, capped buffer) and used by `auto_configure` / `evaluate_device_tune` instead of assumed bandwidth. | Probe in `HardwareProfile` with unit tests on the knee rule; `evaluate_device_tune` reports measured bandwidth; PC and cloud runs archived. | partial: prototype probe measured on cloud (35.7 to 39.0 GB/s, knee 4 of 4) |
+| `RTM-2` | Header-only model facts per file in the NEXUS layout: resident bytes, active bytes per token (tied embeddings, MoE used/total), KV bytes per token (separate and fused QKV), dtype mix. Prototype in `nexus-fit`; then a `nexus-detect` function shared with the desktop and the swarm advert. | Facts match the engine's own `estimated_ram_footprint_bytes` and `kv_cache_bytes` within 5 % on 6 real models. | partial: prototype facts for GGUF; `.nexus`/`.nxm` and safetensors not yet |
+| `RTM-3` | Predict-then-confirm recommender: Gaussian posterior on `eta` per (machine, architecture, dtype); recommend when P(speed >= floor) >= 0.9; Euclidean distance to the user's three-knob target; confirm top three with a 30 to 60 s real run; store measured profiles; update `eta` from every real run. | On 8 models, the recommender's pick equals the best measured pick under each of three knob settings; predictions shown with intervals. | partial: one-`eta` prediction measured (median 16 to 18 % error); no posterior, no confirm step yet |
+| `RTM-4` | Shareable fit format: `machine`, `model`, `measured` JSON cards with hashes; schema in `docs/files/`; signed with the `.nxu` key for swarm sharing; optional `model` card in `.nxm` metadata. | Schema with validation tests; a card made on the PC verifies in the cloud. | todo |
+| `RTM-5` | Faster Q8_0 matvec: (A) vector accumulation across blocks, one horizontal sum per row (exact to f32 rounding); then f32 scales pre-decoded at load; then AVX-512 VNNI and NEON `sdot` paths; (B) opt-in int8 activation path (`NEXUS_Q8_ACT=1`). | Lab: A >= 1.5x; end-to-end decode >= 1.3x on Qwen2.5 0.5B and Phi-4-mini with identical greedy text (A) or perplexity within 0.5 % (B), cloud and PC. | partial: lab measured A 1.53 to 1.60x, B 1.81 to 1.83x (synthetic weights) |
+| `RTM-6` | Width cost `c(W)` measured at load (7 short passes) and stored in the fit profile; the scheduler picks draft depth `k` by maximising `E[A(k)] / c(k+1)` with online acceptance `alpha`, and batch width by Fibonacci search on measured throughput. | Prompt-lookup speculation never runs slower than plain decoding on the test set; throughput with 8 chats >= fixed-width baseline. | partial: width curve measured on Qwen2.5 0.5B |
+| `RTM-7` | F16 on CPU: fix the F16 kernel (F16C conversion, vector accumulation) or transcode F16 to Q8_0 at load behind a switch. | F16 model decodes within 1.3x of its Q8_0 twin, or the switch shows the measured speed and quality. | todo (measured: F16 3.9x slower) |
+| `RTM-8` | KV cache dtype: f16 (exact enough for default after tests) and Q8_0 (opt-in), page-compatible with prefix sharing, fork and rollback. | Greedy text unchanged on 6 models with f16 KV for 512 tokens; RSS drop measured; MPI/MPX/RCR tests pass. | todo |
+| `RTM-9` | Multi-model residency manager: one page budget across loaded models via `memory_arbiter`; hot set pinned, cold weights mapped; fit arithmetic from `RTM-2` decides what can co-reside. | Two models loaded in one process answer alternately with no reload; RSS within the predicted budget. | todo |
+| `RTM-10` | Shared-prefix attention (Hydragen-style): sessions forked from one prefix compute prefix attention once per step (stacked queries) and merge with their suffix by log-sum-exp. | Bit-for-bit or within 1e-5 of per-session attention; 8 sessions on a 4,096-token shared prefix at least 1.5x faster per step. | todo |
+| `RTM-11` | 1-bit delta models over a shared base (BitDelta-style sign + per-matrix scale), loaded as a session overlay like adapters; converter in `nexus-runtime`. | A fine-tune and its base served from one base in one process; quality within the BitDelta paper's reported envelope on a small eval; RAM per extra model measured. | todo |
+| `RTM-12` | Tensor dedup across loaded models by SHA-256 of tensor bytes; identical tensors mapped once. Measure the dedup ratio over the owner's model folders first. | Report of identical-tensor bytes across the owner's catalog; if >= 5 %, dedup in the loader with a test. | todo |
+| `RTM-13` | Superposed drafts for "give me k alternatives" and short completions, gated by `RTM-6` width cost. | k=3 alternatives cost < 1.5x one answer on CPU after `RTM-5`; quality judged on a small set. | research |
+| `RTM-14` | Threads at the bandwidth knee and an "Eco" mode reporting joules per token where Linux powercap or Windows energy counters are readable (read-only). | Same tok/s with fewer threads on the PC, energy per token reported. | todo |
+| `RTM-15` | Workflow stations (assembly line): planner model, writer model and test runner as stations with work-in-progress limits sized by Little's law; one item flows while the next is written. | End-to-end tasks per hour beat the sequential loop on the `RTM-17` task set. | research |
+| `RTM-16` | Auto surface: desktop "Auto" switch and CLI `--auto` read the fit profile and the three knobs; every chosen setting is shown with its reason. Coordinate with the desktop thread. | Click-through on cloud and PC. | todo |
+| `RTM-17` | Rewind-and-inject repair and best-of-N forks: checkpoint before an edit, tests after the answer, rollback + inject failure, N forks from one checkpoint batched. | On 20 small repository tasks with tests, a 1 to 4B model passes more tasks per hour than plain re-prompting on the same machine. | todo |
+| `RTM-18` | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`. | Archived runs; rows updated with the new numbers either way. | todo |
+| `RTM-19` | Fit cards in swarm and P2P-AI adverts so gateways route heavy jobs to nodes whose fit card says the big model fits and is fast, light jobs to small brute-force models (see `arena-nexus-engine/P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`). Coordinate with the P2P-AI restructure thread. | A signed fit card appears in the node advert and the gateway's routing score uses it in a test. | todo |
+
+## 4. Rules
+
+| Id | Rule | Standard |
+|---|---|---|
+| `RTM-SR-1` | Probes are bounded: capped buffers (at most 1 GiB and 1/8 of available RAM), capped threads, bounded repeats. | CWE-400, CWE-770, NIST SC-5 |
+| `RTM-SR-2` | Model files are untrusted: header parsing only through the bounded `nexus-detect` readers; no tensor data read for prediction. | CWE-125, CWE-190, ASVS V5 |
+| `RTM-SR-3` | Shared fit cards carry no usernames, paths or hostnames; machine identity is a salted hash; cards are signed before they enter the swarm. | CWE-200, NIST AU-9, SI-7 |
+| `RTM-SR-4` | Lossy speed switches are off by default and show their measured quality cost. | NIST SA-11 (evidence), `NNS-SR-1` |
+| `RTM-SR-5` | GPU work in any row follows the GPU safety rules (`docs/security/gpu-safety-rules.md`): no device creation without the owner's yes. | owner rule 2026-12-01 |
+
+## 5. Progress log
+
+| Date | Rows | What happened | Evidence |
+|---|---|---|---|
+| 2026-12-05 | `RTM-0`, `RTM-1`..`RTM-3` part, `RTM-5` part, `RTM-6` part | Research page and plan; `nexus-fit` prototype (probe + header facts + prediction); `q8_kernel_lab`; real check on 9 model files; width curve. | [runtime-fit](../../HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md), [kernels-q8lab](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md) |

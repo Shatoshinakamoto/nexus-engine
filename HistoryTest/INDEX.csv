@@ -1111,3 +1111,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_222636Z_claude-ui-mpx-click_9020dba,2026-12-03T22:26:36Z,claude-ui-mpx-click,9020dba,,user PC (Windows),fail,0,1,0,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
 2026-12-03_223410Z_claude-ui-mpx-click_9020dba,2026-12-03T22:34:10Z,claude-ui-mpx-click,9020dba,,user PC (Windows),pass,,,,"Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)"
 2026-12-03_224216Z_site_9020dba,2026-12-03T22:42:16Z,site,9020dba,,user PC (Windows),pass,,,,site
+2026-12-05_142513Z_runtime-fit_66f341b,2026-12-05T14:25:13Z,runtime-fit,66f341b,,cloud container,pass,,,,"Fit predictor: one bandwidth probe + GGUF header vs real native decode speed, 8 models"
+2026-12-05_143156Z_kernels-q8lab_66f341b,2026-12-05T14:31:56Z,kernels-q8lab,66f341b,,cloud container,pass,,,,"Q8_0 matvec lab: shipped kernel vs deferred-hsum (A) and int8-dot (B), 1 GiB weights"

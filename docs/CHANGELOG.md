@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-05 - Runtime methods plan, fit predictor and Q8 kernel lab (experimental)
+
+### Added
+- **`docs/research/runtime-methods-brainstorm.md`** and **`docs/roadmap/RUNTIME-METHODS-PLAN.md`**
+  (`RTM-0`..`RTM-19`, registered in `FEATURE_PLANS` and the master roadmap): measured brainstorm of runtime-only
+  methods for faster, more parallel and smaller execution and an evidence-based "Auto"; builds on the arena
+  `computer-llm`, `beyond-single-shot` and `einsum-core` brainstorms and the RCR/NNS/MPI/MPX/NFL/SWP plans.
+- **`nexus-fit`** (`crates/nexus-runtime/src/bin/nexus-fit.rs`, experimental, self-contained): bandwidth probe by
+  thread count with the knee, header-only model facts in the NEXUS layout (resident, active bytes per token,
+  KV per token, MoE and fused QKV), roofline and calibrated predictions, fit verdicts. Docs:
+  `docs/features/fit-predictor.md`, `docs/commands/nexus-fit.md`.
+- **`q8_kernel_lab`** example (`crates/nexus-ternary-kernels/examples/`): shipped Q8_0 matvec vs an exact
+  vector-accumulation variant (1.53 to 1.60x) and an int8-dot variant (1.81 to 1.83x).
+- **`tests/real/runtime/fit_predict_real.py`**: real-model check of the predictor with leave-one-out and the
+  batched-width cost curve.
+- HistoryTest runs `2026-12-05_142513Z_runtime-fit_66f341b` and `2026-12-05_143156Z_kernels-q8lab_66f341b`.
+
+### Findings recorded (no code behaviour changed)
+- CPU decode reaches about 21 % of the memory-bandwidth ceiling (kernel-bound); F16 models run 3.9x slower than
+  their Q8_0 twins; K-quant GGUFs occupy Q8_0 size in RAM (transcoded); a batched pass over 4 tokens costs 2.04x
+  one decode step on Qwen2.5 0.5B.
+
+---
+
 ## 2026-12-04 - Cross-project index, roadmap counts, and the worktree false-failure fix
 
 ### Added

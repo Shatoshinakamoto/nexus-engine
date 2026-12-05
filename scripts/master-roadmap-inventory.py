@@ -93,6 +93,7 @@ FEATURE_PLANS = {
  'docs/roadmap/PEER-SWARM-PLAN.md': r'SWM-\d+[a-z]?',
  'docs/roadmap/NETWORK-TRAINING-ROADMAP.md': r'NT-\d+[a-z]?',
  'docs/roadmap/SWEEP-MODES-ROADMAP.md': r'SWP-(?:[CRWB])?\d+',
+ 'docs/roadmap/RUNTIME-METHODS-PLAN.md': r'RTM-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}
