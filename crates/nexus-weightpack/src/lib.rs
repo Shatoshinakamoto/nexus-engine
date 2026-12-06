@@ -537,6 +537,18 @@ pub fn encode_tile(data: &[u8], kind: Option<Kind>) -> (Codec, Vec<u8>) {
             Codec::Bytes
         }
     };
+    // Repetition fallback: order-0 field coding cannot see repeated blocks (e.g. untrained embedding rows in
+    // stories15M quants, where zlib reaches 0.48 and the field split 0.85). Only tiles whose sampled 32-byte
+    // chunks repeat pay for a deflate attempt, so real trained weights keep the fast path.
+    if codec != Codec::Bytes && repeat_fraction_pct(data) >= REPEAT_PROBE_PCT {
+        let d = miniz_oxide::deflate::compress_to_vec(data, 6);
+        if d.len() + 4 < out.len() {
+            out.clear();
+            out.extend_from_slice(&(d.len() as u32).to_le_bytes());
+            out.extend_from_slice(&d);
+            return (Codec::Deflate, out);
+        }
+    }
     // A typed split that does not beat plain bytes falls back (e.g. random data mislabelled as BF16).
     if codec != Codec::Bytes && out.len() > data.len() + 8 {
         let mut o = Vec::with_capacity(data.len() + 8);
@@ -544,6 +556,23 @@ pub fn encode_tile(data: &[u8], kind: Option<Kind>) -> (Codec, Vec<u8>) {
         return (Codec::Bytes, o);
     }
     (codec, out)
+}
+
+/// Sampled repeated 32-byte chunks (percent) at or above which a typed tile also tries deflate.
+const REPEAT_PROBE_PCT: usize = 3;
+
+/// Percent of sampled 32-byte chunks (every 4th) that repeat an earlier sampled chunk of the same tile.
+/// Bounded work: at most `len / 128` hash-set inserts per tile.
+fn repeat_fraction_pct(data: &[u8]) -> usize {
+    let mut seen = std::collections::HashSet::with_capacity(data.len() / 128 + 1);
+    let (mut n, mut dup) = (0usize, 0usize);
+    for c in data.chunks_exact(32).step_by(4) {
+        n += 1;
+        if !seen.insert(c) {
+            dup += 1;
+        }
+    }
+    (dup * 100).checked_div(n).unwrap_or(0)
 }
 
 /// Decodes one tile to exactly `len` bytes. `payload` is untrusted.
@@ -1341,5 +1370,22 @@ mod tests {
         c[rt.comp_off as usize..rt.comp_off as usize + 4]
             .copy_from_slice(&(ri as u32).to_le_bytes());
         assert!(unpack(Cursor::new(&c), Vec::new(), u64::MAX, 1).is_err());
+    }
+
+    #[test]
+    fn repeated_quant_blocks_take_the_deflate_fallback() {
+        // Q8_0 tile where most blocks repeat (like untrained embedding rows): field coding alone misses this.
+        let mut f = Vec::new();
+        let distinct = gaussian_bf16(17 * 64, 3);
+        for i in 0..4096 {
+            let b = &distinct[(i % 64) * 34..(i % 64) * 34 + 34];
+            f.extend_from_slice(b);
+        }
+        let (c, p) = encode_tile(&f, Some(layout::Kind::Q8_0));
+        assert_eq!(c, Codec::Deflate);
+        assert!(p.len() < f.len() / 10);
+        assert_eq!(decode_tile(c, &p, f.len()).unwrap(), f);
+        // Trained-looking data does not trigger the probe.
+        assert!(repeat_fraction_pct(&gaussian_bf16(65_536, 5)) < REPEAT_PROBE_PCT);
     }
 }
