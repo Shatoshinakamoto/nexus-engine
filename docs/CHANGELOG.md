@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Prefill attention for all prompt tokens at once (LAT-11)
+
+### Changed
+- Batched prefill appends every prompt token's key/value first, then attends all tokens of the block at once over the worker pool, split by key/value head group with strided tokens. Bit-identical (new test `lat11_prefill_attention.rs`, same tokens on SmolLM2 and Qwen2.5 0.5B). Attention kernel time on a 1,578-token prompt: SmolLM2 2.36 to 1.77 s, Qwen 2.23 to 1.97 s (cloud, 4 vCPU). `NEXUS_PREFILL_ATTN_ITEMS=0` keeps the old path. [Tests](../HistoryTest/runs/2026-12-06_203642Z_runtime-latency_32cba3b/RUN.md).
+
 ## 2026-12-06 - `nexus-runtime run` prints elastic precision counters (NNS-9)
 
 ### Added
