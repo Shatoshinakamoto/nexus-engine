@@ -1,0 +1,11 @@
+id: 2026-12-06_105334Z_runtime-confidence_788fb13
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 104.1
+commit: 788fb1300efe2ee45ed7c1d5b2b3653d3b4c0a7e
+machine: cloud

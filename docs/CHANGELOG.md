@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Answer confidence signal (arena lab L9)
+
+### Added
+- `GenerationResult::confidence` (`steps`, `mean_top1`, `min_top1`, `low_fraction`): top-1 probability summary of the sampled steps, in `nexus-runtime run --json`, `bench --json` and chat `nexus_telemetry`. Measurement only; tokens are unchanged. [Feature page](features/answer-confidence.md).
+- Test tools: `examples/confidence_auroc.rs`, `tests/real/runtime/test_confidence_real.py`.
+
+### Evidence
+- [real engine: AUROC 0.841 Qwen2.5-0.5B, 0.822 SmolLM2-135M](../HistoryTest/runs/2026-12-06_105334Z_runtime-confidence_788fb13/RUN.md).
+
 ## 2026-12-06 - NXWP delta against a base model (AR-C6)
 
 ### Added

@@ -66,7 +66,7 @@ L11 used SmolLM2-135M base vs Instruct. Script: `scripts/real/arena_idea_lab.py`
 | L6 | Randomized Hadamard rotation before 4-bit weights (EXP-N2, llm-next M1, Q1) | Weight error -11%; mean KL -19%, -24%, -12%; perplexity 37.5->34.7, 4.76->4.43, 5.49->4.81 | **REJECTED after engine test (2026-12-06)**: built as `Q4_0H`, but the engine run 102504Z gave perplexity +1.6% (Qwen) / +1.9% (SmolLM2) vs GGML Q4_0. Weight error still -10%, but the lab baseline (absmax/7) was weaker than GGML Q4_0 (max/-8). Code reverted. |
 | L7 | Tiled online softmax (NX-04, EXP-O1) | 1 of 4,032 outputs bit-identical to two-pass; largest relative difference 7.8e-7 | **CONCRETE as opt-in numerical mode only** (confirms Arena ch.47); never the strict default |
 | L8 | Prompt-lookup drafts (NX-13) | Proposal made at 58-67% of positions, first token accepted 15-29%, about 0.2-0.56 tokens accepted per proposal of 8 | **CONCRETE (AR-10)**: keep drafts short and turn them off when acceptance is low |
-| L9 | Cheap uncertainty as an escalation trigger (EXP-E4, EXP-S5, R1, R14) | Flags wrong next tokens with AUROC 0.86, 0.88, 0.89 (top-1 probability); entropy 0.83-0.87 | **POSSIBLE -> CONCRETE** as a token-level signal; task-level escalation still needs EXP-S5 |
+| L9 | Cheap uncertainty as an escalation trigger (EXP-E4, EXP-S5, R1, R14) | Flags wrong next tokens with AUROC 0.86, 0.88, 0.89 (top-1 probability); entropy 0.83-0.87 | **DONE** (2026-12-06): `GenerationResult::confidence`; real-engine AUROC 0.84 / 0.82 ([answer-confidence](../features/answer-confidence.md)); task-level escalation still needs EXP-S5 |
 | L10 | Fibonacci / power-of-two page classes (EXP-M6, R6) | Waste for a lognormal chat mix (median 546 tokens): fixed 16-token pages 0.7%, Fibonacci 11.8%, power-of-two 13.5%, fixed 256 11.3% | **REJECTED**: small fixed pages (what NEXUS has) win |
 | L11a | Exact base + delta storage (R5, computer-llm P2, task vectors) | Fine-tune XOR base: 8.38 bits/weight vs 10.67 for the fine-tune alone (order-0); only 2.3% of words identical | **DONE** (2026-12-06, AR-C6): `nexus-weightpack pack --base`; real codec 178.6 -> 141.2 MB (-21%) on SmolLM2-135M instruct vs base |
 | L11b | Low-rank delta for a full fine-tune | Rank 128 keeps 63% of delta energy; end-to-end KL 0.05 (rank 128), 0.11 (rank 32) vs the real fine-tune | **REJECTED** for full fine-tunes; only LoRA-style adapters are low rank (already supported) |
@@ -204,7 +204,7 @@ becomes a default.
 | Fix-after-prompt loop: tests in the graph, failure localization, delta repair | T1-T3, EXP-S2 | **CONCRETE** | |
 | Revision-guarded replay of tool receipts | ch.46 | **CONCRETE** | AR-15 |
 | Incremental build semantics for agents (content-addressed facts) | R10, ch.30 | **CONCRETE** | |
-| Quantified when-to-ask (escalation) | F7, EXP-A4, EXP-S5 | **CONCRETE** (signal, L9) | |
+| Quantified when-to-ask (escalation) | F7, EXP-A4, EXP-S5 | **DONE** (signal, L9) | `confidence` in results |
 | Budgeted branch-aware checkpoint retention | ch.48 | **CONCRETE** | |
 | Protected intent section | F6 | **CONCRETE** | |
 | Pairwise drift alarm for co-editing | F8 | **CONCRETE** | |

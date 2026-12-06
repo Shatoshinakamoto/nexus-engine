@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Answer confidence telemetry (numbers only)
+- **Type:** hardening review of a new telemetry field
+- **CVE / CWE / advisory:** none; CWE-754, CWE-200 considered
+- **Severity:** n/a
+- **Affected:** crates/nexus-runtime/src/confidence.rs (new), engine.rs GenSession, server.rs telemetry_json, main.rs bench JSON
+- **What changed:** results carry four numbers summarising top-1 probabilities. Non-finite logits are skipped; no token text or prompt data is added; sampling is untouched.
+- **Why it is secure now:** read-only statistic, fail-safe on bad logits (NIST SI-10); documented that confidence is not correctness.
+- **Verification:** `cargo test -p nexus-runtime --lib confidence` (2 pass); real run HistoryTest/runs/2026-12-06_105334Z_runtime-confidence_788fb13.
+
 ## 2026-12-06 — NXWP delta files require the exact base (AR-C6)
 - **Type:** hardening (new opt-in container version)
 - **CVE / CWE / advisory:** none; CWE-354, CWE-20, CWE-190, CWE-125 considered
