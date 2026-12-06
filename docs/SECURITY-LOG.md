@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Opt-in compressed KV pages (f16, int8 with centered keys)
+- **Type:** hardening (new opt-in component)
+- **CVE / CWE / advisory:** none; CWE-681, CWE-190, CWE-20, CWE-754, CWE-125, CWE-787, CWE-117 considered
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** crates/nexus-runtime/src/kv_store.rs (new), engine.rs KV cache
+- **What changed:** KV pages can be stored as f16 or int8. Values outside the f16 range or non-finite keep the page in f32 (CWE-681). Row writes and reads are bounds-checked against page stride and token count (CWE-125/787); scales are computed with checked division and finite guards (CWE-190/754). The centre is only set from finite page-0 keys. An unknown `NEXUS_KV_DTYPE` value falls back to f32 and is logged with a fixed message that does not echo the value (CWE-117). MLA layers always stay f32.
+- **Why it is secure now:** default is unchanged (f32); compressed modes fail safe to f32 (NIST SI-10, SI-17).
+- **Verification:** `cargo test -p nexus-runtime kv_store` (3 unit tests) and `compressed_kv_pages_shrink_memory_and_keep_generating` pass; real models 6/6 in HistoryTest/runs/2026-12-06_072854Z_runtime-kv-store_7935d4a.
+
 ## 2026-12-06 — Connector sign-in (OAuth 2.1) and connector tool calls asked every time
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-352, CWE-522, CWE-918, CWE-88, CWE-862, CWE-359, CWE-400, CWE-94 considered; OWASP LLM01/LLM06

@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Opt-in compressed KV pages: f16 and int8 with centered keys (RTM-8, AR-21)
+
+### Added
+- `NEXUS_KV_DTYPE=f32|f16|int8c` and `NexusEngine::set_kv_store` choose how KV-cache pages are stored ([feature page](features/kv-store.md)). Default stays `f32`.
+- `f16`: half the KV memory; same greedy tokens as f32 on all 12 real prompts (Qwen2.5-0.5B, SmolLM2-135M). Values above the f16 range keep the page in f32.
+- `int8c`: about 28% of f32 KV memory; page 0 stays exact, later keys are stored as int8 of (key minus the page-0 mean key) with one scale per token and head. Same tokens on long prompts; short prompts can drift after a few dozen tokens.
+- `crates/nexus-runtime/src/kv_store.rs`, in-engine test `compressed_kv_pages_shrink_memory_and_keep_generating`, real-model test `tests/real/runtime/test_kv_store_real.py`.
+
+### Known cost
+- Compressed pages are widened to f32 before attention, so decode runs at 0.89-0.91x of f32 on Qwen 0.5B and about 0.5x on SmolLM2. A kernel that reads f16/int8 pages directly is next (AR-21b).
+
+### Evidence
+- [real models 6/6](../HistoryTest/runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md), [first run before the f16 table](../HistoryTest/runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md).
+
 ## 2026-12-06 - Connections: Claude's default connectors, 9router providers, connector tools in Develop chats (DEV-30..DEV-32)
 
 ### Added
