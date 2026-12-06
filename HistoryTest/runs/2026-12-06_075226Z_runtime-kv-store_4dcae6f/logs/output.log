@@ -1,0 +1,7 @@
+setUpClass (__main__.make_case.<locals>.Case) ... skipped 'model qwen2.5-0.5b-instruct not fetched (scripts/real/fetch_models.py)'
+setUpClass (__main__.make_case.<locals>.Case) ... skipped 'model smollm2-135m-instruct not fetched (scripts/real/fetch_models.py)'
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.000s
+
+OK (skipped=2)

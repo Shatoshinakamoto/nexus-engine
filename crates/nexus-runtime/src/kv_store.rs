@@ -222,12 +222,27 @@ impl KvPageBuf {
             Self::I8 { q, scale } => {
                 let g = group.max(1);
                 let per_tok = stride / g;
-                let src = &q[a..a + n];
-                for (j, d) in out.iter_mut().enumerate() {
+                // Walk the row in scale groups so the inner loops have one scale and vectorise.
+                let mut j = 0;
+                while j < n {
                     let pos = start + j;
+                    let len = (g - pos % g).min(n - j);
                     let s = scale[slot * per_tok + pos / g];
-                    let c = centre.map_or(0.0, |c| c[pos]);
-                    *d = f32::from(src[j]) * s + c;
+                    let src = &q[a + j..a + j + len];
+                    let dst = &mut out[j..j + len];
+                    match centre {
+                        Some(c) => {
+                            for ((d, &x), &cv) in dst.iter_mut().zip(src).zip(&c[pos..pos + len]) {
+                                *d = f32::from(x) * s + cv;
+                            }
+                        }
+                        None => {
+                            for (d, &x) in dst.iter_mut().zip(src) {
+                                *d = f32::from(x) * s + 0.0;
+                            }
+                        }
+                    }
+                    j += len;
                 }
             }
         }
