@@ -148,6 +148,21 @@ fn main() {
         return;
     }
 
+    // LAT_ONLY=decode: greedy decode after a short prompt only (64 tokens, median of REPS), for quick A/B runs.
+    if std::env::var("LAT_ONLY").as_deref() == Ok("decode") {
+        let short = prompt_of(&engine, 16);
+        let mut tps = Vec::new();
+        let mut ids = Vec::new();
+        for _ in 0..reps {
+            let (_, r, i, _) = run(&engine, &short, &greedy(64));
+            tps.push(r);
+            ids = i;
+        }
+        let fnv = ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| (h ^ id as u64).wrapping_mul(0x100_0000_01b3));
+        println!("{}", serde_json::json!({"decode_short_tok_s": median(&tps), "all": tps, "ids_fnv1a": format!("{fnv:016x}")}));
+        return;
+    }
+
     // Tokenizer on a ~24 KB text.
     let long_text: String = PARA.repeat(80);
     let mut tok_ms = Vec::new();

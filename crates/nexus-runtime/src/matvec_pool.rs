@@ -103,6 +103,33 @@ where
     T: Send,
     F: Fn(T) -> Result<()> + Sync,
 {
+    run_shards_with(items, job, false)
+}
+
+/// LAT-21: like [`run_shards`], but when the spinning pool cannot take the job (another request holds it, nested,
+/// or the pool is not `spin`) the items run one after another on the calling thread instead of on the rayon pool.
+/// Used for small matvecs that are only worth splitting when dispatch costs a few microseconds: a rayon wake-up
+/// (47-97 us measured) would cost more than the serial kernel. Same kernel on the same rows, so results are
+/// bit-identical either way.
+///
+/// # Errors
+/// The first error any item returned, or the panic error.
+pub fn run_shards_prefer_inline<T, F>(items: Vec<T>, job: F) -> Result<()>
+where
+    T: Send,
+    F: Fn(T) -> Result<()> + Sync,
+{
+    run_shards_with(items, job, true)
+}
+
+fn run_shards_with<T, F>(items: Vec<T>, job: F, inline_fallback: bool) -> Result<()>
+where
+    T: Send,
+    F: Fn(T) -> Result<()> + Sync,
+{
+    if inline_fallback && (pool_kind() != PoolKind::Spin || items.len() <= 1) {
+        return run_inline(items, &job);
+    }
     let panic_err = || RuntimeError::Format("matvec shard thread panicked".into());
     // LAT-5: the spinning pool first when selected; `None` (busy with another caller, nested, or not startable)
     // falls through to the rayon pool below with the items untouched.
@@ -130,9 +157,25 @@ where
         if items.len() != n {
             return Err(panic_err());
         }
+        if inline_fallback {
+            return run_inline(items, &job);
+        }
         return run_shards_rayon(items, job);
     }
     run_shards_rayon(items, job)
+}
+
+/// Runs every item in order on the calling thread; a panic becomes the usual shard error (CWE-248).
+fn run_inline<T, F>(items: Vec<T>, job: &F) -> Result<()>
+where
+    F: Fn(T) -> Result<()>,
+{
+    for item in items {
+        // SECURITY: a panicking item becomes an error instead of unwinding through the caller (CWE-248).
+        catch_unwind(AssertUnwindSafe(|| job(item)))
+            .unwrap_or_else(|_| Err(RuntimeError::Format("matvec shard thread panicked".into())))?;
+    }
+    Ok(())
 }
 
 /// The NNS-10 path: the rayon pool, or scoped threads when the pool is off.
@@ -203,6 +246,39 @@ mod tests {
         let r = run_shards(vec![0, 1], |i| {
             if i == 1 {
                 panic!("shard panic in test");
+            }
+            Ok(())
+        });
+        assert!(matches!(r, Err(RuntimeError::Format(m)) if m.contains("panicked")));
+    }
+
+    #[test]
+    fn prefer_inline_runs_every_item_once_even_while_the_pool_is_busy() {
+        // A busy spin pool (held by another thread's long job) must make the small job run inline, not lose items.
+        let hold = std::thread::spawn(|| {
+            run_shards(vec![0u32; 4], |_| {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                Ok(())
+            })
+        });
+        for _ in 0..20 {
+            let mut out = vec![0u32; 32];
+            let items: Vec<(usize, &mut [u32])> = out.chunks_mut(4).enumerate().collect();
+            run_shards_prefer_inline(items, |(i, chunk)| {
+                for v in chunk.iter_mut() {
+                    *v += i as u32 + 1;
+                }
+                Ok(())
+            })
+            .unwrap();
+            for (i, c) in out.chunks(4).enumerate() {
+                assert!(c.iter().all(|&v| v == i as u32 + 1), "{c:?}");
+            }
+        }
+        hold.join().unwrap().unwrap();
+        let r = run_shards_prefer_inline(vec![0, 1], |i| {
+            if i == 1 {
+                panic!("inline shard panic in test");
             }
             Ok(())
         });
