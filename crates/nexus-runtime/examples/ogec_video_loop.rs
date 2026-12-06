@@ -40,13 +40,15 @@ fn num<T: std::str::FromStr>(s: &str, what: &str) -> T {
     s.parse().unwrap_or_else(|_| die(what))
 }
 
-/// The proxy "model": a fixed per-pixel style (inverted colours, 16 levels).
+/// The proxy "model": a fixed per-pixel style (4 levels per channel). It is
+/// idempotent (styling a styled pixel changes nothing), like a model that
+/// keeps a painting it is handed.
 /// Per-pixel, so refining a crop gives the same pixels as refining the frame.
 fn proxy_style(f: &Frame) -> Frame {
     Frame {
         w: f.w,
         h: f.h,
-        rgb: f.rgb.iter().map(|v| (255 - v) / 16 * 16 + 8).collect(),
+        rgb: f.rgb.iter().map(|v| v / 64 * 64 + 32).collect(),
     }
 }
 
@@ -96,7 +98,12 @@ fn main() {
         .ok()
         .map(|v| num::<usize>(&v, "OGEC_VIDEO_SETTLE"))
         .unwrap_or(VideoSpec::default().settle_radius);
+    // OGEC_VIDEO_PAINTED=0 cuts refine boxes from the raw source (OGEC-9 behaviour).
+    let painted_context = std::env::var("OGEC_VIDEO_PAINTED")
+        .map(|v| v != "0")
+        .unwrap_or(true);
     let spec = VideoSpec {
+        painted_context,
         settle_radius,
         min_box,
         outlier_share,
@@ -124,7 +131,7 @@ fn main() {
 
     if mode == "proxy" {
         // Model-free check of the loop itself: the "model" is a fixed per-pixel
-        // style (inverted, 16 levels), so a perfect loop equals the style of
+        // style (4 levels per channel), so a perfect loop equals the style of
         // every source frame and every difference is a loop fault (trail,
         // seam, stale patch). Reports PSNR per frame against that target.
         let mut refine = |f: &Frame, _i: usize| -> Result<Frame, String> { Ok(proxy_style(f)) };

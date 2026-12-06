@@ -116,6 +116,12 @@ pub struct VideoSpec {
     /// an object with traces of the object ("halo"); without the second pass
     /// those traces stay behind as a trail once the object has moved on.
     pub settle_radius: usize,
+    /// OGEC-9b painted context: the picture handed to the refine step keeps
+    /// the current painting outside the patches being refined (only those
+    /// take the raw source). An image model given a small raw crop paints it
+    /// in a style of its own, so neighbouring boxes do not match; with the
+    /// painting around them it continues that painting instead.
+    pub painted_context: bool,
 }
 
 impl Default for VideoSpec {
@@ -131,6 +137,7 @@ impl Default for VideoSpec {
             outlier_share: 0.01,
             memory: true,
             settle_radius: 2,
+            painted_context: true,
         }
     }
 }
@@ -527,7 +534,8 @@ pub fn run_loop(
                         // The box is refined from the source itself (like a whole-frame
                         // refine with the same seed would), and only the changed
                         // patches are blended in; the rest stays the warped output.
-                        let crop = cur.crop(bx, by, bw, bh);
+                        let crop = refine_input(&next, cur, &changed, p, spec.painted_context)
+                            .crop(bx, by, bw, bh);
                         let refined = checked(refine(&crop, i)?, bw, bh)?;
                         let mut full = next.clone();
                         for r in 0..bh {
@@ -578,7 +586,9 @@ pub fn run_loop(
                                     pending.push((x, y));
                                 }
                             }
-                            let crop = cur.crop(bx, by, bw, bh);
+                            let crop =
+                                refine_input(&next, cur, &settle_mask, p, spec.painted_context)
+                                    .crop(bx, by, bw, bh);
                             let refined = checked(refine(&crop, i)?, bw, bh)?;
                             let mut full = next.clone();
                             for r in 0..bh {
@@ -665,6 +675,30 @@ pub fn clean_box(
         by += ALIGN;
     }
     best.map(|(b, _)| b)
+}
+
+/// OGEC-9b: the picture a refine box is cut from. With `painted` it is the
+/// current painting with the source pasted into the `mask` patches; without,
+/// the source alone (the OGEC-9 behaviour).
+fn refine_input(paint: &Frame, cur: &Frame, mask: &[bool], patch: usize, painted: bool) -> Frame {
+    if !painted {
+        return cur.clone();
+    }
+    let (w, h) = (cur.w, cur.h);
+    let pw = w.div_ceil(patch);
+    let mut out = paint.clone();
+    for (k, m) in mask.iter().enumerate() {
+        if !*m {
+            continue;
+        }
+        let (x0, y0) = ((k % pw) * patch, (k / pw) * patch);
+        let x1 = (x0 + patch).min(w);
+        for y in y0..(y0 + patch).min(h) {
+            let (s, e) = ((y * w + x0) * 3, (y * w + x1) * 3);
+            out.rgb[s..e].copy_from_slice(&cur.rgb[s..e]);
+        }
+    }
+    out
 }
 
 /// The most common block motion (the camera / background motion); ties keep
@@ -964,7 +998,7 @@ mod tests {
         let style = |f: &Frame| Frame {
             w: f.w,
             h: f.h,
-            rgb: f.rgb.iter().map(|v| (255 - v) / 16 * 16 + 8).collect(),
+            rgb: f.rgb.iter().map(|v| v / 64 * 64 + 32).collect(),
         };
         let score = |spec: VideoSpec| {
             let mut refine = |f: &Frame, _: usize| -> Result<Frame, String> { Ok(style(f)) };
