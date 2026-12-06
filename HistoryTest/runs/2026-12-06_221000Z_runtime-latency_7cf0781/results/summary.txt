@@ -1,0 +1,11 @@
+id: 2026-12-06_221000Z_runtime-latency_7cf0781
+verdict: pass
+verdict_reason: not recorded
+passed: 54
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7cf0781de821dfea3c79e6311404bb4f04547d7a
+machine: pc

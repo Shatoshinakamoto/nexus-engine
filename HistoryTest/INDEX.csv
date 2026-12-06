@@ -1368,3 +1368,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_214614Z_runtime-cpu-kernels_1b28e76,2026-12-06T21:46:14Z,runtime-cpu-kernels,1b28e76,,cloud container,pass,,,,"exact decode: per-block vs 8-rows vs 8-blocks horizontal sums, cloud A/B"
 2026-12-06_215633Z_drive-safeguards_fd60bc0,2026-12-06T21:56:33Z,drive-safeguards,fd60bc0,,cloud container,pass,24,0,0,DRV-16: slice-run workers use their own file handles
 2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0,2026-12-06T21:59:30Z,nxu-verify-nexus-base,fd60bc0,main,cloud container,pass,9,0,0,update verify accepts a .nexus base (NT-14 follow-up) + lora_native and nxu regression
+2026-12-06_221000Z_runtime-latency_7cf0781,2026-12-06T22:10:00Z,runtime-latency,7cf0781,,user PC (Windows),pass,54,0,1,PC decode re-check of exact hsum variants 0/1/rows

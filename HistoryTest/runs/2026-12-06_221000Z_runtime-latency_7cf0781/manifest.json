@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "38072faf488144bc90ebad12d98b0152a0a2a3e23dec5658df4816ba63d81000",
+   "size": 1382
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8526f28dac486637de09bbe22985c8327427c8ba5e928d8e8770746524886c0e",
+   "size": 136
+  },
+  "logs/report.log": {
+   "sha256": "bd3ac5bcb4bdeb0c560f1ce92d49a7f79e9fcc0eed9dd0d7714897472e1336e2",
+   "size": 1417
+  },
+  "results/summary.txt": {
+   "sha256": "94dc3196e3f9fababe5794215c67737a6f7e448854df2b428d046bebe8f55ac2",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e9c6720935beb9badb0d10b042edcd290ec5b54465613c2322be410b80411d3f",
+  "run_id": "2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T22:21:18Z",
+  "commit": "7cf0781de821dfea3c79e6311404bb4f04547d7a",
+  "count_unit": "",
+  "date_utc": "2026-12-06T22:10:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_221000Z_runtime-latency_7cf0781",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 54,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC decode re-check of exact hsum variants 0/1/rows",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

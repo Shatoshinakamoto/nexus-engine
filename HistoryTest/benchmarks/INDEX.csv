@@ -1,4 +1,5 @@
 bench_id,date_utc,category,area,machine,verdict,headline,metrics,raw_zip,title
+2026-12-06_221000Z_runtime-latency_7cf0781,2026-12-06T22:10:00Z,token-speed,runtime-latency,user PC (Windows),pass,see report,0,yes,PC decode re-check of exact hsum variants 0/1/rows
 2026-12-06_210000Z_runtime-latency_ffa8190-2,2026-12-06T21:00:00Z,prefill-latency,runtime-latency,user PC (Windows),partial,see report,0,yes,"PC latency round 3: LAT-11 and transposed hsum A/B, tests"
 2026-12-06_210000Z_runtime-latency_ffa8190,2026-12-06T21:00:00Z,prefill-latency,runtime-latency,cloud container,pass,see report,0,yes,Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)
 2026-12-06_201500Z_runtime-latency_92d821f,2026-12-06T20:15:00Z,prefill-latency,runtime-latency,cloud container,pass,see report,0,yes,LAT-11 prefill attention all items: interleaved A/B (cloud 4 vCPU)
