@@ -3669,10 +3669,6 @@ impl NexusEngine {
             ))
         })?;
         let mut attn_out = vec![0.0f32; q_dim];
-        // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
-        let (kc, vc) = kv_cache.page_views();
-        let kp: Vec<&[f32]> = kc.iter().map(|c| c.as_ref()).collect();
-        let vp: Vec<&[f32]> = vc.iter().map(|c| c.as_ref()).collect();
         let opts = AttentionOptions {
             window: if sliding {
                 variant.sliding_window
@@ -3686,6 +3682,32 @@ impl NexusEngine {
                 None => None,
             },
         };
+        // AR-21b: compressed pages are read in place (bit-identical to rebuilding them, without the rebuild).
+        if kv_cache.store() != crate::kv_store::KvStore::F32 {
+            let geo = crate::kv_attention::KvGeometry {
+                seq_len: kv_cache.seq_len,
+                n_q,
+                n_kv,
+                head_dim,
+                stride: kv_cache.kv_stride,
+                group: kv_cache.group,
+            };
+            let centre = kv_cache.centre.as_deref().map(|c| c.as_slice());
+            crate::kv_attention::attend_compressed(
+                q,
+                &kv_cache.k_pages,
+                &kv_cache.v_pages,
+                centre,
+                geo,
+                opts,
+                &mut attn_out,
+            )?;
+            return Ok(attn_out);
+        }
+        // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
+        let (kc, vc) = kv_cache.page_views();
+        let kp: Vec<&[f32]> = kc.iter().map(|c| c.as_ref()).collect();
+        let vp: Vec<&[f32]> = vc.iter().map(|c| c.as_ref()).collect();
         gqa_attention_step_paged_ext(
             q,
             &kp,

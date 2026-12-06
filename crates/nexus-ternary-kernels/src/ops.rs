@@ -636,7 +636,9 @@ pub fn gqa_attention_step_paged(
 }
 
 /// Softmax over `scores` plus one extra logit `sink` whose probability is dropped (gpt-oss attention sinks).
-fn softmax_with_sink(scores: &mut [f32], sink: f32) {
+///
+/// Public so the runtime's compressed-KV attention (`kv_attention.rs`) uses the same arithmetic.
+pub fn softmax_with_sink(scores: &mut [f32], sink: f32) {
     let max = scores.iter().copied().fold(sink, f32::max);
     let mut sum = ((sink - max) as f64).exp();
     for v in scores.iter_mut() {

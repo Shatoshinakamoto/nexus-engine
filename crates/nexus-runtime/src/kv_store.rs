@@ -194,6 +194,45 @@ impl KvPageBuf {
         }
     }
 
+    /// Decodes one head's slice of token `slot` (`out.len()` values starting at `start` within the row) into `out`.
+    /// Gives exactly the values [`Self::dequant_into`] gives for the same positions, without building the page.
+    ///
+    /// # Security
+    /// Callers pass `slot < KV_PAGE_TOKENS` and `start + out.len() <= stride`; slices are indexed with checked
+    /// ranges, so a bad argument panics instead of reading out of bounds (CWE-125).
+    pub fn decode_head_into(
+        &self,
+        slot: usize,
+        stride: usize,
+        group: usize,
+        start: usize,
+        centre: Option<&[f32]>,
+        out: &mut [f32],
+    ) {
+        let a = slot * stride + start;
+        let n = out.len();
+        match self {
+            Self::F32(v) => out.copy_from_slice(&v[a..a + n]),
+            Self::F16(h) => {
+                let t = f16_table();
+                for (d, &b) in out.iter_mut().zip(&h[a..a + n]) {
+                    *d = t[usize::from(b)];
+                }
+            }
+            Self::I8 { q, scale } => {
+                let g = group.max(1);
+                let per_tok = stride / g;
+                let src = &q[a..a + n];
+                for (j, d) in out.iter_mut().enumerate() {
+                    let pos = start + j;
+                    let s = scale[slot * per_tok + pos / g];
+                    let c = centre.map_or(0.0, |c| c[pos]);
+                    *d = f32::from(src[j]) * s + c;
+                }
+            }
+        }
+    }
+
     /// Rebuilds the first `tokens` rows as `f32` into `out` (resized to the page length; unused rows zero).
     pub fn dequant_into(
         &self,
