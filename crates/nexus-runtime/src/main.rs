@@ -1305,7 +1305,7 @@ enum UpdateAction {
     Verify {
         /// The `.nxu` file (untrusted).
         file: PathBuf,
-        /// Base model `.safetensors` the update claims to apply to.
+        /// Base model the update claims to apply to: a single-file `.safetensors` or a `.nexus` file.
         #[arg(long)]
         base: PathBuf,
         /// Base family id to require (optional).
@@ -1480,8 +1480,24 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 policy.max_rel_norm = r;
             }
             let res = nxu::read_update_file(&file, policy.max_update_bytes).and_then(|bytes| {
-                let st = nxu::SafetensorsBase::open(&base, None, arch)?;
-                nxu::verify(&bytes, &st, &policy)
+                // A `.nexus` base (NT-14: the 671B DeepSeek-V3 adapter was trained on one) is read through the same
+                // bounds-checked loader the runtime uses; anything else must be a single-file `.safetensors`.
+                let is_nexus = base.extension().is_some_and(|e| e.eq_ignore_ascii_case("nexus"));
+                if is_nexus {
+                    use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+                    let nf = nexus_ollama::NexusFile::open(&base).map_err(|_| nxu::Refusal::BaseUnreadable)?;
+                    let sha = file_sha256(&base).map_err(|_| nxu::Refusal::BaseUnreadable)?;
+                    let nb = NexusBase::new(&nf, sha);
+                    // SECURITY: `--arch` must agree with the family the trusted base records; a mismatch is
+                    // refused rather than ignored, so the flag never silently stops checking (fail closed).
+                    if arch.as_deref().is_some_and(|a| a != nb.arch_id()) {
+                        return Err(nxu::Refusal::WrongBase);
+                    }
+                    nxu::verify(&bytes, &nb, &policy)
+                } else {
+                    let st = nxu::SafetensorsBase::open(&base, None, arch)?;
+                    nxu::verify(&bytes, &st, &policy)
+                }
             });
             match res {
                 Ok(v) => {

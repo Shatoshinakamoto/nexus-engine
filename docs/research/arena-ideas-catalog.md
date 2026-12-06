@@ -143,7 +143,7 @@ becomes a default.
 | FP16 KV | NX-08 | **DONE** (opt-in, L5a) | RTM-8, `NEXUS_KV_DTYPE=f16` |
 | int8 KV with centered keys | NX-18 | **DONE** (opt-in, L5c) | AR-21, `NEXUS_KV_DTYPE=int8c`; AR-21b in-place kernel done |
 | Unique byte ledger across owners | NX-06, A5 | **CONCRETE**, measured: gain only when the KV budget binds; not built | AR-06 |
-| SWA page reclamation (with undo support) | NX-07, EXP-O8 | **CONCRETE** | AR-07 |
+| SWA page reclamation (with undo support) | NX-07, EXP-O8 | **DONE** (opt-in; -41% KV on Gemma 4 E2B at 1.4K tokens, bit-identical) | AR-07 |
 | COW-aware admission (predict copy-on-write) | ch.49 | **CONCRETE** | AR-16 |
 | Encoded-RAM cache-fit crossing | NX-24, NX-28 | **POSSIBLE** | cost gate in [weightpack](../features/weightpack.md): only for disks slower than about 130 MB/s |
 | Allocator posture (`MALLOC_ARENA_MAX`, huge pages) | EXP-O10 | **POSSIBLE** | needs a decode benchmark on the PC |

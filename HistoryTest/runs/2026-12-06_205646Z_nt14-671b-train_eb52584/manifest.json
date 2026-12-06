@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b4630bb857c7aff7e8171db231881e40cb15f5b7bb46d13af1af17edb2d8b73",
+   "size": 1936
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "29f40756097750c9a0c832570c9265ccb3b4a167c0ebb1396a030fa0e62c627f",
+   "size": 136
+  },
+  "logs/nt14-run2.log": {
+   "sha256": "5e3fb446fd8c781abd151d75ad2c21798e064e65d099fb56e550c18bd6854743",
+   "size": 2759
+  },
+  "results/summary.txt": {
+   "sha256": "b82f34f363e085ed6e4af5e04c40654186ce604728972c3d6d99fc98064f4a91",
+   "size": 374
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3fc9af718bcfb0b13491cea5819f8e92f6a94edd6745e223a8e36717a1b7494",
+  "run_id": "2026-12-06_213732Z_ar07-swa-reclaim_248e015"
+ },
+ "run": {
+  "area": "nt14-671b-train",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-06T21:54:24Z",
+  "commit": "eb52584dc98d9f13e88e657004814e1b89739081",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:56:46Z",
+  "dirty": false,
+  "duration_s": 3285.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_205646Z_nt14-671b-train_eb52584",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-14: full-roles LoRA adapter on DeepSeek-V3 671B, native, PC CPU (run 2 after header cap fix)",
+  "verdict": "partial",
+  "verdict_reason": "Roadmap NT-14: measure the wire size of a real 600B-class adapter; run 1 was refused header_too_large under the 64 KiB cap"
+ },
+ "schema": 1
+}

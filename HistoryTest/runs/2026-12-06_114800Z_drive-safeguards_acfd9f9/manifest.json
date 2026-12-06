@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3873d3d05446429e12148e0af7ad4551d2a58368cbd4af74f91562b3788a0f15",
+   "size": 2528
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "afb7d2b9e798defcc8b631a4d71cd404b8bec30dbd84ced5c91eaf5e838a301e",
+   "size": 137
+  },
+  "results/summary.txt": {
+   "sha256": "93bfbe690f8e1b79d43d2ec8c364325ab7b72103b624b791975f3df1e5c03f97",
+   "size": 435
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7c380b1a568108694ce98248ac2a7ce5c50c1ce8505fd05444ed58cb760d1f15",
+  "run_id": "2026-12-06_215633Z_drive-safeguards_fd60bc0"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T21:56:58Z",
+  "commit": "acfd9f96b5b16e6956d6924a05e9ea0097f104cc",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:48:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_114800Z_drive-safeguards_acfd9f9",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 242,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives (DRV-16)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-16 single-reader slice-run on the owner's PC (671B, 3 sweeps, workers 1)",
+  "verdict": "pass",
+  "verdict_reason": "Zero mismatches with one reader fits concurrency or memory load as the cause but is not proof: at the 4-worker rate (1 in 480), 363 reads would give zero about 47 % of the time."
+ },
+ "schema": 1
+}

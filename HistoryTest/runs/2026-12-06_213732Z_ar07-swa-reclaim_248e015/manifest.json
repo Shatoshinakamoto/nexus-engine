@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "076cd30500af42b14181e1aa5f433761494b6ccd61cd891b52f4f9b04117c357",
+   "size": 1556
+  },
+  "command.txt": {
+   "sha256": "b5332cc5fb1f24cff1519d92a1a31481f85dcb7a85e82793156f1d13a8bd6cb6",
+   "size": 184
+  },
+  "environment.md": {
+   "sha256": "a8508323a2746a8b9e6988686abf38866cad3d2284ed5e31d381190af37be594",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d9d27c95cfe7157600d9d9822eac2ca0948c1ecadf347b8c6e294ec023a10ec0",
+   "size": 796
+  },
+  "results/summary.txt": {
+   "sha256": "d5a152b59000046312671cb7fb944b5ae9bb95171e5f291520769feca696a90a",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d16a5e828e97e76db871471fbba82ecd1635d257080e4d9cb21eb4849bd02ac",
+  "run_id": "2026-12-06_212944Z_ar07-swa-reclaim_adc4d12"
+ },
+ "run": {
+  "area": "ar07-swa-reclaim",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "248e01561e1deb798b3ae00b4f6e0f1dc8254a35",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:37:32Z",
+  "dirty": false,
+  "duration_s": 459.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_213732Z_ar07-swa-reclaim_248e015",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-07 on real Gemma 4 E2B: KV memory and tokens, reclaim off vs on (fixed token check)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
