@@ -118,6 +118,8 @@ pub mod mid_prompt;
 /// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
 pub mod kv_store;
 pub mod kv_attention;
+// L9 answer confidence (top-1 probability); delete this line, the file and two engine.rs calls to remove.
+pub mod confidence;
 pub mod linger;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;

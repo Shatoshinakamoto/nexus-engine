@@ -8023,6 +8023,8 @@ fn telemetry_json(res: &GenerationResult) -> serde_json::Value {
         "experts_skipped": res.experts_skipped,
         "kv_cache_bytes": res.kv_cache_bytes,
         "ssm_state_bytes": res.ssm_state_bytes,
+        // L9 escalation signal: top-1 probability summary of the answer (null when nothing was sampled).
+        "confidence": res.confidence,
     })
 }
 

@@ -750,6 +750,9 @@ pub struct GenerationResult {
     /// Speculative-decoding counters (all zero when speculation was off).
     #[serde(default)]
     pub speculative: SpecReport,
+    /// Top-1 probability summary of the sampled steps (arena lab L9 escalation signal); `None` if no step sampled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confidence: Option<crate::confidence::ConfidenceReport>,
 }
 
 /// Whether the sidecar setting was consulted, and the open sidecar (NNS-9 part 2).
@@ -5310,6 +5313,7 @@ impl NexusEngine {
             spec_report: SpecReport::default(),
             prefix_offered: false,
             late_prefix: late_prefix_eligible && prefill_start == 0,
+            confidence: Default::default(),
             image_spans: Vec::new(),
             pending_inject: Vec::new(),
             pending_inject_images: Vec::new(),
@@ -5857,6 +5861,8 @@ pub struct GenSession<'e> {
     prefix_offered: bool,
     /// AR-02: this cold session may recheck the prefix cache once, just before its first prefill chunk.
     late_prefix: bool,
+    /// L9: top-1 probabilities of sampled steps (see [`crate::confidence`]).
+    confidence: crate::confidence::ConfidenceTracker,
     /// Tokens injected mid-generation and not yet run through the model (RCR-4 Safe Mutation Window mailbox).
     pending_inject: Vec<u32>,
     /// MPI-3: picture soft-token runs inside `pending_inject` (`start` relative to that buffer), fed as embeddings
@@ -6228,6 +6234,10 @@ impl<'e> GenSession<'e> {
             return Ok(None);
         }
         // MPX-7: cue tokens of a "think longer" extension are written as if the model had sampled them.
+        // L9: record the raw (pre-bias) top-1 probability of every step the sampler decides.
+        if self.forced.is_empty() {
+            self.confidence.observe(&self.last_logits);
+        }
         let mut tok = match self.forced.pop_front() {
             Some(t) => t,
             None if self.logit_bias.is_empty() => self
@@ -7068,6 +7078,7 @@ impl<'e> GenSession<'e> {
             cpu_matvecs: self.state.cpu_matvecs,
             gpu_q8_device: eng.gpu_q8.as_ref().map(|gpu| gpu.device().clone()),
             speculative: self.spec_report,
+            confidence: self.confidence.report(),
         }
     }
 }

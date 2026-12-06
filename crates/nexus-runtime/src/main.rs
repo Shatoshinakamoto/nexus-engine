@@ -2918,6 +2918,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 "experts_skipped": res.experts_skipped,
                 "kv_cache_bytes": res.kv_cache_bytes,
                 "ssm_state_bytes": res.ssm_state_bytes,
+                "confidence": res.confidence,
             });
 
             if json {
