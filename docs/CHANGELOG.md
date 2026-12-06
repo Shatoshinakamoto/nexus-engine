@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - `nexus-runtime run` prints elastic precision counters (NNS-9)
+
+### Added
+- With `NEXUS_NNS_ELASTIC` on, `nexus-runtime run` prints one stderr line of elastic counters (hot, cold and sidecar
+  runs, copies, released bytes), so PC timing runs can tell where experts ran from. See `docs/commands/elastic.md`.
+
 ## 2026-12-06 - `.nxu` header cap raised to 512 KiB (NT-14)
 
 ### Fixed
