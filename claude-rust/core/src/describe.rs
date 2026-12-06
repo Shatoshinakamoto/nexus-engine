@@ -370,6 +370,23 @@ pub fn describe_proxy(
                 ),
             }
         }
+        "r9ConfigSet" => {
+            // SECURITY: names every server that will receive prompts (quoted, spoofing characters removed, CWE-451),
+            // so the person approves where their prompts go, not just "save settings" (NIST AC-3, CWE-359).
+            let mut lines = Vec::new();
+            for p in b.get("providers").and_then(Value::as_array).into_iter().flatten().take(40) {
+                let id = quote(p.get("id").and_then(Value::as_str).unwrap_or("?"), 60);
+                let url = quote(p.get("base_url").and_then(Value::as_str).unwrap_or("?"), 200);
+                let local = ["http://127.0.0.1", "http://localhost", "http://[::1]"].iter().any(|l| {
+                    p.get("base_url").and_then(Value::as_str).is_some_and(|u| u.starts_with(l))
+                });
+                lines.push(format!("{} provider {id}: {url}", if local { "Local" } else { "Remote" }));
+            }
+            let combos = b.get("combos").and_then(Value::as_array).map_or(0, Vec::len);
+            let aliases = b.get("aliases").and_then(Value::as_object).map_or(0, |m| m.len());
+            lines.push(format!("{combos} combo(s), {aliases} alias(es). Prompts sent to the router may go to any provider above."));
+            req(act, body, "9router routing".into(), "Change where the 9router endpoint sends prompts?".into(), lines, "Save")
+        }
         // Only SENSITIVE_PROXY_ACTIONS reach this function; anything else is described generically.
         _ => req(
             act,

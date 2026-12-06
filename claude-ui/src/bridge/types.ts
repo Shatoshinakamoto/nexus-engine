@@ -85,6 +85,13 @@ export const PROXY_ACTIONS = [
   "sessionRootGet",
   "sessionRootSet",
   "p2pProfile",
+  // 9router port (nexus-router9, mounted by nexus-proxy under /r9 when NEXUS_ROUTER9=1): new 9router tab.
+  "r9Status",
+  "r9ConfigGet",
+  "r9ConfigSet",
+  "r9Providers",
+  "r9Models",
+  "r9Test",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -218,6 +225,8 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   "configReset",
   // Gives a session's built-in file tools a folder on disk (backend idea 58), so the person names it first.
   "sessionRootSet",
+  // Replaces the 9router routing config (providers, combos, aliases): which models and clouds get prompts.
+  "r9ConfigSet",
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",

@@ -98,11 +98,12 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 | Upstream | Licence | What NEXUS reimplements | Files |
 |---|---|---|---|
 | **ggml / llama.cpp** (`ggml-org/llama.cpp`) | MIT, Copyright (c) 2023-2026 The ggml authors | GGML tensor type ids and block layouts; the block dequantizers (`dequantize_row_*`, incl. k-quants, IQ4, MXFP4, `TQ1_0`/`TQ2_0`) and the `TQ1_0`/`TQ2_0` reference quantizers; GGUF metadata keys and architecture conventions (for example the Gemma 3 local/global pattern and pre-tokenizer splits). | `crates/nexus-ollama/src/quant.rs`, `ggml_ternary_bridge.rs`, `arch.rs`; `crates/nexus-detect/src/gguf.rs`; `crates/nexus-runtime/src/tokenizer.rs`; `crates/nexus-weightpack/src/layout.rs` and the block field tables in `crates/nexus-weightpack/src/lib.rs` (type ids and block layouts only) |
+| **9router** (`decolua/9router` v0.5.128) | MIT, Copyright (c) 2024-2026 decolua and contributors | Routing behaviour (combos, fallback, round robin with sticky limit, smart switch policies and threshold, fusion with a judge), Anthropic/OpenAI/Ollama format translation, written in Rust from reading the JavaScript, not copied; the provider list behind `registry/router9-providers.json` (ids, base URLs, formats). | `crates/nexus-router9/`, `registry/router9-providers.json`, `claude-ui/src/views/Router9.tsx` (tab layout ideas) |
 | **ryg_rans** (Fabian Giesen, `rygorous/ryg_rans`) after Jarek Duda's ANS paper (arXiv:1311.2540) | CC0 1.0 public-domain waiver (verified in the repository LICENSE 2026-12-06) | The 32-bit-state rANS coder with 16-bit renormalization and interleaved states, written from the published description, not copied. | `crates/nexus-weightpack/src/rans.rs` |
 
 These were written in Rust from the upstream reference implementations and
 specifications, so the MIT notice is kept in [`NOTICE`](NOTICE) and the full text
-in [`third_party/licenses/llama.cpp-ggml-MIT.txt`](third_party/licenses/llama.cpp-ggml-MIT.txt).
+in [`third_party/licenses/llama.cpp-ggml-MIT.txt`](third_party/licenses/llama.cpp-ggml-MIT.txt) (9router: [`third_party/licenses/9router-MIT.txt`](third_party/licenses/9router-MIT.txt)).
 
 ## 4. Formats, runtimes and ecosystems NEXUS works with
 

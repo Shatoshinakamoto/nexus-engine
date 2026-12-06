@@ -33,6 +33,15 @@ Copyright (c) 2023-2026 The ggml authors
   reference code. The full MIT licence text is in
   third_party/licenses/llama.cpp-ggml-MIT.txt.
 
+9router (https://github.com/decolua/9router), MIT License
+Copyright (c) 2024-2026 decolua and contributors
+
+  The routing behaviour in crates/nexus-router9 (combos, fallback, round
+  robin, smart switch, fusion, Anthropic/OpenAI/Ollama translation) is a Rust
+  reimplementation of 9router v0.5.128, and registry/router9-providers.json is
+  derived from its provider list. The full MIT licence text is in
+  third_party/licenses/9router-MIT.txt.
+
 -------------------------------------------------------------------------------
 Designs and research followed (no code copied)
 -------------------------------------------------------------------------------

@@ -1,0 +1,1191 @@
+{
+ "schema": "nexus.router9.providers/v1",
+ "generated": "2026-12-06",
+ "note": "No secrets. key_env names the environment variable that holds the key. OAuth, web-cookie and client-impersonation providers from 9router are left out on purpose (see docs/files/router9-providers.md).",
+ "providers": [
+  {
+   "id": "llama-cpp",
+   "name": "llama.cpp server",
+   "format": "openai",
+   "base_url": "http://127.0.0.1:8080/v1",
+   "key_env": null,
+   "local": true,
+   "website": "https://github.com/ggml-org/llama.cpp",
+   "example_models": [],
+   "source": "NEXUS addition"
+  },
+  {
+   "id": "lm-studio",
+   "name": "LM Studio",
+   "format": "openai",
+   "base_url": "http://127.0.0.1:1234/v1",
+   "key_env": null,
+   "local": true,
+   "website": "https://lmstudio.ai",
+   "example_models": [],
+   "source": "NEXUS addition"
+  },
+  {
+   "id": "nexus-proxy",
+   "name": "NEXUS proxy (packer + cache in front of Ollama)",
+   "format": "ollama",
+   "base_url": "http://127.0.0.1:11435",
+   "key_env": null,
+   "local": true,
+   "website": null,
+   "example_models": [],
+   "source": "NEXUS addition"
+  },
+  {
+   "id": "nexus-runtime",
+   "name": "NEXUS runtime (native)",
+   "format": "openai",
+   "base_url": "http://127.0.0.1:11436/v1",
+   "key_env": null,
+   "local": true,
+   "website": null,
+   "example_models": [],
+   "source": "NEXUS addition"
+  },
+  {
+   "id": "ollama-local",
+   "name": "Ollama Local",
+   "format": "ollama",
+   "base_url": "http://127.0.0.1:11434",
+   "key_env": null,
+   "local": true,
+   "website": "https://ollama.com",
+   "example_models": [],
+   "source": "9router v0.5.128 open-sse/providers/registry/ollama-local.js"
+  },
+  {
+   "id": "vllm",
+   "name": "vLLM",
+   "format": "openai",
+   "base_url": "http://127.0.0.1:8000/v1",
+   "key_env": null,
+   "local": true,
+   "website": "https://docs.vllm.ai",
+   "example_models": [],
+   "source": "NEXUS addition"
+  },
+  {
+   "id": "agnes",
+   "name": "Agnes AI",
+   "format": "openai",
+   "base_url": "https://apihub.agnes-ai.com/v1",
+   "key_env": "AGNES_API_KEY",
+   "local": false,
+   "website": "https://agnes-ai.com",
+   "example_models": [
+    "agnes-2.5-flash",
+    "agnes-2.5-pro",
+    "agnes-2.5-pro-beta",
+    "agnes-3.0-flash"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/agnes.js"
+  },
+  {
+   "id": "alicode",
+   "name": "Alibaba",
+   "format": "openai",
+   "base_url": "https://coding.dashscope.aliyuncs.com/v1",
+   "key_env": "ALICODE_API_KEY",
+   "local": false,
+   "website": "https://bailian.console.aliyun.com",
+   "example_models": [
+    "qwen3.5-plus",
+    "kimi-k2.5",
+    "glm-5",
+    "MiniMax-M2.5",
+    "qwen3-max-2026-01-23",
+    "qwen3-coder-next",
+    "qwen3-coder-plus",
+    "glm-4.7"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/alicode.js"
+  },
+  {
+   "id": "alicode-intl",
+   "name": "Alibaba Coding",
+   "format": "openai",
+   "base_url": "https://coding-intl.dashscope.aliyuncs.com/v1",
+   "key_env": "ALICODE_INTL_API_KEY",
+   "local": false,
+   "website": "https://www.alibabacloud.com/product/coding",
+   "example_models": [
+    "qwen3.5-plus",
+    "kimi-k2.5",
+    "glm-5",
+    "MiniMax-M2.5",
+    "qwen3-coder-next",
+    "qwen3-coder-plus",
+    "glm-4.7"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/alicode-intl.js"
+  },
+  {
+   "id": "alims-intl",
+   "name": "Alibaba Studio",
+   "format": "openai",
+   "base_url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+   "key_env": "ALIMS_INTL_API_KEY",
+   "local": false,
+   "website": "https://modelstudio.console.alibabacloud.com",
+   "example_models": [
+    "qwen3.5-plus",
+    "kimi-k2.5",
+    "glm-5",
+    "MiniMax-M2.5",
+    "qwen3-coder-next",
+    "qwen3-coder-plus",
+    "glm-4.7"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/alims-intl.js"
+  },
+  {
+   "id": "alitp-intl",
+   "name": "Alibaba Token Plan",
+   "format": "openai",
+   "base_url": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+   "key_env": "ALITP_INTL_API_KEY",
+   "local": false,
+   "website": "https://www.alibabacloud.com/campaign/ai-landing-page-token",
+   "example_models": [
+    "auto",
+    "qwen4-max",
+    "qwen4-max-preview",
+    "qwen3.8-max",
+    "qwen3.8-max-preview",
+    "qwen3.8-flash",
+    "qwen3.7-max",
+    "qwen3.7-plus",
+    "qwen3.6-flash",
+    "glm-5.3",
+    "glm-5.2",
+    "deepseek-v4-pro"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/alitp-intl.js"
+  },
+  {
+   "id": "anthropic",
+   "name": "Anthropic",
+   "format": "anthropic",
+   "base_url": "https://api.anthropic.com/v1",
+   "key_env": "ANTHROPIC_API_KEY",
+   "local": false,
+   "website": "https://console.anthropic.com",
+   "example_models": [
+    "claude-sonnet-4-20250514",
+    "claude-opus-4-20250514",
+    "claude-3-5-sonnet-20241022"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/anthropic.js"
+  },
+  {
+   "id": "api-airforce",
+   "name": "API.airforce",
+   "format": "openai",
+   "base_url": "https://api.airforce/v1",
+   "key_env": "API_AIRFORCE_API_KEY",
+   "local": false,
+   "website": "https://api.airforce",
+   "example_models": [
+    "gpt-oss-120b",
+    "gpt-oss-20b",
+    "kimi-k2.7-code"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/api-airforce.js"
+  },
+  {
+   "id": "atria",
+   "name": "Atria Dawn",
+   "format": "openai",
+   "base_url": "https://api.atria-asi.ai/v1",
+   "key_env": "ATRIA_API_KEY",
+   "local": false,
+   "website": "https://atria-asi.ai",
+   "example_models": [
+    "Atria-Dawn-Preview"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/atria.js"
+  },
+  {
+   "id": "bai",
+   "name": "B.AI",
+   "format": "openai",
+   "base_url": "https://api.b.ai/v1",
+   "key_env": "BAI_API_KEY",
+   "local": false,
+   "website": "https://b.ai",
+   "example_models": [],
+   "source": "9router v0.5.128 open-sse/providers/registry/bai.js"
+  },
+  {
+   "id": "baidu",
+   "name": "Baidu Qianfan",
+   "format": "openai",
+   "base_url": "https://qianfan.baidubce.com/v2",
+   "key_env": "BAIDU_API_KEY",
+   "local": false,
+   "website": "https://cloud.baidu.com/product/qianfan.html",
+   "example_models": [
+    "deepseek-v4-pro",
+    "deepseek-v4-flash",
+    "glm-5.2",
+    "glm-5.1",
+    "kimi-k2.6",
+    "qwen3.5-397b-a17b",
+    "qwen3.5-27b"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/baidu.js"
+  },
+  {
+   "id": "bazaarlink",
+   "name": "Bazaarlink",
+   "format": "openai",
+   "base_url": "https://bazaarlink.ai/api/v1",
+   "key_env": "BAZAARLINK_API_KEY",
+   "local": false,
+   "website": "https://bazaarlink.ai",
+   "example_models": [
+    "auto:free",
+    "claude-opus-4.7",
+    "claude-sonnet-4.6",
+    "claude-haiku-4.5",
+    "gpt-5.5",
+    "gpt-5.4",
+    "gpt-5.4-mini",
+    "gpt-5.4-nano",
+    "grok-4.3",
+    "grok-4.20",
+    "gemini-3.1-pro-preview",
+    "gemini-3-flash-preview"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/bazaarlink.js"
+  },
+  {
+   "id": "blackbox",
+   "name": "Blackbox AI",
+   "format": "openai",
+   "base_url": "https://api.blackbox.ai/v1",
+   "key_env": "BLACKBOX_API_KEY",
+   "local": false,
+   "website": "https://blackbox.ai",
+   "example_models": [
+    "claude-fable-5",
+    "claude-opus-4.8",
+    "claude-sonnet-4.6",
+    "gpt-5.5",
+    "gpt-5.4-pro",
+    "gpt-5.4",
+    "gpt-5.3-codex",
+    "gpt-5.4-nano",
+    "deepseek-v4-flash",
+    "grok-4.3"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/blackbox.js"
+  },
+  {
+   "id": "bluesminds",
+   "name": "BluesMinds",
+   "format": "openai",
+   "base_url": "https://api.bluesminds.com/v1",
+   "key_env": "BLUESMINDS_API_KEY",
+   "local": false,
+   "website": "https://bluesminds.com",
+   "example_models": [
+    "gpt-4.1",
+    "gpt-4.1-mini",
+    "gpt-4.1-nano",
+    "claude-sonnet-4-5",
+    "claude-haiku-4-5",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-exp",
+    "qwen-turbo",
+    "kimi-k2",
+    "kimi-k2-thinking",
+    "glm-4.7",
+    "minimax-m2.5"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/bluesminds.js"
+  },
+  {
+   "id": "byteplus",
+   "name": "BytePlus ModelArk",
+   "format": "openai",
+   "base_url": "https://ark.ap-southeast.bytepluses.com/api/coding/v3",
+   "key_env": "BYTEPLUS_API_KEY",
+   "local": false,
+   "website": "https://console.byteplus.com/ark",
+   "example_models": [
+    "seed-2-0-pro-260328",
+    "seed-2-0-code-preview-260328",
+    "seed-2-0-mini-260215",
+    "seed-2-0-lite-260228",
+    "kimi-k2-thinking-251104",
+    "glm-4-7-251222",
+    "gpt-oss-120b-250805"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/byteplus.js"
+  },
+  {
+   "id": "cerebras",
+   "name": "Cerebras",
+   "format": "openai",
+   "base_url": "https://api.cerebras.ai/v1",
+   "key_env": "CEREBRAS_API_KEY",
+   "local": false,
+   "website": "https://www.cerebras.ai",
+   "example_models": [
+    "gpt-oss-120b",
+    "zai-glm-4.7",
+    "llama-3.3-70b",
+    "llama-4-scout-17b-16e-instruct",
+    "qwen-3-235b-a22b-instruct-2507",
+    "qwen-3-32b"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/cerebras.js"
+  },
+  {
+   "id": "chutes",
+   "name": "Chutes AI",
+   "format": "openai",
+   "base_url": "https://llm.chutes.ai/v1",
+   "key_env": "CHUTES_API_KEY",
+   "local": false,
+   "website": "https://chutes.ai",
+   "example_models": [],
+   "source": "9router v0.5.128 open-sse/providers/registry/chutes.js"
+  },
+  {
+   "id": "cloudflare-ai",
+   "name": "Cloudflare",
+   "format": "openai",
+   "base_url": "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1",
+   "key_env": "CLOUDFLARE_AI_API_KEY",
+   "local": false,
+   "website": "https://developers.cloudflare.com/workers-ai/",
+   "example_models": [
+    "@cf/meta/llama-3.1-8b-instruct-awq",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/moonshotai/kimi-k2.5",
+    "@cf/zai-org/glm-4.7-flash",
+    "@cf/zai-org/glm-5.3",
+    "@cf/openai/gpt-oss-120b",
+    "@cf/openai/gpt-oss-20b",
+    "@cf/qwen/qwen2.5-coder-32b-instruct"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/cloudflare-ai.js"
+  },
+  {
+   "id": "cohere",
+   "name": "Cohere",
+   "format": "openai",
+   "base_url": "https://api.cohere.ai/v1",
+   "key_env": "COHERE_API_KEY",
+   "local": false,
+   "website": "https://cohere.com",
+   "example_models": [
+    "command-r-plus-08-2024",
+    "command-r-08-2024",
+    "command-a-03-2025"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/cohere.js"
+  },
+  {
+   "id": "dahl",
+   "name": "Dahl Inference",
+   "format": "openai",
+   "base_url": "https://inference.dahl.global/v1",
+   "key_env": "DAHL_API_KEY",
+   "local": false,
+   "website": "https://dahl.global",
+   "example_models": [
+    "zai-org/GLM-5.3-Flash",
+    "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "MiniMaxAI/MiniMax-M2.7"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/dahl.js"
+  },
+  {
+   "id": "deeprelay",
+   "name": "DeepRelay",
+   "format": "openai",
+   "base_url": "https://api.deeprelay.ai/v1",
+   "key_env": "DEEPRELAY_API_KEY",
+   "local": false,
+   "website": "https://deeprelay.ai",
+   "example_models": [
+    "deepseek-v4.1-flash",
+    "deepseek-v4-pro",
+    "kimi-k3.1-pro",
+    "kimi-k3",
+    "glm-5.3",
+    "glm-5.3-flash",
+    "glm-5.2",
+    "qwen3.8-max",
+    "qwen3.8-flash",
+    "qwen3.7-max",
+    "qwen3.7-plus",
+    "qwen3.6-plus"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/deeprelay.js"
+  },
+  {
+   "id": "deepseek",
+   "name": "DeepSeek",
+   "format": "openai",
+   "base_url": "https://api.deepseek.com",
+   "key_env": "DEEPSEEK_API_KEY",
+   "local": false,
+   "website": "https://deepseek.com",
+   "example_models": [
+    "deepseek-v4-pro",
+    "deepseek-v4-pro-max",
+    "deepseek-v4-pro-none",
+    "deepseek-v4.1-flash",
+    "deepseek-v4-flash",
+    "deepseek-v4-flash-vision-exp",
+    "deepseek-chat",
+    "deepseek-reasoner"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/deepseek.js"
+  },
+  {
+   "id": "featherless",
+   "name": "Featherless",
+   "format": "openai",
+   "base_url": "https://api.featherless.ai/v1",
+   "key_env": "FEATHERLESS_API_KEY",
+   "local": false,
+   "website": "https://featherless.ai",
+   "example_models": [
+    "deepseek-ai/DeepSeek-V4-Pro",
+    "deepseek-ai/DeepSeek-V4-Flash",
+    "zai-org/GLM-5.2",
+    "zai-org/GLM-5.1",
+    "moonshotai/Kimi-K2.7-Code",
+    "moonshotai/Kimi-K2.6",
+    "moonshotai/Kimi-K2.5"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/featherless.js"
+  },
+  {
+   "id": "fireworks",
+   "name": "Fireworks AI",
+   "format": "openai",
+   "base_url": "https://api.fireworks.ai/inference/v1",
+   "key_env": "FIREWORKS_API_KEY",
+   "local": false,
+   "website": "https://fireworks.ai",
+   "example_models": [
+    "accounts/fireworks/models/deepseek-v3p1",
+    "accounts/fireworks/models/llama-v3p3-70b-instruct",
+    "accounts/fireworks/models/qwen3-235b-a22b"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/fireworks.js"
+  },
+  {
+   "id": "gemini-openai",
+   "name": "Google Gemini (OpenAI-compatible)",
+   "format": "openai",
+   "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+   "key_env": "GEMINI_API_KEY",
+   "local": false,
+   "website": "https://ai.google.dev",
+   "example_models": [],
+   "source": "NEXUS addition (9router uses the native Gemini format)"
+  },
+  {
+   "id": "glm-cn",
+   "name": "GLM (China)",
+   "format": "openai",
+   "base_url": "https://open.bigmodel.cn/api/coding/paas/v4",
+   "key_env": "GLM_CN_API_KEY",
+   "local": false,
+   "website": "https://open.bigmodel.cn",
+   "example_models": [
+    "glm-5.4",
+    "glm-5.3",
+    "glm-5.3-flash",
+    "glm-5.2",
+    "glm-5.1",
+    "glm-5-turbo",
+    "glm-5",
+    "glm-4.7",
+    "glm-4.6v",
+    "glm-4.6",
+    "glm-4.5-air"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/glm-cn.js"
+  },
+  {
+   "id": "groq",
+   "name": "Groq",
+   "format": "openai",
+   "base_url": "https://api.groq.com/openai/v1",
+   "key_env": "GROQ_API_KEY",
+   "local": false,
+   "website": "https://groq.com",
+   "example_models": [
+    "llama-3.3-70b-versatile",
+    "meta-llama/llama-4-maverick-17b-128e-instruct",
+    "qwen/qwen3-32b",
+    "openai/gpt-oss-120b"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/groq.js"
+  },
+  {
+   "id": "huggingface-router",
+   "name": "Hugging Face Inference Providers",
+   "format": "openai",
+   "base_url": "https://router.huggingface.co/v1",
+   "key_env": "HF_TOKEN",
+   "local": false,
+   "website": "https://huggingface.co",
+   "example_models": [],
+   "source": "NEXUS addition"
+  },
+  {
+   "id": "hyperbolic",
+   "name": "Hyperbolic",
+   "format": "openai",
+   "base_url": "https://api.hyperbolic.xyz/v1",
+   "key_env": "HYPERBOLIC_API_KEY",
+   "local": false,
+   "website": "https://hyperbolic.xyz",
+   "example_models": [
+    "Qwen/QwQ-32B",
+    "deepseek-ai/DeepSeek-R1",
+    "deepseek-ai/DeepSeek-V3",
+    "meta-llama/Llama-3.3-70B-Instruct",
+    "meta-llama/Llama-3.2-3B-Instruct",
+    "Qwen/Qwen2.5-72B-Instruct",
+    "Qwen/Qwen2.5-Coder-32B-Instruct",
+    "NousResearch/Hermes-3-Llama-3.1-70B"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/hyperbolic.js"
+  },
+  {
+   "id": "kilo-gateway",
+   "name": "Kilo Gateway",
+   "format": "openai",
+   "base_url": "https://api.kilo.ai/api/gateway",
+   "key_env": "KILO_GATEWAY_API_KEY",
+   "local": false,
+   "website": "https://kilo.ai",
+   "example_models": [
+    "kilo-auto/free",
+    "nvidia/nemotron-3-super-120b-a12b:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "kwaipilot/kat-coder-pro-v2.5:free",
+    "kilo-auto/frontier",
+    "kilo-auto/balanced"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/kilo-gateway.js"
+  },
+  {
+   "id": "kimchi",
+   "name": "Kimchi",
+   "format": "openai",
+   "base_url": "https://llm.kimchi.dev/openai/v1",
+   "key_env": "KIMCHI_API_KEY",
+   "local": false,
+   "website": "https://kimchi.dev",
+   "example_models": [
+    "minimax-m3",
+    "kimi-k2.7",
+    "kimi-k2.6",
+    "kimi-k2.5",
+    "nemotron-3-ultra-fp4",
+    "minimax-m2.7",
+    "claude-opus-4-6",
+    "claude-sonnet-4-6"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/kimchi.js"
+  },
+  {
+   "id": "llm7",
+   "name": "LLM7",
+   "format": "openai",
+   "base_url": "https://api.llm7.io/v1",
+   "key_env": "LLM7_API_KEY",
+   "local": false,
+   "website": "https://llm7.io",
+   "example_models": [
+    "gpt-5.5",
+    "claude-opus-5",
+    "deepseek-v4-flash",
+    "grok-4.5",
+    "kimi-k3"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/llm7.js"
+  },
+  {
+   "id": "minimax",
+   "name": "Minimax Coding",
+   "format": "anthropic",
+   "base_url": "https://api.minimax.io/anthropic/v1",
+   "key_env": "MINIMAX_API_KEY",
+   "local": false,
+   "website": "https://www.minimaxi.com",
+   "example_models": [
+    "MiniMax-M3",
+    "MiniMax-M2.7",
+    "MiniMax-M2.5",
+    "MiniMax-M2.1"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/minimax.js"
+  },
+  {
+   "id": "minimax-cn",
+   "name": "Minimax (China)",
+   "format": "anthropic",
+   "base_url": "https://api.minimaxi.com/anthropic/v1",
+   "key_env": "MINIMAX_CN_API_KEY",
+   "local": false,
+   "website": "https://www.minimaxi.com",
+   "example_models": [
+    "MiniMax-M3",
+    "MiniMax-M2.7",
+    "MiniMax-M2.5",
+    "MiniMax-M2.1"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/minimax-cn.js"
+  },
+  {
+   "id": "mistral",
+   "name": "Mistral",
+   "format": "openai",
+   "base_url": "https://api.mistral.ai/v1",
+   "key_env": "MISTRAL_API_KEY",
+   "local": false,
+   "website": "https://mistral.ai",
+   "example_models": [
+    "mistral-large-latest",
+    "codestral-latest",
+    "mistral-medium-latest"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/mistral.js"
+  },
+  {
+   "id": "morph",
+   "name": "Morph",
+   "format": "openai",
+   "base_url": "https://api.morphllm.com/v1",
+   "key_env": "MORPH_API_KEY",
+   "local": false,
+   "website": "https://morphllm.com",
+   "example_models": [
+    "morph-v3-large",
+    "morph-v3-fast",
+    "morph-qwen35-397b",
+    "morph-minimax27-230b",
+    "morph-qwen36-27b",
+    "morph-dsv4flash"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/morph.js"
+  },
+  {
+   "id": "nebius",
+   "name": "Nebius AI",
+   "format": "openai",
+   "base_url": "https://api.studio.nebius.ai/v1",
+   "key_env": "NEBIUS_API_KEY",
+   "local": false,
+   "website": "https://nebius.com",
+   "example_models": [
+    "meta-llama/Llama-3.3-70B-Instruct"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/nebius.js"
+  },
+  {
+   "id": "nous",
+   "name": "Nous Research",
+   "format": "openai",
+   "base_url": "https://inference-api.nousresearch.com/v1",
+   "key_env": "NOUS_API_KEY",
+   "local": false,
+   "website": "https://nousresearch.com",
+   "example_models": [
+    "meituan/longcat-2.0:free",
+    "meituan/longcat-2.5-preview:free",
+    "stepfun/step-5-preview:free",
+    "upstage/solar-mini4:free",
+    "stepfun/step-3.7-flash:free",
+    "poolside/laguna-s-2.1:free",
+    "poolside/laguna-xs-2.1:free",
+    "stealth/missingno"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/nous.js"
+  },
+  {
+   "id": "nvidia",
+   "name": "NVIDIA NIM",
+   "format": "openai",
+   "base_url": "https://integrate.api.nvidia.com/v1",
+   "key_env": "NVIDIA_API_KEY",
+   "local": false,
+   "website": "https://developer.nvidia.com/nim",
+   "example_models": [
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "nvidia/nemotron-3.5-bolt-e4b",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    "nvidia/nemotron-3-ultra-550b-a55b",
+    "poolside/laguna-xs-2.1",
+    "meta/llama-guard-4-12b",
+    "nvidia/riva-translate-4b-instruct-v2",
+    "meta/llama-3.3-70b-instruct",
+    "minimaxai/minimax-m2.7",
+    "minimaxai/minimax-m3",
+    "minimaxai/minimax-m3.1-flash",
+    "z-ai/glm-5.2"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/nvidia.js"
+  },
+  {
+   "id": "ollama",
+   "name": "Ollama Cloud",
+   "format": "ollama",
+   "base_url": "https://ollama.com",
+   "key_env": "OLLAMA_API_KEY",
+   "local": false,
+   "website": "https://ollama.com",
+   "example_models": [
+    "gpt-oss:120b",
+    "kimi-k2.5",
+    "glm-5",
+    "minimax-m2.5",
+    "glm-4.7-flash",
+    "qwen3.5",
+    "minimax-m3",
+    "deepseek-v4.1-flash:cloud"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/ollama.js"
+  },
+  {
+   "id": "openai",
+   "name": "OpenAI",
+   "format": "openai",
+   "base_url": "https://api.openai.com/v1",
+   "key_env": "OPENAI_API_KEY",
+   "local": false,
+   "website": "https://platform.openai.com",
+   "example_models": [
+    "gpt-5.5",
+    "gpt-5.4",
+    "gpt-5.4-mini",
+    "gpt-5.4-nano",
+    "gpt-5.2",
+    "gpt-5.1",
+    "gpt-5",
+    "gpt-5-mini",
+    "gpt-5-nano",
+    "gpt-4o",
+    "gpt-4o-mini",
+    "gpt-4-turbo"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/openai.js"
+  },
+  {
+   "id": "opencode-go",
+   "name": "OpenCode Go",
+   "format": "openai",
+   "base_url": "https://opencode.ai/inference/go/openai/v1",
+   "key_env": "OPENCODE_GO_API_KEY",
+   "local": false,
+   "website": "https://opencode.ai/auth",
+   "example_models": [
+    "deepseek-flash",
+    "glm-5.3-flash",
+    "glm-5.3",
+    "glm-5.2",
+    "glm-5.1",
+    "glm-5",
+    "kimi-k2.7-code",
+    "kimi-k2.6",
+    "kimi-k2.5",
+    "kimi-k3",
+    "kimi-k3.1-pro",
+    "deepseek-v4-pro"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/opencode-go.js"
+  },
+  {
+   "id": "opencode-zen",
+   "name": "OpenCode Zen",
+   "format": "openai",
+   "base_url": "https://opencode.ai/zen/v1",
+   "key_env": "OPENCODE_ZEN_API_KEY",
+   "local": false,
+   "website": "https://opencode.ai/auth",
+   "example_models": [
+    "claude-fable-5",
+    "claude-opus-5",
+    "claude-opus-4-8",
+    "claude-opus-4-7",
+    "claude-opus-4-6",
+    "claude-opus-4-5",
+    "claude-sonnet-5",
+    "claude-sonnet-4-6",
+    "claude-sonnet-4-5",
+    "claude-sonnet-4",
+    "claude-haiku-4-5",
+    "gemini-3.6-flash"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/opencode-zen.js"
+  },
+  {
+   "id": "opendesign-go",
+   "name": "OpenDesign Go",
+   "format": "openai",
+   "base_url": "https://amr-link.open-design.ai/v1",
+   "key_env": "OPENDESIGN_GO_API_KEY",
+   "local": false,
+   "website": "https://go.open-design.ai",
+   "example_models": [
+    "deepseek-v4.1-flash",
+    "deepseek-v4-pro",
+    "deepseek-v4-flash",
+    "deepseek-v4-flash-vision-exp",
+    "glm-5.3-flashx",
+    "glm-5.3-flash",
+    "glm-5.2",
+    "kimi-k3",
+    "kimi-k2.7-code",
+    "mimo-v2.6-flash",
+    "mimo-v2.6-pro",
+    "qwen3.7-max"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/opendesign-go.js"
+  },
+  {
+   "id": "openrouter",
+   "name": "OpenRouter",
+   "format": "openai",
+   "base_url": "https://openrouter.ai/api/v1",
+   "key_env": "OPENROUTER_API_KEY",
+   "local": false,
+   "website": "https://openrouter.ai",
+   "example_models": [],
+   "source": "9router v0.5.128 open-sse/providers/registry/openrouter.js"
+  },
+  {
+   "id": "perplexity",
+   "name": "Perplexity",
+   "format": "openai",
+   "base_url": "https://api.perplexity.ai",
+   "key_env": "PERPLEXITY_API_KEY",
+   "local": false,
+   "website": "https://www.perplexity.ai",
+   "example_models": [
+    "sonar-pro",
+    "sonar"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/perplexity.js"
+  },
+  {
+   "id": "poolside",
+   "name": "Poolside",
+   "format": "openai",
+   "base_url": "https://inference.poolside.ai/v1",
+   "key_env": "POOLSIDE_API_KEY",
+   "local": false,
+   "website": "https://poolside.ai",
+   "example_models": [
+    "poolside/laguna-s-2.1",
+    "poolside/laguna-xs-2.1"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/poolside.js"
+  },
+  {
+   "id": "qwencloud",
+   "name": "QwenCloud",
+   "format": "openai",
+   "base_url": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+   "key_env": "QWENCLOUD_API_KEY",
+   "local": false,
+   "website": "https://www.qwencloud.com",
+   "example_models": [
+    "auto",
+    "qwen4-max",
+    "qwen4-max-preview",
+    "qwen3.8-max",
+    "qwen3.8-flash",
+    "qwen3.7-max",
+    "qwen3.7-plus",
+    "qwen3.6-flash",
+    "glm-5.3",
+    "glm-5.2",
+    "deepseek-v4-pro",
+    "deepseek-v4-pro-0813"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/qwencloud.js"
+  },
+  {
+   "id": "runcrate",
+   "name": "Runcrate",
+   "format": "openai",
+   "base_url": "https://api.runcrate.ai/v1",
+   "key_env": "RUNCRATE_API_KEY",
+   "local": false,
+   "website": "https://www.runcrate.ai/inference/free?utm_source=9router&utm_medium=directory&utm_campaign=gpu_pricing",
+   "example_models": [
+    "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "zai-org/GLM-5.3",
+    "zai-org/GLM-5.3-Flash",
+    "Qwen/Qwen3.8-Flash",
+    "openai/gpt-oss-120b"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/runcrate.js"
+  },
+  {
+   "id": "sambanova",
+   "name": "SambaNova",
+   "format": "openai",
+   "base_url": "https://api.sambanova.ai/v1",
+   "key_env": "SAMBANOVA_API_KEY",
+   "local": false,
+   "website": "https://sambanova.ai",
+   "example_models": [
+    "MiniMax-M2.7"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/sambanova.js"
+  },
+  {
+   "id": "sensenova",
+   "name": "SenseNova",
+   "format": "openai",
+   "base_url": "https://token.sensenova.cn/v1",
+   "key_env": "SENSENOVA_API_KEY",
+   "local": false,
+   "website": "https://token.sensenova.cn",
+   "example_models": [
+    "sensenova-6.8-flash",
+    "sensenova-6.8-flash-lite",
+    "deepseek-flash",
+    "deepseek-v4-flash",
+    "glm-5.3",
+    "glm-5.2",
+    "kimi-k3"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/sensenova.js"
+  },
+  {
+   "id": "sensenova-intl",
+   "name": "SenseNova (Intl)",
+   "format": "openai",
+   "base_url": "https://token.sensenova.ai/v1",
+   "key_env": "SENSENOVA_INTL_API_KEY",
+   "local": false,
+   "website": "https://platform.sensenova.ai",
+   "example_models": [
+    "sensenova-6.8-flash",
+    "sensenova-6.8-flash-lite",
+    "sensenova-6.7-flash-lite"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/sensenova-intl.js"
+  },
+  {
+   "id": "siliconflow",
+   "name": "SiliconFlow",
+   "format": "openai",
+   "base_url": "https://api.siliconflow.com/v1",
+   "key_env": "SILICONFLOW_API_KEY",
+   "local": false,
+   "website": "https://cloud.siliconflow.com",
+   "example_models": [
+    "deepseek-ai/DeepSeek-V4-Pro",
+    "deepseek-ai/DeepSeek-V4-Flash",
+    "deepseek-ai/DeepSeek-V3.2",
+    "deepseek-ai/DeepSeek-V3.2-Exp",
+    "deepseek-ai/DeepSeek-V3.1",
+    "deepseek-ai/DeepSeek-V3.1-Terminus",
+    "deepseek-ai/DeepSeek-R1",
+    "Qwen/Qwen3.5-397B-A17B",
+    "Qwen/Qwen3.5-122B-A10B",
+    "zai-org/GLM-5.1",
+    "zai-org/GLM-5",
+    "moonshotai/Kimi-K2.6"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/siliconflow.js"
+  },
+  {
+   "id": "synthetic",
+   "name": "Synthetic",
+   "format": "openai",
+   "base_url": "https://api.synthetic.new/openai/v1",
+   "key_env": "SYNTHETIC_API_KEY",
+   "local": false,
+   "website": "https://synthetic.new",
+   "example_models": [
+    "hf:zai-org/GLM-5.3",
+    "hf:zai-org/GLM-5.3-Flash",
+    "hf:zai-org/GLM-4.7-Flash",
+    "hf:moonshotai/Kimi-K3",
+    "hf:deepseek-ai/DeepSeek-V4.1-Flash",
+    "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "hf:Qwen/Qwen3.8-27B",
+    "hf:openai/gpt-oss-120b",
+    "hf:nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/synthetic.js"
+  },
+  {
+   "id": "tencent",
+   "name": "Tencent Hunyuan",
+   "format": "openai",
+   "base_url": "https://api.hunyuan.cloud.tencent.com/v1",
+   "key_env": "TENCENT_API_KEY",
+   "local": false,
+   "website": "https://cloud.tencent.com/product/hunyuan",
+   "example_models": [
+    "hunyuan-turbos-latest",
+    "hunyuan-t1-latest"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/tencent.js"
+  },
+  {
+   "id": "together",
+   "name": "Together AI",
+   "format": "openai",
+   "base_url": "https://api.together.xyz/v1",
+   "key_env": "TOGETHER_API_KEY",
+   "local": false,
+   "website": "https://www.together.ai",
+   "example_models": [
+    "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+    "deepseek-ai/DeepSeek-R1",
+    "Qwen/Qwen3-235B-A22B",
+    "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/together.js"
+  },
+  {
+   "id": "tokenharbor",
+   "name": "Token Harbor",
+   "format": "openai",
+   "base_url": "https://tokenharbor.ai/v1",
+   "key_env": "TOKENHARBOR_API_KEY",
+   "local": false,
+   "website": "https://tokenharbor.ai",
+   "example_models": [
+    "claude-opus-5.5",
+    "claude-sonnet-5",
+    "gpt-6-astra",
+    "gpt-6-sol",
+    "deepseek-v4.1-flash:free",
+    "grok-4.7"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/tokenharbor.js"
+  },
+  {
+   "id": "tokenrouter",
+   "name": "TokenRouter",
+   "format": "openai",
+   "base_url": "https://api.tokenrouter.com/v1",
+   "key_env": "TOKENROUTER_API_KEY",
+   "local": false,
+   "website": "https://www.tokenrouter.com",
+   "example_models": [
+    "anthropic/claude-haiku-4.5",
+    "anthropic/claude-sonnet-4.6",
+    "anthropic/claude-opus-4.8",
+    "anthropic/claude-opus-4.8-fast",
+    "openai/gpt-5.4",
+    "openai/gpt-5.4-mini",
+    "openai/gpt-5.4-pro",
+    "openai/gpt-5.5",
+    "openai/gpt-5.6-sol",
+    "google/gemini-3.5-flash",
+    "google/gemini-3.6-flash",
+    "deepseek/deepseek-v4-flash"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/tokenrouter.js"
+  },
+  {
+   "id": "venice",
+   "name": "Venice AI",
+   "format": "openai",
+   "base_url": "https://api.venice.ai/api/v1",
+   "key_env": "VENICE_API_KEY",
+   "local": false,
+   "website": "https://venice.ai",
+   "example_models": [
+    "venice-uncensored-1-2",
+    "zai-org-glm-5",
+    "qwen3-235b-a22b-instruct-2507",
+    "qwen3-coder-480b-a35b-instruct-turbo",
+    "qwen3-vl-235b-a22b",
+    "deepseek-v4-pro",
+    "llama-3.3-70b",
+    "hermes-3-llama-3.1-405b",
+    "mistral-small-3-2-24b-instruct"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/venice.js"
+  },
+  {
+   "id": "vercel-ai-gateway",
+   "name": "Vercel AI Gateway",
+   "format": "openai",
+   "base_url": "https://ai-gateway.vercel.sh/v1",
+   "key_env": "VERCEL_AI_GATEWAY_API_KEY",
+   "local": false,
+   "website": "https://vercel.com/ai-gateway",
+   "example_models": [],
+   "source": "9router v0.5.128 open-sse/providers/registry/vercel-ai-gateway.js"
+  },
+  {
+   "id": "volcengine-ark",
+   "name": "Volcengine Ark",
+   "format": "openai",
+   "base_url": "https://ark.cn-beijing.volces.com/api/coding/v3",
+   "key_env": "VOLCENGINE_ARK_API_KEY",
+   "local": false,
+   "website": "https://ark.cn-beijing.volces.com",
+   "example_models": [
+    "Doubao-Seed-2.0-Code",
+    "Doubao-Seed-2.0-pro",
+    "Doubao-Seed-2.0-lite",
+    "Doubao-Seed-Code",
+    "DeepSeek-V4-Flash",
+    "DeepSeek-V4-Pro",
+    "GLM-5.1",
+    "MiniMax-M2.7",
+    "Kimi-K2.6"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/volcengine-ark.js"
+  },
+  {
+   "id": "xai",
+   "name": "xAI (API key)",
+   "format": "openai",
+   "base_url": "https://api.x.ai/v1",
+   "key_env": "XAI_API_KEY",
+   "local": false,
+   "website": "https://x.ai",
+   "example_models": [],
+   "source": "NEXUS addition (9router lists xAI under OAuth; the public API takes a key)"
+  },
+  {
+   "id": "xiaomi-tokenplan",
+   "name": "Xiaomi MiMo (Token Plan)",
+   "format": "openai",
+   "base_url": "https://token-plan-sgp.xiaomimimo.com/v1",
+   "key_env": "XIAOMI_TOKENPLAN_API_KEY",
+   "local": false,
+   "website": "https://mimo.xiaomi.com",
+   "example_models": [
+    "mimo-v2.6-pro",
+    "mimo-v2.6-flash"
+   ],
+   "source": "9router v0.5.128 open-sse/providers/registry/xiaomi-tokenplan.js"
+  }
+ ]
+}

@@ -285,6 +285,17 @@ export function createMockBridge(): Bridge {
   const ok = <T>(data: T, headers: Record<string, string> = {}): CallResult<T> => ({ ok: true, data, headers });
 
   // Per-session folders of the demo (sessionRootSet); kept in memory like the real proxy.
+  // Demo 9router config (crates/nexus-router9 Config shape).
+  let router9Cfg = {
+    providers: [
+      { id: "ollama-local", format: "ollama", base_url: "http://127.0.0.1:11434", key_env: null, enabled: true },
+      { id: "groq", format: "openai", base_url: "https://api.groq.com/openai/v1", key_env: "GROQ_API_KEY", enabled: false },
+    ],
+    combos: [{ name: "local-coding", strategy: "fallback", models: ["ollama-local/qwen3:8b", { model: "ollama-local/qwen2.5-coder:7b", tags: ["code"] }], sticky_limit: 1, smart: { policy: "smart", threshold: 0.8 }, judge: null }],
+    aliases: { "claude-*": "local-coding" },
+    default_model: null,
+    settings: { keep_alive: "30m", load_timeout_s: 900, first_token_timeout_s: 900, stall_timeout_s: 300, min_num_ctx: 8192, max_num_ctx: 32768, heartbeat_s: 5, ollama_think: "request", local_round_robin_warm_only: true, warm_first_everywhere: false },
+  };
   const sessionRoots = new Map<string, string>();
 
   async function proxyCall(action: ProxyAction, body: unknown): Promise<CallResult> {
@@ -417,6 +428,32 @@ export function createMockBridge(): Bridge {
         else sessionRoots.delete(id);
         return ok({ session_id: id, root: sessionRoots.get(id) ?? null });
       }
+      // 9router tab (nexus-router9 under /r9). Shapes follow crates/nexus-router9/src/server.rs and status.rs.
+      case "r9Status":
+        return ok({
+          active: [{ id: "r9_demo2", api: "anthropic", requested: "claude-sonnet-4-5", route: "local-coding [ollama-local/qwen3:8b, ollama-local/qwen2.5-coder:7b]: fallback in listed order", phase: "loading qwen3:8b (num_ctx 20480)", model: "ollama-local/qwen3:8b", attempts: [], elapsed_ms: 14_200, ok: null, tokens_in: 0, tokens_out: 0 }],
+          recent: [{ id: "r9_demo1", api: "openai", requested: "local-coding", route: "local-coding [ollama-local/qwen3:8b, ollama-local/qwen2.5-coder:7b]: fallback in listed order", phase: "done", model: "ollama-local/qwen2.5-coder:7b", attempts: [{ model: "ollama-local/qwen3:8b", outcome: "prompt needs about 41000 tokens but qwen3:8b is limited to 32768 here", ms: 12 }, { model: "ollama-local/qwen2.5-coder:7b", outcome: "ok", ms: 48_300 }], elapsed_ms: 48_320, ok: true, tokens_in: 10_744, tokens_out: 212 }],
+          counters: { served: 1, failed: 0, fallbacks: 1, loads: 2 },
+          loaded: [{ provider: "ollama-local", model: "qwen2.5-coder:7b", context_length: 32768, vram_bytes: 6_400_000_000 }],
+        });
+      case "r9ConfigGet":
+        return ok({ config: router9Cfg, path: "~/.nexus/router9.json", key_env_set: { GROQ_API_KEY: false } });
+      case "r9ConfigSet":
+        router9Cfg = structuredClone(b) as typeof router9Cfg;
+        return ok({ ok: true });
+      case "r9Providers":
+        return ok({ schema: "nexus.router9.providers/v1", providers: [
+          { id: "ollama-local", name: "Ollama Local", format: "ollama", base_url: "http://127.0.0.1:11434", key_env: null, local: true },
+          { id: "lm-studio", name: "LM Studio", format: "openai", base_url: "http://127.0.0.1:1234/v1", key_env: null, local: true },
+          { id: "nexus-runtime", name: "NEXUS runtime (native)", format: "openai", base_url: "http://127.0.0.1:11436/v1", key_env: null, local: true },
+          { id: "groq", name: "Groq", format: "openai", base_url: "https://api.groq.com/openai/v1", key_env: "GROQ_API_KEY", local: false },
+          { id: "openrouter", name: "OpenRouter", format: "openai", base_url: "https://openrouter.ai/api/v1", key_env: "OPENROUTER_API_KEY", local: false },
+          { id: "anthropic", name: "Anthropic", format: "anthropic", base_url: "https://api.anthropic.com/v1", key_env: "ANTHROPIC_API_KEY", local: false },
+        ] });
+      case "r9Models":
+        return ok({ object: "list", data: [{ id: "local-coding" }, { id: "ollama-local/qwen3:8b" }, { id: "ollama-local/qwen2.5-coder:7b" }, { id: "ollama-local/llama3.2:3b" }] });
+      case "r9Test":
+        return ok({ choices: [{ message: { role: "assistant", content: "Hello from the demo router!" } }] });
       case "p2pProfile":
         // The demo proxy runs without the P2P-AI profile, so the handshake is absent, as on a real default proxy.
         return { ok: false, error: "not found", status: 404, code: "E_UPSTREAM" };
