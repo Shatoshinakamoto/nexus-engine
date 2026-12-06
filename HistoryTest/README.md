@@ -182,6 +182,7 @@ runs.
 | 2026-12-06 20:19:29 | swarm | `3f2bc9d` | pass | [Cloud real-window click-through of the Peer swarm screen (SWM-10/SWM-13)](runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md) |
 | 2026-12-06 20:17:41 | runtime-nns | `c2bb0e2` | pass | [nexus-runtime run prints elastic counters (Granite, 2-bit sidecar)](runs/2026-12-06_201741Z_runtime-nns_c2bb0e2/RUN.md) |
 | 2026-12-06 20:15:13 | router9-runtime | `d5dcfb6` | pass | [NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)](runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md) |
+| 2026-12-06 20:15:00 | runtime-latency | `92d821f` | pass | [LAT-11 prefill attention all items: interleaved A/B (cloud 4 vCPU)](runs/2026-12-06_201500Z_runtime-latency_92d821f/RUN.md) |
 | 2026-12-06 20:14:49 | drive-safeguards | `3146d2b` | pass | [DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard](runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md) |
 | 2026-12-06 20:12:04 | nt12-secure-agg | `3146d2b` | pass | [NT-12 research: secure aggregation (pairwise masking) cost and robustness cost](runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md) |
 | 2026-12-06 11:52:05 | router9 | `3b5b996` | pass | [nexus-router9 unit tests after GPU pool fit fix](runs/2026-12-06_115205Z_router9_3b5b996/RUN.md) |

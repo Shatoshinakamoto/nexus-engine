@@ -1,4 +1,5 @@
 bench_id,date_utc,category,area,machine,verdict,headline,metrics,raw_zip,title
+2026-12-06_201500Z_runtime-latency_92d821f,2026-12-06T20:15:00Z,prefill-latency,runtime-latency,cloud container,pass,see report,0,yes,LAT-11 prefill attention all items: interleaved A/B (cloud 4 vCPU)
 2026-12-06_103500Z_runtime-latency_4b2c92c,2026-12-06T10:35:00Z,token-speed,runtime-latency,user PC (Windows),pass,see report,0,yes,"PC latency round 2: A/B of LAT-21/22/8, served pacing, LAT-10 prototype, lib + race tests"
 2026-12-06_082000Z_runtime-latency_66397c0,2026-12-06T08:20:00Z,token-speed,runtime-latency,cloud container,pass,up to 75.2 tok/s,6,yes,"LAT round 2: parallel thresholds, shards per thread, grouped projections (cloud A/B)"
 2026-12-06_080904Z_runtime-latency_fc5528c,2026-12-06T08:09:04Z,token-speed,runtime-latency,user PC (Windows),pass,up to 158.7 tok/s,24,yes,"LAT-12: latency_lab on the owner's PC, base 6318e3e1 vs main fc5528c6 (spin pool) vs main with rayon, SmolLM2 135M and Q"

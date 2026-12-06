@@ -1,0 +1,11 @@
+id: 2026-12-06_201500Z_runtime-latency_92d821f
+verdict: pass
+verdict_reason: not recorded
+passed: 0
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 92d821fdb96a941fdfb7bbe1281179d44dd6f5a1
+machine: cloud
