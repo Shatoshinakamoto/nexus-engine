@@ -255,3 +255,5 @@ curl -s http://127.0.0.1:20129/api/bench
 | [`073920Z_router9-bench_b170001`](../../HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001/RUN.md) | Setup benchmark run 1, 5 local models | fail: found keep_alive "-1" and swarm-lead bugs (fixed) |
 | [`080039Z_router9-bench_b170001`](../../HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001/RUN.md) | Setup benchmark run 2 | pass: pool of 3 stayed warm, 0 reloads; per-model could/couldn't; lead alone 1/2, swarm 1/2, smallest 0/2 |
 | [`075800Z_router9-swarm_b170001`](../../HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001/RUN.md) | Live warm pool, swarm combo, router model | pass: swarm answered 45 with 1 delegation, 0 loads |
+| [`112300Z_router9-bench_8b94fd5`](../../HistoryTest/runs/2026-12-06_112300Z_router9-bench_8b94fd5/RUN.md) | PC GPU benchmark, 8 Ollama models, 7900 XT 20 GB | partial: gpt-oss:20b 6/6, swarm 2/2 in 3.4 s; pool not kept together on the GPU (fixed 3b5b996c) |
+| [`115205Z_router9_3b5b996`](../../HistoryTest/runs/2026-12-06_115205Z_router9_3b5b996/RUN.md) | Unit tests after the GPU pool fit fix | pass, 556 |

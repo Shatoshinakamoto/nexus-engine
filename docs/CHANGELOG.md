@@ -172,7 +172,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - **Warm pool did not stay loaded on a GPU PC** (`crates/nexus-router9/src/pool.rs`, `orchestra.rs`, `bench.rs`): the first real PC benchmark (Radeon 7900 XT 20 GB, 96 GB RAM, 8 Ollama models) planned 3 models in 64 GiB of RAM + graphics memory, but Ollama kept only one at a time (2 reloads in the pool test, gpt-oss:20b parked after 3 evictions). Ollama unloads models when a new one does not fit on the GPU instead of spilling it to RAM, and `OLLAMA_NUM_PARALLEL=3` tripled each model's context memory. Now: with `vram_gb` set, a pool of 2+ models is planned against graphics memory alone; benchmark-measured sizes replace estimates; `pool.ollama_parallel` multiplies the context memory and the plan warns when it is above 1; `/api/pool/apply` saves the `vram_gb` it was planned with (it stayed 0 before). [Config](configuration/router9-json.md)
-- Test evidence: PC run below (GPU benchmark, partial) and the unit run for this fix.
+- Test evidence: HistoryTest/runs/2026-12-06_112300Z_router9-bench_8b94fd5 (PC GPU benchmark, partial), HistoryTest/runs/2026-12-06_115205Z_router9_3b5b996 (unit, pass).
 
 ## 2026-12-06 - 9router warm pool: plan with freeable file cache on Windows
 

@@ -1,0 +1,11 @@
+id: 2026-12-06_112300Z_router9-bench_8b94fd5
+verdict: partial
+verdict_reason: Benchmark ran end to end and every task has a verdict, but the warm pool did not stay loaded on this GPU: partial. Fix committed; PC rerun pending.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1200.0
+commit: 8b94fd52e088830765a7dcc64c08c3b8fe8e1e57
+machine: pc
