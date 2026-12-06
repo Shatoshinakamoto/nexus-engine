@@ -1,0 +1,11 @@
+id: 2026-12-06_080955Z_router9_b170001
+verdict: pass
+verdict_reason: All suites pass on the committed tree.
+passed: 620
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b170001f901724216928ba900a9269d18e48cc72
+machine: cloud

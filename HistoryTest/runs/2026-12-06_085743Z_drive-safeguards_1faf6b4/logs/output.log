@@ -1,0 +1,9 @@
+
+test result: ok. 120 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/compiler_integration.rs (target/debug/deps/compiler_integration-3075eeb0d09a51b9)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+     Running tests/convert_write_guard.rs (target/debug/deps/convert_write_guard-5026e587d045db51)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/nxm_compile_integration.rs (target/debug/deps/nxm_compile_integration-caa8c4cfcd2c9a40)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s

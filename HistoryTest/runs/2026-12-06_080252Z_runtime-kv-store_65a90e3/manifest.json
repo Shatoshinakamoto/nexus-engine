@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ed5dd26e2d6280b9679390a10edaca94b4f50c00106b4d79523d0b3b5223e08",
+   "size": 1465
+  },
+  "command.txt": {
+   "sha256": "22e794b0db99f9ef2800cff186bef2aff4ecc354a7b1616d44d8a82e3dd48e16",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "22510162d8c02de9a3be54b01ae1eb97b79b2d3175aa2a5f3a0dec7fea06dd0a",
+   "size": 259
+  },
+  "logs/output.log": {
+   "sha256": "91b67cfe7cda52d8e08f5a257f5ec1ccdb66801d10f50fd74a449ffc8104a1a6",
+   "size": 5996
+  },
+  "results/summary.txt": {
+   "sha256": "b9ee49a91f024bd7f192b188daae904baf7c5c0b266e157e41cab0e390fbd924",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9af25df1eeec236af7af7f4247b74f2f4832d519fe2ba9549bf3eee78b56a57c",
+  "run_id": "2026-12-06_075247Z_runtime-kv-store_4dcae6f"
+ },
+ "run": {
+  "area": "runtime-kv-store",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "65a90e3f4e87af3d9a35274fac9614eab322b4c7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T08:02:52Z",
+  "dirty": false,
+  "duration_s": 355.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_080252Z_runtime-kv-store_65a90e3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-21b + vectorised int8 decode: real models, tokens/memory/speed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

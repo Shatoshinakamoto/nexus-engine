@@ -26,8 +26,8 @@ flowchart LR
   W -- f16 --> B[round to half; page widens to f32 if a value is > 65504]
   W -- int8c --> C[keys: subtract centre c; per head absmax/127 scale; int8 codes]
   A & B & C --> S[(pages, shared copy-on-write with the prefix cache)]
-  S --> R[read for attention: f32 pages borrowed, others rebuilt as f32]
-  R --> K[unchanged attention kernel]
+  S -- f32 --> K[paged attention kernel, pages borrowed]
+  S -- f16/int8c --> D[kv_attention.rs: decode one head row at a time, shared by its query heads]
 ```
 
 - **Centered keys (int8c).** The first page (16 tokens) stays exact `f32`. When it is full, its mean key `c` (per
@@ -39,9 +39,10 @@ flowchart LR
   constant for one query, so softmax ignores it. But it only cancels when **all** keys carry the same shift. The lab
   showed that shifting only some of them breaks generation (top-1 agreement fell to 14-20%), so the read path
   always restores `c`.
-- **Kernel unchanged.** Reads rebuild `f32` pages, so the attention arithmetic and its order are exactly those of
-  the default path. Only the stored values differ. Default `f32` pages are borrowed with no copy, so the default
-  path does no extra work beyond one small vector per layer.
+- **Reading in place (AR-21b).** For f16 and int8c, `kv_attention.rs` decodes each head's key and value rows one at
+  a time into a small buffer, once per KV head, and uses it for every query head of that GQA group. It uses the same
+  dot product, softmax and summing order as the `f32` kernel, so results are bit-identical to rebuilding the pages
+  (unit test `bit_identical_to_rebuilt_pages`). Default `f32` pages still go to the old kernel with no copy.
 - **Prefix cache.** Pages stay copy-on-write. A prefix hit carries the cache's format and centre with it, and a
   test checks that a warm int8c hit gives the same tokens as a cold int8c run.
 - **Not changed.** MLA latent caches (DeepSeek-style) always stay `f32`.
@@ -82,11 +83,11 @@ the workspace). For speed, reads go through a 64K-entry lookup table that gives 
 
 ## 6. Limitations and known risks
 
-- **Speed cost.** Every step rebuilds the compressed pages of each layer as `f32` before attention.
-  - Measured on long prompts (1.1-1.4K tokens), Qwen2.5-0.5B runs at 0.89x (f16) and 0.91x (int8c) of the `f32`
-    speed.
-  - SmolLM2-135M runs at about 0.47-0.50x: a small model spends a larger share of its time in attention.
-  - The next step is an attention kernel that reads f16/int8 pages directly (`AR-21b`).
+- **Speed.** Measured on long prompts (1.1-1.4K tokens) with the in-place kernel (run 080252Z):
+  - Qwen2.5-0.5B: 0.97x (f16) and 1.03x (int8c) of the `f32` speed.
+  - SmolLM2-135M: 0.79x (f16) and 0.96x (int8c). f16 reads go through a lookup table that does not vectorise; a
+    hardware half-to-float path (F16C/NEON) would close this and needs `unsafe` intrinsics, so it is left for later.
+  - Before the in-place kernel, pages were rebuilt every step: 0.89-0.91x on Qwen and about 0.5x on SmolLM2.
 - **int8c drifts on short prompts.** Only page 0 is exact, and its 16-token mean is a rough centre at the start.
   Greedy tokens matched on 3 of 8 short-prompt runs and on 4 of 4 long-prompt runs.
 - **Quality is not fully tested.** The token checks are greedy agreement with `f32`, not a task-quality benchmark.
@@ -100,7 +101,7 @@ the workspace). For speed, reads go through a 64K-entry lookup table that gives 
 |---|---|---|
 | `NEXUS_KV_DTYPE not one of f32|f16|int8c; using f32` | typo in the value | use one of the three names |
 | int8c answers differ for short prompts | centre from 16 tokens only | use `f16`, or accept the drift |
-| decode slower than before | pages rebuilt per step | expected for now (`AR-21b`); use `f32` if speed matters more than memory |
+| f16 decode slower on a small model | table-based half reads | use `int8c`, or `f32` if speed matters more than memory |
 
 ## 8. Test evidence
 
@@ -108,12 +109,17 @@ the workspace). For speed, reads go through a 64K-entry lookup table that gives 
   - format names;
   - f16 round trip and overflow widening;
   - int8c error bound and non-finite input.
+- `kv_attention::tests` (2 unit tests): bit-identical to the rebuilt-page kernel for f32/f16/int8c at 1-40 tokens
+  with window, soft-cap, scale and sinks; bad shapes refused.
 - `compressed_kv_pages_shrink_memory_and_keep_generating` in `crates/nexus-runtime/tests/runtime_integration.rs`:
   - f16 bytes are exactly half;
   - f16 keeps the greedy tokens;
   - int8c is below f16;
   - an int8c prefix-cache hit gives the same tokens as a cold run.
 - `tests/real/runtime/test_kv_store_real.py` on real checkpoints. Gates were fixed before the first run.
+  - [2026-12-06_080252Z_runtime-kv-store_65a90e3](../../HistoryTest/runs/2026-12-06_080252Z_runtime-kv-store_65a90e3/RUN.md): in-place kernel with vectorised int8 reads, 6 of 6 pass.
+  - [2026-12-06_075247Z_runtime-kv-store_4dcae6f](../../HistoryTest/runs/2026-12-06_075247Z_runtime-kv-store_4dcae6f/RUN.md): in-place kernel, first version (int8 reads not yet vectorised), 6 of 6 pass.
+  - 2026-12-06_075226Z_runtime-kv-store_4dcae6f: marked invalid (models not found, everything skipped).
   - [2026-12-06_072854Z_runtime-kv-store_7935d4a](../../HistoryTest/runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md): final build, 6 of 6 tests pass.
   - [2026-12-06_071323Z_runtime-kv-store_6699f5f](../../HistoryTest/runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md): the earlier build before table reads (same tokens, slower f16).
 - Lab origin: [2026-12-06_064725Z_arena-idea-lab_bc4458e](../../HistoryTest/runs/2026-12-06_064725Z_arena-idea-lab_bc4458e/RUN.md) (L5).

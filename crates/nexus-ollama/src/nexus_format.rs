@@ -529,9 +529,18 @@ fn unique_staging_path(final_output: &Path, tag: &str) -> PathBuf {
     }
 }
 
+/// The folder the output (and its staging files) is written to, for the free-space checks (DRV-15).
+fn staging_dir(final_output: &Path) -> PathBuf {
+    match final_output.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+        _ => PathBuf::from("."),
+    }
+}
+
 pub struct NexusPayloadStaging {
     temp_path: PathBuf,
-    writer: Option<BufWriter<File>>,
+    // DRV-15: writes go through the current drive write guard (a pass-through outside a guarded job).
+    writer: Option<BufWriter<crate::write_guard::GuardedWrite<File>>>,
     offset: u64,
     entries: Vec<NexusTensorEntry>,
     names: HashSet<String>,
@@ -545,14 +554,21 @@ impl NexusPayloadStaging {
                 fs::create_dir_all(parent)?;
             }
         }
+        // DRV-15: the free-space floor is checked before anything is created and re-checked while writing, so a
+        // refused conversion leaves no staging file behind (CWE-400, CWE-459).
+        let dir = staging_dir(final_output);
+        if let Some(g) = crate::write_guard::current() {
+            g.check_free(&dir, 0)?;
+        }
         let temp_path = unique_staging_path(final_output, "payload");
         let file = fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&temp_path)?;
+        let guarded = crate::write_guard::GuardedWrite::new(file, Some(&dir));
         Ok(Self {
             temp_path,
-            writer: Some(BufWriter::new(file)),
+            writer: Some(BufWriter::with_capacity(8 << 20, guarded)),
             offset: 0,
             entries: Vec::new(),
             names: HashSet::new(),
@@ -691,6 +707,15 @@ impl NexusPayloadStaging {
             manifest_sha256: digest,
         };
 
+        // DRV-15: the final copy needs the whole payload again on the same drive; stop before it would cross the
+        // free-space floor instead of filling the disk half way (CWE-400, fail closed).
+        let out_dir = staging_dir(final_output);
+        if let Some(g) = crate::write_guard::current() {
+            if let Err(e) = g.check_free(&out_dir, self.offset) {
+                let _ = fs::remove_file(&self.temp_path);
+                return Err(e);
+            }
+        }
         // Write complete container to an exclusive sibling staging file first (B3).
         let final_temp = unique_staging_path(final_output, "final");
         let write_result = (|| -> Result<()> {
@@ -698,7 +723,10 @@ impl NexusPayloadStaging {
                 .write(true)
                 .create_new(true)
                 .open(&final_temp)?;
-            let mut out = BufWriter::new(out_file);
+            let mut out = BufWriter::with_capacity(
+                8 << 20,
+                crate::write_guard::GuardedWrite::new(out_file, Some(&out_dir)),
+            );
             out.write_all(&header.to_bytes())?;
             out.write_all(&manifest_bytes)?;
             if pad > 0 {
@@ -728,7 +756,7 @@ impl NexusPayloadStaging {
                 });
             }
             out.flush()?;
-            let inner_file = out.into_inner().map_err(|e| Error::Io(e.into_error()))?;
+            let inner_file = out.into_inner().map_err(|e| Error::Io(e.into_error()))?.into_inner();
             inner_file.sync_all()?;
             Ok(())
         })();

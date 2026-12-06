@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d98c917732a6469ac0bf8f046bf29f4ba7d1e6737afd7f774a89c07dafeb93b9",
+   "size": 1651
+  },
+  "command.txt": {
+   "sha256": "da1527d8ce32d88c20b3063075edf4db19eee88f77d4a216fffb49bff8dc333f",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "bfb82fe5745e088fd090181e3ff79b78af34302e5e0f1c4c37f8dabfe76b4335",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "a13905646e2aed93ec6ea9ed6ac91490a4e01f91af0215c3965279a910612149",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "3abab740be4927c766641e792c389d21c7c8483c35bd4c985ad301594bda7f2d",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d6c30c9c6c41acb3097815e5635cc44b15d0d558c152fb27397a2976759d5cd1",
+  "run_id": "2026-12-06_090031Z_drive-safeguards_1faf6b4"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1faf6b4750af4fbd604e5c4f3e86dbb084f45313",
+  "count_unit": "",
+  "date_utc": "2026-12-06T09:03:37Z",
+  "dirty": true,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_090337Z_drive-safeguards_1faf6b4",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-15: Windows type-check of write_guard.rs (x86_64-pc-windows-gnu clippy, scratch crate with #[path] includes)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

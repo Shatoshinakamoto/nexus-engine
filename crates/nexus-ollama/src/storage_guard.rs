@@ -56,8 +56,10 @@ pub const MAX_SINGLE_WAIT: Duration = Duration::from_secs(30);
 /// A throughput window closes after this much time with at least `WINDOW_MIN_BYTES` read.
 const WINDOW: Duration = Duration::from_secs(2);
 const WINDOW_MIN_BYTES: u64 = 64 << 20;
-/// The best of the first this-many windows is the baseline.
-const BASELINE_WINDOWS: u32 = 3;
+/// The median of the first this-many windows (about 30 s) is the baseline. A median, not the best window:
+/// the 2026-12-05 PC run showed that a model partly still in the page cache makes the first windows several
+/// times faster than the drive, and a best-of baseline then marks most of the run as slow.
+const BASELINE_WINDOWS: u32 = 15;
 /// Consecutive slow windows before a cool-down starts (one slow window is noise).
 const SLOW_WINDOWS_TO_ACT: u32 = 2;
 /// Cool-downs per run before the guard only reports (a drive that stays slow is not helped by more pauses).
@@ -85,6 +87,9 @@ pub struct StorageGuardConfig {
     /// DRV-4: when the model's drive is rotational, the caller should use one ordered reader.
     #[serde(default)]
     pub hdd_single_reader: bool,
+    /// DRV-13: automatic throttle for long constant reads (see `auto_throttle.rs`); off unless `enabled`.
+    #[serde(default)]
+    pub auto_throttle: crate::auto_throttle::AutoThrottleConfig,
 }
 
 impl StorageGuardConfig {
@@ -106,7 +111,7 @@ impl StorageGuardConfig {
         if self.read_volume_warn == Some(0) {
             return fmt_err("read_volume_warn must be above 0");
         }
-        Ok(())
+        self.auto_throttle.validate()
     }
 
     /// True when at least one safeguard is on.
@@ -115,6 +120,7 @@ impl StorageGuardConfig {
             || self.slowdown_cooldown
             || self.read_volume_warn.is_some()
             || self.hdd_single_reader
+            || self.auto_throttle.enabled
     }
 
     fn fraction(&self) -> f64 {
@@ -339,6 +345,9 @@ pub struct StorageReport {
     pub waited_ms: f64,
     pub volume_warning: bool,
     pub events: Vec<StorageEvent>,
+    /// What the automatic throttle learned and did, with its usage timeline (absent when it was off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub throttle: Option<crate::auto_throttle::ThrottleReport>,
 }
 
 #[derive(Debug)]
@@ -351,6 +360,7 @@ struct State {
     window_paused: Duration,
     windows: u32,
     baseline: f64,
+    early: Vec<f64>,
     slowest: f64,
     slow_in_a_row: u32,
     slow_windows: u32,
@@ -361,6 +371,8 @@ struct State {
     waited: Duration,
     volume_warned: bool,
     events: Vec<StorageEvent>,
+    throttle: Option<crate::auto_throttle::AutoThrottle>,
+    throttle_bucket: crate::auto_throttle::Bucket,
 }
 
 /// Shared guard for all reader threads of one run.
@@ -378,6 +390,13 @@ impl StorageGuard {
     /// Builds a guard after validating `cfg`. `kind` is the drive of the model's first file.
     pub fn new(cfg: StorageGuardConfig, kind: DriveKind) -> Result<Self> {
         cfg.validate()?;
+        let throttle = if cfg.auto_throttle.enabled {
+            Some(crate::auto_throttle::AutoThrottle::new(
+                cfg.auto_throttle.clone(),
+            )?)
+        } else {
+            None
+        };
         let now = Instant::now();
         let tokens = cfg.read_rate_cap.unwrap_or(0) as f64; // start with one second of credit
         Ok(Self {
@@ -392,6 +411,7 @@ impl StorageGuard {
                 window_paused: Duration::ZERO,
                 windows: 0,
                 baseline: 0.0,
+                early: Vec::new(),
                 slowest: 0.0,
                 slow_in_a_row: 0,
                 slow_windows: 0,
@@ -402,6 +422,8 @@ impl StorageGuard {
                 waited: Duration::ZERO,
                 volume_warned: false,
                 events: Vec::new(),
+                throttle,
+                throttle_bucket: Default::default(),
             }),
         })
     }
@@ -490,6 +512,17 @@ impl StorageGuard {
                 }
             }
         }
+        // DRV-13: the automatic throttle's current cap, through its own bucket (the rate changes over time).
+        if let Some(cap) = s.throttle.as_ref().and_then(|t| t.cap()) {
+            let t = s.started.elapsed().as_secs_f64();
+            let need = s.throttle_bucket.take(t, len, Some(cap));
+            wait = wait.max(Duration::from_secs_f64(
+                need.min(MAX_SINGLE_WAIT.as_secs_f64()),
+            ));
+        } else {
+            let t = s.started.elapsed().as_secs_f64();
+            s.throttle_bucket.take(t, len, None);
+        }
         wait.min(MAX_SINGLE_WAIT)
     }
 
@@ -524,11 +557,18 @@ impl StorageGuard {
             .max(1e-3);
         let bps = s.window_bytes as f64 / active;
         s.windows += 1;
+        let t_now = s.started.elapsed().as_secs_f64();
+        if let Some(th) = s.throttle.as_mut() {
+            th.on_window(t_now, bps);
+        }
         s.window_start = Instant::now();
         s.window_bytes = 0;
         s.window_paused = Duration::ZERO;
         if s.windows <= BASELINE_WINDOWS {
-            s.baseline = s.baseline.max(bps);
+            s.early.push(bps);
+            let mut e = s.early.clone();
+            e.sort_by(|a, b| a.total_cmp(b));
+            s.baseline = e[e.len() / 2];
             return;
         }
         s.slowest = if s.slowest == 0.0 {
@@ -584,6 +624,10 @@ impl StorageGuard {
             waited_ms: s.waited.as_secs_f64() * 1e3,
             volume_warning: s.volume_warned,
             events: s.events.clone(),
+            throttle: s
+                .throttle
+                .as_ref()
+                .map(|t| t.report(s.started.elapsed().as_secs_f64())),
         }
     }
 }
@@ -705,7 +749,7 @@ mod tests {
             DriveKind::SolidState,
         )
         .unwrap();
-        for _ in 0..3 {
+        for _ in 0..BASELINE_WINDOWS {
             window(&g, 2 << 30, 2000); // 1 GiB/s baseline
         }
         window(&g, 256 << 20, 2000); // 128 MiB/s: slow, first
@@ -721,9 +765,30 @@ mod tests {
     }
 
     #[test]
+    fn a_cached_start_does_not_inflate_the_baseline() {
+        let g = StorageGuard::new(cfg(), DriveKind::SolidState).unwrap();
+        for _ in 0..5 {
+            window(&g, 10 << 30, 2000); // 5 GiB/s: pages still in RAM
+        }
+        for _ in 0..(BASELINE_WINDOWS - 5) {
+            window(&g, 2 << 30, 2000); // the drive itself, 1 GiB/s
+        }
+        for _ in 0..4 {
+            window(&g, 2 << 30, 2000);
+        }
+        let r = g.report();
+        assert!(
+            (r.baseline_bytes_per_s - (1u64 << 30) as f64).abs() < 1e6,
+            "{}",
+            r.baseline_bytes_per_s
+        );
+        assert_eq!(r.slow_windows, 0);
+    }
+
+    #[test]
     fn slowdown_without_the_switch_only_reports() {
         let g = StorageGuard::new(cfg(), DriveKind::SolidState).unwrap();
-        for _ in 0..3 {
+        for _ in 0..BASELINE_WINDOWS {
             window(&g, 2 << 30, 2000);
         }
         window(&g, 128 << 20, 2000);
@@ -743,7 +808,7 @@ mod tests {
             DriveKind::SolidState,
         )
         .unwrap();
-        for _ in 0..3 {
+        for _ in 0..BASELINE_WINDOWS {
             window(&g, 2 << 30, 2000);
         }
         for _ in 0..(2 * (MAX_COOLDOWNS + 5)) {
@@ -766,7 +831,7 @@ mod tests {
             DriveKind::SolidState,
         )
         .unwrap();
-        for _ in 0..3 {
+        for _ in 0..BASELINE_WINDOWS {
             window(&g, 2 << 30, 2000);
         }
         // 2 GiB in a 4 s window of which 2 s was a guard pause: the drive still ran at 1 GiB/s.

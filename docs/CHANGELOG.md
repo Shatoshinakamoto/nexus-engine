@@ -23,6 +23,83 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16`).
 - Owner's Windows PC run of the round-1 fast paths (`LAT-12`): 1.35x to 3.7x, identical tokens.
 
+## 2026-12-06 - Drive write safeguards for conversions, growth and merges (DRV-15)
+
+### Added
+- `write_guard::GuardedWrite` and `write_guard::enter_scope`: a job enters its write guard on its worker thread and
+  every writer underneath applies it (free-space floor, slowdown pause, automatic throttle); outside a scope writes
+  pass straight through.
+- `SafeguardPolicyRegistry::drive_write_config()`: one place that turns the three write switches into the guard
+  settings, used by slice fuse, conversion jobs, `/v1/nexus/convert`, native merge and growth jobs.
+- `nexus-ollama compile` flags `--min-free-gib`, `--write-slowdown-pause`, `--auto-throttle`,
+  `--throttle-high-pct`, `--throttle-low-pct`; the JSON summary gains `storage_write`. Command page
+  `docs/commands/nexus-ollama-compile.md`.
+- Native merge and growth job results record `storage_write`.
+
+### Changed
+- `.nexus` conversion checks the floor before it creates its staging file and again before the final copy; the
+  `.nxm` v2, grown and merged GGUF writers check it before writing. Growth and merge keep the floor's message
+  (`disk-floor: ...`) instead of a generic write error.
+
+### Evidence
+- [`2026-12-06_085743Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_085743Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_085754Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_085754Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_090031Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_090337Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_090337Z_drive-safeguards_1faf6b4/RUN.md).
+
+## 2026-12-06 - Automatic drive throttle with a usage monitor (DRV-13)
+
+### Added
+- `nexus_ollama::auto_throttle`: learns the drive's top speed (90th percentile of full-speed windows over 30
+  minutes), tracks how busy the run kept the drive over the last two minutes, and after 5 minutes of constant work
+  throttles to 80 % of the top speed for 2 minutes with 30 s full-speed bursts; bursts that fall short step the
+  level down toward 50 %, healthy bursts step it back up; it lets go when the run stops keeping the drive busy.
+  Used by sliced reads and fuse writes (writes count only time inside write calls, so compute-bound fuses are not
+  slowed). Reports gain `throttle` with a timeline of up to 720 samples.
+- Safeguard `storage_auto_throttle` (off by default; registry now 20 entries); CLI `--auto-throttle`,
+  `--throttle-high-pct`, `--throttle-low-pct` on `slice-run` and `slice-fuse`; desktop summary text.
+- Plan rows `DRV-13` to `DRV-16` (throttle, resource guard on the same monitor, conversions and growth, the digest
+  mismatches seen on the PC).
+
+### Changed
+- The slowdown cool-down baseline is the median of the first 15 windows instead of the best of three: on the
+  owner's PC a model partly still in RAM made the old baseline far too high.
+
+### Evidence
+- [`2026-12-06_084325Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md) (43 passed; the earlier
+  [`2026-12-06_084230Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084230Z_drive-safeguards_52e7bed/RUN.md) had one test-length failure, see its note),
+  [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) (full runtime lib, 928 passed),
+  [`2026-12-06_084302Z_desktop-ui_52e7bed`](../HistoryTest/runs/2026-12-06_084302Z_desktop-ui_52e7bed/RUN.md) (299 passed, 1 skipped).
+
+## 2026-12-06 - 9router warm pool: plan with freeable file cache on Windows
+
+### Fixed
+- **Warm pool planner under-counted free RAM on Windows** (`crates/nexus-router9/src/pool.rs`): a real run on the owner's 96 GB PC planned only 1 of 3 models because a DeepSeek 671B compile held ~67 GB of memory-mapped file pages, which Windows reports as in use (6.2 GiB "available"). The host probe now also reports `ram_cache` (physical RAM that is neither available nor committed), the plan warns when 4 GiB or more is such cache, and `pool.use_cache` / `use_cache` on plan and benchmark requests plans with it. Off by default because using it makes the OS drop the other program's cache. The tab shows "File cache (freeable)" and a switch. [Config](configuration/router9-json.md).
+
+## 2026-12-06 - Compressed KV pages are read in place (AR-21b)
+
+### Changed
+- With `NEXUS_KV_DTYPE=f16|int8c`, attention now decodes one head row at a time from the compressed pages (`crates/nexus-runtime/src/kv_attention.rs`) instead of rebuilding every page as `f32` each step. Results are bit-identical. Long-prompt decode vs `f32`: Qwen2.5-0.5B 0.97x (f16) / 1.03x (int8c), SmolLM2-135M 0.79x / 0.96x (was 0.89-0.91x and about 0.5x).
+
+### Evidence
+- [real models 6/6](../HistoryTest/runs/2026-12-06_080252Z_runtime-kv-store_65a90e3/RUN.md), [first version](../HistoryTest/runs/2026-12-06_075247Z_runtime-kv-store_4dcae6f/RUN.md).
+
+## 2026-12-06 - 9router: warm pool, local router model, swarm, setup benchmark, NEXUS Engine auto-fill
+
+### Added
+- **Warm pool** (`crates/nexus-router9/src/pool.rs`): plans which local models stay loaded together from this computer's memory (RAM + graphics memory the person enters), each model's size, layers and KV width, the number of models asked for (or auto) and the context per model; gives roles (lead, fast, code, vision, worker); a keeper keeps them loaded (`keep_alive -1`), reloads dropped ones and parks models Ollama keeps evicting. Pool models keep their window (no reload); cold models outside the pool are a last resort. [Feature §1a](features/router9.md), [config `pool`](configuration/router9-json.md).
+- **Router model for smart switch** (`smart.router_model`): any model, local included, picks the combo member like 9router's hosted jev/System One router; only a member number is taken from its answer.
+- **Swarm strategy** (`strategy: swarm`): the lead model hands sub-tasks to warm helper models through a router-run `nexus_delegate` tool (helpers get the task and the user's text, no tools); falls back to helpers if the lead fails.
+- **Setup benchmark** (`bench.rs`): each model alone on six checkable tasks, the planned pool loaded and answering at once, lead alone vs swarm vs smallest alone on multi-part tasks; every task reports could / couldn't with the reason; recommends a pool to apply.
+- **NEXUS Engine and auto-fill**: `/api/discover` finds running local servers (NEXUS runtime and proxy, Ollama, LM Studio, llama.cpp, vLLM) with their models; `/api/models?provider=` fills member pickers from any configured provider. Registry: `nexus-runtime` now uses the Ollama format at 11436 (context sizing, preload, pool) and `nexus-runtime-openai` was added (69 providers).
+- Desktop 9router tab: new "Warm pool & benchmark" section, local server scan with one-click add, "List models" per provider, swarm and router-model options on combos. Bridge actions `r9Discover`, `r9ProviderModels`, `r9PoolGet`, `r9PoolPlan`, `r9PoolApply`*, `r9PoolRelease`*, `r9BenchGet`, `r9BenchStart`*, `r9BenchStop` (* approval dialog).
+
+### Fixed
+- Pool loads sent `keep_alive` "-1" as a string, which Ollama refuses ("missing unit"); whole numbers are now sent as numbers.
+- Successful swarm lead and helper turns were counted as fallbacks in the status counters.
+
+### Evidence
+- Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
 ## 2026-12-06 - Opt-in compressed KV pages: f16 and int8 with centered keys (RTM-8, AR-21)
 
 ### Added

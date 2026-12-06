@@ -27,6 +27,8 @@ pub const MAX_MEMBERS: usize = 32;
 pub const MAX_ALIASES: usize = 128;
 /// Longest id, name, model or URL string accepted.
 pub const MAX_STR: usize = 512;
+/// Most models the warm pool keeps loaded.
+pub const MAX_POOL: usize = 12;
 
 /// Wire format a provider speaks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,6 +105,9 @@ pub enum Strategy {
     Fusion,
     /// NEXUS addition: prefer members that are already loaded in memory, then listed order.
     WarmFirst,
+    /// NEXUS addition: the first member (or the member tagged `lead`) answers and may hand sub-tasks to the other,
+    /// already-loaded members through a router-run `nexus_delegate` tool. Built for a warm pool of local models.
+    Swarm,
 }
 
 /// Smart-switch settings (port of 9router's smartPolicy / confidenceThreshold / sessionSticky).
@@ -114,6 +119,89 @@ pub struct SmartCfg {
     /// Confidence (0..1) needed to switch away from the session's current model.
     #[serde(default = "default_threshold")]
     pub threshold: f64,
+    /// Optional router model (`provider/model`) that picks the member, like 9router's System One / jev router but
+    /// any model works, local included (a small warm model is best). When unset or when it fails, the built-in
+    /// heuristic decides. Only the choice among configured members is taken from its answer.
+    #[serde(default)]
+    pub router_model: Option<String>,
+    /// Longest wait for the router model's choice, seconds (then the heuristic decides).
+    #[serde(default = "default_router_timeout")]
+    pub router_timeout_s: u64,
+}
+
+fn default_router_timeout() -> u64 {
+    20
+}
+
+/// Swarm settings: how much the lead may delegate per request.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SwarmCfg {
+    /// Lead turns that may contain delegations (then the lead must answer).
+    #[serde(default = "default_rounds")]
+    pub max_rounds: u32,
+    /// Delegations run per lead turn (extra ones are refused with a note to the lead).
+    #[serde(default = "default_delegations")]
+    pub max_delegations: u32,
+    /// Longest answer a worker may write, tokens.
+    #[serde(default = "default_worker_tokens")]
+    pub worker_max_tokens: u32,
+}
+
+fn default_rounds() -> u32 {
+    4
+}
+fn default_delegations() -> u32 {
+    4
+}
+fn default_worker_tokens() -> u32 {
+    1024
+}
+
+impl Default for SwarmCfg {
+    fn default() -> Self {
+        SwarmCfg { max_rounds: default_rounds(), max_delegations: default_delegations(), worker_max_tokens: default_worker_tokens() }
+    }
+}
+
+/// One model the warm pool keeps loaded.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct PoolMember {
+    /// `provider/model` of an Ollama-format provider.
+    pub model: String,
+    /// `lead`, `worker`, `fast`, `router`, `code`, `vision` (shown in the tab, used by swarm `auto`).
+    #[serde(default)]
+    pub role: String,
+    /// Window the model is loaded with; requests that fit reuse it (no reload).
+    pub num_ctx: u32,
+}
+
+/// Warm pool: a planned set of local models kept loaded together instead of loading and unloading per request.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PoolCfg {
+    pub enabled: bool,
+    pub members: Vec<PoolMember>,
+    /// Keep-alive sent with pool loads; `-1` keeps them until the pool is released.
+    pub keep_alive: String,
+    /// Seconds between keeper checks.
+    pub check_s: u64,
+    /// While the pool is on, a cold local model outside the pool is only used as the last resort (loading it could
+    /// push warm pool models out of memory).
+    pub protect: bool,
+    /// Memory kept free when planning, percent of the budget.
+    pub headroom_pct: u32,
+    /// Graphics memory to plan with, GiB (Ollama does not report it). 0 = plan with system RAM only.
+    pub vram_gb: f64,
+    /// Also plan with RAM that other programs hold only as file cache (memory-mapped model files and the like).
+    /// Off by default: the OS frees that cache when the pool loads, which slows those programs.
+    #[serde(default)]
+    pub use_cache: bool,
+}
+
+impl Default for PoolCfg {
+    fn default() -> Self {
+        PoolCfg { enabled: false, members: Vec::new(), keep_alive: "-1".into(), check_s: 60, protect: true, headroom_pct: 15, vram_gb: 0.0, use_cache: false }
+    }
 }
 
 fn default_policy() -> String {
@@ -125,7 +213,7 @@ fn default_threshold() -> f64 {
 
 impl Default for SmartCfg {
     fn default() -> Self {
-        SmartCfg { policy: default_policy(), threshold: default_threshold() }
+        SmartCfg { policy: default_policy(), threshold: default_threshold(), router_model: None, router_timeout_s: default_router_timeout() }
     }
 }
 
@@ -143,6 +231,8 @@ pub struct Combo {
     /// Fusion: judge model (`provider/model`); defaults to the first member.
     #[serde(default)]
     pub judge: Option<String>,
+    #[serde(default)]
+    pub swarm: SwarmCfg,
 }
 
 fn one() -> u32 {
@@ -210,6 +300,9 @@ pub struct Config {
     pub default_model: Option<String>,
     #[serde(default)]
     pub settings: Settings,
+    /// Warm pool (NEXUS addition).
+    #[serde(default)]
+    pub pool: PoolCfg,
 }
 
 fn default_providers() -> Vec<Provider> {
@@ -230,6 +323,7 @@ impl Default for Config {
             aliases: BTreeMap::new(),
             default_model: None,
             settings: Settings::default(),
+            pool: PoolCfg::default(),
         }
     }
 }
@@ -335,6 +429,16 @@ impl Config {
             if let Some(j) = &c.judge {
                 check_str("judge", j)?;
             }
+            if let Some(r) = &c.smart.router_model {
+                check_str("router_model", r)?;
+            }
+            if !(1..=120).contains(&c.smart.router_timeout_s) {
+                return Err(ConfigError(format!("combo '{}': router_timeout_s must be 1-120", c.name)));
+            }
+            let w = &c.swarm;
+            if !(1..=8).contains(&w.max_rounds) || !(1..=8).contains(&w.max_delegations) || !(64..=8192).contains(&w.worker_max_tokens) {
+                return Err(ConfigError(format!("combo '{}': swarm needs max_rounds 1-8, max_delegations 1-8, worker_max_tokens 64-8192", c.name)));
+            }
         }
         for (k, v) in &self.aliases {
             check_str("alias pattern", k)?;
@@ -351,6 +455,26 @@ impl Config {
             return Err(ConfigError("settings: need 2048 <= min_num_ctx <= max_num_ctx <= 1048576".into()));
         }
         check_str("keep_alive", &s.keep_alive)?;
+        let p = &self.pool;
+        if p.members.len() > MAX_POOL {
+            return Err(ConfigError(format!("the warm pool holds at most {MAX_POOL} models")));
+        }
+        for m in &p.members {
+            check_str("pool model", &m.model)?;
+            if !m.model.contains('/') {
+                return Err(ConfigError("pool models are written provider/model".into()));
+            }
+            if m.role.len() > 32 || m.role.chars().any(|c| !c.is_ascii_alphanumeric() && c != '-') {
+                return Err(ConfigError("pool role must be a short word".into()));
+            }
+            if !(2048..=1_048_576).contains(&m.num_ctx) {
+                return Err(ConfigError("pool num_ctx must be 2048-1048576".into()));
+            }
+        }
+        check_str("pool keep_alive", &p.keep_alive)?;
+        if !(10..=3600).contains(&p.check_s) || p.headroom_pct > 90 || !(0.0..=4096.0).contains(&p.vram_gb) {
+            return Err(ConfigError("pool needs check_s 10-3600, headroom_pct 0-90, vram_gb 0-4096".into()));
+        }
         Ok(())
     }
 

@@ -1,0 +1,11 @@
+id: 2026-12-06_083006Z_router9_d1d10a7
+verdict: pass
+verdict_reason: All pass.
+passed: 554
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d1d10a74f2aea3c88bc49c457a7541617e89a7d0
+machine: cloud

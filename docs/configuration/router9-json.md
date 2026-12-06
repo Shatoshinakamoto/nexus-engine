@@ -18,6 +18,7 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 | `aliases` | object | `{}` | ≤ 128 | no | Client model name (exact, or prefix ending in `*`) → combo or `provider/model`. E.g. `"claude-*": "local"` for Claude Code. Longest prefix wins; up to 3 hops. |
 | `default_model` | string | none | combo or `provider/model` | no | Used when nothing matches. |
 | `settings` | object | see below | — | no | Router behaviour. |
+| `pool` | object | off | see below | no | Warm pool (NEXUS): models kept loaded together. |
 
 ## `providers[]`
 
@@ -34,12 +35,17 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 | Key | Type | Default | Allowed | Required | Description |
 |---|---|---|---|---|---|
 | `name` | string | — | letters, digits, `-` `_` `.` `:`, unique | yes | Model name clients send. |
-| `strategy` | string | — | `fallback`, `round-robin`, `smart`, `fusion`, `warm-first` | yes | How members are ordered. |
+| `strategy` | string | — | `fallback`, `round-robin`, `smart`, `fusion`, `warm-first`, `swarm` | yes | How members are ordered. `swarm`: the `lead`-tagged (or first) member answers and may delegate to the others. |
 | `models` | array | — | 1..32 of `"provider/model"` or `{"model": "...", "tags": [...]}` (≤ 16 tags) | yes | Members. Tags for smart: `code`, `chat`, `vision`, `long`, `fast`, `reasoning`, `tools`. |
 | `sticky_limit` | int | 1 | ≥ 1 | no | Round robin: requests per member before rotating. |
 | `smart.policy` | string | `smart` | `smart`, `strict`, `per-turn` | no | Stickiness per session. |
 | `smart.threshold` | number | 0.8 | 0..1 | no | Confidence needed to switch model mid-session. |
+| `smart.router_model` | string | none | `provider/model` | no | Model that picks the member (like 9router's jev router, any model). Only a member number is taken from its answer. |
+| `smart.router_timeout_s` | int | 20 | 1..120 | no | Longest wait for the router model; then the built-in rules decide. |
 | `judge` | string | first member | `provider/model` | no | Fusion judge. |
+| `swarm.max_rounds` | int | 4 | 1..8 | no | Lead turns that may delegate; then the lead must answer. |
+| `swarm.max_delegations` | int | 4 | 1..8 | no | Helper calls run per lead turn (extra ones are refused with a note). |
+| `swarm.worker_max_tokens` | int | 1024 | 64..8192 | no | Longest helper answer. Helpers get no tools. |
 
 ## `settings`
 
@@ -59,6 +65,19 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 
 Timeouts and `heartbeat_s` are clamped by `Config::clamped()`; the other ranges are refused by `Config::validate()` (`crates/nexus-router9/src/config.rs`). Values that look like keys in `key_env` are refused.
 
+## `pool` (warm pool)
+
+| Key | Type | Default | Allowed | Description / security |
+|---|---|---|---|---|
+| `enabled` | bool | `false` | — | Keeper loads and keeps `members` loaded. Set by **Keep these loaded** (approval dialog) or `POST /api/pool/apply`. |
+| `members[]` | array | `[]` | ≤ 12 of `{model, role, num_ctx}` | `model` is `provider/model` of an Ollama-format provider; `role` a short word (`lead`, `fast`, `code`, `vision`, `worker`); `num_ctx` 2048..1048576. |
+| `keep_alive` | string | `-1` | Ollama duration | Sent with pool loads; `-1` = until released. Holds memory (and GPU memory) for as long as the pool is on. |
+| `check_s` | int | 60 | 10..3600 | Keeper interval. |
+| `protect` | bool | `true` | — | While on, cold local models outside the pool are only a last resort (so they don't push pool models out). |
+| `headroom_pct` | int | 15 | 0..90 | Memory kept free when planning. |
+| `vram_gb` | number | 0 | 0..4096 | Graphics memory to plan with (Ollama does not report it; nothing probes the GPU). |
+| `use_cache` | bool | false | true/false | Also plan with RAM other programs hold only as file cache (memory-mapped model files). Windows counts those pages as used, so the free figure can be far too low while a big model is being read. Security/availability: on means the OS drops that cache when the pool loads, which slows those programs; keep off unless nothing else heavy runs. |
+
 ## Annotated example (safe placeholders)
 
 ```json
@@ -76,6 +95,9 @@ Timeouts and `heartbeat_s` are clamped by `Config::clamped()`; the other ranges 
   ],
   "aliases": {"claude-*": "local", "gpt-*": "mixed"},
   "default_model": "local",
-  "settings": {"max_num_ctx": 65536, "keep_alive": "30m"}
+  "settings": {"max_num_ctx": 65536, "keep_alive": "30m"},
+  "pool": {"enabled": true, "vram_gb": 12, "members": [
+    {"model": "ollama-local/qwen3:8b", "role": "lead", "num_ctx": 16384},
+    {"model": "ollama-local/qwen3:1.7b", "role": "fast", "num_ctx": 16384}]}
 }
 ```

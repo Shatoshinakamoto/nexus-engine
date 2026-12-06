@@ -1,0 +1,11 @@
+id: 2026-12-06_075247Z_runtime-kv-store_4dcae6f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 394.0
+commit: 4dcae6f273222a71200cd3f075e6d107dff44df5
+machine: cloud

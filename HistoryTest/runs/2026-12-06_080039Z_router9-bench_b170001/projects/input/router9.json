@@ -1,0 +1,159 @@
+{
+  "providers": [
+    {
+      "id": "ollama-local",
+      "format": "ollama",
+      "base_url": "http://127.0.0.1:11434",
+      "key_env": null,
+      "enabled": true
+    }
+  ],
+  "combos": [
+    {
+      "name": "smart-local",
+      "strategy": "smart",
+      "models": [
+        {
+          "model": "ollama-local/llama3.2:3b",
+          "tags": [
+            "chat"
+          ]
+        },
+        {
+          "model": "ollama-local/qwen3:1.7b",
+          "tags": [
+            "code",
+            "reasoning"
+          ]
+        }
+      ],
+      "sticky_limit": 1,
+      "smart": {
+        "policy": "per-turn",
+        "threshold": 0.5,
+        "router_model": "ollama-local/qwen3:0.6b",
+        "router_timeout_s": 20
+      },
+      "judge": null,
+      "swarm": {
+        "max_rounds": 4,
+        "max_delegations": 4,
+        "worker_max_tokens": 1024
+      }
+    },
+    {
+      "name": "swarm-local",
+      "strategy": "swarm",
+      "models": [
+        {
+          "model": "ollama-local/llama3.2:3b",
+          "tags": [
+            "lead"
+          ]
+        },
+        {
+          "model": "ollama-local/qwen3:1.7b",
+          "tags": [
+            "fast"
+          ]
+        },
+        {
+          "model": "ollama-local/qwen3:0.6b",
+          "tags": [
+            "fast"
+          ]
+        }
+      ],
+      "sticky_limit": 1,
+      "smart": {
+        "policy": "smart",
+        "threshold": 0.8,
+        "router_model": null,
+        "router_timeout_s": 20
+      },
+      "judge": null,
+      "swarm": {
+        "max_rounds": 4,
+        "max_delegations": 4,
+        "worker_max_tokens": 1024
+      }
+    },
+    {
+      "name": "swarm-q",
+      "strategy": "swarm",
+      "models": [
+        {
+          "model": "ollama-local/qwen3:1.7b",
+          "tags": [
+            "lead"
+          ]
+        },
+        {
+          "model": "ollama-local/llama3.2:3b",
+          "tags": [
+            "worker"
+          ]
+        },
+        {
+          "model": "ollama-local/qwen3:0.6b",
+          "tags": [
+            "fast"
+          ]
+        }
+      ],
+      "sticky_limit": 1,
+      "smart": {
+        "policy": "smart",
+        "threshold": 0.8,
+        "router_model": null,
+        "router_timeout_s": 20
+      },
+      "judge": null,
+      "swarm": {
+        "max_rounds": 4,
+        "max_delegations": 4,
+        "worker_max_tokens": 1024
+      }
+    }
+  ],
+  "aliases": {},
+  "default_model": null,
+  "settings": {
+    "keep_alive": "30m",
+    "load_timeout_s": 900,
+    "first_token_timeout_s": 900,
+    "stall_timeout_s": 300,
+    "min_num_ctx": 8192,
+    "max_num_ctx": 32768,
+    "heartbeat_s": 5,
+    "ollama_think": "request",
+    "local_round_robin_warm_only": true,
+    "warm_first_everywhere": false,
+    "rescue_text_tool_calls": true
+  },
+  "pool": {
+    "enabled": true,
+    "members": [
+      {
+        "model": "ollama-local/qwen3:1.7b",
+        "role": "lead",
+        "num_ctx": 16384
+      },
+      {
+        "model": "ollama-local/llama3.2:3b",
+        "role": "worker",
+        "num_ctx": 16384
+      },
+      {
+        "model": "ollama-local/qwen3:0.6b",
+        "role": "fast",
+        "num_ctx": 16384
+      }
+    ],
+    "keep_alive": "-1",
+    "check_s": 60,
+    "protect": true,
+    "headroom_pct": 15,
+    "vram_gb": 0.0
+  }
+}

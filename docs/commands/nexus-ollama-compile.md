@@ -1,0 +1,66 @@
+# `nexus-ollama compile`
+
+Converts an Ollama model, a `.gguf` file or a `.safetensors` checkpoint into a `.nexus` v1 or `.nxm` v2 container.
+Feature pages: [`features/drive-safeguards.md`](../features/drive-safeguards.md) (the write safeguards, DRV-15) and
+[`features/direct-model-loading.md`](../features/direct-model-loading.md).
+
+**Privileges:** none. It runs as a normal user, reads the source and writes only the output path (plus two staging
+files beside it, removed when it ends). It refuses an output that is the same file as the source.
+
+## Synopsis
+
+```
+nexus-ollama compile <SOURCE> -o <OUTPUT> [--models-dir DIR] [--policy P] [--format F] [--group-size N]
+    [--verify-digest] [--mmproj FILE] [--min-free-gib N] [--write-slowdown-pause] [--auto-throttle]
+    [--throttle-high-pct P] [--throttle-low-pct P]
+```
+
+## Flags
+
+| Flag | Type | Default | Allowed | What it does | Security note |
+|---|---|---|---|---|---|
+| `SOURCE` | string | required | path to `.gguf`, `.safetensors` file or folder, Ollama store folder, or Ollama tag | What to convert | Read only |
+| `-o`, `--output` | path | required | ends `.nexus` or `.nxm` | Output file | Created with exclusive staging files and an atomic rename; never overwrites the source |
+| `--models-dir` | path | Ollama default | folder | Ollama models root for a tag | — |
+| `--policy` | string | `ternary-hybrid` | `ternary-hybrid`, `ternary-all`, `q8_0`, `q4_0`, `f16` | Target quantisation | — |
+| `--format` | string | `auto` | `auto`, `nexus-v1`, `nxm-v2` | Container; `auto` follows the output extension | — |
+| `--group-size` | integer | `128` | 1 and up | Column group for grouped ternary scales | 0 is refused (CWE-20) |
+| `--verify-digest` | flag | off | — | Checks the Ollama blob's SHA-256 before reading it | Recommended for store models (CWE-345) |
+| `--mmproj` | path | none | a `clip` GGUF | Vision projector converted with a `.gguf` source (`.nexus` output only) | Read only |
+| `--min-free-gib` | integer | off | 0..=65536 | DRV-15: stops before the output drive would keep less than N GiB free; checked at the start, before the final copy (which needs the payload again) and every 4 GiB | Fail closed before the disk fills; no partial file is left (CWE-400, CWE-459) |
+| `--write-slowdown-pause` | flag | off | — | DRV-15: pauses writes 5 s when the write speed falls under half its early speed, at most 20 times | Waits capped at 30 s (CWE-400) |
+| `--auto-throttle` | flag | off | — | DRV-15: automatic throttle for long constant writes (80 % stepping toward 50 % of the learned top speed, with full-speed bursts) | Only lowers a rate; never changes bytes |
+| `--throttle-high-pct` | integer | `80` | 10..=95 | Highest throttled level | Out of range is refused |
+| `--throttle-low-pct` | integer | `50` | 10..=95, ≤ high | Lowest throttled level | Out of range is refused |
+
+Without any of the last five flags the conversion behaves exactly as before. From NEXUS Desktop and the runtime's
+`/v1/nexus/convert` routes, the same safeguards come from the Safeguards page switches instead (free-space floor
+16 GiB and slowdown pause on, automatic throttle off by default).
+
+## Environment, exit codes and output
+
+Reads no environment variables of its own. Exit code 0 on success, 1 on any error (the message names the cause;
+`disk-floor:` means the free-space floor stopped it). Standard output is a JSON summary (container format,
+architecture, tensor counts, conversion report); with any write-safeguard flag it also holds `storage_write`
+(bytes written, write speeds, cool-downs, events and the throttle report).
+
+## Examples
+
+Basic:
+
+```
+nexus-ollama compile qwen2.5:0.5b -o ~/models/qwen2.5-0.5b.nexus
+```
+
+Common (store model with digest check, `.nxm` output):
+
+```
+nexus-ollama compile llama3.2:3b -o ~/models/llama3.2-3b.nxm --verify-digest --policy q8_0
+```
+
+Advanced (owner's PC, a large conversion on A: that keeps 50 GiB free and spares the drive):
+
+```
+nexus-ollama compile A:\models\qwen3-30b.gguf -o A:\nexus-tests\drv15\qwen3-30b.nexus ^
+    --min-free-gib 50 --write-slowdown-pause --auto-throttle --throttle-low-pct 60
+```

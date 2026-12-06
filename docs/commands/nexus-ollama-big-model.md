@@ -36,6 +36,7 @@ slices, largest slice). Exit 0 on success, 1 on any refusal.
 nexus-ollama slice-run --model <PATH> [--budget auto|MiB] [--auto-fraction F] [--workers N] [--sweeps N]
                        [--min-free-mib N] [--spot-elements N] [--max-slice-mib N] [--limit-slices N] [--pressure-wait-s N]
                        [--read-rate-mib N] [--slowdown-cooldown] [--read-volume-warn-gib N] [--hdd-single-reader]
+                       [--auto-throttle] [--throttle-high-pct N] [--throttle-low-pct N]
                        [--store DIR] [--component ID] [--root ALIAS=DIR ...] [--out FILE]
 ```
 
@@ -61,7 +62,9 @@ than over-allocating.
 | `--read-rate-mib` | integer 1..=65536 | none (no cap) | Drive safeguard DRV-1: cap sustained reads at this many MiB/s (token bucket with one second of credit; each wait at most 30 s) |
 | `--slowdown-cooldown` | switch | off | Drive safeguard DRV-2: when read speed stays under half of the best early 2-second window for two windows, pause reads 3 s (at most 20 times per run) |
 | `--read-volume-warn-gib` | integer | none | Drive safeguard DRV-3: record a `volume-warning` event once the run has read this many GiB (never stops the run) |
-| `--hdd-single-reader` | switch | off | Drive safeguard DRV-4: on a spinning disk (Linux sysfs detection; unknown elsewhere) use one reader instead of `--workers` |
+| `--hdd-single-reader` | switch | off | Drive safeguard DRV-4: on a spinning disk (Linux sysfs and Windows seek-penalty detection; unknown on macOS) use one reader instead of `--workers` |
+| `--auto-throttle` | switch | off | DRV-13: throttle long constant reads (slice-run) or writes (slice-fuse) to 80 % of the learned top speed, stepping toward 50 % while full-speed bursts show the drive tiring; the report gains a `throttle` object with a timeline. See [features/drive-safeguards.md](../features/drive-safeguards.md) |
+| `--throttle-high-pct`, `--throttle-low-pct` | integer 10..=95, low <= high | 80, 50 | DRV-13 level range, percent of the learned top speed; out-of-range values are refused |
 | `--store`, `--component`, `--root` | | | As for `slice-plan` |
 | `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
 
@@ -79,7 +82,8 @@ non-finite value and every repeated slice hashed the same; 1 otherwise (`CWE-754
 ```
 nexus-ollama slice-fuse --a <PATH> --b <PATH> --out-dir <NEW DIR> [--method linear|slerp] [--t F]
                         [--out-type q8_0|q4_0|f16] [--workers N] [--chunk-elements N] [--limit-tensors N] [--report FILE]
-                        [--resume] [--min-free-gib N] [--write-slowdown-pause]
+                        [--resume] [--min-free-gib N] [--write-slowdown-pause] [--auto-throttle]
+                        [--throttle-high-pct N] [--throttle-low-pct N]
 ```
 
 Streams a weight merge of two same-architecture GGUF shard sets. Both must hold the same tensor names with the same
@@ -103,6 +107,8 @@ and its re-quantized form.
 | `--limit-tensors` | integer | none | Stop after N tensors; files are named `partial-*` so they are never taken for a model |
 | `--report` | path | none | Full per-tensor report JSON |
 | `--min-free-gib` | integer GiB, at most 65536 | off | DRV-7 free-space floor: before each shard, and every 4 GiB written, the output drive must hold what is still to be written plus N GiB; otherwise the fuse stops with `disk-floor: ...` (exit 1) and `--resume` continues after space is freed |
+| `--auto-throttle` | switch | off | DRV-13: throttle long constant reads (slice-run) or writes (slice-fuse) to 80 % of the learned top speed, stepping toward 50 % while full-speed bursts show the drive tiring; the report gains a `throttle` object with a timeline. See [features/drive-safeguards.md](../features/drive-safeguards.md) |
+| `--throttle-high-pct`, `--throttle-low-pct` | integer 10..=95, low <= high | 80, 50 | DRV-13 level range, percent of the learned top speed; out-of-range values are refused |
 | `--write-slowdown-pause` | switch | off | DRV-7: when the write speed (time inside write calls only) falls under half its early speed twice in a row, pause writes 5 s; at most 20 pauses. Slowdowns are reported in `storage_write` either way once either DRV-7 flag is given |
 
 With either DRV-7 flag the report gains a `storage_write` object: bytes written, seconds inside write calls,

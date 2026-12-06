@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a13d841b2c23d3203cc4a0c66b66e4c514cea2614dbdb6fcdd38c8f893286dee",
+   "size": 1778
+  },
+  "command.txt": {
+   "sha256": "f4c8259733c7afe8c9badfe79873809a7ded382fec1d008e2f38fa99479cc645",
+   "size": 202
+  },
+  "environment.md": {
+   "sha256": "761e5d040d7eae80ae99f5459f1c7f4d4ac033ae6f8c1876e100dc75b13ead86",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "3b51ba40d44821b4a5809d3cd5145b4185fcec192b5330970073b048a9b4224c",
+   "size": 16358
+  },
+  "results/summary.txt": {
+   "sha256": "51eba21e58c1a4f6541dd3ea21eeb0cb862fae9aa4ff8a79c544c6eb9618fe26",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd51ecf3248c2e9f794ea03708b087a90f17a2e23f2ac54f60404e8c696ba901",
+  "run_id": "2026-12-06_085754Z_drive-safeguards_1faf6b4"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1faf6b4750af4fbd604e5c4f3e86dbb084f45313",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T09:00:31Z",
+  "dirty": true,
+  "duration_s": 98.4,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_090031Z_drive-safeguards_1faf6b4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 75,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-15: growth and staging integration tests (no-fail-fast)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

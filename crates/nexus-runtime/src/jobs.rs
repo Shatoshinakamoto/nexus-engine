@@ -1283,7 +1283,12 @@ pub async fn run_convert_job(
     let accept_low_fidelity = spec.accept_low_fidelity;
     let requested_min = spec.min_mean_cosine_similarity;
     let output_path_bg = output_path.clone();
+    // DRV-15: the drive write safeguards switched on in the Safeguards page apply to conversions too (never from
+    // the request: CWE-20).
+    let write_cfg = state.safeguards.read().await.drive_write_config();
     let result = tokio::task::spawn_blocking(move || {
+        let write_guard = std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?);
+        let _write_scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::clone(&write_guard));
         // The compiler re-reads and verifies what it wrote. A digest failure there means the bytes on disk differ
         // from what was written (owner's PC 2026-11-30, intermittent); the conversion is retried once, and a second
         // failure fails the job with the digest error. Nothing unverified is ever published (CWE-345, NIST SI-7).
@@ -1297,6 +1302,7 @@ pub async fn run_convert_job(
             }
             other => other?,
         };
+        log_write_guard("conversion", &write_guard.report());
         let mut entry = crate::conversion_lineage::build_entry(
             std::path::Path::new(&source),
             &output_path_bg,
@@ -1385,6 +1391,26 @@ pub async fn run_convert_job(
             on_job_terminal(&state, &id, false);
         }
     }
+}
+
+/// Prints one line when the drive write safeguards acted during a model write (DRV-15), so a slow or paused
+/// conversion is explained in the runtime log.
+///
+/// Security: only counts and fixed event kinds are printed, never a path (CWE-532, CWE-200).
+pub(crate) fn log_write_guard(what: &str, r: &nexus_ollama::write_guard::WriteReport) {
+    let throttled = r.throttle.as_ref().map(|t| t.cycles).unwrap_or(0);
+    if r.cooldowns == 0 && throttled == 0 && r.events.is_empty() {
+        return;
+    }
+    let mut kinds: Vec<&str> = r.events.iter().map(|e| e.kind.as_str()).collect();
+    kinds.dedup();
+    eprintln!(
+        "[nexus-runtime] drive safeguards during {what}: {} write cool-down(s), {throttled} throttle cycle(s), \
+         {:.0} ms paused; events: {}",
+        r.cooldowns,
+        r.paused_ms,
+        if kinds.is_empty() { "none".to_string() } else { kinds.join(", ") }
+    );
 }
 
 /// The terminal bookkeeping every runner shares (`UNX-RUN-08`): release

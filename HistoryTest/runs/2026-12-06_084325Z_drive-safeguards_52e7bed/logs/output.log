@@ -1,0 +1,51 @@
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.79s
+     Running unittests src/lib.rs (target/debug/deps/nexus_ollama-a35fdae8c221916e)
+
+running 43 tests
+test auto_throttle::tests::a_long_constant_run_throttles_then_bursts_at_full_speed ... ok
+test auto_throttle::tests::a_healthy_drive_climbs_back_up ... ok
+test auto_throttle::tests::bad_settings_are_refused ... ok
+test auto_throttle::tests::bucket_waits_under_a_cap_and_not_without_one ... ok
+test auto_throttle::tests::a_cached_start_does_not_set_the_peak ... ok
+test auto_throttle::tests::a_tiring_drive_steps_the_level_down_to_the_floor ... ok
+test auto_throttle::tests::short_runs_are_never_throttled ... ok
+test big_model::tests::chop_and_split_keep_row_alignment ... ok
+test auto_throttle::tests::a_compute_bound_writer_is_not_throttled ... ok
+test big_model::tests::full_precision_tensors_keep_full_precision ... ok
+test auto_throttle::tests::the_throttle_lets_go_when_the_run_stops_being_constant ... ok
+test auto_throttle::tests::timeline_and_events_are_bounded ... ok
+test big_model::tests::fuse_resume_rewrites_only_a_cut_short_shard ... ok
+test big_model::tests::mem_probe_reports_ram ... ok
+test big_model::tests::mla_split_layout_is_rebuilt_exactly ... ok
+test big_model::tests::fuse_with_itself_reproduces_the_parent_and_reloads ... ok
+test big_model::tests::fuse_write_guard_reports_and_stops_at_the_floor ... ok
+test big_model::tests::plan_covers_every_byte_and_groups_experts ... ok
+test big_model::tests::split_name_parsing ... ok
+test storage_guard::tests::a_cached_start_does_not_inflate_the_baseline ... ok
+test storage_guard::tests::bad_values_fail_closed ... ok
+test storage_guard::tests::cooldowns_stop_after_the_cap_and_say_so ... ok
+test storage_guard::tests::default_is_off_and_never_waits ... ok
+test storage_guard::tests::drive_kind_never_panics ... ok
+test storage_guard::tests::guard_pauses_are_not_counted_as_slow_drive_time ... ok
+test storage_guard::tests::hdd_single_reader_only_on_rotational_drives ... ok
+test storage_guard::tests::rate_cap_asks_for_the_right_wait_and_bounds_it ... ok
+test storage_guard::tests::sleep_returns_early_when_stopped ... ok
+test storage_guard::tests::slowdown_triggers_a_bounded_cooldown_after_two_slow_windows ... ok
+test storage_guard::tests::slowdown_without_the_switch_only_reports ... ok
+test storage_guard::tests::volume_budget_warns_once ... ok
+test write_guard::tests::bad_settings_are_refused ... ok
+test write_guard::tests::counters_saturate ... ok
+test write_guard::tests::floor_off_checks_nothing ... ok
+test write_guard::tests::floor_stops_before_the_disk_fills ... ok
+test write_guard::tests::free_space_of_this_folder_is_readable ... ok
+test write_guard::tests::pauses_are_bounded ... ok
+test write_guard::tests::report_only_mode_never_pauses ... ok
+test write_guard::tests::unknown_free_space_does_not_stop_and_is_noted_once ... ok
+test write_guard::tests::write_collapse_is_reported_and_paused ... ok
+test big_model::tests::run_and_fuse_stop_when_asked_and_count_progress ... ok
+test big_model::tests::run_loads_everything_deterministically ... ok
+test big_model::tests::dynamic_slicing_splits_under_pressure ... ok
+
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.32s
+

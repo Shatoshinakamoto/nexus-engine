@@ -1654,7 +1654,16 @@ pub async fn run_native_job(
     let caps = spec.caps.clone();
     let out_c = out_path.clone();
     let id_c = id.clone();
+    // DRV-15: merge and growth outputs get the drive write safeguards switched on in the Safeguards page (never
+    // from the work order: CWE-20). The guard always runs so the result records write speeds.
+    let write_cfg = state.safeguards.read().await.drive_write_config();
+    let write_guard = match nexus_ollama::write_guard::WriteGuard::new(write_cfg) {
+        Ok(g) => Arc::new(g),
+        Err(_) => return fail(&state, &id, "drive-safeguard-settings-refused"),
+    };
+    let write_guard_c = Arc::clone(&write_guard);
     let result = tokio::task::spawn_blocking(move || {
+        let _write_scope = nexus_ollama::write_guard::enter_scope(write_guard_c);
         let stop = move || -> Option<&'static str> {
             if stop_state.jobs.is_cancelled(&stop_id) {
                 Some("cancelled")
@@ -1693,6 +1702,7 @@ pub async fn run_native_job(
         "gate": { "verdict": outcome.verdict, "reason": outcome.reason },
         "not_measured": outcome.not_measured,
         "measured_at": utc_now(),
+        "storage_write": write_guard.report(),
     });
     if outcome.verdict != "pass" {
         // SECURITY: a held output is never committed (UNX-QA-10, CWE-345).

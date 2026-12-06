@@ -158,12 +158,29 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 09:24:21 | runtime-latency | `2198145` | fail | [LAT round 2 + LAT-23: nexus-runtime + kernels tests](runs/2026-12-06_092421Z_runtime-latency_2198145/RUN.md) |
+| 2026-12-06 09:03:37 | drive-safeguards | `1faf6b4` | pass | [DRV-15: Windows type-check of write_guard.rs (x86_64-pc-windows-gnu clippy, scratch crate with #(path) includes)](runs/2026-12-06_090337Z_drive-safeguards_1faf6b4/RUN.md) |
+| 2026-12-06 09:00:31 | drive-safeguards | `1faf6b4` | partial | [DRV-15: growth and staging integration tests (no-fail-fast)](runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md) |
+| 2026-12-06 08:57:54 | drive-safeguards | `1faf6b4` | pass | [DRV-15 write guard for growth, native merge and convert jobs: nexus-runtime lib + grow/desktop route tests](runs/2026-12-06_085754Z_drive-safeguards_1faf6b4/RUN.md) |
+| 2026-12-06 08:57:43 | drive-safeguards | `1faf6b4` | pass | [DRV-15 write guard for conversion: nexus-ollama lib + convert/compiler integration tests](runs/2026-12-06_085743Z_drive-safeguards_1faf6b4/RUN.md) |
 | 2026-12-06 08:52:36 | runtime-latency | `66397c0` | fail | [LAT round 2: nexus-runtime + kernels tests after the threshold change](runs/2026-12-06_085236Z_runtime-latency_66397c0/RUN.md) |
+| 2026-12-06 08:43:25 | drive-safeguards | `52e7bed` | pass | [DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard, write_guard, big_model tests (re-run after test fix)](runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md) |
+| 2026-12-06 08:43:15 | desktop-ui | `52e7bed` | pass | [claude-ui typecheck after the auto-throttle summary](runs/2026-12-06_084315Z_desktop-ui_52e7bed/RUN.md) |
+| 2026-12-06 08:43:02 | desktop-ui | `52e7bed` | pass | [claude-ui tests after the auto-throttle summary](runs/2026-12-06_084302Z_desktop-ui_52e7bed/RUN.md) |
+| 2026-12-06 08:42:38 | drive-safeguards | `52e7bed` | pass | [nexus-runtime full lib suite after the storage_auto_throttle switch (20 safeguards)](runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) |
+| 2026-12-06 08:42:30 | drive-safeguards | `52e7bed` | fail | [DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard (median baseline), write_guard, big_model tests](runs/2026-12-06_084230Z_drive-safeguards_52e7bed/RUN.md) |
+| 2026-12-06 08:30:06 | router9 | `d1d10a7` | pass | [nexus-router9 unit tests after the file-cache planner fix](runs/2026-12-06_083006Z_router9_d1d10a7/RUN.md) |
 | 2026-12-06 08:20:00 | runtime-latency | `66397c0` | pass | [LAT round 2: parallel thresholds, shards per thread, grouped projections (cloud A/B)](runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md) |
+| 2026-12-06 08:09:55 | router9 | `b170001` | pass | [nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests](runs/2026-12-06_080955Z_router9_b170001/RUN.md) |
 | 2026-12-06 08:09:04 | runtime-latency | `fc5528c` | pass | [LAT-12: latency fast paths on the Windows PC (base 6318e3e1 vs fc5528c6, spin vs rayon)](runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md) |
+| 2026-12-06 08:02:52 | runtime-kv-store | `65a90e3` | pass | [AR-21b + vectorised int8 decode: real models, tokens/memory/speed](runs/2026-12-06_080252Z_runtime-kv-store_65a90e3/RUN.md) |
+| 2026-12-06 08:00:39 | router9-bench | `b170001` | pass | [Setup benchmark run 2 on 5 local models (could/couldn't per task)](runs/2026-12-06_080039Z_router9-bench_b170001/RUN.md) |
+| 2026-12-06 07:58:00 | router9-swarm | `b170001` | pass | [Live warm pool, swarm combo and router-model requests](runs/2026-12-06_075800Z_router9-swarm_b170001/RUN.md) |
+| 2026-12-06 07:52:47 | runtime-kv-store | `4dcae6f` | pass | [AR-21b direct-read KV attention: real models, tokens/memory/speed](runs/2026-12-06_075247Z_runtime-kv-store_4dcae6f/RUN.md) |
+| 2026-12-06 07:52:26 | runtime-kv-store | `4dcae6f` | invalid | [INVALID (Models not found (HOME changed after a container restart); all cases skipped, nothing was tested. Re-run with NEXUS_REAL_MODELS set and NEXUS_REAL_REQUIRE=1.): AR-21b direct-read KV attention](runs/2026-12-06_075226Z_runtime-kv-store_4dcae6f/RUN.md) |
 | 2026-12-06 07:46:17 | runtime-latency | `c6d322a` | partial | [Full nexus-runtime + nexus-ternary-kernels suite with LAT-1..5 (spin pool default)](runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md) |
 | 2026-12-06 07:46:10 | runtime-latency | `c6d322a` | pass | [LAT latency audit: main vs LAT-1..6 vs fat LTO on SmolLM2 135M and Qwen2.5 0.5B (cloud)](runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md) |
 | 2026-12-06 07:45:31 | runtime-latency | `fc3d187` | pass | [LAT-1..6 unit tests on merged main (runtime + kernels lib)](runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md) |
+| 2026-12-06 07:39:20 | router9-bench | `b170001` | fail | [Setup benchmark run 1 (pre-fix build): found keep_alive and swarm-lead bugs](runs/2026-12-06_073920Z_router9-bench_b170001/RUN.md) |
 | 2026-12-06 07:28:54 | runtime-kv-store | `7935d4a` | pass | [Compressed KV pages (f16 table reads, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md) |
 | 2026-12-06 07:13:23 | runtime-kv-store | `6699f5f` | pass | [Compressed KV pages (f16, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md) |
 | 2026-12-06 07:10:01 | claude-ui-develop-preview | `6051747` | pass | [Local model servers, GitHub alternatives and more connectors click-through](runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md) |

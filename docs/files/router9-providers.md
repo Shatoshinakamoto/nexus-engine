@@ -32,7 +32,7 @@ Example entry:
 
 ## Entries
 
-All entries were added on **2026-12-06**, requested by the project owner (port of every 9router connection
+All entries were added on **2026-12-06** (69 entries), requested by the project owner (port of every 9router connection
 NEXUS can support), by the thread "Port 9router routing into NEXUS Engine".
 
 | id | Name | Format | Base URL | Key variable | Local | Why it is here |
@@ -40,7 +40,8 @@ NEXUS can support), by the thread "Port 9router routing into NEXUS Engine".
 | `llama-cpp` | llama.cpp server | `openai` | `http://127.0.0.1:8080/v1` | — | yes | NEXUS addition: local server people run next to NEXUS |
 | `lm-studio` | LM Studio | `openai` | `http://127.0.0.1:1234/v1` | — | yes | NEXUS addition: local server people run next to NEXUS |
 | `nexus-proxy` | NEXUS proxy (packer + cache in front of Ollama) | `ollama` | `http://127.0.0.1:11435` | — | yes | NEXUS addition: local server people run next to NEXUS |
-| `nexus-runtime` | NEXUS runtime (native) | `openai` | `http://127.0.0.1:11436/v1` | — | yes | NEXUS addition: local server people run next to NEXUS |
+| `nexus-runtime` | NEXUS runtime (native, Ollama-compatible API) | `ollama` | `http://127.0.0.1:11436` | — | yes | NEXUS addition: the native runtime serves the Ollama API, so the router can size context, preload and keep it in the warm pool (changed from `openai` format on 2026-12-06, owner asked for NEXUS Engine support in 9router) |
+| `nexus-runtime-openai` | NEXUS runtime (native, OpenAI-compatible API) | `openai` | `http://127.0.0.1:11436/v1` | — | yes | NEXUS addition 2026-12-06: same runtime through its OpenAI API, for clients/combos that prefer it |
 | `ollama-local` | Ollama Local | `ollama` | `http://127.0.0.1:11434` | — | yes | In 9router v0.5.128's API-key / free-tier provider list |
 | `vllm` | vLLM | `openai` | `http://127.0.0.1:8000/v1` | — | yes | NEXUS addition: local server people run next to NEXUS |
 | `agnes` | Agnes AI | `openai` | `https://apihub.agnes-ai.com/v1` | `AGNES_API_KEY` | no | In 9router v0.5.128's API-key / free-tier provider list |

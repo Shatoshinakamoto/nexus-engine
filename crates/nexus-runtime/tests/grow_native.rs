@@ -665,3 +665,42 @@ fn growth_limits_refuse_before_writing_and_allow_an_exact_fit() {
     let fp = composite_footprint_bytes(&nxm).unwrap();
     assert!(fp >= bytes + std::fs::metadata(&nxm).unwrap().len(), "{fp}");
 }
+
+/// DRV-15 (2026-12-06): growth writes go through the drive write guard of the job that runs them. The guarded
+/// output is identical to an unguarded one (the guard changes timing, never bytes: CWE-345), the guard measures
+/// the bytes, and its free-space floor refuses a grow before the output exists (CWE-400, CWE-459).
+#[test]
+fn growth_writes_go_through_the_drive_write_guard() {
+    use nexus_ollama::write_guard::{enter_scope, WriteGuard, WriteGuardConfig};
+    use std::sync::Arc;
+    let f = fixture("llama");
+    let mut pl = plan(GrowMethod::Depth, &f.a);
+    pl.segments = vec![Segment {
+        model: p(&f.a),
+        from: 0,
+        to: 4,
+    }];
+    let plain = f.dir.join("plain.gguf");
+    let r0 = run_grow(&pl, &plain, CAP, &|| None).unwrap();
+
+    let g = Arc::new(WriteGuard::new(WriteGuardConfig { slowdown_pause: true, ..Default::default() }).unwrap());
+    let guarded = f.dir.join("guarded.gguf");
+    let r1 = {
+        let _scope = enter_scope(Arc::clone(&g));
+        run_grow(&pl, &guarded, CAP, &|| None).unwrap()
+    };
+    assert_eq!(r0.output_sha256, r1.output_sha256);
+    assert_eq!(g.report().bytes_written, r1.output_bytes);
+
+    let floor = Arc::new(
+        WriteGuard::new(WriteGuardConfig { min_free_bytes: Some(64 << 40), ..Default::default() }).unwrap(),
+    );
+    let refused = f.dir.join("refused.gguf");
+    let err = {
+        let _scope = enter_scope(floor);
+        run_grow(&pl, &refused, CAP, &|| None).unwrap_err()
+    };
+    assert!(err.starts_with("disk-floor:"), "{err}");
+    assert!(!refused.exists());
+    assert!(!f.dir.join("refused.gguf.part").exists());
+}

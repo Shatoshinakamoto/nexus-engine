@@ -4841,8 +4841,13 @@ async fn handle_nexus_models_convert(
     // and before anything commits - a hold without acceptance removes the
     // output and fails the conversion, so no lineage entry is recorded for it.
     let output_path_bg = output_path.clone();
+    // DRV-15: the drive write safeguards from the Safeguards page (never from the request: CWE-20).
+    let write_cfg = state.safeguards.read().await.drive_write_config();
     let outcome = tokio::task::spawn_blocking(move || {
+        let write_guard = std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?);
+        let _write_scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::clone(&write_guard));
         let manifest = compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt)?;
+        crate::jobs::log_write_guard("conversion", &write_guard.report());
         let source_path = std::path::PathBuf::from(&source);
         let mut entry = crate::conversion_lineage::build_entry(
             &source_path,
@@ -11163,12 +11168,12 @@ mod tests {
             sg_list["active_profile"],
             serde_json::json!("standard_safe")
         );
-        // Follows the canonical list (19 since DRV-7) instead of a hand-kept number.
+        // Follows the canonical list (20 since DRV-13) instead of a hand-kept number.
         assert_eq!(
             sg_list["total_safeguards"],
             serde_json::json!(crate::fourth_mode_safeguards::default_safeguard_entries().len())
         );
-        assert_eq!(sg_list["total_safeguards"], serde_json::json!(19));
+        assert_eq!(sg_list["total_safeguards"], serde_json::json!(20));
 
         let Json(sg_profile) = handle_v1_nexus_safeguards_profile(
             State(Arc::clone(&state)),

@@ -1255,10 +1255,27 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_071001Z_claude-ui-develop-preview_6051747,2026-12-06T07:10:01Z,claude-ui-develop-preview,6051747,,cloud container,pass,,,,"Local model servers, GitHub alternatives and more connectors click-through"
 2026-12-06_071323Z_runtime-kv-store_6699f5f,2026-12-06T07:13:23Z,runtime-kv-store,6699f5f,,cloud container,pass,6,0,0,"Compressed KV pages (f16, int8c) on real Qwen2.5-0.5B and SmolLM2-135M"
 2026-12-06_072854Z_runtime-kv-store_7935d4a,2026-12-06T07:28:54Z,runtime-kv-store,7935d4a,,cloud container,pass,6,0,0,"Compressed KV pages (f16 table reads, int8c) on real Qwen2.5-0.5B and SmolLM2-135M"
+2026-12-06_073920Z_router9-bench_b170001,2026-12-06T07:39:20Z,router9-bench,b170001,,cloud container,fail,,,,Setup benchmark run 1 (pre-fix build): found keep_alive and swarm-lead bugs
 2026-12-06_074531Z_runtime-latency_fc3d187,2026-12-06T07:45:31Z,runtime-latency,fc3d187,,cloud container,pass,975,0,5,LAT-1..6 unit tests on merged main (runtime + kernels lib)
 2026-12-06_074610Z_runtime-latency_c6d322a,2026-12-06T07:46:10Z,runtime-latency,c6d322a,,cloud container,pass,,,,LAT latency audit: main vs LAT-1..6 vs fat LTO on SmolLM2 135M and Qwen2.5 0.5B (cloud)
 2026-12-06_074617Z_runtime-latency_c6d322a,2026-12-06T07:46:17Z,runtime-latency,c6d322a,,cloud container,partial,1303,2,9,Full nexus-runtime + nexus-ternary-kernels suite with LAT-1..5 (spin pool default)
+2026-12-06_075226Z_runtime-kv-store_4dcae6f,2026-12-06T07:52:26Z,runtime-kv-store,4dcae6f,,cloud container,invalid,0,0,2,"INVALID (Models not found (HOME changed after a container restart); all cases skipped, nothing was tested. Re-run with NEXUS_REAL_MODELS set and NEXUS_REAL_REQUIRE=1.): AR-21b direct-read KV attention"
+2026-12-06_075247Z_runtime-kv-store_4dcae6f,2026-12-06T07:52:47Z,runtime-kv-store,4dcae6f,,cloud container,pass,6,0,0,"AR-21b direct-read KV attention: real models, tokens/memory/speed"
+2026-12-06_075800Z_router9-swarm_b170001,2026-12-06T07:58:00Z,router9-swarm,b170001,,cloud container,pass,,,,"Live warm pool, swarm combo and router-model requests"
+2026-12-06_080039Z_router9-bench_b170001,2026-12-06T08:00:39Z,router9-bench,b170001,,cloud container,pass,,,,Setup benchmark run 2 on 5 local models (could/couldn't per task)
+2026-12-06_080252Z_runtime-kv-store_65a90e3,2026-12-06T08:02:52Z,runtime-kv-store,65a90e3,,cloud container,pass,6,0,0,"AR-21b + vectorised int8 decode: real models, tokens/memory/speed"
 2026-12-06_080904Z_runtime-latency_fc5528c,2026-12-06T08:09:04Z,runtime-latency,fc5528c,,user PC (Windows),pass,968,0,5,"LAT-12: latency fast paths on the Windows PC (base 6318e3e1 vs fc5528c6, spin vs rayon)"
+2026-12-06_080955Z_router9_b170001,2026-12-06T08:09:55Z,router9,b170001,,cloud container,pass,620,0,1,"nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests"
 2026-12-06_082000Z_runtime-latency_66397c0,2026-12-06T08:20:00Z,runtime-latency,66397c0,,cloud container,pass,,,,"LAT round 2: parallel thresholds, shards per thread, grouped projections (cloud A/B)"
+2026-12-06_083006Z_router9_d1d10a7,2026-12-06T08:30:06Z,router9,d1d10a7,,cloud container,pass,554,0,,nexus-router9 unit tests after the file-cache planner fix
+2026-12-06_084230Z_drive-safeguards_52e7bed,2026-12-06T08:42:30Z,drive-safeguards,52e7bed,,cloud container,fail,42,1,0,"DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard (median baseline), write_guard, big_model tests"
+2026-12-06_084238Z_drive-safeguards_52e7bed,2026-12-06T08:42:38Z,drive-safeguards,52e7bed,,cloud container,pass,928,0,4,nexus-runtime full lib suite after the storage_auto_throttle switch (20 safeguards)
+2026-12-06_084302Z_desktop-ui_52e7bed,2026-12-06T08:43:02Z,desktop-ui,52e7bed,,cloud container,pass,299,0,1,claude-ui tests after the auto-throttle summary
+2026-12-06_084315Z_desktop-ui_52e7bed,2026-12-06T08:43:15Z,desktop-ui,52e7bed,,cloud container,pass,,,,claude-ui typecheck after the auto-throttle summary
+2026-12-06_084325Z_drive-safeguards_52e7bed,2026-12-06T08:43:25Z,drive-safeguards,52e7bed,,cloud container,pass,43,0,0,"DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard, write_guard, big_model tests (re-run after test fix)"
 2026-12-06_085236Z_runtime-latency_66397c0,2026-12-06T08:52:36Z,runtime-latency,66397c0,,cloud container,fail,1307,2,9,LAT round 2: nexus-runtime + kernels tests after the threshold change
+2026-12-06_085743Z_drive-safeguards_1faf6b4,2026-12-06T08:57:43Z,drive-safeguards,1faf6b4,,cloud container,pass,138,0,0,DRV-15 write guard for conversion: nexus-ollama lib + convert/compiler integration tests
+2026-12-06_085754Z_drive-safeguards_1faf6b4,2026-12-06T08:57:54Z,drive-safeguards,1faf6b4,,cloud container,pass,932,1,4,"DRV-15 write guard for growth, native merge and convert jobs: nexus-runtime lib + grow/desktop route tests"
+2026-12-06_090031Z_drive-safeguards_1faf6b4,2026-12-06T09:00:31Z,drive-safeguards,1faf6b4,,cloud container,partial,75,1,3,DRV-15: growth and staging integration tests (no-fail-fast)
+2026-12-06_090337Z_drive-safeguards_1faf6b4,2026-12-06T09:03:37Z,drive-safeguards,1faf6b4,,cloud container,pass,,,,"DRV-15: Windows type-check of write_guard.rs (x86_64-pc-windows-gnu clippy, scratch crate with #[path] includes)"
 2026-12-06_092421Z_runtime-latency_2198145,2026-12-06T09:24:21Z,runtime-latency,2198145,,cloud container,fail,1313,2,9,LAT round 2 + LAT-23: nexus-runtime + kernels tests

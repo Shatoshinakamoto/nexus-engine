@@ -11,6 +11,70 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
 - **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
 
+## 2026-12-06 — Conversions, growth and merges stop before the disk fills (DRV-15)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-20, CWE-209, CWE-664
+- **Severity:** none (protects the person's own drive and computer)
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs`, `nexus_format.rs`, `compile_nxm_v2.rs`, `main.rs`;
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `grow_native.rs`, `fuse_native.rs`, `jobs.rs`,
+  `native_work.rs`, `server.rs`, `server/desktop_task_routes.rs`
+- **What changed:** conversions, growth and native merges now apply the free-space floor (16 GiB by default),
+  the write slowdown pause and the optional automatic throttle that fuse already had. A conversion refuses before it
+  creates any file and before the final copy that needs the payload a second time; a refused write leaves no
+  partial or staging file. The settings come only from the audited safeguard registry (or CLI flags), are
+  range-checked, and are scoped to the job's own thread with a value that cannot leave it, so they never leak into
+  another job. Error text stays fixed and path-free. The guard changes timing only, so output digests are unchanged
+  (tested byte-for-byte via payload and output SHA-256).
+- **Why it is secure now:** resource limits fail closed (NIST SP 800-53 SC-5, SC-6), audited configuration (CM-5,
+  AU-2), input validation (SI-10), error handling without internals (SI-11).
+- **Verification:** [`2026-12-06_085743Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_085743Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_090031Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md)
+  (one pre-existing `desktop_tasks_server` failure, same on clean main). No new dependency.
+
+## 2026-12-06 — Automatic drive throttle is bounded and only lowers a rate (DRV-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20
+- **Severity:** none (off by default; protects the person's own drive)
+- **Affected:** `crates/nexus-ollama/src/auto_throttle.rs` (new), `storage_guard.rs`, `write_guard.rs`, `big_model.rs`,
+  `main.rs`, `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`
+- **What changed:** the throttle never stops a run: it lowers a rate to a share (50 to 95 %) of the drive's own
+  measured speed; every wait is capped at 30 s and slept in 100 ms steps that honour Cancel; its timeline (720
+  samples) and events (128) are bounded; levels and times are range-checked and refused when out of range; it is
+  switched only through the audited safeguard registry or the CLI. Non-finite speeds are ignored.
+- **Why it is secure now:** resource limits (NIST SP 800-53 SC-5, SC-6), input validation (SI-10), audited
+  configuration (CM-5, AU-2).
+- **Verification:** [`2026-12-06_084325Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md),
+  [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md). No new dependency.
+
+## 2026-12-06 — In-place attention over compressed KV pages (AR-21b)
+- **Type:** hardening (new opt-in code path)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-787, CWE-20, CWE-369 considered
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** crates/nexus-runtime/src/kv_attention.rs (new), kv_store.rs `decode_head_into`, engine.rs `attn_attend`; `softmax_with_sink` made public in nexus-ternary-kernels
+- **What changed:** a new kernel reads f16/int8 pages without rebuilding them. It checks head geometry, query/output/centre lengths and that every needed page holds a full page in its own format before indexing; it refuses a zero window, bad scale/soft-cap and wrong sinks like the f32 kernel. No `unsafe`.
+- **Why it is secure now:** fail-closed input checks (NIST SI-10); the default f32 path is unchanged.
+- **Verification:** `cargo test -p nexus-runtime --lib kv_` (5 pass, including bit-identity against the old path), integration test passes; real models 6/6 in HistoryTest/runs/2026-12-06_080252Z_runtime-kv-store_65a90e3.
+
+## 2026-12-06 — 9router warm pool, router model, swarm and benchmark: person-only loading, fenced model text
+- **Type:** hardening (new opt-in features)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-918, CWE-532, CWE-78 considered; OWASP LLM01, LLM06; owner GPU rule 2026-12-01
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** crates/nexus-router9 (pool.rs, orchestra.rs, bench.rs, server.rs, config.rs, ollama.rs), registry/router9-providers.json,
+  claude-rust/core (r9 pool/bench/discover actions, describe.rs), claude-ui (Router9 view, bridge types, endpoints, mock)
+- **What changed:** planning loads nothing; applying or releasing a pool and starting a benchmark are sensitive bridge
+  actions (native dialog lists every model kept loaded, or warns the screen may slow down because models may use the
+  GPU); the benchmark also requires `confirm_gpu: true`, runs one load at a time with per-task timeouts and Stop, uses
+  fixed prompts and a fake tool that is never executed; the keeper loads only planned members, one at a time, parks
+  members evicted 3 times and pauses during a benchmark; the router model's answer can only select a configured
+  member; swarm helpers receive the task and fenced user text with no tools, their answers return fenced as data, with
+  caps on rounds, helpers, task and answer sizes; discovery probes a fixed list of loopback ports; provider model lists
+  read keys from the configured variable name and never return them; host memory is read without a shell (fixed
+  `sysctl` argument list on macOS), and no GPU is probed (graphics memory is entered by the person).
+- **Accepted risk:** a pool holds memory (and GPU memory through Ollama) until released, by design; model text can still
+  steer a swarm lead within the client's own tool permissions; memory estimates can be off (the keeper shows Ollama's
+  measured sizes).
+- **Why it is secure now:** NIST AC-6, CM-7, SC-7, SI-10; OWASP LLM01/LLM06 mitigations; owner GPU safety rule.
+- **Verification:** Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
 ## 2026-12-06 — Opt-in compressed KV pages (f16, int8 with centered keys)
 - **Type:** hardening (new opt-in component)
 - **CVE / CWE / advisory:** none; CWE-681, CWE-190, CWE-20, CWE-754, CWE-125, CWE-787, CWE-117 considered

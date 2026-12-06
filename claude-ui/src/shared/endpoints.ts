@@ -146,6 +146,15 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   r9Models: () => ({ method: "GET", path: "/r9/v1/models" }),
   // SECURITY: only model, messages and max_tokens are forwarded and streaming is forced off (CWE-915).
   r9Test: (b) => ({ method: "POST", path: "/r9/v1/chat/completions", body: { ...pick(obj(b), ["model", "messages", "max_tokens"]), stream: false } }),
+  r9Discover: () => ({ method: "GET", path: "/r9/api/discover" }),
+  r9ProviderModels: (b) => ({ method: "GET", path: `/r9/api/models?provider=${enc(param(obj(b).provider, "ollama-local"))}` }),
+  r9PoolGet: () => ({ method: "GET", path: "/r9/api/pool" }),
+  r9PoolPlan: (b) => ({ method: "POST", path: "/r9/api/pool/plan", body: pick(obj(b), ["target", "num_ctx", "models", "vram_gb", "use_cache"]) }),
+  r9PoolApply: (b) => ({ method: "POST", path: "/r9/api/pool/apply", body: pick(obj(b), ["members", "combo"]) }),
+  r9PoolRelease: () => ({ method: "POST", path: "/r9/api/pool/release", body: {} }),
+  r9BenchGet: () => ({ method: "GET", path: "/r9/api/bench" }),
+  r9BenchStart: (b) => ({ method: "POST", path: "/r9/api/bench/start", body: pick(obj(b), ["models", "target", "num_ctx", "orchestration", "task_timeout_s", "confirm_gpu", "vram_gb", "use_cache"]) }),
+  r9BenchStop: () => ({ method: "POST", path: "/r9/api/bench/stop", body: {} }),
 };
 
 export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {

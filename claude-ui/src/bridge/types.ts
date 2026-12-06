@@ -92,6 +92,16 @@ export const PROXY_ACTIONS = [
   "r9Providers",
   "r9Models",
   "r9Test",
+  // Warm pool, benchmark and auto-fill (2026-12-06).
+  "r9Discover",
+  "r9ProviderModels",
+  "r9PoolGet",
+  "r9PoolPlan",
+  "r9PoolApply",
+  "r9PoolRelease",
+  "r9BenchGet",
+  "r9BenchStart",
+  "r9BenchStop",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -227,6 +237,10 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   "sessionRootSet",
   // Replaces the 9router routing config (providers, combos, aliases): which models and clouds get prompts.
   "r9ConfigSet",
+  // Loads/unloads models (GPU through Ollama): the person approves each one.
+  "r9PoolApply",
+  "r9PoolRelease",
+  "r9BenchStart",
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",

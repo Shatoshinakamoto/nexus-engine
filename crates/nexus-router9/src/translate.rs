@@ -272,7 +272,7 @@ pub fn internal_to_ollama(model: &str, body: &Value, num_ctx: u32, num_predict: 
     if let Some(s) = body.get("stop") {
         options.insert("stop".into(), if s.is_string() { json!([s]) } else { s.clone() });
     }
-    let mut out = json!({"model": model, "messages": out_msgs, "stream": true, "keep_alive": keep_alive, "options": options});
+    let mut out = json!({"model": model, "messages": out_msgs, "stream": true, "keep_alive": crate::ollama::keep_alive_json(keep_alive), "options": options});
     if let Some(t) = body.get("tools").filter(|t| t.as_array().is_some_and(|a| !a.is_empty())) {
         out["tools"] = t.clone();
     }

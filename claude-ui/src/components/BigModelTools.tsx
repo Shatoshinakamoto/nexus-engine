@@ -31,6 +31,23 @@ interface StorageReport {
   waited_ms: number;
   volume_warning: boolean;
   events: { at_ms: number; kind: string; detail: string }[];
+  throttle?: ThrottleReport;
+}
+
+/** What the automatic throttle learned and did (runtime `auto_throttle::ThrottleReport`, DRV-13). */
+interface ThrottleReport {
+  peak_bytes_per_s: number;
+  level_pct: number;
+  lowest_level_pct: number;
+  cycles: number;
+  throttled_s: number;
+}
+
+/** The auto-throttle part of a summary line ("" when it was off or never engaged). */
+export function throttleSummary(t: ThrottleReport | undefined): string {
+  if (!t) return "";
+  if (t.throttled_s < 1) return `auto-throttle ready (peak ${fmtBytes(t.peak_bytes_per_s)}/s, not needed)`;
+  return `auto-throttle ${Math.round(t.throttled_s / 60)} min, ${t.cycles} cycles, ${t.lowest_level_pct}–${t.level_pct} % of ${fmtBytes(t.peak_bytes_per_s)}/s`;
 }
 
 /**
@@ -46,6 +63,8 @@ export function storageSummary(r: StorageReport | undefined): string {
   if (r.waited_ms >= 1) parts.push(`${(r.waited_ms / 1000).toFixed(1)} s waited`);
   if (r.volume_warning) parts.push("read-volume warning");
   if (r.events.some((e) => e.kind === "hdd-single-reader")) parts.push("one reader");
+  const th = throttleSummary(r.throttle);
+  if (th) parts.push(th);
   return parts.join(" · ");
 }
 
@@ -62,6 +81,7 @@ interface WriteReport {
   free_checks: number;
   min_free_seen: number;
   events: { kind: string; detail: string }[];
+  throttle?: ThrottleReport;
 }
 
 /**
@@ -76,6 +96,8 @@ export function writeSummary(r: WriteReport | undefined): string {
   if (r.slow_windows) parts.push(`${r.slow_windows} slow windows`);
   if (r.cooldowns) parts.push(`${r.cooldowns} pauses`);
   if (!r.config.min_free_bytes) parts.push("free-space floor off");
+  const th = throttleSummary(r.throttle);
+  if (th) parts.push(th);
   return parts.join(" · ");
 }
 
@@ -186,7 +208,7 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
         </div>
         {runProblem && model ? <span className="small muted">{runProblem}</span> : null}
         <span className="small muted">
-          Drive safeguards (Runtime › Safeguards › storage health) apply to this run: slowdown cool-down, read-volume warning and one reader on spinning disks are on by default; the read-rate cap is off.
+          Drive safeguards (Runtime › Safeguards › storage health) apply to this run: slowdown cool-down, read-volume warning and one reader on spinning disks are on by default; the read-rate cap and the automatic throttle for long runs are off.
         </span>
         <div className="row" style={{ gap: 8 }}>
           <Button icon="layers" busy={planning} disabled={!runtimeUp || !ggufPath(model)} onClick={() => void makePlan()}>
@@ -249,7 +271,7 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
         </div>
         {fuseProblem && (fuse.a || fuse.b) ? <span className="small muted">{fuseProblem}</span> : null}
         <span className="small muted">
-          Drive safeguards (Runtime › Safeguards › storage health) apply to this fuse: it stops before the models drive would keep less than 16 GB free, and pauses writes when the drive slows down. Both are on by default.
+          Drive safeguards (Runtime › Safeguards › storage health) apply to this fuse: it stops before the models drive would keep less than 16 GB free, and pauses writes when the drive slows down (both on by default); the automatic throttle for long runs is off by default.
         </span>
         <div className="row">
           <Button variant="primary" icon="play" busy={fuseTask.busy} disabled={!runtimeUp || !!fuseProblem || fuseTask.view?.state === "running"} onClick={() => void fuseTask.start("sliceFuseStart", sliceFuseBody(fuse), "Slice fuse")}>

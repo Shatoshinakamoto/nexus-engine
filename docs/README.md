@@ -144,7 +144,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
-| [`docs/features/router9.md`](./features/router9.md) | 9router routing ported into NEXUS (`nexus-router9`, Experimental, opt-in `/r9`): combos with fallback, round robin, smart switch, fusion, warm-first; fixes for local Ollama (prompts cut to 2,050 tokens, 60 s load/stop loops, round robin reloads); new desktop 9router tab (2026-12-06). |
+| [`docs/features/router9.md`](./features/router9.md) | 9router routing ported into NEXUS (`nexus-router9`, Experimental, opt-in `/r9`): combos with fallback, round robin, smart switch (optional local router model), fusion, warm-first, swarm; warm pool planned from memory and kept loaded; setup benchmark with could/couldn't per task; NEXUS runtime auto-fill; fixes for local Ollama (prompts cut to 2,050 tokens, 60 s load/stop loops, round robin reloads); new desktop 9router tab (2026-12-06). |
 | [`docs/features/develop-tab.md`](./features/develop-tab.md) | NEXUS Desktop Develop tab (Experimental): threads, agents & swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](./roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md). |
 | [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
 | [`docs/features/gpu-safety.md`](./features/gpu-safety.md) | GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path. |
@@ -177,6 +177,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/retrieval-settings.md`](./commands/retrieval-settings.md) | `nexus-runtime retrieval-settings`: machine-wide retrieval settings file. |
 | [`docs/features/big-model-slicing.md`](./features/big-model-slicing.md) | Real sliced loading, dynamic slicing and streaming fuse for models larger than RAM (600B-class `.nxm`). |
 | [`docs/commands/nexus-ollama-big-model.md`](./commands/nexus-ollama-big-model.md) | `slice-plan`, `slice-run`, `slice-fuse` and `--root ALIAS=DIR`: every flag, exit codes, examples. |
+| [`docs/commands/nexus-ollama-compile.md`](./commands/nexus-ollama-compile.md) | `compile`: convert to `.nexus`/`.nxm`, every flag including the DRV-15 write safeguards, exit codes, examples. |
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
 | [`docs/features/model-load-singleflight.md`](./features/model-load-singleflight.md) | `AR-01`: one in-flight load per model; concurrent first requests wait for it instead of each loading the model. |
 | [`docs/features/weightpack.md`](./features/weightpack.md) | Opt-in exact (lossless) model-weight codec NXWP: field split + rANS, seekable SHA-256 tiles, measured on real BF16/F16/F32/Q8_0/K-quant models against zlib/xz/zstd and Arena's Python codecs. |
@@ -315,7 +316,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
-| [`docs/files/router9-providers.md`](./files/router9-providers.md) | `registry/router9-providers.json`: the 68-provider catalogue for the 9router tab, every entry with its reason and source, and what was left out. |
+| [`docs/files/router9-providers.md`](./files/router9-providers.md) | `registry/router9-providers.json`: the 69-provider catalogue for the 9router tab, every entry with its reason and source, and what was left out. |
 | [`docs/files/develop-board.md`](./files/develop-board.md) | The Develop board file (`develop/board.json`): location, lock, every field and limit, who may change what. |
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |
