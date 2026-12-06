@@ -1278,3 +1278,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58,2026-12-06T10:46:51Z,runtime-gemma4-e2b,3d6de58,,cloud container,pass,1,0,0,runtime-gemma4-e2b
 2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58,2026-12-06T10:49:58Z,runtime-gemma4-e2b,3d6de58,,cloud container,pass,1,0,0,runtime-gemma4-e2b
 2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58,2026-12-06T10:50:16Z,runtime-gemma4-e2b,3d6de58,,cloud container,pass,1,0,0,runtime-gemma4-e2b
+2026-12-06_110649Z_runtime-gemma4-moe_533da8d,2026-12-06T11:06:49Z,runtime-gemma4-moe,533da8d,,cloud container,pass,1,0,0,Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference
