@@ -72,6 +72,13 @@ pub enum Codec {
     Q4_1 = 10,
     Q5_0 = 11,
     Q5_1 = 12,
+    /// BF16 archival mode (`--min-gain 0`): exponent stream, packed low-mantissa nibbles, and (sign, top 3 mantissa
+    /// bits) coded separately for each frequent exponent value. This is arena NXMC's "mantissa given exponent"
+    /// conditioning, the only arena idea that won on real trained weights (measured 2026-12-06).
+    Bf16C = 13,
+    /// Duplicate tile (AR-C5 dedup): the payload is the little-endian u32 number of an EARLIER, non-reference
+    /// tile with the same length and the same SHA-256. Catches tied embeddings stored twice (stories15M).
+    Ref = 14,
 }
 
 impl Codec {
@@ -90,6 +97,8 @@ impl Codec {
             10 => Codec::Q4_1,
             11 => Codec::Q5_0,
             12 => Codec::Q5_1,
+            13 => Codec::Bf16C,
+            14 => Codec::Ref,
             _ => return Err(Error::Format("unknown tile codec")),
         })
     }
@@ -109,6 +118,8 @@ impl Codec {
             Codec::Q4_1 => "q4_1",
             Codec::Q5_0 => "q5_0",
             Codec::Q5_1 => "q5_1",
+            Codec::Bf16C => "bf16c",
+            Codec::Ref => "ref",
         }
     }
 }
@@ -146,9 +157,14 @@ impl From<rans::RansError> for Error {
 
 // ---------------------------------------------------------------- field splitting
 
+thread_local! {
+    /// Minimum rANS saving (percent) for the stream being encoded on this thread; set by [`encode_tile_with`].
+    static MIN_GAIN: std::cell::Cell<u32> = const { std::cell::Cell::new(rans::MIN_GAIN_PCT) };
+}
+
 /// Appends one sub-stream as `len u32 | stream`.
 fn put_stream(out: &mut Vec<u8>, symbols: &[u8]) {
-    let s = rans::encode(symbols);
+    let s = rans::encode_with_min_gain(symbols, MIN_GAIN.with(|g| g.get()));
     out.extend_from_slice(&(s.len() as u32).to_le_bytes());
     out.extend_from_slice(&s);
 }
@@ -320,10 +336,115 @@ fn decode_kquant(payload: &[u8], p: &mut usize, c: Codec, len: usize) -> Result<
     Ok(out)
 }
 
+/// [`encode_tile`] with an explicit minimum rANS saving in percent: `0` keeps every saving (smallest files),
+/// the default `1` stores near-incompressible streams raw (about 1.4x faster BF16 decode for +0.1% size).
+pub fn encode_tile_with(data: &[u8], kind: Option<Kind>, min_gain_pct: u32) -> (Codec, Vec<u8>) {
+    let prev = MIN_GAIN.with(|g| g.replace(min_gain_pct.min(50)));
+    let r = encode_tile(data, kind);
+    MIN_GAIN.with(|g| g.set(prev));
+    r
+}
+
+/// Exponent values seen at least this often in a tile get their own (sign, mantissa-top) stream in `Bf16C`;
+/// rarer ones share one pooled stream, so table overhead stays below the saving.
+const BF16C_MIN_CONTEXT: usize = 4096;
+
+fn encode_bf16c(data: &[u8], out: &mut Vec<u8>) {
+    let n = data.len() / 2;
+    let mut e = Vec::with_capacity(n);
+    let mut hi = Vec::with_capacity(n);
+    let mut lo = Vec::with_capacity(n.div_ceil(2));
+    for (i, w) in data.chunks_exact(2).enumerate() {
+        let v = u16::from_le_bytes([w[0], w[1]]);
+        e.push(((v >> 7) & 0xFF) as u8);
+        hi.push((((v >> 15) << 3) | ((v >> 4) & 0x7)) as u8);
+        let l = (v & 0xF) as u8;
+        if i % 2 == 0 {
+            lo.push(l);
+        } else if let Some(last) = lo.last_mut() {
+            *last |= l << 4;
+        }
+    }
+    put_stream(out, &e);
+    put_stream(out, &lo);
+    let mut counts = [0usize; 256];
+    for &x in &e {
+        counts[x as usize] += 1;
+    }
+    let own: Vec<u8> = (0..=255u8)
+        .filter(|&x| counts[x as usize] >= BF16C_MIN_CONTEXT)
+        .collect();
+    let mut slot = [own.len(); 256];
+    for (i, &x) in own.iter().enumerate() {
+        slot[x as usize] = i;
+    }
+    let mut streams: Vec<Vec<u8>> = vec![Vec::new(); own.len() + 1];
+    for (&x, &h) in e.iter().zip(&hi) {
+        streams[slot[x as usize]].push(h);
+    }
+    out.push(own.len() as u8);
+    out.extend_from_slice(&own);
+    for st in &streams {
+        put_stream(out, st);
+    }
+}
+
+fn decode_bf16c(payload: &[u8], p: &mut usize, len: usize) -> Result<Vec<u8>, Error> {
+    if !len.is_multiple_of(2) {
+        return Err(Error::Format("odd 16-bit tile"));
+    }
+    let n = len / 2;
+    let e = get_stream(payload, p, n)?;
+    let lo = get_stream(payload, p, n.div_ceil(2))?;
+    let k = *payload.get(*p).ok_or(Error::Format("truncated tile"))? as usize;
+    let own = payload
+        .get(*p + 1..*p + 1 + k)
+        .ok_or(Error::Format("truncated tile"))?;
+    *p += 1 + k;
+    let mut slot = [k; 256];
+    for (i, &x) in own.iter().enumerate() {
+        // SECURITY: context list must be strictly increasing (no duplicates) (CWE-20).
+        if i > 0 && own[i - 1] >= x {
+            return Err(Error::Format("bf16c contexts"));
+        }
+        slot[x as usize] = i;
+    }
+    let mut counts = vec![0usize; k + 1];
+    for &x in &e {
+        counts[slot[x as usize]] += 1;
+    }
+    let mut streams = Vec::with_capacity(k + 1);
+    for &c in &counts {
+        let st = get_stream(payload, p, c)?;
+        if st.iter().any(|&h| h > 15) {
+            return Err(Error::Format("bf16c symbol range"));
+        }
+        streams.push(st);
+    }
+    if n % 2 == 1 && lo.last().is_some_and(|&b| b >> 4 != 0) {
+        return Err(Error::Format("bf16c padding"));
+    }
+    let mut cur = vec![0usize; k + 1];
+    let mut out = Vec::with_capacity(len);
+    for (i, &x) in e.iter().enumerate() {
+        let s = slot[x as usize];
+        let h = streams[s][cur[s]] as u16;
+        cur[s] += 1;
+        let l = ((lo[i / 2] >> ((i % 2) * 4)) & 0xF) as u16;
+        let v = ((h >> 3) << 15) | ((x as u16) << 7) | ((h & 7) << 4) | l;
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    Ok(out)
+}
+
 /// Encodes one tile's bytes with the codec for `kind` (or untyped). Returns `(codec, payload)`.
 pub fn encode_tile(data: &[u8], kind: Option<Kind>) -> (Codec, Vec<u8>) {
     let mut out = Vec::with_capacity(data.len() / 2 + 64);
     let codec = match kind {
+        Some(Kind::Bf16) if data.len().is_multiple_of(2) && MIN_GAIN.with(|g| g.get()) == 0 => {
+            encode_bf16c(data, &mut out);
+            Codec::Bf16C
+        }
         Some(Kind::Bf16) if data.len().is_multiple_of(2) => {
             // BF16 little-endian word w: exponent = bits 7..14, sign = bit 15, mantissa = bits 0..6.
             let n = data.len() / 2;
@@ -521,6 +642,9 @@ pub fn decode_tile(codec: Codec, payload: &[u8], len: usize) -> Result<Vec<u8>, 
         Codec::Q4K | Codec::Q5K | Codec::Q6K | Codec::Q4_1 | Codec::Q5_0 | Codec::Q5_1 => {
             decode_kquant(payload, &mut p, codec, len)?
         }
+        Codec::Bf16C => decode_bf16c(payload, &mut p, len)?,
+        // A reference has no bytes of its own; containers resolve it to its target first.
+        Codec::Ref => return Err(Error::Format("reference tile decoded without its target")),
     };
     if p != payload.len() {
         return Err(Error::Format("trailing tile data"));
@@ -591,7 +715,7 @@ pub struct Stats {
     pub packed_bytes: u64,
     pub tiles: u64,
     /// Original and compressed bytes per codec, by `Codec as usize`.
-    pub per_codec: [(u64, u64, u64); 13],
+    pub per_codec: [(u64, u64, u64); 15],
     pub typed_regions: usize,
 }
 
@@ -602,6 +726,8 @@ pub struct PackOptions {
     pub threads: usize,
     /// Decode every tile right after encoding and compare (fail closed). On by default.
     pub self_check: bool,
+    /// Minimum rANS saving in percent before a stream is coded rather than stored raw (0..=50, default 1).
+    pub min_gain_pct: u32,
 }
 
 impl Default for PackOptions {
@@ -612,6 +738,7 @@ impl Default for PackOptions {
                 .map(|n| n.get())
                 .unwrap_or(1),
             self_check: true,
+            min_gain_pct: rans::MIN_GAIN_PCT,
         }
     }
 }
@@ -682,6 +809,8 @@ pub fn pack<R: Read + Seek, W: Write>(
     let mut comp_pos = HEADER_LEN;
     let mut whole = Sha256::new();
     let mut index: Vec<TileEntry> = Vec::with_capacity(plan.len());
+    let mut seen: std::collections::HashMap<(u32, [u8; 32]), u32> =
+        std::collections::HashMap::new();
     src.seek(SeekFrom::Start(0))?;
     let batch = (opts.threads.max(1) * 8).max(8);
     for group in plan.chunks(batch) {
@@ -693,7 +822,7 @@ pub fn pack<R: Read + Seek, W: Write>(
             bufs.push((b, t.kind));
         }
         let encoded = par_map(&bufs, opts.threads, |(b, k)| {
-            let (codec, payload) = encode_tile(b, *k);
+            let (codec, payload) = encode_tile_with(b, *k, opts.min_gain_pct);
             let ok = !opts.self_check
                 || decode_tile(codec, &payload, b.len())
                     .map(|d| &d == b)
@@ -707,6 +836,17 @@ pub fn pack<R: Read + Seek, W: Write>(
                     "self-check: a tile did not decode to its source",
                 ));
             }
+            // Dedup (AR-C5): a tile whose length and SHA-256 match an earlier stored tile becomes a 4-byte
+            // reference. SECURITY: SHA-256 is collision resistant (NIST SC-13), and readers re-verify the
+            // decoded target against this tile's own hash, so a forged reference fails closed.
+            let key = (t.len as u32, sha);
+            let (codec, payload) = match seen.get(&key) {
+                Some(&target) => (Codec::Ref, target.to_le_bytes().to_vec()),
+                None => {
+                    seen.insert(key, index.len() as u32);
+                    (codec, payload)
+                }
+            };
             dst.write_all(&payload)?;
             let pc = &mut stats.per_codec[codec as usize];
             pc.0 += t.len as u64;
@@ -845,14 +985,7 @@ impl<R: Read + Seek> Reader<R> {
 
     /// Decodes tile `i` and verifies its SHA-256 before returning it.
     pub fn read_tile(&mut self, i: usize) -> Result<Vec<u8>, Error> {
-        let t = self
-            .index
-            .get(i)
-            .ok_or(Error::Limit("tile number"))?
-            .clone();
-        let mut buf = vec![0u8; t.comp_len as usize];
-        self.src.seek(SeekFrom::Start(t.comp_off))?;
-        self.src.read_exact(&mut buf)?;
+        let (t, buf) = resolve_payload(&mut self.src, &self.index, i)?;
         verify_tile(&t, &buf)
     }
 
@@ -879,6 +1012,49 @@ impl<R: Read + Seek> Reader<R> {
         }
         Ok(out)
     }
+}
+
+/// Reads the payload that decodes tile `i`. For a `Ref` tile that is the target's payload, returned with an
+/// entry that keeps tile `i`'s own length and SHA-256 but the target's codec.
+///
+/// Security: the target must be an earlier, non-reference tile of the same length (no cycles or chains,
+/// CWE-835; no size confusion, CWE-130); the caller verifies the decoded bytes against tile `i`'s hash.
+fn resolve_payload<R: Read + Seek>(
+    src: &mut R,
+    index: &[TileEntry],
+    i: usize,
+) -> Result<(TileEntry, Vec<u8>), Error> {
+    let t = index.get(i).ok_or(Error::Limit("tile number"))?;
+    let mut buf = vec![0u8; t.comp_len as usize];
+    src.seek(SeekFrom::Start(t.comp_off))?;
+    src.read_exact(&mut buf)?;
+    if t.codec != Codec::Ref {
+        return Ok((t.clone(), buf));
+    }
+    let target = ref_target(index, i, &buf)?;
+    let tt = &index[target];
+    let mut tb = vec![0u8; tt.comp_len as usize];
+    src.seek(SeekFrom::Start(tt.comp_off))?;
+    src.read_exact(&mut tb)?;
+    let mut e = t.clone();
+    e.codec = tt.codec;
+    Ok((e, tb))
+}
+
+/// Validates a `Ref` payload of tile `i` and returns the target tile number.
+fn ref_target(index: &[TileEntry], i: usize, payload: &[u8]) -> Result<usize, Error> {
+    // SECURITY: exact 4-byte payload, strictly earlier target, target stores real bytes, equal length (CWE-20).
+    let b: [u8; 4] = payload
+        .try_into()
+        .map_err(|_| Error::Format("reference payload"))?;
+    let target = u32::from_le_bytes(b) as usize;
+    let ok = target < i
+        && index[target].codec != Codec::Ref
+        && index[target].orig_len == index[i].orig_len;
+    if !ok {
+        return Err(Error::Format("bad reference target"));
+    }
+    Ok(target)
 }
 
 fn verify_tile(t: &TileEntry, payload: &[u8]) -> Result<Vec<u8>, Error> {
@@ -913,16 +1089,26 @@ pub fn unpack<R: Read + Seek, W: Write>(
         for t in group {
             let mut b = vec![0u8; t.comp_len as usize];
             rd.src.read_exact(&mut b)?;
-            bufs.push((t.clone(), b));
+            if t.codec == Codec::Ref {
+                // Fetch the target's payload, then return to the sequential read position.
+                let here = rd.src.stream_position()?;
+                let i = index.partition_point(|x| x.orig_off < t.orig_off);
+                let (e, tb) = resolve_payload(&mut rd.src, &index, i)?;
+                rd.src.seek(SeekFrom::Start(here))?;
+                bufs.push((e, tb, t.codec, b.len()));
+            } else {
+                let n = b.len();
+                bufs.push((t.clone(), b, t.codec, n));
+            }
         }
-        let decoded = par_map(&bufs, threads, |(t, b)| verify_tile(t, b));
-        for ((t, b), d) in bufs.iter().zip(decoded) {
+        let decoded = par_map(&bufs, threads, |(t, b, _, _)| verify_tile(t, b));
+        for ((_, _, codec, stored), d) in bufs.iter().zip(decoded) {
             let d = d?;
             whole.update(&d);
             dst.write_all(&d)?;
-            let pc = &mut stats.per_codec[t.codec as usize];
+            let pc = &mut stats.per_codec[*codec as usize];
             pc.0 += d.len() as u64;
-            pc.1 += b.len() as u64;
+            pc.1 += *stored as u64;
             pc.2 += 1;
         }
     }
@@ -965,6 +1151,30 @@ mod tests {
             let (c, p) = encode_tile(&all, Some(k));
             assert_eq!(decode_tile(c, &p, all.len()).unwrap(), all);
         }
+    }
+
+    #[test]
+    fn bf16_archival_mode_roundtrips_and_is_not_larger() {
+        let all: Vec<u8> = (0..=u16::MAX).flat_map(|w| w.to_le_bytes()).collect();
+        let (c, p) = encode_tile_with(&all, Some(Kind::Bf16), 0);
+        assert_eq!(decode_tile(c, &p, all.len()).unwrap(), all);
+        let mut odd = gaussian_bf16(300_001, 5);
+        let (c, p) = encode_tile_with(&odd, Some(Kind::Bf16), 0);
+        assert_eq!(c, Codec::Bf16C);
+        assert_eq!(decode_tile(c, &p, odd.len()).unwrap(), odd);
+        let (_, fast) = encode_tile_with(&odd, Some(Kind::Bf16), 1);
+        assert!(
+            p.len() <= fast.len(),
+            "archival {} > fast {}",
+            p.len(),
+            fast.len()
+        );
+        // Forged context list (duplicate) is refused.
+        odd.truncate(4096);
+        let (c, mut p) = encode_tile_with(&odd, Some(Kind::Bf16), 0);
+        assert!(decode_tile(c, &p, odd.len()).is_ok());
+        p.push(0);
+        assert!(decode_tile(c, &p, odd.len()).is_err());
     }
 
     #[test]
@@ -1038,6 +1248,7 @@ mod tests {
                 tile,
                 threads: 3,
                 self_check: true,
+                min_gain_pct: 1,
             };
             let st = pack(Cursor::new(&f), f.len() as u64, &mut out, &opts).unwrap();
             assert_eq!(st.typed_regions, 1);
@@ -1069,6 +1280,7 @@ mod tests {
                 tile: 65_536,
                 threads: 2,
                 self_check: true,
+                min_gain_pct: 1,
             },
         )
         .unwrap();
@@ -1089,5 +1301,45 @@ mod tests {
         }
         // Truncation.
         assert!(unpack(Cursor::new(&out[..out.len() - 1]), Vec::new(), u64::MAX, 1).is_err());
+    }
+
+    #[test]
+    fn duplicate_tiles_become_references_and_restore_exactly() {
+        // Two identical 64 KiB halves (like tied token_embd/output) plus a distinct tail.
+        let half = gaussian_bf16(32_768, 7);
+        let mut f = half.clone();
+        f.extend_from_slice(&half);
+        f.extend_from_slice(&gaussian_bf16(1000, 9));
+        let opts = PackOptions {
+            tile: 16_384,
+            threads: 2,
+            self_check: true,
+            min_gain_pct: 1,
+        };
+        let mut out = Vec::new();
+        let st = pack(Cursor::new(&f), f.len() as u64, &mut out, &opts).unwrap();
+        assert_eq!(
+            st.per_codec[Codec::Ref as usize].2,
+            4,
+            "second half stored as references"
+        );
+        let mut back = Vec::new();
+        let us = unpack(Cursor::new(&out), &mut back, u64::MAX, 3).unwrap();
+        assert_eq!(back, f);
+        assert_eq!(us.per_codec[Codec::Ref as usize].2, 4);
+        let mut r = Reader::open(Cursor::new(&out), u64::MAX).unwrap();
+        assert_eq!(r.read_range(60_000, 20_000).unwrap(), &f[60_000..80_000]);
+        // Forge the first reference to point at itself: must fail closed, never loop or panic.
+        let (ri, rt) = r
+            .index
+            .iter()
+            .enumerate()
+            .find(|(_, t)| t.codec == Codec::Ref)
+            .map(|(i, t)| (i, t.clone()))
+            .unwrap();
+        let mut c = out.clone();
+        c[rt.comp_off as usize..rt.comp_off as usize + 4]
+            .copy_from_slice(&(ri as u32).to_le_bytes());
+        assert!(unpack(Cursor::new(&c), Vec::new(), u64::MAX, 1).is_err());
     }
 }

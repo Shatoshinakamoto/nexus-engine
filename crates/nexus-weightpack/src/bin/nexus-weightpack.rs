@@ -6,11 +6,11 @@
 //!
 //! Synopsis:
 //! ```text
-//! nexus-weightpack pack   <src> <dst.nxwp> [--tile BYTES] [--threads N] [--no-self-check]
+//! nexus-weightpack pack   <src> <dst.nxwp> [--tile BYTES] [--threads N] [--min-gain PCT] [--no-self-check]
 //! nexus-weightpack unpack <src.nxwp> <dst> [--max-output BYTES] [--threads N]
 //! nexus-weightpack verify <src.nxwp> [--expect-sha256 HEX] [--max-output BYTES] [--threads N]
 //! nexus-weightpack range  <src.nxwp> <offset> <length> <dst>
-//! nexus-weightpack bench  <src> [--threads N] [--tile BYTES] [--repeat N]
+//! nexus-weightpack bench  <src> [--threads N] [--tile BYTES] [--min-gain PCT] [--repeat N]
 //! ```
 //! Output: one JSON object on stdout (no file contents, no absolute paths, CWE-200). Exit 0 ok, 1 failure,
 //! 2 usage error.
@@ -42,6 +42,7 @@ struct Flags {
     max_output: u64,
     expect: Option<String>,
     repeat: usize,
+    min_gain: u32,
     pos: Vec<String>,
 }
 
@@ -55,6 +56,7 @@ fn parse(args: &[String]) -> Flags {
         max_output: DEFAULT_MAX_OUTPUT,
         expect: None,
         repeat: 3,
+        min_gain: nexus_weightpack::rans::MIN_GAIN_PCT,
         pos: Vec::new(),
     };
     let mut i = 0;
@@ -88,6 +90,11 @@ fn parse(args: &[String]) -> Flags {
                     usage();
                 }
                 f.expect = Some(v.to_ascii_lowercase());
+            }
+            "--min-gain" => {
+                i += 1;
+                // SECURITY: range-checked (CWE-20); above 50% rANS would almost never be used.
+                f.min_gain = (num(args.get(i)) as u32).min(50);
             }
             "--no-self-check" => f.self_check = false,
             s if s.starts_with("--") => usage(),
@@ -143,6 +150,8 @@ fn codecs_json(s: &Stats) -> String {
         Codec::Q4_1,
         Codec::Q5_0,
         Codec::Q5_1,
+        Codec::Bf16C,
+        Codec::Ref,
     ];
     let mut parts = Vec::new();
     for c in names {
@@ -181,6 +190,7 @@ fn run() -> Result<(), String> {
                 tile: f.tile,
                 threads: f.threads,
                 self_check: f.self_check,
+                min_gain_pct: f.min_gain,
             };
             let r = pack(
                 BufReader::with_capacity(4 << 20, File::open(src).map_err(|e| e.to_string())?),
@@ -292,6 +302,7 @@ fn run() -> Result<(), String> {
                 tile: f.tile,
                 threads: f.threads,
                 self_check: false,
+                min_gain_pct: f.min_gain,
             };
             let (mut enc_s, mut dec_s) = (Vec::new(), Vec::new());
             let mut packed = Vec::new();
@@ -328,8 +339,8 @@ fn run() -> Result<(), String> {
             let (e, d) = (med(&mut enc_s), med(&mut dec_s));
             let mb = data.len() as f64 / 1e6;
             println!(
-                "{{\"op\":\"bench\",\"source\":\"{}\",\"source_sha256\":\"{src_sha}\",\"original_bytes\":{},\"packed_bytes\":{},\"ratio\":{:.4},\"saved_pct\":{:.2},\"tiles\":{},\"typed_regions\":{},\"threads\":{},\"repeat\":{},\"byte_exact\":true,\"encode_median_s\":{:.3},\"decode_median_s\":{:.3},\"encode_mb_s\":{:.1},\"decode_mb_s\":{:.1},\"codecs\":{}}}",
-                file_name(src), data.len(), packed.len(), packed.len() as f64 / data.len() as f64,
+                "{{\"op\":\"bench\",\"min_gain_pct\":{},\"source\":\"{}\",\"source_sha256\":\"{src_sha}\",\"original_bytes\":{},\"packed_bytes\":{},\"ratio\":{:.4},\"saved_pct\":{:.2},\"tiles\":{},\"typed_regions\":{},\"threads\":{},\"repeat\":{},\"byte_exact\":true,\"encode_median_s\":{:.3},\"decode_median_s\":{:.3},\"encode_mb_s\":{:.1},\"decode_mb_s\":{:.1},\"codecs\":{}}}",
+                f.min_gain, file_name(src), data.len(), packed.len(), packed.len() as f64 / data.len() as f64,
                 100.0 * (1.0 - packed.len() as f64 / data.len() as f64), st.tiles, st.typed_regions,
                 f.threads, f.repeat, e, d, mb / e, mb / d, codecs_json(&st)
             );
