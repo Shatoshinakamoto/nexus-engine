@@ -59,6 +59,31 @@ pub fn attend_compressed(
     opts: AttentionOptions<'_>,
     out: &mut [f32],
 ) -> Result<()> {
+    attend_compressed_heads(q, k_pages, v_pages, centre, geo, opts, 0..geo.n_q, out)
+}
+
+/// Like [`attend_compressed`], but only for query heads `heads`; `out` holds just those heads
+/// (`heads.len() * head_dim` values). Used to split one decode step over worker threads (LAT-1 style): each head
+/// runs exactly the same arithmetic as the one-call kernel, so the joined output is bit-identical. Shards that
+/// share a KV head each decode its rows (a little repeated decode work in exchange for parallelism).
+///
+/// # Errors
+/// `RuntimeError::Format` when shapes, pages, options or the head range are inconsistent.
+///
+/// # Security
+/// Same checks as [`attend_compressed`], plus the head range must lie inside `0..n_q` and `out` must match it
+/// exactly, so disjoint output slices never alias or overrun (CWE-125, CWE-787, CWE-362).
+#[allow(clippy::too_many_arguments)]
+pub fn attend_compressed_heads(
+    q: &[f32],
+    k_pages: &[Arc<KvPageBuf>],
+    v_pages: &[Arc<KvPageBuf>],
+    centre: Option<&[f32]>,
+    geo: KvGeometry,
+    opts: AttentionOptions<'_>,
+    heads: std::ops::Range<usize>,
+    out: &mut [f32],
+) -> Result<()> {
     let KvGeometry {
         seq_len,
         n_q,
@@ -88,8 +113,11 @@ pub fn attend_compressed(
     {
         return bad("invalid attention options");
     }
-    let q_len = n_q * head_dim;
-    if q.len() != q_len || out.len() != q_len {
+    // SECURITY: the head range must be non-empty and inside 0..n_q; `out` must be exactly that range (CWE-787).
+    if heads.start >= heads.end || heads.end > n_q {
+        return bad("head range");
+    }
+    if q.len() != n_q * head_dim || out.len() != heads.len() * head_dim {
         return bad("query/output length");
     }
     if centre.is_some_and(|c| c.len() != stride) {
@@ -117,12 +145,16 @@ pub fn attend_compressed(
     let scale = opts.scale.unwrap_or(1.0 / (head_dim as f32).sqrt());
     let first = opts.window.map_or(0, |w| seq_len.saturating_sub(w));
     let n_tok = seq_len - first;
-    // scores[j * n_tok + i]: query head j of the group, token first + i.
-    let mut scores = vec![0.0f32; g * n_tok];
+    let h0 = heads.start;
+    // scores[j * n_tok + i]: j-th query head of this KV head's slice, token first + i.
+    let mut scores = vec![0.0f32; g.min(heads.len()) * n_tok];
     let mut row = vec![0.0f32; head_dim];
-    for kvh in 0..n_kv {
+    for kvh in (heads.start / g)..=((heads.end - 1) / g) {
         let start = kvh * head_dim;
-        // Keys: decode each row once, dot with every query head of the group.
+        // Query heads of this KV head that fall inside the shard's range.
+        let qa = heads.start.max(kvh * g);
+        let qb = heads.end.min((kvh + 1) * g);
+        // Keys: decode each row once, dot with every query head of the slice.
         for i in 0..n_tok {
             let t = first + i;
             k_pages[t / KV_PAGE_TOKENS].decode_head_into(
@@ -133,8 +165,7 @@ pub fn attend_compressed(
                 centre,
                 &mut row,
             );
-            for j in 0..g {
-                let qh = kvh * g + j;
+            for (j, qh) in (qa..qb).enumerate() {
                 let raw = dot_f32_dispatch(&q[qh * head_dim..(qh + 1) * head_dim], &row) * scale;
                 scores[j * n_tok + i] = match opts.softcap {
                     Some(cap) => cap * (raw / cap).tanh(),
@@ -142,14 +173,13 @@ pub fn attend_compressed(
                 };
             }
         }
-        for j in 0..g {
-            let qh = kvh * g + j;
+        for (j, qh) in (qa..qb).enumerate() {
             let s = &mut scores[j * n_tok..(j + 1) * n_tok];
             match opts.sinks {
                 Some(sinks) => softmax_with_sink(s, sinks[qh]),
                 None => softmax_inplace(s),
             }
-            out[qh * head_dim..(qh + 1) * head_dim].fill(0.0);
+            out[(qh - h0) * head_dim..(qh - h0 + 1) * head_dim].fill(0.0);
         }
         // Values: decode each row once, accumulate into every query head (same order over t as the f32 kernel).
         for i in 0..n_tok {
@@ -162,10 +192,9 @@ pub fn attend_compressed(
                 None,
                 &mut row,
             );
-            for j in 0..g {
-                let qh = kvh * g + j;
+            for (j, qh) in (qa..qb).enumerate() {
                 let w = scores[j * n_tok + i];
-                let o = &mut out[qh * head_dim..(qh + 1) * head_dim];
+                let o = &mut out[(qh - h0) * head_dim..(qh - h0 + 1) * head_dim];
                 for d in 0..head_dim {
                     o[d] += w * row[d];
                 }
@@ -291,6 +320,38 @@ mod tests {
                     assert!(same, "{store:?} n={n} {opts:?}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn head_shards_join_to_the_same_bits() {
+        let (n_q, n_kv, hd) = (6, 2, 8);
+        let stride = n_kv * hd;
+        let centre: Vec<f32> = (0..stride).map(|d| d as f32 * 0.05 - 0.3).collect();
+        let q: Vec<f32> = (0..n_q * hd).map(|i| ((i * 13) % 17) as f32 * 0.1 - 0.8).collect();
+        for store in [KvStore::F16, KvStore::Int8Centered] {
+            let n = 37;
+            let c = (store == KvStore::Int8Centered).then_some(centre.as_slice());
+            let k = build(store, n, stride, hd, c);
+            let v = build(store, n, stride, hd, None);
+            let geo = KvGeometry { seq_len: n, n_q, n_kv, head_dim: hd, stride, group: hd };
+            let opts = AttentionOptions::default();
+            let mut whole = vec![0.0; n_q * hd];
+            attend_compressed(&q, &k, &v, c, geo, opts, &mut whole).unwrap();
+            // Splits that cut through a KV head's group (2+4, 1+1+4, 5+1) and per-head shards.
+            for cuts in [vec![0, 2, 6], vec![0, 1, 2, 6], vec![0, 5, 6], (0..=6).collect::<Vec<_>>()] {
+                let mut joined = vec![0.0; n_q * hd];
+                for w in cuts.windows(2) {
+                    let chunk = &mut joined[w[0] * hd..w[1] * hd];
+                    attend_compressed_heads(&q, &k, &v, c, geo, opts, w[0]..w[1], chunk).unwrap();
+                }
+                assert!(whole.iter().zip(&joined).all(|(a, b)| a.to_bits() == b.to_bits()), "{store:?} {cuts:?}");
+            }
+            // Empty or out-of-range head ranges are refused.
+            let mut o = vec![0.0; hd];
+            assert!(attend_compressed_heads(&q, &k, &v, c, geo, opts, 6..7, &mut o).is_err());
+            assert!(attend_compressed_heads(&q, &k, &v, c, geo, opts, 2..2, &mut o[..0]).is_err());
+            assert!(attend_compressed_heads(&q, &k, &v, c, geo, opts, 0..2, &mut o).is_err());
         }
     }
 
