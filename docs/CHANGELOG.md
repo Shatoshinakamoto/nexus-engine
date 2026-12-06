@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - HistoryTest chain corrections proven against Git
+
+### Changed
+- `history_test.py verify` accepts a broken chain link only through an entry in the new `HistoryTest/CHAIN-CORRECTIONS.csv` that matches both hashes exactly and whose old manifest `git show` still yields at a full commit id; it prints a `note` line instead of `FAIL`. Approved by the owner 2026-12-06.
+
+### Fixed
+- `verify` failed on run `2026-12-06_085236Z_runtime-latency_66397c0` for every thread: run id 080904Z had been archived twice (cloud and PC) and the merge kept the PC copy. The cloud manifest it links to is still in Git at `3073ddb3`; one entry clears it. Unit test `test_chain_correction_needs_exact_hashes_and_git_proof`.
+
 ## 2026-12-06 - Speculation switches itself off when drafts keep failing (AR-10)
 
 ### Changed
@@ -14,6 +22,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [probe before](../HistoryTest/runs/2026-12-06_110214Z_runtime-spec-probe_0eb4ba5/RUN.md), [after](../HistoryTest/runs/2026-12-06_111147Z_runtime-spec-probe_42d9424/RUN.md).
+
+## 2026-12-06 - Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)
+
+### Added
+- Gemma 4 E2B/E4B run natively: per-layer embeddings (built once per token, added after each layer's FFN) and
+  KV-shared layers (the last layers read the cache of the last sliding / global layer with its own K/V).
+- Gemma 4 26B-A4B runs natively: the dense GeGLU MLP and a routed expert block (softmax top-8 of 128, router scale,
+  per-expert output scale, three extra norms) side by side; the converter splits the fused `ffn_gate_up_exps` slab
+  into per-expert `gate_proj` / `up_proj` tensors in place.
+- `build_synthetic_gemma4_moe_gguf` fixture and the tests `gemma4_e2b_native.rs`, `gemma4_moe_synthetic.rs`.
+- Lock entries `gemma-4-e2b-it-gguf` and `gemma-4-26b-a4b-it-gguf` (large). Feature page `docs/features/native-gemma4.md`.
+
+### Changed
+- The named refusals of Gemma 4 E-series and MoE files are gone. Batched forward and sliced passes stay off for
+  these models (token path); cube refuses PLE models with a clear error.
+
+### Evidence
+- [`2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58`](../HistoryTest/runs/2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58/RUN.md),
+  [`2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58`](../HistoryTest/runs/2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58/RUN.md),
+  [`2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58`](../HistoryTest/runs/2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58/RUN.md),
+  [`2026-12-06_110649Z_runtime-gemma4-moe_533da8d`](../HistoryTest/runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md),
+  [`2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb`](../HistoryTest/runs/2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb/RUN.md),
+  regression [`2026-12-06_111727Z_runtime_555e0bb`](../HistoryTest/runs/2026-12-06_111727Z_runtime_555e0bb/RUN.md).
 
 ## 2026-12-06 - Answer confidence signal (arena lab L9)
 

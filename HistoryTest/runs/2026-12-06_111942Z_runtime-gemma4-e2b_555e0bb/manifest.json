@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "04850edf568700256d5c3a4d4973aceae9a93a2a0ac15912daa8946865cdf362",
+   "size": 1682
+  },
+  "command.txt": {
+   "sha256": "43eb33f9871365aac40e66945fed865a18c1dcf62ac1b4fb962145e47402cd59",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "06acaddfbbc8c277692090ae95f6267fdff201f9c06960d7099b260546dc1364",
+   "size": 295
+  },
+  "logs/output.log": {
+   "sha256": "eb196fbb73e9e87489da3e40df82cd20d51ce5e93f07c064f126d0bffc0944f8",
+   "size": 750
+  },
+  "results/summary.txt": {
+   "sha256": "b8843655250d00b0656d25671d11932f463d1481e418ed4409c21e651d541a70",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d59559b7fb3e4c98493a5e51530548b6e879bf028918a6cbbd6836c9c6ef5666",
+  "run_id": "2026-12-06_111727Z_runtime_555e0bb"
+ },
+ "run": {
+  "area": "runtime-gemma4-e2b",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "555e0bbda8d4ef0d0712a84c17e73f6bab2625be",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T11:19:42Z",
+  "dirty": true,
+  "duration_s": 11.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gemma 4 E2B after merging the grouped q/k/v latency change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
