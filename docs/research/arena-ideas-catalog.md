@@ -68,7 +68,7 @@ L11 used SmolLM2-135M base vs Instruct. Script: `scripts/real/arena_idea_lab.py`
 | L8 | Prompt-lookup drafts (NX-13) | Proposal made at 58-67% of positions, first token accepted 15-29%, about 0.2-0.56 tokens accepted per proposal of 8 | **CONCRETE (AR-10)**: keep drafts short and turn them off when acceptance is low |
 | L9 | Cheap uncertainty as an escalation trigger (EXP-E4, EXP-S5, R1, R14) | Flags wrong next tokens with AUROC 0.86, 0.88, 0.89 (top-1 probability); entropy 0.83-0.87 | **POSSIBLE -> CONCRETE** as a token-level signal; task-level escalation still needs EXP-S5 |
 | L10 | Fibonacci / power-of-two page classes (EXP-M6, R6) | Waste for a lognormal chat mix (median 546 tokens): fixed 16-token pages 0.7%, Fibonacci 11.8%, power-of-two 13.5%, fixed 256 11.3% | **REJECTED**: small fixed pages (what NEXUS has) win |
-| L11a | Exact base + delta storage (R5, computer-llm P2, task vectors) | Fine-tune XOR base: 8.38 bits/weight vs 10.67 for the fine-tune alone (order-0); only 2.3% of words identical | **POSSIBLE -> CONCRETE** as an NXWP "delta against base" codec: about 21% smaller for a fine-tune of a base you already have |
+| L11a | Exact base + delta storage (R5, computer-llm P2, task vectors) | Fine-tune XOR base: 8.38 bits/weight vs 10.67 for the fine-tune alone (order-0); only 2.3% of words identical | **DONE** (2026-12-06, AR-C6): `nexus-weightpack pack --base`; real codec 178.6 -> 141.2 MB (-21%) on SmolLM2-135M instruct vs base |
 | L11b | Low-rank delta for a full fine-tune | Rank 128 keeps 63% of delta energy; end-to-end KL 0.05 (rank 128), 0.11 (rank 32) vs the real fine-tune | **REJECTED** for full fine-tunes; only LoRA-style adapters are low rank (already supported) |
 | NX-31 | Second codec layer on packed weights | zstd-19 / xz-6 on top of `.nxwp`: 0.0% (BF16), 0.4% (Q4_0) | **REJECTED** |
 
@@ -235,7 +235,7 @@ becomes a default.
 | Model-aware storage of K-quants and legacy quants | ch.36 | **DONE** | |
 | MD5 before/after validation (we use SHA-256) | ch.39 | **DONE** | |
 | Adapter transport compression | ch.37 | **DONE** | |
-| Delta-against-base codec for fine-tunes | R5, L11a | **CONCRETE** | about 21% smaller |
+| Delta-against-base codec for fine-tunes | R5, L11a | **DONE** (AR-C6) | `--base`, -21% measured with the real codec |
 | Runtime tile leases from NXWP (weight provider) | ch.37 P1, ch.43 | **CONCRETE** for slow disks only | AR-C4, cost gate |
 | Restartable bounded codec chains with sliced access | NX-32, NX-33 | **CONCRETE** (adversarial tests exist for NXWP) | |
 | Encoded-RAM cache tier | NX-24, NX-28 | **POSSIBLE** | |
@@ -341,7 +341,7 @@ The only parts NEXUS uses are the method lessons it already follows:
    - a per-model calibration mean stored in the manifest;
    - a task check.
 3. ~~Hadamard rotation before 4-bit requantization (L6)~~: rejected 2026-12-06 after the engine benchmark (perplexity rose 1.6-1.9% vs GGML Q4_0).
-4. **Delta-against-base codec in NXWP (L11a):** about 21% smaller fine-tunes when the base is already stored.
+4. **Delta-against-base codec in NXWP (L11a):** done 2026-12-06 as `nexus-weightpack pack --base` (AR-C6), -21% measured.
 5. **Token-level escalation signal (L9):** top-1 probability flags errors at AUROC about 0.87, which is ready to feed
    Auto and when-to-ask.
 6. **Closed for good:** L1, L3, L4, L10, L11b and NX-31. Do not reopen them without new evidence.

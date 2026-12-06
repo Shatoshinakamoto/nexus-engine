@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - NXWP delta against a base model (AR-C6)
+
+### Added
+- `nexus-weightpack pack|unpack|verify|range --base FILE`: a fine-tune is stored as `tuned XOR base` per tile in a version-2 container that records the base's length and SHA-256. SmolLM2-135M instruct vs base: 178.6 MB alone, 141.2 MB as a delta (-21%), byte-exact restore. A missing or different base is refused before any output is written.
+- Library: `pack_delta`, `unpack_with_base`, `Reader::attach_base`, `BaseRef`, `ReadSeek`.
+
+### Evidence
+- [real-codec check](../HistoryTest/runs/2026-12-06_104110Z_weightpack-delta_8a7818b/RUN.md), [CLI run](../HistoryTest/runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md).
+
 ## 2026-12-06 - Tried and reverted: Hadamard rotation before 4-bit (Q4_0H)
 
 ### Removed

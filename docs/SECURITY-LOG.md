@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — NXWP delta files require the exact base (AR-C6)
+- **Type:** hardening (new opt-in container version)
+- **CVE / CWE / advisory:** none; CWE-354, CWE-20, CWE-190, CWE-125 considered
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** crates/nexus-weightpack (lib.rs, bin), container version 2
+- **What changed:** delta files record the base's length and SHA-256; readers hash the given base and refuse a different one, refuse a delta file without a base and a base for a plain file. Tile and whole-file SHA-256 still cover the restored (original) bytes, so a wrong base can never pass verification. Version-1 tools refuse version-2 files (magic/version check). Base reads are bounded by the tile length; offsets use checked arithmetic.
+- **Why it is secure now:** integrity is end to end on the original bytes (NIST SI-7); fail closed on mismatch.
+- **Verification:** `cargo test -p nexus-weightpack` (13 pass, incl. wrong/missing base); real run HistoryTest/runs/2026-12-06_104400Z_weightpack-delta_7cfd133 (restored SHA-256 equal, refusals ok).
+
 ## 2026-12-06 — Batched branch requests can no longer block forever; smaller parallel thresholds (LAT-21, LAT-23)
 - **Type:** patch (availability) + hardening
 - **CVE / CWE / advisory:** none; CWE-833 (deadlock), CWE-400, CWE-248, CWE-362 considered

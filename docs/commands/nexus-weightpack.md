@@ -8,10 +8,10 @@ for when it pays off). Built from the Arena `arena-nexus-engine` compression res
 **Synopsis.**
 
 ```
-nexus-weightpack pack   <src> <dst.nxwp> [--tile BYTES] [--threads N] [--min-gain PCT] [--no-self-check]
-nexus-weightpack unpack <src.nxwp> <dst> [--max-output BYTES] [--threads N]
-nexus-weightpack verify <src.nxwp> [--expect-sha256 HEX] [--max-output BYTES] [--threads N]
-nexus-weightpack range  <src.nxwp> <offset> <length> <dst> [--max-output BYTES]
+nexus-weightpack pack   <src> <dst.nxwp> [--base FILE] [--tile BYTES] [--threads N] [--min-gain PCT] [--no-self-check]
+nexus-weightpack unpack <src.nxwp> <dst> [--base FILE] [--max-output BYTES] [--threads N]
+nexus-weightpack verify <src.nxwp> [--base FILE] [--expect-sha256 HEX] [--max-output BYTES] [--threads N]
+nexus-weightpack range  <src.nxwp> <offset> <length> <dst> [--base FILE] [--max-output BYTES]
 nexus-weightpack bench  <src> [--threads N] [--tile BYTES] [--repeat N] [--min-gain PCT]
 ```
 
@@ -37,6 +37,7 @@ no network, no services.
 | `--tile BYTES` | integer | `1048576` | 1..16777216 | `pack`, `bench` | Original bytes per tile (rounded down to whole elements/quant blocks). Smaller tiles = finer random access, more index overhead (57 bytes per tile). Values above 16 MiB are refused (CWE-400). |
 | `--threads N` | integer | CPU count | 1..64 | all but `range` | Worker threads. Memory use is about `threads x 8 x tile` per batch. |
 | `--min-gain PCT` | integer | `1` | 0..50 | `pack`, `bench` | A stream is rANS-coded only when that saves at least PCT percent, otherwise stored raw (faster decode). `0` is **archival mode**: every saving is kept and BF16 uses the `bf16c` codec (mantissa coded per exponent, about 0.5% smaller, about 25% slower decode). No security effect; output is verified the same way. |
+| `--base FILE` | path | none | an existing file | `pack`, `unpack`, `verify`, `range` | `pack`: store the source as a delta (`source XOR FILE`) against this base, about 21% smaller for a fine-tune of it; writes a version-2 container that records the base's length and SHA-256. Restoring commands: the base the delta was packed against; it is hashed first and a different one is refused (no output written). Not allowed for a plain file. No other security effect: tile and file hashes still check the restored bytes. |
 | `--no-self-check` | flag | off | — | `pack` | Skips decoding each tile after encoding. Faster, but a codec bug would only be found at restore time. **Leave it off** for anything you will delete the original of. |
 | `--max-output BYTES` | integer | `1099511627776` (1 TiB) | any | `unpack`, `verify`, `range` | Refuses a container that declares a larger original before reading any tile (decompression-bomb guard, CWE-400/CWE-409). Lower it when restoring untrusted files. |
 | `--expect-sha256 HEX` | 64 hex chars | none | `[0-9a-fA-F]{64}` | `verify` | Fails unless the restored file has this digest. Validated by allow-list (CWE-20). |

@@ -41,8 +41,13 @@ flowchart LR
 - **Repeated blocks**: order-0 coding cannot see repeated rows (for example untrained embedding rows). Tiles whose
   sampled 32-byte chunks repeat at least 3% of the time also try DEFLATE.
 - **Random access**: `Reader::read_range` decodes only the tiles that overlap a byte range.
+- **Delta against a base (`--base`, AR-C6)**: a fine-tune shares most high bits with its base model. Packing with
+  `--base BASE` stores `tuned XOR base` per tile (same offsets; bytes past the base's end are kept as they are).
+  Tile and whole-file SHA-256 still cover the tuned file's own bytes. Measured on SmolLM2-135M instruct vs base
+  (BF16): 178.6 MB alone, 141.2 MB as a delta (-21%), restore byte-exact. Origin: arena lab L11a (entropy
+  estimate 8.38 vs 10.67 bits per weight).
 
-Container: `NXWP` magic, version 1, tile size; payloads; index of 57-byte entries (original offset u64, length u32,
+Container: `NXWP` magic, version 1 (version 2 = delta file: header adds base length u64 + base SHA-256), tile size; payloads; index of 57-byte entries (original offset u64, length u32,
 payload offset u64, payload length u32, codec u8, SHA-256); 56-byte footer (index offset, tile count, original
 length, original SHA-256, magic). Codec ids: 0 bytes, 1 deflate, 2 bf16, 3 f16, 4 f32, 5 q8_0, 6 q4_0, 7 q4_k,
 8 q5_k, 9 q6_k, 10 q4_1, 11 q5_0, 12 q5_1, 13 bf16c, 14 ref.
@@ -78,6 +83,8 @@ $B verify model.nxwp --expect-sha256 <64 hex>               # decode and check, 
 $B unpack model.nxwp model.safetensors --max-output 2000000000
 $B range model.nxwp 4096 1024 part.bin                      # bytes [4096, 5120) only
 $B bench model.safetensors --repeat 3                       # ratio and MB/s in memory
+$B pack tuned.safetensors tuned.nxwp --base base.safetensors   # fine-tune as a delta (about 21% smaller)
+$B unpack tuned.nxwp tuned.safetensors --base base.safetensors # needs the exact same base
 ```
 
 Full flags: [nexus-weightpack command page](../commands/nexus-weightpack.md).
@@ -97,6 +104,9 @@ Full flags: [nexus-weightpack command page](../commands/nexus-weightpack.md).
 - Quantized files gain little (Q8_0 about 7%, Q4_K_M about 6%): their codes are already near-random.
 - The F32 field split is weaker than zstd+shuffle on stories15M once duplicates are removed (0.83 per F32 tile).
   stories15M Q4_0 is still behind xz-6 (0.476 vs 0.441).
+- A delta file is useless without its exact base: keep the base (its SHA-256 is in the header, and a different
+  base is refused before any byte is written). Restoring also reads the base, so it is slower (about 170 MB/s
+  measured end to end, 4 threads, against about 300 MB/s for a plain file).
 - Dedup works within one file and on tile-aligned duplicates only. Cross-file dedup is not built.
 - **Cost gate** (Arena ch.37, `C/B + U/D < U/B`): reading packed and decoding beats reading the raw file only when
   disk/network speed `B < D x (1 - ratio)`. With D about 390 MB/s and ratio 0.663 (Qwen BF16, 4 threads) that is
@@ -110,10 +120,15 @@ Full flags: [nexus-weightpack command page](../commands/nexus-weightpack.md).
 | `declared output larger than --max-output` | the container claims a bigger original | raise `--max-output` only if you trust the file |
 | `tile SHA-256 mismatch` / `whole-file SHA-256 mismatch` | damaged or altered file | fetch it again; never use the partial output |
 | `bad reference target` | forged or damaged `ref` tile | as above |
+| `delta file: attach the base first (--base)` | a delta file restored without its base | add `--base` with the base it was packed against |
+| `base file does not match ...` | a different base file | use the exact base; check its SHA-256 |
+| `not a delta file; no base needed` | `--base` given for a plain file | drop `--base` |
 | `destination exists` | refusing to overwrite | choose another path or remove the old file yourself |
 | low MB/s | machine busy or compiling | benchmark on an idle machine; use `--threads` |
 
 ## 8. Test evidence
+
+- Delta mode (AR-C6): [real-codec check before building](../../HistoryTest/runs/2026-12-06_104110Z_weightpack-delta_8a7818b/RUN.md) (0.664 -> 0.525) and [CLI run](../../HistoryTest/runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md): plain 178,612,268 bytes, delta 141,220,870, restored SHA-256 equal, missing and wrong base refused. Unit test `delta_against_base_roundtrips_is_smaller_and_needs_the_right_base`.
 
 Results on real files (cloud, 4 vCPU), fast mode, ratio = packed / original (lower is better), against the
 strongest control for that file:
