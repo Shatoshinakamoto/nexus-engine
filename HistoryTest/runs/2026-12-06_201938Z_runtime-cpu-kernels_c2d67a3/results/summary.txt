@@ -1,0 +1,11 @@
+id: 2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1339.7
+commit: c2d67a3d592ef04cf24747df37363f69fed966cf
+machine: cloud

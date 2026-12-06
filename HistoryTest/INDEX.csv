@@ -1309,3 +1309,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_112426Z_runtime-ar18-probe_6e732fd,2026-12-06T11:24:26Z,runtime-ar18-probe,6e732fd,,cloud container,pass,,,,AR-18 probe with global prefill budget 32
 2026-12-06_113055Z_nxu-header-cap_ea9dbd0,2026-12-06T11:30:55Z,nxu-header-cap,ea9dbd0,main,cloud container,pass,20,0,0,nxu unit tests after raising the header cap to 512 KiB (NT-14)
 2026-12-06_115205Z_router9_3b5b996,2026-12-06T11:52:05Z,router9,3b5b996,,cloud container,pass,556,0,,nexus-router9 unit tests after GPU pool fit fix
+2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3,2026-12-06T20:19:38Z,runtime-cpu-kernels,c2d67a3,,cloud container,pass,,,,Transposed 8-way hsum in exact Q8_0 kernels: A/B on real models
+2026-12-06_204815Z_runtime_c2d67a3,2026-12-06T20:48:15Z,runtime,c2d67a3,,cloud container,fail,1328,2,9,nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels

@@ -1,0 +1,5 @@
+granite-4.0-h-1b-Q8_0.gguf               decode 8.87 -> 11.38 tok/s  prefill(256 tok) 26168.1 -> 21175.0 ms  same=True
+Phi-4-mini-instruct-Q4_K_M.gguf          decode 3.93 -> 5.8 tok/s  prefill(256 tok) 22896.4 -> 18708.8 ms  same=True
+qwen2.5-0.5b-instruct-q8_0.gguf          decode 26.53 -> 36.79 tok/s  prefill(256 tok) 2652.0 -> 2045.3 ms  same=True
+Qwen3.5-0.8B-Q8_0.gguf                   decode 17.97 -> 21.87 tok/s  prefill(256 tok) 9757.8 -> 8107.5 ms  same=True
+SmolLM2-135M-Instruct-Q8_0.gguf          decode 109.51 -> 135.92 tok/s  prefill(256 tok) 975.2 -> 771.0 ms  same=True

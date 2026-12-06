@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d85ea53bada59d4503b7bd0d2dbf35d97d9dcad50273bee080f818659915974d",
+   "size": 1864
+  },
+  "command.txt": {
+   "sha256": "7b690467e6b033a568538bf1bb0becda2aec08743a6173bd78551612fb79bc98",
+   "size": 220
+  },
+  "environment.md": {
+   "sha256": "2ca4898109c604fe85ad1293cf8d0306320da2e9648e863abb727fef7f5f54f7",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "c88b31c4724e0b9934cd93924805ce25c27fee1ef0d120ca4e5da6eea02b41eb",
+   "size": 590
+  },
+  "results/summary.txt": {
+   "sha256": "099b9fd5d3d3ee8a995c16b5e250cd5975e1a6ea6e76fbe92a65440cc9d914f0",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcdd40b4078f92d98948491ad602eb2d0268d8de07a52a1996eb6aa1b06a9721",
+  "run_id": "2026-12-06_115205Z_router9_3b5b996"
+ },
+ "run": {
+  "area": "runtime-cpu-kernels",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c2d67a3d592ef04cf24747df37363f69fed966cf",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:19:38Z",
+  "dirty": false,
+  "duration_s": 1339.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Brainstorm faster parallel runtime methods (RTM-5, RTM-6)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Transposed 8-way hsum in exact Q8_0 kernels: A/B on real models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
