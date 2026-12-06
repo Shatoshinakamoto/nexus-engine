@@ -701,7 +701,13 @@ pub(super) async fn handle_task_nxu_sign(
         Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
     };
     let out = dir.join(format!("{}.nxu", req.output_name));
+    let write_cfg = state.safeguards.read().await.drive_write_config();
     started(tasks::start_blocking("nxu-sign", move |ctx| {
+        // DRV-15: the drive write safeguards from the Safeguards page apply to this .nxu write.
+        // SECURITY: a refused guard setting stops the task (fail closed, CWE-636).
+        let _write_scope = nexus_ollama::write_guard::enter_scope(Arc::new(
+            nexus_ollama::write_guard::WriteGuard::new(write_cfg).map_err(|e| e.to_string())?,
+        ));
         use nxu::BaseView;
         ctx.set_total(None, "hashing the base and signing");
         let st = nxu::SafetensorsBase::open(&base, None, Some(req.arch.clone())).map_err(|e| e.to_string())?;
@@ -766,7 +772,13 @@ pub(super) async fn handle_updates_pack(
         return refuse(StatusCode::UNPROCESSABLE_ENTITY, "stride 1, 2 or 4 and a plain output name");
     }
     let models_dir = state.models_dir.clone();
+    let write_cfg = state.safeguards.read().await.drive_write_config();
     let res = tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, String> {
+        // DRV-15: the drive write safeguards from the Safeguards page apply to this .nxu write.
+        // SECURITY: a refused guard setting stops the task (fail closed, CWE-636).
+        let _write_scope = nexus_ollama::write_guard::enter_scope(Arc::new(
+            nexus_ollama::write_guard::WriteGuard::new(write_cfg).map_err(|e| e.to_string())?,
+        ));
         let file = crate::native_io::validate_input_file(&req.file, "nxu", MAX_UPDATE_BYTES)?;
         let against = req
             .against
@@ -825,7 +837,13 @@ pub(super) async fn handle_updates_unpack(
         return refuse(StatusCode::UNPROCESSABLE_ENTITY, "a plain output name");
     }
     let models_dir = state.models_dir.clone();
+    let write_cfg = state.safeguards.read().await.drive_write_config();
     let res = tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, String> {
+        // DRV-15: the drive write safeguards from the Safeguards page apply to this .nxu write.
+        // SECURITY: a refused guard setting stops the task (fail closed, CWE-636).
+        let _write_scope = nexus_ollama::write_guard::enter_scope(Arc::new(
+            nexus_ollama::write_guard::WriteGuard::new(write_cfg).map_err(|e| e.to_string())?,
+        ));
         let file = crate::native_io::validate_input_file(&req.file, "nxz", MAX_UPDATE_BYTES)?;
         let prev = req
             .against

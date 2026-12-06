@@ -21,6 +21,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [`201958Z`](../HistoryTest/runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) unit (2 + 1 + 18 passed);
   [`202004Z`](../HistoryTest/runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) full proxy and profile suites.
 
+## 2026-12-06 - NT-12 research: secure aggregation measured
+
+### Added
+- `crates/nexus-runtime/examples/nt12_secure_agg_lab.rs` (research tooling only): pairwise-mask secure aggregation (X25519, HKDF-SHA256, ChaCha20, `u32` fixed point) and a poisoning comparison against the shipped combiners.
+- `docs/research/nt12-secure-aggregation.md`: results and recommendation (keep DP; no secure aggregation in the public swarm). Roadmap NT-12 now `[~]`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b`](../HistoryTest/runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md): unmasked sum bit-exact; 671B full-roles adapter masking 5.8 s per client at 10 clients; plain mean error 4.13 vs Multi-Krum 0.003 with 2 of 10 poisoned.
+
 ## 2026-12-06 - `.nxu` header cap raised to 512 KiB (NT-14)
 
 ### Fixed
@@ -129,6 +138,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `latency_lab` `LAT_ONLY=decode` quick mode.
 - [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
 
+## 2026-12-06 - Drive write safeguards for composite stores and .nxu files (DRV-15 part 2)
+
+### Added
+- `write_guard::check_scope_floor` and `guarded_file`/`finish_guarded` for guarded file copies.
+- Composite component store copies (ingest, file sets, unpack, compaction) and `.nxu` update files write through
+  the job's drive write guard; the compact actions and the `.nxu` sign, pack and unpack tasks enter the guard from
+  the Safeguards page. The floor is checked before any temporary file exists.
+
+### Evidence
+- [`2026-12-06_201449Z_drive-safeguards_3146d2b`](../HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md).
+
 ## 2026-12-06 - Drive write safeguards for conversions, growth and merges (DRV-15)
 
 ### Added
@@ -181,6 +201,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [`2026-12-06_084230Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084230Z_drive-safeguards_52e7bed/RUN.md) had one test-length failure, see its note),
   [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) (full runtime lib, 928 passed),
   [`2026-12-06_084302Z_desktop-ui_52e7bed`](../HistoryTest/runs/2026-12-06_084302Z_desktop-ui_52e7bed/RUN.md) (299 passed, 1 skipped).
+
+## 2026-12-06 - 9router: NEXUS runtime works as a provider (live-tested)
+
+### Fixed
+- **Router refused every NEXUS runtime model** (`crates/nexus-router9/src/ollama.rs`): first live run of the `nexus-runtime` provider (format `ollama`, 127.0.0.1:11436) with a direct-load GGUF answered 503. (1) The runtime lists direct-load models in `/api/tags` but `/api/show` returns 404 for them; the router now counts a model listed in `/api/tags` with local weights as installed and plans it with safe defaults. (2) The runtime's `/api/generate` requires `prompt` and generates when it is empty; load and unload requests now send `prompt: ""`, `stream: false` and `num_predict: 0`, which is load-only on both Ollama and the NEXUS runtime.
+- Live result after the fix: Qwen2.5 0.5B on the runtime through the router answered "Tokyo." in 0.57 s, a fallback combo "12 times 12 is 144." in 0.94 s, and a streamed reply in 1.27 s; `/api/discover` found the runtime up and `/api/models?provider=nexus-runtime` listed its model. Dependency tree (119 crates) checked against OSV.dev 2026-12-06: no advisories.
+- Test evidence: HistoryTest/runs/2026-12-06_201513Z_router9-runtime_d5dcfb6 (pass).
 
 ## 2026-12-06 - 9router warm pool: plan GPU pools in graphics memory, use measured sizes
 

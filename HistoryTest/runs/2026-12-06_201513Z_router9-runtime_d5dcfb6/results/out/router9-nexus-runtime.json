@@ -1,0 +1,197 @@
+{
+ "discover": {
+  "servers": [
+   {
+    "base_url": "http://127.0.0.1:11434",
+    "configured": false,
+    "error": "cannot connect (is the server running?)",
+    "format": "ollama",
+    "id": "ollama-local",
+    "models": [],
+    "name": "Ollama",
+    "up": false
+   },
+   {
+    "base_url": "http://127.0.0.1:11435",
+    "configured": false,
+    "error": "cannot connect (is the server running?)",
+    "format": "ollama",
+    "id": "nexus-proxy",
+    "models": [],
+    "name": "NEXUS proxy (packer + cache in front of Ollama)",
+    "up": false
+   },
+   {
+    "base_url": "http://127.0.0.1:11436",
+    "configured": true,
+    "error": null,
+    "format": "ollama",
+    "id": "nexus-runtime",
+    "models": [
+     "qwen2.5-0.5b-instruct-q8_0"
+    ],
+    "name": "NEXUS runtime (native)",
+    "up": true
+   },
+   {
+    "base_url": "http://127.0.0.1:1234/v1",
+    "configured": false,
+    "error": "cannot connect (is the server running?)",
+    "format": "openai",
+    "id": "lm-studio",
+    "models": [],
+    "name": "LM Studio",
+    "up": false
+   },
+   {
+    "base_url": "http://127.0.0.1:8080/v1",
+    "configured": false,
+    "error": "cannot connect (is the server running?)",
+    "format": "openai",
+    "id": "llama-cpp",
+    "models": [],
+    "name": "llama.cpp server",
+    "up": false
+   },
+   {
+    "base_url": "http://127.0.0.1:8000/v1",
+    "configured": false,
+    "error": "cannot connect (is the server running?)",
+    "format": "openai",
+    "id": "vllm",
+    "models": [],
+    "name": "vLLM",
+    "up": false
+   }
+  ]
+ },
+ "models": {
+  "models": [
+   "nexus-runtime/qwen2.5-0.5b-instruct-q8_0"
+  ],
+  "provider": "nexus-runtime"
+ },
+ "chats": [
+  {
+   "model": "nexus-runtime/qwen2.5-0.5b-instruct-q8_0",
+   "stream": false,
+   "answer": "Tokyo.",
+   "seconds": 0.57,
+   "usage": {
+    "completion_tokens": 3,
+    "prompt_tokens": 39,
+    "total_tokens": 42
+   }
+  },
+  {
+   "model": "nexus-only",
+   "stream": false,
+   "answer": "12 times 12 is 144.",
+   "seconds": 0.94,
+   "usage": {
+    "completion_tokens": 12,
+    "prompt_tokens": 43,
+    "total_tokens": 55
+   }
+  },
+  {
+   "model": "nexus-only",
+   "stream": true,
+   "chunks": 3,
+   "answer": "Sure! Here are the numbers from 1 to 5:\n\n1\n2\n3\n4\n5",
+   "seconds": 1.27
+  }
+ ],
+ "status": {
+  "active": [],
+  "counters": {
+   "failed": 0,
+   "fallbacks": 0,
+   "loads": 3,
+   "served": 3
+  },
+  "loaded": [
+   {
+    "context_length": null,
+    "model": "qwen2.5-0.5b-instruct-q8_0",
+    "provider": "nexus-runtime",
+    "vram_bytes": 0
+   }
+  ],
+  "recent": [
+   {
+    "api": "openai",
+    "attempts": [
+     {
+      "model": "nexus-runtime/qwen2.5-0.5b-instruct-q8_0",
+      "ms": 1269,
+      "outcome": "ok"
+     }
+    ],
+    "elapsed_ms": 1270,
+    "id": "r9_f45ad46fc10308a92520a4b3",
+    "model": "nexus-runtime/qwen2.5-0.5b-instruct-q8_0",
+    "ok": true,
+    "phase": "done",
+    "requested": "nexus-only",
+    "route": "nexus-only [nexus-runtime/qwen2.5-0.5b-instruct-q8_0]: fallback in listed order",
+    "started_unix": 1796588053,
+    "tokens_in": 37,
+    "tokens_out": 22
+   },
+   {
+    "api": "openai",
+    "attempts": [
+     {
+      "model": "nexus-runtime/qwen2.5-0.5b-instruct-q8_0",
+      "ms": 942,
+      "outcome": "ok"
+     }
+    ],
+    "elapsed_ms": 943,
+    "id": "r9_909f53acc528d2cfa739b1be",
+    "model": "nexus-runtime/qwen2.5-0.5b-instruct-q8_0",
+    "ok": true,
+    "phase": "done",
+    "requested": "nexus-only",
+    "route": "nexus-only [nexus-runtime/qwen2.5-0.5b-instruct-q8_0]: fallback in listed order",
+    "started_unix": 1796588052,
+    "tokens_in": 43,
+    "tokens_out": 12
+   },
+   {
+    "api": "openai",
+    "attempts": [
+     {
+      "model": "nexus-runtime/qwen2.5-0.5b-instruct-q8_0",
+      "ms": 571,
+      "outcome": "ok"
+     }
+    ],
+    "elapsed_ms": 572,
+    "id": "r9_d549d91a9128d349f5dc91eb",
+    "model": "nexus-runtime/qwen2.5-0.5b-instruct-q8_0",
+    "ok": true,
+    "phase": "done",
+    "requested": "nexus-runtime/qwen2.5-0.5b-instruct-q8_0",
+    "route": "nexus-runtime/qwen2.5-0.5b-instruct-q8_0 [nexus-runtime/qwen2.5-0.5b-instruct-q8_0]: fallback in listed order",
+    "started_unix": 1796588052,
+    "tokens_in": 39,
+    "tokens_out": 3
+   }
+  ],
+  "settings": {
+   "first_token_timeout_s": 900,
+   "heartbeat_s": 5,
+   "keep_alive": "30m",
+   "load_timeout_s": 900,
+   "local_round_robin_warm_only": true,
+   "max_num_ctx": 32768,
+   "min_num_ctx": 8192,
+   "ollama_think": "request",
+   "rescue_text_tool_calls": true,
+   "stall_timeout_s": 300,
+   "warm_first_everywhere": false
+  }
+ }
+}

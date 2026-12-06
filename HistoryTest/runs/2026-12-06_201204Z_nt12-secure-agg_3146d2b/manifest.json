@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5934a28a204563dd662dee7f81837d4e655716e52e9f98e3620f71f7b2fc6614",
+   "size": 1678
+  },
+  "command.txt": {
+   "sha256": "60ef2b10f2161b9934d12aab942b7c52ccdf4716715738e2d3307ec0fde57e87",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "e1d8a2e0d41f4151ebddceb7934f8538cf1d772d1ef1c6342c26c75cbe513b9b",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "d27b8fa1bd8a41deaaff5e42288ca98c085c7f28ba1fd71bff52f57a188741fe",
+   "size": 2180
+  },
+  "results/summary.txt": {
+   "sha256": "3aff6a4e2784364d61911a0df07b377d17cbe230f27910a0150ad78018c51fcb",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcdd40b4078f92d98948491ad602eb2d0268d8de07a52a1996eb6aa1b06a9721",
+  "run_id": "2026-12-06_115205Z_router9_3b5b996"
+ },
+ "run": {
+  "area": "nt12-secure-agg",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "3146d2b21e7b38449020f6596e5e9ef4cae7e840",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:12:04Z",
+  "dirty": false,
+  "duration_s": 9.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201204Z_nt12-secure-agg_3146d2b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-12 research: secure aggregation (pairwise masking) cost and robustness cost",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
