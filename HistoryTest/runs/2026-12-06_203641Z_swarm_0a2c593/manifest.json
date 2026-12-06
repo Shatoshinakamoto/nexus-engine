@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f64278e8a33a881a37d7afb7999e4dbd2fb427adc6403e20c7fe24fc2be43911",
+   "size": 2009
+  },
+  "artifacts/22-swarm-killed.png": {
+   "sha256": "c6670783408b01016d65b423804fba66d56239dc27f4c0dfcb9665ac31ff6524",
+   "size": 194420
+  },
+  "command.txt": {
+   "sha256": "f376f995bca4de429cdcbc44034c4e58dcd6b4f942938c5b2ba3be486d263081",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "1ba35fd108d87a746ab43ddc664e977035d5a556b87453205daae0b97d50b7e1",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5a82c1cf6c18d51fcfbc9399abdf7a8c9c519e517f75e83ce2cdd32ef5b927d0",
+   "size": 272
+  },
+  "results/results.json": {
+   "sha256": "7c3144c37a34d62584c0ac9b3af733d04344dfeba5c8d2baaaf3091d0463afa7",
+   "size": 1392
+  },
+  "results/summary.txt": {
+   "sha256": "24319208eb1f884882713a0112a0178c30a3ef00430520bc15a7444c35ce4e49",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "945ce70dccf7e56c39d141e068a98e63e12dbe5c025b9dd45b263986888dae60",
+  "run_id": "2026-12-06_203325Z_swarm_71bf439"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "0a2c5934967c688423965b5d35c8ce4b50cd4463",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:36:41Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_203641Z_swarm_0a2c593",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-13 desktop click-through",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud click-through re-run after the kill-switch wait fix (SWM-13)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
