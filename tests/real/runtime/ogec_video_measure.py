@@ -7,7 +7,7 @@ wide photo, a small object moving over a still background), then run examples/og
 image-to-image on every whole frame, the baseline) and `loop` (refine only the changed part). Writes the JSON lines,
 the output clips as MP4 and a first/last-frame strip per clip for visual review.
 Inputs: --bench (example binary), --sd (SD-Turbo folder), --bg / --pan / --obj (photos), --out (new folder),
---frames (2..=64), --modes (comma list of predict, perframe, loop), --side (256/384/512), --min-box (64..256, smallest refined box), --steps (1..=4), --strength (0.05..=1).
+--frames (2..=64), --clips (comma list of static, pan, action), --modes (comma list of predict, proxy, perframe, loop), --outlier (0..=1, OGEC-9b outlier share), --side (256/384/512), --min-box (64..256, smallest refined box), --steps (1..=4), --strength (0.05..=1).
 Outputs: <out>/<clip>_<mode>.jsonl, <out>/<clip>_<mode>.mp4, <out>/<clip>_strip.png, <out>/summary.json.
 Security: argument lists only (no shell, CWE-78); output folder must not exist (no overwrite, CWE-73); the prompt is a
 fixed benign style prompt. Dependencies: Python standard library, ffmpeg on PATH.
@@ -21,14 +21,17 @@ ap.add_argument("--frames", type=int, default=16)
 ap.add_argument("--modes", default="predict,perframe,loop")
 ap.add_argument("--side", type=int, default=256, choices=[256, 384, 512])
 ap.add_argument("--min-box", type=int, default=64, choices=[64, 128, 192, 256])
+ap.add_argument("--clips", default="static,pan,action")  # comma list of static, pan, action
+ap.add_argument("--outlier", type=float, default=0.01)  # OGEC-9b outlier share; 1.0 = OGEC-9 behaviour
 ap.add_argument("--steps", type=int, default=2)
 ap.add_argument("--strength", type=float, default=0.5)
 a = ap.parse_args()
-if not (2 <= a.frames <= 64 and 1 <= a.steps <= 4 and 0.05 <= a.strength <= 1):
-    sys.exit("frames 2..=64, steps 1..=4, strength 0.05..=1")
+if not (2 <= a.frames <= 64 and 1 <= a.steps <= 4 and 0.05 <= a.strength <= 1 and 0 <= a.outlier <= 1):
+    sys.exit("frames 2..=64, steps 1..=4, strength 0.05..=1, outlier 0..=1")
 os.makedirs(a.out)  # SECURITY: fails if it exists (CWE-73)
 W = H = a.side
 os.environ["OGEC_VIDEO_MIN_BOX"] = str(a.min_box)
+os.environ["OGEC_VIDEO_OUTLIER"] = str(a.outlier)
 N = a.frames
 PROMPT = "an oil painting, thick brush strokes, vivid colours"
 FF = ["ffmpeg", "-loglevel", "error", "-y"]
@@ -51,11 +54,15 @@ clips = {
                               f"[1]scale={W*72//256}:{W*72//256}[o];[b][o]overlay=x='{W//16}+n*{W*9//256}':y='{W*40//256}+n*{W*6//256}'"]),
 }
 summary = {}
+wanted = set(a.clips.split(","))
 for name, path in clips.items():
-    modes = [m for m in a.modes.split(",") if m in ("predict", "perframe", "loop")]
+    if name not in wanted:
+        os.remove(path)
+        continue
+    modes = [m for m in a.modes.split(",") if m in ("predict", "proxy", "perframe", "loop")]
     for mode in modes:
         out_rgb = os.path.join(a.out, f"{name}_{mode}.out.rgb")
-        cmd = [a.bench, mode, a.sd if mode != "predict" else "-", path, str(W), str(H), str(N), str(a.steps),
+        cmd = [a.bench, mode, a.sd if mode not in ("predict", "proxy") else "-", path, str(W), str(H), str(N), str(a.steps),
                str(a.strength), out_rgb, "--", PROMPT]
         r = subprocess.run(cmd, capture_output=True, text=True)
         with open(os.path.join(a.out, f"{name}_{mode}.jsonl"), "x") as f:
@@ -64,7 +71,7 @@ for name, path in clips.items():
         if r.returncode != 0:
             sys.exit(f"{name} {mode} failed")
         summary[f"{name}_{mode}"] = json.loads(r.stdout.strip().splitlines()[-1])
-        if mode != "predict":
+        if mode in ("perframe", "loop"):
             subprocess.run(FF + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "8", "-i", out_rgb,
                                  "-pix_fmt", "yuv420p", os.path.join(a.out, f"{name}_{mode}.mp4")], check=True)
     # Strip: source and each model output; first and last frame of each.
@@ -75,7 +82,7 @@ for name, path in clips.items():
         parts.append(f"[{k}]select='eq(n\\,0)+eq(n\\,{N-1})',tile=2x1[t{k}]")
     subprocess.run(FF + ins + ["-filter_complex", ";".join(parts) + ";" + "".join(f"[t{k}]" for k in range(len(srcs))) + f"vstack={len(srcs)}", "-frames:v", "1",
                                os.path.join(a.out, f"{name}_strip.png")], check=True)
-    for m in [m for m in ("perframe", "loop") if m in modes]:
+    for m in [m for m in ("perframe", "loop", "proxy") if m in modes]:
         os.remove(os.path.join(a.out, f"{name}_{m}.out.rgb"))
     os.remove(path)
 with open(os.path.join(a.out, "summary.json"), "x") as f:

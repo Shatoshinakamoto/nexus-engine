@@ -10,7 +10,10 @@
 //!    frame (`estimate_motion`, full search on luma),
 //! 2. warps the previous *output* frame with that motion (`warp`),
 //! 3. marks the patches the warp cannot predict (`changed_patches`: mean
-//!    absolute error of the warped source above `threshold`),
+//!    absolute error of the warped source above `threshold`, motion from
+//!    outside the frame, or, since OGEC-9b, more than `outlier_share` of
+//!    clearly wrong pixels, which catches the thin strips at the edges of a
+//!    moving object that would otherwise stay behind as a trail),
 //! 4. refines only the bounding box of those patches (aligned to 64 px, the
 //!    size step SD-Turbo accepts) and pastes back only the changed patches;
 //!    when too much changed (`max_changed`) the frame becomes a new keyframe.
@@ -93,6 +96,14 @@ pub struct VideoSpec {
     /// Smallest refine box side in pixels (a multiple of `ALIGN`; image models
     /// such as SD-Turbo draw poorly on very small pictures).
     pub min_box: usize,
+    /// OGEC-9b: a pixel whose warped source differs by more than this (0..=255,
+    /// largest channel) is an outlier ...
+    pub pixel_threshold: u8,
+    /// ... and a patch with more than this share (0..=1) of outliers counts as
+    /// changed even when its mean error is low. Thin strips (the edge of a
+    /// moving object, a trail behind it) hide inside a patch mean; 1.0 turns
+    /// the check off (the OGEC-9 behaviour).
+    pub outlier_share: f32,
 }
 
 impl Default for VideoSpec {
@@ -104,6 +115,8 @@ impl Default for VideoSpec {
             threshold: 12.0,
             max_changed: 0.6,
             min_box: ALIGN,
+            pixel_threshold: 40,
+            outlier_share: 0.01,
         }
     }
 }
@@ -121,6 +134,7 @@ impl VideoSpec {
             || self.min_box < ALIGN
             || self.min_box > MAX_SIDE
             || self.min_box % ALIGN != 0
+            || !(0.0..=1.0).contains(&self.outlier_share)
         {
             return Err("video-spec-invalid".into());
         }
@@ -231,6 +245,35 @@ pub fn patch_errors(a: &Frame, b: &Frame, patch: usize) -> Vec<f32> {
     out
 }
 
+/// OGEC-9b: per patch, the share of pixels whose largest channel difference
+/// exceeds `pixel_threshold` (row-major, same layout as `patch_errors`).
+pub fn patch_outliers(a: &Frame, b: &Frame, patch: usize, pixel_threshold: u8) -> Vec<f32> {
+    let (w, h) = (a.w, a.h);
+    let (pw, ph) = (w.div_ceil(patch), h.div_ceil(patch));
+    let mut count = vec![0u32; pw * ph];
+    for y in 0..h {
+        let row = y * w * 3;
+        for x in 0..w {
+            let i = row + x * 3;
+            let d = (0..3)
+                .map(|c| a.rgb[i + c].abs_diff(b.rgb[i + c]))
+                .max()
+                .unwrap_or(0);
+            if d > pixel_threshold {
+                count[(y / patch) * pw + x / patch] += 1;
+            }
+        }
+    }
+    (0..pw * ph)
+        .map(|k| {
+            let (px, py) = (k % pw, k / pw);
+            let cw = ((px + 1) * patch).min(w) - px * patch;
+            let chh = ((py + 1) * patch).min(h) - py * patch;
+            count[k] as f32 / (cw * chh) as f32
+        })
+        .collect()
+}
+
 /// PSNR in dB between two frames (infinite when equal).
 pub fn psnr(a: &Frame, b: &Frame) -> f64 {
     let mse = a
@@ -305,10 +348,20 @@ pub fn changed_patches(
     // frame (the warp repeats the edge pixel); such patches are new content
     // even when their error is small.
     let outside = outside_share(&motion, cur.w, cur.h, spec.block, spec.patch);
+    // OGEC-9b: thin wrong strips (the edge of a moving object, uncovered
+    // background) barely move a patch mean, so a patch with a few clearly
+    // wrong pixels is changed too; left alone, such strips stay in the output
+    // for good as a trail, because later frames predict them perfectly.
+    let outliers = if spec.outlier_share < 1.0 {
+        patch_outliers(&warped, cur, spec.patch, spec.pixel_threshold)
+    } else {
+        vec![0.0; errs.len()]
+    };
     let changed: Vec<bool> = errs
         .iter()
         .zip(&outside)
-        .map(|(e, o)| *e > spec.threshold || *o > OUTSIDE_SHARE)
+        .zip(&outliers)
+        .map(|((e, o), q)| *e > spec.threshold || *o > OUTSIDE_SHARE || *q > spec.outlier_share)
         .collect();
     let n = errs.len().max(1) as f32;
     let p = Predictability {
@@ -545,6 +598,54 @@ mod tests {
         assert!(errs[0] == 0.0);
         let (_, _, p) = changed_patches(&a, &b, &VideoSpec::default());
         assert!(p.predictable >= 0.75, "{p:?}");
+    }
+
+    /// OGEC-9b: a square moving over a still background must not leave a
+    /// trail. The "model" is a fixed per-pixel style, so a perfect loop equals
+    /// the style of every source frame; the outlier check must get far closer
+    /// to that than the patch-mean check alone (`outlier_share: 1.0`).
+    #[test]
+    fn a_moving_object_leaves_no_trail() {
+        let (w, h) = (256usize, 256usize);
+        let bg = pattern(w, h, 0);
+        let clip: Vec<Frame> = (0..10)
+            .map(|n| {
+                let mut f = bg.clone();
+                // 40 px square moving 6 px right and 5 px down per frame.
+                let (ox, oy) = (20 + n * 6, 30 + n * 5);
+                for y in oy..oy + 40 {
+                    for x in ox..ox + 40 {
+                        let i = (y * w + x) * 3;
+                        let v = ((x - ox) * 6) as u8;
+                        f.rgb[i..i + 3].copy_from_slice(&[v, 200, 255 - v]);
+                    }
+                }
+                f
+            })
+            .collect();
+        let style = |f: &Frame| Frame {
+            w: f.w,
+            h: f.h,
+            rgb: f.rgb.iter().map(|v| (255 - v) / 16 * 16 + 8).collect(),
+        };
+        let score = |spec: VideoSpec| {
+            let mut refine = |f: &Frame, _: usize| -> Result<Frame, String> { Ok(style(f)) };
+            let (outs, _) = run_loop(&clip, &spec, &mut refine).unwrap();
+            let last = outs.len() - 1;
+            psnr(&outs[last], &style(&clip[last])).min(99.0)
+        };
+        let new = score(VideoSpec::default());
+        let old = score(VideoSpec {
+            outlier_share: 1.0,
+            ..VideoSpec::default()
+        });
+        assert!(new >= 40.0 && new > old + 3.0, "new {new} dB, old {old} dB");
+        assert!(VideoSpec {
+            outlier_share: 1.5,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
     }
 
     #[test]

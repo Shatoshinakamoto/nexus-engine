@@ -7,7 +7,10 @@
 //                       after block-motion warping (claim OGEC-C7);
 //            loop     - ogec_video::run_loop: keyframe, then refine only the
 //                       changed part of each frame;
-//            perframe - baseline: refine every frame whole.
+//            perframe - baseline: refine every frame whole;
+//            proxy    - no model: the loop with a fixed per-pixel style as
+//                       the "model", scored against the style of each source
+//                       frame (finds trails and stale patches, OGEC-9b).
 // Synopsis: ogec_video_loop <mode> <sd-turbo-dir|-> <clip.rgb> <w> <h> <frames> <steps> <strength> <out.rgb> -- <prompt>
 // Inputs:  a raw RGB24 clip (w*h*3 bytes per frame, made by ffmpeg in the
 //          harness), the SD-Turbo folder (licence opt-in) and one fixed,
@@ -35,6 +38,16 @@ fn die(msg: &str) -> ! {
 
 fn num<T: std::str::FromStr>(s: &str, what: &str) -> T {
     s.parse().unwrap_or_else(|_| die(what))
+}
+
+/// The proxy "model": a fixed per-pixel style (inverted colours, 16 levels).
+/// Per-pixel, so refining a crop gives the same pixels as refining the frame.
+fn proxy_style(f: &Frame) -> Frame {
+    Frame {
+        w: f.w,
+        h: f.h,
+        rgb: f.rgb.iter().map(|v| (255 - v) / 16 * 16 + 8).collect(),
+    }
 }
 
 fn main() {
@@ -69,8 +82,14 @@ fn main() {
         .ok()
         .map(|v| num::<usize>(&v, "OGEC_VIDEO_MIN_BOX"))
         .unwrap_or(ogec_video::ALIGN);
+    // OGEC_VIDEO_OUTLIER: outlier share per patch (0..=1; 1 = OGEC-9 behaviour, checked by validate).
+    let outlier_share = std::env::var("OGEC_VIDEO_OUTLIER")
+        .ok()
+        .map(|v| num::<f32>(&v, "OGEC_VIDEO_OUTLIER"))
+        .unwrap_or(VideoSpec::default().outlier_share);
     let spec = VideoSpec {
         min_box,
+        outlier_share,
         ..VideoSpec::default()
     };
     spec.validate().unwrap_or_else(|e| die(&e));
@@ -88,6 +107,48 @@ fn main() {
         println!(
             "{{\"summary\":\"predict\",\"mean_predictable\":{:.4}}}",
             sum / (n.max(2) - 1) as f32
+        );
+        return;
+    }
+
+    if mode == "proxy" {
+        // Model-free check of the loop itself: the "model" is a fixed per-pixel
+        // style (inverted, 16 levels), so a perfect loop equals the style of
+        // every source frame and every difference is a loop fault (trail,
+        // seam, stale patch). Reports PSNR per frame against that target.
+        let mut refine = |f: &Frame, _i: usize| -> Result<Frame, String> { Ok(proxy_style(f)) };
+        let t = Instant::now();
+        let (outs, reports) =
+            ogec_video::run_loop(&source, &spec, &mut refine).unwrap_or_else(|e| die(&e));
+        let total = t.elapsed().as_secs_f64();
+        let mut worst = f64::INFINITY;
+        let mut sum = 0f64;
+        for (r, (o, s)) in reports.iter().zip(outs.iter().zip(&source)) {
+            let target = proxy_style(s);
+            let p = ogec_video::psnr(o, &target).min(99.0);
+            let bad = o
+                .rgb
+                .chunks_exact(3)
+                .zip(target.rgb.chunks_exact(3))
+                .filter(|(a, b)| a.iter().zip(b.iter()).any(|(x, y)| x.abs_diff(*y) > 48))
+                .count() as f64
+                / (w * h) as f64;
+            worst = worst.min(p);
+            sum += p;
+            println!(
+                "{{\"frame\":{},\"key\":{},\"refined_share\":{:.4},\"changed_share\":{:.4},\"psnr_vs_target_db\":{p:.2},\"wrong_pixels\":{bad:.4},\"ms\":{:.0}}}",
+                r.index, r.key, r.refined_share, r.changed_share, r.ms
+            );
+        }
+        let mut f = std::fs::File::create(&args[9]).unwrap_or_else(|_| die("output not writable"));
+        for o in &outs {
+            f.write_all(&o.rgb).unwrap_or_else(|_| die("write failed"));
+        }
+        let refined: f32 = reports.iter().map(|r| r.refined_share).sum::<f32>() / n as f32;
+        println!(
+            "{{\"summary\":\"proxy\",\"frames\":{n},\"total_s\":{total:.2},\"mean_refined_share\":{refined:.4},\"keyframes\":{},\"mean_psnr_vs_target_db\":{:.2},\"worst_psnr_vs_target_db\":{worst:.2}}}",
+            reports.iter().filter(|r| r.key).count(),
+            sum / n as f64
         );
         return;
     }
@@ -123,7 +184,7 @@ fn main() {
             }
             (outs, reps)
         }
-        _ => die("mode is predict, loop or perframe"),
+        _ => die("mode is predict, proxy, loop or perframe"),
     };
     let total = t.elapsed().as_secs_f64();
     for r in &reports {
@@ -143,8 +204,34 @@ fn main() {
         .map(|(o, s)| ogec_video::psnr(o, s).min(99.0))
         .sum::<f64>()
         / n as f64;
+    // OGEC-9b trail measure (meaningful for a still camera): among pixels whose
+    // source is the same as in frame 0 (largest channel difference <= 8), the
+    // share whose output differs from output 0 by more than 48. A trail left
+    // behind a moving object shows up here; a steady loop keeps it near 0.
+    let mut same = 0u64;
+    let mut moved = 0u64;
+    for (o, sf) in outs.iter().zip(&source).skip(1) {
+        for k in 0..w * h {
+            let i = k * 3;
+            let ds = (0..3)
+                .map(|c| sf.rgb[i + c].abs_diff(source[0].rgb[i + c]))
+                .max()
+                .unwrap_or(0);
+            if ds <= 8 {
+                same += 1;
+                let d = (0..3)
+                    .map(|c| o.rgb[i + c].abs_diff(outs[0].rgb[i + c]))
+                    .max()
+                    .unwrap_or(0);
+                if d > 48 {
+                    moved += 1;
+                }
+            }
+        }
+    }
+    let trail = moved as f64 / same.max(1) as f64;
     println!(
-        "{{\"summary\":\"{mode}\",\"frames\":{n},\"load_s\":{load_s:.1},\"total_s\":{total:.1},\"fps\":{:.4},\"mean_refined_share\":{refined:.4},\"keyframes\":{},\"temporal_psnr_db\":{:.2},\"psnr_vs_source_db\":{fidelity:.2}}}",
+        "{{\"summary\":\"{mode}\",\"trail_share\":{trail:.5},\"frames\":{n},\"load_s\":{load_s:.1},\"total_s\":{total:.1},\"fps\":{:.4},\"mean_refined_share\":{refined:.4},\"keyframes\":{},\"temporal_psnr_db\":{:.2},\"psnr_vs_source_db\":{fidelity:.2}}}",
         n as f64 / total,
         reports.iter().filter(|r| r.key).count(),
         ogec_video::temporal_psnr(&source, &outs, &spec)
