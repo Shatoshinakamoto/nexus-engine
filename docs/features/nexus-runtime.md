@@ -178,7 +178,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/api/embed` | api embed |
 | `GET` | `/api/ps` | api ps |
 | `POST` | `/api/chat` | api chat |
-| `POST` | `/api/generate` | api generate |
+| `POST` | `/api/generate` | api generate; a missing or empty `prompt` only loads the model, and with `keep_alive: 0` unloads it (Ollama semantics) |
 | `POST` | `/sdapi/v1/txt2img` | v1 dialect txt2img |
 | `GET` | `/nexus/p2p/profile` | profile |
 | `GET` | `/nexus/models/list` | nexus models list |

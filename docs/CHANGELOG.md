@@ -26,6 +26,117 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - `HistoryTest/runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5` (6 of 6 pass), split probes 203651Z, 204523Z, 205013Z.
 
+## 2026-12-06 - Develop dictation (DEV-29)
+
+### Added
+- **Dictate** button in the Develop composer: records the microphone, sends a 16 kHz mono WAV to the local runtime's
+  `/v1/audio/transcriptions` and adds the text to the message box (never sent by itself). Hidden where the window
+  offers no microphone (Linux WebKitGTK).
+- Bridge methods `voice.arm` (opens a 130 s microphone window; native dialog once per app run) and
+  `voice.transcribe` (WAV checks, then raw `audio/wav` POST). Bridge now has 70 methods.
+- `HttpRequest.raw` in the core HTTP client for non-JSON request bodies, capped like JSON bodies.
+- `claude-rust/src-tauri/Info.plist` with the macOS microphone usage text.
+
+### Changed
+- Tauri window grants the microphone to the app page only while dictation is armed; Permissions-Policy is now
+  `microphone=(self)`.
+
+Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md), [UI](../HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md),
+[click-through 7/7](../HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md).
+
+## 2026-12-06 - Prefill attention for all prompt tokens at once (LAT-11)
+
+### Changed
+- Batched prefill appends every prompt token's key/value first, then attends all tokens of the block at once over the worker pool, split by key/value head group with strided tokens. Bit-identical (new test `lat11_prefill_attention.rs`, same tokens on SmolLM2 and Qwen2.5 0.5B). Attention kernel time on a 1,578-token prompt: SmolLM2 2.36 to 1.77 s, Qwen 2.23 to 1.97 s (cloud, 4 vCPU). `NEXUS_PREFILL_ATTN_ITEMS=0` keeps the old path. [Tests](../HistoryTest/runs/2026-12-06_203642Z_runtime-latency_32cba3b/RUN.md).
+
+## 2026-12-06 - `nexus-runtime run` prints elastic precision counters (NNS-9)
+
+### Added
+- With `NEXUS_NNS_ELASTIC` on, `nexus-runtime run` prints one stderr line of elastic counters (hot, cold and sidecar
+  runs, copies, released bytes), so PC timing runs can tell where experts ran from. See `docs/commands/elastic.md`.
+
+
+## 2026-12-06 - Local connectors: macOS sandbox and Windows job (DEV-36b)
+
+### Added
+- macOS: local connectors run under Seatbelt (`sandbox-exec`) with a fixed profile; home unreadable except the
+  connector's folder, shared folder and toolchain folders; writes only there; network only when allowed.
+- Windows: one Job Object per local connector (kill on close, 64 processes, 4 GiB); the card says the program can
+  still read and change files.
+- `localMcp.list` reports `isolation` `seatbelt` or `windows-job` as well.
+
+### Evidence
+- Linux tests and the Windows type check of the job code are in the HistoryTest runs linked from
+  docs/features/develop-tab.md §8. Not yet run on macOS or the Windows PC.
+
+## 2026-12-06 - Desktop click-through of the Peer swarm screen (SWM-13)
+
+### Added
+- `tauri-native-clickthrough.mjs --only "<prefix>[,…]"` runs only the named checks plus the start and every-view checks (test-only).
+
+### Fixed
+- The Peer swarm check now records the kill-switch state from the `Swarm killed|off` badge (it could record an earlier `Swarm on` text).
+- The kill-switch wait now waits for `Swarm killed` (the PC run caught a one-refresh `Swarm off` before the badge settled).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d`](../HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md): 3 passed, 0 failed (cloud, real Tauri window, native runtime).
+- [`HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439`](../HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439/RUN.md): 3 passed, 0 failed (owner's PC, Windows WebView2 window).
+- [`HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593`](../HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593/RUN.md): 3 passed, 0 failed (cloud re-run after the wait fix).
+## 2026-12-06 - Local connectors: npx and uvx MCP servers on this computer (DEV-36)
+
+### Added
+- Connections › **Local connectors**: MCP servers started on this computer over stdio, from nine pinned presets
+  (MCP reference servers, Playwright MCP, Context7, mcp-server-fetch/git/time) or a typed command line; keys from
+  Settings › Keys handed over as variables; one shared folder; network switch. Develop chats switch them on like
+  remote connectors.
+- Shell: `crate::mcp_stdio` (checks, bubblewrap command line, capped line reader, session) and
+  `local_mcp_bridge.rs`; bridge methods `localMcp.list`, `localMcp.save`, `localMcp.remove`, `localMcp.stop`
+  (68 in all); `mcp.tools` / `mcp.call` route `stdio-` ids; vault shell slot `local-connectors`.
+
+### Changed
+- Remote connections may not use ids starting `stdio-`.
+
+### Evidence
+- `HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e` (235 passed), `..._202334Z_claude-rust-local-mcp-real_e60be9e`
+  (server-memory, mcp-server-time and server-filesystem inside bubblewrap; a probe file in the real home stayed
+  hidden), `..._202348Z_claude-ui_e60be9e` (308 passed), `..._202430Z_claude-ui-develop-preview_e60be9e` (10/10).
+
+## 2026-12-06 - Licence pools honoured by nexus-proxy and nexus-runtime (LIC-10b)
+
+### Added
+- `nexus_licence_pool: {"exclude": [part ids]}` on `/api/chat`, `/api/generate` and `/v1/chat/completions`. The
+  proxy checks it and refuses it for Ollama-served models; the runtime allows it only when every id is an optional
+  component of the `.nxm` v2.1 composite being run. Both P2P-AI handshakes list `licence_pool_v1`.
+- `nexus_p2p_profile::parse_licence_pool` (shared shape check) and `licence_gate::check_pool_exclude`.
+- Docs: `docs/features/licence-detection-and-pools.md` §2.8, §6, §9.
+
+### Evidence
+- [`2026-12-06_201955Z_licence_4233c8d`](../HistoryTest/runs/2026-12-06_201955Z_licence_4233c8d/RUN.md) live, 8/8;
+  [`201958Z`](../HistoryTest/runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) unit (2 + 1 + 18 passed);
+  [`202004Z`](../HistoryTest/runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) full proxy and profile suites.
+
+## 2026-12-06 - Ollama compatibility for direct-load models and load/unload requests
+
+### Fixed
+- `/api/show` answers for models listed for direct loading (GGUF, safetensors, Ollama, LM Studio) instead of 404:
+  architecture, context length, chat template and capabilities (`completion`, plus `tools` when the template mentions
+  tools), read from the file's header. Ollama clients now see them as installed.
+- `/api/generate` accepts a request without `prompt`: an empty prompt loads the model without generating
+  (`done_reason: "load"`), and `keep_alive: 0` with no prompt unloads it (`done_reason: "unload"`), as in Ollama.
+  Before, a missing prompt was refused (422) and an empty one generated 32 tokens. Reported by the 9router port.
+
+### Evidence
+- Test `crates/nexus-runtime/tests/ollama_direct_compat.rs`; run linked in `docs/features/direct-model-loading.md`.
+
+## 2026-12-06 - NT-12 research: secure aggregation measured
+
+### Added
+- `crates/nexus-runtime/examples/nt12_secure_agg_lab.rs` (research tooling only): pairwise-mask secure aggregation (X25519, HKDF-SHA256, ChaCha20, `u32` fixed point) and a poisoning comparison against the shipped combiners.
+- `docs/research/nt12-secure-aggregation.md`: results and recommendation (keep DP; no secure aggregation in the public swarm). Roadmap NT-12 now `[~]`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b`](../HistoryTest/runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md): unmasked sum bit-exact; 671B full-roles adapter masking 5.8 s per client at 10 clients; plain mean error 4.13 vs Multi-Krum 0.003 with 2 of 10 poisoned.
+
 ## 2026-12-06 - `.nxu` header cap raised to 512 KiB (NT-14)
 
 ### Fixed
@@ -89,6 +200,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [`2026-12-06_110649Z_runtime-gemma4-moe_533da8d`](../HistoryTest/runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md),
   [`2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb`](../HistoryTest/runs/2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb/RUN.md),
   regression [`2026-12-06_111727Z_runtime_555e0bb`](../HistoryTest/runs/2026-12-06_111727Z_runtime_555e0bb/RUN.md).
+- Real 26B-A4B on the owner's PC (CPU): 3 of 3 answers correct, same tokens as llama.cpp on the same file,
+  [`2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b`](../HistoryTest/runs/2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b/RUN.md).
 
 ## 2026-12-06 - Answer confidence signal (arena lab L9)
 
@@ -133,6 +246,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A/B switch `NEXUS_PREFILL_SUBCHUNK` (`LAT-19`, default unchanged). `NEXUS_MATVEC_SHARDS_PER_THREAD` is the same knob as `LAT-A12` (default 2, from the PC measurement).
 - `latency_lab` `LAT_ONLY=decode` quick mode.
 - [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
+
+## 2026-12-06 - Drive write safeguards for composite stores and .nxu files (DRV-15 part 2)
+
+### Added
+- `write_guard::check_scope_floor` and `guarded_file`/`finish_guarded` for guarded file copies.
+- Composite component store copies (ingest, file sets, unpack, compaction) and `.nxu` update files write through
+  the job's drive write guard; the compact actions and the `.nxu` sign, pack and unpack tasks enter the guard from
+  the Safeguards page. The floor is checked before any temporary file exists.
+
+### Evidence
+- [`2026-12-06_201449Z_drive-safeguards_3146d2b`](../HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md).
 
 ## 2026-12-06 - Drive write safeguards for conversions, growth and merges (DRV-15)
 
@@ -186,6 +310,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [`2026-12-06_084230Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084230Z_drive-safeguards_52e7bed/RUN.md) had one test-length failure, see its note),
   [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) (full runtime lib, 928 passed),
   [`2026-12-06_084302Z_desktop-ui_52e7bed`](../HistoryTest/runs/2026-12-06_084302Z_desktop-ui_52e7bed/RUN.md) (299 passed, 1 skipped).
+
+## 2026-12-06 - 9router: NEXUS runtime works as a provider (live-tested)
+
+### Fixed
+- **Router refused every NEXUS runtime model** (`crates/nexus-router9/src/ollama.rs`): first live run of the `nexus-runtime` provider (format `ollama`, 127.0.0.1:11436) with a direct-load GGUF answered 503. (1) The runtime lists direct-load models in `/api/tags` but `/api/show` returns 404 for them; the router now counts a model listed in `/api/tags` with local weights as installed and plans it with safe defaults. (2) The runtime's `/api/generate` requires `prompt` and generates when it is empty; load and unload requests now send `prompt: ""`, `stream: false` and `num_predict: 0`, which is load-only on both Ollama and the NEXUS runtime.
+- Live result after the fix: Qwen2.5 0.5B on the runtime through the router answered "Tokyo." in 0.57 s, a fallback combo "12 times 12 is 144." in 0.94 s, and a streamed reply in 1.27 s; `/api/discover` found the runtime up and `/api/models?provider=nexus-runtime` listed its model. Dependency tree (119 crates) checked against OSV.dev 2026-12-06: no advisories.
+- Test evidence: HistoryTest/runs/2026-12-06_201513Z_router9-runtime_d5dcfb6 (pass).
 
 ## 2026-12-06 - 9router warm pool: plan GPU pools in graphics memory, use measured sizes
 

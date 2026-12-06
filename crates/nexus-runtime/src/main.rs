@@ -2300,6 +2300,14 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 if let Some(line) = nexus_runtime::engine::layer_profile::report() {
                     eprintln!("[nexus-runtime] {line}");
                 }
+                // NNS-9: elastic precision counters (numbers only, no weights or text), so timing runs can tell
+                // hot, 2-bit sidecar and RAM-copy runs apart. Printed only when NEXUS_NNS_ELASTIC is on.
+                if let Some(s) = engine.elastic_stats() {
+                    eprintln!(
+                        "[nexus-runtime] elastic hot_runs={} cold_runs={} sidecar_runs={} copies_built={} copies_evicted={} hot_experts={} released_bytes={} bits={}",
+                        s.hot_runs, s.cold_runs, s.sidecar_runs, s.copies_built, s.copies_evicted, s.hot_experts, s.released_bytes, s.bits
+                    );
+                }
             }
             Ok(())
         }

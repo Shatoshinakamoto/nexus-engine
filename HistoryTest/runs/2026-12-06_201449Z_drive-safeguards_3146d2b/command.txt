@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-ollama --no-fail-fast --lib --test convert_write_guard --test nxm_composite_v21_integration --test universal_container_integration 2>&1 | grep -E 'test result|Running|FAILED|panicked'; cargo test -p nexus-runtime --no-fail-fast --lib --test nxu_cli --test desktop_routes 2>&1 | grep -E 'test result|Running|FAILED|panicked'

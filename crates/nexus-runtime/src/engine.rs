@@ -149,6 +149,39 @@ fn attn_parallel_min_work() -> usize {
 
 /// LAT-1: `NEXUS_PARALLEL_ATTENTION=0` keeps attention on one thread (A/B measurements); on by default because the
 /// split is bit-identical. Read once per process.
+/// LAT-11: `NEXUS_PREFILL_ATTN_ITEMS=0` keeps prefill attention item by item (A/B switch). On by default after a
+/// measured win (attention kernel time -25 % on a 1,578-token SmolLM2 prefill, bit-identical); read once.
+pub fn prefill_attn_items_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PREFILL_ATTN_ITEMS").as_deref(), Ok("0") | Ok("off")))
+}
+
+/// LAT-11: smallest estimated attention work (`n * n * q_dim / 2` for a block of `n` prompt items) that takes the
+/// all-items path. `NEXUS_PREFILL_ATTN_ITEMS_MIN_WORK` overrides it (0..=1<<26; tests use 0 so tiny fixtures take
+/// the path). Defaults to the LAT-22 attention threshold. Read once.
+///
+/// Security: bounded (`CWE-400`); it only chooses between two bit-identical paths.
+fn prefill_attn_items_min_work() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("NEXUS_PREFILL_ATTN_ITEMS_MIN_WORK")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            // SECURITY: clamp to a sane range (CWE-400, CWE-20).
+            .map_or_else(attn_parallel_min_work, |n| n.min(1 << 26))
+    })
+}
+
+/// LAT-11: how many prefill layer passes took the all-items attention path in this process (tests check that
+/// the path under test really ran).
+static PREFILL_ATTN_ITEMS_RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// LAT-11: number of layer passes that used the all-items prefill attention path so far (for tests and labs).
+#[doc(hidden)]
+pub fn prefill_attn_items_runs() -> u64 {
+    PREFILL_ATTN_ITEMS_RUNS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 pub fn parallel_attention_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(), Ok("0") | Ok("off")))
@@ -3570,17 +3603,29 @@ impl NexusEngine {
             };
             count_matvecs(states, 2);
             let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
-            for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
-                // Items of one sequence run here in order: append, then attend over the prefix.
-                attn_outs.push(self.attn_post_qkv(
-                    layer,
-                    layer_pos,
-                    it.pos,
-                    q,
-                    k,
-                    v,
-                    states[it.state],
-                )?);
+            if self.prefill_attention_all_items(layer, n, states) {
+                // LAT-11: append every item's key/value first (in order, recording the cache length each item
+                // would have seen), then attend all items at once over the pool, items x head ranges.
+                let mut rotated = Vec::with_capacity(n);
+                for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
+                    let q = self.attn_prepare(layer, layer_pos, it.pos, q, k, v, states[it.state])?;
+                    let len = self.attn_cache_len(layer, layer_pos, states[it.state])?;
+                    rotated.push((it.state, len, q));
+                }
+                attn_outs = self.attn_attend_items(layer, layer_pos, &rotated, states)?;
+            } else {
+                for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
+                    // Items of one sequence run here in order: append, then attend over the prefix.
+                    attn_outs.push(self.attn_post_qkv(
+                        layer,
+                        layer_pos,
+                        it.pos,
+                        q,
+                        k,
+                        v,
+                        states[it.state],
+                    )?);
+                }
             }
             let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
             let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
@@ -4026,6 +4071,138 @@ impl NexusEngine {
         })?;
         kv_cache.append(&k, &v)?;
         Ok(q)
+    }
+
+    /// LAT-11: true when a prefill block's attention may run for all items at once (bit-identical to the
+    /// item-by-item path): parallel attention on, several items, more than one pool thread, enough total work,
+    /// and every involved cache in the exact `F32` page format (compressed pages keep the item-by-item path).
+    /// `NEXUS_PREFILL_ATTN_ITEMS=0` turns it off for A/B runs.
+    fn prefill_attention_all_items(
+        &self,
+        layer: &LayerDescriptor,
+        n: usize,
+        states: &[&mut InferenceState],
+    ) -> bool {
+        if n < 2 || !prefill_attn_items_enabled() || !parallel_attention_enabled() || crate::matvec_threads() < 2 {
+            return false;
+        }
+        let variant = &self.file.manifest().architecture.variant;
+        let Some(cache_pos) = variant.kv_source_layer(layer.index) else {
+            return false;
+        };
+        // The prompt grows the cache by n, so the attended span is at least n per item on average.
+        let (n_q, _, head_dim) = self.attn_geometry(layer);
+        if n.saturating_mul(n).saturating_mul(n_q * head_dim) / 2 < prefill_attn_items_min_work() {
+            return false;
+        }
+        states.iter().all(|st| {
+            st.kv_caches
+                .get(cache_pos)
+                .and_then(|c| c.as_ref())
+                .is_some_and(|c| c.store() == crate::kv_store::KvStore::F32)
+        })
+    }
+
+    /// The length of the KV cache an attention layer reads (its own, or its KV source layer's), as
+    /// [`Self::attn_attend`] would see it right now.
+    fn attn_cache_len(&self, layer: &LayerDescriptor, layer_pos: usize, state: &InferenceState) -> Result<usize> {
+        let variant = &self.file.manifest().architecture.variant;
+        let cache_pos = variant
+            .kv_source_layer(layer.index)
+            .filter(|&src| src <= layer_pos)
+            .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", layer.index)))?;
+        state
+            .kv_caches
+            .get(cache_pos)
+            .and_then(|c| c.as_ref())
+            .map(|c| c.seq_len)
+            .ok_or_else(|| RuntimeError::Format(format!("missing KV cache for attention layer {}", layer.index)))
+    }
+
+    /// LAT-11: attention for several rotated queries at once. Each entry is `(state index, cache length, query)`;
+    /// the length is the one the item-by-item path saw right after that item's own append, so every item attends
+    /// over exactly the same keys and values with the same kernel and the output is bit-identical. Work is split
+    /// into (item, head range) shards on the matvec pool so short prompts with few heads still use every core.
+    ///
+    /// # Security
+    /// Every recorded length is checked against its cache before any read (CWE-125); each shard writes only its
+    /// own disjoint output slice (CWE-362); the kernel bounds-checks the page gather.
+    fn attn_attend_items(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        rotated: &[(usize, usize, Vec<f32>)],
+        states: &[&mut InferenceState],
+    ) -> Result<Vec<Vec<f32>>> {
+        let variant = &self.file.manifest().architecture.variant;
+        let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
+        let q_dim = n_q * head_dim;
+        let sliding = variant.is_sliding_layer(layer.index);
+        let cache_pos = variant
+            .kv_source_layer(layer.index)
+            .filter(|&src| src <= layer_pos)
+            .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", layer.index)))?;
+        let opts = AttentionOptions {
+            window: if sliding { variant.sliding_window } else { None },
+            scale: variant.attn_scale,
+            softcap: variant.attn_softcap,
+            sinks: match layer.tensors.get("attn_sinks") {
+                Some(name) => Some(self.get_norm(name)?),
+                None => None,
+            },
+        };
+        // One page view per involved state (a batch may mix sequences).
+        type Pages<'a> = Vec<std::borrow::Cow<'a, [f32]>>;
+        let mut views: Vec<Option<(Pages<'_>, Pages<'_>)>> = (0..states.len()).map(|_| None).collect();
+        for &(si, len, ref q) in rotated {
+            let cache = states
+                .get(si)
+                .and_then(|st| st.kv_caches.get(cache_pos))
+                .and_then(|c| c.as_ref())
+                .ok_or_else(|| RuntimeError::Format(format!("missing KV cache for attention layer {}", layer.index)))?;
+            // SECURITY: a recorded length can never exceed what the cache holds (CWE-125); queries are full width.
+            if len == 0 || len > cache.seq_len || q.len() != q_dim || cache.store() != crate::kv_store::KvStore::F32 {
+                return Err(RuntimeError::InvalidInput("attention item does not match its KV cache".into()));
+            }
+            if views[si].is_none() {
+                views[si] = Some(cache.page_views());
+            }
+        }
+        let refs: Vec<Option<(Vec<&[f32]>, Vec<&[f32]>)>> = views
+            .iter()
+            .map(|v| v.as_ref().map(|(k, v)| (k.iter().map(|c| c.as_ref()).collect(), v.iter().map(|c| c.as_ref()).collect())))
+            .collect();
+        let t_kernel = layer_profile::start();
+        let threads = crate::matvec_threads().max(1);
+        let n = rotated.len();
+        // Shards are (KV head group, every `strides`-th item): one worker keeps one KV head's pages hot across many
+        // items, and striding spreads the causal (growing) spans evenly. About two shards per thread.
+        let groups = if n_kv > 0 && n_q % n_kv == 0 { n_kv } else { 1 };
+        let per = n_q / groups;
+        let strides = (2 * threads).div_ceil(groups).clamp(1, n);
+        let mut outs: Vec<Vec<f32>> = (0..n).map(|_| vec![0.0f32; q_dim]).collect();
+        type Part<'a> = (&'a [f32], &'a [&'a [f32]], &'a [&'a [f32]], usize, &'a mut [f32]);
+        let mut shards: Vec<(std::ops::Range<usize>, Vec<Part<'_>>)> =
+            (0..groups * strides).map(|k| ((k / strides) * per..(k / strides + 1) * per, Vec::new())).collect();
+        for (i, ((si, len, q), out)) in rotated.iter().zip(outs.iter_mut()).enumerate() {
+            let (kp, vp) = refs[*si].as_ref().ok_or_else(|| RuntimeError::Format("attention view missing".into()))?;
+            // SECURITY: disjoint output slices per (item, head group), so workers never alias (CWE-362).
+            for (g, chunk) in out.chunks_mut(per * head_dim).enumerate() {
+                shards[g * strides + i % strides].1.push((q.as_slice(), kp.as_slice(), vp.as_slice(), *len, chunk));
+            }
+        }
+        shards.retain(|s| !s.1.is_empty());
+        crate::matvec_pool::run_shards(shards, |(heads, parts)| {
+            for (q, kp, vp, len, chunk) in parts {
+                gqa_attention_step_paged_heads(
+                    q, kp, vp, KV_PAGE_TOKENS, len, n_q, n_kv, head_dim, opts, heads.clone(), chunk,
+                )?;
+            }
+            Ok(())
+        })?;
+        layer_profile::add(&layer_profile::ATTN_KERNEL_NS, t_kernel);
+        PREFILL_ATTN_ITEMS_RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Ok(outs)
     }
 
     /// Second half of attention for ONE rotated query: attends over every entry currently in the layer's KV cache.

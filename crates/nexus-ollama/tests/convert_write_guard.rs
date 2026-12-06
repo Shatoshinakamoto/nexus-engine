@@ -171,3 +171,56 @@ fn scopes_nest_and_end_and_other_threads_are_not_guarded() {
     }
     assert!(current().is_none());
 }
+
+/// DRV-15: copies into the composite component store go through the guard too; a floor refusal happens before
+/// any blob or temporary file exists, and a guarded ingest stores the same blob as an unguarded one.
+#[test]
+fn composite_store_copies_are_guarded() {
+    use nexus_ollama::composite_v21::{ComponentStore, DEFAULT_CHUNK_SIZE_BYTES};
+    let dir = temp_dir("store");
+    let src = dir.join("src.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let store_root = dir.join("store");
+
+    let floor = guard(WriteGuardConfig {
+        min_free_bytes: Some(64 << 40),
+        ..Default::default()
+    });
+    let store = ComponentStore::open(&store_root).unwrap();
+    let err = {
+        let _scope = enter_scope(floor);
+        store.ingest_file(&src, DEFAULT_CHUNK_SIZE_BYTES).unwrap_err()
+    };
+    assert!(err.to_string().contains("disk-floor:"), "{err}");
+    let leftovers: Vec<_> = walk(&store_root.join("blobs"))
+        .into_iter()
+        .filter(|p| p.is_file())
+        .collect();
+    assert!(leftovers.is_empty(), "{leftovers:?}");
+
+    let g = guard(WriteGuardConfig::default());
+    let id = {
+        let _scope = enter_scope(Arc::clone(&g));
+        store.ingest_file(&src, DEFAULT_CHUNK_SIZE_BYTES).unwrap()
+    };
+    let len = fs::metadata(&src).unwrap().len();
+    assert_eq!(g.report().bytes_written, len);
+    assert_eq!(fs::read(store.blob_path(&id.sha256).unwrap()).unwrap(), fs::read(&src).unwrap());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Every path under `root` (empty when it does not exist).
+fn walk(root: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let Ok(rd) = fs::read_dir(root) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            out.extend(walk(&p));
+        }
+        out.push(p);
+    }
+    out
+}

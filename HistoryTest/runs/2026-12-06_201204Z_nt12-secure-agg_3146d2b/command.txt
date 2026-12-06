@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+./target/release/examples/nt12_secure_agg_lab 10

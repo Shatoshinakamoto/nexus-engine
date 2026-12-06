@@ -48,9 +48,9 @@ pub fn vault_name(name: Option<&Value>) -> Option<&'static str> {
 }
 
 /// Slots only the shell reads and writes (never reachable through `vault.read` / `vault.write`, whose names come
-/// from VAULT_NAMES): the Connections list of desktop phase 8.
+/// from VAULT_NAMES): the Connections list of desktop phase 8 and the local connectors (crate::mcp_stdio).
 /// Security: the window cannot rewrite a connection's address behind the person's back (CWE-639, CWE-522).
-pub const SHELL_SLOTS: [&str; 1] = ["connections"];
+pub const SHELL_SLOTS: [&str; 2] = ["connections", "local-connectors"];
 
 fn unreadable() -> BridgeError {
     BridgeError::new(ErrorCode::Vault, "Saved data could not be opened. Restore a backup or start fresh; the file was left as it is.")

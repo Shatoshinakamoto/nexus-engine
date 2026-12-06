@@ -95,9 +95,9 @@ No new dependency. Test models: `ggml-org/gemma-4-E2B-it-GGUF` Q4_0 at revision 
   default, which moves the logits by about 1.8e-3 of their range (same argmax everywhere); `QuantPolicy::F16` keeps it
   at F16 (6.5e-7).
 - **Token path only.** These models do not use the batched prefill or sliced (cube) passes yet; cube refuses PLE models.
-- **The real 26B-A4B is not yet run.** It is checked on a synthetic model with the same layout; the run on the owner's
-  PC is queued until the PC is free. The float64 reference does not read K-quants, so the real 26B will be compared
-  with llama.cpp on the same file instead.
+- **The real 26B-A4B has run on CPU only so far** (owner's PC, 2026-12-06): about 2 s per token after a 3-minute load,
+  36 GiB peak working set (K-quant tensors are widened to Q8_0 in RAM). There is no float64 reference for it, because
+  the reference does not read K-quants. It is compared with llama.cpp on the same file instead, and the tokens matched.
 - **Vision and audio towers are not used.** Text only.
 
 ## 7. Troubleshooting
@@ -123,6 +123,9 @@ No new dependency. Test models: `ggml-org/gemma-4-E2B-it-GGUF` Q4_0 at revision 
 - **Synthetic 26B-A4B layout vs float64 reference:**
   [`2026-12-06_110649Z_runtime-gemma4-moe_533da8d`](../../HistoryTest/runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md)
   (10 positions across the sliding window, worst 3.49e-6, same argmax).
+- **Real 26B-A4B on the owner's PC (CPU, UD-Q4_K_M, SHA-256 checked before and after):**
+  [`2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b`](../../HistoryTest/runs/2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b/RUN.md). "Paris", "42" and "Jupiter" answered on three chat prompts, with top-token
+  margins of 14.5 to 19.7 logits. llama.cpp on the same file chose identical token ids every time.
 - **After merging the grouped q/k/v latency change:** real E2B again 6.48e-7,
   [`2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb`](../../HistoryTest/runs/2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb/RUN.md).
 - **Regression** (`nexus-runtime` + `nexus-ollama`, `--no-fail-fast`):

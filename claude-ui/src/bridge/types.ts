@@ -656,6 +656,22 @@ export interface ConnectionInfo {
   secret: string | null;
 }
 
+/** A local connector as the person saves it (plan DEV-36). `env` maps a variable to a key name in Settings › Keys. */
+export interface LocalConnectorDraft {
+  id: string;
+  name: string;
+  argv: string[];
+  env: { var: string; key: string }[];
+  folders: string[];
+  network: boolean;
+}
+
+/** A saved local connector, with whether it runs now and the digest of what it runs. */
+export interface LocalConnectorInfo extends LocalConnectorDraft {
+  digest: string;
+  running?: boolean;
+}
+
 /** A GitHub repository's facts (github.repo). */
 export interface GithubRepo {
   fullName: string;
@@ -834,6 +850,24 @@ export interface Bridge {
     call(id: string, tool: string, args: Record<string, unknown>): Promise<{ ok: true; text: string; isError: boolean } | WorkspaceFail>;
     signIn(id: string): Promise<{ ok: true; note?: string } | WorkspaceFail>;
     signOut(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
+  };
+  /**
+   * Local connectors (plan DEV-36): MCP programs started on this computer over stdio (`npx …`, `uvx …`). Saving
+   * asks in a native dialog that shows the exact command line; `mcp.tools` / `mcp.call` take their `stdio-` ids.
+   */
+  localMcp: {
+    list(): Promise<{ ok: true; enabled: boolean; isolation: "bubblewrap" | "seatbelt" | "windows-job" | "none"; items: LocalConnectorInfo[] } | WorkspaceFail>;
+    save(connector: LocalConnectorDraft): Promise<{ ok: true; connector: LocalConnectorInfo } | WorkspaceFail>;
+    remove(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
+    stop(id: string): Promise<{ ok: true; stopped: boolean } | WorkspaceFail>;
+  };
+  /**
+   * Dictation (plan DEV-29): `arm(true)` opens the microphone window (the first time in a run asks in a native
+   * dialog), `arm(false)` closes it; `transcribe` sends one WAV recording (base64) to the local runtime.
+   */
+  voice: {
+    arm(on: boolean): Promise<{ ok: true; armed: boolean; seconds?: number } | WorkspaceFail>;
+    transcribe(audio: string): Promise<{ ok: true; text: string; seconds: number } | WorkspaceFail>;
   };
   /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
   github: {

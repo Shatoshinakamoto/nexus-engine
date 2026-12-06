@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python A:\nexus-tests\swarm13\smoke_swm13.py

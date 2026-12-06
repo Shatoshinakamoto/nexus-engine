@@ -369,7 +369,8 @@ a fixed set of trigger-style probes whose answers must not change.
 - **Network metadata**: peers see each other's IP unless relay-only mode is on. Topics reveal which base models a node
   trains; that is public by design and the consent screen says so.
 - **Secure aggregation** (hiding individual updates from everyone) needs fixed cohorts and online coordination; it is a
-  later research item (NT-12), not promised.
+  later research item (NT-12), not promised. Measured 2026-12-06 in
+  [`research/nt12-secure-aggregation.md`](../research/nt12-secure-aggregation.md): not recommended for the public swarm.
 
 ---
 

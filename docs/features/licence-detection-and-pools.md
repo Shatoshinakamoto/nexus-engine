@@ -147,6 +147,32 @@ user-count or revenue threshold is **not** marked `commercial-allowed` (same rul
 
 Cards that say `license: other` are now read through `license_name`; an unrecognised name stays `unknown`.
 
+### 2.8 Licence pools over the network (LIC-10b)
+
+A P2P-AI gateway with `GATEWAY_LICENCE_POOLS=true` may run a composite without some of its optional parts when the
+caller's accepted licences leave them out. The list travels gateway → node → nexus-proxy → nexus-runtime:
+
+```mermaid
+flowchart LR
+  G[Gateway: licence_pool.exclude] -->|only nodes listing licence_pool_v1| N[Node]
+  N -->|nexus_licence_pool, forced engine only| P[nexus-proxy]
+  P -->|runtime-served models only; Ollama: 400| R[nexus-runtime]
+  R -->|ids must be optional composite components| L[load + run]
+```
+
+- **Shape** (one parser for both services, `nexus_p2p_profile::parse_licence_pool`):
+  `"nexus_licence_pool": {"exclude": ["nc-expert", ...]}`, 1..=64 ids, each 1..=128 characters from
+  `A-Z a-z 0-9 . _ : / @ + -`, no other key. Anything else: HTTP 400 `invalid_request_error`.
+- **nexus-proxy** (`routes/chat.rs`, `check_licence_pool`): checks the shape on `/api/chat`, `/api/generate` and
+  `/v1/chat/completions`, forwards the field to the runtime, and refuses it (400) for a model served by Ollama,
+  which cannot leave parts out.
+- **nexus-runtime** (`server.rs` `licence_pool_check`, `licence_gate::check_pool_exclude`): before the model loads,
+  the ids must all be optional components of the `.nxm` v2.1 composite being run; a required component, an unknown
+  id or a model that is not a composite gives 400 `security_error` and the security event `licence-pool-refused`.
+- **Handshakes**: both services list `licence_pool_v1` in `GET /nexus/p2p/profile`. A P2P-AI node lists it to its
+  gateway only while its engine is a forced `nexus-proxy` (no Ollama fallback) whose handshake lists it, and
+  re-checks that just before it sends the run.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -200,8 +226,12 @@ standing `cargo audit` results apply (see [`../SECURITY-LOG.md`](../SECURITY-LOG
   loader that runs optional components must take the pool's `allowed` list.
 - A model with no card or LICENSE next to it is `unknown` to the gate; native `.nexus` files carry no licence
   field yet, so they need a card in their folder (or `NEXUS_LICENCE_ALLOW_UNKNOWN=1`).
-- Licence pools across the network (LIC-10) are built in the P2P-AI gateway but no node advertises
-  `licence_pool_v1` yet: the node, nexus-proxy and runtime must first pass and honour the exclusion (LIC-10b).
+- Licence pools across the network (LIC-10 / LIC-10b): the runtime accepts a pool only for a `.nxm` v2.1 composite
+  whose excluded ids are all OPTIONAL components (§2.8). Chat still runs only a composite's compiled text weights, so
+  a composite without them cannot serve chat with or without a pool; a direct GGUF / safetensors / Ollama model
+  always refuses a pool. The live test used a GGUF (refusal path); the accept path is covered by a unit test on a
+  real composite file. nexus-proxy lists `licence_pool_v1` on the assumption that its runtime is the same release; an older runtime
+  behind a newer proxy would ignore the field (mitigation: upgrade both together, as the release ships them).
 
 ## 7. Troubleshooting
 
@@ -252,5 +282,5 @@ Runs archived 2026-12-05 against commit `a6f8a7c` (LIC-6, LIC-7, LIC-11):
 | LIC-8 | Project auto-detect pre-ticks the checkboxes: CLI `--licence-from-project`, desktop + web panels | P2P-AI | Done |
 | LIC-9 | Per-project licence block stored on the project and sent with every run (web) | P2P-AI | Done |
 | LIC-10 | Gateway licence pools: optional manifest units left out (`GATEWAY_LICENCE_POOLS`, nodes with `licence_pool_v1` only), exclusion sent in the node body | P2P-AI | Done (gateway; nodes refuse pool jobs until LIC-10b) |
-| LIC-10b | Node, nexus-proxy and runtime pass and honour `licence_pool.exclude`; node then lists `licence_pool_v1` | P2P-AI + nexus-engine | Planned |
+| LIC-10b | Node, nexus-proxy and runtime pass and honour `licence_pool.exclude`; node then lists `licence_pool_v1` | P2P-AI + nexus-engine | Done 2026-12-06 (§2.8) |
 | LIC-11 | 8 more registry licences (section 2.7) with fingerprints in all four tables, `license_name` on cards | both | Done |

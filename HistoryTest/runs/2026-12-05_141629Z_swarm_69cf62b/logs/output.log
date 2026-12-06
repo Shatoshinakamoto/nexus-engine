@@ -1,0 +1,7 @@
+server stun.cloudflare.com:3478 -> 162.159.207.0:3478
+server stun.l.google.com:19302: no IPv4 address
+server stun1.l.google.com:19302 -> 74.125.250.129:19302
+answer from 162.159.207.0:3478: reflexive x.x.x.x:21224
+answer from 74.125.250.129:19302: reflexive x.x.x.x:27389
+mapping: EndpointDependent
+answered: 2 of 2

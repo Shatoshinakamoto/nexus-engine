@@ -1,0 +1,15 @@
+PASS image-user-10001 (Config.User='10001')
+PASS help-prints-usage (exit=1)
+PASS identity-created-and-stable (node_id=140efbb7f0a9c565285fdba0bb3a343f47a1474daa0427dc29533fd936364f0f)
+PASS rootfs-read-only (exit=1)
+PASS serve-public-started
+PASS public-mode-ignores-loopback (answer=None)
+PASS serve-lab-started
+PASS stun-binding-answered (13 answers in 20 s (VM loopback); reflexive=[REDACTED:private-ip]:34417)
+INFO windows-loopback-udp-reaches-vm: no
+PASS process-uid-10001 (uids=['10001'])
+PASS no-effective-capabilities (capeff=['none'])
+PASS hardening-flags-applied (true|["CAP_CHOWN","CAP_DAC_OVERRIDE","CAP_FOWNER","CAP_FSETID","CAP_KILL","CAP_NET_BIND_SERVICE","CAP_SETFCAP","CAP_SETGID","CAP_SETPCAP","CAP_SETUID","CAP_SYS_CHROOT"]|["no-new-privileges"])
+PASS listening-event-stun-and-relay ({"event":"listening","lab":true,"relay":{"max_mb_per_splice":1024,"max_splices":1000,"node_kbps":16777,"pin":"140efbb7f0a9c565285fdba0bb3a343f47a1474daa0427dc29533fd936364f0f@0.0.0.0:3479","splices_per_node":8},"rendezvous":null,"stun":["0.0.0.0:3478"]})
+PASS stops-cleanly
+{"passed": 13, "failed": 0, "checks": [{"check": "image-user-10001", "ok": true, "detail": "Config.User='10001'"}, {"check": "help-prints-usage", "ok": true, "detail": "exit=1"}, {"check": "identity-created-and-stable", "ok": true, "detail": "node_id=140efbb7f0a9c565285fdba0bb3a343f47a1474daa0427dc29533fd936364f0f"}, {"check": "rootfs-read-only", "ok": true, "detail": "exit=1"}, {"check": "serve-public-started", "ok": true, "detail": ""}, {"check": "public-mode-ignores-loopback", "ok": true, "detail": "answer=None"}, {"check": "serve-lab-started", "ok": true, "detail": ""}, {"check": "stun-binding-answered", "ok": true, "detail": "13 answers in 20 s (VM loopback); reflexive=[REDACTED:private-ip]:34417"}, {"check": "process-uid-10001", "ok": true, "detail": "uids=['10001']"}, {"check": "no-effective-capabilities", "ok": true, "detail": "capeff=['none']"}, {"check": "hardening-flags-applied", "ok": true, "detail": "true|[\"CAP_CHOWN\",\"CAP_DAC_OVERRIDE\",\"CAP_FOWNER\",\"CAP_FSETID\",\"CAP_KILL\",\"CAP_NET_BIND_SERVICE\",\"CAP_SETFCAP\",\"CAP_SETGID\",\"CAP_SETPCAP\",\"CAP_SETUID\",\"CAP_SYS_CHROOT\"]|[\"no-new-privileges\"]"}, {"check": "listening-event-stun-and-relay", "ok": true, "detail": "{\"event\":\"listening\",\"lab\":true,\"relay\":{\"max_mb_per_splice\":1024,\"max_splices\":1000,\"node_kbps\":16777,\"pin\":\"140efbb7f0a9c565285fdba0bb3a343f47a1474daa0427dc29533fd936364f0f@0.0.0.0:3479\",\"splices_per_node\":8},\"rendezvous\":null,\"stun\":[\"0.0.0.0:3478\"]}"}, {"check": "stops-cleanly", "ok": true, "detail": ""}]}

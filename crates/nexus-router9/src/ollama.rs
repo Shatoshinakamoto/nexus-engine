@@ -131,7 +131,11 @@ pub async fn show(http: &reqwest::Client, base: &str, model: &str) -> Result<Mod
         .await
         .map_err(|e| format!("Ollama {}", short(&e)))?;
     if r.status().as_u16() == 404 {
-        return Ok(ModelInfo { missing: true, ..Default::default() });
+        // Some Ollama-compatible servers list a model in /api/tags but cannot describe it in /api/show (the NEXUS
+        // runtime's direct-load GGUF models, found in a live run 2026-12-06). A listed model with local weights is
+        // installed; its facts stay unknown, so the planner and context logic fall back to safe defaults.
+        let listed = tags(http, base).await.unwrap_or_default().into_iter().any(|m| m.name == model && !m.cloud);
+        return Ok(ModelInfo { missing: !listed, ..Default::default() });
     }
     let v = read_capped(r).await?;
     let ctx_max = v
@@ -202,7 +206,7 @@ pub async fn tags(http: &reqwest::Client, base: &str) -> Result<Vec<Installed>, 
 pub async fn unload(http: &reqwest::Client, base: &str, model: &str) -> Result<(), String> {
     let r = http
         .post(format!("{base}/api/generate"))
-        .json(&json!({"model": model, "keep_alive": 0}))
+        .json(&json!({"model": model, "prompt": "", "stream": false, "keep_alive": 0, "options": {"num_predict": 0}}))
         .timeout(Duration::from_secs(30))
         .send()
         .await
@@ -279,7 +283,10 @@ pub async fn preload(http: &reqwest::Client, base: &str, model: &str, num_ctx: u
     let t0 = Instant::now();
     let r = http
         .post(format!("{base}/api/generate"))
-        .json(&json!({"model": model, "keep_alive": keep_alive_json(keep_alive), "options": {"num_ctx": num_ctx}}))
+        // `prompt: ""` + `num_predict: 0` is a load-only request: Ollama treats an empty prompt as "load", and the
+        // NEXUS runtime (which requires the field and would otherwise generate) stops at 0 tokens. `stream: false`
+        // gets one JSON answer from both.
+        .json(&json!({"model": model, "prompt": "", "stream": false, "keep_alive": keep_alive_json(keep_alive), "options": {"num_ctx": num_ctx, "num_predict": 0}}))
         .timeout(timeout)
         .send()
         .await

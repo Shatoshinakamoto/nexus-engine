@@ -1,0 +1,121 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6306da3688cabc2fa718c9f1e59d04929b2a397a15b99c6b7ee94ebde11ffa5f",
+   "size": 3276
+  },
+  "artifacts/ask-rt.py": {
+   "sha256": "5b5477e16e0dc768e695dd09fb9158177a65ca0c38777cd98fe3f33b6167258a",
+   "size": 2046
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3a4edba5eb6b24f1430e18083ec673f64ef4478bb9965ccdbf6de0cdcedeae06",
+   "size": 134
+  },
+  "logs/u4.log": {
+   "sha256": "f798811e8162dd3f76e35ea646636c9f59808545a88eb5f02094ffc4d149fdf0",
+   "size": 2474
+  },
+  "results/out/chat-nexus-only.json": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/out/chat-nexus-runtime_qwen2.5-0.5b-instruct-q8_0.json": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/out/chat-stream.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/out/discover.json": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/out/models.json": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/out/osv-router9-deps.json": {
+   "sha256": "c5f60abdfe8ca258b15dd3f9c811b119443d41dd2a1f0005b8787336726d61ed",
+   "size": 3034
+  },
+  "results/out/router.log": {
+   "sha256": "3807a4cc5a62c844fcf7e9541500b42cdf1e068f61f5f2ac8982f67d0cf0034d",
+   "size": 97
+  },
+  "results/out/router9-nexus-runtime.json": {
+   "sha256": "08f74be209aa9eaf3f84b9c4fa385e2c25ce2f3467a3af6d589a9755ce4b9ee2",
+   "size": 4532
+  },
+  "results/out/router9.json": {
+   "sha256": "f11f597c53feba4c32bf8528ae3d6be8b02e44627c95af7637dee44eaee44bc1",
+   "size": 238
+  },
+  "results/out/rt.log": {
+   "sha256": "df277230d9a0352a9bbd001e2893246cc3de55708bc3f8aa4c17918990deb5bd",
+   "size": 238
+  },
+  "results/out/time-nexus-only.txt": {
+   "sha256": "4b64133d38d90693c8ad7aa982ce37c8c3c3d3fd078bdcd2390b0f31f3d77b81",
+   "size": 61
+  },
+  "results/out/time-nexus-runtime_qwen2.5-0.5b-instruct-q8_0.txt": {
+   "sha256": "4b64133d38d90693c8ad7aa982ce37c8c3c3d3fd078bdcd2390b0f31f3d77b81",
+   "size": 61
+  },
+  "results/out/time-stream.txt": {
+   "sha256": "9f358036fccaa227995fb86239ac91a6ebd1970440dffe312b9e262cf6ff4966",
+   "size": 61
+  },
+  "results/summary.txt": {
+   "sha256": "2f27044913fff5a3cab76f0896fec6ec3722965bd410aaafe5f1e7e2f84ddf3d",
+   "size": 341
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcdd40b4078f92d98948491ad602eb2d0268d8de07a52a1996eb6aa1b06a9721",
+  "run_id": "2026-12-06_115205Z_router9_3b5b996"
+ },
+ "run": {
+  "area": "router9-runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T20:15:13Z",
+  "commit": "d5dcfb6e56834bd89a9f7a703e82f774fe5f6e62",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:15:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201513Z_router9-runtime_d5dcfb6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "results/out/router.log": {
+    "hostname": 1
+   },
+   "results/out/rt.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "Improve 9router local models",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)",
+  "verdict": "pass",
+  "verdict_reason": "Runtime works as a 9router provider end to end after the fix."
+ },
+ "schema": 1
+}

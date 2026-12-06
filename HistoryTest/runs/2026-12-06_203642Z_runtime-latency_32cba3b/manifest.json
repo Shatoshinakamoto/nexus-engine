@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6addc9f78bd12f714ab38cbffd1d405c40786ce9698b977ddde25db6567dd040",
+   "size": 1479
+  },
+  "command.txt": {
+   "sha256": "db69ea3b1c8e8ecb10c1244235f085cebddede3e646f06b855b9456180254213",
+   "size": 275
+  },
+  "environment.md": {
+   "sha256": "93d10716f266a7070b89c376333052d0c1554a1cb0735dc9f1e2ec9d813da7af",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "632a6a4c7f49aa770cc48a03fe52ae68b01386dc16e3c4ba38af39bb4cce727c",
+   "size": 82101
+  },
+  "results/summary.txt": {
+   "sha256": "c9026501d451b717bfc9e0432567dd8cd6506c6676b8cdb3fe9d92b471b94207",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "71675a82d10bc72c256e11d12fad56512ffa5dedf5df8020387716b0d0aa84f3",
+  "run_id": "2026-12-06_203059Z_claude-ui_96a6cd6"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "32cba3b1c7d40257656869d0beefdfd934a78a6d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:36:42Z",
+  "dirty": true,
+  "duration_s": 255.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_203642Z_runtime-latency_32cba3b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1032,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 40
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-11 prefill attention all items: runtime lib + batched suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
