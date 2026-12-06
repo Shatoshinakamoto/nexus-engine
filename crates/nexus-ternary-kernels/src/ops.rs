@@ -685,6 +685,46 @@ pub fn gqa_attention_step_paged_ext(
     opts: AttentionOptions<'_>,
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
+    gqa_attention_step_paged_heads(
+        q,
+        k_pages,
+        v_pages,
+        page_tokens,
+        seq_len,
+        num_q_heads,
+        num_kv_heads,
+        head_dim,
+        opts,
+        0..num_q_heads,
+        out,
+    )
+}
+
+/// [`gqa_attention_step_paged_ext`] for the query heads in `heads` only (LAT-1, latency plan).
+///
+/// `out` holds just those heads: `heads.len() * head_dim` floats, head `heads.start` first. Each head's arithmetic is
+/// exactly the arithmetic of the full call (same dot products, same softmax, same accumulation order), so splitting
+/// the heads into disjoint ranges and running the ranges on different threads gives bit-identical output. This is
+/// what lets the runtime spread attention over cores without changing any result.
+///
+/// # Security
+/// Same validation as the full kernel plus a range check: `heads` must be non-empty and inside `0..num_q_heads`, and
+/// `out` must be exactly the range's size (`CWE-125`, `CWE-787`, `CWE-20`). Every page access is bounds-checked
+/// against `seq_len` and the page count before slicing.
+#[allow(clippy::too_many_arguments)]
+pub fn gqa_attention_step_paged_heads(
+    q: &[f32],
+    k_pages: &[&[f32]],
+    v_pages: &[&[f32]],
+    page_tokens: usize,
+    seq_len: usize,
+    num_q_heads: usize,
+    num_kv_heads: usize,
+    head_dim: usize,
+    opts: AttentionOptions<'_>,
+    heads: core::ops::Range<usize>,
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
     if opts
         .sinks
         .is_some_and(|s| s.len() != num_q_heads || s.iter().any(|v| !v.is_finite()))
@@ -713,12 +753,20 @@ pub fn gqa_attention_step_paged_ext(
             "num_q_heads ({num_q_heads}) must be divisible by num_kv_heads ({num_kv_heads})"
         )));
     }
+    // SECURITY: the head range must be a non-empty sub-range of the query heads (CWE-125, CWE-20).
+    if heads.start >= heads.end || heads.end > num_q_heads {
+        return Err(TernaryError::CorruptData(format!(
+            "attention head range {}..{} is empty or outside 0..{num_q_heads}",
+            heads.start, heads.end
+        )));
+    }
     let q_len = num_q_heads * head_dim;
+    let out_len = (heads.end - heads.start) * head_dim;
     let kv_stride = num_kv_heads * head_dim;
     let pages_needed = seq_len.div_ceil(page_tokens);
-    if q.len() != q_len || out.len() != q_len {
+    if q.len() != q_len || out.len() != out_len {
         return Err(TernaryError::InputLengthMismatch {
-            expected: q_len,
+            expected: if q.len() != q_len { q_len } else { out_len },
             found: if q.len() != q_len { q.len() } else { out.len() },
         });
     }
@@ -741,7 +789,30 @@ pub fn gqa_attention_step_paged_ext(
     // Sliding window: the first attended token. Tokens before it are masked (weight exactly zero).
     let first = opts.window.map_or(0, |w| seq_len.saturating_sub(w));
     let mut scores = vec![0.0f32; seq_len - first];
-    for qh in 0..num_q_heads {
+    // LAT-3: exact AVX2 path (same bits, see `attention_fast.rs`); `NEXUS_CPU_KERNELS=classic` keeps the loop below.
+    if crate::attention_fast::enabled() {
+        for qh in heads.clone() {
+            let kvh = qh / group_size;
+            let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
+            crate::attention_fast::scores(q_slice, k_pages, page_tokens, kv_stride, kvh, first, scale, opts.softcap, &mut scores);
+            match opts.sinks {
+                Some(sinks) => softmax_with_sink(&mut scores, sinks[qh]),
+                None => softmax_inplace(&mut scores),
+            }
+            let o = qh - heads.start;
+            crate::attention_fast::weighted_values(
+                &scores,
+                v_pages,
+                page_tokens,
+                kv_stride,
+                kvh,
+                first,
+                &mut out[o * head_dim..(o + 1) * head_dim],
+            );
+        }
+        return Ok(());
+    }
+    for qh in heads.clone() {
         let kvh = qh / group_size;
         let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
         for (i, score) in scores.iter_mut().enumerate() {
@@ -749,6 +820,58 @@ pub fn gqa_attention_step_paged_ext(
             let off = (t % page_tokens) * kv_stride + kvh * head_dim;
             let k_slice = &k_pages[t / page_tokens][off..off + head_dim];
             let raw = dot_f32_dispatch(q_slice, k_slice) * scale;
+            *score = match opts.softcap {
+                Some(cap) => cap * (raw / cap).tanh(),
+                None => raw,
+            };
+        }
+        match opts.sinks {
+            Some(sinks) => softmax_with_sink(&mut scores, sinks[qh]),
+            None => softmax_inplace(&mut scores),
+        }
+        let o = qh - heads.start;
+        let out_slice = &mut out[o * head_dim..(o + 1) * head_dim];
+        out_slice.fill(0.0);
+        for (i, &w) in scores.iter().enumerate() {
+            let t = first + i;
+            let off = (t % page_tokens) * kv_stride + kvh * head_dim;
+            let v_slice = &v_pages[t / page_tokens][off..off + head_dim];
+            for d in 0..head_dim {
+                out_slice[d] += w * v_slice[d];
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The pre-LAT-3 scalar attention loop over all heads, kept verbatim as the reference the fast path is tested
+/// against (tests only; options are assumed valid).
+#[cfg(test)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn attention_heads_scalar_for_tests(
+    q: &[f32],
+    k_pages: &[&[f32]],
+    v_pages: &[&[f32]],
+    page_tokens: usize,
+    seq_len: usize,
+    num_q_heads: usize,
+    num_kv_heads: usize,
+    head_dim: usize,
+    opts: AttentionOptions<'_>,
+    out: &mut [f32],
+) {
+    let kv_stride = num_kv_heads * head_dim;
+    let group_size = num_q_heads / num_kv_heads;
+    let scale = opts.scale.unwrap_or(1.0 / (head_dim as f32).sqrt());
+    let first = opts.window.map_or(0, |w| seq_len.saturating_sub(w));
+    let mut scores = vec![0.0f32; seq_len - first];
+    for qh in 0..num_q_heads {
+        let kvh = qh / group_size;
+        let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
+        for (i, score) in scores.iter_mut().enumerate() {
+            let t = first + i;
+            let off = (t % page_tokens) * kv_stride + kvh * head_dim;
+            let raw = dot_f32_dispatch(q_slice, &k_pages[t / page_tokens][off..off + head_dim]) * scale;
             *score = match opts.softcap {
                 Some(cap) => cap * (raw / cap).tanh(),
                 None => raw,
@@ -769,7 +892,6 @@ pub fn gqa_attention_step_paged_ext(
             }
         }
     }
-    Ok(())
 }
 
 /// Selects the top-`k` Mixture-of-Experts (MoE) experts from router `logits`,

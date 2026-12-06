@@ -322,13 +322,16 @@ impl Sampler {
             *p *= inv_sum;
         }
 
-        // Sort descending by probability (tie-break by ascending token ID for determinism).
-        candidates.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-
-        // 4. Top-k truncation.
+        // Sort descending by probability (tie-break by ascending token ID for determinism), then 4. top-k truncation.
+        // LAT-2 (latency plan): with top-k on, select the k best in O(n) first and sort only those k, instead of
+        // sorting the whole vocabulary (150k entries for Qwen) every token. The comparator is a strict total order
+        // (ties broken by token id), so the selected set and its sorted order are exactly those of the full sort.
+        let order = |a: &(u32, f64), b: &(u32, f64)| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0));
         if params.top_k > 0 && params.top_k < candidates.len() {
+            candidates.select_nth_unstable_by(params.top_k - 1, order);
             candidates.truncate(params.top_k);
         }
+        candidates.sort_by(order);
 
         // 5. Top-p is a fraction of the probability mass remaining after
         // top-k, not of the original full-vocabulary distribution.

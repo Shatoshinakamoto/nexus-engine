@@ -20,6 +20,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** default is unchanged (f32); compressed modes fail safe to f32 (NIST SI-10, SI-17).
 - **Verification:** `cargo test -p nexus-runtime kv_store` (3 unit tests) and `compressed_kv_pages_shrink_memory_and_keep_generating` pass; real models 6/6 in HistoryTest/runs/2026-12-06_072854Z_runtime-kv-store_7935d4a.
 
+## 2026-12-06 — Spinning worker pool and AVX2 attention: unsafe code bounded and tested (LAT-3, LAT-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-416, CWE-362, CWE-248, CWE-400, CWE-835, CWE-125, CWE-787
+- **Severity:** n/a (new code, no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/spin_pool.rs`, `matvec_pool.rs`, `engine.rs` (`attn_attend`); `crates/nexus-ternary-kernels/src/attention_fast.rs`, `ops.rs`
+- **What changed:** a new worker pool shares a lifetime-erased pointer to the caller's job with persistent workers; an AVX2 attention kernel reads KV pages with raw loads.
+- **Why it is secure now:** workers announce `busy` before reading the job pointer and the caller clears it and waits for `busy == 0` before returning (sequentially consistent), so the job never outlives its frame (CWE-416); one caller at a time, busy or nested calls fall back to rayon (no deadlock); task panics are caught and the done count always advances (CWE-248, CWE-835); spinning is bounded (`NEXUS_POOL_SPIN_US` clamped to 20 ms) then workers park (CWE-400); worker count bounded by `MATVEC_MAX_THREADS`; AVX2 runs only after a runtime feature check and every row it reads is a checked slice of validated pages (CWE-125, CWE-787); outputs are disjoint `split_at_mut` slices (CWE-362). Defaults change no output (NIST SA-11).
+- **Verification:** `spin_pool` stress tests (2,000 jobs with parking, panics, nesting, four concurrent callers), `attention_fast` bit-identity test, full suites; runs [`2026-12-06_074531Z_runtime-latency_fc3d187`](../HistoryTest/runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md), [`2026-12-06_074617Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md), [`2026-12-06_074610Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md).
+
 ## 2026-12-06 — Plain http only to local model servers; repository tokens only to their own code host
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-319, CWE-918, CWE-22, CWE-522 considered

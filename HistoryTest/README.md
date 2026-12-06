@@ -160,6 +160,9 @@ runs.
 | 2026-12-06 08:02:52 | runtime-kv-store | `65a90e3` | pass | [AR-21b + vectorised int8 decode: real models, tokens/memory/speed](runs/2026-12-06_080252Z_runtime-kv-store_65a90e3/RUN.md) |
 | 2026-12-06 07:52:47 | runtime-kv-store | `4dcae6f` | pass | [AR-21b direct-read KV attention: real models, tokens/memory/speed](runs/2026-12-06_075247Z_runtime-kv-store_4dcae6f/RUN.md) |
 | 2026-12-06 07:52:26 | runtime-kv-store | `4dcae6f` | invalid | [INVALID (Models not found (HOME changed after a container restart); all cases skipped, nothing was tested. Re-run with NEXUS_REAL_MODELS set and NEXUS_REAL_REQUIRE=1.): AR-21b direct-read KV attention](runs/2026-12-06_075226Z_runtime-kv-store_4dcae6f/RUN.md) |
+| 2026-12-06 07:46:17 | runtime-latency | `c6d322a` | partial | [Full nexus-runtime + nexus-ternary-kernels suite with LAT-1..5 (spin pool default)](runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md) |
+| 2026-12-06 07:46:10 | runtime-latency | `c6d322a` | pass | [LAT latency audit: main vs LAT-1..6 vs fat LTO on SmolLM2 135M and Qwen2.5 0.5B (cloud)](runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md) |
+| 2026-12-06 07:45:31 | runtime-latency | `fc3d187` | pass | [LAT-1..6 unit tests on merged main (runtime + kernels lib)](runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md) |
 | 2026-12-06 07:28:54 | runtime-kv-store | `7935d4a` | pass | [Compressed KV pages (f16 table reads, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md) |
 | 2026-12-06 07:13:23 | runtime-kv-store | `6699f5f` | pass | [Compressed KV pages (f16, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md) |
 | 2026-12-06 07:10:01 | claude-ui-develop-preview | `6051747` | pass | [Local model servers, GitHub alternatives and more connectors click-through](runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md) |

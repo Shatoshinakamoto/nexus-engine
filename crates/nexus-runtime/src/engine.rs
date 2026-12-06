@@ -27,7 +27,7 @@ use crate::stream::OutputBuffer;
 use crate::tokenizer::{ChatMessageInput, RuntimeTokenizer};
 use nexus_ollama::{LayerDescriptor, LayerKind, NexusFile, NexusManifest, NexusTensorDtype};
 use nexus_ternary_kernels::{
-    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, matmul_packed_bytes, matvec_f16,
+    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, gqa_attention_step_paged_heads, matmul_packed_bytes, matvec_f16,
     matvec_f32, matvec_q4_0, matvec_q8_0, moe_topk_select, rmsnorm, rope_apply, ssm_step, mamba2_step, Mamba2Weights,
     swiglu_elementwise, AttentionOptions, RopeSpec, SsmLayerState, SsmWeights, TernaryValue,
 };
@@ -76,6 +76,8 @@ pub mod layer_profile {
     pub(crate) static MOE_NS: AtomicU64 = AtomicU64::new(0);
     pub(crate) static DENSE_NS: AtomicU64 = AtomicU64::new(0);
     pub(crate) static EXPERT_PASSES: AtomicU64 = AtomicU64::new(0);
+    /// LAT: time inside the attention score/softmax/value kernel alone (part of `ATTN_NS`).
+    pub(crate) static ATTN_KERNEL_NS: AtomicU64 = AtomicU64::new(0);
 
     /// Whether profiling is on (read once).
     pub fn enabled() -> bool {
@@ -100,8 +102,9 @@ pub mod layer_profile {
         enabled().then(|| {
             let s = |c: &AtomicU64| c.load(Ordering::Relaxed) as f64 / 1e9;
             format!(
-                "layer_profile attention_s={:.2} moe_block_s={:.2} routed_experts_s={:.2} dense_ffn_s={:.2} expert_passes={}",
+                "layer_profile attention_s={:.2} attention_kernel_s={:.2} moe_block_s={:.2} routed_experts_s={:.2} dense_ffn_s={:.2} expert_passes={}",
                 s(&ATTN_NS),
+                s(&ATTN_KERNEL_NS),
                 s(&MOE_NS),
                 s(&EXPERT_NS),
                 s(&DENSE_NS),
@@ -109,6 +112,17 @@ pub mod layer_profile {
             )
         })
     }
+}
+
+/// LAT-1: attention work (attended tokens x query width) below which one step stays on the calling thread.
+/// About 300 tokens of context for a 14-head, 64-wide model; below it the pool wake-up costs more than it saves.
+const ATTN_PARALLEL_MIN_WORK: usize = 1 << 18;
+
+/// LAT-1: `NEXUS_PARALLEL_ATTENTION=0` keeps attention on one thread (A/B measurements); on by default because the
+/// split is bit-identical. Read once per process.
+pub fn parallel_attention_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(), Ok("0") | Ok("off")))
 }
 
 /// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
@@ -2955,9 +2969,11 @@ impl NexusEngine {
         }
         let rows = self.tensor_out_rows(name)?;
         let mut outs: Vec<Vec<f32>> = (0..xs.len()).map(|_| vec![0.0f32; rows]).collect();
-        let big = xs
-            .first()
-            .is_some_and(|x| x.len().saturating_mul(rows) >= crate::MATVEC_PARALLEL_MIN_ELEMS);
+        // LAT-4: the work is the whole batch (items x rows x cols), not one item, so small projections such as K and
+        // V (128 x 896 on Qwen2.5 0.5B) shard over the pool during prefill instead of running on one thread.
+        let big = xs.first().is_some_and(|x| {
+            x.len().saturating_mul(rows).saturating_mul(xs.len()) >= crate::MATVEC_PARALLEL_MIN_ELEMS
+        });
         matvec_tensor_batch(
             &self.file,
             name,
@@ -3708,18 +3724,48 @@ impl NexusEngine {
         let (kc, vc) = kv_cache.page_views();
         let kp: Vec<&[f32]> = kc.iter().map(|c| c.as_ref()).collect();
         let vp: Vec<&[f32]> = vc.iter().map(|c| c.as_ref()).collect();
-        gqa_attention_step_paged_ext(
-            q,
-            &kp,
-            &vp,
-            KV_PAGE_TOKENS,
-            kv_cache.seq_len,
-            n_q,
-            n_kv,
-            head_dim,
-            opts,
-            &mut attn_out,
-        )?;
+        // LAT-1 (latency plan): long attention spans are split by query head over the matvec pool. Each head runs
+        // the same arithmetic as the one-thread kernel, so the output is bit-identical; short spans stay on this
+        // thread because waking workers would cost more than the work.
+        let t_kernel = layer_profile::start();
+        let seq_len = kv_cache.seq_len;
+        let span = opts.window.map_or(seq_len, |w| seq_len.min(w));
+        let threads = crate::matvec_threads().min(n_q);
+        if threads > 1 && parallel_attention_enabled() && span * q_dim >= ATTN_PARALLEL_MIN_WORK {
+            let per = n_q.div_ceil(threads);
+            let mut items = Vec::with_capacity(threads);
+            let mut rest: &mut [f32] = &mut attn_out;
+            let mut h0 = 0;
+            while h0 < n_q {
+                let h1 = (h0 + per).min(n_q);
+                // SECURITY: disjoint output slices per head range, so workers never alias (CWE-362).
+                let (chunk, tail) = rest.split_at_mut((h1 - h0) * head_dim);
+                rest = tail;
+                items.push((h0..h1, chunk));
+                h0 = h1;
+            }
+            let (kp, vp) = (&kp, &vp);
+            crate::matvec_pool::run_shards(items, |(heads, chunk)| {
+                gqa_attention_step_paged_heads(
+                    q, kp, vp, KV_PAGE_TOKENS, seq_len, n_q, n_kv, head_dim, opts, heads, chunk,
+                )
+                .map_err(RuntimeError::from)
+            })?;
+        } else {
+            gqa_attention_step_paged_ext(
+                q,
+                &kp,
+                &vp,
+                KV_PAGE_TOKENS,
+                seq_len,
+                n_q,
+                n_kv,
+                head_dim,
+                opts,
+                &mut attn_out,
+            )?;
+        }
+        layer_profile::add(&layer_profile::ATTN_KERNEL_NS, t_kernel);
 
         Ok(attn_out)
     }
@@ -7212,9 +7258,12 @@ pub fn matvec_tensor_batch(
     }
     // Rows per cache chunk: about 256 KiB of weights, at least 4 rows.
     let chunk_rows = (256 * 1024 / data_stride.max(1)).clamp(4, 1024);
+    // LAT-4: with several items each row carries several items of work, so a thread may own as few as 16 rows
+    // (row ranges only change which thread runs a row, never the row's arithmetic: results are unchanged).
+    let min_rows = if xs.len() >= 4 { 16 } else { chunk_rows };
     let threads = threads
         .clamp(1, crate::MATVEC_MAX_THREADS)
-        .min(rows.div_ceil(chunk_rows).max(1));
+        .min(rows.div_ceil(min_rows).max(1));
     let rows_per_thread = rows.div_ceil(threads);
 
     // Split every output into one slice per thread.

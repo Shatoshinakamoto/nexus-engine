@@ -1,0 +1,230 @@
+//! examples/latency_lab.rs -- latency measurement harness for the latency audit (LAT ids,
+//! `docs/roadmap/LATENCY-PLAN.md`). TEST TOOLING ONLY: nothing in the runtime, server or desktop calls it, and deleting
+//! this one file removes it (owner rule 2026-12-05: experimental code one file from removal).
+//!
+//! What it measures, on one real model file, with the shipped engine API only:
+//! * `tokenize_ms`: time to encode a long synthetic text (about 24 KB) with the model's own tokenizer.
+//! * `prefill`: time to first token for prompts of about 64, 512 and 1,536 tokens (greedy, one new token).
+//! * `decode_short` / `decode_long`: greedy decode speed after a short and after a ~1,536-token prompt, measured as
+//!   (generated - 1) tokens over (total - ttft) time, so prefill is not counted.
+//! * `sampled`: decode speed with temperature 0.8, top-k 40, top-p 0.9 (the sampler on the hot path).
+//! * Greedy token ids for every greedy row, so two builds can be compared for identical output.
+//!
+//! Inputs / trust boundary: a model path from the command line (a file the operator chose; parsed by the engine's own
+//! bounded loaders, CWE-20/125) and two small integers. Output: one JSON object on stdout. No network, no writes.
+//!
+//! Security: lengths and repeat counts are clamped (CWE-400); no secrets or paths other than the model file name are
+//! printed (CWE-200). Dependencies: only crates the runtime already uses (serde_json).
+//!
+//! Usage: cargo run --release -p nexus-runtime --example latency_lab -- MODEL.gguf [REPS]
+
+use nexus_runtime::{GenParams, NexusEngine};
+use std::time::Instant;
+
+/// One paragraph of plain English repeated to build long prompts; varied words so BPE does real merging.
+const PARA: &str = "The quick brown fox studies distributed systems at night, writing careful notes about caches, \
+queues, and the latency of every request it sends across the network. Engineers measure before they optimise, \
+because intuition about performance is often wrong; profiles, flame graphs and repeated runs tell the truth. ";
+
+/// Builds a prompt of roughly `target_tokens` tokens for `engine` by repeating [`PARA`] and trimming by token count.
+///
+/// Security: the repeat count is capped at 400 paragraphs (CWE-400).
+fn prompt_of(engine: &NexusEngine, target_tokens: usize) -> String {
+    let mut text = String::from("Summarise the following notes in one sentence.\n\n");
+    for _ in 0..400 {
+        if engine.prompt_token_ids(&text).map(|v| v.len()).unwrap_or(0) >= target_tokens {
+            break;
+        }
+        text.push_str(PARA);
+    }
+    text
+}
+
+/// Greedy parameters with `max_tokens` new tokens.
+fn greedy(max_tokens: usize) -> GenParams {
+    GenParams {
+        max_tokens,
+        temperature: 0.0,
+        top_k: 40,
+        top_p: 0.9,
+        repetition_penalty: 1.0,
+        seed: 42,
+        stop_sequences: vec![],
+    }
+}
+
+/// Runs one generation and returns (ttft_ms, decode tok/s, generated token ids).
+fn run(engine: &NexusEngine, prompt: &str, p: &GenParams) -> (f64, f64, Vec<u32>, usize) {
+    let r = engine.generate(prompt, p, |_, _| true).expect("generate");
+    let dec_ms = (r.total_ms - r.ttft_ms).max(1e-9);
+    let tps = if r.generated_tokens > 1 {
+        (r.generated_tokens - 1) as f64 / (dec_ms / 1000.0)
+    } else {
+        0.0
+    };
+    (r.ttft_ms, tps, r.token_ids, r.prompt_tokens)
+}
+
+/// Median of a small sample (the sample is copied, not modified).
+fn median(v: &[f64]) -> f64 {
+    let mut s = v.to_vec();
+    s.sort_by(|a, b| a.total_cmp(b));
+    s[s.len() / 2]
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    // LAT_ONLY=pool: cost of one dispatch of four tiny jobs on the matvec pool (no model needed).
+    if std::env::var("LAT_ONLY").as_deref() == Ok("pool") {
+        for (inside, gap_us) in [
+            (false, 0u64),
+            (false, 20),
+            (false, 200),
+            (true, 0),
+            (true, 20),
+            (true, 200),
+        ] {
+            let body = move || {
+                let mut total = 0.0;
+                let n = 2000;
+                for _ in 0..n {
+                    if gap_us > 0 {
+                        let t = Instant::now();
+                        while t.elapsed().as_micros() < gap_us as u128 {
+                            std::hint::spin_loop();
+                        }
+                    }
+                    let t = Instant::now();
+                    let mut out = [0u64; 4];
+                    let items: Vec<&mut u64> = out.iter_mut().collect();
+                    nexus_runtime::matvec_pool::run_shards(items, |o| {
+                        *o += 1;
+                        Ok(())
+                    })
+                    .expect("pool");
+                    total += t.elapsed().as_secs_f64();
+                }
+                println!(
+                    "{}",
+                    serde_json::json!({"pool_dispatch_us": total / n as f64 * 1e6, "gap_us": gap_us, "from_worker": inside})
+                );
+            };
+            if inside {
+                nexus_runtime::matvec_pool::install_for_lab(body)
+            } else {
+                body()
+            }
+        }
+        return;
+    }
+    let path = args.get(1).expect("usage: latency_lab MODEL [REPS]");
+    // SECURITY: bounded repeat count (CWE-400).
+    let reps: usize = args
+        .get(2)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(3)
+        .clamp(1, 10);
+    let t = Instant::now();
+    let engine = NexusEngine::load(path, None).expect("load");
+    let load_ms = t.elapsed().as_secs_f64() * 1e3;
+
+    // LAT_ONLY=prefill: one ~1,536-token prefill and the layer profile, for quick A/B splits.
+    if std::env::var("LAT_ONLY").as_deref() == Ok("prefill") {
+        // SECURITY: bounded prompt length (CWE-400).
+        let target = std::env::var("LAT_TOKENS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1536usize)
+            .clamp(16, 4096);
+        let prompt = prompt_of(&engine, target);
+        let (ttft, _, _, n) = run(&engine, &prompt, &greedy(1));
+        if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+            eprintln!("{line}");
+        }
+        println!(
+            "{}",
+            serde_json::json!({"prompt_tokens": n, "ttft_ms": ttft})
+        );
+        return;
+    }
+
+    // Tokenizer on a ~24 KB text.
+    let long_text: String = PARA.repeat(80);
+    let mut tok_ms = Vec::new();
+    let mut n_tok = 0;
+    let mut ids_fnv = 0u64;
+    for _ in 0..reps {
+        let t = Instant::now();
+        let ids = engine.prompt_token_ids(&long_text).expect("tokenize");
+        tok_ms.push(t.elapsed().as_secs_f64() * 1e3);
+        n_tok = ids.len();
+        // FNV-1a over the ids: lets two builds prove they tokenize identically without printing the ids.
+        ids_fnv = ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| {
+            (h ^ id as u64).wrapping_mul(0x100_0000_01b3)
+        });
+    }
+
+    // Prefill at three lengths.
+    let mut prefill = Vec::new();
+    for target in [64usize, 512, 1536] {
+        let prompt = prompt_of(&engine, target);
+        let mut ttfts = Vec::new();
+        let mut n = 0;
+        for _ in 0..reps {
+            let (ttft, _, _, pt) = run(&engine, &prompt, &greedy(1));
+            ttfts.push(ttft);
+            n = pt;
+        }
+        prefill
+            .push(serde_json::json!({"prompt_tokens": n, "ttft_ms": median(&ttfts), "all": ttfts}));
+    }
+
+    // Greedy decode, short and long context.
+    let short = prompt_of(&engine, 16);
+    let long = prompt_of(&engine, 1536);
+    let mut rows = Vec::new();
+    for (name, prompt, max) in [
+        ("decode_short", &short, 64usize),
+        ("decode_long", &long, 32usize),
+    ] {
+        let mut tps = Vec::new();
+        let mut ids = Vec::new();
+        for _ in 0..reps {
+            let (_, r, i, _) = run(&engine, prompt, &greedy(max));
+            tps.push(r);
+            ids = i;
+        }
+        rows.push(serde_json::json!({"row": name, "tok_s": median(&tps), "all": tps, "generated": ids.len(), "token_ids": ids}));
+    }
+
+    // Sampled decode (temperature > 0 puts the full sampler on the hot path).
+    let sp = GenParams {
+        temperature: 0.8,
+        ..greedy(64)
+    };
+    let mut tps = Vec::new();
+    let mut ids = Vec::new();
+    for _ in 0..reps {
+        let (_, r, i, _) = run(&engine, &short, &sp);
+        tps.push(r);
+        ids = i;
+    }
+    rows.push(serde_json::json!({"row": "sampled", "tok_s": median(&tps), "all": tps, "generated": ids.len(), "token_ids": ids}));
+
+    let name = std::path::Path::new(path)
+        .file_name()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let report = serde_json::json!({
+        "model": name,
+        "reps": reps,
+        "load_ms": load_ms,
+        "tokenize": {"chars": long_text.len(), "tokens": n_tok, "ids_fnv1a": format!("{ids_fnv:016x}"), "ms": median(&tok_ms), "all": tok_ms},
+        "prefill": prefill,
+        "decode": rows,
+    });
+    if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+        eprintln!("{line}");
+    }
+    println!("{}", serde_json::to_string(&report).expect("json"));
+}

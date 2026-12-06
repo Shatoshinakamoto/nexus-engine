@@ -99,6 +99,8 @@ FEATURE_PLANS = {
  'docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md': r'(?:DRV|BENCH|DIAG)-\d+[a-z]?',
  'docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md': r'(?:DEV|CLI)-\d+[a-z]?',
  'docs/roadmap/RUNTIME-METHODS-PLAN.md': r'RTM-\d+[a-z]?',
+ # 2026-12-06: latency audit (thread "Find latency improvements across source code").
+ 'docs/roadmap/LATENCY-PLAN.md': r'LAT-D?\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}
