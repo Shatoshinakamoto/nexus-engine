@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "92cde2531b12c2821323dae5ac3eb65a9f39b4920b4ebf49b5e22107bfe83d48",
+   "size": 1666
+  },
+  "command.txt": {
+   "sha256": "b52579a05b3068a05825f2ed61c65884d63380dbec235879514b1c4787dd7715",
+   "size": 146
+  },
+  "environment.md": {
+   "sha256": "af2ccccb8bebc0d73dbfee22cb858257991662a966604d5d03f44fb1573d15e4",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "ff9ba3bb219fa415034a12531e7228b1bb86385a678b48745e3c5dee6aa2e2eb",
+   "size": 721
+  },
+  "results/summary.txt": {
+   "sha256": "3876065a01c757463b1adc1426a546bd583d020360bb9ef75d333b81fe848b9f",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50e3f4b6f2e5196be48915ef0e80c5c6f11d51e7bb5e78a908ba2936cf17dbf1",
+  "run_id": "2026-12-06_210321Z_ar06-ledger_de4fe59"
+ },
+ "run": {
+  "area": "ar06-ledger",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "de4fe59b2c3510100b165b4baaf533ec5820af4e",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:04:17Z",
+  "dirty": false,
+  "duration_s": 48.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_210417Z_ar06-ledger_de4fe59",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-06: shared-prefix batch under tight vs loose KV budget",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

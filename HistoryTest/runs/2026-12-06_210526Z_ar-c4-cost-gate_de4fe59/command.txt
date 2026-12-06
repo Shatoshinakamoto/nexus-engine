@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash scripts/real/ar_c4_cost_gate.sh /home/user/realmodels/qwen2.5-0.5b-instruct/model.safetensors 4

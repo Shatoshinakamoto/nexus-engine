@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d8175bd527ee70510fa86479ec72486435b9313248a68142bdeac8546df749ee",
+   "size": 1709
+  },
+  "command.txt": {
+   "sha256": "27b76a28a23205ceebefb1ccf5b77c0f8ca0ab48bf97638eba8fb6c4c21ccea0",
+   "size": 155
+  },
+  "environment.md": {
+   "sha256": "5ed7a49e9c6e1cd42dd1dd047895c4c65cde65656c83fd2fc6467319fa2066a7",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "ada7182719627764c42508af5d1fc94228dbd5ea6d32d817a27bd7a9a9ce12c7",
+   "size": 1439
+  },
+  "projects/input/system.txt": {
+   "sha256": "c0d7927e17b881f407ac69cd4c5e333c35566830fece23ab9d02e74c16201b31",
+   "size": 4000
+  },
+  "results/summary.txt": {
+   "sha256": "1cc63e63d5daf4f8a101398b52336027c779fa7d66ee2603ef09d5c5c46f8511",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd1b4f2320bcaa740e133542c96132c8e5c895fa78a3a53139bc6cbad867864d",
+  "run_id": "2026-12-06_205242Z_runtime-kv-store_fee0ae5"
+ },
+ "run": {
+  "area": "ar06-ledger",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "de4fe59b2c3510100b165b4baaf533ec5820af4e",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:03:21Z",
+  "dirty": false,
+  "duration_s": 10.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_210321Z_ar06-ledger_de4fe59",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-06: scheduler page charge vs unique KV pages with a shared prefix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

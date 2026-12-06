@@ -1,0 +1,4 @@
+988097824 bytes (988 MB, 942 MiB) copied, 0.481133 s, 2.1 GB/s
+988097824 bytes (988 MB, 942 MiB) copied, 0.510182 s, 1.9 GB/s
+988097824 bytes (988 MB, 942 MiB) copied, 0.53746 s, 1.8 GB/s
+{"op":"bench","min_gain_pct":1,"source":"model.safetensors","source_sha256":"fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe","original_bytes":988097824,"packed_bytes":655406532,"ratio":0.6633,"saved_pct":33.67,"tiles":1174,"typed_regions":290,"threads":4,"repeat":3,"byte_exact":true,"encode_median_s":3.012,"decode_median_s":2.147,"encode_mb_s":328.1,"decode_mb_s":460.1,"codecs":{"deflate":{"tiles":2,"original":720416,"packed":150960,"ratio":0.2095},"bf16":{"tiles":1172,"original":987377408,"packed":655188589,"ratio":0.6636}}}

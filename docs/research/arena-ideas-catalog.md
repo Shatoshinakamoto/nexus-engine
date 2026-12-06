@@ -142,7 +142,7 @@ becomes a default.
 | Bounded checkpoint / linger store | ch.48, R12 | **DONE** | MPX-10 |
 | FP16 KV | NX-08 | **DONE** (opt-in, L5a) | RTM-8, `NEXUS_KV_DTYPE=f16` |
 | int8 KV with centered keys | NX-18 | **DONE** (opt-in, L5c) | AR-21, `NEXUS_KV_DTYPE=int8c`; AR-21b in-place kernel done |
-| Unique byte ledger across owners | NX-06, A5 | **CONCRETE** | AR-06 |
+| Unique byte ledger across owners | NX-06, A5 | **CONCRETE**, measured: gain only when the KV budget binds; not built | AR-06 |
 | SWA page reclamation (with undo support) | NX-07, EXP-O8 | **CONCRETE** | AR-07 |
 | COW-aware admission (predict copy-on-write) | ch.49 | **CONCRETE** | AR-16 |
 | Encoded-RAM cache-fit crossing | NX-24, NX-28 | **POSSIBLE** | cost gate in [weightpack](../features/weightpack.md): only for disks slower than about 130 MB/s |
@@ -236,7 +236,7 @@ becomes a default.
 | MD5 before/after validation (we use SHA-256) | ch.39 | **DONE** | |
 | Adapter transport compression | ch.37 | **DONE** | |
 | Delta-against-base codec for fine-tunes | R5, L11a | **DONE** (AR-C6) | `--base`, -21% measured with the real codec |
-| Runtime tile leases from NXWP (weight provider) | ch.37 P1, ch.43 | **CONCRETE** for slow disks only | AR-C4, cost gate |
+| Runtime tile leases from NXWP (weight provider) | ch.37 P1, ch.43 | **CONCRETE** for slow disks only; gate fails on the cloud host (2 GB/s disk vs ~155 MB/s break-even) | AR-C4, cost gate |
 | Restartable bounded codec chains with sliced access | NX-32, NX-33 | **CONCRETE** (adversarial tests exist for NXWP) | |
 | Encoded-RAM cache tier | NX-24, NX-28 | **POSSIBLE** | |
 | Per-class chain selection for served frontier | NX-34 | **POSSIBLE** | |

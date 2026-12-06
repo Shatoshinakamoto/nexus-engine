@@ -111,7 +111,9 @@ Full flags: [nexus-weightpack command page](../commands/nexus-weightpack.md).
 - **Cost gate** (Arena ch.37, `C/B + U/D < U/B`): reading packed and decoding beats reading the raw file only when
   disk/network speed `B < D x (1 - ratio)`. With D about 390 MB/s and ratio 0.663 (Qwen BF16, 4 threads) that is
   B below about 130 MB/s: hard disks, network shares, internet downloads. On NVMe (2-7 GB/s) loading `.nxwp`
-  directly would be slower, which is why the runtime does not do it (`AR-C4` open).
+  directly would be slower, which is why the runtime does not do it (`AR-C4` open). Measured 2026-12-06 on the
+  cloud host: disk 1.8-2.1 GB/s uncached vs break-even ~155 MB/s (D 460 MB/s), gate fails. Check a host with
+  `scripts/real/ar_c4_cost_gate.sh FILE` (run `HistoryTest/runs/2026-12-06_210526Z_ar-c4-cost-gate_de4fe59`).
 
 ## 7. Troubleshooting
 
