@@ -106,49 +106,6 @@ pub fn features_ok() -> bool {
     }
 }
 
-/// Converts IEEE 754 half-precision bit patterns to `f32` with the hardware F16C instruction (8 per step).
-///
-/// Used by compressed KV pages (`nexus-runtime` `kv_store`, `NEXUS_KV_DTYPE=f16`). Half-to-float is exact for
-/// every finite value and infinity, so the result is bit-identical to a scalar decoder; a signalling NaN comes
-/// back quieted. Returns `false` (and writes nothing) when the CPU lacks AVX + F16C or the lengths differ, so the
-/// caller keeps its own scalar loop.
-///
-/// # Security
-/// Lengths are checked before the unsafe block; loads and stores stay inside the two slices (CWE-125/787).
-pub fn try_halves_to_f32(src: &[u16], dst: &mut [f32]) -> bool {
-    if src.len() != dst.len() {
-        return false;
-    }
-    #[cfg(target_arch = "x86_64")]
-    {
-        if std::arch::is_x86_feature_detected!("avx") && std::arch::is_x86_feature_detected!("f16c") {
-            // SAFETY: AVX + F16C detected above; lengths are equal, checked above.
-            unsafe { halves_to_f32_f16c(src, dst) };
-            return true;
-        }
-    }
-    false
-}
-
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx,f16c")]
-unsafe fn halves_to_f32_f16c(src: &[u16], dst: &mut [f32]) {
-    use std::arch::x86_64::*;
-    let n = src.len();
-    let mut i = 0;
-    // SECURITY: `i + 8 <= n` keeps every 8-wide load and store inside both slices (CWE-125/787).
-    while i + 8 <= n {
-        let h = _mm_loadu_si128(src.as_ptr().add(i) as *const __m128i);
-        _mm256_storeu_ps(dst.as_mut_ptr().add(i), _mm256_cvtph_ps(h));
-        i += 8;
-    }
-    while i < n {
-        let h = _mm_cvtsi32_si128(i32::from(*src.get_unchecked(i)));
-        *dst.get_unchecked_mut(i) = _mm_cvtss_f32(_mm_cvtph_ps(h));
-        i += 1;
-    }
-}
-
 /// Q8_0 entry used by `ops::matvec_q8_0`. Returns `None` to let the caller run the classic
 /// kernel (mode `Classic`, missing CPU features, or sizes that do not match exactly).
 pub fn try_matvec_q8_0(
