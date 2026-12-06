@@ -1,0 +1,33 @@
+{
+  "results": [
+    {
+      "check": "Dictate button shown",
+      "ok": true
+    },
+    {
+      "check": "recording state shown",
+      "ok": true
+    },
+    {
+      "check": "microphone track live while recording",
+      "ok": true
+    },
+    {
+      "check": "transcript added to the message box, not sent",
+      "ok": true
+    },
+    {
+      "check": "microphone tracks ended",
+      "ok": true
+    },
+    {
+      "check": "back to Dictate",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

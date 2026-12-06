@@ -2,6 +2,26 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Microphone for Develop dictation (DEV-29)
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-250, CWE-359, CWE-20, CWE-400, CWE-532 controls
+- **Severity:** n/a (new capability, scoped)
+- **Affected:** claude-rust/core/src/voice.rs, voice_bridge.rs, http.rs, bridge.rs, limits.rs; src-tauri/src/window.rs,
+  tauri.conf.json, Info.plist; claude-ui DevelopThreads.tsx, lib/voice.ts
+- **What changed:** the window used to refuse every web permission. It now grants the microphone only when
+  `voice::mic_allowed()` (a 130 s window opened by `voice.arm`) and only to a webview showing the app origin
+  (`is_app_page`); everything else stays denied. The first arm in each app run asks in a native dialog.
+  Permissions-Policy `microphone=(self)` keeps frames out. `voice.transcribe` accepts only RIFF/WAVE PCM16,
+  1-2 channels, 8-48 kHz, 0.2-120 s, at most 4 MiB, and posts it only to the loopback runtime. The activity log
+  records the length in seconds only. The UI stops every microphone track after recording or on leaving the chat.
+- **Accepted risk:** after the first allow in an app run, page script in the app can re-arm the microphone without
+  a new dialog until restart (the app page is already trusted with the bridge; arms are audited). Not tested on a
+  real microphone or on Windows/macOS windows yet (DEV-11).
+- **Why it is secure now:** least privilege by time and origin (NIST AC-6), input validation at the trust boundary
+  (ASVS V5.1), no sensitive data in logs (NIST AU-9).
+- **Verification:** HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574 (240 pass), HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574 (312 pass),
+  HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574 (7/7); `cargo check -p claude-rust` clean; gitleaks on the runs.
+
 ## 2026-12-06 — Local connectors: macOS sandbox and Windows Job Object (DEV-36b)
 - **Type:** hardening + accepted risk (narrowed)
 - **CVE / CWE / advisory:** none; CWE-94, CWE-400, CWE-404, CWE-552 controls

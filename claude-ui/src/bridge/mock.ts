@@ -1570,6 +1570,19 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, content: `(Demo answer from ${c.name}, model ${model}.) You said: ${last.slice(0, 200)}`, usage: { promptTokens: 120, completionTokens: 24 } }, 600);
       },
     },
+    voice: {
+      async arm(on) {
+        // The real shell asks once per run in a native dialog and opens the microphone for 130 s.
+        return delay({ ok: true as const, armed: on, ...(on ? { seconds: 130 } : {}) });
+      },
+      async transcribe(audio) {
+        // The preview has no runtime: it checks the WAV header and answers with demo text.
+        const head = atob(audio.slice(0, 16));
+        if (!head.startsWith("RIFF")) return delay({ ok: false as const, error: "The recording is not a WAV file.", code: "E_BAD_REQUEST" as const });
+        const seconds = Math.max(0, (audio.length * 3) / 4 - 44) / 32000;
+        return delay({ ok: true as const, text: "(Demo dictation: the browser preview has no speech-to-text.)", seconds }, 500);
+      },
+    },
     localMcp: {
       async list() {
         return delay({ ok: true as const, enabled: demoConnections.enabled, isolation: "bubblewrap" as const, items: demoLocal.map((c) => ({ ...c, running: demoLocalRunning.has(c.id) })) });

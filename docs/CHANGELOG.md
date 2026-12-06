@@ -7,6 +7,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Develop dictation (DEV-29)
+
+### Added
+- **Dictate** button in the Develop composer: records the microphone, sends a 16 kHz mono WAV to the local runtime's
+  `/v1/audio/transcriptions` and adds the text to the message box (never sent by itself). Hidden where the window
+  offers no microphone (Linux WebKitGTK).
+- Bridge methods `voice.arm` (opens a 130 s microphone window; native dialog once per app run) and
+  `voice.transcribe` (WAV checks, then raw `audio/wav` POST). Bridge now has 70 methods.
+- `HttpRequest.raw` in the core HTTP client for non-JSON request bodies, capped like JSON bodies.
+- `claude-rust/src-tauri/Info.plist` with the macOS microphone usage text.
+
+### Changed
+- Tauri window grants the microphone to the app page only while dictation is armed; Permissions-Policy is now
+  `microphone=(self)`.
+
+Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md), [UI](../HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md),
+[click-through 7/7](../HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md).
+
 ## 2026-12-06 - Prefill attention for all prompt tokens at once (LAT-11)
 
 ### Changed

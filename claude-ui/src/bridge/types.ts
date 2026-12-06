@@ -861,6 +861,14 @@ export interface Bridge {
     remove(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
     stop(id: string): Promise<{ ok: true; stopped: boolean } | WorkspaceFail>;
   };
+  /**
+   * Dictation (plan DEV-29): `arm(true)` opens the microphone window (the first time in a run asks in a native
+   * dialog), `arm(false)` closes it; `transcribe` sends one WAV recording (base64) to the local runtime.
+   */
+  voice: {
+    arm(on: boolean): Promise<{ ok: true; armed: boolean; seconds?: number } | WorkspaceFail>;
+    transcribe(audio: string): Promise<{ ok: true; text: string; seconds: number } | WorkspaceFail>;
+  };
   /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
   github: {
     repo(repo: string): Promise<{ ok: true; repo: GithubRepo } | WorkspaceFail>;

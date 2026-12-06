@@ -1337,3 +1337,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_203325Z_swarm_71bf439,2026-12-06T20:33:25Z,swarm,71bf439,claude/project-thread-u4polm,user PC (Windows),pass,3,0,0,PC desktop click-through of the Peer swarm screen (SWM-10/SWM-13)
 2026-12-06_203641Z_swarm_0a2c593,2026-12-06T20:36:41Z,swarm,0a2c593,main,cloud container,pass,3,0,0,Cloud click-through re-run after the kill-switch wait fix (SWM-13)
 2026-12-06_203642Z_runtime-latency_32cba3b,2026-12-06T20:36:42Z,runtime-latency,32cba3b,,cloud container,pass,1032,0,8,LAT-11 prefill attention all items: runtime lib + batched suites
+2026-12-06_204222Z_claude-rust_1288574,2026-12-06T20:42:22Z,claude-rust,1288574,,cloud container,pass,240,0,0,"Core tests with dictation (DEV-29): voice bridge, WAV checks, raw HTTP bodies"
+2026-12-06_204227Z_claude-ui_1288574,2026-12-06T20:42:27Z,claude-ui,1288574,,cloud container,pass,312,0,0,UI tests with dictation (DEV-29)
+2026-12-06_204250Z_claude-ui-develop-preview_1288574,2026-12-06T20:42:50Z,claude-ui-develop-preview,1288574,,cloud container,pass,,,,"Develop dictation click-through (DEV-29), Chromium fake microphone"

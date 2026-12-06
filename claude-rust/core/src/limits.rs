@@ -42,6 +42,8 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "mcp.call" => 128 * KIB,
         // A local connector: 32 arguments of at most 512 characters (crate::mcp_stdio), escaped, plus keys/folders.
         "localMcp.save" => 64 * KIB,
+        // One WAV recording of at most 4 MiB (crate::voice::MAX_WAV_BYTES), base64-encoded, plus the envelope.
+        "voice.transcribe" => 6 * MIB,
         _ => DEFAULT_PAYLOAD_BYTES,
     }
 }
@@ -62,7 +64,7 @@ pub const METHODS_WITH_OWN_CAP: [&str; 10] = [
 
 /// Methods added after the Electron shell was frozen (2026-11-24) that have their own cap; the parity test keeps
 /// METHODS_WITH_OWN_CAP equal to the frozen TypeScript list, and this list is checked in this crate's tests.
-pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 8] = [
+pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 9] = [
     "workspace.attach",
     "workspace.diff",
     "workspace.apply",
@@ -71,6 +73,7 @@ pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 8] = [
     "connections.complete",
     "mcp.call",
     "localMcp.save",
+    "voice.transcribe",
 ];
 
 /// Payload cap for every other method (they take ids, names, limits or nothing).

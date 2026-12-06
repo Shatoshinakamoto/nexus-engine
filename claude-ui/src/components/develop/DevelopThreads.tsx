@@ -90,6 +90,7 @@ import type { DevPanelProps } from "../../views/Develop";
 import { ensureConversation } from "../../views/developConversation";
 import { ArtifactTile } from "./DevelopHome";
 import { KIND_LABEL } from "./DevelopRail";
+import { canRecord, startRecording, toBase64, type Recording } from "../../lib/voice";
 
 const STATUS_TONE = { active: "ok", waiting: "warn", done: "neutral", archived: "neutral" } as const;
 
@@ -160,6 +161,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const thread = board.threads.find((t) => t.id === selectedThread) ?? null;
   const project = board.projects.find((p) => p.id === projectId) ?? null;
   const [text, setText] = useState("");
+  // Dictation (plan DEV-29): the running recording, and whether its text is being made.
+  const recording = useRef<Recording | null>(null);
+  const [voice, setVoice] = useState<"idle" | "recording" | "transcribing">("idle");
   const [lastApplied, setLastApplied] = useState<{ applied: string[]; skipped: string[] } | null>(null);
   const [proposals, setProposals] = useState<{ turn: string; actions: ParsedAction[] } | null>(null);
   const [openArtifact, setOpenArtifact] = useState<string | null>(null);
@@ -604,6 +608,61 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     }
     return true;
   };
+
+  /**
+   * Starts or ends dictation. Start: the shell opens the microphone window (asking once per run), then the page
+   * records. End: the recording becomes WAV, the microphone window closes, and the local runtime's text is added
+   * to the message box (never sent by itself).
+   */
+  const finishDictation = async () => {
+    const rec = recording.current;
+    recording.current = null;
+    if (!rec) return;
+    setVoice("transcribing");
+    const wav = await rec.stop();
+    void bridge.voice.arm(false);
+    const r = await bridge.voice.transcribe(toBase64(wav));
+    setVoice("idle");
+    if (!r.ok) {
+      toast("info", "Dictation did not work", r.error);
+      return;
+    }
+    if (!r.text) {
+      toast("info", "Nothing was heard", "Try again a little closer to the microphone.");
+      return;
+    }
+    setText((t) => (t.trim() ? `${t.trimEnd()} ${r.text}` : r.text));
+    composerRef.current?.focus();
+  };
+  const toggleDictation = async () => {
+    if (voice === "transcribing") return;
+    if (recording.current) {
+      await finishDictation();
+      return;
+    }
+    const armed = await bridge.voice.arm(true);
+    if (!armed.ok) {
+      if (armed.code !== "E_DECLINED") toast("info", "The microphone is off", armed.error);
+      return;
+    }
+    try {
+      recording.current = await startRecording(() => void finishDictation());
+      setVoice("recording");
+    } catch {
+      void bridge.voice.arm(false);
+      toast("info", "The microphone could not be opened", "Check that a microphone is connected and that the system allows NEXUS Desktop to use it.");
+    }
+  };
+  useEffect(
+    () => () => {
+      if (recording.current) {
+        recording.current.cancel();
+        void bridge.voice.arm(false);
+      }
+      recording.current = null;
+    },
+    [],
+  );
 
   const submit = () => {
     const t = text.trim();
@@ -1099,6 +1158,17 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
           />
           <div className="dev-envbar" role="group" aria-label="Chat environment">
             <Button size="sm" variant="ghost" icon="plus" label="Attach pictures or files" onClick={() => fileInput.current?.click()} />
+            {canRecord() ? (
+              <Button
+                size="sm"
+                variant={voice === "recording" ? "primary" : "ghost"}
+                icon={voice === "recording" ? "stop" : "mic"}
+                busy={voice === "transcribing"}
+                label={voice === "recording" ? "Stop dictation" : "Dictate"}
+                aria-pressed={voice === "recording"}
+                onClick={() => void toggleDictation()}
+              />
+            ) : null}
             <Button size="sm" variant="ghost" icon="zap" label="Connectors" aria-expanded={connectorsOpen} onClick={() => setConnectorsOpen((v) => !v)} />
             <Select
               aria-label="Model"

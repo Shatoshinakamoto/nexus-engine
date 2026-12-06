@@ -184,7 +184,7 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 | Add from GitHub | Yes (DEV-25): link repositories on the project page, pick up to 4 files per message |
 | Models on other services | Yes (DEV-27): models on saved P2P-AI gateways and OpenAI-compatible providers appear in the model picker |
 | Share | Yes as a file (DEV-28): a standalone page with no scripts; no cloud link by design |
-| Voice dictation, read aloud | Not built (DEV-29, see limits) |
+| Voice dictation | **Dictate** button in the Develop composer (DEV-29): speech is turned into text by the local runtime and added to the message box for you to check and send. Read aloud is not built. |
 | Memory across chats | The project board is the memory; no separate personal memory |
 
 ## 2. How it works
@@ -232,6 +232,33 @@ sequenceDiagram
 | Model claims | A model's "done" without passing checks goes to `review` for you to confirm. |
 | Today's focus | Items in `now` first, then the highest-priority queued items, five in total. |
 
+### Dictation (DEV-29)
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant UI as Develop composer
+  participant C as App core (voice.arm / voice.transcribe)
+  participant W as Window (permission handler)
+  participant R as Local runtime /v1/audio/transcriptions
+  P->>UI: Press Dictate
+  UI->>C: voice.arm {on:true}
+  C->>P: Native dialog, once per app run
+  C-->>UI: armed for 130 s
+  UI->>W: getUserMedia (microphone)
+  W-->>UI: allowed only while armed and only for the app page
+  P->>UI: Press Stop dictation (or 120 s limit)
+  UI->>UI: 16 kHz mono PCM16 WAV, mic tracks stopped
+  UI->>C: voice.transcribe {audio: base64 WAV}
+  C->>C: check_wav (format, length, size)
+  C->>R: POST audio/wav (loopback only)
+  R-->>C: {text}
+  C-->>UI: text (added to the message box, never sent)
+```
+
+The recording never leaves the computer: it goes only to the local NEXUS runtime on 127.0.0.1. The runtime needs a
+Whisper model folder installed; without one it answers "no speech backend" and the app says so.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -268,6 +295,9 @@ sequenceDiagram
 | A local server floods the app | Lines capped at 4 MiB, 60 s per request (180 s for the first start), 4 running, idle stop after 15 minutes, process group killed on stop | CWE-400 |
 | A shared page runs code | All text escaped; page CSP `default-src 'none'; style-src 'unsafe-inline'` | CWE-79 |
 | Saved panel layout or feedback tampered with | Parsed with allow-lists; unknown values dropped | CWE-20 |
+| A page script turns on the microphone | The window grants the microphone only while `voice.arm` holds a 130 s window, only to the app page; the first arm in each app run asks in a native dialog; Permissions-Policy `microphone=(self)` blocks frames | CWE-250, CWE-359, NIST AC-6 |
+| A crafted recording attacks the speech decoder | `voice.transcribe` accepts only RIFF/WAVE PCM16, 1-2 channels, 8-48 kHz, 0.2-120 s, at most 4 MiB, before anything is sent | CWE-20, CWE-400 |
+| Speech leaks into logs | The activity log records only the length in seconds; no audio and no text are kept | CWE-532 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
 
 This is code written to these controls; it is not an assessment or a compliance claim.
@@ -316,8 +346,12 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - Chats with a remote model do not stream (the whole reply arrives at once, within 180 s) and cannot be stopped or
   added to mid-answer. **Open in Chat** for such a chat opens it in Chat, which only talks to local models.
 - Page text is taken from HTML by a simple tag stripper; pages that need JavaScript show little text.
-- Voice (DEV-29) is not built: the runtime's transcription route takes multipart uploads the desktop bridge does not
-  carry yet, and microphone access in the desktop window needs its own permission handling and testing on each OS.
+- Dictation (DEV-29) is tested with a fake microphone in Chromium and with a fake runtime in the core tests only;
+  no real microphone or Whisper model has been used yet, and the desktop window has not been tried on Windows or
+  macOS (DEV-11). On Linux the WebKitGTK window does not offer microphone access, so the Dictate button is hidden
+  there. Read aloud is not built.
+- Accepted risk: after you allow the microphone once in an app run, page script in the app can arm it again without
+  a new dialog until the app restarts. Every arm and transcription is written to the activity log.
 - Connectors (DEV-30..32) are checked against fakes and the browser preview only; no real Notion, Slack or GitHub
   sign-in has been run yet. Some vendors only let approved apps register (Slack), and some need a registered OAuth
   app (GitHub: use a key). Connector results are text only; pictures and other media in results are left out.
@@ -390,6 +424,10 @@ Providers and connectors (DEV-30..32): [Rust 220/220](../../HistoryTest/runs/202
 Connectors (DEV-25..28): [Rust 212/212](../../HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2/RUN.md),
 [UI 282/282](../../HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md),
 [preview click-through 20/20](../../HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md).
+
+Dictation (DEV-29): [Rust 240/240](../../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md),
+[UI 312/312](../../HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md),
+[preview click-through 7/7](../../HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md).
 
 See the HistoryTest runs linked from the [plan](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) and the
 [CHANGELOG entry of 2026-12-05](../CHANGELOG.md).

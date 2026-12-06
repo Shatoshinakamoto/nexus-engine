@@ -141,7 +141,7 @@ are limited by the capability ([`docs/files/claude-rust-capabilities.md`](claude
 | New windows | none | An allow-listed https link (section 1) opens in the system browser through `app.openExternal`; any other link is dropped. | 2026-11-23 |
 | Bridge callers | the window labelled `main` showing an app origin | Checked inside `bridge_call`, after Tauri's own capability check (CWE-346). | 2026-11-23 |
 | Downloads | `blob:` URLs of an app origin (the settings export) | Saved in the Downloads folder under a cleaned name (no path parts, reserved Windows device names or control characters) that never replaces an existing file (CWE-22, CWE-73). | 2026-11-23 |
-| Web permissions | none | Camera, microphone, location, notifications, clipboard reads, screen capture, MIDI, sensors and the rest are all denied (CWE-250, NIST AC-6). | 2026-11-23 |
+| Web permissions | microphone only, and only while dictation is armed | The microphone is granted to the app page while `voice.arm` holds its 130 s window (first arm per app run asks in a native dialog); requested by the owner for Develop dictation, added 2026-12-06 (DEV-29). Camera, location, notifications, clipboard reads, screen capture, MIDI, sensors and the rest are all denied (CWE-250, NIST AC-6). | 2026-11-23 |
 | Drag and drop | no file paths | Tauri's drop events are turned off, so file paths are never sent to the page. | 2026-11-23 |
 
 ## 7. Bridge methods
@@ -203,6 +203,8 @@ plan P26), then `models.pick` (2026-11-30, Model Workshop intake), so there are 
 | `localMcp.save` | Add or edit a local connector: argv (1 to 32 parts, 512 characters each, no shells, sudo, inline code or control characters), up to 8 key-to-variable mappings, up to 4 absolute folders, network on/off; asks in a native dialog showing all of it; recorded. Added 2026-12-06, DEV-36. | 64 KiB |
 | `localMcp.remove` | Stop and forget a local connector; recorded. Added 2026-12-06, DEV-36. | 4 KiB |
 | `localMcp.stop` | Stop a running local connector. Added 2026-12-06, DEV-36. | 4 KiB |
+| `voice.arm` | Open (or close) the 130 s microphone window for dictation; asks once per app run. Added 2026-12-06, DEV-29. | 4 KiB |
+| `voice.transcribe` | Send a checked WAV (base64, at most 4 MiB decoded) to the local runtime's transcription route. Added 2026-12-06, DEV-29. | 6 MiB |
 
 Caps are in `method_payload_bytes` and `DEFAULT_PAYLOAD_BYTES` in `claude-rust/core/src/limits.rs` (the removed
 Electron shell kept them in `src/main/limits.ts`; the caps of methods added after it was removed are listed in
