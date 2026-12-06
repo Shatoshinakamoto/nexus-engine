@@ -2,8 +2,9 @@
 
 Purpose: decide whether a global per-tick prefill budget (AR-18) helps. Starts `nexus-runtime serve` with the
 continuous-batching scheduler (--max-sessions 8) on one compiled model, streams one chat answer (A), and after A has
-produced 16 tokens sends N long prompts at once (each max_tokens 1). Reports A's inter-token gaps during the burst
-(max and p95, seconds) and the burst requests' time to finish (mean and max). Run it with and without
+produced 16 tokens sends N long prompts at once (each max_tokens 1). The server's stream coalesces tokens into few chunks, so the
+measures are: A's total time with and without the burst (slowdown), the longest gap between A's chunks, and the
+burst requests' time to finish (mean and max). Run it with and without
 NEXUS_BATCH_PREFILL_BUDGET to compare.
 Usage: python3 -I scripts/real/prefill_burst_probe.py MODEL_DIR [N_BURST]
 Security: server bound to 127.0.0.1 on a free port; repo-built binaries; prompts are repo files; scratch temp dir
@@ -71,29 +72,35 @@ def main() -> None:
                 r.read()
                 done.append(time.time() - t0)
 
-            c, r = post(port, {"model": "m", "messages": [{"role": "user", "content": "Count from one to two hundred in words."}],
-                               "max_tokens": 160, "temperature": 0, "stream": True})
+            a_body = {"model": "m", "messages": [{"role": "user", "content": "Write a long story about a lighthouse keeper."}],
+                      "max_tokens": 128, "temperature": 0, "stream": True, "stop": []}
+            # Reference: A alone.
+            t0 = time.time()
+            c, r = post(port, a_body)
+            r.read()
+            a_alone = time.time() - t0
+            t0 = time.time()
+            c, r = post(port, a_body)
             threads = []
             for raw in r:
                 line = raw.decode("utf-8", "replace").strip()
-                if not line.startswith("data:") or line == "data: [DONE]":
+                if not line.startswith("data:"):
                     continue
                 stamps.append(time.time())
-                if len(stamps) == 16:
+                if len(stamps) == 1:
                     burst_t0[0] = time.time()
                     threads = [threading.Thread(target=burst, args=(i,)) for i in range(n_burst)]
                     for t in threads:
                         t.start()
+            a_burst = time.time() - t0
             for t in threads:
                 t.join()
-            t_end = burst_t0[0] + max(done)
-            gaps = [b - a for a, b in zip(stamps, stamps[1:]) if a >= burst_t0[0] and b <= t_end + 1]
-            gaps.sort()
+            gaps = sorted(b - a for a, b in zip(stamps, stamps[1:]))
             print(json.dumps({
                 "model": mdir.name, "budget": os.environ.get("NEXUS_BATCH_PREFILL_BUDGET", "none"), "burst": n_burst,
-                "stream_tokens": len(stamps), "gaps_in_burst": len(gaps),
-                "gap_max_s": round(gaps[-1], 3) if gaps else None,
-                "gap_p95_s": round(gaps[int(0.95 * (len(gaps) - 1))], 3) if gaps else None,
+                "a_alone_s": round(a_alone, 2), "a_with_burst_s": round(a_burst, 2),
+                "a_slowdown": round(a_burst / max(a_alone, 1e-9), 2), "a_chunks": len(stamps),
+                "a_gap_max_s": round(gaps[-1], 2) if gaps else None,
                 "burst_finish_mean_s": round(statistics.mean(done), 2), "burst_finish_max_s": round(max(done), 2),
                 "burst_finish_all_s": sorted(round(x, 2) for x in done),
             }), flush=True)
