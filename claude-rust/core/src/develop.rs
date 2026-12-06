@@ -130,6 +130,10 @@ pub struct Project {
     /// `bypassSet`, which asks the person in a native dialog first; never through projectCreate/projectUpdate.
     #[serde(default)]
     pub bypass_until: f64,
+    /// GitHub repositories (`owner/name`) linked to the project (plan DEV-25). Person-only, like knowledge: the
+    /// app reads them with the person's GitHub token when one is stored, so a model must not add targets.
+    #[serde(default)]
+    pub repos: Vec<String>,
     pub created_at: f64,
     pub updated_at: f64,
 }
@@ -983,9 +987,11 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
             let docs_folder =
                 check_workdir(&text(p.get("docsFolder"), "docsFolder", 200, false, false)?)?;
             // SECURITY: instructions and knowledge steer every later thread; only the person sets them (NIST AC-6).
-            if actor == Actor::Model && (has(p, "instructions") || has(p, "knowledge")) {
+            if actor == Actor::Model
+                && (has(p, "instructions") || has(p, "knowledge") || has(p, "repos"))
+            {
                 return Err(bad(
-                    "Only the person can set project instructions and knowledge.",
+                    "Only the person can set project instructions, knowledge and repositories.",
                 ));
             }
             let pr = Project {
@@ -1009,6 +1015,10 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
                 starred: false,
                 archived: false,
                 bypass_until: 0.0,
+                repos: match p.get("repos") {
+                    Some(v) => crate::github::check_repo_list(v)?,
+                    None => Vec::new(),
+                },
                 created_at: now,
                 updated_at: now,
             };
@@ -1048,12 +1058,19 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
             };
             // SECURITY: person-only fields (instructions steer every thread; archiving hides work). NIST AC-6.
             if actor == Actor::Model
-                && (has(p, "instructions") || has(p, "knowledge") || has(p, "archived"))
+                && (has(p, "instructions")
+                    || has(p, "knowledge")
+                    || has(p, "archived")
+                    || has(p, "repos"))
             {
                 return Err(bad(
-                    "Only the person can change project instructions, knowledge or archiving.",
+                    "Only the person can change project instructions, knowledge, repositories or archiving.",
                 ));
             }
+            let repos = match p.get("repos") {
+                Some(v) => Some(crate::github::check_repo_list(v)?),
+                None => None,
+            };
             let instructions = if has(p, "instructions") {
                 Some(text(
                     p.get("instructions"),
@@ -1081,6 +1098,9 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
             }
             if let Some(v) = knowledge {
                 pr.knowledge = v;
+            }
+            if let Some(v) = repos {
+                pr.repos = v;
             }
             if let Some(v) = starred {
                 pr.starred = v;
@@ -2116,6 +2136,9 @@ pub fn summary_for_model(b: &Board, project: &str, max_chars: usize) -> String {
         }
         if !pr.knowledge.is_empty() {
             out.push_str(&format!("[knowledge] {}\n", pr.knowledge.join(", ")));
+        }
+        if !pr.repos.is_empty() {
+            out.push_str(&format!("[github repositories] {}\n", pr.repos.join(", ")));
         }
         if pr.bypass_until > now_ms() {
             out.push_str("[bypass permissions on: you may checkApprove and checkRun this project's checks; shells, inline code and sudo still need the person]\n");

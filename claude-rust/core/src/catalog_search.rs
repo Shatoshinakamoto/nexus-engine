@@ -65,6 +65,45 @@ pub trait Fetcher: Send + Sync {
     ) -> BoxFuture<Result<FetchReply, FetchError>> {
         Box::pin(async { Err(FetchError::Unreachable) })
     }
+
+    /// Like [`Fetcher::get`] with one extra request header (for example Brave Search's `x-subscription-token`).
+    /// The default refuses. Security: callers pass only an address the person confirmed for that key.
+    fn get_header(
+        &self,
+        _url: String,
+        _name: &'static str,
+        _value: String,
+        _timeout: Duration,
+        _max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        Box::pin(async { Err(FetchError::Unreachable) })
+    }
+
+    /// POSTs a JSON body (plan DEV-27, chat through a Connection), with `authorization: Bearer` when a key is
+    /// given. The default refuses. Security: callers pass only a connection's confirmed https address.
+    fn post_json(
+        &self,
+        _url: String,
+        _body: String,
+        _bearer: Option<String>,
+        _timeout: Duration,
+        _max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        Box::pin(async { Err(FetchError::Unreachable) })
+    }
+
+    /// Reads a public web page (plan DEV-26): https only, every address the name resolves to must be public
+    /// (crate::web::is_public_ip), the connection goes only to those checked addresses, and each of at most
+    /// [`crate::web::MAX_REDIRECTS`] redirects is checked the same way. Non-text answers come back with status 415.
+    /// The default refuses.
+    fn fetch_page(
+        &self,
+        _url: String,
+        _timeout: Duration,
+        _max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        Box::pin(async { Err(FetchError::Unreachable) })
+    }
 }
 
 /// The real client: rustls with the platform verifier, system proxy, https only, no redirects, no cookies.
@@ -132,7 +171,157 @@ impl ReqwestFetcher {
     }
 }
 
+impl ReqwestFetcher {
+    /// One GET with a named header (see [`Fetcher::get_header`]).
+    fn fetch_with_header(
+        &self,
+        url: String,
+        name: &'static str,
+        value: String,
+        timeout: Duration,
+        max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let work = async {
+                let mut v = reqwest::header::HeaderValue::from_str(&value).map_err(|_| FetchError::Unreachable)?;
+                // SECURITY: keys stay out of debug output (CWE-532).
+                v.set_sensitive(true);
+                let res = client
+                    .get(&url)
+                    .header(reqwest::header::ACCEPT, "application/json")
+                    .header(name, v)
+                    .send()
+                    .await
+                    .map_err(|_| FetchError::Unreachable)?;
+                read_capped(res, max_bytes).await
+            };
+            tokio::time::timeout(timeout, work).await.unwrap_or(Err(FetchError::Timeout))
+        })
+    }
+}
+
+/// Reads a response body up to `max_bytes` (CWE-400).
+async fn read_capped(mut res: reqwest::Response, max_bytes: usize) -> Result<FetchReply, FetchError> {
+    let status = res.status().as_u16();
+    let mut body: Vec<u8> = Vec::new();
+    while let Some(chunk) = res.chunk().await.map_err(|_| FetchError::Unreachable)? {
+        if body.len() + chunk.len() > max_bytes {
+            return Err(FetchError::TooLarge);
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(FetchReply { status, text: String::from_utf8_lossy(&body).into_owned() })
+}
+
+/// Reads one public page with DNS pinning and per-hop checks (see [`Fetcher::fetch_page`]).
+async fn fetch_public_page(start: String, max_bytes: usize) -> Result<FetchReply, FetchError> {
+    let mut url = crate::web::check_page_url(&start).map_err(|_| FetchError::Unreachable)?;
+    for _hop in 0..=crate::web::MAX_REDIRECTS {
+        let host = url.host_str().ok_or(FetchError::Unreachable)?.to_string();
+        // SECURITY: resolve first and refuse unless every address is public; then connect only to those
+        // addresses, so a second DNS answer cannot point the request inside the network (CWE-918, rebinding).
+        let addrs: Vec<std::net::SocketAddr> = tokio::net::lookup_host((host.as_str(), 443))
+            .await
+            .map_err(|_| FetchError::Unreachable)?
+            .collect();
+        if addrs.is_empty() || !addrs.iter().all(|a| crate::web::is_public_ip(a.ip())) {
+            return Err(FetchError::Unreachable);
+        }
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .https_only(true)
+            .user_agent("NEXUS-Desktop")
+            .resolve_to_addrs(&host, &addrs)
+            .connect_timeout(Duration::from_secs(10))
+            .build()
+            .map_err(|_| FetchError::Unreachable)?;
+        let res = client
+            .get(url.as_str())
+            .header(reqwest::header::ACCEPT, "text/html, text/plain;q=0.9")
+            .send()
+            .await
+            .map_err(|_| FetchError::Unreachable)?;
+        if res.status().is_redirection() {
+            let loc = res
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|v| v.to_str().ok())
+                .ok_or(FetchError::Unreachable)?;
+            let next = url.join(loc).map_err(|_| FetchError::Unreachable)?;
+            // SECURITY: each hop passes the same address rules (CWE-601, CWE-918).
+            url = crate::web::check_page_url(next.as_str()).map_err(|_| FetchError::Unreachable)?;
+            continue;
+        }
+        let ctype = res
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if !(ctype.starts_with("text/html") || ctype.starts_with("text/plain") || ctype.starts_with("application/xhtml")) {
+            return Ok(FetchReply { status: 415, text: String::new() });
+        }
+        return read_capped(res, max_bytes).await;
+    }
+    Err(FetchError::Unreachable)
+}
+
 impl Fetcher for ReqwestFetcher {
+    fn post_json(
+        &self,
+        url: String,
+        body: String,
+        bearer: Option<String>,
+        timeout: Duration,
+        max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let work = async {
+                let mut req = client
+                    .post(&url)
+                    .header(reqwest::header::ACCEPT, "application/json")
+                    .header(reqwest::header::CONTENT_TYPE, "application/json")
+                    .body(body);
+                if let Some(token) = bearer {
+                    let mut v = reqwest::header::HeaderValue::from_str(&format!("Bearer {token}"))
+                        .map_err(|_| FetchError::Unreachable)?;
+                    // SECURITY: the key stays out of debug output (CWE-532).
+                    v.set_sensitive(true);
+                    req = req.header(reqwest::header::AUTHORIZATION, v);
+                }
+                let res = req.send().await.map_err(|_| FetchError::Unreachable)?;
+                read_capped(res, max_bytes).await
+            };
+            tokio::time::timeout(timeout, work).await.unwrap_or(Err(FetchError::Timeout))
+        })
+    }
+
+    fn get_header(
+        &self,
+        url: String,
+        name: &'static str,
+        value: String,
+        timeout: Duration,
+        max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        self.fetch_with_header(url, name, value, timeout, max_bytes)
+    }
+
+    fn fetch_page(
+        &self,
+        url: String,
+        timeout: Duration,
+        max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        Box::pin(async move {
+            tokio::time::timeout(timeout, fetch_public_page(url, max_bytes))
+                .await
+                .unwrap_or(Err(FetchError::Timeout))
+        })
+    }
+
     fn get(
         &self,
         url: String,

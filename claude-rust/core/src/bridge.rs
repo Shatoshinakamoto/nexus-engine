@@ -596,6 +596,13 @@ impl Bridge {
             // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed actions.
             "develop.get" => self.develop_get(&p).await,
             "develop.act" => self.develop_act(&p).await,
+            // GitHub repositories in Develop (plan DEV-25): read-only, behind the Connections switch.
+            "github.repo" => self.github_repo(&p).await,
+            "github.tree" => self.github_tree(&p).await,
+            "github.file" => self.github_file(&p).await,
+            // Web search and page reading (plan DEV-26): behind the Connections switch.
+            "web.search" => self.web_search(&p).await,
+            "web.fetch" => self.web_fetch(&p).await,
 
             // Connections (desktop plan P26): other services the person added, behind their own switch.
             "connections.list" => match self.connections_state().await {
@@ -608,6 +615,7 @@ impl Bridge {
             "connections.remove" => self.connections_remove(field(&p, "id")).await,
             "connections.setEnabled" => self.connections_set_enabled(field(&p, "enabled")).await,
             "connections.test" => self.connections_test(field(&p, "id")).await,
+            "connections.complete" => self.connections_complete(&p).await,
 
             "config.get" => Ok(d.config.get().to_value()),
             "config.set" => match validate_config(field(&p, "config").unwrap_or(&Value::Null)) {
@@ -1461,6 +1469,15 @@ impl Bridge {
                 json!({ "ok": false, "error": "Unknown connection.", "code": "E_BAD_REQUEST" }),
             );
         };
+        // Search services (DEV-26) are tested with one search instead of a model list.
+        if c.kind.is_search() {
+            let r = self.web_search(&json!({ "query": "NEXUS", "connectionId": id })).await?;
+            return Ok(if r["ok"] == true {
+                json!({ "ok": true, "status": 200, "models": [], "results": r["results"].as_array().map_or(0, Vec::len) })
+            } else {
+                r
+            });
+        }
         let url = models_url(&c.base_url);
         let timeout = Duration::from_millis(TEST_TIMEOUT_MS);
         let reply = match &c.secret {
@@ -1719,6 +1736,18 @@ impl Bridge {
 #[path = "develop_bridge.rs"]
 mod develop_bridge;
 
+// GitHub repository support for the Develop tab (plan DEV-25); remove with its three match arms to drop it.
+#[path = "github_bridge.rs"]
+mod github_bridge;
+
+// Web search and page reading for Develop chats (plan DEV-26); remove with its two match arms to drop it.
+#[path = "web_bridge.rs"]
+mod web_bridge;
+
+// Chat with models on saved Connections from Develop (plan DEV-27); remove with its match arm to drop it.
+#[path = "remote_chat_bridge.rs"]
+mod remote_chat_bridge;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1843,18 +1872,38 @@ mod tests {
     #[derive(Default)]
     struct FakeFetcher {
         bearer: Mutex<Vec<(String, String)>>,
+        gets: Mutex<Vec<String>>,
+    }
+    /// GitHub API fixtures for the DEV-25 tests (any other address gets `[]`).
+    fn fake_github(url: &str) -> Option<String> {
+        use base64::Engine;
+        if url.ends_with("/repos/o/n") {
+            return Some(r#"{"full_name":"o/n","description":"Demo","default_branch":"main","private":false}"#.into());
+        }
+        if url.contains("/repos/o/n/git/trees/main") {
+            return Some(r#"{"tree":[{"path":"README.md","type":"blob","size":5},{"path":"src","type":"tree"}],"truncated":false}"#.into());
+        }
+        if url.starts_with("https://search.example.net/search?") {
+            return Some(r#"{"results":[{"title":"NEXUS","url":"https://example.com/page","content":"A runtime"}]}"#.into());
+        }
+        if url.contains("/repos/o/n/contents/README.md") {
+            let b = base64::engine::general_purpose::STANDARD.encode("hello");
+            return Some(format!(r#"{{"type":"file","path":"README.md","size":5,"encoding":"base64","content":"{b}"}}"#));
+        }
+        None
     }
     impl Fetcher for FakeFetcher {
         fn get(
             &self,
-            _url: String,
+            url: String,
             _t: Duration,
             _m: usize,
         ) -> BoxFuture<Result<FetchReply, FetchError>> {
-            Box::pin(async {
+            self.gets.lock().unwrap().push(url.clone());
+            Box::pin(async move {
                 Ok(FetchReply {
                     status: 200,
-                    text: "[]".into(),
+                    text: fake_github(&url).unwrap_or_else(|| "[]".into()),
                 })
             })
         }
@@ -1865,13 +1914,54 @@ mod tests {
             _t: Duration,
             _m: usize,
         ) -> BoxFuture<Result<FetchReply, FetchError>> {
-            self.bearer.lock().unwrap().push((url, bearer));
+            self.bearer.lock().unwrap().push((url.clone(), bearer));
+            Box::pin(async move {
+                if url.starts_with("https://search.example.net/") {
+                    return Ok(FetchReply { status: 200, text: fake_github(&url).unwrap_or_default() });
+                }
+                Ok(FetchReply {
+                    status: 200,
+                    text: fake_github(&url).unwrap_or_else(|| {
+                        r#"{"data":[{"id":"llama3.2"},{"id":"<b>bad</b>"}]}"#.into()
+                    }),
+                })
+            })
+        }
+        fn post_json(
+            &self,
+            url: String,
+            body: String,
+            bearer: Option<String>,
+            _t: Duration,
+            _m: usize,
+        ) -> BoxFuture<Result<FetchReply, FetchError>> {
+            self.gets.lock().unwrap().push(format!("post:{url}|{}|{body}", bearer.unwrap_or_default()));
             Box::pin(async {
                 Ok(FetchReply {
                     status: 200,
-                    text: r#"{"data":[{"id":"llama3.2"},{"id":"<b>bad</b>"}]}"#.into(),
+                    text: r#"{"choices":[{"message":{"content":"Remote hello"}}],"usage":{"prompt_tokens":5,"completion_tokens":2}}"#.into(),
                 })
             })
+        }
+        fn fetch_page(
+            &self,
+            url: String,
+            _t: Duration,
+            _m: usize,
+        ) -> BoxFuture<Result<FetchReply, FetchError>> {
+            self.gets.lock().unwrap().push(format!("page:{url}"));
+            Box::pin(async {
+                Ok(FetchReply {
+                    status: 200,
+                    text: "<html><title>Page</title><script>steal()</script><p>Hello web</p></html>".into(),
+                })
+            })
+        }
+    }
+
+    impl FakeFetcher {
+        fn pages(&self) -> usize {
+            self.gets.lock().unwrap().iter().filter(|u| u.starts_with("page:")).count()
         }
     }
 
@@ -3386,5 +3476,94 @@ mod tests {
         assert_eq!(code(&s.ok("develop.act", json!({"action": "checkRun", "as": "model", "payload": {"id": cid, "workspaceId": ws}})).await), "E_BAD_REQUEST");
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.bypassSet") && log.contains("\"bypass\""), "bypass approvals and runs are logged");
+    }
+    /// GitHub in Develop (DEV-25): off until Connections are on; only api.github.com; the token goes only there;
+    /// traversal and odd names are refused before any request; reads are logged.
+    #[tokio::test]
+    async fn github_reads_stay_on_the_api_host_behind_the_connections_switch() {
+        let s = setup("bridge-github", vec![]);
+        assert_eq!(code(&s.ok("github.repo", json!({"repo": "o/n"})).await), "E_PRIVACY_LOCK");
+        s.answers(Some(true));
+        s.ok("connections.setEnabled", json!({"enabled": true})).await;
+        let r = s.ok("github.repo", json!({"repo": "o/n"})).await;
+        assert_eq!(r["repo"]["defaultBranch"], "main", "{r}");
+        let t = s.ok("github.tree", json!({"repo": "o/n"})).await;
+        assert_eq!(t["ref"], "main");
+        assert_eq!(t["files"][0]["path"], "README.md");
+        let f = s.ok("github.file", json!({"repo": "o/n", "path": "README.md"})).await;
+        assert_eq!(f["file"]["text"], "hello");
+        let before = s.fetcher.gets.lock().unwrap().len();
+        for bad in [json!({"repo": "o/n", "path": "../x"}), json!({"repo": "o/../n", "path": "a"}), json!({"repo": "o/n", "path": "a", "ref": "a..b"})] {
+            assert_eq!(code(&s.ok("github.file", bad).await), "E_BAD_REQUEST");
+        }
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before, "refused before any request");
+        assert!(s.fetcher.gets.lock().unwrap().iter().all(|u| u.starts_with("https://api.github.com/repos/")));
+        // With a stored GITHUB_TOKEN the token goes with GitHub requests (and only there).
+        s.ok("secrets.set", json!({"name": "GITHUB_TOKEN", "value": "ghp_test_value_123"})).await;
+        s.ok("github.repo", json!({"repo": "o/n"})).await;
+        let b = s.fetcher.bearer.lock().unwrap().clone();
+        assert_eq!(b.last().unwrap(), &("https://api.github.com/repos/o/n".to_string(), "ghp_test_value_123".to_string()));
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
+        assert!(log.contains("github.file") && !log.contains("ghp_test_value"), "read logged, token never");
+    }
+    /// Web search and page reading (DEV-26): off until Connections are on; needs a search connection; the
+    /// activity log names the host, never the query; bad page addresses are refused before any request.
+    #[tokio::test]
+    async fn web_search_and_pages_follow_the_connections_rules() {
+        let s = setup("bridge-web", vec![]);
+        assert_eq!(code(&s.ok("web.search", json!({"query": "nexus"})).await), "E_PRIVACY_LOCK");
+        s.answers(Some(true));
+        s.ok("connections.setEnabled", json!({"enabled": true})).await;
+        assert!(s.ok("web.search", json!({"query": "nexus"})).await["error"].as_str().unwrap().contains("search service"));
+        let conn = json!({"id": "sx", "name": "Search", "kind": "searxng", "baseUrl": "https://search.example.net"});
+        assert_eq!(s.ok("connections.save", json!({"connection": conn})).await["ok"], true);
+        // A Brave connection must use Brave's own host and a key.
+        let brave = json!({"id": "br", "name": "Brave", "kind": "brave", "baseUrl": "https://evil.example"});
+        assert_eq!(code(&s.ok("connections.save", json!({"connection": brave})).await), "E_BAD_REQUEST");
+        let r = s.ok("web.search", json!({"query": "secret plans for nexus"})).await;
+        assert_eq!(r["results"][0]["url"], "https://example.com/page", "{r}");
+        let tested = s.ok("connections.test", json!({"id": "sx"})).await;
+        assert_eq!(tested["results"], 1, "{tested}");
+        for bad in ["http://example.com", "https://127.0.0.1/", "https://localhost/x", "https://example.com:8080/"] {
+            assert_eq!(code(&s.ok("web.fetch", json!({"url": bad})).await), "E_BAD_REQUEST", "{bad}");
+        }
+        assert_eq!(s.fetcher.pages(), 0, "refused before any request");
+        let page = s.ok("web.fetch", json!({"url": "https://example.com/page"})).await;
+        assert_eq!(page["page"]["title"], "Page");
+        assert_eq!(page["page"]["text"], "Hello web\n");
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
+        assert!(log.contains("web.search") && log.contains("web.fetch"));
+        assert!(!log.contains("secret plans"), "queries stay out of the log");
+    }
+    /// Chat through a Connection (DEV-27): off until Connections are on; the first send to a connection asks;
+    /// the key goes only to that connection's address; pictures are not sent; search connections cannot chat.
+    #[tokio::test]
+    async fn remote_chat_asks_once_and_sends_only_to_the_connection() {
+        let s = setup("bridge-remote-chat", vec![]);
+        let msg = json!({"id": "prov", "model": "gpt-x", "messages": [{"role": "user", "content": "hello"}], "options": {"temperature": 0.3}});
+        assert_eq!(code(&s.ok("connections.complete", msg.clone()).await), "E_PRIVACY_LOCK");
+        s.answers(Some(true));
+        s.ok("secrets.set", json!({"name": "PROV_KEY", "value": "prov-secret-1"})).await;
+        s.ok("connections.save", json!({"connection": {"id": "prov", "name": "Provider", "kind": "openai", "baseUrl": "https://llm.example.net/v1", "secret": "PROV_KEY"}})).await;
+        s.ok("connections.setEnabled", json!({"enabled": true})).await;
+        s.answers(Some(false));
+        assert_eq!(s.ok("connections.complete", msg.clone()).await["declined"], true);
+        let posts = |s: &Setup| s.fetcher.gets.lock().unwrap().iter().filter(|u| u.starts_with("post:")).cloned().collect::<Vec<_>>();
+        assert!(posts(&s).is_empty(), "nothing sent after a no");
+        s.answers(Some(true));
+        let r = s.ok("connections.complete", msg.clone()).await;
+        assert_eq!(r["content"], "Remote hello", "{r}");
+        assert_eq!(r["usage"]["completionTokens"], 2);
+        let asked = s.asked();
+        s.answers(Some(false));
+        assert_eq!(s.ok("connections.complete", msg.clone()).await["ok"], true, "asked once per run");
+        assert_eq!(s.asked(), asked);
+        let p = posts(&s);
+        assert!(p.iter().all(|x| x.starts_with("post:https://llm.example.net/v1/chat/completions|prov-secret-1|")), "{p:?}");
+        assert!(p[0].contains("\"stream\":false") && p[0].contains("\"temperature\":0.3"));
+        let pic = json!({"id": "prov", "model": "gpt-x", "messages": [{"role": "user", "content": "x", "images": ["iVBORw0KGgo="]}]});
+        assert_ne!(s.ok("connections.complete", pic).await["ok"], true);
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
+        assert!(log.contains("connections.complete") && !log.contains("prov-secret") && !log.contains("hello"));
     }
 }

@@ -625,9 +625,26 @@ export interface WorkspaceDiff {
 export interface ConnectionInfo {
   id: string;
   name: string;
-  kind: "openai" | "p2p-ai";
+  /** Chat services (openai, p2p-ai) or search services for Develop web search (searxng, brave; plan DEV-26). */
+  kind: "openai" | "p2p-ai" | "searxng" | "brave";
   baseUrl: string;
   secret: string | null;
+}
+
+/** A GitHub repository's facts (github.repo). */
+export interface GithubRepo {
+  fullName: string;
+  description: string;
+  defaultBranch: string;
+  private: boolean;
+  htmlUrl: string;
+}
+
+/** One web search result (web.search). */
+export interface WebResult {
+  title: string;
+  url: string;
+  snippet: string;
 }
 
 export interface Bridge {
@@ -762,7 +779,28 @@ export interface Bridge {
     save(connection: ConnectionInfo): Promise<{ ok: true; connection: ConnectionInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true } | WorkspaceFail>;
     setEnabled(enabled: boolean): Promise<{ ok: true; enabled: boolean } | WorkspaceFail>;
-    test(id: string): Promise<{ ok: true; status: number; models: string[] } | (WorkspaceFail & { status?: number })>;
+    test(id: string): Promise<{ ok: true; status: number; models: string[]; results?: number } | (WorkspaceFail & { status?: number })>;
+    /**
+     * One chat answer from a model on a saved chat connection (plan DEV-27). The first send to a connection in
+     * each run asks in a native dialog; pictures are refused; the key never reaches the window.
+     */
+    complete(
+      id: string,
+      model: string,
+      messages: { role: "system" | "user" | "assistant"; content: string }[],
+      options?: { temperature?: number; top_p?: number },
+    ): Promise<{ ok: true; content: string; usage: { promptTokens: number | null; completionTokens: number | null } } | WorkspaceFail>;
+  };
+  /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
+  github: {
+    repo(repo: string): Promise<{ ok: true; repo: GithubRepo } | WorkspaceFail>;
+    tree(repo: string, ref?: string): Promise<{ ok: true; ref: string; files: { path: string; size: number }[]; truncated: boolean } | WorkspaceFail>;
+    file(repo: string, path: string, ref?: string): Promise<{ ok: true; file: { path: string; size: number; text: string } } | WorkspaceFail>;
+  };
+  /** Web search through a search connection, and public https pages as text (plan DEV-26). */
+  web: {
+    search(query: string, connectionId?: string): Promise<{ ok: true; results: WebResult[]; via: string } | WorkspaceFail>;
+    fetch(url: string): Promise<{ ok: true; page: { url: string; title: string; text: string } } | WorkspaceFail>;
   };
   /**
    * The Develop board (owner 2026-12-05, plan DEV-1..DEV-9). `act` runs one allow-listed action; `as: "model"`

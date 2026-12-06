@@ -34,6 +34,8 @@ export interface DevProject {
   starred: boolean;
   /** Hidden from the rail until Archived is opened (person-only). */
   archived: boolean;
+  /** Linked GitHub repositories as "owner/name" (person-only; read through the shell's github.* methods). */
+  repos?: string[];
   /** Bypass permissions window end (ms since the epoch); 0 or missing = off. Set only by `bypassSet` (person, dialog). */
   bypassUntil?: number;
   createdAt: number;

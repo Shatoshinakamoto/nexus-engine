@@ -34,6 +34,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DevelopSidePanels, fmtLeft } from "./DevelopSidePanels";
+import { ConnectorsMenu, GithubPicker, useConnections } from "./DevelopConnectors";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../../lib/images";
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
 import {
@@ -53,6 +54,13 @@ import {
   STYLE_LABEL,
   togglePanel,
   withWindowContext,
+  ATTACH_MARK,
+  chatHtml,
+  MAX_SOURCE_CHARS,
+  parseRemoteModel,
+  splitAttachments,
+  webBlock,
+  type WebSource,
   type PanelLayout,
   type ResponseStyle,
   type SidePanel,
@@ -68,7 +76,7 @@ import {
   type ParsedAction,
   type ThreadFocus,
 } from "../../lib/develop";
-import { activeStream, conversationMarkdown, injectMessage, persist, sendMessage, setConversationModel, type AddKind } from "../../lib/chat";
+import { activeStream, conversationMarkdown, injectMessage, persist, sendMessage, sendRemote, setConversationModel, type AddKind } from "../../lib/chat";
 import { Markdown } from "../../lib/markdown";
 import { getState, navigate, setState, toast, useApp, useAsync, type ChatTurn } from "../../lib/store";
 import { useBridge } from "../../lib/bridge-context";
@@ -90,6 +98,10 @@ const modeOf = new Map<string, ChatMode>();
 const tempOf = new Map<string, number>();
 const styleOf = new Map<string, ResponseStyle>();
 const thinkOf = new Map<string, boolean>();
+const webOf = new Map<string, boolean>();
+const researchOf = new Map<string, boolean>();
+/** Pages Research reads after a search (each capped by the shell and again by webBlock). */
+const RESEARCH_PAGES = 3;
 
 const PANELS_KEY = "nexus.develop.panels";
 const FEEDBACK_KEY = "nexus.develop.feedback";
@@ -157,6 +169,12 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [style, setStyleState] = useState<ResponseStyle>("normal");
   const [thinking, setThinkingState] = useState(false);
+  const [web, setWebState] = useState(false);
+  const [research, setResearchState] = useState(false);
+  const [connectorsOpen, setConnectorsOpen] = useState(false);
+  const [githubOpen, setGithubOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const conns = useConnections();
   const [images, setImages] = useState<AttachedImage[]>([]);
   const [files, setFiles] = useState<{ name: string; text: string }[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -197,6 +215,10 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setTempState(tempOf.get(thread.id) ?? defaultTemp);
     setStyleState(styleOf.get(thread.id) ?? "normal");
     setThinkingState(thinkOf.get(thread.id) ?? false);
+    setWebState(webOf.get(thread.id) ?? false);
+    setResearchState(researchOf.get(thread.id) ?? false);
+    setConnectorsOpen(false);
+    setGithubOpen(false);
     setImages([]);
     setFiles([]);
     setRenaming(null);
@@ -206,6 +228,21 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setLastApplied(null);
     setEditFrom(null);
   }, [thread?.id, defaultTemp]);
+
+  const setWeb = (v: boolean) => {
+    if (thread) webOf.set(thread.id, v);
+    setWebState(v);
+    if (!v) setResearch(false);
+  };
+  const setResearch = (v: boolean) => {
+    if (thread) researchOf.set(thread.id, v);
+    setResearchState(v);
+    // Research always searches first.
+    if (v && thread) {
+      webOf.set(thread.id, true);
+      setWebState(true);
+    }
+  };
 
   const setMode = (m: ChatMode) => {
     if (thread) modeOf.set(thread.id, m);
@@ -260,13 +297,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const currentModel = conv?.model || thread?.model || defaultModel;
   const modelOptions = useMemo(() => {
     const names = new Set(models.data ?? []);
-    names.add(currentModel);
-    return [...names].map((n) => ({ value: n, label: n }));
-  }, [models.data, currentModel]);
+    const remoteIds = new Set(conns.remote.map((r) => r.value));
+    if (!remoteIds.has(currentModel)) names.add(currentModel);
+    // Local models first, then models on saved Connections (ids "conn:<id>/<model>"; sent by the shell, asked once).
+    return [...[...names].map((n) => ({ value: n, label: n })), ...conns.remote];
+  }, [models.data, currentModel, conns.remote]);
+  const remote = parseRemoteModel(currentModel);
 
   const sys = useMemo(
-    () => (thread ? chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking }) : null),
-    [thread, effMode, board, projectId, style, thinking],
+    () => (thread ? chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research }) : null),
+    [thread, effMode, board, projectId, style, thinking, research],
   );
   const breakdown = useMemo(() => {
     if (!thread || !sys) return null;
@@ -356,15 +396,61 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setLastApplied(null);
     setProposals(null);
     if (opts.compact) setCompacting(true);
-    // Attachments go with this message only: text files as fenced data blocks, pictures as PNG (vision models).
-    const withFiles = !opts.compact && files.length ? [message, ...files.map((f) => fileBlock(f.name, f.text))].join("\n\n") : message;
     const imgs = !opts.compact && images.length ? images : [];
-    const note = imgs.length ? `[Attached images: ${imgs.map((x) => x.name).join(", ")}]\n` : "";
+    if (remote && imgs.length) {
+      // SECURITY: pictures never leave the machine through a connection (the shell refuses them too).
+      toast("info", "Pictures stay on this computer", "Pick a local vision model to send pictures.");
+      if (opts.compact) setCompacting(false);
+      return;
+    }
+    const sentFiles = opts.compact ? [] : files;
     if (!opts.compact) {
       setFiles([]);
       setImages([]);
     }
-    const id = await sendMessage(bridge, convId, note + withFiles, {
+    // Web search (and Research's page reads) through the shell: only when the person turned it on for this chat.
+    let webText = "";
+    if (!opts.compact && web && conns.enabled && conns.hasSearch) {
+      setSearching(true);
+      try {
+        const q = message.replace(/\s+/g, " ").trim().slice(0, 400);
+        const r = await bridge.web.search(q);
+        if (!r.ok) toast("info", "Web search did not work", r.error);
+        else {
+          const sources: WebSource[] = r.results.map((x) => ({ ...x }));
+          if (research) {
+            const pages = await Promise.allSettled(sources.slice(0, RESEARCH_PAGES).map((x) => bridge.web.fetch(x.url)));
+            pages.forEach((pg, i) => {
+              if (pg.status === "fulfilled" && pg.value.ok) sources[i].text = pg.value.page.text.slice(0, MAX_SOURCE_CHARS);
+            });
+          }
+          if (sources.length) webText = webBlock(q, sources);
+          else toast("info", "No web results", "The search returned nothing; the message goes without web sources.");
+        }
+      } finally {
+        setSearching(false);
+      }
+    }
+    // Attachments go with this message only, after a marker so the chat can fold them: text files and web text as
+    // fenced data blocks, pictures as PNG (local vision models only).
+    const extra = [...sentFiles.map((f) => fileBlock(f.name, f.text)), ...(webText ? [webText] : [])];
+    const note = imgs.length ? `[Attached images: ${imgs.map((x) => x.name).join(", ")}]\n` : "";
+    const full = note + (extra.length ? message + ATTACH_MARK + extra.join("\n\n") : message);
+    if (remote) {
+      const p = sendRemote(bridge, convId, full, remote, { systemPrompt: sys.prompt, temperature: temp });
+      if (opts.compact) {
+        const c = getState().conversations.find((x) => x.id === convId);
+        compactingTurn.current = c?.turns[c.turns.length - 1]?.id ?? null;
+      }
+      const ok = await p;
+      persist(bridge);
+      if (!ok && opts.compact) {
+        compactingTurn.current = null;
+        setCompacting(false);
+      }
+      return;
+    }
+    const id = await sendMessage(bridge, convId, full, {
       systemPrompt: sys.prompt,
       temperature: temp,
       ...(imgs.length ? { images: imgs.map((x) => x.png) } : {}),
@@ -396,6 +482,14 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const exportChat = () => {
     if (!conv || !thread) return;
     download(`${thread.title.replace(/[^\w.\- ]/g, "_").slice(0, 80) || "chat"}.md`, conversationMarkdown({ ...conv, title: thread.title }));
+  };
+
+  /** Share: a standalone page of the chat (no scripts, strict CSP), saved where the person chooses. No cloud link. */
+  const shareChat = () => {
+    if (!conv || !thread) return;
+    const html = chatHtml(thread.title, currentModel, conv.turns.filter((t) => !t.error).map((t) => ({ role: t.role, content: splitThinking(t.content).answer })));
+    download(`${thread.title.replace(/[^\w.\- ]/g, "_").slice(0, 80) || "chat"}.html`, html, "text/html");
+    toast("ok", "Chat page saved", "A standalone page with no scripts. Attachments and web text are left out.");
   };
 
   /** Slash commands (Claude Code style). Returns true when `t` was a command. */
@@ -608,6 +702,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               options={["active", "waiting", "done", "archived"].map((st) => ({ value: st, label: st === "archived" ? "archive" : st }))}
             />
             <Button size="sm" variant="ghost" icon="download" label="Export as Markdown" disabled={!conv?.turns.length} onClick={exportChat} />
+            <Button size="sm" variant="ghost" icon="external" disabled={!conv?.turns.length} onClick={shareChat} title="Save the chat as a standalone page to share">
+              Share
+            </Button>
             {confirmDelete ? (
               <>
                 <Button size="sm" variant="danger" onClick={() => void act("threadRemove", { id: thread.id })}>
@@ -669,7 +766,8 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
         <div className="dev-chat" aria-live="polite">
           {conv?.turns.length ? (
             conv.turns.map((t, i) => {
-              const parts = t.role === "assistant" ? splitThinking(t.content) : { thinking: "", answer: t.content };
+              const att = t.role === "user" ? splitAttachments(t.content) : null;
+              const parts = t.role === "assistant" ? splitThinking(t.content) : { thinking: "", answer: att?.text ?? t.content };
               return (
                 <div key={t.id} className={`dev-turn ${t.role}${editFrom !== null && i >= editFrom ? " editing" : ""}`}>
                   <div className="dev-turn-head muted small">
@@ -701,6 +799,14 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                     </details>
                   ) : null}
                   {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={parts.answer || (t.streaming ? "…" : "")} />}
+                  {att?.attachments ? (
+                    <details className="dev-attached">
+                      <summary className="small muted">
+                        <Icon name="book" size={13} /> Attachments and web sources (sent as data)
+                      </summary>
+                      <pre className="dev-attached-text">{att.attachments}</pre>
+                    </details>
+                  ) : null}
                   {t.stats?.completionTokens ? (
                     <div className="muted small num">
                       {t.stats.promptTokens ?? "?"} in · {t.stats.completionTokens} out{t.stats.totalMs ? ` · ${(t.stats.totalMs / 1000).toFixed(1)} s` : ""}
@@ -837,6 +943,31 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               </Button>
             </div>
           ) : null}
+          {connectorsOpen ? (
+            <ConnectorsMenu
+              web={web}
+              research={research}
+              setWeb={setWeb}
+              setResearch={setResearch}
+              repos={project?.repos ?? []}
+              conns={conns}
+              openGithub={() => {
+                setConnectorsOpen(false);
+                setGithubOpen(true);
+              }}
+              onClose={() => setConnectorsOpen(false)}
+            />
+          ) : null}
+          {githubOpen ? (
+            <GithubPicker
+              repos={project?.repos ?? []}
+              onAdd={(got) => {
+                setFiles((cur) => [...cur, ...got].slice(0, MAX_TEXT_FILES));
+                setGithubOpen(false);
+              }}
+              onClose={() => setGithubOpen(false)}
+            />
+          ) : null}
           {images.length || files.length ? (
             <div className="row small dev-attachments" aria-label="Attachments">
               {images.map((img, i) => (
@@ -903,6 +1034,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
           />
           <div className="dev-envbar" role="group" aria-label="Chat environment">
             <Button size="sm" variant="ghost" icon="plus" label="Attach pictures or files" onClick={() => fileInput.current?.click()} />
+            <Button size="sm" variant="ghost" icon="zap" label="Connectors" aria-expanded={connectorsOpen} onClick={() => setConnectorsOpen((v) => !v)} />
             <Select
               aria-label="Model"
               className="dev-env-model"
@@ -932,6 +1064,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             <button type="button" className={`dev-env-chip toggle${thinking ? " on" : ""}`} aria-pressed={thinking} title="Extended thinking: the model reasons first, shown folded" onClick={() => setThinking(!thinking)}>
               <Icon name="sparkles" size={13} /> Think
             </button>
+            {web ? (
+              <button type="button" className="dev-env-chip toggle on" aria-pressed="true" title={research ? "Research: searches and reads the top pages. Click to turn off." : "Web search is on for this chat. Click to turn off."} onClick={() => setWeb(false)}>
+                <Icon name={research ? "search" : "globe"} size={13} /> {searching ? "Searching…" : research ? "Research" : "Web"}
+              </button>
+            ) : null}
+            {remote ? (
+              <span className="dev-env-chip" title="This model runs on a saved connection: messages leave this computer (you are asked once per connection per run)">
+                <Icon name="link" size={13} /> remote
+              </span>
+            ) : null}
             <Button size="sm" variant="ghost" icon="settings" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((v) => !v)}>
               {`T ${temp}`}
             </Button>
@@ -974,7 +1116,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             {streaming ? (
               <Button variant="ghost" icon="stop" label="Stop (Esc)" onClick={stop} />
             ) : (
-              <Button type="submit" variant="primary" icon="send" disabled={!text.trim() && !images.length && !files.length} label={editFrom !== null ? "Resend" : "Send"} />
+              <Button type="submit" variant="primary" icon="send" disabled={searching || (!text.trim() && !images.length && !files.length)} label={editFrom !== null ? "Resend" : "Send"} />
             )}
           </div>
           {settingsOpen ? (

@@ -55,6 +55,9 @@ export function nodeHelperCommands(port: number, tokenFile: string): { token: st
   };
 }
 
+/** Badge text per kind (search kinds feed Develop's web search, plan DEV-26). */
+const KIND_BADGE: Record<ConnectionInfo["kind"], string> = { "p2p-ai": "P2P-AI", openai: "OpenAI-compatible", searxng: "Web search (SearXNG)", brave: "Web search (Brave)" };
+
 const EMPTY: ConnectionInfo = { id: "", name: "", kind: "p2p-ai", baseUrl: "https://", secret: null };
 
 export function ConnectionsView() {
@@ -108,7 +111,7 @@ export function ConnectionsView() {
     setBusy(null);
     setResults((m) => ({
       ...m,
-      [c.id]: r.ok ? { ok: true, text: r.models.length ? `${r.models.length} models: ${r.models.slice(0, 8).join(", ")}${r.models.length > 8 ? ", …" : ""}` : "Answered, with no models." } : { ok: false, text: r.error },
+      [c.id]: r.ok && typeof r.results === "number" ? { ok: true, text: `Search works: ${r.results} results for a test query.` } : r.ok ? { ok: true, text: r.models.length ? `${r.models.length} models: ${r.models.slice(0, 8).join(", ")}${r.models.length > 8 ? ", …" : ""}` : "Answered, with no models." } : { ok: false, text: r.error },
     }));
   };
 
@@ -132,7 +135,7 @@ export function ConnectionsView() {
   const cmds = nodeHelperCommands(proxyPort, tokenFile);
 
   return (
-    <Page title="Connections" description="Other services the app may use: P2P-AI gateways and OpenAI-compatible providers.">
+    <Page title="Connections" description="Other services the app may use: P2P-AI gateways, OpenAI-compatible providers and web search services.">
       <Card title="Connections switch" subtitle="Off by default. While it is off the app contacts none of the services below.">
         <Switch label="Let the app contact the services in Connections" checked={enabled} onChange={(v) => void toggle(v)} />
       </Card>
@@ -165,7 +168,7 @@ export function ConnectionsView() {
                 {items.map((c) => (
                   <tr key={c.id}>
                     <td>
-                      {c.name} <Badge tone={c.kind === "p2p-ai" ? "accent" : "neutral"}>{c.kind === "p2p-ai" ? "P2P-AI" : "OpenAI-compatible"}</Badge>
+                      {c.name} <Badge tone={c.kind === "p2p-ai" ? "accent" : c.kind === "searxng" || c.kind === "brave" ? "info" : "neutral"}>{KIND_BADGE[c.kind]}</Badge>
                     </td>
                     <td>
                       <code>{c.baseUrl}</code>
@@ -200,10 +203,16 @@ export function ConnectionsView() {
               <Select
                 id="conn-kind"
                 value={draft.kind}
-                onChange={(e) => setDraft({ ...draft, kind: e.target.value as ConnectionInfo["kind"] })}
+                onChange={(e) => {
+                  const kind = e.target.value as ConnectionInfo["kind"];
+                  // Brave Search has one fixed address; prefill it.
+                  setDraft({ ...draft, kind, baseUrl: kind === "brave" ? "https://api.search.brave.com" : draft.baseUrl });
+                }}
                 options={[
                   { value: "p2p-ai", label: "P2P-AI gateway" },
                   { value: "openai", label: "OpenAI-compatible provider" },
+                  { value: "searxng", label: "Web search: SearXNG instance (JSON enabled)" },
+                  { value: "brave", label: "Web search: Brave Search API (key required)" },
                 ]}
               />
             </Field>

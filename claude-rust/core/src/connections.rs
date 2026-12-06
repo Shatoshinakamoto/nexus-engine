@@ -51,6 +51,10 @@ pub enum Kind {
     OpenAi,
     /// A P2P-AI gateway (P2P-AI-Gateways serves the same OpenAI-style routes, R-020 of that project).
     P2pAi,
+    /// A SearXNG search instance (`/search?format=json`), for web search in Develop chats (plan DEV-26).
+    Searxng,
+    /// The Brave Search API (fixed address crate::web::BRAVE_API; the key is required), plan DEV-26.
+    Brave,
 }
 
 impl Kind {
@@ -58,12 +62,22 @@ impl Kind {
         match self {
             Kind::OpenAi => "openai",
             Kind::P2pAi => "p2p-ai",
+            Kind::Searxng => "searxng",
+            Kind::Brave => "brave",
         }
     }
+
+    /// True for the search kinds (they answer searches, not chat).
+    pub fn is_search(self) -> bool {
+        matches!(self, Kind::Searxng | Kind::Brave)
+    }
+
     fn parse(v: &str) -> Option<Kind> {
         match v {
             "openai" => Some(Kind::OpenAi),
             "p2p-ai" => Some(Kind::P2pAi),
+            "searxng" => Some(Kind::Searxng),
+            "brave" => Some(Kind::Brave),
             _ => None,
         }
     }
@@ -226,7 +240,7 @@ pub fn check_connection(v: &Value) -> Result<Connection, String> {
         .get("kind")
         .and_then(Value::as_str)
         .and_then(Kind::parse)
-        .ok_or("The kind must be openai or p2p-ai.")?;
+        .ok_or("The kind must be openai, p2p-ai, searxng or brave.")?;
     let base_url = check_base_url(o.get("baseUrl").and_then(Value::as_str).unwrap_or(""))?;
     let secret = match o.get("secret") {
         None | Some(Value::Null) => None,
@@ -234,6 +248,15 @@ pub fn check_connection(v: &Value) -> Result<Connection, String> {
         Some(Value::String(s)) if SECRET_NAME_RE.is_match(s) => Some(s.clone()),
         Some(_) => return Err("Pick a key from Settings › Keys by its name.".into()),
     };
+    if kind == Kind::Brave {
+        // SECURITY: Brave's key may go only to Brave's fixed API host (CWE-522).
+        if !base_url.starts_with("https://api.search.brave.com") {
+            return Err("A Brave connection uses https://api.search.brave.com.".into());
+        }
+        if secret.is_none() {
+            return Err("A Brave connection needs its API key (Settings › Keys).".into());
+        }
+    }
     Ok(Connection {
         id: id.to_string(),
         name,

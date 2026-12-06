@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 54] = [
+pub const BRIDGE_METHODS: [&str; 60] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -66,10 +66,19 @@ pub const BRIDGE_METHODS: [&str; 54] = [
     "connections.remove",
     "connections.setEnabled",
     "connections.test",
+    // Chat through a saved connection from Develop (plan DEV-27, 2026-12-06): asks once per connection per run.
+    "connections.complete",
     // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
     "models.pick",
     "develop.get",
     "develop.act",
+    // GitHub repositories in Develop (plan DEV-25, 2026-12-06): read-only, fixed host api.github.com.
+    "github.repo",
+    "github.tree",
+    "github.file",
+    // Web search and page reading in Develop (plan DEV-26, 2026-12-06): behind the Connections switch.
+    "web.search",
+    "web.fetch",
 ];
 
 /// True when `name` is a bridge method (exact match).

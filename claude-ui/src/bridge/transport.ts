@@ -114,6 +114,16 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       remove: (id) => c("connections.remove", { id }),
       setEnabled: (enabled) => c("connections.setEnabled", { enabled }),
       test: (id) => c("connections.test", { id }),
+      complete: (id, model, messages, options) => c("connections.complete", options ? { id, model, messages, options } : { id, model, messages }),
+    },
+    github: {
+      repo: (repo) => c("github.repo", { repo }),
+      tree: (repo, ref) => c("github.tree", ref ? { repo, ref } : { repo }),
+      file: (repo, path, ref) => c("github.file", ref ? { repo, path, ref } : { repo, path }),
+    },
+    web: {
+      search: (query, connectionId) => c("web.search", connectionId ? { query, connectionId } : { query }),
+      fetch: (url) => c("web.fetch", { url }),
     },
     develop: {
       get: (projectId) => c("develop.get", projectId ? { projectId } : {}),

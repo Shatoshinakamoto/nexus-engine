@@ -1450,7 +1450,56 @@ export function createMockBridge(): Bridge {
         const c = demoConnections.items.find((x) => x.id === id);
         if (!c) return delay({ ok: false as const, error: "Unknown connection.", code: "E_BAD_REQUEST" as const });
         // The demo never contacts anything: it answers with a made-up model list.
+        if (c.kind === "searxng" || c.kind === "brave") return delay({ ok: true as const, status: 200, models: [], results: 3 }, 400);
         return delay({ ok: true as const, status: 200, models: c.kind === "p2p-ai" ? ["llama3.2:3b", "qwen2.5:7b"] : ["gpt-demo-mini"] }, 400);
+      },
+      async complete(id, model, messages) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
+        const c = demoConnections.items.find((x) => x.id === id && x.kind !== "searxng" && x.kind !== "brave");
+        if (!c) return delay({ ok: false as const, error: "Unknown chat connection.", code: "E_BAD_REQUEST" as const });
+        // Echo only what the person typed (attachments and web text follow lib/develop ATTACH_MARK).
+        const last = (messages[messages.length - 1]?.content ?? "").split("\n\n— Attachments")[0];
+        addAudit("connections.complete", `${new URL(c.baseUrl).host} ${model}`, "allowed", "Answered (demo)");
+        // The demo never contacts anything: a made-up answer that names where a real one would come from.
+        return delay({ ok: true as const, content: `(Demo answer from ${c.name}, model ${model}.) You said: ${last.slice(0, 200)}`, usage: { promptTokens: 120, completionTokens: 24 } }, 600);
+      },
+    },
+    github: {
+      async repo(repo) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections to read GitHub.", code: "E_PRIVACY_LOCK" as const });
+        if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(repo)) return delay({ ok: false as const, error: "Name a repository as owner/name, for example rust-lang/rust.", code: "E_BAD_REQUEST" as const });
+        return delay({ ok: true as const, repo: { fullName: repo, description: "Demo repository (the browser preview reads nothing from GitHub).", defaultBranch: "main", private: false, htmlUrl: `https://github.com/${repo}` } });
+      },
+      async tree(_repo) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections to read GitHub.", code: "E_PRIVACY_LOCK" as const });
+        return delay({ ok: true as const, ref: "main", truncated: false, files: ["README.md", "docs/ARCHITECTURE.md", "src/lib.rs", "src/main.rs", "Cargo.toml"].map((path, i) => ({ path, size: 400 + i * 120 })) }, 300);
+      },
+      async file(repo, path) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections to read GitHub.", code: "E_PRIVACY_LOCK" as const });
+        if (path.includes("..") || path.startsWith("/")) return delay({ ok: false as const, error: "Pick a file inside the repository.", code: "E_BAD_REQUEST" as const });
+        addAudit("github.file", `${repo}:${path}`, "auto", "Read (demo)");
+        return delay({ ok: true as const, file: { path, size: 64, text: `# ${path}\n\nDemo content of ${repo}/${path} (the browser preview reads nothing from GitHub).\n` } });
+      },
+    },
+    web: {
+      async search(query) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections to search the web.", code: "E_PRIVACY_LOCK" as const });
+        const c = demoConnections.items.find((x) => x.kind === "searxng" || x.kind === "brave");
+        if (!c) return delay({ ok: false as const, error: "Add a search service under Connections first (SearXNG or Brave Search).", code: "E_BAD_REQUEST" as const });
+        const q = query.slice(0, 80);
+        return delay({
+          ok: true as const,
+          via: c.name,
+          results: [
+            { title: `${q}: overview (demo result)`, url: "https://example.com/overview", snippet: "Demo search result; the browser preview contacts nothing." },
+            { title: `${q}: documentation (demo result)`, url: "https://example.org/docs", snippet: "A second demo result." },
+          ],
+        }, 400);
+      },
+      async fetch(url) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections to read web pages.", code: "E_PRIVACY_LOCK" as const });
+        if (!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(url) || /localhost/i.test(url)) return delay({ ok: false as const, error: "Only public https pages can be read.", code: "E_BAD_REQUEST" as const });
+        return delay({ ok: true as const, page: { url, title: "Demo page", text: `Demo text of ${url}. The browser preview reads nothing from the web.\n` } }, 300);
       },
     },
     develop: {

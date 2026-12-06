@@ -349,6 +349,12 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.connections.remove("lab"),
     bridge.connections.setEnabled(true),
     bridge.connections.test("lab"),
+    bridge.connections.complete("lab", "llama3.2", [{ role: "user", content: "hi" }]),
+    bridge.github.repo("o/n"),
+    bridge.github.tree("o/n"),
+    bridge.github.file("o/n", "README.md"),
+    bridge.web.search("nexus"),
+    bridge.web.fetch("https://example.com"),
     bridge.develop.get(),
     bridge.develop.act("itemAdd", { projectId: "pj_0123456789abcdef", title: "x" }, "model"),
   ]);

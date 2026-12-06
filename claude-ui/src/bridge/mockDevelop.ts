@@ -258,7 +258,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
   }
   switch (action) {
     case "projectCreate": {
-      if (model && ("instructions" in p || "knowledge" in p)) return fail("Only the person can set project instructions and knowledge.");
+      if (model && ("instructions" in p || "knowledge" in p || "repos" in p)) return fail("Only the person can set project instructions, knowledge and repositories.");
       const pr: DevProject = {
         id: id("pj"),
         name: str(p.name, "Project").slice(0, 200),
@@ -267,6 +267,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         docsFolder: "docs/develop",
         instructions: str(p.instructions),
         knowledge: [],
+        repos: [],
         starred: false,
         archived: false,
         createdAt: t,
@@ -279,7 +280,11 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
       const pr = x.projects.find((r) => r.id === p.id);
       if (!pr) return fail("No such project.");
       if ("bypassUntil" in p) return fail("Use Bypass permissions in the chat to change this.");
-      if (model && ("instructions" in p || "knowledge" in p || "archived" in p)) return fail("Only the person can change project instructions, knowledge or archiving.");
+      if (model && ("instructions" in p || "knowledge" in p || "repos" in p || "archived" in p))
+        return fail("Only the person can change project instructions, knowledge, repositories or archiving.");
+      // SECURITY: same owner/name allow-list as the shell's github::check_repo (CWE-20).
+      if (Array.isArray(p.repos) && (p.repos as unknown[]).some((r) => typeof r !== "string" || !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(r) || r.endsWith("/.") || r.endsWith("/..")))
+        return fail("Repositories must look like owner/name.");
       if (
         Array.isArray(p.knowledge) &&
         (p.knowledge as unknown[]).some((k) => typeof k !== "string" || (!k.startsWith("https://") && (k.includes("://") || k.startsWith("/") || k.split(/[\\/]/).includes(".."))))
@@ -287,6 +292,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         return fail("Knowledge paths must be relative and stay inside the workspace.");
       for (const k of ["name", "description", "instructions", "docsFolder"] as const) if (typeof p[k] === "string") pr[k] = p[k] as string;
       if (Array.isArray(p.knowledge)) pr.knowledge = (p.knowledge as string[]).slice(0, 32);
+      if (Array.isArray(p.repos)) pr.repos = [...new Set(p.repos as string[])].slice(0, 16);
       if (Array.isArray(p.workspaces)) pr.workspaces = (p.workspaces as string[]).slice(0, 8);
       if (typeof p.starred === "boolean") pr.starred = p.starred;
       if (typeof p.archived === "boolean") pr.archived = p.archived;

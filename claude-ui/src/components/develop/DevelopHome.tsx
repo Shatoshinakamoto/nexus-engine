@@ -25,6 +25,7 @@ import { Icon } from "../Icon";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Select, TextArea, fmtRelative } from "../ui";
 import type { DevPanelProps } from "../../views/Develop";
 import { KIND_ICON, KIND_LABEL } from "./DevelopRail";
+import { GithubRepos } from "./DevelopConnectors";
 
 /** A knowledge entry the shell will accept: an https link, or a relative path that stays inside the workspace. */
 export function knowledgeOk(k: string): boolean {
@@ -310,6 +311,7 @@ export function ProjectHome(props: DevPanelProps & { openSection: (s: DevSection
           </div>
         </Card>
 
+        <GithubRepos project={project} act={act} />
         <Card title="Folders and memory">
           <div className="stack small">
             {project.workspaces.length ? (

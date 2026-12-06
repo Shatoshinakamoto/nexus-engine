@@ -3178,6 +3178,51 @@ button.unstyled {
 .dev-env-style {
   width: auto;
 }
+
+/* Connectors menu, GitHub picker and folded attachments (DEV-25..28). */
+.dev-connectors,
+.dev-github-picker {
+  margin-bottom: 8px;
+}
+.dev-connector-row {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.dev-connector-row:last-child {
+  border-bottom: 0;
+}
+.dev-github-files {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 4px 8px;
+}
+.dev-github-files label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  padding: 2px 0;
+}
+.dev-attached {
+  margin-top: 6px;
+}
+.dev-attached-text {
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  padding: 8px;
+}
 .dev-env-mode.danger.on {
   background: var(--danger-soft);
   color: var(--danger);
