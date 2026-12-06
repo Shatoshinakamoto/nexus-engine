@@ -1265,3 +1265,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_080039Z_router9-bench_b170001,2026-12-06T08:00:39Z,router9-bench,b170001,,cloud container,pass,,,,Setup benchmark run 2 on 5 local models (could/couldn't per task)
 2026-12-06_080252Z_runtime-kv-store_65a90e3,2026-12-06T08:02:52Z,runtime-kv-store,65a90e3,,cloud container,pass,6,0,0,"AR-21b + vectorised int8 decode: real models, tokens/memory/speed"
 2026-12-06_080955Z_router9_b170001,2026-12-06T08:09:55Z,router9,b170001,,cloud container,pass,620,0,1,"nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests"
+2026-12-06_083006Z_router9_d1d10a7,2026-12-06T08:30:06Z,router9,d1d10a7,,cloud container,pass,554,0,,nexus-router9 unit tests after the file-cache planner fix
