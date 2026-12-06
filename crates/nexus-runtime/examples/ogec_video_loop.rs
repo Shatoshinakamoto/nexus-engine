@@ -89,19 +89,19 @@ fn main() {
         .ok()
         .map(|v| num::<f32>(&v, "OGEC_VIDEO_OUTLIER"))
         .unwrap_or(VideoSpec::default().outlier_share);
-    // OGEC_VIDEO_MEMORY=0 turns the OGEC-9b background memory off (A/B runs).
+    // OGEC_VIDEO_MEMORY=1 turns the OGEC-9b background memory on (off by default).
     let memory = std::env::var("OGEC_VIDEO_MEMORY")
-        .map(|v| v != "0")
-        .unwrap_or(true);
+        .map(|v| v == "1")
+        .unwrap_or(VideoSpec::default().memory);
     // OGEC_VIDEO_SETTLE: settle radius in patches (0 = off, at most 8).
     let settle_radius = std::env::var("OGEC_VIDEO_SETTLE")
         .ok()
         .map(|v| num::<usize>(&v, "OGEC_VIDEO_SETTLE"))
         .unwrap_or(VideoSpec::default().settle_radius);
-    // OGEC_VIDEO_PAINTED=0 cuts refine boxes from the raw source (OGEC-9 behaviour).
+    // OGEC_VIDEO_PAINTED=1 cuts refine boxes from the current painting (off by default).
     let painted_context = std::env::var("OGEC_VIDEO_PAINTED")
-        .map(|v| v != "0")
-        .unwrap_or(true);
+        .map(|v| v == "1")
+        .unwrap_or(VideoSpec::default().painted_context);
     let spec = VideoSpec {
         painted_context,
         settle_radius,

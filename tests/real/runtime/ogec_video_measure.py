@@ -23,8 +23,8 @@ ap.add_argument("--side", type=int, default=256, choices=[256, 384, 512])
 ap.add_argument("--min-box", type=int, default=64, choices=[64, 128, 192, 256])
 ap.add_argument("--clips", default="static,pan,action")  # comma list of static, pan, action
 ap.add_argument("--settle", type=int, default=2, choices=range(0, 9))  # OGEC-9b settle radius in patches
-ap.add_argument("--painted", type=int, default=1, choices=[0, 1])  # OGEC-9b painted context on/off
-ap.add_argument("--memory", type=int, default=1, choices=[0, 1])  # OGEC-9b background memory on/off
+ap.add_argument("--painted", type=int, default=0, choices=[0, 1])  # OGEC-9b painted context on/off
+ap.add_argument("--memory", type=int, default=0, choices=[0, 1])  # OGEC-9b background memory on/off
 ap.add_argument("--outlier", type=float, default=0.01)  # OGEC-9b outlier share; 1.0 = OGEC-9 behaviour
 ap.add_argument("--steps", type=int, default=2)
 ap.add_argument("--strength", type=float, default=0.5)

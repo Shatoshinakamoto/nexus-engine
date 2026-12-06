@@ -135,9 +135,13 @@ impl Default for VideoSpec {
             min_box: ALIGN,
             pixel_threshold: 40,
             outlier_share: 0.01,
-            memory: true,
+            // Off by default: no measured gain on the test clips (the
+            // background was never seen before it was uncovered), opt-in.
+            memory: false,
             settle_radius: 2,
-            painted_context: true,
+            // Off by default: measured worse with SD-Turbo (re-painting a
+            // painting drifts further, plan section 9.15), opt-in.
+            painted_context: false,
         }
     }
 }
