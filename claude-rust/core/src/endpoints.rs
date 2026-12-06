@@ -254,7 +254,7 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "r9PoolGet" => EndpointCall::get("/r9/api/pool"),
         // SECURITY: only the documented keys are forwarded (CWE-915); the router validates them again.
         "r9PoolPlan" => EndpointCall::post("/r9/api/pool/plan", Value::Object(pick_keys(&o, &["target", "num_ctx", "models", "vram_gb", "use_cache"]))),
-        "r9PoolApply" => EndpointCall::post("/r9/api/pool/apply", Value::Object(pick_keys(&o, &["members", "combo"]))),
+        "r9PoolApply" => EndpointCall::post("/r9/api/pool/apply", Value::Object(pick_keys(&o, &["members", "combo", "vram_gb"]))),
         "r9PoolRelease" => EndpointCall::post("/r9/api/pool/release", Value::Object(Map::new())),
         "r9BenchGet" => EndpointCall::get("/r9/api/bench"),
         "r9BenchStart" => EndpointCall::post(

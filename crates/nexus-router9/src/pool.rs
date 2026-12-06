@@ -149,6 +149,13 @@ pub struct Card {
     pub tags: Vec<String>,
     /// Benchmark pass rate 0..1 when a benchmark has run.
     pub bench: Option<f64>,
+    /// Memory Ollama really used for this model in the last benchmark: (num_ctx it ran with, bytes). Beats the
+    /// estimate (a real PC run measured qwen2.5:14b at 18.4 GB against a 12.6 GB estimate).
+    #[serde(skip)]
+    pub measured: Option<(u32, u64)>,
+    /// KV cache copies Ollama keeps per model: `OLLAMA_NUM_PARALLEL` (each parallel slot gets its own window).
+    #[serde(skip)]
+    pub kv_mult: u32,
 }
 
 impl Card {
@@ -163,7 +170,7 @@ impl Card {
                 tags.push(tag.to_string());
             }
         }
-        Card { model, file_bytes, params: info.params, family: info.family.clone(), caps: info.caps.clone(), ctx_max: info.ctx_max, info, tags, bench: None }
+        Card { model, file_bytes, params: info.params, family: info.family.clone(), caps: info.caps.clone(), ctx_max: info.ctx_max, info, tags, bench: None, measured: None, kv_mult: 1 }
     }
 
     /// Billions of parameters (from the count, else guessed from the file size at ~4.5 bits per weight).
@@ -174,13 +181,19 @@ impl Card {
         }
     }
 
-    /// Estimated memory with a `num_ctx` window: weights + KV cache (f16) + fixed overhead.
+    /// Estimated memory with a `num_ctx` window: weights + KV cache (f16, times the parallel slots) + fixed
+    /// overhead. A benchmark measurement at the same window replaces the estimate.
     pub fn est_bytes(&self, num_ctx: u32) -> u64 {
+        if let Some((ctx, bytes)) = self.measured {
+            if ctx == num_ctx && bytes > 0 {
+                return bytes;
+            }
+        }
         let kv = ollama::kv_bytes(&self.info, num_ctx).unwrap_or_else(|| {
             // Unknown shape: assume ~0.1 MiB per token per billion parameters (typical GQA models).
             (self.params_b() * 0.1 * 1024.0 * 1024.0 * num_ctx as f64) as u64
         });
-        self.file_bytes + kv + OVERHEAD_BYTES
+        self.file_bytes + kv.saturating_mul(self.kv_mult.max(1) as u64) + OVERHEAD_BYTES
     }
 
     /// Value used to compare models: benchmark pass rate when known, else a size-based guess (bigger knows more,
@@ -230,6 +243,15 @@ impl Plan {
     pub fn to_members(&self) -> Vec<PoolMember> {
         self.members.iter().map(|m| PoolMember { model: m.model.clone(), role: m.role.clone(), num_ctx: m.num_ctx }).collect()
     }
+}
+
+/// Memory a pool of several models may use when the person gave the graphics memory: Ollama keeps a model only
+/// where it was placed, and when a new model does not fit on the GPU next to the loaded ones it unloads them
+/// rather than spill to system RAM (seen on a real PC: 3 models planned in 64 GiB of RAM+VRAM, a 20 GB GPU,
+/// Ollama kept one at a time). So a multi-model pool must fit in graphics memory alone.
+pub fn gpu_budget(vram_gb: f64, headroom_pct: u32) -> u64 {
+    let raw = (vram_gb.max(0.0) * 1024.0 * 1024.0 * 1024.0) as u64;
+    raw - raw / 100 * headroom_pct.min(90) as u64
 }
 
 /// Memory the pool may use: (available RAM + graphics memory the person gave) minus headroom. With `use_cache`,
@@ -455,6 +477,19 @@ impl KeeperStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn measured_size_and_parallel_slots_change_the_estimate() {
+        let mut c = card("ollama-local/m:14b", 14.0, true);
+        let base = c.est_bytes(16384);
+        c.kv_mult = 3;
+        assert!(c.est_bytes(16384) > base, "3 parallel slots keep 3 windows");
+        c.measured = Some((16384, 18_351_820_635));
+        assert_eq!(c.est_bytes(16384), 18_351_820_635, "a measurement at the same window wins");
+        assert_ne!(c.est_bytes(8192), 18_351_820_635, "a measurement at another window is not reused");
+        // GPU budget ignores system RAM.
+        assert_eq!(gpu_budget(20.0, 0), 20 * (1u64 << 30));
+    }
 
     #[test]
     fn windows_cache_counted_separately() {

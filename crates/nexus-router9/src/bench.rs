@@ -66,6 +66,22 @@ impl BenchState {
         }
         out
     }
+
+    /// Memory Ollama really used per model in the last report: model -> (num_ctx, bytes).
+    pub fn measured(&self) -> HashMap<String, (u32, u64)> {
+        let mut out = HashMap::new();
+        if let Some(ms) = self.report.as_ref().and_then(|r| r.get("models")).and_then(Value::as_array) {
+            for m in ms {
+                let name = m.get("model").and_then(Value::as_str);
+                let ctx = m.get("num_ctx").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok());
+                let bytes = m.get("measured_bytes").and_then(Value::as_u64);
+                if let (Some(n), Some(c), Some(b)) = (name, ctx, bytes) {
+                    out.insert(n.to_string(), (c, b));
+                }
+            }
+        }
+        out
+    }
 }
 
 fn now_unix() -> u64 {

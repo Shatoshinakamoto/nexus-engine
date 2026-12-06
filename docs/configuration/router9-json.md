@@ -75,8 +75,9 @@ Timeouts and `heartbeat_s` are clamped by `Config::clamped()`; the other ranges 
 | `check_s` | int | 60 | 10..3600 | Keeper interval. |
 | `protect` | bool | `true` | — | While on, cold local models outside the pool are only a last resort (so they don't push pool models out). |
 | `headroom_pct` | int | 15 | 0..90 | Memory kept free when planning. |
-| `vram_gb` | number | 0 | 0..4096 | Graphics memory to plan with (Ollama does not report it; nothing probes the GPU). |
+| `vram_gb` | number | 0 | 0..4096 | Graphics memory to plan with (Ollama does not report it; nothing probes the GPU). When set, a pool of 2+ models is planned to fit in graphics memory alone: Ollama unloads models rather than spill a second one to RAM. `/api/pool/apply` saves the value it was planned with. |
 | `use_cache` | bool | false | true/false | Also plan with RAM other programs hold only as file cache (memory-mapped model files). Windows counts those pages as used, so the free figure can be far too low while a big model is being read. Security/availability: on means the OS drops that cache when the pool loads, which slows those programs; keep off unless nothing else heavy runs. |
+| `ollama_parallel` | integer | 1 | 1..16 | The `OLLAMA_NUM_PARALLEL` your Ollama server runs with (the router cannot read another program's settings). Each parallel slot keeps its own context window, so memory per model grows with it (a 14B at 16k used 18.4 GB with 3 slots against a 12.6 GB one-slot estimate). Set it to match; 1 lets more models stay loaded. |
 
 ## Annotated example (safe placeholders)
 

@@ -458,15 +458,33 @@ pub(crate) async fn make_plan(state: &Arc<AppState>, cfg: &Config, req: &PlanReq
     if !req.models.is_empty() {
         cards.retain(|c| req.models.contains(&c.model));
     }
-    let scores = state.bench.lock().unwrap_or_else(|e| e.into_inner()).scores();
+    let (scores, measured) = {
+        let b = state.bench.lock().unwrap_or_else(|e| e.into_inner());
+        (b.scores(), b.measured())
+    };
+    let kv_mult = cfg.pool.ollama_parallel.clamp(1, 16);
     for c in &mut cards {
         c.bench = scores.get(&c.model).copied();
+        c.measured = measured.get(&c.model).copied();
+        c.kv_mult = kv_mult;
     }
     let num_ctx = req.num_ctx.unwrap_or(cfg.settings.min_num_ctx.max(8192)).clamp(2048, 1_048_576);
     let vram = req.vram_gb.unwrap_or(cfg.pool.vram_gb);
     let use_cache = req.use_cache.unwrap_or(cfg.pool.use_cache);
-    let budget = pool::budget(&host, vram, cfg.pool.headroom_pct, use_cache);
-    let mut plan = pool::plan(&cards, req.target.min(crate::config::MAX_POOL), num_ctx, budget);
+    let target = req.target.min(crate::config::MAX_POOL);
+    // A pool of several models must fit on the GPU when there is one (Ollama unloads instead of spilling to RAM);
+    // one model alone may still spill over into system RAM.
+    let gpu_only = vram > 0.0 && target != 1;
+    let budget = if gpu_only { pool::gpu_budget(vram, cfg.pool.headroom_pct) } else { pool::budget(&host, vram, cfg.pool.headroom_pct, use_cache) };
+    let mut plan = pool::plan(&cards, target, num_ctx, budget);
+    if gpu_only {
+        plan.why = format!("{} (fits in graphics memory: Ollama keeps several models loaded only when all fit on the GPU)", plan.why);
+    } else if vram <= 0.0 && target != 1 {
+        plan.warnings.push("graphics memory not set: if Ollama uses a GPU, enter its memory or the pool may not stay loaded".into());
+    }
+    if kv_mult > 1 {
+        plan.warnings.push(format!("OLLAMA_NUM_PARALLEL={kv_mult} keeps {kv_mult} context windows per model; 1 lets more models stay loaded"));
+    }
     // Tell the person when much of "used" RAM is only file cache another program holds (found on a real PC:
     // 6 of 96 GiB free while a big model compile had ~67 GB of its file mapped), so a short plan has a reason.
     if !use_cache && host.ram_cache >= 4 * (1u64 << 30) {
@@ -502,6 +520,9 @@ pub(crate) struct ApplyReq {
     /// Also add/replace a combo with this name using the plan (swarm: lead + helpers).
     #[serde(default)]
     pub combo: Option<String>,
+    /// Graphics memory the plan was made with, GiB; saved so the keeper and later plans use it.
+    #[serde(default)]
+    pub vram_gb: Option<f64>,
 }
 
 /// Turns the pool on with these members (the keeper then loads them). Person-only (approval dialog in the desktop).
@@ -512,6 +533,9 @@ pub(crate) async fn pool_apply(State(s): State<Arc<AppState>>, h: HeaderMap, Jso
     let mut cfg = s.cfg();
     cfg.pool.members = req.members.clone();
     cfg.pool.enabled = !req.members.is_empty();
+    if let Some(v) = req.vram_gb {
+        cfg.pool.vram_gb = v; // validated (0..4096) by cfg.validate() below
+    }
     if let Some(name) = req.combo.filter(|n| !n.is_empty()) {
         let mut ms = req.members.clone();
         ms.sort_by_key(|m| if m.role == "lead" { 0 } else { 1 });

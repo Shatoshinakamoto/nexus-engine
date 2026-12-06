@@ -632,7 +632,7 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
   };
   const apply = async (members: { model: string; role: string; num_ctx: number }[]) => {
     // SECURITY: sensitive action; the shell lists every model that will stay loaded before anything loads.
-    const r = await bridge.proxy.call("r9PoolApply", { members, combo: clip(comboName.trim(), 64) || undefined });
+    const r = await bridge.proxy.call("r9PoolApply", { members, combo: clip(comboName.trim(), 64) || undefined, vram_gb: vram });
     setMsg(r.ok ? "Pool on. The keeper is loading the models now." : r.declined ? "Not applied (declined)." : `Not applied: ${r.error}`);
     if (r.ok) onApplied();
     void refresh();

@@ -234,6 +234,7 @@ curl -s http://127.0.0.1:20129/api/bench
 | Request fails with `too big for this model` | Raise `max_num_ctx` (memory permitting) or add a member with a longer context. |
 | Long silence before the first token | Check `/api/status` phase: `loading` (cold model) or `waiting for first token` (prefill of a long prompt on CPU). |
 | Hermes says the context is too small | Set `max_num_ctx` ≥ 65536 and use a model trained for ≥ 64K. |
+| Pool models keep getting evicted / parked ("Ollama keeps fewer models than the pool") | On a GPU, all pool models must fit in graphics memory together. Enter the real `vram_gb`, set `OLLAMA_NUM_PARALLEL=1` (and `pool.ollama_parallel` to match), run the benchmark so measured sizes replace estimates, then plan again. |
 | `model not installed` | `ollama pull <model>`; cloud-only Ollama entries (no local weights) are skipped. |
 | Pool member shows `parked` | Ollama unloaded it 3 times: start Ollama with `OLLAMA_MAX_LOADED_MODELS` at least the pool size, or plan fewer models / a smaller context. |
 | Plan says "not even one model fits" | Enter your graphics memory, lower the context per model, or free memory. |

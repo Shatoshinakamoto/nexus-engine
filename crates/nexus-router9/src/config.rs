@@ -196,11 +196,15 @@ pub struct PoolCfg {
     /// Off by default: the OS frees that cache when the pool loads, which slows those programs.
     #[serde(default)]
     pub use_cache: bool,
+    /// The `OLLAMA_NUM_PARALLEL` the Ollama server runs with (the router can't read another process's settings).
+    /// Each parallel slot keeps its own context window, so memory per model grows with it. 1..16.
+    #[serde(default = "one")]
+    pub ollama_parallel: u32,
 }
 
 impl Default for PoolCfg {
     fn default() -> Self {
-        PoolCfg { enabled: false, members: Vec::new(), keep_alive: "-1".into(), check_s: 60, protect: true, headroom_pct: 15, vram_gb: 0.0, use_cache: false }
+        PoolCfg { enabled: false, members: Vec::new(), keep_alive: "-1".into(), check_s: 60, protect: true, headroom_pct: 15, vram_gb: 0.0, use_cache: false, ollama_parallel: 1 }
     }
 }
 
@@ -474,6 +478,9 @@ impl Config {
         check_str("pool keep_alive", &p.keep_alive)?;
         if !(10..=3600).contains(&p.check_s) || p.headroom_pct > 90 || !(0.0..=4096.0).contains(&p.vram_gb) {
             return Err(ConfigError("pool needs check_s 10-3600, headroom_pct 0-90, vram_gb 0-4096".into()));
+        }
+        if !(1..=16).contains(&p.ollama_parallel) {
+            return Err(ConfigError("pool.ollama_parallel must be 1-16".into()));
         }
         Ok(())
     }
