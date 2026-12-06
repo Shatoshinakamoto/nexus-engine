@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Gemma 4 E2B/E4B and 26B-A4B files checked before they run (NRT-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-129, CWE-190, CWE-664, CWE-694, CWE-754
+- **Severity:** not applicable (new input formats accepted, each with fail-closed checks)
+- **Affected:** `crates/nexus-ollama/src/arch.rs`, `compiler.rs`; `crates/nexus-runtime/src/engine.rs`, `cube.rs`
+- **What changed:** Gemma 4 files with per-layer embeddings, KV-shared layers or a routed expert block, refused by
+  name until now, are accepted. The PLE width is bounded and its tensors' shapes checked at load; the shared-KV layout
+  must point each shared layer at an earlier layer of the same kind with its own K/V; every MoE vector is checked
+  against the hidden size or expert count and every expert's projections are required at load; a fused gate/up slab
+  must split evenly on block boundaries and may not duplicate roles; router choices are checked again before use;
+  batched and sliced paths not built for these layers are switched off or refused.
+- **Why it is secure now:** malformed or half-converted files fail at load with a clear error instead of reading out
+  of bounds or running a wrong graph (NIST SI-10, fail closed).
+- **Verification:** runs `2026-12-06_104651Z`, `104958Z`, `105016Z` (real E2B) and `110649Z` (synthetic 26B-A4B
+  layout), `111942Z` (E2B after the q/k/v merge) and regression `111727Z` under `HistoryTest/runs/`.
+
 ## 2026-12-06 — Answer confidence telemetry (numbers only)
 - **Type:** hardening review of a new telemetry field
 - **CVE / CWE / advisory:** none; CWE-754, CWE-200 considered
