@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-06 - Exact decode reads rows in order (RTM-5)
+
+### Changed
+- `NEXUS_EXACT_TRANSPOSED_HSUM` now takes `0`, `1` (default) or `rows`. A PC run found the 8-rows-at-once decode path slower than before on a Ryzen 5900X, so the default decode path now sums 8 blocks of one row at a time (one in-order memory stream); `rows` keeps the old path. Batched passes are unchanged. All settings are bit-identical.
+
+### Evidence
+- [`214614Z` cloud A/B](../HistoryTest/runs/2026-12-06_214614Z_runtime-cpu-kernels_1b28e76/RUN.md); `214357Z` invalid (harness crash).
+
 ## 2026-12-06 - Fast native voice (OGEC-6c)
 
 ### Added

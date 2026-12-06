@@ -1359,3 +1359,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_210321Z_ar06-ledger_de4fe59,2026-12-06T21:03:21Z,ar06-ledger,de4fe59,,cloud container,pass,,,,AR-06: scheduler page charge vs unique KV pages with a shared prefix
 2026-12-06_210417Z_ar06-ledger_de4fe59,2026-12-06T21:04:17Z,ar06-ledger,de4fe59,,cloud container,pass,,,,AR-06: shared-prefix batch under tight vs loose KV budget
 2026-12-06_210526Z_ar-c4-cost-gate_de4fe59,2026-12-06T21:05:26Z,ar-c4-cost-gate,de4fe59,,cloud container,pass,,,,AR-C4: cloud host disk speed vs NXWP decode (cost gate)
+2026-12-06_214357Z_runtime-cpu-kernels_ff5e674,2026-12-06T21:43:57Z,runtime-cpu-kernels,ff5e674,,cloud container,invalid,,,,"INVALID (Harness bug: a leftover print from the two-setting version raised KeyError after the first model. Only Granite 4 1B finished (0: 8.95, 1: 10.29, rows: 11.42 tok/s, same tokens); rerun after t"
+2026-12-06_214614Z_runtime-cpu-kernels_1b28e76,2026-12-06T21:46:14Z,runtime-cpu-kernels,1b28e76,,cloud container,pass,,,,"exact decode: per-block vs 8-rows vs 8-blocks horizontal sums, cloud A/B"

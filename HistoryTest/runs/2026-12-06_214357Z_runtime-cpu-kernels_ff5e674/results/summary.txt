@@ -1,0 +1,11 @@
+id: 2026-12-06_214357Z_runtime-cpu-kernels_ff5e674
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 119.1
+commit: ff5e6742ff6aedb134f1e83fea4d5ce4f7eceb8e
+machine: cloud

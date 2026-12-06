@@ -1,0 +1,5 @@
+granite-4.0-h-1b-Q8_0.gguf               [0] decode 9.44 tok/s  [1] decode 10.56 tok/s  [rows] decode 12.01 tok/s  same=True
+Phi-4-mini-instruct-Q4_K_M.gguf          [0] decode 4.23 tok/s  [1] decode 4.78 tok/s  [rows] decode 6.87 tok/s  same=True
+qwen2.5-0.5b-instruct-q8_0.gguf          [0] decode 29.91 tok/s  [1] decode 32.95 tok/s  [rows] decode 37.0 tok/s  same=True
+Qwen3.5-0.8B-Q8_0.gguf                   [0] decode 17.52 tok/s  [1] decode 20.15 tok/s  [rows] decode 21.73 tok/s  same=True
+SmolLM2-135M-Instruct-Q8_0.gguf          [0] decode 97.49 tok/s  [1] decode 96.31 tok/s  [rows] decode 113.03 tok/s  same=True
