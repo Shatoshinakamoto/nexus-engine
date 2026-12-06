@@ -59,7 +59,8 @@ pub enum Kind {
     ImageMultiStep,
     /// `RuntimeAppState::audio_engine` (MusicGen).
     Music,
-    /// `RuntimeAppState::speech_engine` (Parler-TTS tiny).
+    /// `RuntimeAppState::speech_engine` (Parler-TTS tiny) and
+    /// `RuntimeAppState::vits_engine` (VITS, OGEC-6c).
     Speech,
 }
 
@@ -313,6 +314,11 @@ pub fn release_pass(state: &crate::server::RuntimeAppState, policy: &ReleasePoli
         drop(e);
         released += 1;
     }
+    // OGEC-6c: the VITS voice shares the speech slot's clock.
+    if let Some(e) = take_if_releasable(&state.vits_engine, Kind::Speech, clock, policy, avail) {
+        drop(e);
+        released += 1;
+    }
     if released > 0 {
         trim_heap();
     }
@@ -329,7 +335,14 @@ pub fn status_json(state: &crate::server::RuntimeAppState) -> serde_json::Value 
             Kind::ImageTurbo => state.image_engine.try_lock().map(|g| g.is_some()).ok(),
             Kind::ImageMultiStep => state.image_sd2_engine.try_lock().map(|g| g.is_some()).ok(),
             Kind::Music => state.audio_engine.try_lock().map(|g| g.is_some()).ok(),
-            Kind::Speech => state.speech_engine.try_lock().map(|g| g.is_some()).ok(),
+            Kind::Speech => {
+                let parler = state.speech_engine.try_lock().map(|g| g.is_some()).ok();
+                let vits = state.vits_engine.try_lock().map(|g| g.is_some()).ok();
+                match (parler, vits) {
+                    (Some(a), Some(b)) => Some(a || b),
+                    _ => None,
+                }
+            }
         }
         .or(Some(true))
     };

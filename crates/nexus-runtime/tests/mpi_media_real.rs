@@ -169,8 +169,10 @@ async fn speech_stream_speaks_an_appended_sentence() {
     let base = serve(&models).await;
     let c = reqwest::Client::new();
     let req = |inject: bool| {
+        // OGEC-6c: `engine: parler` keeps this test on Parler (VITS is chosen by default when installed and has its
+        // own live check, tests/real/production/live_ogec_vits_speech.py).
         serde_json::json!({"input": "Hello there.", "seed": 3, "temperature": 1.0, "max_seconds": 8.0,
-                           "nexus_inject": inject})
+                           "nexus_inject": inject, "engine": "parler"})
     };
     // Baseline without edits.
     let body = c.post(format!("{base}/v1/nexus/speech/generate/stream")).json(&req(false)).send().await.unwrap();

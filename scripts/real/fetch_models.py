@@ -15,7 +15,9 @@ files) or Git blob id (small files) matches the pin. Output: files under <dest>/
 marker per model, and a machine-readable JSON summary on stdout with `--json`.
 
 Security controls:
-- Only https://huggingface.co is contacted; TLS verification is never disabled (NIST SC-8, SC-13). The agent proxy and
+- Only https://huggingface.co is contacted, plus raw.githubusercontent.com for the few `extra_files` the lock pins to a
+  repository in GITHUB_ALLOWED at a full commit id (OGEC-6c: the CMU Pronouncing Dictionary, which is not published on
+  the Hub by its owners); TLS verification is never disabled (NIST SC-8, SC-13). The agent proxy and
   its CA bundle are honoured through the standard HTTPS_PROXY / SSL_CERT_FILE variables.
 - Pinned revision + digest per file; a mismatch deletes the partial file and fails closed (CWE-494, NIST SI-7).
 - File names come from the lock file only and are checked to stay inside the model folder (CWE-22, CWE-59); no archive is
@@ -55,6 +57,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LOCK_PATH = HERE / "models.lock.json"
 HUB = "https://huggingface.co"
+# SECURITY: second allow-listed source, raw files of these GitHub repositories only, always at a pinned 40-hex
+# commit and checked against the SHA-256 in the lock (CWE-494). Added 2026-12-06 for OGEC-6c (cmudict.dict, BSD-2-Clause).
+GH_RAW = "https://raw.githubusercontent.com"
+GITHUB_ALLOWED = {"cmusphinx/cmudict"}
 USER_AGENT = "nexus-real-run-fetch/1"  # SECURITY: generic client name, no user/project details sent to the Hub
 MAX_FILE_BYTES = 4 * 1024**3          # SECURITY: CWE-400 per-file cap (the largest pinned file is the 3.5 GB SD-Turbo unet)
 MAX_RUN_BYTES = 8 * 1024**3           # SECURITY: CWE-400 per-invocation cap (SD-Turbo alone is ~5.2 GB)
@@ -169,6 +175,19 @@ SPEC = {
     "parler-tts-tiny": dict(repo="parler-tts/parler-tts-tiny-v1",
                             files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "spiece.model"],
                             role="small text-to-speech model (Parler-TTS tiny v1, Apache-2.0) for the native streaming TTS backend (OGEC-6)"),
+    # OGEC-6c native fast voice: VITS trained on LJ Speech (MIT). The pronouncing dictionary comes from the CMU Sphinx
+    # repository (BSD-2-Clause), pinned by commit and SHA-256 and stored in the same folder (`extra_files`).
+    "vits-ljs": dict(repo="kakao-enterprise/vits-ljs",
+                     files=["config.json", "vocab.json", "tokenizer_config.json", "special_tokens_map.json", "model.safetensors", "README.md"],
+                     role="fast English text-to-speech voice (VITS, LJ Speech, MIT) for the native speech engine (OGEC-6c)",
+                     extra_files=[{"path": "cmudict.dict", "size": 3618488,
+                                   "sha256": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
+                                   "github": {"repo": "cmusphinx/cmudict", "commit": "74790861f652b15e4ac49015a90074ad62a27690"},
+                                   "licence": "bsd-2-clause"},
+                                  {"path": "cmudict.LICENSE", "source_path": "LICENSE", "size": 1754,
+                                   "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a",
+                                   "github": {"repo": "cmusphinx/cmudict", "commit": "74790861f652b15e4ac49015a90074ad62a27690"},
+                                   "licence": "bsd-2-clause"}]),
     "musicgen-small": dict(repo="facebook/musicgen-small",
                            files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "spiece.model"],
                            role="small text-to-music model (MusicGen small, 32 kHz mono) for the audio backend; user-installed, never bundled",
@@ -342,6 +361,8 @@ def cmd_pin(a: argparse.Namespace) -> int:
             x = by_name.get(p) or die(f"{s['repo']} has no file {p}")
             lfs = x.get("lfs") or {}
             files.append({"path": p, "size": x["size"], **({"sha256": lfs["sha256"]} if lfs else {"git_blob": x["blobId"]})})
+        # Extra files from an allow-listed GitHub repository are copied from SPEC as pinned there (re-pin by hand).
+        files += [dict(f) for f in s.get("extra_files", [])]
         models[mid] = {"repo": s["repo"], "revision": sha, "licence": (lic or "unknown"), "licence_note": lic_note, "role": s["role"], "files": files,
                        **({"pickle": True} if s.get("pickle") else {}), **({"large": True} if s.get("large") else {})}
         print(f"pinned {mid} {sha[:12]} {lic}", file=sys.stderr)
@@ -407,7 +428,15 @@ def fetch_one(mid: str, m: dict, root: Path, budget: list[int], accepted: frozen
         budget[0] += f["size"]
         if budget[0] > run_cap or f["size"] > file_cap:
             die("run size budget exceeded")
-        url = f"{HUB}/{m['repo']}/resolve/{m['revision']}/{urllib.parse.quote(f['path'])}"
+        if "github" in f:
+            gh = f["github"]
+            # SECURITY: allow-listed repository, full commit id, digest required (CWE-494, NIST SI-7).
+            if gh.get("repo") not in GITHUB_ALLOWED or not re.fullmatch(r"[0-9a-f]{40}", str(gh.get("commit", ""))) or "sha256" not in f:
+                die(f"refusing unpinned or non-allow-listed GitHub file {mid}/{f['path']}")
+            src = f.get("source_path", f["path"])
+            url = f"{GH_RAW}/{gh['repo']}/{gh['commit']}/{urllib.parse.quote(src)}"
+        else:
+            url = f"{HUB}/{m['repo']}/resolve/{m['revision']}/{urllib.parse.quote(f['path'])}"
         part = target.with_name(target.name + ".part")
         print(f"downloading {mid}/{f['path']} ({f['size']/1e6:.1f} MB)", file=sys.stderr)
         try:

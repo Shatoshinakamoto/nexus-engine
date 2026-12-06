@@ -3806,6 +3806,7 @@ dependencies = [
  "candle-transformers",
  "clap",
  "futures-util",
+ "gemm",
  "getrandom 0.2.17",
  "hex",
  "hmac",
