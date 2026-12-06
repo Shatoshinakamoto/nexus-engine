@@ -127,6 +127,12 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       signIn: (id) => c("mcp.signIn", { id }),
       signOut: (id) => c("mcp.signOut", { id }),
     },
+    localMcp: {
+      list: () => c("localMcp.list"),
+      save: (connector) => c("localMcp.save", { connector }),
+      remove: (id) => c("localMcp.remove", { id }),
+      stop: (id) => c("localMcp.stop", { id }),
+    },
     web: {
       search: (query, connectionId) => c("web.search", connectionId ? { query, connectionId } : { query }),
       fetch: (url) => c("web.fetch", { url }),
