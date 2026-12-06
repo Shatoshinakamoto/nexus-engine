@@ -29,10 +29,10 @@ export interface LocalPreset {
 
 /** Pinned presets (versions checked on npm / PyPI 2026-12-06). */
 export const LOCAL_PRESETS: LocalPreset[] = [
-  { id: "filesystem", name: "Files", argv: ["npx", "-y", "@modelcontextprotocol/server-filesystem@2.4.2", "{folder}"], needsFolder: true, network: true, note: "Reads and edits files in one folder you share.", licence: "MCP reference servers licence" },
-  { id: "memory", name: "Memory", argv: ["npx", "-y", "@modelcontextprotocol/server-memory@2.2.3"], network: true, note: "A small knowledge graph the model can keep notes in.", licence: "MCP reference servers licence" },
-  { id: "sequential-thinking", name: "Sequential thinking", argv: ["npx", "-y", "@modelcontextprotocol/server-sequential-thinking@2.2.1"], network: true, note: "Step-by-step thinking tool.", licence: "MCP reference servers licence" },
-  { id: "everything", name: "Everything (test server)", argv: ["npx", "-y", "@modelcontextprotocol/server-everything@2.4.1"], network: true, note: "The MCP test server: echo, add and sample tools.", licence: "MCP reference servers licence" },
+  { id: "filesystem", name: "Files", argv: ["npx", "-y", "@modelcontextprotocol/server-filesystem@2.4.2", "{folder}"], needsFolder: true, network: true, note: "Reads and edits files in one folder you share.", licence: "MIT / Apache-2.0" },
+  { id: "memory", name: "Memory", argv: ["npx", "-y", "@modelcontextprotocol/server-memory@2.2.3"], network: true, note: "A small knowledge graph the model can keep notes in.", licence: "MIT / Apache-2.0" },
+  { id: "sequential-thinking", name: "Sequential thinking", argv: ["npx", "-y", "@modelcontextprotocol/server-sequential-thinking@2.2.1"], network: true, note: "Step-by-step thinking tool.", licence: "MIT / Apache-2.0" },
+  { id: "everything", name: "Everything (test server)", argv: ["npx", "-y", "@modelcontextprotocol/server-everything@2.4.1"], network: true, note: "The MCP test server: echo, add and sample tools.", licence: "MIT / Apache-2.0" },
   { id: "playwright", name: "Playwright browser", argv: ["npx", "-y", "@playwright/mcp@0.0.86", "--headless", "--isolated"], network: true, note: "Drives a headless browser. Needs a browser Playwright can find.", licence: "Apache-2.0" },
   { id: "context7", name: "Context7 docs", argv: ["npx", "-y", "@upstash/context7-mcp@4.9.6"], keys: [{ var: "CONTEXT7_API_KEY", key: "CONTEXT7_API_KEY" }], network: true, note: "Up-to-date library documentation. The key is optional; remove the key row to go without.", licence: "MIT" },
   { id: "fetch", name: "Fetch web pages", argv: ["uvx", "mcp-server-fetch==2026.12.5"], network: true, note: "Reads web pages as Markdown. Needs uv.", licence: "MIT" },

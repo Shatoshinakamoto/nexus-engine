@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "45e36e3cbc503fb1cc126a913412977fe4a64e0c7e0d5b768c6c0e1c5d2b0dcb",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "ac780c6e7d83e0ec4ef6b758184c560d981615bbad351e49fd0bd33c2a202c18",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "264b44f975751ea48321abd0ba1008d0dfecb61fa749ee2d6606e25b77053b80",
+   "size": 247
+  },
+  "logs/output.log": {
+   "sha256": "da65eb0b82d77336c858151477de340f42d8a83a7d131875ce9d8cb96b43a057",
+   "size": 7961
+  },
+  "results/summary.txt": {
+   "sha256": "db04cdc1b80d1cea9c5eca5fec971ec35bba04bcd2369d3318ab39e4e72ea8bd",
+   "size": 244
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96b9c5af8970812b30ecd78c584a4003dfc80698eafb615ac152239ef153966a",
+  "run_id": "2026-12-03_224216Z_site_9020dba"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "69cf62b97e27db2475f83985fb6aa43e739793d4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:15:43Z",
+  "dirty": false,
+  "duration_s": 27.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_141543Z_swarm_69cf62b",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 88,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 12
+   }
+  },
+  "requested_by": "SWM-13 PC half",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-13 PC: cargo test -p nexus-swarm (all suites)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

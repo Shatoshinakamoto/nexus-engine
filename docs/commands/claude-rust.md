@@ -242,6 +242,7 @@ mocks in this project).
 | `--driver <program>` | default `WebKitWebDriver` | The WebDriver server. |
 | `--skip-merge` | flag | Leaves out the Merge check (it needs disk for two more model copies). |
 | `--keep-work` | flag | Keeps the temporary home, data and models folder (removed by default; each run copies the model several times). |
+| `--only <prefixes>` | comma-separated text; default none | Runs only the checks whose name starts with one of the prefixes, plus the start check and the every-view check. Added 2026-12-06 for SWM-13: `--only "Peer swarm:"` re-verifies the Peer swarm screen with just one GGUF. The prefixes only select checks; they never reach a shell or path. |
 | `--peer-tool` | path | `<repo>/target/release/examples/peer_updates`. The test-only example that signs "peer" updates with throwaway keys for the Updates check (build it with `cargo build -p nexus-runtime --release --example peer_updates`). When missing, that check fails with this hint. |
 
 Checks: (1) the app starts the proxy and the runtime; (2) Models › Model Workshop › Convert: Browse folder… answers

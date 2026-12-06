@@ -1,0 +1,45 @@
+{
+  "results": [
+    {
+      "check": "isolation note shown",
+      "ok": true
+    },
+    {
+      "check": "preset fills a pinned command line",
+      "ok": true
+    },
+    {
+      "check": "folder shown in the argument chips",
+      "ok": true
+    },
+    {
+      "check": "saved and listed as stopped",
+      "ok": true
+    },
+    {
+      "check": "tools listed and running",
+      "ok": true
+    },
+    {
+      "check": "shell command line refused",
+      "ok": true
+    },
+    {
+      "check": "loader variable refused",
+      "ok": true
+    },
+    {
+      "check": "local connector offered in a chat",
+      "ok": true
+    },
+    {
+      "check": "switched on without errors",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+     Running unittests src/lib.rs (target/debug/deps/claude_rust_core-a2e03e344e95dbda)
+
+running 1 test
+REAL stdio-memory start+list 2.199286278s tools=9 "read_graph" -> {
+  "entities": [],
+  "relations": []
+}
+REAL stdio-time start+list 2.644622992s tools=3 "get_current_time" -> {
+  "timezone": "UTC",
+  "datetime": "2026-12-06T20:23:39+00:00",
+  "day_of_week": "Sunday",
+  "is_dst": false
+}
+REAL stdio-files start+list 2.052889851s tools=16 "read_text_file" -> ENOENT: no such file or directory, lstat '/root/.nexus-sandbox-probe'
+test mcp_stdio::tests::real_reference_servers_run_inside_the_sandbox ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 7.16s
+

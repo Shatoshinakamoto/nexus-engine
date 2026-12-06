@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4853902a741ce1a011e7e51ae04dac36c92cb58413ee021552fd06a1231cca04",
+   "size": 1510
+  },
+  "command.txt": {
+   "sha256": "8a0312c0b93f8f4f29d1d18a7617bf3fdb79e9dbd8cd179ecb7bded219ece895",
+   "size": 186
+  },
+  "environment.md": {
+   "sha256": "7841bfe761a843718e19d0f88863c46db4c6106401816b5202122cd201050ca5",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "7bc04ed3adf734a9a762b05f8e2374269f646ea9454a94c6d253b1fdc0b15c5c",
+   "size": 2066
+  },
+  "results/summary.txt": {
+   "sha256": "3bd5f6268f0b1eae55cc2c2c5abd69fd1c863d41fc93836831e796897da89b2b",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "56d251c8e4b101579aeb1968cc22ca8d036bc7552a58d59a1078d37d0f47f90e",
+  "run_id": "2026-12-06_202430Z_claude-ui-develop-preview_e60be9e"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9dd0c17efd945d843dbd9596d4c2d4704a8fab22",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:25:40Z",
+  "dirty": false,
+  "duration_s": 3.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_202540Z_claude-ui_9dd0c17",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Local connector UI tests after licence label change (DEV-36)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4d37500e1ae8e4d577078c8abfd94bd0ec138cb97b7ead027b8380063c525416",
+   "size": 2118
+  },
+  "artifacts/ctrlc_runner.py": {
+   "sha256": "4a3de4ed47771ef5e942d7605d6f0a1bb2670e6fab48b25f073fb1bf4eee4fa5",
+   "size": 2810
+  },
+  "artifacts/swm13_windows_stop.py": {
+   "sha256": "14134abd66fc696661ad0f75618ab153f84ead4c5fe1f3d41dc74f4dbb7a9f50",
+   "size": 1608
+  },
+  "command.txt": {
+   "sha256": "d077afba87fb4350d232c6ff07a84292adc8d74bfeea1a6268a1d6044ef696b9",
+   "size": 228
+  },
+  "environment.md": {
+   "sha256": "675dac441f96c2609bdd9aae34bfbc76e7ea3e3258c0f21082d5aa6d5fe06168",
+   "size": 247
+  },
+  "logs/output.log": {
+   "sha256": "1117bb638d854c60fd3d3f88d79c33d59df57e847cd3a94ea75aab4714b299b5",
+   "size": 1438
+  },
+  "logs/u4/stop-break.stderr.log": {
+   "sha256": "2bbe7e962aab1dfbe5c37801417fd53ac525bab31489f85e6319daaf88339547",
+   "size": 606
+  },
+  "logs/u4/stop-break.stdout.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/u4/stop-c.stderr.log": {
+   "sha256": "329c24d8c686da9b88c65e046920c1532277fbbc4879fcbc71762f2b88c1af65",
+   "size": 602
+  },
+  "logs/u4/stop-c.stdout.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "991d5e71ca28e9a206cdf527457095b384ab4fd3a25da0e5012fe8e83f5156d3",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f67abc44ba2de280eaf71fffdac51eadad70f376f013b02569ec294d7eb5c202",
+  "run_id": "2026-12-05_144553Z_swarm_58953f3"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "claude/project-thread-u4polm",
+  "collected_utc": "",
+  "commit": "44d551294b4823664ddabddb343fefcd752e5145",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:49:41Z",
+  "dirty": false,
+  "duration_s": 11.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_144941Z_swarm_44d5512",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-13 PC half",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-13 PC: nexus-stuns Windows clean stop (Ctrl-Break and Ctrl-C)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

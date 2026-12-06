@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "515df53a1f73b6386a599dea72feb32a50bfd5c566e24d280dd5e182f8ab7c41",
+   "size": 1846
+  },
+  "command.txt": {
+   "sha256": "24a650cabaeb753f0f288415cc043f0000a2a204cb20540b37b645c89a7e4220",
+   "size": 148
+  },
+  "environment.md": {
+   "sha256": "2bbd8f30240b45b33f736104cde02b6d455d88c43c920152f1b75a6f41408764",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "7aff7b64b8fccd8c70e9b1fbf3a759cc4aece275cac66b433fa8258f017d4828",
+   "size": 768
+  },
+  "results/summary.txt": {
+   "sha256": "f161d3655ffb02dd41ccefb330c0215c481561f026a60b7e0b2c166930a3bcc3",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "edc00c7b90fcea8feeeaf141cc9eeed50bd0b6215f160ef9a0cb7a07b3a67432",
+  "run_id": "2026-12-06_202312Z_claude-rust_e60be9e"
+ },
+ "run": {
+  "area": "claude-rust-local-mcp-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e60be9e286a0dfd05db6d63be7ea66dcc3d4bdb8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:23:34Z",
+  "dirty": false,
+  "duration_s": 7.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real npm and PyPI MCP servers inside bubblewrap (DEV-36)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
