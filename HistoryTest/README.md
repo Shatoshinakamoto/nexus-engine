@@ -158,9 +158,13 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 11:11:47 | runtime-spec-probe | `42d9424` | pass | [AR-10 auto-off: speculation probe re-run](runs/2026-12-06_111147Z_runtime-spec-probe_42d9424/RUN.md) |
+| 2026-12-06 11:06:49 | runtime-gemma4-moe | `533da8d` | pass | [Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference](runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md) |
 | 2026-12-06 11:02:14 | runtime-spec-probe | `0eb4ba5` | pass | [AR-10 probe: speculation cost when drafts fail](runs/2026-12-06_110214Z_runtime-spec-probe_0eb4ba5/RUN.md) |
 | 2026-12-06 10:55:55 | runtime-confidence | `f7acfe0` | fail | [nexus-runtime + nexus-weightpack test suites after confidence and delta mode](runs/2026-12-06_105555Z_runtime-confidence_f7acfe0/RUN.md) |
 | 2026-12-06 10:53:34 | runtime-confidence | `788fb13` | pass | [L9 confidence signal on the real engine](runs/2026-12-06_105334Z_runtime-confidence_788fb13/RUN.md) |
+| 2026-12-06 10:50:16 | runtime-gemma4-e2b | `3d6de58` | pass | [runtime-gemma4-e2b](runs/2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58/RUN.md) |
+| 2026-12-06 10:49:58 | runtime-gemma4-e2b | `3d6de58` | pass | [runtime-gemma4-e2b](runs/2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58/RUN.md) |
+| 2026-12-06 10:46:51 | runtime-gemma4-e2b | `3d6de58` | pass | [runtime-gemma4-e2b](runs/2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58/RUN.md) |
 | 2026-12-06 10:44:00 | weightpack-delta | `7cfd133` | pass | [NXWP --base delta: real SmolLM2-135M instruct vs base](runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md) |
 | 2026-12-06 10:41:10 | weightpack-delta | `8a7818b` | pass | [NXWP on a fine-tune: plain vs XOR delta against its base](runs/2026-12-06_104110Z_weightpack-delta_8a7818b/RUN.md) |
 | 2026-12-06 10:29:36 | runtime-latency | `4c7eaf8` | pass | [Re-run of the tests the latency speed-up affected (mpi_inject_http, cube_undo, mpx_rewind_branch) x5](runs/2026-12-06_102936Z_runtime-latency_4c7eaf8/RUN.md) |

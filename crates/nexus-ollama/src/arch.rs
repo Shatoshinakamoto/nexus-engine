@@ -212,6 +212,17 @@ pub struct ArchVariant {
     /// (Qwen2-MoE / Qwen3.5-MoE `shared_expert_gate`). Read per layer from the tensor, so only documented here.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shared_expert_gated: bool,
+    /// Per-layer embedding width (Gemma 4 E2B/E4B "PLE", `embedding_length_per_layer_input`, NRT-3). Each token
+    /// gets one `ple_dim` vector per layer from `per_layer_token_embd` plus a projection of its scaled embedding
+    /// (`per_layer_model_proj`, `per_layer_proj_norm`); after the FFN each layer gates it with `ple_gate`, maps it
+    /// back with `ple_proj`, norms it with `ple_post_norm` and adds it to the residual stream. `None` without PLE.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ple_dim: Option<usize>,
+    /// First layer that has no K/V of its own (Gemma 4 `attention.shared_kv_layers`, NRT-3). Layer `i >= n` attends
+    /// over the cache of layer `n - 2` when it is a sliding-window layer and of layer `n - 1` when it is global
+    /// (llama.cpp `kv_source`, Hugging Face `kv_sharing_modes`). `None` when every layer keeps its own cache.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kv_shared_from: Option<usize>,
 }
 
 /// Geometry of a Gated DeltaNet layer (Yang, Kautz, Hatamizadeh 2024, "Gated Delta Networks"; Qwen3-Next / Qwen3.5).
@@ -556,6 +567,15 @@ impl ArchVariant {
         *self == Self::default()
     }
 
+    /// The layer whose KV cache layer `index` reads: itself, or for a KV-shared layer (Gemma 4) the last layer of the
+    /// same kind (sliding or global) before `kv_shared_from`. `None` when that source would not exist.
+    pub fn kv_source_layer(&self, index: usize) -> Option<usize> {
+        match self.kv_shared_from {
+            Some(n) if index >= n => n.checked_sub(if self.is_sliding_layer(index) { 2 } else { 1 }),
+            _ => Some(index),
+        }
+    }
+
     /// `true` when layer `index` uses sliding-window attention.
     pub fn is_sliding_layer(&self, index: usize) -> bool {
         match (self.sliding_window, self.sliding_window_pattern) {
@@ -870,6 +890,17 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "ffn_down.bias" => Some((format!("layers.{idx}.mlp.down_proj.bias"), "down_bias".into())),
         // Gemma 4: one scalar that multiplies the whole residual stream at the end of the layer.
         "layer_output_scale.weight" => Some((format!("layers.{idx}.out_scale"), "out_scale".into())),
+        // Gemma 4 E2B/E4B per-layer embeddings (NRT-3): input gate, projection back to the hidden size, and its norm.
+        "inp_gate.weight" => Some((format!("layers.{idx}.ple.gate.weight"), "ple_gate".into())),
+        "proj.weight" => Some((format!("layers.{idx}.ple.proj.weight"), "ple_proj".into())),
+        "post_norm.weight" => Some((format!("layers.{idx}.ple.post_norm.weight"), "ple_post_norm".into())),
+        // Gemma 4 26B-A4B MoE (NRT-3): router input scale, per-expert output scale, and the norms around the dense
+        // MLP (`post_ffn_norm_1`) and the expert block (`pre_ffn_norm_2`, `post_ffn_norm_2`).
+        "ffn_gate_inp.scale" => Some((format!("layers.{idx}.moe.router.scale"), "router_scale".into())),
+        "ffn_down_exps.scale" => Some((format!("layers.{idx}.moe.experts.scale"), "expert_scale".into())),
+        "pre_ffw_norm_2.weight" => Some((format!("layers.{idx}.pre_ffn_norm_2.weight"), "pre_ffn_norm_2".into())),
+        "post_ffw_norm_1.weight" => Some((format!("layers.{idx}.post_ffn_norm_1.weight"), "post_ffn_norm_1".into())),
+        "post_ffw_norm_2.weight" => Some((format!("layers.{idx}.post_ffn_norm_2.weight"), "post_ffn_norm_2".into())),
         // Shared expert (Granite 4 hybrid MoE, Qwen2-MoE style): a dense SwiGLU added to every token's MoE output.
         "ffn_gate_shexp.weight" => Some((format!("layers.{idx}.moe.shared.gate_proj.weight"), "shared.gate_proj".into())),
         "ffn_up_shexp.weight" => Some((format!("layers.{idx}.moe.shared.up_proj.weight"), "shared.up_proj".into())),
@@ -1200,12 +1231,38 @@ fn build_layers_from_roles(
 pub(crate) struct PackedExperts {
     pub layer: usize,
     pub role_suffix: &'static str,
+    /// `ffn_gate_up_exps` (Gemma 4): each expert's rows are `[gate; up]`, split in half by the compiler into the
+    /// `gate_proj` and `up_proj` roles (llama.cpp `build_moe_ffn`, gate first).
+    pub gate_up: bool,
     pub experts: usize,
     pub rows: usize,
     pub cols: usize,
 }
 
 impl PackedExperts {
+    /// Canonical name and role of expert `expert`'s projection `suffix` (`gate_proj`, `up_proj` or `down_proj`).
+    pub fn part_name_and_role(&self, expert: usize, suffix: &str) -> (String, String) {
+        (
+            format!("layers.{}.moe.experts.{expert}.{suffix}.weight", self.layer),
+            format!("expert.{expert}.{suffix}"),
+        )
+    }
+
+    /// Projection suffixes this slab holds per expert: `[gate_proj, up_proj]` for a fused `gate_up` slab,
+    /// otherwise just `role_suffix`. Converter and classifier both use this so their roles always agree.
+    pub fn part_suffixes(&self) -> &'static [&'static str] {
+        if self.gate_up {
+            &["gate_proj", "up_proj"]
+        } else {
+            match self.role_suffix {
+                "gate_proj" => &["gate_proj"],
+                "up_proj" => &["up_proj"],
+                _ => &["down_proj"],
+            }
+        }
+    }
+
+    #[cfg(test)]
     pub fn name_and_role(&self, expert: usize) -> (String, String) {
         (
             format!(
@@ -1230,12 +1287,17 @@ pub(crate) fn packed_experts(raw: &str, shape: &[usize]) -> Result<Option<Packed
         "ffn_gate_exps.weight" => "gate_proj",
         "ffn_up_exps.weight" => "up_proj",
         "ffn_down_exps.weight" => "down_proj",
+        "ffn_gate_up_exps.weight" => "gate_up_proj",
         _ => return Ok(None),
     };
     let layer = layer
         .parse::<usize>()
         .map_err(|_| Error::Format(format!("invalid packed expert layer in '{raw}'")))?;
-    if shape.len() != 3 || shape[0] == 0 || shape[0] > 4096 || shape[1] == 0 || shape[2] == 0 {
+    let gate_up = role_suffix == "gate_up_proj";
+    // SECURITY: a fused gate/up slab must split into two equal halves (CWE-20).
+    if shape.len() != 3 || shape[0] == 0 || shape[0] > 4096 || shape[1] == 0 || shape[2] == 0
+        || (gate_up && shape[1] % 2 != 0)
+    {
         return fmt_err(format!(
             "invalid packed expert shape for '{raw}': {shape:?}"
         ));
@@ -1243,6 +1305,7 @@ pub(crate) fn packed_experts(raw: &str, shape: &[usize]) -> Result<Option<Packed
     Ok(Some(PackedExperts {
         layer,
         role_suffix,
+        gate_up,
         experts: shape[0],
         rows: shape[1],
         cols: shape[2],
@@ -1629,21 +1692,33 @@ fn gguf_variant(
             // with RoPE base `freq_base_swa`, global layers with their own head size and KV-head count, K reused as V
             // when `attn_v` is absent, proportional RoPE (`rope_freqs`) on global layers only, a per-layer output
             // scale and a final logit soft-cap.
-            // SECURITY: fail closed (CWE-754) on the parts not implemented: per-layer embeddings (E2B/E4B), shared
-            // KV layers and the MoE variant (26B-A4B).
-            if u("embedding_length_per_layer_input").unwrap_or(0) > 0 {
-                return Err(Error::Unsupported(
-                    "Gemma 4 E2B/E4B (per-layer embeddings) is not supported yet; the dense 12B and 31B are".into(),
-                ));
+            // E2B/E4B add per-layer embeddings (PLE) and KV-shared layers (NRT-3, 2026-12-06).
+            let ple = u("embedding_length_per_layer_input").unwrap_or(0);
+            if ple > 0 {
+                // SECURITY: bounded width and the three model-level tensors present (CWE-20, CWE-754); their shapes
+                // are checked again when the engine loads.
+                if ple > 4096 {
+                    return fmt_err("Gemma 4 per-layer embedding width out of range");
+                }
+                for t in ["per_layer_token_embd.weight", "per_layer_model_proj.weight", "per_layer_proj_norm.weight"] {
+                    if !gguf.tensors.iter().any(|x| x.name == t) {
+                        return fmt_err(format!("Gemma 4 per-layer embeddings without '{t}'"));
+                    }
+                }
+                v.ple_dim = Some(ple);
             }
-            if u("attention.shared_kv_layers").unwrap_or(0) > 0 {
-                return Err(Error::Unsupported("Gemma 4 shared KV layers are not supported yet".into()));
+            let shared = u("attention.shared_kv_layers").unwrap_or(0);
+            if shared > 0 {
+                // At least one sliding and one global layer must keep their own K/V before the shared ones.
+                let first = blocks.checked_sub(shared).filter(|&n| n >= 2);
+                let Some(first) = first else {
+                    return fmt_err("Gemma 4 shared_kv_layers leaves fewer than two layers with their own K/V");
+                };
+                v.kv_shared_from = Some(first);
             }
-            if u("expert_count").unwrap_or(0) > 0 {
-                return Err(Error::Unsupported(
-                    "Gemma 4 MoE (26B-A4B) is not supported yet; the dense 12B and 31B are".into(),
-                ));
-            }
+            // 26B-A4B (NRT-3, 2026-12-06): a dense GeGLU MLP and a softmax top-k expert block side by side, with the
+            // router reading the RMS-normed residual times `ffn_gate_inp.scale / sqrt(hidden)` and a per-expert output
+            // scale; the engine checks every tensor of it at load.
             let pattern = gemma4_sliding_pattern(gguf, family, blocks)?;
             let head_swa = u("attention.key_length_swa").unwrap_or(head_dim);
             let head_global = u("attention.key_length").unwrap_or(head_swa);
@@ -2084,12 +2159,16 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
             }
             let roles = layer_maps.entry(packed.layer).or_default();
             for expert in 0..packed.experts {
-                let (name, role) = packed.name_and_role(expert);
-                if roles.insert(role.clone(), name).is_some() {
-                    return fmt_err(format!(
-                        "duplicate expert tensor role '{role}' in layer {}",
-                        packed.layer
-                    ));
+                // SECURITY: a fused gate_up slab registers both roles, so a duplicate separate gate/up slab
+                // for the same layer is refused below instead of silently shadowing one (CWE-694).
+                for suffix in packed.part_suffixes() {
+                    let (name, role) = packed.part_name_and_role(expert, suffix);
+                    if roles.insert(role.clone(), name).is_some() {
+                        return fmt_err(format!(
+                            "duplicate expert tensor role '{role}' in layer {}",
+                            packed.layer
+                        ));
+                    }
                 }
             }
             continue;
@@ -2661,6 +2740,16 @@ mod packed_expert_tests {
                 "expert.2.down_proj".into()
             )
         );
+        // Gemma 4 fused gate/up slab: two roles per expert, and an odd row count is refused.
+        let fused = packed_experts("blk.2.ffn_gate_up_exps.weight", &[4, 1408, 2816]).unwrap().unwrap();
+        assert!(fused.gate_up);
+        assert_eq!(fused.part_suffixes(), &["gate_proj", "up_proj"]);
+        assert_eq!(
+            fused.part_name_and_role(3, "up_proj"),
+            ("layers.2.moe.experts.3.up_proj.weight".to_string(), "expert.3.up_proj".to_string())
+        );
+        assert!(packed_experts("blk.2.ffn_gate_up_exps.weight", &[4, 1407, 2816]).is_err());
+        assert_eq!(spec.part_suffixes(), &["down_proj"]);
         assert!(packed_experts("blk.7.ffn_gate_exps.weight", &[3, 64]).is_err());
         assert!(packed_experts("blk.7.ffn_gate_exps.weight", &[0, 64, 128]).is_err());
         assert!(packed_experts("blk.7.ffn_gate_exps.weight", &[4097, 64, 128]).is_err());
@@ -2671,6 +2760,30 @@ mod packed_expert_tests {
     }
 
     /// RRW1-01: layer tensors that no role maps (silently ignored by the engine) must be detected.
+    #[test]
+    fn gemma4_kv_sharing_reads_the_last_layer_of_the_same_kind() {
+        use super::ArchVariant;
+        // Gemma 4 E2B: 35 layers, every 5th global, layers 15.. share K/V (NRT-3).
+        let v = ArchVariant {
+            sliding_window: Some(512),
+            sliding_window_pattern: Some(5),
+            kv_shared_from: Some(15),
+            ..ArchVariant::default()
+        };
+        assert_eq!(v.kv_source_layer(3), Some(3));
+        assert_eq!(v.kv_source_layer(14), Some(14));
+        assert_eq!(v.kv_source_layer(15), Some(13)); // sliding -> last sliding with own K/V
+        assert_eq!(v.kv_source_layer(19), Some(14)); // global -> last global with own K/V
+        assert_eq!(v.kv_source_layer(34), Some(14));
+        let none = ArchVariant { kv_shared_from: Some(1), sliding_window: Some(4), ..ArchVariant::default() };
+        assert_eq!(none.kv_source_layer(1), None);
+        // The three per-layer embedding tensors are mapped, so the unmapped-tensor guard passes them.
+        assert!(check_unmapped_layer_tensors(
+            ["blk.0.inp_gate.weight", "blk.0.proj.weight", "blk.0.post_norm.weight"].into_iter()
+        )
+        .is_ok());
+    }
+
     #[test]
     fn unmapped_layer_tensors_are_detected_but_known_ones_are_not() {
         let check = |n: &str| is_unmapped_layer_tensor(n, &canonicalize_tensor_name(n).1);

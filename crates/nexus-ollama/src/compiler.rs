@@ -1046,29 +1046,43 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                 ));
             }
             let source_bytes = gguf.tensor_bytes(info)?;
+            // A fused `[gate; up]` slab (Gemma 4) is two row runs per expert; every other slab is one.
+            let parts = packed.part_suffixes();
+            let part_rows = packed.rows / parts.len();
+            let part_elems = part_rows
+                .checked_mul(packed.cols)
+                .ok_or_else(|| Error::Format(format!("expert size overflow for '{}'", info.name)))?;
+            let part_bytes = ty.byte_size(part_elems)?;
+            // SECURITY: the parts must tile the expert exactly, on quantisation-block boundaries (CWE-125, CWE-190).
+            if part_bytes.checked_mul(parts.len()) != Some(expert_bytes) {
+                return fmt_err(format!("fused expert slab of '{}' does not split on block boundaries", info.name));
+            }
             for expert in 0..packed.experts {
-                let start = expert
-                    .checked_mul(expert_bytes)
-                    .ok_or_else(|| Error::Format("packed expert offset overflow".into()))?;
-                let end = start
-                    .checked_add(expert_bytes)
-                    .ok_or_else(|| Error::Format("packed expert end overflow".into()))?;
-                let (canon_name, role) = packed.name_and_role(expert);
-                let shape = [packed.rows, packed.cols];
-                // Each expert is a block-aligned run of rows, so a type the engine runs is used in place.
-                if let Some(dt) = engine_dtype_for(ty) {
-                    if sink.borrow(&canon_name, &shape, dt, info.shard, info.abs_offset + start as u64, expert_bytes as u64)? {
-                        tally.borrowed(canon_name, dt, elements, expert_bytes as u64);
-                        continue;
+                for (pi, suffix) in parts.iter().enumerate() {
+                    let start = expert
+                        .checked_mul(expert_bytes)
+                        .and_then(|x| x.checked_add(pi * part_bytes))
+                        .ok_or_else(|| Error::Format("packed expert offset overflow".into()))?;
+                    let end = start
+                        .checked_add(part_bytes)
+                        .ok_or_else(|| Error::Format("packed expert end overflow".into()))?;
+                    let (canon_name, role) = packed.part_name_and_role(expert, suffix);
+                    let shape = [part_rows, packed.cols];
+                    // Each part is a block-aligned run of rows, so a type the engine runs is used in place.
+                    if let Some(dt) = engine_dtype_for(ty) {
+                        if sink.borrow(&canon_name, &shape, dt, info.shard, info.abs_offset + start as u64, part_bytes as u64)? {
+                            tally.borrowed(canon_name, dt, part_elems, part_bytes as u64);
+                            continue;
+                        }
                     }
+                    let raw = source_bytes
+                        .get(start..end)
+                        .ok_or_else(|| Error::Format("packed expert outside tensor payload".into()))?;
+                    let weights_f32 = dequantize(ty, raw, part_elems)?;
+                    let encoded = encode_tensor(&canon_name, Some(&role), &shape, &weights_f32, opts)?;
+                    tally.encoded(canon_name.clone(), &info.dtype_name, &encoded, part_elems, part_bytes as u64);
+                    sink.push(canon_name, shape.to_vec(), encoded)?;
                 }
-                let raw = source_bytes
-                    .get(start..end)
-                    .ok_or_else(|| Error::Format("packed expert outside tensor payload".into()))?;
-                let weights_f32 = dequantize(ty, raw, elements)?;
-                let encoded = encode_tensor(&canon_name, Some(&role), &shape, &weights_f32, opts)?;
-                tally.encoded(canon_name.clone(), &info.dtype_name, &encoded, elements, expert_bytes as u64);
-                sink.push(canon_name, shape.to_vec(), encoded)?;
             }
             continue;
         }

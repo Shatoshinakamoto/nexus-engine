@@ -1289,7 +1289,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_102936Z_runtime-latency_4c7eaf8,2026-12-06T10:29:36Z,runtime-latency,4c7eaf8,,cloud container,pass,105,0,5,"Re-run of the tests the latency speed-up affected (mpi_inject_http, cube_undo, mpx_rewind_branch) x5"
 2026-12-06_104110Z_weightpack-delta_8a7818b,2026-12-06T10:41:10Z,weightpack-delta,8a7818b,,cloud container,pass,,,,NXWP on a fine-tune: plain vs XOR delta against its base
 2026-12-06_104400Z_weightpack-delta_7cfd133,2026-12-06T10:44:00Z,weightpack-delta,7cfd133,,cloud container,pass,,,,NXWP --base delta: real SmolLM2-135M instruct vs base
+2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58,2026-12-06T10:46:51Z,runtime-gemma4-e2b,3d6de58,,cloud container,pass,1,0,0,runtime-gemma4-e2b
+2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58,2026-12-06T10:49:58Z,runtime-gemma4-e2b,3d6de58,,cloud container,pass,1,0,0,runtime-gemma4-e2b
+2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58,2026-12-06T10:50:16Z,runtime-gemma4-e2b,3d6de58,,cloud container,pass,1,0,0,runtime-gemma4-e2b
 2026-12-06_105334Z_runtime-confidence_788fb13,2026-12-06T10:53:34Z,runtime-confidence,788fb13,,cloud container,pass,4,0,0,L9 confidence signal on the real engine
 2026-12-06_105555Z_runtime-confidence_f7acfe0,2026-12-06T10:55:55Z,runtime-confidence,f7acfe0,,cloud container,fail,1278,2,8,nexus-runtime + nexus-weightpack test suites after confidence and delta mode
 2026-12-06_110214Z_runtime-spec-probe_0eb4ba5,2026-12-06T11:02:14Z,runtime-spec-probe,0eb4ba5,,cloud container,pass,,,,AR-10 probe: speculation cost when drafts fail
+2026-12-06_110649Z_runtime-gemma4-moe_533da8d,2026-12-06T11:06:49Z,runtime-gemma4-moe,533da8d,,cloud container,pass,1,0,0,Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference
 2026-12-06_111147Z_runtime-spec-probe_42d9424,2026-12-06T11:11:47Z,runtime-spec-probe,42d9424,,cloud container,pass,,,,AR-10 auto-off: speculation probe re-run

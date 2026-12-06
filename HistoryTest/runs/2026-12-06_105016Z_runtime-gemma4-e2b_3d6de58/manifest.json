@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d02664afd3cdfdb313c982e29fe13868184d747c22a79fe180ec42f78ed5841b",
+   "size": 1691
+  },
+  "artifacts/gemma4_ref.py": {
+   "sha256": "570dc8622ebd2b87702ba01aae9ec145e99c8a0309ab577a94f4a6b6aaf2ad5a",
+   "size": 8119
+  },
+  "command.txt": {
+   "sha256": "43eb33f9871365aac40e66945fed865a18c1dcf62ac1b4fb962145e47402cd59",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "1117e408168834de9863ab5fbe98f827bfab82f1934b1a581bc17279546f3faf",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "976f329ec7957854abc0d70cf14163103ced461384d0da71869999a3c719ad5c",
+   "size": 750
+  },
+  "results/summary.txt": {
+   "sha256": "6f573815f3e2af0ea3d292f2e6d00adb499c59ddb2c1de5aeca3b3213bb6807d",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "be083dba9014c51762a4f4be55352eeb7de7a06ae80b8dc6becf6cbedb3137ac",
+  "run_id": "2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58"
+ },
+ "run": {
+  "area": "runtime-gemma4-e2b",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3d6de58ff014faef4120fc9e962c24e573b86cb9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T10:50:16Z",
+  "dirty": false,
+  "duration_s": 16.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build-full-native-NEXUS-runtime-NRT-3-Gemma-4-E2B",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-gemma4-e2b",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

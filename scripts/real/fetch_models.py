@@ -202,6 +202,14 @@ SPEC = {
                                     role="Granite 4.0 H Tiny 7B (granitehybrid with 64-expert MoE and a shared expert) as GGUF Q4_K_M; 3.9 GiB"),
     "gemma-4-12b-it-gguf": dict(repo="unsloth/gemma-4-12b-it-GGUF", files=["gemma-4-12b-it-Q4_K_M.gguf"], large=True,
                                 role="Gemma 4 12B instruct (gemma4 family: per-layer head sizes, K used as V on global layers, proportional RoPE, layer output scale, gemma4 BPE tokenizer) as GGUF Q4_K_M; 6.6 GiB"),
+    # NRT-3 (2026-12-06): Gemma 4 E2B, the smallest Gemma 4, with per-layer embeddings (PLE) and KV-shared layers;
+    # llama.cpp's own conversion (ggml-org), Q4_0 so it loads zero-copy; Apache-2.0; 2.65 GiB.
+    "gemma-4-e2b-it-gguf": dict(repo="ggml-org/gemma-4-E2B-it-GGUF", files=["gemma-4-E2B-it-Q4_0.gguf"],
+                                role="Gemma 4 E2B instruct (gemma4 family with per-layer embeddings and KV-shared layers) as GGUF Q4_0; 2.65 GiB"),
+    # NRT-3 (2026-12-06): Gemma 4 26B-A4B (128 experts, 8 used, dense MLP beside the expert block) for the native MoE run
+    # on the owner's PC. Unsloth's UD-Q4_K_M conversion (the Q8_0 file, 25 GB, is over the large-file cap); Apache-2.0.
+    "gemma-4-26b-a4b-it-gguf": dict(repo="unsloth/gemma-4-26B-A4B-it-GGUF", files=["gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"], large=True,
+                                    role="Gemma 4 26B-A4B instruct (gemma4 MoE: 128 experts, 8 used, fused gate/up slabs) as GGUF UD-Q4_K_M; 15.8 GiB, --allow-large only"),
     # NRT-3 (2026-12-01): Qwen3.5-0.8B, the smallest Qwen3.5 (Gated DeltaNet + gated attention, `qwen35`), Q8_0 GGUF
     # from ggml-org (llama.cpp's own conversion, fused attn_qkv_gate / ssm_beta_alpha layout); Apache-2.0; 0.8 GB.
     "qwen35-0.8b-gguf": dict(repo="ggml-org/Qwen3.5-0.8B-GGUF", files=["Qwen3.5-0.8B-Q8_0.gguf"],

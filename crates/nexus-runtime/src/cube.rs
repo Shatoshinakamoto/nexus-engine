@@ -184,6 +184,13 @@ impl NexusEngine {
     ) -> Result<CubeTile> {
         let manifest = self.manifest();
         let arch = &manifest.architecture;
+        // NRT-3: Gemma 4 per-layer embeddings are built per token by `forward_token`; sliced tiles do not build them
+        // yet, so such models are refused here rather than run without them (fail closed, CWE-754).
+        if arch.variant.ple_dim.is_some() {
+            return Err(RuntimeError::InvalidInput(
+                "sliced passes do not support per-layer-embedding models (Gemma 4 E2B/E4B) yet".into(),
+            ));
+        }
         if items.is_empty() || items.len() > crate::MAX_BATCH_ITEMS {
             return Err(RuntimeError::InvalidInput(format!(
                 "tile must hold 1..={} items",

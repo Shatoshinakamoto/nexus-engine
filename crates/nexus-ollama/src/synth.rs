@@ -627,6 +627,149 @@ pub fn build_synthetic_qwen35_gguf(out_path: &Path, moe: bool, fused: bool) -> R
     write_gguf(out_path, alignment, tensors, n_kv_keys, &kv)
 }
 
+/// Builds a tiny synthetic Gemma 4 26B-A4B-shaped GGUF (`gemma4`, NRT-3): 6 layers in a sliding, sliding, global
+/// pattern (sliding window 4, head size 16 / 32, KV heads 2 / 1, no `attn_v` on global layers, proportional RoPE
+/// through `rope_freqs`), every layer with the dense GeGLU MLP plus 8 experts (2 used) stored as one fused Q8_0
+/// `ffn_gate_up_exps` slab and a Q8_0 `ffn_down_exps` slab, the router scale, per-expert output scales, the three
+/// extra MoE norms, a layer output scale and a final logit soft-cap. Used to check the engine against an independent
+/// float64 reference without the 25 GB real model.
+///
+/// # Security
+/// Deterministic, non-cryptographic weights (CWE-330 note above); the output path is the caller's.
+pub fn build_synthetic_gemma4_moe_gguf(out_path: &Path) -> Result<PathBuf> {
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)?;
+        }
+    }
+    let mut rng = DeterministicRng::new(0x5EED_0426);
+    let vocab = synthetic_vocab();
+    let vocab_size = vocab.len();
+    let (hidden, layers, heads, hd_swa, hd_glob, kv_swa, kv_glob) = (64usize, 6usize, 2usize, 16usize, 32usize, 2usize, 1usize);
+    let (inter, inter_e, experts, used, window) = (48usize, 32usize, 8usize, 2usize, 4usize);
+    let alignment = 32usize;
+    type T = Vec<(String, Vec<u64>, GgmlType, Vec<u8>)>;
+    let f32t = |tensors: &mut T, name: String, dims: Vec<usize>, v: Vec<f32>| {
+        tensors.push((name, dims.iter().map(|&d| d as u64).collect(), GgmlType::F32, f32_slice_to_le_bytes(&v)));
+    };
+    let q8t = |tensors: &mut T, name: String, dims: Vec<usize>, v: Vec<f32>| -> Result<()> {
+        tensors.push((name, dims.iter().map(|&d| d as u64).collect(), GgmlType::Q8_0, quantize_q8_0(&v)?));
+        Ok(())
+    };
+    let near_one = |rng: &mut DeterministicRng, n: usize| -> Vec<f32> { (0..n).map(|_| 1.0 + rng.next_weight(0.2)).collect() };
+    let mut tensors: T = Vec::new();
+    let emb = rng.vec(vocab_size * hidden, 0.1);
+    f32t(&mut tensors, "token_embd.weight".into(), vec![hidden, vocab_size], emb);
+    // Proportional RoPE factors of the global layers (one per rotary pair).
+    let v = (0..hd_glob / 2).map(|i| if i < hd_glob / 4 { 1.0 } else { 1e30 }).collect();
+    f32t(&mut tensors, "rope_freqs.weight".into(), vec![hd_glob / 2], v);
+    let pattern: Vec<bool> = (0..layers).map(|l| l % 3 != 2).collect();
+    for (l, &sliding) in pattern.iter().enumerate() {
+        let (hd, kvh) = if sliding { (hd_swa, kv_swa) } else { (hd_glob, kv_glob) };
+        let v = near_one(&mut rng, hidden);
+        f32t(&mut tensors, format!("blk.{l}.attn_norm.weight"), vec![hidden], v);
+        let v = rng.vec(heads * hd * hidden, 0.2);
+        f32t(&mut tensors, format!("blk.{l}.attn_q.weight"), vec![hidden, heads * hd], v);
+        let v = rng.vec(kvh * hd * hidden, 0.2);
+        f32t(&mut tensors, format!("blk.{l}.attn_k.weight"), vec![hidden, kvh * hd], v);
+        if sliding {
+            let v = rng.vec(kvh * hd * hidden, 0.2);
+            f32t(&mut tensors, format!("blk.{l}.attn_v.weight"), vec![hidden, kvh * hd], v);
+        }
+        for n in ["attn_q_norm", "attn_k_norm"] {
+            let v = near_one(&mut rng, hd);
+            f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hd], v);
+        }
+        let v = rng.vec(hidden * heads * hd, 0.2);
+        f32t(&mut tensors, format!("blk.{l}.attn_output.weight"), vec![heads * hd, hidden], v);
+        for n in ["post_attention_norm", "ffn_norm", "post_ffw_norm", "post_ffw_norm_1", "pre_ffw_norm_2", "post_ffw_norm_2"] {
+            let v = near_one(&mut rng, hidden);
+            f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hidden], v);
+        }
+        for (n, dims) in [("ffn_gate", vec![hidden, inter]), ("ffn_up", vec![hidden, inter]), ("ffn_down", vec![inter, hidden])] {
+            let v = rng.vec(inter * hidden, 0.2);
+            f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
+        }
+        let v = rng.vec(experts * hidden, 1.0);
+        f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp.weight"), vec![hidden, experts], v);
+        let v = near_one(&mut rng, hidden);
+        f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp.scale"), vec![hidden], v);
+        let v = rng.vec(experts * 2 * inter_e * hidden, 0.25);
+        q8t(&mut tensors, format!("blk.{l}.ffn_gate_up_exps.weight"), vec![hidden, 2 * inter_e, experts], v)?;
+        let v = rng.vec(experts * hidden * inter_e, 0.25);
+        q8t(&mut tensors, format!("blk.{l}.ffn_down_exps.weight"), vec![inter_e, hidden, experts], v)?;
+        let v = near_one(&mut rng, experts);
+        f32t(&mut tensors, format!("blk.{l}.ffn_down_exps.scale"), vec![experts], v);
+        let v = vec![0.5 + rng.next_weight(0.2).abs()];
+        f32t(&mut tensors, format!("blk.{l}.layer_output_scale.weight"), vec![1], v);
+    }
+    let v = near_one(&mut rng, hidden);
+    f32t(&mut tensors, "output_norm.weight".into(), vec![hidden], v);
+
+    let a = "gemma4";
+    let mut kv = Vec::new();
+    let mut n_kv_keys = 0u64;
+    gguf_push_kv_str(&mut kv, "general.architecture", a);
+    gguf_push_kv_str(&mut kv, "general.name", "nexus-synthetic-gemma4-moe");
+    n_kv_keys += 2;
+    for (k, v) in [
+        ("general.alignment".to_string(), alignment as u32),
+        (format!("{a}.block_count"), layers as u32),
+        (format!("{a}.context_length"), 512),
+        (format!("{a}.embedding_length"), hidden as u32),
+        (format!("{a}.feed_forward_length"), inter as u32),
+        (format!("{a}.attention.head_count"), heads as u32),
+        (format!("{a}.attention.key_length"), hd_glob as u32),
+        (format!("{a}.attention.value_length"), hd_glob as u32),
+        (format!("{a}.attention.key_length_swa"), hd_swa as u32),
+        (format!("{a}.attention.value_length_swa"), hd_swa as u32),
+        (format!("{a}.rope.dimension_count"), hd_glob as u32),
+        (format!("{a}.rope.dimension_count_swa"), hd_swa as u32),
+        (format!("{a}.attention.sliding_window"), window as u32),
+        (format!("{a}.attention.shared_kv_layers"), 0),
+        (format!("{a}.embedding_length_per_layer_input"), 0),
+        (format!("{a}.expert_count"), experts as u32),
+        (format!("{a}.expert_used_count"), used as u32),
+        (format!("{a}.expert_feed_forward_length"), inter_e as u32),
+        ("tokenizer.ggml.bos_token_id".to_string(), 1),
+        ("tokenizer.ggml.eos_token_id".to_string(), 2),
+    ] {
+        gguf_push_kv_u32(&mut kv, &k, v);
+        n_kv_keys += 1;
+    }
+    for (k, v) in [
+        (format!("{a}.attention.layer_norm_rms_epsilon"), 1e-6f32),
+        (format!("{a}.rope.freq_base"), 1_000_000.0),
+        (format!("{a}.rope.freq_base_swa"), 10_000.0),
+        (format!("{a}.final_logit_softcapping"), 30.0),
+    ] {
+        gguf_push_kv_f32(&mut kv, &k, v);
+        n_kv_keys += 1;
+    }
+    // Per-layer arrays: KV-head counts (UINT32 = 4) and the sliding flags (BOOL = 7).
+    gguf_push_str(&mut kv, &format!("{a}.attention.head_count_kv"));
+    kv.extend_from_slice(&9u32.to_le_bytes());
+    kv.extend_from_slice(&4u32.to_le_bytes());
+    kv.extend_from_slice(&(layers as u64).to_le_bytes());
+    for &sl in &pattern {
+        kv.extend_from_slice(&(if sl { kv_swa } else { kv_glob } as u32).to_le_bytes());
+    }
+    gguf_push_str(&mut kv, &format!("{a}.attention.sliding_window_pattern"));
+    kv.extend_from_slice(&9u32.to_le_bytes());
+    kv.extend_from_slice(&7u32.to_le_bytes());
+    kv.extend_from_slice(&(layers as u64).to_le_bytes());
+    kv.extend(pattern.iter().map(|&b| u8::from(b)));
+    n_kv_keys += 2;
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.model", "llama");
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.pre", "default");
+    gguf_push_kv_bool(&mut kv, "tokenizer.ggml.add_space_prefix", false);
+    gguf_push_kv_str_array(&mut kv, "tokenizer.ggml.tokens", &vocab);
+    let scores: Vec<f32> = (0..vocab_size).map(|i| -(i as f32) * 0.05).collect();
+    gguf_push_kv_f32_array(&mut kv, "tokenizer.ggml.scores", &scores);
+    n_kv_keys += 5;
+    write_gguf(out_path, alignment, tensors, n_kv_keys, &kv)
+}
+
 /// Serialises a GGUF v3 file from its metadata buffer and tensors (aligned data section).
 fn write_gguf(
     out_path: &Path,

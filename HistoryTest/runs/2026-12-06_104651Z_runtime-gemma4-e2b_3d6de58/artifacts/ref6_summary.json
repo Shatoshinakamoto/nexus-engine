@@ -1,0 +1,21 @@
+{
+ "prompt": "The capital of France is",
+ "ids": [
+  2,
+  818,
+  5279,
+  529,
+  7001,
+  563
+ ],
+ "argmax": [
+  236761,
+  236757,
+  529,
+  506,
+  563,
+  9079
+ ],
+ "positions": 6,
+ "sha256": "bb037e84e054f2f445e1aabecceb66938e48bfb76deac42d9be5e1e4c912ba5b"
+}

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "86814b3ca0c6ac65da8e273a2bff7ac440a647a8ed8fc4f71e83c017c62193e7",
+   "size": 1955
+  },
+  "artifacts/gemma4_ref.py": {
+   "sha256": "a00aa6cf17cee89706f339161f94ba3873f4f374336bfdcd8160e193bbaf626d",
+   "size": 9939
+  },
+  "artifacts/ref.json": {
+   "sha256": "e1afe721f24bad9b0f70d25d625094d6abd9fc5f0bf242fd5da8aa89e1fd515d",
+   "size": 26921
+  },
+  "command.txt": {
+   "sha256": "f868961368cfa39dc7fc7f05539b99c846889604fd554068e437a1d90175be56",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "540980f6a33e552e4a825c4cd810124756fba596e38c49dc0dbb21dec1508d5c",
+   "size": 237
+  },
+  "logs/output.log": {
+   "sha256": "479b9c98d8627975d8954516103140d8ba13982610433b916ba128e2a57612ed",
+   "size": 177
+  },
+  "results/summary.txt": {
+   "sha256": "9b501572fe72fdea4beaef7f1022ae59667d6331471a7239b35dd907df03df62",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "538179d9a80f8e90aa09df46fec5074e49441f7e1e38b12c7f73a88ffece5195",
+  "run_id": "2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58"
+ },
+ "run": {
+  "area": "runtime-gemma4-moe",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "533da8dd8da1e8e3f9d796ae11087001a16601a4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T11:06:49Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_110649Z_runtime-gemma4-moe_533da8d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
