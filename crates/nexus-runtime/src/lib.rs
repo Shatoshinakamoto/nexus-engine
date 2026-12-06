@@ -126,6 +126,8 @@ pub mod neuro_gate;
 pub mod neuro_predictor;
 pub mod neuro_step_cache;
 pub mod matvec_pool;
+/// LAT-5: spinning worker pool behind `NEXUS_MATVEC_POOL=spin` (remove this line and its use in `matvec_pool.rs`).
+mod spin_pool;
 pub mod neuro_elastic;
 pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;
