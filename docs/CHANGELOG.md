@@ -168,6 +168,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) (full runtime lib, 928 passed),
   [`2026-12-06_084302Z_desktop-ui_52e7bed`](../HistoryTest/runs/2026-12-06_084302Z_desktop-ui_52e7bed/RUN.md) (299 passed, 1 skipped).
 
+## 2026-12-06 - 9router: NEXUS runtime works as a provider (live-tested)
+
+### Fixed
+- **Router refused every NEXUS runtime model** (`crates/nexus-router9/src/ollama.rs`): first live run of the `nexus-runtime` provider (format `ollama`, 127.0.0.1:11436) with a direct-load GGUF answered 503. (1) The runtime lists direct-load models in `/api/tags` but `/api/show` returns 404 for them; the router now counts a model listed in `/api/tags` with local weights as installed and plans it with safe defaults. (2) The runtime's `/api/generate` requires `prompt` and generates when it is empty; load and unload requests now send `prompt: ""`, `stream: false` and `num_predict: 0`, which is load-only on both Ollama and the NEXUS runtime.
+- Live result after the fix: Qwen2.5 0.5B on the runtime through the router answered "Tokyo." in 0.57 s, a fallback combo "12 times 12 is 144." in 0.94 s, and a streamed reply in 1.27 s; `/api/discover` found the runtime up and `/api/models?provider=nexus-runtime` listed its model. Dependency tree (119 crates) checked against OSV.dev 2026-12-06: no advisories.
+- Test evidence: EVIDENCE_RT
+
 ## 2026-12-06 - 9router warm pool: plan GPU pools in graphics memory, use measured sizes
 
 ### Fixed
