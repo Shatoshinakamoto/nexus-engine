@@ -104,6 +104,18 @@ pub struct VideoSpec {
     /// moving object, a trail behind it) hide inside a patch mean; 1.0 turns
     /// the check off (the OGEC-9 behaviour).
     pub outlier_share: f32,
+    /// OGEC-9b background memory: keep the last painting of every steady
+    /// patch and paste it back when the same source content is uncovered
+    /// again (behind a moving object), instead of painting it anew. An image
+    /// model paints the same background differently in another crop, so a
+    /// fresh paint leaves a visible swept "trail"; the memory keeps it as it was.
+    pub memory: bool,
+    /// OGEC-9b settle pass: a patch refined next to a moving object is
+    /// refined once more when no changed patch is left within this many
+    /// patches (0 turns it off). An image model paints the background beside
+    /// an object with traces of the object ("halo"); without the second pass
+    /// those traces stay behind as a trail once the object has moved on.
+    pub settle_radius: usize,
 }
 
 impl Default for VideoSpec {
@@ -117,6 +129,8 @@ impl Default for VideoSpec {
             min_box: ALIGN,
             pixel_threshold: 40,
             outlier_share: 0.01,
+            memory: true,
+            settle_radius: 2,
         }
     }
 }
@@ -135,6 +149,7 @@ impl VideoSpec {
             || self.min_box > MAX_SIDE
             || self.min_box % ALIGN != 0
             || !(0.0..=1.0).contains(&self.outlier_share)
+            || self.settle_radius > 8
         {
             return Err("video-spec-invalid".into());
         }
@@ -423,6 +438,10 @@ pub struct FrameReport {
     pub changed_share: f32,
     /// Source predictability of this step (frame 0: predictable 0).
     pub predictable: f32,
+    /// OGEC-9b: share of patches pasted back from the background memory.
+    pub restored_share: f32,
+    /// OGEC-9b: share of patches refined a second time by the settle pass.
+    pub settled_share: f32,
     pub ms: f64,
 }
 
@@ -442,22 +461,71 @@ pub fn run_loop(
     let (w, h) = (first.w, first.h);
     let mut outs: Vec<Frame> = Vec::with_capacity(source.len());
     let mut reports = Vec::with_capacity(source.len());
+    let mut memory: Option<Memory> = None;
+    // Settle pass: centres (pixels) of patches refined next to motion, moved
+    // with the background each step. At most one entry per patch (CWE-400).
+    let mut pending: Vec<(i64, i64)> = Vec::new();
+    let p = spec.patch;
+    let pw = w.div_ceil(p);
     for (i, cur) in source.iter().enumerate() {
         let t = Instant::now();
+        let mut restored_share = 0.0f32;
+        let mut settled_share = 0.0f32;
         let (frame, rep) = if i == 0 {
             (checked(refine(cur, i)?, w, h)?, (true, 1.0, 1.0, 0.0))
         } else {
-            let (motion, changed, pred) = changed_patches(&source[i - 1], cur, spec);
+            let (motion, mut changed, pred) = changed_patches(&source[i - 1], cur, spec);
             let changed_share = 1.0 - pred.predictable;
-            if changed_share > spec.max_changed {
+            let mut next = warp(&outs[i - 1], &motion, spec.block);
+            // OGEC-9b: paste remembered paintings back where the same source
+            // content reappears; those patches need no refine.
+            if let Some(mem) = memory.as_mut() {
+                mem.shift(dominant_motion(&motion));
+                let n = mem.restore(&mut next, cur, &mut changed, spec);
+                restored_share = n as f32 / changed.len().max(1) as f32;
+            }
+            let left = changed.iter().filter(|c| **c).count() as f32 / changed.len().max(1) as f32;
+            // Settle candidates: pending patches with no changed patch nearby.
+            let mut refine_mask = changed.clone();
+            if spec.settle_radius > 0 {
+                let d = dominant_motion(&motion);
+                let r = spec.settle_radius as i64;
+                let ph = h.div_ceil(p) as i64;
+                pending = pending
+                    .into_iter()
+                    .map(|(x, y)| (x - d.0 as i64, y - d.1 as i64))
+                    .filter(|&(x, y)| x >= 0 && y >= 0 && x < w as i64 && y < h as i64)
+                    .collect();
+                let mut n = 0usize;
+                pending.retain(|&(x, y)| {
+                    let (px, py) = (x / p as i64, y / p as i64);
+                    let k = py as usize * pw + px as usize;
+                    if changed[k] {
+                        return true;
+                    }
+                    for qy in (py - r).max(0)..=(py + r).min(ph - 1) {
+                        for qx in (px - r).max(0)..=(px + r).min(pw as i64 - 1) {
+                            if changed[qy as usize * pw + qx as usize] {
+                                return true;
+                            }
+                        }
+                    }
+                    if !refine_mask[k] {
+                        refine_mask[k] = true;
+                        n += 1;
+                    }
+                    false
+                });
+                settled_share = n as f32 / changed.len().max(1) as f32;
+            }
+            if left > spec.max_changed {
                 (
                     checked(refine(cur, i)?, w, h)?,
                     (true, 1.0, changed_share, pred.predictable),
                 )
             } else {
-                let mut next = warp(&outs[i - 1], &motion, spec.block);
-                match refine_box(&changed, w, h, spec.patch, spec.min_box) {
-                    None => (next, (false, 0.0, 0.0, pred.predictable)),
+                let rep = match refine_box(&refine_mask, w, h, spec.patch, spec.min_box) {
+                    None => (false, 0.0, changed_share, pred.predictable),
                     Some((bx, by, bw, bh)) => {
                         // The box is refined from the source itself (like a whole-frame
                         // refine with the same seed would), and only the changed
@@ -472,13 +540,40 @@ pub fn run_loop(
                         }
                         // Soft edges: full weight on changed patches, fading to 0
                         // over half a patch outside them, so no hard seams.
-                        blend_feather(&mut next, &full, &changed, spec.patch, (bx, by, bw, bh));
+                        blend_feather(&mut next, &full, &refine_mask, spec.patch, (bx, by, bw, bh));
+                        if spec.settle_radius > 0 {
+                            // Patches refined for motion inside the frame (not
+                            // content entering at an edge) wait for a settle pass.
+                            let outside = outside_share(&motion, w, h, spec.block, p);
+                            for (k, c) in changed.iter().enumerate() {
+                                let centre =
+                                    (((k % pw) * p + p / 2) as i64, ((k / pw) * p + p / 2) as i64);
+                                if *c && outside[k] <= OUTSIDE_SHARE && !pending.contains(&centre) {
+                                    pending.push(centre);
+                                }
+                            }
+                        }
                         let share = (bw * bh) as f32 / (w * h) as f32;
-                        (next, (false, share, changed_share, pred.predictable))
+                        (false, share, changed_share, pred.predictable)
                     }
+                };
+                if let Some(mem) = memory.as_mut() {
+                    // Remember the patches that were steady this step and moved
+                    // with the background; a moving object never qualifies, so
+                    // it cannot overwrite the background it covers.
+                    let steady = steady_patches(&motion, &changed, w, h, spec);
+                    mem.remember(&next, cur, &steady, spec.patch);
                 }
+                (next, rep)
             }
         };
+        if rep.0 {
+            pending.clear();
+        }
+        if spec.memory && rep.0 {
+            // A keyframe resets the memory to the whole new painting.
+            memory = Some(Memory::new(&frame, cur));
+        }
         outs.push(frame);
         reports.push(FrameReport {
             index: i,
@@ -486,10 +581,175 @@ pub fn run_loop(
             refined_share: rep.1,
             changed_share: rep.2,
             predictable: rep.3,
+            restored_share,
+            settled_share,
             ms: t.elapsed().as_secs_f64() * 1000.0,
         });
     }
     Ok((outs, reports))
+}
+
+/// The most common block motion (the camera / background motion); ties keep
+/// the first seen, which is block 0 at the top left.
+pub fn dominant_motion(motion: &[Motion]) -> Motion {
+    let mut counts: Vec<(Motion, usize)> = Vec::new();
+    for m in motion {
+        match counts.iter_mut().find(|(k, _)| k == m) {
+            Some((_, c)) => *c += 1,
+            None => counts.push((*m, 1)),
+        }
+    }
+    counts
+        .iter()
+        .fold(
+            ((0, 0), 0),
+            |best, (m, c)| if *c > best.1 { (*m, *c) } else { best },
+        )
+        .0
+}
+
+/// Patches whose blocks all moved with the dominant motion and that were not
+/// changed this step: safe to remember as background.
+fn steady_patches(
+    motion: &[Motion],
+    changed: &[bool],
+    w: usize,
+    h: usize,
+    spec: &VideoSpec,
+) -> Vec<bool> {
+    let d = dominant_motion(motion);
+    let bw = w.div_ceil(spec.block);
+    let pw = w.div_ceil(spec.patch);
+    let mut steady: Vec<bool> = changed.iter().map(|c| !c).collect();
+    for y in (0..h).step_by(spec.block.min(spec.patch)) {
+        for x in (0..w).step_by(spec.block.min(spec.patch)) {
+            if motion[(y / spec.block) * bw + x / spec.block] != d {
+                steady[(y / spec.patch) * pw + x / spec.patch] = false;
+            }
+        }
+    }
+    steady
+}
+
+/// OGEC-9b background memory: the last painting of each pixel, the source it
+/// was painted from, and whether the pixel holds anything. Moves with the
+/// dominant motion so a pan keeps it aligned. Same size as the frames, so its
+/// memory is bounded by `MAX_SIDE` (CWE-400).
+struct Memory {
+    paint: Frame,
+    src: Frame,
+    ok: Vec<bool>,
+}
+
+impl Memory {
+    fn new(paint: &Frame, src: &Frame) -> Self {
+        Memory {
+            paint: paint.clone(),
+            src: src.clone(),
+            ok: vec![true; paint.w * paint.h],
+        }
+    }
+
+    /// Moves the memory by one uniform motion; pixels with no source inside
+    /// the frame become empty.
+    fn shift(&mut self, (dx, dy): Motion) {
+        if (dx, dy) == (0, 0) {
+            return;
+        }
+        let (w, h) = (self.paint.w, self.paint.h);
+        let mut paint = vec![0u8; w * h * 3];
+        let mut src = vec![0u8; w * h * 3];
+        let mut ok = vec![false; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                let (sx, sy) = (x as i64 + dx as i64, y as i64 + dy as i64);
+                // SECURITY: sources outside the frame are skipped, never indexed (CWE-125).
+                if sx < 0 || sy < 0 || sx >= w as i64 || sy >= h as i64 {
+                    continue;
+                }
+                let (k, sk) = (y * w + x, sy as usize * w + sx as usize);
+                ok[k] = self.ok[sk];
+                paint[k * 3..k * 3 + 3].copy_from_slice(&self.paint.rgb[sk * 3..sk * 3 + 3]);
+                src[k * 3..k * 3 + 3].copy_from_slice(&self.src.rgb[sk * 3..sk * 3 + 3]);
+            }
+        }
+        self.paint.rgb = paint;
+        self.src.rgb = src;
+        self.ok = ok;
+    }
+
+    /// For each changed patch whose remembered source matches `cur` (mean
+    /// error within `threshold`, outliers within `outlier_share`, every pixel
+    /// remembered), pastes the remembered painting into `out` and clears the
+    /// patch from `changed`. Returns how many patches were restored.
+    fn restore(
+        &self,
+        out: &mut Frame,
+        cur: &Frame,
+        changed: &mut [bool],
+        spec: &VideoSpec,
+    ) -> usize {
+        let (w, h, p) = (cur.w, cur.h, spec.patch);
+        let pw = w.div_ceil(p);
+        let mut n = 0;
+        for (k, c) in changed.iter_mut().enumerate() {
+            if !*c {
+                continue;
+            }
+            let (x0, y0) = ((k % pw) * p, (k / pw) * p);
+            let (x1, y1) = ((x0 + p).min(w), (y0 + p).min(h));
+            let (mut sum, mut outl, mut full) = (0u64, 0u32, true);
+            'scan: for y in y0..y1 {
+                for x in x0..x1 {
+                    let q = y * w + x;
+                    if !self.ok[q] {
+                        full = false;
+                        break 'scan;
+                    }
+                    let mut big = 0u8;
+                    for ch in 0..3 {
+                        let d = cur.rgb[q * 3 + ch].abs_diff(self.src.rgb[q * 3 + ch]);
+                        sum += d as u64;
+                        big = big.max(d);
+                    }
+                    if big > spec.pixel_threshold {
+                        outl += 1;
+                    }
+                }
+            }
+            let npx = ((x1 - x0) * (y1 - y0)) as f32;
+            if !full
+                || sum as f32 / (npx * 3.0) > spec.threshold
+                || outl as f32 / npx > spec.outlier_share
+            {
+                continue;
+            }
+            for y in y0..y1 {
+                let s = (y * w + x0) * 3;
+                let e = (y * w + x1) * 3;
+                out.rgb[s..e].copy_from_slice(&self.paint.rgb[s..e]);
+            }
+            *c = false;
+            n += 1;
+        }
+        n
+    }
+
+    /// Stores the painting and source of the `steady` patches.
+    fn remember(&mut self, out: &Frame, cur: &Frame, steady: &[bool], patch: usize) {
+        let (w, h) = (cur.w, cur.h);
+        let pw = w.div_ceil(patch);
+        for y in 0..h {
+            for x in 0..w {
+                if steady[(y / patch) * pw + x / patch] {
+                    let q = y * w + x;
+                    self.ok[q] = true;
+                    self.paint.rgb[q * 3..q * 3 + 3].copy_from_slice(&out.rgb[q * 3..q * 3 + 3]);
+                    self.src.rgb[q * 3..q * 3 + 3].copy_from_slice(&cur.rgb[q * 3..q * 3 + 3]);
+                }
+            }
+        }
+    }
 }
 
 /// Refuses a refine result of another size (CWE-20).

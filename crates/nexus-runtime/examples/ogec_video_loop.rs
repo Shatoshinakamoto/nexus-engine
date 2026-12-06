@@ -87,9 +87,20 @@ fn main() {
         .ok()
         .map(|v| num::<f32>(&v, "OGEC_VIDEO_OUTLIER"))
         .unwrap_or(VideoSpec::default().outlier_share);
+    // OGEC_VIDEO_MEMORY=0 turns the OGEC-9b background memory off (A/B runs).
+    let memory = std::env::var("OGEC_VIDEO_MEMORY")
+        .map(|v| v != "0")
+        .unwrap_or(true);
+    // OGEC_VIDEO_SETTLE: settle radius in patches (0 = off, at most 8).
+    let settle_radius = std::env::var("OGEC_VIDEO_SETTLE")
+        .ok()
+        .map(|v| num::<usize>(&v, "OGEC_VIDEO_SETTLE"))
+        .unwrap_or(VideoSpec::default().settle_radius);
     let spec = VideoSpec {
+        settle_radius,
         min_box,
         outlier_share,
+        memory,
         ..VideoSpec::default()
     };
     spec.validate().unwrap_or_else(|e| die(&e));
@@ -136,8 +147,8 @@ fn main() {
             worst = worst.min(p);
             sum += p;
             println!(
-                "{{\"frame\":{},\"key\":{},\"refined_share\":{:.4},\"changed_share\":{:.4},\"psnr_vs_target_db\":{p:.2},\"wrong_pixels\":{bad:.4},\"ms\":{:.0}}}",
-                r.index, r.key, r.refined_share, r.changed_share, r.ms
+                "{{\"frame\":{},\"key\":{},\"refined_share\":{:.4},\"changed_share\":{:.4},\"psnr_vs_target_db\":{p:.2},\"wrong_pixels\":{bad:.4},\"restored_share\":{:.4},\"settled_share\":{:.4},\"ms\":{:.0}}}",
+                r.index, r.key, r.refined_share, r.changed_share, r.restored_share, r.settled_share, r.ms
             );
         }
         let mut f = std::fs::File::create(&args[9]).unwrap_or_else(|_| die("output not writable"));
@@ -179,6 +190,8 @@ fn main() {
                     refined_share: 1.0,
                     changed_share: 1.0,
                     predictable: 0.0,
+                    restored_share: 0.0,
+                    settled_share: 0.0,
                     ms: t1.elapsed().as_secs_f64() * 1000.0,
                 });
             }
@@ -189,8 +202,8 @@ fn main() {
     let total = t.elapsed().as_secs_f64();
     for r in &reports {
         println!(
-            "{{\"frame\":{},\"key\":{},\"refined_share\":{:.4},\"changed_share\":{:.4},\"predictable\":{:.4},\"ms\":{:.0}}}",
-            r.index, r.key, r.refined_share, r.changed_share, r.predictable, r.ms
+            "{{\"frame\":{},\"key\":{},\"refined_share\":{:.4},\"changed_share\":{:.4},\"predictable\":{:.4},\"restored_share\":{:.4},\"settled_share\":{:.4},\"ms\":{:.0}}}",
+            r.index, r.key, r.refined_share, r.changed_share, r.predictable, r.restored_share, r.settled_share, r.ms
         );
     }
     let mut f = std::fs::File::create(&args[9]).unwrap_or_else(|_| die("output not writable"));
