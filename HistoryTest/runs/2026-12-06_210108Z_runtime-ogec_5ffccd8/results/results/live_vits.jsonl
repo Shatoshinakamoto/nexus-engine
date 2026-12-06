@@ -1,0 +1,17 @@
+{"id": "OGEC6C-001", "pass": true, "detail": {"type": "start", "model": "vits-ljs", "sample_rate": 22050, "ai_generated": true}}
+{"id": "OGEC6C-002", "pass": true, "detail": {"chunks": 4, "samples": 58624}}
+{"id": "OGEC6C-003", "pass": true, "detail": {"audio_s": 2.66, "first_chunk_s": 1.05, "end_s": 2.49}}
+{"id": "OGEC6C-004", "pass": true, "detail": {"type": "done", "error": null}}
+{"id": "OGEC6C-005", "pass": true, "detail": {"status": 200, "signature": "valid"}}
+{"id": "OGEC6C-010", "pass": true, "detail": {"status": 200, "model": "parler-tts-tiny-v1"}}
+{"id": "OGEC6C-011", "pass": true, "detail": {"refusals": [[400, true, false], [400, true, false], [400, true, false], [400, true, false]]}}
+{"id": "OGEC6C-020", "pass": true, "detail": {"bytes": 104960, "note": "temperature 0 ignores the seed"}}
+{"id": "OGEC6C-021", "pass": true, "detail": {"speed1_s": 2.38, "speed1_5_s": 1.73}}
+{"id": "OGEC6C-030", "pass": true, "detail": {"status": 403}}
+{"id": "OGEC6C-040", "pass": true, "detail": {"samples": 44100, "chunks": 4, "end": "done"}}
+{"id": "OGEC6C-050", "pass": true, "detail": {"inject_status": 202, "plain_samples": 16384, "with_append": 80384, "done": "done"}}
+{"id": "OGEC6C-060", "pass": true, "detail": {"status": 200, "sample_rate": 22050}}
+{"id": "OGEC6C-061", "pass": true, "detail": {"speed_1_25": 200, "bad": [400, 400]}}
+{"id": "OGEC6C-070", "pass": true, "detail": {"next_first_chunk_s": 0.93}}
+{"id": "OGEC6C-071", "pass": true, "detail": {"before": 9, "after": 10}}
+{"summary": "live_ogec_vits_speech", "checks": 16, "failed": 0, "findings": 0}

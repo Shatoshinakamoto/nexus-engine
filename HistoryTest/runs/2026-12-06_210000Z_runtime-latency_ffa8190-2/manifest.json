@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "350438dabc68fec78244b0ecf017dde87d5d1128e94627a18149468bda67d0c2",
+   "size": 1534
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c96f0f38af4506763f41a40008156205a6b72eb448e6cc83308e5b658f4c7ff6",
+   "size": 138
+  },
+  "logs/report.log": {
+   "sha256": "3dafeb168ce50c67f0376c10b3962b8d5f7398d00da772b44275a4e550dbc9e7",
+   "size": 2274
+  },
+  "results/summary.txt": {
+   "sha256": "deb6b10b2d913d1e66a705c0ff1c154d1d313be727233a7890c7a146f1a312f4",
+   "size": 382
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac8ddb539c26c17acbbf418fa232fba2edd006c680f46eacb10b54708a42a0a8",
+  "run_id": "2026-12-06_210526Z_ar-c4-cost-gate_de4fe59"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T21:39:05Z",
+  "commit": "ffa81903bef5dd1b6ad16cd3de3aabc78b04cc35",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_210000Z_runtime-latency_ffa8190-2",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 1047,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC latency round 3: LAT-11 and transposed hsum A/B, tests",
+  "verdict": "partial",
+  "verdict_reason": "Tests pass and LAT-11 wins; transposed hsum slows single-token decode on this CPU (12-29%), reported to the runtime-methods thread"
+ },
+ "schema": 1
+}

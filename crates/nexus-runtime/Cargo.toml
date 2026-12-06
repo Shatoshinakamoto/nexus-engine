@@ -64,6 +64,8 @@ hmac = "0.12"
 candle-core.workspace = true
 # NNS-10 persistent matvec pool: rayon is already in Cargo.lock through candle (same version, no new crate).
 rayon = "=1.12.0"
+# OGEC-6c VITS decoder: the matrix kernel candle already uses (same version in Cargo.lock, no new crate).
+gemm = "=0.19.0"
 candle-nn.workspace = true
 candle-transformers.workspace = true
 tokenizers.workspace = true

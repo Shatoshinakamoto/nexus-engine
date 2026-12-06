@@ -287,6 +287,10 @@ pub struct RuntimeAppState {
     /// OGEC-6: the native text-to-speech engine (Parler-TTS tiny), loaded on
     /// first use; one synthesis at a time (CWE-400).
     pub speech_engine: std::sync::Mutex<Option<crate::ogec_tts::ParlerTts>>,
+    /// OGEC-6c: the fast native voice (VITS, vits-ljs), loaded on first use;
+    /// one synthesis at a time (CWE-400). Released by OGEC-7 with the
+    /// speech slot above.
+    pub vits_engine: std::sync::Mutex<Option<crate::ogec_vits::VitsTts>>,
     /// OGEC-7: last-use times of the four generator slots above; the idle /
     /// memory-pressure release loop (`ogec_lazy::run_loop`) reads them.
     pub generator_use: crate::ogec_lazy::UseClock,
@@ -495,6 +499,7 @@ impl RuntimeAppState {
             image_sd2_engine: std::sync::Mutex::new(None),
             audio_engine: std::sync::Mutex::new(None),
             speech_engine: std::sync::Mutex::new(None),
+            vits_engine: std::sync::Mutex::new(None),
             generator_use: crate::ogec_lazy::UseClock::new(),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
             modification_records: RwLock::new(
@@ -7735,7 +7740,7 @@ async fn handle_speech_generate_stream_post(
             StatusCode::SERVICE_UNAVAILABLE,
             Json(serde_json::json!({
                 "ok": false,
-                "refused": "backend-unavailable:install parler-tts-tiny with scripts/real/fetch_models.py",
+                "refused": "backend-unavailable:install vits-ljs or parler-tts-tiny with scripts/real/fetch_models.py",
             })),
         )
             .into_response()),

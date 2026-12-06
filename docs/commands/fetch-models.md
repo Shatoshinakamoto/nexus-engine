@@ -25,7 +25,7 @@ Downloads the small public checkpoints the real-run tests need (tiny GGUF LMs, S
 Environment: `NEXUS_REAL_MODELS`; standard `HTTPS_PROXY`/`SSL_CERT_FILE` are honoured. Exit codes: 0 ok (skipped-licence and skipped-pickle count as ok), 1 failure (download, digest, licence), 2 usage error. Needs no privileges.
 
 ## How it is secure
-Only `https://huggingface.co` is contacted with TLS verification on (NIST SC-8); digest mismatch deletes the file and fails closed (CWE-494, SI-7); file names come only from the lock and cannot leave the model folder (CWE-22); nothing is extracted, executed or unpickled (CWE-502, no `.bin` in the lock); per-file and per-run size caps (CWE-400); licence gate skips models whose licence is not in the allowed list (`apache-2.0`, `mit`, `bsd-3-clause`, `cc-by-4.0`, `openrail++`); no credentials are read or sent, gated models unsupported.
+Only `https://huggingface.co` is contacted with TLS verification on (NIST SC-8), plus `https://raw.githubusercontent.com` for lock entries' `extra_files` whose `github.repo` is in `GITHUB_ALLOWED` (today only `cmusphinx/cmudict`, added 2026-12-06 for the OGEC-6c pronouncing dictionary), at a full 40-hex commit and with a required SHA-256 (CWE-494); digest mismatch deletes the file and fails closed (CWE-494, SI-7); file names come only from the lock and cannot leave the model folder (CWE-22); nothing is extracted, executed or unpickled (CWE-502, no `.bin` in the lock); per-file and per-run size caps (CWE-400); licence gate skips models whose licence is not in the allowed list (`apache-2.0`, `mit`, `bsd-3-clause`, `cc-by-4.0`, `openrail++`); no credentials are read or sent, gated models unsupported.
 
 ## Examples
 ```

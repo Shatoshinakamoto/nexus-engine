@@ -1,15 +1,18 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/ogec_speech.rs
-// Purpose: OGEC-6 HTTP glue for the native text-to-speech engine
-//          (`ogec_tts.rs`, Parler-TTS tiny):
+// Purpose: OGEC-6 HTTP glue for the native text-to-speech engines: the fast
+//          VITS voice (`ogec_vits.rs`, OGEC-6c, used by default when
+//          installed) and Parler-TTS tiny (`ogec_tts.rs`, used when the request
+//          describes a voice, or asks for `engine: "parler"`):
 //            - `POST /v1/audio/speech` uses it when no Piper worker is
 //              installed (whole clip, marked WAV), so the OpenAI-shaped route
 //              works with no external process;
 //            - `POST /v1/nexus/speech/generate/stream` streams speech as NDJSON
 //              (the `ogec_output.rs` envelope: start, chunk lines with clip-clock
 //              timestamps, done or error) while it is being generated.
-// Inputs:  the text, an optional voice description, seed and temperature from
-//          the client; the model folder `<models>/parler-tts-tiny`.
+// Inputs:  the text, an optional voice description, engine, speed, seed and
+//          temperature from the client; the model folders
+//          `<models>/vits-ljs` and/or `<models>/parler-tts-tiny`.
 // Outputs: an HTTP response (WAV) or a channel of NDJSON lines; the finished
 //          clip is stored, marked and signed through `finish_output`.
 // Trust boundary: everything in the request is untrusted.
@@ -17,8 +20,12 @@
 //   - OGEC-SR-1 / UNX-SEC-15: the text AND the description pass the content
 //     gate (locked child-safety rule, fail closed) before the engine starts;
 //     no audio byte leaves before both pass.
-//   - CWE-20 / CWE-400: limits checked first (`check_speech_limits`); one
-//     synthesis at a time (engine mutex); bounded channel of 8 lines.
+//   - CWE-20 / CWE-400: limits checked first (`check_speech_limits`,
+//     `choose_engine`); one synthesis at a time per engine (engine mutex);
+//     bounded channel of 8 lines; `max_seconds` cuts VITS output too.
+//   - CWE-20: `engine` is an allow-list (auto, vits, parler); `speed` 0.5..=2
+//     (VITS only); a description sent to an engine that cannot use it is a
+//     named refusal, never silently dropped.
 //   - OGEC-SR-4: a client that disconnects makes the next send fail, the engine
 //     stops at the next chunk, and nothing is stored.
 //   - EU AI Act Art. 50 / OGEC-SR-5: the start line says `ai_generated`; the
@@ -57,6 +64,91 @@ pub const STREAM_PLAN: StreamPlan = StreamPlan {
     context_frames: 10,
     lookahead_frames: 3,
 };
+/// OGEC-6c VITS voice: model name and producer for the provenance mark.
+pub const VITS_MODEL_NAME: &str = "vits-ljs";
+pub const VITS_BACKEND: &str = "candle-vits-f32";
+
+/// The engine that serves one request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpeechEngine {
+    /// VITS (vits-ljs): fast, one fixed voice, speed control (OGEC-6c).
+    Vits,
+    /// Parler-TTS tiny: slower, voice set by a text description (OGEC-6).
+    Parler,
+}
+
+/// Pick the engine (CWE-20 allow-list). `Ok(None)` when no native engine is
+/// installed at all.
+///
+/// `auto` (the default): a request with a voice description goes to Parler;
+/// any other request goes to VITS when it is installed (about 12x faster and a
+/// lower word error rate, plan section 9.14), else to Parler.
+pub fn choose_engine(
+    models_dir: &std::path::Path,
+    req: &SpeechRequest,
+) -> Result<Option<(SpeechEngine, std::path::PathBuf)>, (StatusCode, String)> {
+    let vits = crate::ogec_vits::find_vits_text_dir(models_dir);
+    let parler = tts::find_parler_dir(models_dir);
+    if vits.is_none() && parler.is_none() {
+        return Ok(None);
+    }
+    let described = req
+        .description
+        .as_deref()
+        .is_some_and(|d| !d.trim().is_empty());
+    let speed = req.speed.unwrap_or(1.0);
+    if !speed.is_finite() || !(0.5..=2.0).contains(&speed) {
+        return Err((StatusCode::BAD_REQUEST, "speed-out-of-range:0.5..=2".into()));
+    }
+    let want = req.engine.as_deref().unwrap_or("auto");
+    let pick = match want {
+        "vits" => SpeechEngine::Vits,
+        "parler" => SpeechEngine::Parler,
+        "auto" if described => SpeechEngine::Parler,
+        "auto" if vits.is_some() => SpeechEngine::Vits,
+        "auto" => SpeechEngine::Parler,
+        _ => {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                "engine-unknown:send auto, vits or parler".into(),
+            ))
+        }
+    };
+    match pick {
+        SpeechEngine::Vits => {
+            if described {
+                return Err((
+                    StatusCode::BAD_REQUEST,
+                    "description-unsupported:the vits voice is fixed; leave description empty or use engine parler".into(),
+                ));
+            }
+            let dir = vits.ok_or((
+                StatusCode::SERVICE_UNAVAILABLE,
+                "backend-unavailable:install vits-ljs with scripts/real/fetch_models.py".to_string(),
+            ))?;
+            Ok(Some((SpeechEngine::Vits, dir)))
+        }
+        SpeechEngine::Parler => {
+            if (speed - 1.0).abs() > 1e-9 {
+                return Err((
+                    StatusCode::BAD_REQUEST,
+                    "speed-unsupported:parler speaks at speed 1.0 only; use engine vits".into(),
+                ));
+            }
+            let dir = parler.ok_or((
+                StatusCode::SERVICE_UNAVAILABLE,
+                if described {
+                    "backend-unavailable:a voice description needs parler-tts-tiny; install it with scripts/real/fetch_models.py"
+                } else {
+                    "backend-unavailable:install parler-tts-tiny with scripts/real/fetch_models.py"
+                }
+                .to_string(),
+            ))?;
+            Ok(Some((SpeechEngine::Parler, dir)))
+        }
+    }
+}
+
 /// Decoder precision served over HTTP: Q8_0 decoder layers, f32 output heads
 /// (about 2.3x faster than f32 with the same Whisper word error rate, 9.6).
 pub const PRECISION: crate::ogec_tts::Precision = crate::ogec_tts::Precision::Q8;
@@ -79,14 +171,21 @@ pub struct SpeechRequest {
     #[serde(default)]
     pub max_seconds: Option<f64>,
     /// MPI-9: open the stream for edits (`append` more text, `describe` a new voice) between sentences; streamed
-    /// route only.
+    /// route only. The VITS voice applies `append` edits; it ignores `describe` (fixed voice).
     #[serde(default)]
     pub nexus_inject: bool,
+    /// OGEC-6c: `auto` (default), `vits` or `parler` (see `choose_engine`).
+    #[serde(default)]
+    pub engine: Option<String>,
+    /// OGEC-6c: speaking rate 0.5..=2 (default 1; VITS only).
+    #[serde(default)]
+    pub speed: Option<f64>,
 }
 
-/// True when the native engine's folder is installed.
+/// True when a native engine's folder is installed.
 pub fn native_installed(state: &RuntimeAppState) -> bool {
     tts::find_parler_dir(&state.models_dir).is_some()
+        || crate::ogec_vits::find_vits_text_dir(&state.models_dir).is_some()
 }
 
 /// Range checks, as a named refusal or `None`.
@@ -313,6 +412,158 @@ fn run_engine(
     Ok((all, engine.model_sha256.clone(), total))
 }
 
+/// OGEC-6c: the VITS voice on a blocking thread under its mutex, with the
+/// same chunk envelope, clip clock, MPI-9 `append` edits, cancel flag and
+/// `last` marking as `run_engine`. Samples are converted to 16-bit PCM at
+/// 22.05 kHz. `temperature` scales both noise scales (1.0 = the model's
+/// defaults, 0 = repeatable flat delivery); `max_seconds` cuts the output.
+#[allow(clippy::too_many_arguments)]
+fn run_vits(
+    state: &RuntimeAppState,
+    dir: &std::path::Path,
+    req: &SpeechRequest,
+    seed: u64,
+    plan: crate::ogec_vits::VitsPlan,
+    on_chunk: &mut dyn FnMut(&crate::audio_musicgen_candle::AudioChunk) -> bool,
+    edits: Option<&crate::media_inject::MediaMailbox>,
+    cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
+) -> Result<(Vec<i16>, String, StreamReport), String> {
+    use crate::audio_musicgen_candle::AudioChunk;
+    use crate::media_inject::EditKind;
+    use crate::ogec_vits as v;
+    // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+    let _in_use = state
+        .generator_use
+        .touch_guard(crate::ogec_lazy::Kind::Speech);
+    let mut slot = state
+        .vits_engine
+        .lock()
+        .map_err(|_| "engine-lock-poisoned".to_string())?;
+    if slot.is_none() {
+        *slot = Some(v::VitsTts::load(dir)?);
+    }
+    let engine = slot.as_mut().ok_or("engine-missing")?;
+    // SECURITY: CWE-400 - this run's own cancel flag; replaces any earlier one.
+    engine.set_cancel_flag(cancel);
+    let temp = req.temperature.unwrap_or(1.0);
+    let settings = v::VitsSettings {
+        noise: (v::DEFAULT_NOISE * temp).min(1.5),
+        noise_duration: (v::DEFAULT_NOISE_DURATION * temp).min(1.5),
+        rate: req.speed.unwrap_or(1.0),
+        seed,
+    };
+    // SECURITY: CWE-400 - the request's own length cap (1..=30 s, checked in precheck).
+    let cap = (req.max_seconds.unwrap_or(v::MAX_SECONDS) * v::SAMPLE_RATE as f64) as usize;
+    let started = std::time::Instant::now();
+    let mut all: Vec<i16> = Vec::new();
+    let mut total = StreamReport::default();
+    let mut text = req.input.clone();
+    let mut sentence = 0u64;
+    // The previous text's final chunk, held until we know whether an edit follows.
+    let mut held: Option<AudioChunk> = None;
+    let mut frames_out = 0usize;
+    loop {
+        let mut stop = false;
+        let mut capped = false;
+        let rep = engine.synthesize_text_streaming(
+            &text,
+            // Each appended text gets its own seed range from the request's seed.
+            &v::VitsSettings { seed: settings.seed.wrapping_add(sentence << 32), ..settings },
+            &plan,
+            &mut |piece, last| {
+                let room = cap.saturating_sub(all.len());
+                let take = piece.len().min(room);
+                let samples: Vec<i16> = piece[..take]
+                    .iter()
+                    .map(|&x| (x.clamp(-1.0, 1.0) * 32767.0).round() as i16)
+                    .collect();
+                let hit_cap = all.len() + take >= cap;
+                let c = AudioChunk {
+                    first_frame: frames_out,
+                    sample_offset: all.len(),
+                    elapsed_ms: started.elapsed().as_secs_f64() * 1000.0,
+                    last: last || hit_cap,
+                    samples,
+                };
+                frames_out += take.div_ceil(v::SAMPLES_PER_FRAME);
+                all.extend_from_slice(&c.samples);
+                if let Some(h) = held.take() {
+                    if !on_chunk(&h) {
+                        stop = true;
+                        return false;
+                    }
+                }
+                if hit_cap {
+                    // The length cap ends the clip: this chunk is the last one.
+                    capped = true;
+                    stop |= !on_chunk(&c);
+                    return false;
+                }
+                if c.last && edits.is_some() {
+                    held = Some(c);
+                    return true;
+                }
+                let go = on_chunk(&c);
+                stop |= !go;
+                go
+            },
+        )?;
+        if total.first_chunk_ms.is_none() && rep.chunks > 0 {
+            total.first_chunk_ms = Some(rep.first_chunk_s * 1000.0);
+        }
+        total.total_ms = started.elapsed().as_secs_f64() * 1000.0;
+        total.chunks += rep.chunks;
+        if stop || (rep.cancelled && !capped) {
+            total.cancelled = true;
+            break;
+        }
+        if capped {
+            break;
+        }
+        // MPI-9: read edits between texts (`describe` has no effect on a fixed voice).
+        let mut next: Option<String> = None;
+        if let Some(m) = edits {
+            while let Some(e) = m.take() {
+                if e.kind == EditKind::Append {
+                    m.record_applied(EditKind::Append, "sample", all.len());
+                    next = Some(e.text);
+                    break;
+                }
+            }
+        }
+        match next {
+            Some(t) => {
+                if let Some(mut h) = held.take() {
+                    h.last = false;
+                    if !on_chunk(&h) {
+                        total.cancelled = true;
+                        break;
+                    }
+                }
+                text = t;
+                sentence += 1;
+            }
+            None => {
+                if let Some(h) = held.take() {
+                    if !on_chunk(&h) {
+                        total.cancelled = true;
+                    }
+                }
+                break;
+            }
+        }
+    }
+    Ok((all, engine.model_sha256.clone(), total))
+}
+
+/// Model name, producer and sample rate recorded for an engine.
+fn engine_labels(e: SpeechEngine) -> (&'static str, &'static str, u32) {
+    match e {
+        SpeechEngine::Vits => (VITS_MODEL_NAME, VITS_BACKEND, crate::ogec_vits::SAMPLE_RATE),
+        SpeechEngine::Parler => (MODEL_NAME, BACKEND, tts::SAMPLE_RATE),
+    }
+}
+
 fn openai_err(status: StatusCode, msg: &str, code: &str) -> Response {
     (status, Json(crate::speech::openai_error(msg, code))).into_response()
 }
@@ -328,7 +579,9 @@ pub async fn synthesize_native(
     speed: f64,
     response_format: &str,
 ) -> Option<Response> {
-    let dir = tts::find_parler_dir(&state.models_dir)?;
+    if !native_installed(state) {
+        return None;
+    }
     if response_format != "wav" {
         return Some(openai_err(
             StatusCode::BAD_REQUEST,
@@ -343,13 +596,6 @@ pub async fn synthesize_native(
             "invalid-parameter",
         ));
     }
-    if (speed - 1.0).abs() > 1e-9 {
-        return Some(openai_err(
-            StatusCode::BAD_REQUEST,
-            "speed-unsupported:the native voice speaks at speed 1.0 only",
-            "invalid-parameter",
-        ));
-    }
     let req = SpeechRequest {
         input: input.to_string(),
         description: None,
@@ -357,6 +603,14 @@ pub async fn synthesize_native(
         temperature: None,
         max_seconds: None,
         nexus_inject: false,
+        engine: None,
+        // OGEC-6c: VITS honours speed 0.5..=2; Parler refuses anything but 1.0.
+        speed: Some(speed),
+    };
+    let (engine, dir) = match choose_engine(&state.models_dir, &req) {
+        Ok(Some(v)) => v,
+        Ok(None) => return None,
+        Err((s, r)) => return Some(openai_err(s, &r, "invalid-parameter")),
     };
     let (_checked_by, seed) = match precheck(state, &req).await {
         Ok(v) => v,
@@ -366,8 +620,18 @@ pub async fn synthesize_native(
         Err((s, r)) => return Some(openai_err(s, &r, "invalid-parameter")),
     };
     let st = state.clone();
-    let res = tokio::task::spawn_blocking(move || {
-        run_engine(
+    let res = tokio::task::spawn_blocking(move || match engine {
+        SpeechEngine::Vits => run_vits(
+            &st,
+            &dir,
+            &req,
+            seed,
+            crate::ogec_vits::VitsPlan::WHOLE,
+            &mut |_| true,
+            None,
+            None,
+        ),
+        SpeechEngine::Parler => run_engine(
             &st,
             &dir,
             &req,
@@ -376,9 +640,10 @@ pub async fn synthesize_native(
             &mut |_| true,
             None,
             None,
-        )
+        ),
     })
     .await;
+    let (model_name, backend, rate) = engine_labels(engine);
     let (samples, sha) = match res {
         Ok(Ok((s, sha, _))) => (s, sha),
         Ok(Err(e)) => {
@@ -396,9 +661,9 @@ pub async fn synthesize_native(
             ))
         }
     };
-    let wav = encode_wav_mono16(&samples, tts::SAMPLE_RATE);
+    let wav = encode_wav_mono16(&samples, rate);
     let record =
-        match finish_output(state, "speech", "wav", wav, MODEL_NAME, &sha, BACKEND, None).await {
+        match finish_output(state, "speech", "wav", wav, model_name, &sha, backend, None).await {
             Ok(r) => r,
             Err(_) => {
                 return Some(openai_err(
@@ -446,7 +711,12 @@ pub async fn speech_stream(
         (StatusCode, String),
     >,
 > {
-    let dir = tts::find_parler_dir(&state.models_dir)?;
+    let (engine, dir) = match choose_engine(&state.models_dir, &req) {
+        Ok(Some(v)) => v,
+        Ok(None) => return None,
+        Err(e) => return Some(Err(e)),
+    };
+    let (model_name, backend, rate) = engine_labels(engine);
     let (checked_by, seed) = match precheck(state, &req).await {
         Ok(v) => v,
         Err(e) => return Some(Err(e)),
@@ -466,8 +736,7 @@ pub async fn speech_stream(
     };
     // CWE-400: a bounded channel; a slow client holds the engine at most 8 lines ahead.
     let (tx, rx) = tokio::sync::mpsc::channel(8);
-    let mut start =
-        crate::ogec_output::audio_start_line(tts::SAMPLE_RATE, seed, MODEL_NAME, &checked_by);
+    let mut start = crate::ogec_output::audio_start_line(rate, seed, model_name, &checked_by);
     if let Some((id, _, _)) = &edits {
         // SECURITY: the capability id goes only to this client, on its own stream (CWE-639).
         start = crate::media_inject::start_line_with_inject(
@@ -497,21 +766,34 @@ pub async fn speech_stream(
         });
         let res = tokio::task::spawn_blocking(move || {
             let mut seq = 0u64;
-            run_engine(
-                &st2,
-                &dir,
-                &req,
-                seed,
-                STREAM_PLAN,
-                &mut |c| {
-                    let line = crate::ogec_output::audio_chunk_line(seq, c, tts::SAMPLE_RATE);
-                    seq += 1;
-                    // SECURITY: OGEC-SR-4 - a failed send means the client left: stop.
-                    txb.blocking_send(Ok(line)).is_ok()
-                },
-                mb.as_ref(),
-                Some(cancel),
-            )
+            let mut send = |c: &crate::audio_musicgen_candle::AudioChunk| {
+                let line = crate::ogec_output::audio_chunk_line(seq, c, rate);
+                seq += 1;
+                // SECURITY: OGEC-SR-4 - a failed send means the client left: stop.
+                txb.blocking_send(Ok(line)).is_ok()
+            };
+            match engine {
+                SpeechEngine::Vits => run_vits(
+                    &st2,
+                    &dir,
+                    &req,
+                    seed,
+                    crate::ogec_vits::VitsPlan::STREAM,
+                    &mut send,
+                    mb.as_ref(),
+                    Some(cancel),
+                ),
+                SpeechEngine::Parler => run_engine(
+                    &st2,
+                    &dir,
+                    &req,
+                    seed,
+                    STREAM_PLAN,
+                    &mut send,
+                    mb.as_ref(),
+                    Some(cancel),
+                ),
+            }
         })
         .await;
         // The run is over; the watcher holds a sender clone, so end it.
@@ -541,8 +823,8 @@ pub async fn speech_stream(
                 .await;
             return;
         }
-        let wav = encode_wav_mono16(&samples, tts::SAMPLE_RATE);
-        match finish_output(&st, "speech", "wav", wav, MODEL_NAME, &sha, BACKEND, None).await {
+        let wav = encode_wav_mono16(&samples, rate);
+        match finish_output(&st, "speech", "wav", wav, model_name, &sha, backend, None).await {
             Ok(record) => {
                 let report = serde_json::to_value(&rep).unwrap_or(serde_json::Value::Null);
                 let out = serde_json::to_value(&record).unwrap_or(serde_json::Value::Null);
@@ -597,5 +879,71 @@ mod tests {
     #[test]
     fn the_stream_plan_is_valid() {
         STREAM_PLAN.validate().unwrap();
+        crate::ogec_vits::VitsPlan::STREAM.validate().unwrap();
+    }
+
+    fn req(engine: Option<&str>, description: Option<&str>, speed: Option<f64>) -> SpeechRequest {
+        SpeechRequest {
+            input: "Hello.".into(),
+            description: description.map(str::to_string),
+            seed: None,
+            temperature: None,
+            max_seconds: None,
+            nexus_inject: false,
+            engine: engine.map(str::to_string),
+            speed,
+        }
+    }
+
+    /// Fake model folders: `choose_engine` only checks that the files exist.
+    fn models(tag: &str, vits: bool, parler: bool) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("ogec-choose-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        if vits {
+            let v = d.join("vits-ljs");
+            std::fs::create_dir_all(&v).unwrap();
+            for f in ["config.json", "vocab.json", "model.safetensors", "cmudict.dict"] {
+                std::fs::write(v.join(f), b"x").unwrap();
+            }
+        }
+        if parler {
+            let p = d.join("parler-tts-tiny");
+            std::fs::create_dir_all(&p).unwrap();
+            for f in ["config.json", "model.safetensors", "tokenizer.json"] {
+                std::fs::write(p.join(f), b"x").unwrap();
+            }
+        }
+        d
+    }
+
+    #[test]
+    fn engine_choice_follows_the_rules() {
+        let pick = |d: &std::path::Path, r: &SpeechRequest| {
+            choose_engine(d, r).map(|o| o.map(|(e, _)| e))
+        };
+        let refusal = |d: &std::path::Path, r: &SpeechRequest| choose_engine(d, r).err().unwrap_or((StatusCode::OK, String::new()));
+        let both = models("both", true, true);
+        assert_eq!(pick(&both, &req(None, None, None)), Ok(Some(SpeechEngine::Vits)));
+        assert_eq!(pick(&both, &req(None, Some("A calm voice."), None)), Ok(Some(SpeechEngine::Parler)));
+        assert_eq!(pick(&both, &req(Some("parler"), None, None)), Ok(Some(SpeechEngine::Parler)));
+        assert_eq!(pick(&both, &req(None, None, Some(1.5))), Ok(Some(SpeechEngine::Vits)));
+        assert!(refusal(&both, &req(Some("parler"), None, Some(1.5))).1.starts_with("speed-unsupported"));
+        assert!(refusal(&both, &req(Some("vits"), Some("A calm voice."), None)).1.starts_with("description-unsupported"));
+        assert!(refusal(&both, &req(Some("espeak"), None, None)).1.starts_with("engine-unknown"));
+        for bad in [0.1, 2.5, f64::NAN] {
+            assert!(refusal(&both, &req(None, None, Some(bad))).1.starts_with("speed-out-of-range"));
+        }
+        let only_parler = models("parler", false, true);
+        assert_eq!(pick(&only_parler, &req(None, None, None)), Ok(Some(SpeechEngine::Parler)));
+        assert_eq!(refusal(&only_parler, &req(Some("vits"), None, None)).0, StatusCode::SERVICE_UNAVAILABLE);
+        let only_vits = models("vits", true, false);
+        assert_eq!(pick(&only_vits, &req(None, None, None)), Ok(Some(SpeechEngine::Vits)));
+        assert_eq!(refusal(&only_vits, &req(None, Some("A calm voice."), None)).0, StatusCode::SERVICE_UNAVAILABLE);
+        let none = models("none", false, false);
+        assert_eq!(pick(&none, &req(None, None, None)), Ok(None));
+        for d in [both, only_parler, only_vits, none] {
+            let _ = std::fs::remove_dir_all(d);
+        }
     }
 }

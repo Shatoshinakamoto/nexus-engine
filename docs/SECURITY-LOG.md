@@ -11,6 +11,16 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** fail closed instead of attending over missing or stale data (CWE-125, NIST SI-10); default off (NIST CM-6, secure defaults); drains are bounded by the pages held.
 - **Verification:** `tests/swa_reclaim.rs` 2 passed; runtime_integration 63, lat11 6, cube_moe_batch 7, cube_slices 1, gemma4_moe_synthetic 1 and lib 937 passed with reclaim on — run [`HistoryTest/runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322`](../HistoryTest/runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322/RUN.md); real Gemma 4 E2B same tokens — run [`2026-12-06_213732Z_ar07-swa-reclaim_248e015`](../HistoryTest/runs/2026-12-06_213732Z_ar07-swa-reclaim_248e015/RUN.md).
 
+## 2026-12-06 — OGEC-6c native VITS voice and dictionary pronunciation
+- **Type:** hardening (new feature with its controls) + accepted risk
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-119/787, CWE-129, CWE-400, CWE-494, CWE-502, CWE-532, CWE-1333
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/ogec_vits.rs`, `ogec_g2p.rs`, `ogec_speech.rs`, `ogec_lazy.rs`, `server.rs`; `scripts/real/fetch_models.py`, `scripts/real/models.lock.json`
+- **What changed:** a VITS voice and a dictionary-based pronunciation front end run in process; the speech routes take `engine` and `speed`. The model downloader may fetch `extra_files` from `raw.githubusercontent.com` for repositories in `GITHUB_ALLOWED` (only `cmusphinx/cmudict`), at a full commit id with a required SHA-256.
+- **Why it is secure now:** the text still passes the content gate before any audio (OGEC-SR-1); `engine` is an allow-list and `speed` is range-checked; token ids, frames per token, total frames (30 s), file sizes, dictionary size and word length are capped (CWE-400); config.json must match the implemented architecture and token ids must index the embedding table (CWE-20, CWE-129); safetensors only, read into memory (CWE-502); no regular expressions on text (CWE-1333); the text is never logged (CWE-532); the downloaded dictionary is checked against its pinned SHA-256 and fails closed (CWE-494, NIST SI-7); file names come from the lock and stay inside the model folder (CWE-22).
+- **Accepted risk:** the decoder calls `gemm::gemm` through `unsafe` raw pointers for speed (RTF 0.75 -> 0.40). Every call goes through `gemm_acc`, which checks the last index each operand can touch against the slice length before the call and uses a distinct `&mut` destination (no aliasing); unit and parity tests exercise every shape used. `gemm` 0.19.0 was already compiled into the binary through candle-core 0.11.1; adding it as a direct dependency adds no code. RustSec status not re-checked live in this session (`cargo audit` is not installed in the cloud container); run `cargo audit` before release.
+- **Verification:** [`2026-12-06_210046Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md) (parity, speed, WER), [`2026-12-06_210108Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md) (HTTP 16/16 + 19/19 incl. child-safety 403, named 400s, max_seconds cut, disconnect stores nothing; 83 unit tests incl. engine-choice rules, spline bounds, dictionary parsing and hostile text).
+
 ## 2026-12-06 — F16C half decode and threaded compressed-KV attention
 - **Type:** hardening (new `unsafe` SIMD block reviewed) / patch
 - **CVE / CWE / advisory:** none; CWE-125, CWE-787, CWE-362, CWE-758 controls
@@ -19,7 +29,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** f16 KV rows are converted with F16C in an `unsafe` `target_feature` function; the compressed attention kernel runs per query-head range on worker threads and decodes into per-thread buffers.
 - **Why it is secure now:** the SIMD body runs only after runtime AVX + F16C detection (CWE-758), only when the two slices have equal length, and every 8-wide load/store is bounded by `i + 8 <= n` (CWE-125/787). Worker threads get disjoint `split_at_mut` output slices (CWE-362). Head ranges are validated (non-empty, inside `0..n_q`, output length exact) before indexing. Per-thread buffers are resized to the exact span and every row the kernel reads is overwritten first (CWE-908). Fails closed on bad shapes (NIST SI-10).
 - **Verification:** `cargo test -p nexus-runtime --lib kv_` 7 passed (all 65,536 half patterns, shard join bit-identity, bad shapes refused); real-model run [`HistoryTest/runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5`](../HistoryTest/runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5/RUN.md) 6 of 6.
-
 
 ## 2026-12-06 — Transposed-sum exact kernels keep the same bounds checks (RTM-5, RTM-6)
 - **Type:** hardening

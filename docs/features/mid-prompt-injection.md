@@ -97,6 +97,7 @@ done line lists `nexus_edits_applied`.
 | Generator | Edit kinds | What happens | Mode |
 |---|---|---|---|
 | MusicGen (`/v1/nexus/audio/generate/stream`) | `prompt` | The T5 conditioning is recomputed and used from the next decoder step (`MusicGen::generate_streaming_with_edits`). Frames already generated, the attention cache and the random sequence are kept, so everything sent before the switch is unchanged. Recorded in 20 ms frames. | adapted (conditioning switch) |
+| VITS (`/v1/nexus/speech/generate/stream`, OGEC-6c default) | `append` (`describe` accepted, no effect: one fixed voice) | Between texts: `append` is spoken next in the same stream, one clip clock, only the very last chunk marked `last`. Recorded in samples. | adapted (between sentences) |
 | Parler-TTS (`/v1/nexus/speech/generate/stream`) | `append`, `describe` | Between sentences: `describe` changes the voice description, `append` is spoken next in the same stream. Chunks keep one clip clock; only the very last chunk is marked `last`. Recorded in samples. | adapted (between sentences) |
 | SD-Turbo (engine only) | prompt switch | `SdTurbo::generate_with_prompt_edits`: the text embedding is replaced from step `i` on; latents and noise are kept. A switch before step 0 equals generating with the new prompt. No streamed picture route exists yet, so there is no HTTP edit for pictures. | adapted |
 

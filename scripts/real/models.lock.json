@@ -1126,6 +1126,66 @@
         }
       ],
       "large": true
+    },
+    "vits-ljs": {
+      "repo": "kakao-enterprise/vits-ljs",
+      "revision": "3bcb8321394f671bd948ebf0d086d694dda95464",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "fast English text-to-speech voice (VITS, LJ Speech, MIT) for the native speech engine (OGEC-6c)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 1642,
+          "git_blob": "d522622b87e4cc68c0aede81527defceb92bc6d6"
+        },
+        {
+          "path": "vocab.json",
+          "size": 2144,
+          "git_blob": "bc5a696796a464cb98b1296a18a62e416abdc789"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 285,
+          "git_blob": "fd479d7ec825e526fd9f5cab077af50232ddf2a3"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 47,
+          "git_blob": "b7b80baf7e92967059d5df32b58d471efc66cfae"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 145335032,
+          "sha256": "de49924f74cf25b071b27214f702ecf406e894cea1d16d9ef3308c7a84f30d6f"
+        },
+        {
+          "path": "README.md",
+          "size": 4371,
+          "git_blob": "3cceb759a8ed5a6762e547e96c60d8577404f208"
+        },
+        {
+          "path": "cmudict.dict",
+          "size": 3618488,
+          "sha256": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
+          "github": {
+            "repo": "cmusphinx/cmudict",
+            "commit": "74790861f652b15e4ac49015a90074ad62a27690"
+          },
+          "licence": "bsd-2-clause"
+        },
+        {
+          "path": "cmudict.LICENSE",
+          "source_path": "LICENSE",
+          "size": 1754,
+          "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a",
+          "github": {
+            "repo": "cmusphinx/cmudict",
+            "commit": "74790861f652b15e4ac49015a90074ad62a27690"
+          },
+          "licence": "bsd-2-clause"
+        }
+      ]
     }
   }
 }

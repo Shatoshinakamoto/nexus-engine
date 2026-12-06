@@ -1,0 +1,11 @@
+id: 2026-12-06_210239Z_runtime-ogec_5ffccd8
+verdict: partial
+verdict_reason: Partial: the two failures are pre-existing and unrelated; no new failures.
+passed: 1283
+failed: 2
+skipped: 8
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5ffccd84
+machine: cloud

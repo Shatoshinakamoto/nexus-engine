@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-06 - Fast native voice (OGEC-6c)
+
+### Added
+- `ogec_vits.rs`: VITS text-to-speech (`kakao-enterprise/vits-ljs`, MIT) on candle, with a HiFi-GAN decoder that calls the `gemm` kernel per tap (bounds-checked). About 0.4x real time on 4 vCPU; streamed chunks are identical to the whole clip.
+- `ogec_g2p.rs`: English pronunciation from the CMU Pronouncing Dictionary (BSD-2-Clause) in eSpeak-style IPA; numbers and a few abbreviations spelled out; spelling rules for unknown words. No eSpeak NG needed.
+- Speech routes: `engine` (`auto`, `vits`, `parler`) and `speed` (0.5..=2, VITS) fields. `auto` picks VITS unless the request describes a voice. `/v1/audio/speech` accepts speed 0.5..=2 when VITS serves it.
+- `scripts/real/fetch_models.py`: `vits-ljs` entry; `extra_files` from an allow-listed GitHub repository pinned by commit and SHA-256 (`cmudict.dict`, `cmudict.LICENSE`).
+- `examples/ogec_vits_check.rs`, `examples/ogec_vits_stream.rs`, `tests/real/production/live_ogec_vits_speech.py`.
+
+### Changed
+- The OGEC-7 idle release also frees the VITS engine (shares the speech slot). `tests/mpi_media_real.rs` asks for `engine: parler` so it keeps testing Parler.
+- `gemm` 0.19.0 is now a direct dependency of `nexus-runtime` (already in `Cargo.lock` through candle).
+
+### Evidence
+- [`2026-12-06_210046Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md): parity 81 dB, RTF 0.39 / 0.50 streamed, first audio 354 ms, Whisper WER 0.028 (Parler 0.378).
+- [`2026-12-06_210108Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md): HTTP 16/16 (VITS) and 19/19 (Parler), 83 unit tests.
+- [`2026-12-06_210239Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210239Z_runtime-ogec_5ffccd8/RUN.md): full suite 1283 passed, 2 failed (pre-existing `desktop_tasks_server` and `direct_load` symlink tests).
 
 ## 2026-12-06 - Sliding-window KV page freeing (AR-07, opt-in)
 
@@ -57,7 +74,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - `HistoryTest/runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5` (6 of 6 pass), split probes 203651Z, 204523Z, 205013Z.
 
-
 ## 2026-12-06 - Faster exact CPU kernels: transposed horizontal sums (RTM-5, RTM-6)
 
 ### Changed
@@ -96,7 +112,6 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 ### Added
 - With `NEXUS_NNS_ELASTIC` on, `nexus-runtime run` prints one stderr line of elastic counters (hot, cold and sidecar
   runs, copies, released bytes), so PC timing runs can tell where experts ran from. See `docs/commands/elastic.md`.
-
 
 ## 2026-12-06 - Local connectors: macOS sandbox and Windows job (DEV-36b)
 

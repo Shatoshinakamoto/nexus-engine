@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b4e1943c5d33658d635e3610b06f76643bd29569fc0887771046d0c5af1c931e",
+   "size": 3335
+  },
+  "command.txt": {
+   "sha256": "cdcbc73301718d3bfd1f7545efe29c12e8a18985d870ed107e32be84b392c0ac",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "3ccd5c06bcce2f1ca7e3c8f2ecdede3d7cd17ed317b267bcbb01c31f707ab952",
+   "size": 213
+  },
+  "logs/logs/lib_tests.log": {
+   "sha256": "f8fc45c3660b6e66c809dba5346ec6f58e87efda49a92c278cbf3203c4523503",
+   "size": 6757
+  },
+  "logs/logs/live_parler.stderr.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/live_vits.stderr.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/results/live_parler.jsonl": {
+   "sha256": "6fc1c4e0eb2b1e30cd401cce1da56f020585d6661e69520dfdb9d7ca97e5fd18",
+   "size": 1803
+  },
+  "results/results/live_vits.jsonl": {
+   "sha256": "c0fb2e1188744d301335611678373158161c35c1f94ab5a59a49c286125f55c3",
+   "size": 1578
+  },
+  "results/summary.txt": {
+   "sha256": "866a4602f21651635daf478870d2586bce37d027391fdc94c06967396e421f9e",
+   "size": 243
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d4f37b42713aa648bfda7cdf52407e113f5982696d4fc14ffc7815ce9626dd7",
+  "run_id": "2026-12-06_210046Z_runtime-ogec_5ffccd8"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T21:01:08Z",
+  "commit": "5ffccd84",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:01:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_210108Z_runtime-ogec_5ffccd8",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 118,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "OGEC-6c native fast voice",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-6c over HTTP: VITS speech routes (16 checks), Parler routes unchanged (19 checks), OGEC + speech unit tests",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}
