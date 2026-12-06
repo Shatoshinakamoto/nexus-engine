@@ -65,8 +65,11 @@ use crate::native_io::{decode, Dt, StSource};
 pub const SIG_PREFIX: &[u8] = b"NEXUS-NXU-V1\n";
 /// Domain-separation prefix of the body digest.
 pub const BODY_PREFIX: &[u8] = b"NXU-BODY-V1\n";
-/// Largest accepted safetensors header (bytes).
-pub const MAX_HEADER_BYTES: u64 = 64 * 1024;
+/// Largest accepted safetensors header (bytes). Sized so an update with `MAX_TARGETS` targets under long names fits
+/// (each target costs a manifest entry and two tensor-table entries, about 350 bytes for DeepSeek-V3 names): the
+/// 64 KiB cap used before 2026-12-06 refused every full-roles DeepSeek-V3 671B adapter (488 targets, about 130 KB of
+/// header; NT-14 PC run). Still small and checked before the header is parsed (CWE-400, CWE-770).
+pub const MAX_HEADER_BYTES: u64 = 512 * 1024;
 /// Default largest `.nxu` file (bytes).
 pub const DEFAULT_MAX_UPDATE_BYTES: u64 = 256 * 1024 * 1024;
 /// Largest LoRA rank.
@@ -1778,6 +1781,25 @@ mod tests {
             refusal(&assemble(&canonical(&h3).unwrap(), &data)),
             Refusal::ManifestMissing
         );
+    }
+
+    /// NT-14: an update with `MAX_TARGETS` targets under long DeepSeek-V3 names fits the header cap; the old 64 KiB
+    /// cap refused every full-roles DeepSeek-V3 671B adapter.
+    #[test]
+    fn an_update_with_max_targets_fits_the_header_cap() {
+        let k = key("maxtargets");
+        let mut t = Vec::new();
+        for i in 0..MAX_TARGETS {
+            let stem = format!("model.layers.{}.mlp.shared_experts.experts_block_{:04}.gate_proj", i / 16, i);
+            t.push(AdapterTensor { name: format!("{stem}.lora_A.weight"), dtype: Dt::Bf16, shape: vec![1, 2], data: vec![0; 4] });
+            t.push(AdapterTensor { name: format!("{stem}.lora_B.weight"), dtype: Dt::Bf16, shape: vec![2, 1], data: vec![0; 4] });
+        }
+        let bytes = build_update(&k, &t, &req()).unwrap();
+        let hlen = u64::from_le_bytes(bytes[..8].try_into().unwrap());
+        assert!(hlen > 64 * 1024, "the test must exceed the old cap: {hlen}");
+        assert!(hlen <= MAX_HEADER_BYTES, "header {hlen} above the cap");
+        let parsed = parse_and_authenticate(&bytes, &VerifyPolicy::at(NOW)).unwrap();
+        assert_eq!(parsed.manifest.targets.len(), MAX_TARGETS);
     }
 
     #[test]

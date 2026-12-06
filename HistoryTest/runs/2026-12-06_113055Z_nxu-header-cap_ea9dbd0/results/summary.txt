@@ -1,0 +1,11 @@
+id: 2026-12-06_113055Z_nxu-header-cap_ea9dbd0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.8
+commit: ea9dbd0e49c776c34c3a9be92b365626cb41519c
+machine: cloud

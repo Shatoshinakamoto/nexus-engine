@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - `.nxu` header cap raised to 512 KiB (NT-14)
+
+### Fixed
+- `nxu::MAX_HEADER_BYTES` is now 512 KiB (was 64 KiB). The old cap refused every full-roles DeepSeek-V3 671B adapter (488 targets, about 130 KB of header) with `header_too_large` on the NT-14 PC run. New test `an_update_with_max_targets_fits_the_header_cap` builds and verifies an update with `MAX_TARGETS` (1024) long-named targets.
+- Docs updated: `docs/files/nxu-format.md`, `docs/features/nxu-updates.md`, `docs/architecture/network-training-design.md`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0`](../HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md): 20 passed, 0 failed.
+
 ## 2026-12-06 - HistoryTest chain corrections proven against Git
 
 ### Changed

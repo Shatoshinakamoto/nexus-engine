@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — `.nxu` header cap raised from 64 KiB to 512 KiB (NT-14)
+- **Type:** hardening (limit retuned)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770 controls kept
+- **Severity:** n/a (availability fix; the old cap refused legitimate large adapters)
+- **Affected:** `crates/nexus-runtime/src/nxu.rs` (`MAX_HEADER_BYTES`), every `.nxu` reader
+- **What changed:** the safetensors header cap is 512 KiB. It is still checked before the header is read or parsed, and `MAX_TARGETS` (1024), `MAX_NAME_LEN` (200) and the 256 MiB file cap are unchanged, so the worst-case parse cost stays bounded.
+- **Why it is secure now:** resource limits still bound every allocation before parsing (ASVS V12, NIST SC-5); a header of 1024 targets under long names fits with margin, anything larger is refused with `header_too_large`.
+- **Verification:** `cargo test --release -p nexus-runtime --lib nxu`, 20 passed, run [`HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0`](../HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md).
+
 ## 2026-12-06 — Gemma 4 E2B/E4B and 26B-A4B files checked before they run (NRT-3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-129, CWE-190, CWE-664, CWE-694, CWE-754

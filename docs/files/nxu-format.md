@@ -8,7 +8,7 @@ depend on the exact bytes.
 ## Layout
 
 ```text
-[8 bytes] header length N (u64, little-endian, multiple of 8, at most 65536)
+[8 bytes] header length N (u64, little-endian, multiple of 8, at most 524288 = 512 KiB; 65536 before 2026-12-06)
 [N bytes] header: canonical JSON, then spaces up to N
 [...]     tensor data, contiguous, in the header's sorted-name order, nothing after it
 ```

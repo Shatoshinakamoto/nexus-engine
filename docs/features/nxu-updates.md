@@ -50,7 +50,7 @@ flowchart LR
 | Poisoning a sensitive weight | Allow-list of targets: attention and MLP projections only; embeddings, norms, output head, routers, biases refused | CWE-184 |
 | A huge or wild update | Non-finite values refused; element cap 1e4; relative-norm cap; rank 1 to 64; at most 1024 targets | integrity bound |
 | Replay of old updates | `issued_at` / `expires_at`, at most 30 days, 5 minutes skew | CWE-294 |
-| Resource exhaustion | File cap (256 MiB) checked before reading; 64 KiB header cap; checked arithmetic | CWE-400, CWE-770, CWE-190 |
+| Resource exhaustion | File cap (256 MiB) checked before reading; 512 KiB header cap (fits 1024 targets with long names); checked arithmetic | CWE-400, CWE-770, CWE-190 |
 | Overwriting or following links | Output written to `.part` with `create_new`, then hard-linked (fails if the output exists); input symlinks refused | CWE-59, CWE-367 |
 | Key theft or misuse | Separate key from the media provenance key; 0600 file in a 0700 folder; never logged or printed | CWE-732, NIST SC-12 |
 | Information leaks | Refusals are fixed reason codes; no free-text fields exist in the manifest | CWE-209, CWE-200 |
