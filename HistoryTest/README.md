@@ -64,6 +64,14 @@ look like secrets, and runs `gitleaks` when it is installed. Each manifest also 
 together with the checksum of that run's manifest, so rewriting an old run breaks the link kept by the next one. Two
 branches may continue from the same earlier run, as Git commits do.
 
+**Corrected links** (owner-approved 2026-12-06): `HistoryTest/CHAIN-CORRECTIONS.csv` lists chain links that broke
+without any record being falsified, for example when one run id was archived twice on two branches and the merge
+kept one copy. Columns: `run_id`, `previous_run_id`, `recorded_sha256` (the hash the later run recorded),
+`current_sha256` (the hash present now), `proof_commit` (full 40-hex Git commit that still holds the old manifest),
+`date`, `reason`. `verify` accepts a broken link only when both hashes match an entry exactly and `git show` of that
+commit yields a manifest with the recorded hash; it then prints a `note` line (also with `--quiet`) instead of
+`FAIL`. Any other change still fails. Adding an entry needs the owner's approval and a commit that says why.
+
 What this does and does not prove: the checksums and links show accidental or partial changes, and the Git history
 of the repository shows who changed what and when. The records are not signed, so someone with write access to the
 repository could rewrite a run together with every later manifest; compare against an older clone or a release tag

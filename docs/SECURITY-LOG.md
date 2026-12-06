@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — HistoryTest chain corrections need exact hashes and Git proof
+- **Type:** accepted risk (owner-approved), hardening of the exception path
+- **CVE / CWE / advisory:** none (CWE-88 guarded on the new git call)
+- **Severity:** none; integrity-record process change
+- **Affected:** `scripts/history_test.py` (`verify`), new `HistoryTest/CHAIN-CORRECTIONS.csv`
+- **What changed:** a broken chain link can be accepted through a listed correction. An entry applies to one run and one earlier run, only when the recorded and current manifest hashes both match exactly and Git still holds the old manifest at a full 40-hex commit id (allow-listed before use, no shell). Applied corrections are always printed. First entry: the duplicate 080904Z latency run.
+- **Why it is secure now:** the record stays append-only (no manifest edited); the old record is proven to exist in Git, so the exception cannot hide a falsified run; any further change fails as before (NIST SP 800-53 AU-9, AU-10). Adding an entry is an owner decision made in a reviewed commit.
+- **Verification:** `python3 -I scripts/test_history_test.py` 21 tests OK (new test covers missing proof, valid proof, later change, option-injection commit); `python3 -I scripts/history_test.py verify --no-gitleaks` 1,298 runs, 0 problems, 1 note.
+
 ## 2026-12-06 — Answer confidence telemetry (numbers only)
 - **Type:** hardening review of a new telemetry field
 - **CVE / CWE / advisory:** none; CWE-754, CWE-200 considered

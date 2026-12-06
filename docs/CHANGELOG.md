@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - HistoryTest chain corrections proven against Git
+
+### Changed
+- `history_test.py verify` accepts a broken chain link only through an entry in the new `HistoryTest/CHAIN-CORRECTIONS.csv` that matches both hashes exactly and whose old manifest `git show` still yields at a full commit id; it prints a `note` line instead of `FAIL`. Approved by the owner 2026-12-06.
+
+### Fixed
+- `verify` failed on run `2026-12-06_085236Z_runtime-latency_66397c0` for every thread: run id 080904Z had been archived twice (cloud and PC) and the merge kept the PC copy. The cloud manifest it links to is still in Git at `3073ddb3`; one entry clears it. Unit test `test_chain_correction_needs_exact_hashes_and_git_proof`.
+
 ## 2026-12-06 - Speculation switches itself off when drafts keep failing (AR-10)
 
 ### Changed
