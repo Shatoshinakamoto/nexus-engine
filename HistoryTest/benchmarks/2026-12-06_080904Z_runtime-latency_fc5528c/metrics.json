@@ -3,18 +3,18 @@
  "entry": {
   "area": "runtime-latency",
   "bench_id": "2026-12-06_080904Z_runtime-latency_fc5528c",
-  "branch_or_pr": "",
+  "branch_or_pr": "claude/project-thread-dv1a3z",
   "category": "token-speed",
-  "commit": "fc5528c664bb46bd666636cdc36e07423ca83169",
+  "commit": "fc5528c6",
   "date_utc": "2026-12-06T08:09:04Z",
   "machine": "user PC (Windows)",
   "made_by": "add",
-  "made_utc": "2026-12-06T09:25:02Z",
+  "made_utc": "2026-12-06T09:39:53Z",
   "source_run": "2026-12-06_080904Z_runtime-latency_fc5528c",
-  "title": "LAT-12: latency fast paths on the Windows PC (base 6318e3e1 vs fc5528c6, spin vs rayon)",
+  "title": "LAT-12: latency_lab on the owner's PC, base 6318e3e1 vs main fc5528c6 (spin pool) vs main with rayon, SmolLM2 135M and Q",
   "verdict": "pass"
  },
- "headline": "see report",
+ "headline": "up to 158.7 tok/s",
  "metrics": [
   {
    "context": "PC",
@@ -50,6 +50,139 @@
    "source": "metrics file",
    "unit": "tok/s (base 103.6)",
    "value": 158.7
+  },
+  {
+   "context": "...every row and identical tokenizer hashes across base, new and rayon. SmolLM2: decode short 103.6 -> 158.7 tok/s, long 37.1 -> 80.3, sampled 85.2 -> 136.2, prefill 1,578 tok 13.95 -> 3.74 s. Qwen 0.5B: decode short 38.6 -...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 158.7
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/base-qwen2.5-0.5b.json",
+   "unit": "",
+   "value": 350.33160000000004
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/base-qwen2.5-0.5b.json",
+   "unit": "",
+   "value": 3305.8177
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/base-qwen2.5-0.5b.json",
+   "unit": "",
+   "value": 15986.2065
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/base-smollm2-135m.json",
+   "unit": "",
+   "value": 269.702
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/base-smollm2-135m.json",
+   "unit": "",
+   "value": 2723.1822
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/base-smollm2-135m.json",
+   "unit": "",
+   "value": 13951.5309
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/new-qwen2.5-0.5b.json",
+   "unit": "",
+   "value": 282.8063
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/new-qwen2.5-0.5b.json",
+   "unit": "",
+   "value": 2272.8165000000004
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/new-qwen2.5-0.5b.json",
+   "unit": "",
+   "value": 6994.932000000001
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/new-smollm2-135m.json",
+   "unit": "",
+   "value": 110.2664
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/new-smollm2-135m.json",
+   "unit": "",
+   "value": 1089.1163
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/new-smollm2-135m.json",
+   "unit": "",
+   "value": 3739.7071
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/newrayon-qwen2.5-0.5b.json",
+   "unit": "",
+   "value": 309.9341
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/newrayon-qwen2.5-0.5b.json",
+   "unit": "",
+   "value": 2690.0874
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/newrayon-qwen2.5-0.5b.json",
+   "unit": "",
+   "value": 8824.126400000001
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/newrayon-smollm2-135m.json",
+   "unit": "",
+   "value": 138.84720000000002
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/newrayon-smollm2-135m.json",
+   "unit": "",
+   "value": 1342.0391
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/newrayon-smollm2-135m.json",
+   "unit": "",
+   "value": 5572.4326
   }
  ],
  "schema": 1

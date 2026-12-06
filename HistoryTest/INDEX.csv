@@ -1264,7 +1264,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_075800Z_router9-swarm_b170001,2026-12-06T07:58:00Z,router9-swarm,b170001,,cloud container,pass,,,,"Live warm pool, swarm combo and router-model requests"
 2026-12-06_080039Z_router9-bench_b170001,2026-12-06T08:00:39Z,router9-bench,b170001,,cloud container,pass,,,,Setup benchmark run 2 on 5 local models (could/couldn't per task)
 2026-12-06_080252Z_runtime-kv-store_65a90e3,2026-12-06T08:02:52Z,runtime-kv-store,65a90e3,,cloud container,pass,6,0,0,"AR-21b + vectorised int8 decode: real models, tokens/memory/speed"
-2026-12-06_080904Z_runtime-latency_fc5528c,2026-12-06T08:09:04Z,runtime-latency,fc5528c,,user PC (Windows),pass,968,0,5,"LAT-12: latency fast paths on the Windows PC (base 6318e3e1 vs fc5528c6, spin vs rayon)"
+2026-12-06_080904Z_runtime-latency_fc5528c,2026-12-06T08:09:04Z,runtime-latency,fc5528c,claude/project-thread-dv1a3z,user PC (Windows),pass,968,0,5,"LAT-12: latency_lab on the owner's PC, base 6318e3e1 vs main fc5528c6 (spin pool) vs main with rayon, SmolLM2 135M and Q"
 2026-12-06_080955Z_router9_b170001,2026-12-06T08:09:55Z,router9,b170001,,cloud container,pass,620,0,1,"nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests"
 2026-12-06_082000Z_runtime-latency_66397c0,2026-12-06T08:20:00Z,runtime-latency,66397c0,,cloud container,pass,,,,"LAT round 2: parallel thresholds, shards per thread, grouped projections (cloud A/B)"
 2026-12-06_083006Z_router9_d1d10a7,2026-12-06T08:30:06Z,router9,d1d10a7,,cloud container,pass,554,0,,nexus-router9 unit tests after the file-cache planner fix
@@ -1278,4 +1278,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_085754Z_drive-safeguards_1faf6b4,2026-12-06T08:57:54Z,drive-safeguards,1faf6b4,,cloud container,pass,932,1,4,"DRV-15 write guard for growth, native merge and convert jobs: nexus-runtime lib + grow/desktop route tests"
 2026-12-06_090031Z_drive-safeguards_1faf6b4,2026-12-06T09:00:31Z,drive-safeguards,1faf6b4,,cloud container,partial,75,1,3,DRV-15: growth and staging integration tests (no-fail-fast)
 2026-12-06_090337Z_drive-safeguards_1faf6b4,2026-12-06T09:03:37Z,drive-safeguards,1faf6b4,,cloud container,pass,,,,"DRV-15: Windows type-check of write_guard.rs (x86_64-pc-windows-gnu clippy, scratch crate with #[path] includes)"
+2026-12-06_092000Z_runtime-latency_b986b1f,2026-12-06T09:20:00Z,runtime-latency,b986b1f,claude/project-thread-dv1a3z,user PC (Windows),pass,1380,4,9,"LAT-16 round 1: LM-head skip, 2 shards per thread, pool cache lines, RoPE cache vs main fc5528c6 on the owner's PC"
 2026-12-06_092421Z_runtime-latency_2198145,2026-12-06T09:24:21Z,runtime-latency,2198145,,cloud container,fail,1313,2,9,LAT round 2 + LAT-23: nexus-runtime + kernels tests

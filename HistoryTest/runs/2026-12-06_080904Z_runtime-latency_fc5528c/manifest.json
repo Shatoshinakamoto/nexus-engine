@@ -2,24 +2,68 @@
  "algorithm": "sha256",
  "files": {
   "RUN.md": {
-   "sha256": "45ae2c4aad36eae135d4e99e52a7ee498a53ffdf47d6efe6d17d4344db8c598d",
-   "size": 2240
+   "sha256": "3f152b9b70952a98ba1a11f86feec895f7272d990677334bbad818f4f9a6b23a",
+   "size": 3239
+  },
+  "artifacts/lat12_run.ps1": {
+   "sha256": "5048387d3ee47c76f800a899933dffe62c8fc705a5a5b7dee95ebae32dd22506",
+   "size": 1392
   },
   "command.txt": {
-   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
-   "size": 49
+   "sha256": "4193d6f4f8c658a42dd122ad68758d509ba640aa98cba39dfb54be2b6e028e08",
+   "size": 174
   },
   "environment.md": {
-   "sha256": "41874fd8d132f8876485b6cde73c3682853a9c86be36ab26be1d42f8d3437473",
-   "size": 269
+   "sha256": "be2410e41976f7520f45219e0c3efa2114610649c0b9f71005e0c2f2d590dcd6",
+   "size": 231
   },
-  "results/pc-results.md": {
-   "sha256": "b8b114ec45b08566d8254941bec09b8b09327ba36c507bdecb58336a3818e2f9",
-   "size": 2889
+  "logs/base-smollm2-135m.err": {
+   "sha256": "cb64b6794b096dc3e814608b920555dc7c9adf8fbb5ec788b6d2c419b13999fe",
+   "size": 142
+  },
+  "logs/new-qwen2.5-0.5b.err": {
+   "sha256": "f1258bbc41a2fd7ae0190e13aa57805bedb30188f3345160539d7d4007132692",
+   "size": 142
+  },
+  "logs/tests-new.log": {
+   "sha256": "dca07a739eb55ed73900c97cc6573aeedd9c62b4f0c2f1873caa8e74a31339b1",
+   "size": 77236
+  },
+  "results/base-pool.json": {
+   "sha256": "9b918a755c60cdbe705a614741ce4d60f78a4d2c2755bf96366c95c6288e8b96",
+   "size": 424
+  },
+  "results/base-qwen2.5-0.5b.json": {
+   "sha256": "b02362f87608cbefd934301d43a386b95580129b71bcf7960ddd6e7cfbe5e4b0",
+   "size": 1648
+  },
+  "results/base-smollm2-135m.json": {
+   "sha256": "06db7ae02489a9ae8632dc286039857af9d02eb9742f1ed0f5dc66b83f39c0d3",
+   "size": 1586
+  },
+  "results/new-pool.json": {
+   "sha256": "743a9d8d695ec7cfce6491d66db9340a7bfc31af9f4981d6833fbfb272f8e103",
+   "size": 429
+  },
+  "results/new-qwen2.5-0.5b.json": {
+   "sha256": "01b1250cdfc13d6d5d9611689305fed0e160e60a0484c444edcb593eb997d328",
+   "size": 1680
+  },
+  "results/new-smollm2-135m.json": {
+   "sha256": "54365ddf6c248c76d3d4d2937691a0b4efe93e26dbc847feea91a7553179fef5",
+   "size": 1571
+  },
+  "results/newrayon-qwen2.5-0.5b.json": {
+   "sha256": "675ef61d89aeb89dbc2fc87042cf5b685287f2e985a3910025de9061b7a56b2b",
+   "size": 1635
+  },
+  "results/newrayon-smollm2-135m.json": {
+   "sha256": "98dfbbfa6d7ad0c6da7068acd1f3f2e6d8bf5de00e0398c92cc501aba98f81f9",
+   "size": 1611
   },
   "results/summary.txt": {
-   "sha256": "f94e786b53a81662243dec3a9d8142a3f4e93e9a9c824dfeb121994d1f5ab18d",
-   "size": 258
+   "sha256": "4351482b78a8425830e2cc8af9c3add4c5dfd53bb4dbb8d6a6bbe1442a1a5959",
+   "size": 279
   }
  },
  "previous": {
@@ -28,9 +72,9 @@
  },
  "run": {
   "area": "runtime-latency",
-  "branch_or_pr": "",
-  "collected_utc": "2026-12-06T08:30:17Z",
-  "commit": "fc5528c664bb46bd666636cdc36e07423ca83169",
+  "branch_or_pr": "claude/project-thread-dv1a3z",
+  "collected_utc": "2026-12-06T09:27:09Z",
+  "commit": "fc5528c6",
   "count_unit": "",
   "date_utc": "2026-12-06T08:09:04Z",
   "dirty": false,
@@ -38,21 +82,25 @@
   "exit_code": null,
   "failed": 0,
   "files_changed_in_project": null,
-  "harness_commit": "fc5528c664bb46bd666636cdc36e07423ca83169",
+  "harness_commit": "fc5528c6",
   "id": "2026-12-06_080904Z_runtime-latency_fc5528c",
   "kind": "bench",
   "machine": "pc",
   "passed": 968,
-  "record": "reported",
-  "redactions": {},
-  "requested_by": "Find latency improvements across source code",
+  "record": "imported",
+  "redactions": {
+   "logs/tests-new.log": {
+    "secret": 40
+   }
+  },
+  "requested_by": "thread: latency audit (LAT-12 PC run)",
   "shortened_logs": [],
   "skipped": 5,
   "skipped_files": [],
   "source_path": "",
-  "title": "LAT-12: latency fast paths on the Windows PC (base 6318e3e1 vs fc5528c6, spin vs rayon)",
+  "title": "LAT-12: latency_lab on the owner's PC, base 6318e3e1 vs main fc5528c6 (spin pool) vs main with rayon, SmolLM2 135M and Q",
   "verdict": "pass",
-  "verdict_reason": ""
+  "verdict_reason": "Same tokens everywhere and the cloud speed-ups repeat on Windows."
  },
  "schema": 1
 }

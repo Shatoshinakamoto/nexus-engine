@@ -58,7 +58,8 @@ pub const MAX_CHAT_IMAGES: usize = 8;
 /// Most audio clips one chat request may carry (`CWE-400`; each costs up to four encoder windows, NRT-8).
 pub const MAX_CHAT_AUDIO: usize = 4;
 
-/// Prompt tokens per batched prefill pass inside `GenSession::prefill`.
+/// Prompt tokens per batched prefill pass inside `GenSession::prefill`. LAT-A15 measured 128 against 64 on the
+/// owner's PC (2026-12-06, SmolLM2 135M and Qwen2.5 0.5B, 1,536-token prompts): no gain (1.00x and 0.98x), so 64 stays.
 const PREFILL_SUBCHUNK: usize = 64;
 
 /// LAT-19: prompt tokens per batched prefill pass, `NEXUS_PREFILL_SUBCHUNK` (8..=128, default 64). Chunking never
@@ -833,6 +834,10 @@ pub struct NexusEngine {
     reuse_audio: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
     /// Exact reuse cache of `embed_text` results (NNS-4), keyed by SHA-256 of the prompt text.
     reuse_texts: crate::reuse_cache::ExactCache<(Vec<f32>, usize, bool)>,
+    /// LAT-A9: [`Self::batched_prefill_fits_ram`], decided once (it summed every manifest tensor on each forward
+    /// call, which is once per decode step and ~44k tensors on the 671B). The manifest and RAM size never change
+    /// for a loaded engine, so the cached answer is the same answer.
+    batched_fit: std::sync::OnceLock<bool>,
 }
 
 /// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
@@ -1301,6 +1306,7 @@ impl NexusEngine {
                 crate::reuse_cache::MAX_ENTRIES,
                 crate::reuse_cache::enabled_from_env(),
             ),
+            batched_fit: std::sync::OnceLock::new(),
         })
     }
 
@@ -2017,10 +2023,38 @@ impl NexusEngine {
         pos: usize,
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
+        let hidden = self.forward_token_hidden(token_id, pos, state)?;
+        // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
+        let logits = self.logits_from_hidden(&hidden, state)?;
+        state.tokens_processed += 1;
+        Ok(logits)
+    }
+
+    /// LAT-A1: exactly [`Self::forward_token`] without the final norm and LM head, for a prompt token whose logits
+    /// would be discarded. The KV cache / recurrent state it leaves behind is bit-identical to `forward_token`'s,
+    /// because both run [`Self::forward_token_hidden`]; the LM head reads that state and never writes it.
+    ///
+    /// # Security
+    /// Same validation as `forward_token` (token id, position, RoPE limit, state shape; `CWE-20`, `CWE-125`,
+    /// `CWE-400`), done by the shared helper before any weight is read.
+    pub fn forward_token_no_logits(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<()> {
+        self.forward_token_hidden(token_id, pos, state)?;
+        state.tokens_processed += 1;
+        Ok(())
+    }
+
+    /// Validation, embedding and every layer of one token: the shared front of [`Self::forward_token`] and
+    /// [`Self::forward_token_no_logits`]. Returns the final residual stream (before the output norm).
+    ///
+    /// # Security
+    /// Bounds-checks `token_id < vocab_size`, `pos < max_seq_len`, the RoPE limit and the state's layer count
+    /// before any weight is read (`CWE-125`, `CWE-400`, `CWE-20`).
+    fn forward_token_hidden(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<Vec<f32>> {
         let manifest = self.file.manifest();
         let arch = &manifest.architecture;
         let vocab_size = arch.vocab_size;
 
+        // SECURITY: id and position bounds before any table lookup (CWE-125, CWE-400).
         if (token_id as usize) >= vocab_size {
             return Err(RuntimeError::InvalidInput(format!(
                 "token_id {token_id} out of range for vocab_size {vocab_size}"
@@ -2048,11 +2082,7 @@ impl NexusEngine {
         // 2. Every layer of the heterogeneous graph, through the same layer-range entry point the Rubik's Cube
         //    slice lattice uses (RCR-1), so a whole pass and a pass cut into slices run identical arithmetic.
         self.forward_token_layers(pos, state, &mut hidden, 0..manifest.layers.len())?;
-
-        // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
-        let logits = self.logits_from_hidden(&hidden, state)?;
-        state.tokens_processed += 1;
-        Ok(logits)
+        Ok(hidden)
     }
 
     /// Runs ONE token's residual stream through layers `layers` (a contiguous range of `manifest.layers`) and
@@ -2226,6 +2256,28 @@ impl NexusEngine {
         state: &mut InferenceState,
         all_logits: bool,
     ) -> Result<Vec<Vec<f32>>> {
+        self.forward_chain_opt(tokens, start_pos, state, all_logits, true)
+    }
+
+    /// LAT-A1/LAT-A2: [`Self::forward_chain`] that may also skip the last token's logits (`want_last = false`), for
+    /// prompt chunks whose logits are thrown away (every prefill sub-chunk except the one that ends the prompt).
+    /// Tokens that need no logits only fill the KV cache / recurrent state: no final norm, no LM head. The layer
+    /// arithmetic is the same code either way, so the cache, and every later logit, is bit-identical; only the
+    /// discarded logit vectors are no longer computed.
+    ///
+    /// Returns one logit vector per token when `all_logits`, else the last token's when `want_last`, else none.
+    ///
+    /// # Security
+    /// Same bounds as [`Self::forward_chain`] (`CWE-400`); inputs are validated by `forward_batch` /
+    /// `forward_token_no_logits` before any weight is read (`CWE-20`, `CWE-125`).
+    pub fn forward_chain_opt(
+        &self,
+        tokens: &[u32],
+        start_pos: usize,
+        state: &mut InferenceState,
+        all_logits: bool,
+        want_last: bool,
+    ) -> Result<Vec<Vec<f32>>> {
         let mut out: Vec<Vec<f32>> = Vec::with_capacity(if all_logits { tokens.len() } else { 1 });
         let batched = batched_forward_enabled() && self.batched_forward_supported() && self.batched_prefill_fits_ram();
         let mut done = 0usize;
@@ -2240,17 +2292,21 @@ impl NexusEngine {
                     state: 0,
                     token: tokens[i],
                     pos: start_pos + i,
-                    want_logits: all_logits || i + 1 == tokens.len(),
+                    want_logits: all_logits || (want_last && i + 1 == tokens.len()),
                 })
                 .collect();
             let res = if batched {
                 self.forward_batch(&mut [&mut *state], &items)?
-            } else {
+            } else if items[0].want_logits {
                 vec![Some(self.forward_token(
                     items[0].token,
                     items[0].pos,
                     state,
                 )?)]
+            } else {
+                // LAT-A1: a prompt token whose logits nobody reads skips the final norm and the LM head.
+                self.forward_token_no_logits(items[0].token, items[0].pos, state)?;
+                vec![None]
             };
             out.extend(res.into_iter().flatten());
             done = end;
@@ -2994,13 +3050,16 @@ impl NexusEngine {
     /// token unless `NEXUS_BATCHED_FORWARD=1|on|true` asks for the batched pass. Results are identical either way;
     /// this only picks the faster order. Models that fit in RAM are unaffected.
     fn batched_prefill_fits_ram(&self) -> bool {
-        if matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("1") | Ok("on") | Ok("true")) {
-            return true;
-        }
-        let ram = self.hardware.total_ram_bytes;
-        // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
-        let model: u64 = self.file.manifest().tensors.iter().fold(0u64, |a, t| a.saturating_add(t.byte_len));
-        ram == 0 || model <= ram / 2
+        // LAT-A9: decided once per engine (environment, RAM and manifest are fixed once loaded).
+        *self.batched_fit.get_or_init(|| {
+            if matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("1") | Ok("on") | Ok("true")) {
+                return true;
+            }
+            let ram = self.hardware.total_ram_bytes;
+            // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
+            let model: u64 = self.file.manifest().tensors.iter().fold(0u64, |a, t| a.saturating_add(t.byte_len));
+            ram == 0 || model <= ram / 2
+        })
     }
 
     pub fn batched_forward_supported(&self) -> bool {
@@ -3105,8 +3164,13 @@ impl NexusEngine {
         if !self.batched_forward_supported() || items.len() == 1 {
             let mut out = Vec::with_capacity(items.len());
             for it in items {
-                let logits = self.forward_token(it.token, it.pos, states[it.state])?;
-                out.push(it.want_logits.then_some(logits));
+                // LAT-A1: items that want no logits skip the LM head (same KV / state, see forward_token_no_logits).
+                if it.want_logits {
+                    out.push(Some(self.forward_token(it.token, it.pos, states[it.state])?));
+                } else {
+                    self.forward_token_no_logits(it.token, it.pos, states[it.state])?;
+                    out.push(None);
+                }
             }
             return Ok(out);
         }
@@ -4265,7 +4329,9 @@ impl NexusEngine {
     /// 346 s without, and token-by-token with prefetch produced no token in 1500 s. The extra readers compete with the
     /// demand page faults instead of hiding them. It stays available as an opt-in for other disks.
     fn prefetch_on(&self) -> bool {
-        matches!(std::env::var("NEXUS_EXPERT_PREFETCH").as_deref(), Ok("1") | Ok("on") | Ok("true"))
+        // LAT-A9: read once per process; this is asked for every layer of every token.
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ON.get_or_init(|| matches!(std::env::var("NEXUS_EXPERT_PREFETCH").as_deref(), Ok("1") | Ok("on") | Ok("true")))
     }
 
     /// NRT-4: pages the named weight tensors in with many reads in flight at once, before they are used.
@@ -6058,12 +6124,21 @@ impl<'e> GenSession<'e> {
                 .unwrap_or(usize::MAX);
             let stop = end.min(self.prefill_pos + prefill_subchunk()).min(next_span);
             let toks = self.prompt_ids[self.prefill_pos..stop].to_vec();
-            let mut logits =
-                self.engine
-                    .forward_chain(&toks, self.prefill_pos, &mut self.state, false)?;
-            self.last_logits = logits
-                .pop()
-                .ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
+            // LAT-A2: only the chunk that ends the prompt needs logits; earlier chunks (and a chunk that stops at an
+            // image span, which sets `last_logits` itself) skip the LM head. Same KV cache, same final logits.
+            let ends_prompt = stop == self.prompt_ids.len();
+            let mut logits = self.engine.forward_chain_opt(
+                &toks,
+                self.prefill_pos,
+                &mut self.state,
+                false,
+                ends_prompt,
+            )?;
+            if ends_prompt {
+                self.last_logits = logits
+                    .pop()
+                    .ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
+            }
             self.prefill_pos = stop;
         }
         if !self.needs_prefill() && !self.prefix_offered {
@@ -6753,7 +6828,8 @@ impl<'e> GenSession<'e> {
     }
 
     /// The logits the next token will be sampled from (after prefill: those after the last prompt position). Read-only;
-    /// used by reference checks (NRT-5).
+    /// used by reference checks (NRT-5). Only meaningful once prefill is complete: since LAT-A2 the chunks before the
+    /// last one compute no logits.
     pub fn current_logits(&self) -> &[f32] {
         &self.last_logits
     }
@@ -7175,8 +7251,9 @@ fn matvec_sharded(
     out: &mut [f32],
     threads: usize,
 ) -> Result<Option<()>> {
-    // LAT-20: more shards than threads lets fast workers take the rows of a slow (preempted) one; rows only move
-    // between threads, so results are unchanged. `NEXUS_MATVEC_SHARDS_PER_THREAD` (1..8, default 1).
+    // LAT-A12 / LAT-20: more shards than threads lets the pool's dynamic task claiming even out cores that finish at
+    // different times; rows only move between threads, so results are unchanged (`NEXUS_MATVEC_SHARDS_PER_THREAD`,
+    // default 2 from the PC measurement).
     let shards = (threads * crate::matvec_shards_per_thread()).min(rows).min(crate::sharding::MAX_TENSOR_SHARDS);
     let Some(items) = shard_items(nf, entry, rows, cols, out, shards)? else {
         return Ok(None);

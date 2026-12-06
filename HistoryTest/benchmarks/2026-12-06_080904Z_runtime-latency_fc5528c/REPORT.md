@@ -1,41 +1,43 @@
-# 2026-12-06_080904Z_runtime-latency_fc5528c - LAT-12: latency fast paths on the Windows PC (base 6318e3e1 vs fc5528c6, spin vs rayon)
+# 2026-12-06_080904Z_runtime-latency_fc5528c - LAT-12: latency_lab on the owner's PC, base 6318e3e1 vs main fc5528c6 (spin pool) vs main with rayon, SmolLM2 135M and Q
 
 - **Category:** token-speed
 - **Date (UTC):** 2026-12-06T08:09:04Z
 - **Machine:** user PC (Windows)
-- **Commit / branch:** fc5528c664bb46bd666636cdc36e07423ca83169 / not recorded
+- **Commit / branch:** fc5528c6 / claude/project-thread-dv1a3z
 - **Verdict of the source run:** pass
 - **Source run (full record):** [2026-12-06_080904Z_runtime-latency_fc5528c](../../runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md)
-- **Entry made:** 2026-12-06T09:25:02Z by `scripts/bench_archive.py add`
+- **Entry made:** 2026-12-06T09:39:53Z by `scripts/bench_archive.py add`
 
 ## Summary in plain words
 
-Spin pool new vs base: SmolLM2 decode 1.53x, long-context decode 2.16x, 1578-token prefill 3.7x; Qwen 0.5B decode 1.35x, long 1.73x, 1579-token prefill 2.3x. Pool dispatch 1.5-2.3 us vs 9.5-42.5 us. Same token ids everywhere. Unit tests 916+52 passed, 0 failed.
+Identical token ids on every row and identical tokenizer hashes across base, new and rayon. SmolLM2: decode short 103.6 -> 158.7 tok/s, long 37.1 -> 80.3, sampled 85.2 -> 136.2, prefill 1,578 tok 13.95 -> 3.74 s. Qwen 0.5B: decode short 38.6 -> 52.1, long 24.9 -> 43.1, sampled 30.8 -> 48.3, prefill 1,579 tok 15.99 -> 6.99 s. Rayon sits between. Pool dispatch 9.5/35.4/42.5 us -> 2.3/1.5/1.9 us (0/20/200 us gaps). Lib tests: 916 + 52 passed, 0 failed.
 
 passed 968, failed 0, skipped 5.
 
 ## What was measured and why
 
-Confirms the LAT spin worker pool, parallel exact attention, top-k select and BPE rank cache on Windows (park/wake behaviour differs from Linux), and that tokens stay identical.
+Windows confirmation of the LAT-1..6 fast paths (spinning pool, head-split and AVX2 attention, top-k sampler, BPE ranks): latency and identical tokens on the owner's PC, plus the runtime and kernel lib tests.
 
 ## Setup
 
-Two detached worktrees on A: (base 6318e3e1, new fc5528c6), cargo build --release --example latency_lab, models SmolLM2 135M Q8_0 and Qwen2.5 0.5B Q8_0 from A:, latency_lab <model> 3 per build, NEXUS_MATVEC_POOL=rayon for the third column, LAT_ONLY=pool, then cargo test --release -p nexus-runtime -p nexus-ternary-kernels --lib on new.
+examples/latency_lab.rs from fc5528c6 in both trees (base copy calls body() instead of matvec_pool::install_for_lab). Release builds in separate target dirs, then sequential runs, 3 reps, medians: base, new, new with NEXUS_MATVEC_POOL=rayon; LAT_ONLY=pool for base and new. Models from scripts/real/fetch_models.py (SmolLM2-135M-Instruct-Q8_0, qwen2.5-0.5b-instruct-q8_0). CPU only, no GPU.
 
-Only a written report of this run is available here: the raw logs are not in this folder.
+The run was made elsewhere; its raw logs were copied in afterwards.
 
 Commands: see `command.txt`. Environment: see `environment.md`.
 
 ### Environment
 
 - **Machine:** user PC (Windows)
-- Details were not recorded for this run.
-- Environment variable set (name only, value never recorded): `Windows 11 Pro, AMD Ryzen 9 5900X 12C/24T, 95.9 GB RAM, rustc 1.99.1`
+- **cpu:** AMD Ryzen 9 5900X, 12 cores / 24 threads
+- **ram:** 96 GB
+- **os:** Windows 11 Pro
+- **rustc:** 1.99.1 (58cf8f9c3 2026-10-13)
 
 ### Commands
 
 ```
-The exact command was not recorded for this run.
+cargo build --release -p nexus-runtime --example latency_lab (CARGO_TARGET_DIR per tree); lat12_run.ps1; cargo test --release -p nexus-runtime -p nexus-ternary-kernels --lib
 ```
 
 ## Key measurements
@@ -49,6 +51,25 @@ Found automatically in the run's text and result files (`metrics.json` holds the
 | Qwen2.5 0.5B decode_short base/new | 52.1 | tok/s (base 38.6) | metrics file | PC |
 | SmolLM2 prefill 1578 tok base/new | 3740 | ms (base 13952) | metrics file | PC |
 | SmolLM2 135M decode_short base/new | 158.7 | tok/s (base 103.6) | metrics file | PC Ryzen 9 5900X, Windows 11 |
+| tokens_per_s | 158.7 | tok/s | RUN.md | ...every row and identical tokenizer hashes across base, new and rayon. SmolLM2: decode short 103.6 -> 158.7 tok/s, long 37.1 -> 80.3, sampled 85.2 -> 136.2, prefill 1,578 tok 13.95 -> 3.74 s. Qwen 0. |
+| ttft_ms | 350.3 |  | results/base-qwen2.5-0.5b.json | prefill[0].ttft_ms |
+| ttft_ms | 3305.8 |  | results/base-qwen2.5-0.5b.json | prefill[1].ttft_ms |
+| ttft_ms | 15986.2 |  | results/base-qwen2.5-0.5b.json | prefill[2].ttft_ms |
+| ttft_ms | 269.7 |  | results/base-smollm2-135m.json | prefill[0].ttft_ms |
+| ttft_ms | 2723.2 |  | results/base-smollm2-135m.json | prefill[1].ttft_ms |
+| ttft_ms | 13951.5 |  | results/base-smollm2-135m.json | prefill[2].ttft_ms |
+| ttft_ms | 282.8 |  | results/new-qwen2.5-0.5b.json | prefill[0].ttft_ms |
+| ttft_ms | 2272.8 |  | results/new-qwen2.5-0.5b.json | prefill[1].ttft_ms |
+| ttft_ms | 6994.9 |  | results/new-qwen2.5-0.5b.json | prefill[2].ttft_ms |
+| ttft_ms | 110.3 |  | results/new-smollm2-135m.json | prefill[0].ttft_ms |
+| ttft_ms | 1089.1 |  | results/new-smollm2-135m.json | prefill[1].ttft_ms |
+| ttft_ms | 3739.7 |  | results/new-smollm2-135m.json | prefill[2].ttft_ms |
+| ttft_ms | 309.9 |  | results/newrayon-qwen2.5-0.5b.json | prefill[0].ttft_ms |
+| ttft_ms | 2690.1 |  | results/newrayon-qwen2.5-0.5b.json | prefill[1].ttft_ms |
+| ttft_ms | 8824.1 |  | results/newrayon-qwen2.5-0.5b.json | prefill[2].ttft_ms |
+| ttft_ms | 138.8 |  | results/newrayon-smollm2-135m.json | prefill[0].ttft_ms |
+| ttft_ms | 1342.0 |  | results/newrayon-smollm2-135m.json | prefill[1].ttft_ms |
+| ttft_ms | 5572.4 |  | results/newrayon-smollm2-135m.json | prefill[2].ttft_ms |
 
 ## Efficiency review
 
@@ -66,7 +87,7 @@ Round-1 latency fast paths on the owner's 12-core Windows PC: spin pool 1.35x-2.
 
 ## Failures and caveats
 
-None recorded.
+None. The base SmolLM2 run overlapped with read-only source-audit agents (light file reads), so its numbers may be slightly low.
 
 ## Raw data
 
@@ -74,14 +95,25 @@ None recorded.
 
 | Member | Bytes | SHA-256 |
 |---|---|---|
-| `run/RUN.md` | 2240 | `45ae2c4aad36eae1` |
-| `run/command.txt` | 49 | `1badc5085d381f42` |
-| `run/environment.md` | 269 | `41874fd8d132f887` |
-| `run/results/pc-results.md` | 2889 | `b8b114ec45b08566` |
-| `run/results/summary.txt` | 258 | `f94e786b53a81662` |
+| `run/RUN.md` | 3239 | `3f152b9b70952a98` |
+| `run/artifacts/lat12_run.ps1` | 1392 | `5048387d3ee47c76` |
+| `run/command.txt` | 174 | `4193d6f4f8c658a4` |
+| `run/environment.md` | 231 | `be2410e41976f752` |
+| `run/logs/base-smollm2-135m.err` | 142 | `cb64b6794b096dc3` |
+| `run/logs/new-qwen2.5-0.5b.err` | 142 | `f1258bbc41a2fd7a` |
+| `run/logs/tests-new.log` | 77236 | `dca07a739eb55ed7` |
+| `run/results/base-pool.json` | 424 | `9b918a755c60cdbe` |
+| `run/results/base-qwen2.5-0.5b.json` | 1648 | `b02362f87608cbef` |
+| `run/results/base-smollm2-135m.json` | 1586 | `06db7ae02489a9ae` |
+| `run/results/new-pool.json` | 429 | `743a9d8d695ec7cf` |
+| `run/results/new-qwen2.5-0.5b.json` | 1680 | `01b1250cdfc13d6d` |
+| `run/results/new-smollm2-135m.json` | 1571 | `54365ddf6c248c76` |
+| `run/results/newrayon-qwen2.5-0.5b.json` | 1635 | `675ef61d89aeb89d` |
+| `run/results/newrayon-smollm2-135m.json` | 1611 | `98dfbbfa6d7ad0c6` |
+| `run/results/summary.txt` | 279 | `4351482b78a84258` |
 
 ## How to reproduce
 
-Check out commit `fc5528c664bb` and run the commands in `command.txt` in an environment like the one in `environment.md`.
+python -I scripts/real/fetch_models.py fetch qwen2.5-0.5b-instruct-gguf smollm2-135m-instruct-gguf; build both trees; run artifacts/lat12_run.ps1
 
 Check this entry: `python3 scripts/bench_archive.py verify 2026-12-06_080904Z_runtime-latency_fc5528c`

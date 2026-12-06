@@ -158,6 +158,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 09:24:21 | runtime-latency | `2198145` | fail | [LAT round 2 + LAT-23: nexus-runtime + kernels tests](runs/2026-12-06_092421Z_runtime-latency_2198145/RUN.md) |
+| 2026-12-06 09:20:00 | runtime-latency | `b986b1f` | pass | [LAT-16 round 1: LM-head skip, 2 shards per thread, pool cache lines, RoPE cache vs main fc5528c6 on the owner's PC](runs/2026-12-06_092000Z_runtime-latency_b986b1f/RUN.md) |
 | 2026-12-06 09:03:37 | drive-safeguards | `1faf6b4` | pass | [DRV-15: Windows type-check of write_guard.rs (x86_64-pc-windows-gnu clippy, scratch crate with #(path) includes)](runs/2026-12-06_090337Z_drive-safeguards_1faf6b4/RUN.md) |
 | 2026-12-06 09:00:31 | drive-safeguards | `1faf6b4` | partial | [DRV-15: growth and staging integration tests (no-fail-fast)](runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md) |
 | 2026-12-06 08:57:54 | drive-safeguards | `1faf6b4` | pass | [DRV-15 write guard for growth, native merge and convert jobs: nexus-runtime lib + grow/desktop route tests](runs/2026-12-06_085754Z_drive-safeguards_1faf6b4/RUN.md) |
@@ -171,7 +172,7 @@ runs.
 | 2026-12-06 08:30:06 | router9 | `d1d10a7` | pass | [nexus-router9 unit tests after the file-cache planner fix](runs/2026-12-06_083006Z_router9_d1d10a7/RUN.md) |
 | 2026-12-06 08:20:00 | runtime-latency | `66397c0` | pass | [LAT round 2: parallel thresholds, shards per thread, grouped projections (cloud A/B)](runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md) |
 | 2026-12-06 08:09:55 | router9 | `b170001` | pass | [nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests](runs/2026-12-06_080955Z_router9_b170001/RUN.md) |
-| 2026-12-06 08:09:04 | runtime-latency | `fc5528c` | pass | [LAT-12: latency fast paths on the Windows PC (base 6318e3e1 vs fc5528c6, spin vs rayon)](runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md) |
+| 2026-12-06 08:09:04 | runtime-latency | `fc5528c` | pass | [LAT-12: latency_lab on the owner's PC, base 6318e3e1 vs main fc5528c6 (spin pool) vs main with rayon, SmolLM2 135M and Q](runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md) |
 | 2026-12-06 08:02:52 | runtime-kv-store | `65a90e3` | pass | [AR-21b + vectorised int8 decode: real models, tokens/memory/speed](runs/2026-12-06_080252Z_runtime-kv-store_65a90e3/RUN.md) |
 | 2026-12-06 08:00:39 | router9-bench | `b170001` | pass | [Setup benchmark run 2 on 5 local models (could/couldn't per task)](runs/2026-12-06_080039Z_router9-bench_b170001/RUN.md) |
 | 2026-12-06 07:58:00 | router9-swarm | `b170001` | pass | [Live warm pool, swarm combo and router-model requests](runs/2026-12-06_075800Z_router9-swarm_b170001/RUN.md) |

@@ -1,4 +1,9 @@
-# Latency candidates (round 2 list)
+# Latency candidates (round 2 list, `LAT-16b`)
+
+This is the cloud-side list. The PC session's source-wide audit, [`LATENCY-IDEAS.md`](../roadmap/LATENCY-IDEAS.md)
+(`LAT-16`, 137 cited ideas with `LAT-A*`/`B*`/`C*`/`P*`/`DX*` ids), overlaps it; where both name the same idea the
+measured result is recorded in both. Overlaps already measured there: RoPE table cache (LC-19 = `LAT-A3`, kept),
+two shards per thread (LC-04 = `LAT-A12`, kept on the PC at default 2), `TCP_NODELAY` (LC-56 = `LAT-B7`, kept).
 
 **Status:** working list, 2026-12-06. Owner rule (2026-12-06): list first, test, and build only the items whose
 benchmarks show a real improvement. Items that ship get a `LAT-nn` row in
@@ -30,7 +35,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-01 | Lower the serial/parallel matvec threshold from 512 Ki to 32 Ki elements when the spinning pool is on (`lib.rs` `MATVEC_PARALLEL_MIN_ELEMS`); small attention projections of small models were serial. | exact | H | kept (`LAT-21`) |
 | LC-02 | When the spin pool is busy (second request), run small matvecs inline instead of paying a rayon wake-up (`matvec_pool::run_shards_prefer_inline`). | exact | M | kept (`LAT-21`) |
 | LC-03 | Lower `ATTN_PARALLEL_MIN_WORK` (1<<18) now that dispatch costs microseconds. | exact | M | kept (`LAT-22`, `1<<14`) |
-| LC-04 | More row shards than threads (work stealing for preempted workers), `NEXUS_MATVEC_SHARDS_PER_THREAD`. | exact | M | dropped (no gain on 4 vCPU, `LAT-20`) |
+| LC-04 | More row shards than threads (work stealing for preempted workers), `NEXUS_MATVEC_SHARDS_PER_THREAD`. | exact | M | kept as `LAT-A12` (default 2: no gain on 4 vCPU, 1.14x long decode on the 12-core PC) |
 | LC-05 | Fuse the q, k and v projections into one pool dispatch (three matvecs, one fork/join). | exact | M | built, opt-in `NEXUS_GROUP_PROJECTIONS=1` (no gain on 4 vCPU; PC check open, `LAT-8`) |
 | LC-06 | Fuse gate and up projections into one dispatch. | exact | M | built with LC-05, same switch |
 | LC-07 | A spin pool that serves two concurrent requests (two job slots) instead of falling back to rayon. | exact | M | todo |
@@ -50,7 +55,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-16 | Batched-prefill Q8 kernel: `q8_exact_multi` is about 80 % of prefill (RTM-6). | exact | H | deferred (RTM thread) |
 | LC-17 | Make `NEXUS_CPU_KERNELS=fast` default after a quality sweep (1.5-1.7x, same greedy tokens on 6 models). | lossy | H | deferred (RTM-D2) |
 | LC-18 | GQA K/V reuse: score all query heads of one KV head per key row. | exact | M | todo (`LAT-10`) |
-| LC-19 | RoPE angle table per position cached across layers (powf + sin_cos per layer, per q and k). | exact | L | todo |
+| LC-19 | RoPE angle table per position cached across layers (powf + sin_cos per layer, per q and k). | exact | L | kept (`LAT-A3`, PC) |
 | LC-20 | Software prefetch of the next weight rows in the Q8 row loop. | exact | L | todo |
 | LC-21 | `madvise(MADV_HUGEPAGE)` / large pages for the mmapped weights to cut TLB misses. | ops | M | todo |
 | LC-22 | `MADV_WILLNEED` / `PrefetchVirtualMemory` on load so the first prompt does not page-fault the weights in. | ops | M | todo (first-token latency after cold start) |
@@ -107,7 +112,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-53 | Media stream gate: release every 32 bytes instead of 160 (`media_stream_gate.rs` `CHECK_EVERY`); hold-back of 96 unchanged. | UX | M (smoothness) | deferred (owner: shortens the gate's average look-ahead, `LAT-17`) |
 | LC-54 | Hold-back size 96 bytes (delays visible text by ~20 tokens). | UX | M | deferred (owner: safety setting) |
 | LC-55 | SSE: write a frame per token without an extra JSON round-trip through `serde_json::Value`. | exact | L | todo |
-| LC-56 | Disable Nagle (`TCP_NODELAY`) on streaming sockets (check axum/hyper defaults). | ops | M (local) | todo |
+| LC-56 | Disable Nagle (`TCP_NODELAY`) on streaming sockets (check axum/hyper defaults). | ops | M (local) | kept (`LAT-B7`, PC) |
 | LC-57 | Proxy hop: stream through without buffering whole chunks; measure the per-hop delay. | exact | M | todo (`LAT-14`) |
 | LC-58 | reqwest client reused (connection pool) instead of one client per request. | exact | M | todo |
 | LC-59 | 30 s total timeout on streamed upstream requests cuts long answers; use idle timeout instead. | exact | (correctness) | todo |
@@ -143,7 +148,7 @@ Filled in as items are measured; each row links its `HistoryTest/runs/...` folde
 
 | Id | Result | Evidence |
 |---|---|---|
-| LC-04 | 1, 2, 4 shards per thread: no difference outside noise (cloud 4 vCPU). Default stays 1. | cloud sweep (not archived separately; same method as below) |
+| LC-04 | 1, 2, 4 shards per thread: no difference outside noise (cloud 4 vCPU); on the 12-core PC 2 per thread gave 1.14x long decode, so the default is 2 (`LAT-A12`). | cloud sweep (not archived separately; same method as below) |
 | LC-01/02 | SmolLM2 135M short decode 48.6 -> 82 tok/s (cloud 4 vCPU, medians of 5 interleaved), Qwen 0.5B unchanged (17.7 vs 17.9), 512-token prefill unchanged; same token ids. | [cloud A/B](../../HistoryTest/runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md) |
 | LC-03 | Attention split from `1<<14`: SmolLM2 long decode 49.5 vs 43 tok/s, 1,578-token prefill 8.3 vs 9.2 s; Qwen 1,579-token prefill 17.4 vs 19.5 s (2 runs each, noisy box). | [cloud A/B](../../HistoryTest/runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md) |
 | LC-05/06 | Grouped dispatch 87.8 vs 87.9 tok/s (SmolLM2), 18.0 vs 17.9 (Qwen): no gain on 4 vCPU; kept opt-in. | [cloud A/B](../../HistoryTest/runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md) |

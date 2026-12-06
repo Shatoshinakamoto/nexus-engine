@@ -1,0 +1,66 @@
+   Compiling nexus-runtime v0.1.0 (A:\nexus-tests\lat\basechk\crates\nexus-runtime)
+   Compiling nexus-ternary-kernels v0.1.0 (A:\nexus-tests\lat\basechk\crates\nexus-ternary-kernels)
+   Compiling nexus-detect v0.1.0 (A:\nexus-tests\lat\basechk\crates\nexus-detect)
+   Compiling nexus-swarm v0.1.0 (A:\nexus-tests\lat\basechk\crates\nexus-swarm)
+   Compiling nexus-p2p-profile v0.1.0 (A:\nexus-tests\lat\basechk\crates\nexus-p2p-profile)
+   Compiling nexus-ollama v0.1.0 (A:\nexus-tests\lat\basechk\crates\nexus-ollama)
+    Finished `release` profile [optimized] target(s) in 3m 12s
+     Running unittests src\lib.rs (A:\nexus-tests\lat\tgt-new\release\deps\nexus_runtime-001142f14fce4639.exe)
+
+running 1 test
+test server::tests::test_run33_production_limits_http ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 919 filtered out; finished in 1.61s
+
+     Running tests\lora_native.rs (A:\nexus-tests\lat\tgt-new\release\deps\lora_native-89ee530949b30684.exe)
+
+running 1 test
+test training_lowers_loss_and_engine_runs_the_adapter ... FAILED
+
+failures:
+
+---- training_lowers_loss_and_engine_runs_the_adapter stdout ----
+
+thread 'training_lowers_loss_and_engine_runs_the_adapter' (4592) panicked at crates\nexus-runtime\tests\lora_native.rs:152:5:
+bf16 adapter changes logits by 0.06256437
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    training_lowers_loss_and_engine_runs_the_adapter
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.80s
+
+error: test failed, to rerun pass `-p nexus-runtime --test lora_native`
+     Running tests\network_training_lab.rs (A:\nexus-tests\lat\tgt-new\release\deps\network_training_lab-651578d0ce68ca09.exe)
+
+running 1 test
+test two_nodes_exchange_verify_merge_and_share_over_the_swarm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests\runtime_integration.rs (A:\nexus-tests\lat\tgt-new\release\deps\runtime_integration-27238c228c31f56b.exe)
+
+running 1 test
+test test_live_axum_http_sse_ndjson_endpoints_and_security_controls ... FAILED
+
+failures:
+
+---- test_live_axum_http_sse_ndjson_endpoints_and_security_controls stdout ----
+
+thread 'test_live_axum_http_sse_ndjson_endpoints_and_security_controls' (40552) panicked at crates\nexus-runtime\tests\runtime_integration.rs:1256:5:
+assertion `left == right` failed
+  left: Number(68)
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    test_live_axum_http_sse_ndjson_endpoints_and_security_controls
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.62s
+
+error: test failed, to rerun pass `-p nexus-runtime --test runtime_integration`
+error: 2 targets failed:
+    `-p nexus-runtime --test lora_native`
+    `-p nexus-runtime --test runtime_integration`

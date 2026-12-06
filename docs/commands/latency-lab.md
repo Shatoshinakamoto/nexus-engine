@@ -28,7 +28,7 @@ LAT_ONLY=pool cargo run --release -p nexus-runtime --example latency_lab
 | `LAT_ONLY` | unset, `prefill`, `pool` | `prefill`: one prefill and the layer profile only. `pool`: dispatch cost of four empty tasks on the matvec pool, after gaps of 0, 20 and 200 µs. |
 | `LAT_TOKENS` | integer, default 1536, clamped 16..4096 | Prompt length for `LAT_ONLY=prefill`. |
 | `NEXUS_LAYER_PROFILE` | `1` | Prints `attention_s`, `attention_kernel_s` and the other layer totals to stderr. |
-| `NEXUS_MATVEC_POOL`, `NEXUS_PARALLEL_ATTENTION`, `NEXUS_CPU_KERNELS`, `NEXUS_POOL_SPIN_US` | see [latency fast paths](../features/latency-fast-paths.md) | Select the paths to compare. |
+| `NEXUS_MATVEC_POOL`, `NEXUS_PARALLEL_ATTENTION`, `NEXUS_CPU_KERNELS`, `NEXUS_POOL_SPIN_US`, `NEXUS_MATVEC_SHARDS_PER_THREAD`, `NEXUS_MATVEC_THREADS`, `NEXUS_BATCHED_FORWARD` | see [latency fast paths](../features/latency-fast-paths.md) and [environment variables](../configuration/environment-variables.md) | Select the paths to compare. `NEXUS_BATCHED_FORWARD=0` with `LAT_ONLY=prefill` measures the token-by-token prefill that hybrid and very large models take. |
 
 None of these is dangerous; the worst effect of a bad value is a slower run.
 

@@ -1,48 +1,60 @@
-# 2026-12-06_080904Z_runtime-latency_fc5528c — LAT-12: latency fast paths on the Windows PC (base 6318e3e1 vs fc5528c6, spin vs rayon)
+# 2026-12-06_080904Z_runtime-latency_fc5528c — LAT-12: latency_lab on the owner's PC, base 6318e3e1 vs main fc5528c6 (spin pool) vs main with rayon, SmolLM2 135M and Q
 
 - **Date (UTC) / duration:** 2026-12-06T08:09:04Z / not recorded
-- **Requested by / task or thread:** Find latency improvements across source code
-- **Commit / branch / PR:** fc5528c664bb46bd666636cdc36e07423ca83169 / not recorded (test harness at fc5528c664bb46bd666636cdc36e07423ca83169)
+- **Requested by / task or thread:** thread: latency audit (LAT-12 PC run)
+- **Commit / branch / PR:** fc5528c6 / claude/project-thread-dv1a3z (test harness at fc5528c6)
 - **Area / components under test:** runtime-latency (bench test)
 - **Machine:** user PC (Windows)
 
 ## What was tested and why
 
-Confirms the LAT spin worker pool, parallel exact attention, top-k select and BPE rank cache on Windows (park/wake behaviour differs from Linux), and that tokens stay identical.
+Windows confirmation of the LAT-1..6 fast paths (spinning pool, head-split and AVX2 attention, top-k sampler, BPE ranks): latency and identical tokens on the owner's PC, plus the runtime and kernel lib tests.
 
 ## How it was run
 
-Two detached worktrees on A: (base 6318e3e1, new fc5528c6), cargo build --release --example latency_lab, models SmolLM2 135M Q8_0 and Qwen2.5 0.5B Q8_0 from A:, latency_lab <model> 3 per build, NEXUS_MATVEC_POOL=rayon for the third column, LAT_ONLY=pool, then cargo test --release -p nexus-runtime -p nexus-ternary-kernels --lib on new.
+examples/latency_lab.rs from fc5528c6 in both trees (base copy calls body() instead of matvec_pool::install_for_lab). Release builds in separate target dirs, then sequential runs, 3 reps, medians: base, new, new with NEXUS_MATVEC_POOL=rayon; LAT_ONLY=pool for base and new. Models from scripts/real/fetch_models.py (SmolLM2-135M-Instruct-Q8_0, qwen2.5-0.5b-instruct-q8_0). CPU only, no GPU.
 
-Only a written report of this run is available here: the raw logs are not in this folder.
+The run was made elsewhere; its raw logs were copied in afterwards.
 
 Commands: see `command.txt`. Environment: see `environment.md`.
 
 ## Results
 
-Spin pool new vs base: SmolLM2 decode 1.53x, long-context decode 2.16x, 1578-token prefill 3.7x; Qwen 0.5B decode 1.35x, long 1.73x, 1579-token prefill 2.3x. Pool dispatch 1.5-2.3 us vs 9.5-42.5 us. Same token ids everywhere. Unit tests 916+52 passed, 0 failed.
+Identical token ids on every row and identical tokenizer hashes across base, new and rayon. SmolLM2: decode short 103.6 -> 158.7 tok/s, long 37.1 -> 80.3, sampled 85.2 -> 136.2, prefill 1,578 tok 13.95 -> 3.74 s. Qwen 0.5B: decode short 38.6 -> 52.1, long 24.9 -> 43.1, sampled 30.8 -> 48.3, prefill 1,579 tok 15.99 -> 6.99 s. Rayon sits between. Pool dispatch 9.5/35.4/42.5 us -> 2.3/1.5/1.9 us (0/20/200 us gaps). Lib tests: 916 + 52 passed, 0 failed.
 
 passed 968, failed 0, skipped 5.
 
 ## Failures and analysis
 
-None recorded.
+None. The base SmolLM2 run overlapped with read-only source-audit agents (light file reads), so its numbers may be slightly low.
 
 ## Verdict: pass
 
-No reason recorded.
+Same tokens everywhere and the cloud speed-ups repeat on Windows.
 
 ## How to reproduce
 
-Check out commit `fc5528c664bb` and run the commands in `command.txt` in an environment like the one in `environment.md`.
+python -I scripts/real/fetch_models.py fetch qwen2.5-0.5b-instruct-gguf smollm2-135m-instruct-gguf; build both trees; run artifacts/lat12_run.ps1
 
 ## Files in this snapshot
 
 - `RUN.md`: this description
+- `artifacts/lat12_run.ps1`: other evidence
 - `command.txt`: the exact commands that were run
 - `environment.md`: machine, OS, tools, models and settings of the run
+- `logs/base-smollm2-135m.err`: log of the run
+- `logs/new-qwen2.5-0.5b.err`: log of the run
+- `logs/tests-new.log`: log of the run
 - `manifest.json`: run facts and the SHA-256 of every file in this folder
-- `results/pc-results.md`: result file
+- `results/base-pool.json`: result file
+- `results/base-qwen2.5-0.5b.json`: result file
+- `results/base-smollm2-135m.json`: result file
+- `results/new-pool.json`: result file
+- `results/new-qwen2.5-0.5b.json`: result file
+- `results/new-smollm2-135m.json`: result file
+- `results/newrayon-qwen2.5-0.5b.json`: result file
+- `results/newrayon-smollm2-135m.json`: result file
 - `results/summary.txt`: verdict, counts, exit code and duration
+- Secrets or personal details were blanked in 1 file(s) before storing.
 
 Check this folder: `python3 scripts/history_test.py verify 2026-12-06_080904Z_runtime-latency_fc5528c`

@@ -1,11 +1,11 @@
 id: 2026-12-06_080904Z_runtime-latency_fc5528c
 verdict: pass
-verdict_reason: not recorded
+verdict_reason: Same tokens everywhere and the cloud speed-ups repeat on Windows.
 passed: 968
 failed: 0
 skipped: 5
 count_unit: not recorded
 exit_code: not recorded
 duration_s: not recorded
-commit: fc5528c664bb46bd666636cdc36e07423ca83169
+commit: fc5528c6
 machine: pc

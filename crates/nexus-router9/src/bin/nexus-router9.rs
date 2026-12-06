@@ -63,7 +63,8 @@ async fn main() {
         }
     };
     eprintln!("nexus-router9 listening on http://{ip}:{} (config {})", a.port, path.display());
-    if let Err(e) = axum::serve(listener, app).await {
+    // LAT-P2: TCP_NODELAY on accepted sockets so streamed chunks leave at once (same bytes, timing only).
+    if let Err(e) = axum::serve(listener, app).tcp_nodelay(true).await {
         eprintln!("server stopped: {e}");
         std::process::exit(1);
     }
