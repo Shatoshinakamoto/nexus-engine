@@ -1,0 +1,19 @@
+PC decode re-check of exact Q8_0 hsum variants (Ryzen 9 5900X, Windows 11, CPU only), commit 7cf0781de821dfea3c79e6311404bb4f04547d7a.
+Worktree A:\nexus-tests\lat\r4 (removed); build dir A:\nexus-tests\lat\tgt-r3; outputs A:\nexus-tests\lat\out\r4.
+
+1. exact_hsum_ab.py --settings 0,1,rows --no-prefill (48 tokens, 3 alternating reps, exit 0)
+model                        [0] tok/s  [1] tok/s  [rows] tok/s  speedup 1/rows  same tokens
+qwen2.5-0.5b-instruct-q8_0   69.92      70.47      66.07         1.01 / 0.94     True
+SmolLM2-135M-Instruct-Q8_0   235.12     222.60     216.11        0.95 / 0.92     True
+
+2. latency_lab LAT_ONLY=decode REPS 3 (64 tokens), 3 rounds rotated order, median of round medians
+SmolLM2 0     207.58 (230.75, 207.58, 200.49) ids 6568585860019fda
+SmolLM2 1     211.98 (228.68, 211.98, 208.91) ids 6568585860019fda
+SmolLM2 rows  191.40 (208.06, 191.40, 179.28) ids 6568585860019fda
+Qwen    0      65.09 (63.68, 65.29, 65.09)    ids e6f69d7cde8572e3
+Qwen    1      65.59 (65.72, 65.58, 65.59)    ids e6f69d7cde8572e3
+Qwen    rows   60.64 (60.64, 61.18, 60.63)    ids e6f69d7cde8572e3
+SmolLM2 drifted ~13% down from round 1 to 3 under every setting (heat/load); order rotation keeps the comparison.
+
+3. cargo test --release -p nexus-ternary-kernels --lib: 54 passed, 0 failed, 1 ignored.
+Verdict: on this CPU setting 1 equals 0 within noise; rows is 6-8% slower; tokens identical everywhere.

@@ -1,0 +1,3 @@
+{"prompt_tokens": 1443, "generated_tokens": 32, "ttft_ms": 221216.897849, "total_ms": 226961.37849799998, "kv_cache_bytes": 54337536, "reclaim": "0", "ids": null}
+{"prompt_tokens": 1443, "generated_tokens": 32, "ttft_ms": 220744.334867, "total_ms": 225959.86291, "kv_cache_bytes": 32317440, "reclaim": "1", "ids": null}
+{"same_tokens": true, "kv_ratio_on_vs_off": 0.5948, "time_ratio_on_vs_off": 0.996}

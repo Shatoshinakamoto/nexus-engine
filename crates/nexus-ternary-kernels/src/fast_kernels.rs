@@ -121,7 +121,8 @@ pub fn try_halves_to_f32(src: &[u16], dst: &mut [f32]) -> bool {
     }
     #[cfg(target_arch = "x86_64")]
     {
-        if std::arch::is_x86_feature_detected!("avx") && std::arch::is_x86_feature_detected!("f16c") {
+        if std::arch::is_x86_feature_detected!("avx") && std::arch::is_x86_feature_detected!("f16c")
+        {
             // SAFETY: AVX + F16C detected above; lengths are equal, checked above.
             unsafe { halves_to_f32_f16c(src, dst) };
             return true;
@@ -188,8 +189,11 @@ pub fn q8_with_mode(
         // SAFETY: AVX2+FMA+F16C detected by `features_ok`; sizes checked above.
         unsafe {
             match mode {
-                CpuKernelMode::Exact if transposed_hsum() => {
+                CpuKernelMode::Exact if exact_hsum() == ExactHsum::Rows => {
                     q8_exact_t(rows, cols / 32, row_bytes, data, x, out)
+                }
+                CpuKernelMode::Exact if exact_hsum() == ExactHsum::Blocks => {
+                    q8_exact_tb(rows, cols / 32, row_bytes, data, x, out)
                 }
                 CpuKernelMode::Exact => q8_exact(rows, cols / 32, row_bytes, data, x, out),
                 CpuKernelMode::Fast => q8_fast(rows, cols / 32, row_bytes, data, x, out),
@@ -529,14 +533,38 @@ unsafe fn q8_exact(
     }
 }
 
-/// Whether the `exact` Q8_0 kernels use the transposed 8-way horizontal sum (default on).
-/// `NEXUS_EXACT_TRANSPOSED_HSUM=0` turns it off for A/B timing; both paths give the same bits.
-/// SECURITY: the value is only compared with "0"; nothing else is parsed or echoed (CWE-20).
-pub fn transposed_hsum() -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("NEXUS_EXACT_TRANSPOSED_HSUM").map_or(true, |v| v.trim() != "0")
+/// How the `exact` Q8_0 kernels form their horizontal sums (`NEXUS_EXACT_TRANSPOSED_HSUM`).
+/// Every variant gives the same bits; the choice only changes speed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExactHsum {
+    /// `0`: one horizontal sum per block, row by row (the original `exact`).
+    Off,
+    /// Default: batched kernel sums 8 items at once; single-vector kernel sums 8 blocks of the
+    /// same row at once (reads each row in order, which suits hardware prefetch).
+    Blocks,
+    /// `rows`: as `Blocks`, but the single-vector kernel sums 8 rows at once (8 read streams).
+    Rows,
+}
+
+/// The process-wide [`ExactHsum`] variant (read once).
+/// SECURITY: the value is matched against a fixed allow-list; nothing is echoed (CWE-20, CWE-117).
+pub fn exact_hsum() -> ExactHsum {
+    static V: OnceLock<ExactHsum> = OnceLock::new();
+    *V.get_or_init(|| {
+        match std::env::var("NEXUS_EXACT_TRANSPOSED_HSUM")
+            .as_deref()
+            .map(str::trim)
+        {
+            Ok("0") => ExactHsum::Off,
+            Ok("rows") => ExactHsum::Rows,
+            _ => ExactHsum::Blocks,
+        }
     })
+}
+
+/// True unless `NEXUS_EXACT_TRANSPOSED_HSUM=0` (batched kernel uses the 8-item sums).
+pub fn transposed_hsum() -> bool {
+    exact_hsum() != ExactHsum::Off
 }
 
 /// Eight horizontal sums at once: lane `i` of the result is `hsum256_ps(v[i])` bit for bit.
@@ -631,6 +659,75 @@ unsafe fn q8_exact_t(
             x,
             &mut out[full..],
         );
+    }
+}
+
+/// `exact` Q8_0, one row at a time, 8 blocks of that row per [`hsum8`] call. The 8 block
+/// products `hsum(block) * d` are formed in one vector multiply and then added to the row sum
+/// one by one in block order, the same sequence as [`q8_exact`], so results are bit-identical.
+/// Each row is read front to back (one memory stream). Blocks left over (fewer than 8) use the
+/// per-block sum.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+unsafe fn q8_exact_tb(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) {
+    use std::arch::x86_64::*;
+    let full = bpr / 8 * 8;
+    for r in 0..rows {
+        // SECURITY: r < rows and every block index < bpr; the caller checked
+        // data.len() == rows * row_bytes and x.len() == bpr * 32 (CWE-125).
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut row_acc = 0.0f32;
+        let mut b0 = 0;
+        while b0 < full {
+            let mut v = [_mm256_setzero_ps(); 8];
+            let mut d = [0.0f32; 8];
+            for (i, vi) in v.iter_mut().enumerate() {
+                let b = b0 + i;
+                let blk = row_ptr.add(b * 34);
+                d[i] = half(blk);
+                let q = blk.add(2);
+                let xp = x.as_ptr().add(b * 32);
+                let mut vacc = _mm256_setzero_ps();
+                for c in 0..4 {
+                    let q8 = _mm_loadl_epi64(q.add(c * 8) as *const __m128i);
+                    let qf = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q8));
+                    // Same mul-then-add order as the classic kernel (no FMA) for bit-identity.
+                    vacc = _mm256_add_ps(vacc, _mm256_mul_ps(qf, _mm256_loadu_ps(xp.add(c * 8))));
+                }
+                *vi = vacc;
+            }
+            let mut p = [0.0f32; 8];
+            _mm256_storeu_ps(
+                p.as_mut_ptr(),
+                _mm256_mul_ps(hsum8(&v), _mm256_loadu_ps(d.as_ptr())),
+            );
+            // Sequential adds in block order keep the scalar kernel's rounding exactly.
+            for pi in p {
+                row_acc += pi;
+            }
+            b0 += 8;
+        }
+        for b in full..bpr {
+            let blk = row_ptr.add(b * 34);
+            let d = half(blk);
+            let q = blk.add(2);
+            let xp = x.as_ptr().add(b * 32);
+            let mut vacc = _mm256_setzero_ps();
+            for c in 0..4 {
+                let q8 = _mm_loadl_epi64(q.add(c * 8) as *const __m128i);
+                let qf = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q8));
+                vacc = _mm256_add_ps(vacc, _mm256_mul_ps(qf, _mm256_loadu_ps(xp.add(c * 8))));
+            }
+            row_acc += hsum(vacc) * d;
+        }
+        *out.get_unchecked_mut(r) = row_acc;
     }
 }
 
@@ -834,7 +931,16 @@ mod tests {
             return;
         }
         let mut seed = 0x0bad_cafe_f00d_1234;
-        for &(rows, cols) in &[(1, 32), (8, 32), (9, 96), (31, 256), (64, 896), (130, 1024)] {
+        for &(rows, cols) in &[
+            (1, 32),
+            (8, 32),
+            (9, 96),
+            (31, 256),
+            (64, 896),
+            (130, 1024),
+            (3, 288),
+            (5, 544),
+        ] {
             let d = q8_data(rows, cols, &mut seed);
             let bpr = cols / 32;
             let rb = bpr * 34;
@@ -856,7 +962,10 @@ mod tests {
                 q8_exact_t(rows, bpr, rb, &d, &inputs[0], &mut b);
             }
             let bits = |v: &[f32]| v.iter().map(|f| f.to_bits()).collect::<Vec<u32>>();
-            assert_eq!(bits(&a), bits(&b), "single {rows}x{cols}");
+            assert_eq!(bits(&a), bits(&b), "single rows {rows}x{cols}");
+            let mut c = vec![0f32; rows];
+            unsafe { q8_exact_tb(rows, bpr, rb, &d, &inputs[0], &mut c) };
+            assert_eq!(bits(&a), bits(&c), "single blocks {rows}x{cols}");
             for n in 1..=8 {
                 let refs: Vec<&[f32]> = inputs[..n].iter().map(|v| v.as_slice()).collect();
                 let mut oa = vec![vec![0f32; rows]; n];

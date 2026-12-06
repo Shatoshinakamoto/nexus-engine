@@ -225,7 +225,7 @@ pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats
 pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_group_threads, matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
-    ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
+    ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions, SWA_RECLAIM_MARGIN,
     SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS, MAX_MIN_THINK_TOKENS, MAX_THINK_EXTENSIONS, THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
     MAX_PROMPT_BYTES, compaction_marker, CompactReport, COMPACT_MARGIN, MAX_COMPACTIONS, MIN_COMPACT_TAIL,
 };

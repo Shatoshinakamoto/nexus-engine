@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "75afe0e7da1e8aeb003ad2a94e2904c56a60ac60b3c13de6b14462587640363d",
+   "size": 1616
+  },
+  "command.txt": {
+   "sha256": "a578a8dfaa5c21a5cdfd3186782d62cfa12bb880a00219eec7eebb23400e5b71",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "90cb0debf3fcdb946ab270c72c3a7e7ceda8df24f320213e7a2e6de7d4118d34",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "ba11dfa77ed2091b33af993683caf5829ab693363191d8039ac4edc6aa66ef78",
+   "size": 1001
+  },
+  "results/summary.txt": {
+   "sha256": "70d1f6a1bdf09a31b5c4eb26cad8ef04e5713eb283d9188af70c664563e55529",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3fc9af718bcfb0b13491cea5819f8e92f6a94edd6745e223a8e36717a1b7494",
+  "run_id": "2026-12-06_213732Z_ar07-swa-reclaim_248e015"
+ },
+ "run": {
+  "area": "nxu-verify-nexus-base",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "fd60bc06c5d46b7d71c0bd43ff1db84ca65a4774",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T21:59:30Z",
+  "dirty": true,
+  "duration_s": 2.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "update verify accepts a .nexus base (NT-14 follow-up) + lora_native and nxu regression",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -283,3 +283,53 @@ fn hebbian_write_is_bounded_and_clears_exactly() {
     assert_eq!(tr.fast_weight_bytes(), 0);
     assert_eq!(max_diff(&base, &trainer_logits(&tr, &SEQ)), 0.0, "clearing must restore the base logits exactly");
 }
+
+/// NT-14 follow-up (2026-12-06): `nexus-runtime update verify --base X.nexus` checks an update against a `.nexus`
+/// base (it read only `.safetensors` before, so the PC's 671B adapter could not be verified standalone), refuses a
+/// flipped body byte and a `--arch` that differs from the family the file records.
+#[test]
+fn update_verify_cli_accepts_a_nexus_base() {
+    let (engine, path) = synthetic("cliverify", false);
+    let dir = path.parent().unwrap().to_path_buf();
+    // An untrained adapter (B = 0) keeps the relative norm at 0, inside the CLI's default cap.
+    let tr = LoraTrainer::new(&engine, LoraConfig { rank: 4, ..LoraConfig::default() }).unwrap();
+    let tensors = tr.adapter_tensors().unwrap();
+    let key = SigningKey::load_or_create_at(&dir.join("cli-key.pk8")).unwrap();
+    let sha = file_sha256(&path).unwrap();
+    let base = NexusBase::new(engine.file(), sha.clone());
+    let req = SignRequest {
+        base: BaseRef { sha256: sha, arch: base.arch_id().to_string(), params: base.param_count() },
+        alpha_milli: (tr.config().alpha * 1000.0) as u64,
+        parent: None,
+        stats: Stats { rows: 1, steps: 1, dp_epsilon_milli: None, clip_norm_milli: 0 },
+        issued_at: nexus_runtime::nxu::unix_now(),
+        lifetime_s: 3600,
+    };
+    let bytes = build_update(&key, &tensors, &req).unwrap();
+    let good = dir.join("good.nxu");
+    std::fs::write(&good, &bytes).unwrap();
+    let mut bad_bytes = bytes.clone();
+    let n = bad_bytes.len();
+    bad_bytes[n - 3] ^= 0x40;
+    let bad = dir.join("bad.nxu");
+    std::fs::write(&bad, &bad_bytes).unwrap();
+    let run = |file: &PathBuf, arch: Option<&str>| {
+        let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"));
+        c.args(["update", "verify"]).arg(file).arg("--base").arg(&path);
+        if let Some(a) = arch {
+            c.args(["--arch", a]);
+        }
+        c.output().unwrap()
+    };
+    let ok = run(&good, None);
+    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stdout));
+    assert!(String::from_utf8_lossy(&ok.stdout).contains("\"ok\": true"));
+    let ok_arch = run(&good, Some(base.arch_id()));
+    assert!(ok_arch.status.success());
+    let tampered = run(&bad, None);
+    assert!(!tampered.status.success());
+    assert!(String::from_utf8_lossy(&tampered.stdout).contains("\"ok\":false"));
+    let wrong = run(&good, Some("not-this-family"));
+    assert!(!wrong.status.success());
+    assert!(String::from_utf8_lossy(&wrong.stdout).contains("wrong_base"));
+}

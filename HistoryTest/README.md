@@ -170,9 +170,17 @@ runs.
 | 2026-12-06 22:39:26 | runtime-ogec | `12c8ddf` | pass | [OGEC-9b loop with painted context, moving object, 16 frames](runs/2026-12-06_223926Z_runtime-ogec_12c8ddf/RUN.md) |
 | 2026-12-06 22:24:03 | runtime-ogec | `bd267c8` | pass | [OGEC-9b loop (outlier + memory + settle), moving object, 16 frames](runs/2026-12-06_222403Z_runtime-ogec_bd267c8/RUN.md) |
 | 2026-12-06 22:17:34 | runtime-ogec | `bd267c8` | pass | [OGEC-9b baseline: OGEC-9 loop, moving object, 16 frames](runs/2026-12-06_221734Z_runtime-ogec_bd267c8/RUN.md) |
+| 2026-12-06 22:10:00 | runtime-latency | `7cf0781` | pass | [PC decode re-check of exact hsum variants 0/1/rows](runs/2026-12-06_221000Z_runtime-latency_7cf0781/RUN.md) |
+| 2026-12-06 21:59:30 | nxu-verify-nexus-base | `fd60bc0` | pass | [update verify accepts a .nexus base (NT-14 follow-up) + lora_native and nxu regression](runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0/RUN.md) |
+| 2026-12-06 21:56:33 | drive-safeguards | `fd60bc0` | pass | [DRV-16: slice-run workers use their own file handles](runs/2026-12-06_215633Z_drive-safeguards_fd60bc0/RUN.md) |
 | 2026-12-06 21:54:33 | runtime-ogec | `9c3bf8a` | pass | [OGEC-9b loop with outlier check + settle pass + background memory, 3 clips at 512 px](runs/2026-12-06_215433Z_runtime-ogec_9c3bf8a/RUN.md) |
+| 2026-12-06 21:46:14 | runtime-cpu-kernels | `1b28e76` | pass | [exact decode: per-block vs 8-rows vs 8-blocks horizontal sums, cloud A/B](runs/2026-12-06_214614Z_runtime-cpu-kernels_1b28e76/RUN.md) |
+| 2026-12-06 21:43:57 | runtime-cpu-kernels | `ff5e674` | invalid | [INVALID (Harness bug: a leftover print from the two-setting version raised KeyError after the first model. Only Granite 4 1B finished (0: 8.95, 1: 10.29, rows: 11.42 tok/s, same tokens); rerun after t](runs/2026-12-06_214357Z_runtime-cpu-kernels_ff5e674/RUN.md) |
+| 2026-12-06 21:37:32 | ar07-swa-reclaim | `248e015` | pass | [AR-07 on real Gemma 4 E2B: KV memory and tokens, reclaim off vs on (fixed token check)](runs/2026-12-06_213732Z_ar07-swa-reclaim_248e015/RUN.md) |
 | 2026-12-06 21:34:17 | runtime-ogec | `08ac318` | pass | [OGEC-9b baseline: per-frame SD-Turbo, moving-object clip](runs/2026-12-06_213417Z_runtime-ogec_08ac318/RUN.md) |
 | 2026-12-06 21:30:29 | runtime-ogec | `08ac318` | pass | [OGEC-9b baseline: OGEC-9 loop (outlier check off), moving-object clip](runs/2026-12-06_213029Z_runtime-ogec_08ac318/RUN.md) |
+| 2026-12-06 21:29:44 | ar07-swa-reclaim | `adc4d12` | invalid | [INVALID (The script read generated_token_ids, which run --json does not emit (it is token_ids), so same_tokens compared None with None. The KV byte figures are valid; the token comparison is not.): AR](runs/2026-12-06_212944Z_ar07-swa-reclaim_adc4d12/RUN.md) |
+| 2026-12-06 21:26:59 | ar07-swa-reclaim | `c845322` | pass | [AR-07 reclaim: bit identity and fail-closed tests, plus regression suites with reclaim on](runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322/RUN.md) |
 | 2026-12-06 21:18:09 | runtime-ogec | `08ac318` | pass | [OGEC-9b loop with outlier check, 3 clips at 512 px (SD-Turbo + proxy)](runs/2026-12-06_211809Z_runtime-ogec_08ac318/RUN.md) |
 | 2026-12-06 21:05:26 | ar-c4-cost-gate | `de4fe59` | pass | [AR-C4: cloud host disk speed vs NXWP decode (cost gate)](runs/2026-12-06_210526Z_ar-c4-cost-gate_de4fe59/RUN.md) |
 | 2026-12-06 21:04:17 | ar06-ledger | `de4fe59` | pass | [AR-06: shared-prefix batch under tight vs loose KV budget](runs/2026-12-06_210417Z_ar06-ledger_de4fe59/RUN.md) |
@@ -180,7 +188,9 @@ runs.
 | 2026-12-06 21:02:39 | runtime-ogec | `5ffccd8` | partial | [nexus-runtime full test suite after OGEC-6c (1283 passed, 2 pre-existing failures)](runs/2026-12-06_210239Z_runtime-ogec_5ffccd8/RUN.md) |
 | 2026-12-06 21:01:08 | runtime-ogec | `5ffccd8` | pass | [OGEC-6c over HTTP: VITS speech routes (16 checks), Parler routes unchanged (19 checks), OGEC + speech unit tests](runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md) |
 | 2026-12-06 21:00:46 | runtime-ogec | `5ffccd8` | pass | [OGEC-6c VITS voice: parity with the reference, speed, streaming, Whisper WER vs eSpeak phonemes and vs Parler](runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md) |
+| 2026-12-06 21:00:00 | runtime-latency | `ffa8190` | partial | [PC latency round 3: LAT-11 and transposed hsum A/B, tests](runs/2026-12-06_210000Z_runtime-latency_ffa8190-2/RUN.md) |
 | 2026-12-06 21:00:00 | runtime-latency | `ffa8190` | pass | [Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)](runs/2026-12-06_210000Z_runtime-latency_ffa8190/RUN.md) |
+| 2026-12-06 20:56:46 | nt14-671b-train | `eb52584` | partial | [NT-14: full-roles LoRA adapter on DeepSeek-V3 671B, native, PC CPU (run 2 after header cap fix)](runs/2026-12-06_205646Z_nt14-671b-train_eb52584/RUN.md) |
 | 2026-12-06 20:52:42 | runtime-kv-store | `fee0ae5` | pass | [Compressed KV final check (block decode + F16C)](runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5/RUN.md) |
 | 2026-12-06 20:50:13 | runtime-kv-store | `fee0ae5` | pass | [Prefill vs decode split: block decode + F16C](runs/2026-12-06_205013Z_runtime-kv-store_fee0ae5/RUN.md) |
 | 2026-12-06 20:48:15 | runtime | `c2d67a3` | fail | [nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels](runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) |
@@ -218,6 +228,7 @@ runs.
 | 2026-12-06 20:12:05 | runtime-kv-store | `cbbbe93` | pass | [f16 KV with branch-free half decode: real models](runs/2026-12-06_201205Z_runtime-kv-store_cbbbe93/RUN.md) |
 | 2026-12-06 20:12:04 | nt12-secure-agg | `3146d2b` | pass | [NT-12 research: secure aggregation (pairwise masking) cost and robustness cost](runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md) |
 | 2026-12-06 11:52:05 | router9 | `3b5b996` | pass | [nexus-router9 unit tests after GPU pool fit fix](runs/2026-12-06_115205Z_router9_3b5b996/RUN.md) |
+| 2026-12-06 11:48:00 | drive-safeguards | `acfd9f9` | pass | [DRV-16 single-reader slice-run on the owner's PC (671B, 3 sweeps, workers 1)](runs/2026-12-06_114800Z_drive-safeguards_acfd9f9/RUN.md) |
 | 2026-12-06 11:30:55 | nxu-header-cap | `ea9dbd0` | pass | [nxu unit tests after raising the header cap to 512 KiB (NT-14)](runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md) |
 | 2026-12-06 11:24:26 | runtime-ar18-probe | `6e732fd` | pass | [AR-18 probe with global prefill budget 32](runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md) |
 | 2026-12-06 11:23:00 | router9-bench | `8b94fd5` | partial | [PC GPU benchmark on 8 local Ollama models (7900 XT 20 GB, 96 GB RAM)](runs/2026-12-06_112300Z_router9-bench_8b94fd5/RUN.md) |

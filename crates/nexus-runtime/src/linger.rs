@@ -104,6 +104,10 @@ impl LingerStore {
         if self.max_entries == 0 || tokens.is_empty() || tokens.len() > self.max_tokens || ttl.is_zero() {
             return None;
         }
+        // AR-07: a cache with freed sliding-window pages cannot be cut back to a shared prefix later; not kept.
+        if kv.iter().flatten().any(|c| c.reclaimed_tokens() > 0) {
+            return None;
+        }
         let ttl = ttl.min(Duration::from_secs(MAX_LINGER_SECS));
         // SECURITY: 128 bits from the OS CSPRNG; the id is a bearer capability for this KV (CWE-330).
         let mut id = [0u8; 16];

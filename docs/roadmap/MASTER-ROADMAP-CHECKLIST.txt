@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 603.
+      field: only 3 item(s) are marked independently verified, not 606.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -310,17 +310,17 @@ docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=23 | needs review=24 | independently verified=0 | not independently verified=47
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=27 | source-claimed complete=14 | needs review=13 | independently verified=0 | not independently verified=27
+docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=27 | source-claimed complete=15 | needs review=12 | independently verified=0 | not independently verified=27
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=12 | needs review=2 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=1 | needs review=19 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=0 | needs review=11 | independently verified=0 | not independently verified=11
-docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=12 | needs review=4 | independently verified=0 | not independently verified=16
+docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=13 | needs review=3 | independently verified=0 | not independently verified=16
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=8 | needs review=10 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 | source-claimed complete=32 | needs review=56 | independently verified=0 | not independently verified=88
-docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=9 | needs review=10 | independently verified=0 | not independently verified=19
+docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=10 | needs review=9 | independently verified=0 | not independently verified=19
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
 docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
@@ -765,7 +765,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=338 | source-claimed complete=141 | needs review=197 | independently verified=0 | not independently verified=338 =====
+===== Feature-plan task rows | total=338 | source-claimed complete=144 | needs review=194 | independently verified=0 | not independently verified=338 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -908,8 +908,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/LATENCY-PLAN.md:54 | source-unchecked | independently-verified=no | status=todo
 [ ] LAT-10 | GQA group sharing in attention: score all query heads of one KV head per key row (one load, several dots).
     source=docs/roadmap/LATENCY-PLAN.md:55 | source-unmarked | independently-verified=no | status=tried on PC: bit-identical prototype, no consistent gain (SmolLM2 long prefill slower 2 of 3 rounds); dropped, patch kept off-repo
-[ ] LAT-11 | Prefill attention parallel across chunk items too (items x heads), so short prompts with few heads still use every core.
-    source=docs/roadmap/LATENCY-PLAN.md:56 | source-partial | independently-verified=no | status=done: shards by (KV head group, strided items); attention kernel -25 % SmolLM2 / -12 % Qwen at 1,578 tokens, same tokens; test `lat11_prefill_attention.rs`; [te
+[x] LAT-11 | Prefill attention parallel across chunk items too (items x heads), so short prompts with few heads still use every core.
+    source=docs/roadmap/LATENCY-PLAN.md:56 | source-claims-done | independently-verified=no | status=done: shards by (KV head group, strided items); attention kernel -25 % SmolLM2 / -12 % Qwen at 1,578 tokens, same tokens; test `lat11_prefill_attention.rs`; [te
 [ ] LAT-12 | Owner's Windows PC run on `A:` of `latency_lab` (main vs this work), plus a two-request server check (second request falls back to rayon).
     source=docs/roadmap/LATENCY-PLAN.md:57 | source-partial | independently-verified=no | status=done (PC 2026-12-06): identical tokens; SmolLM2 decode 1.5-2.2x, prefill 3.7x; Qwen 0.5B decode 1.35-1.73x, prefill 2.3x; dispatch 9.5-42 µs -> 1.5-2.3 µs. Two-
 [ ] LAT-16 | Source-wide audit list ([LATENCY-IDEAS.md](LATENCY-IDEAS.md), 137 cited ideas, ids `LAT-A*`, `B*`, `C*`, `P*`, `DX*`) and round 1 of exact prototypes measured on the PC.
@@ -1104,8 +1104,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:26 | source-partial | independently-verified=no | status=`[~]` Secure aggregation measured 2026-12-06 ([notes](../research/nt12-secure-aggregation.md)): exact, 5.8 s/client masking for the 671B adapter at 10 clients,
 [x] NT-13 | Lossless compressed `.nxu` transport (byte-shuffle + pure-Rust codec, exact-size wrapper, bomb caps) and delta-vs-previous-round encoding (design 17.3)
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:27 | source-claims-done | independently-verified=no | status=`[x]` `nxu_wire.rs`, `update pack/unpack`, `fuzz_nxz`; 1.44x shuffle+deflate, a second pass gains nothing, round delta 592 B vs 278 KB on the test ([feature](..
-[ ] NT-14 | 600B-class adapters: DeepSeek MLA target names in the allow-list, expert-sliced updates, aggregation per expert (design 17.1)
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:28 | source-partial | independently-verified=no | status=`[~]` NT-14a (#344): MLA names, per-target aggregation of expert slices; NT-14b: factored aggregation (600B-size targets never expanded); real DeepSeek MLA adap
+[x] NT-14 | 600B-class adapters: DeepSeek MLA target names in the allow-list, expert-sliced updates, aggregation per expert (design 17.1)
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:28 | source-claims-done | independently-verified=no | status=`[x]` NT-14a (#344): MLA names, per-target aggregation of expert slices; NT-14b: factored aggregation (600B-size targets never expanded); real DeepSeek MLA adap
 [x] NT-15 | Per-model automatic training settings: learning-rate sweep, refinement over time, norm-cap-safe rate bound (owner ask 2026-11-30)
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:29 | source-claims-done | independently-verified=no | status=`[x]` tuner + passive (MLP) integration, #374 ([feature](../features/auto-tuning.md)); `train-lora --lr auto` #375 (runtime thread): 3 runs on Qwen 2.5 0.5B all
 [x] NNS-0 | Activation-energy profiler: histogram of FFN block energies, plus an element-level measurement mode, to see how sparse real models are before choosing a design.
@@ -1162,8 +1162,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:180 | source-claims-done | independently-verified=no | status=done (2026-12-01)
 [x] OGEC-6b | Speed up native speech: description attention computed once per request; optional Q8_0 decoder layers (output heads f32); smaller codec context for streaming.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:181 | source-claims-done | independently-verified=no | status=done (2026-12-01); Piper comparison on the owner's PC done (section 9.8)
-[ ] OGEC-6c | Native fast voice: a non-autoregressive VITS / Piper-class model on candle inside NEXUS, so speech is faster than real time on CPU without an external process.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:182 | source-unchecked | independently-verified=no | status=todo
+[x] OGEC-6c | Native fast voice: a non-autoregressive VITS / Piper-class model on candle inside NEXUS, so speech is faster than real time on CPU without an external process.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:182 | source-claims-done | independently-verified=no | status=done 2026-12-06: VITS (vits-ljs, MIT) + native CMUdict pronunciation; RTF 0.39 whole / 0.50 streamed, first audio 0.35 s, WER 0.03 vs Parler 0.38; default engin
 [x] OGEC-7 | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:183 | source-claims-done | independently-verified=no | status=done 2026-12-01: release on idle timer or low free memory, status route; section 9.11
 [ ] OGEC-8 | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models.

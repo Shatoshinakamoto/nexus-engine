@@ -1,0 +1,11 @@
+id: 2026-12-06_205646Z_nt14-671b-train_eb52584
+verdict: partial
+verdict_reason: Roadmap NT-14: measure the wire size of a real 600B-class adapter; run 1 was refused header_too_large under the 64 KiB cap
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3285.0
+commit: eb52584dc98d9f13e88e657004814e1b89739081
+machine: pc

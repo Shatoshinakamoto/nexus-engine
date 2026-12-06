@@ -1,0 +1,11 @@
+id: 2026-12-06_213732Z_ar07-swa-reclaim_248e015
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 459.8
+commit: 248e01561e1deb798b3ae00b4f6e0f1dc8254a35
+machine: cloud

@@ -10,6 +10,23 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new loop settings (outlier share, settle radius, memory, painted context) and a settle pass that makes at most one extra refine call per frame.
 - **Why it is secure now:** `VideoSpec::validate` refuses `outlier_share` outside 0..=1 and `settle_radius` over 8 (CWE-20); the memory and the pending list are bounded by the frame size (one entry per patch, CWE-400); memory shifts skip sources outside the frame instead of indexing them (CWE-125); refine results of the wrong size are still refused (`refine-shape`). Test tools take argument lists only (no shell, CWE-78), check frame data sizes before reshaping and never overwrite files (CWE-73). No pixels or prompts are logged (CWE-532).
 - **Verification:** `cargo test -p nexus-runtime --lib ogec_video` (4 passed, incl. `a_moving_object_leaves_no_trail` and the refusal of an out-of-range `outlier_share`); proxy matrix [`2026-12-06_225241Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md).
+## 2026-12-06 — `update verify` checks updates against a `.nexus` base
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity), CWE-20
+- **Severity:** n/a (closes a gap: updates for `.nexus` models could only be verified inside the trainer and the server, not by the standalone CLI)
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`update verify`)
+- **What changed:** a `.nexus` base is opened with `NexusFile::open` (bounded loader), hashed with `file_sha256`, and passed to the same `nxu::verify` as before. A `--arch` that differs from the file's family is refused `wrong_base` instead of being ignored (fail closed).
+- **Why it is secure now:** every verifier check (signature, base hash, shapes, norm cap) now runs for `.nexus` bases from the CLI too (NIST SI-7, ASVS V10).
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_native --test nxu_cli`, 9 passed, run [`HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0`](../HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0/RUN.md).
+
+## 2026-12-06 — Sliding-window KV page freeing fails closed (AR-07)
+- **Type:** hardening (new opt-in feature reviewed)
+- **CVE / CWE / advisory:** none; CWE-125, NIST SI-10, CM-6 controls
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`KvLayerCache`, attention paths, prefix cache insert), `crates/nexus-runtime/src/linger.rs`
+- **What changed:** with `NEXUS_KV_SWA_RECLAIM=1`, sliding-window caches drop pages older than window + 64 tokens. Every attention call converts its length with `view_len`, which refuses any span reaching a freed token (global reads, deep rewinds); appends below the freed pages are refused; freed caches are never inserted into the prefix cache or linger store, so no later session can be cut back onto missing history.
+- **Why it is secure now:** fail closed instead of attending over missing or stale data (CWE-125, NIST SI-10); default off (NIST CM-6, secure defaults); drains are bounded by the pages held.
+- **Verification:** `tests/swa_reclaim.rs` 2 passed; runtime_integration 63, lat11 6, cube_moe_batch 7, cube_slices 1, gemma4_moe_synthetic 1 and lib 937 passed with reclaim on — run [`HistoryTest/runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322`](../HistoryTest/runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322/RUN.md); real Gemma 4 E2B same tokens — run [`2026-12-06_213732Z_ar07-swa-reclaim_248e015`](../HistoryTest/runs/2026-12-06_213732Z_ar07-swa-reclaim_248e015/RUN.md).
 
 ## 2026-12-06 — OGEC-6c native VITS voice and dictionary pronunciation
 - **Type:** hardening (new feature with its controls) + accepted risk

@@ -313,6 +313,10 @@ impl PrefixCache {
         if n == 0 || n > self.max_tokens {
             return;
         }
+        // AR-07: a cache with freed pages cannot be rewound to an arbitrary prefix; do not share it.
+        if state.kv_caches.iter().flatten().any(|c| c.reclaimed_tokens() > 0) {
+            return;
+        }
         let tokens = &prompt[..n];
         self.tick += 1;
         if let Some(e) = self
@@ -397,6 +401,22 @@ pub struct KvLayerCache {
     group: usize,
     /// int8c: mean key of page 0, subtracted before quantizing pages 1.. and added back on read.
     centre: Option<std::sync::Arc<Vec<f32>>>,
+    /// AR-07: pages dropped from the front of a sliding-window layer (`NEXUS_KV_SWA_RECLAIM=1`). Token `t` lives in
+    /// page `t / KV_PAGE_TOKENS - base`; tokens below `base * KV_PAGE_TOKENS` are gone.
+    base: usize,
+    /// AR-07: the layer's attention window when reclaiming is on for it, else `None` (never reclaims).
+    reclaim_window: Option<usize>,
+}
+
+/// AR-07: tokens kept beyond the attention window, so a speculative rollback or a short rewind still finds the
+/// keys it needs (bigger rewinds fail closed with an error instead of attending over missing history).
+pub const SWA_RECLAIM_MARGIN: usize = 64;
+
+/// AR-07: `NEXUS_KV_SWA_RECLAIM=1` frees KV pages of sliding-window layers that fall out of the window (opt-in,
+/// default off). Read once per process.
+pub fn swa_reclaim_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| matches!(std::env::var("NEXUS_KV_SWA_RECLAIM").as_deref(), Ok("1") | Ok("on") | Ok("true")))
 }
 
 impl KvLayerCache {
@@ -421,6 +441,57 @@ impl KvLayerCache {
             store,
             group,
             centre: None,
+            base: 0,
+            reclaim_window: None,
+        }
+    }
+
+    /// AR-07: lets this cache drop pages older than `window + SWA_RECLAIM_MARGIN` tokens (sliding-window layers
+    /// only; the caller checks). A zero window is ignored (fail closed: nothing is ever dropped).
+    pub fn set_reclaim_window(&mut self, window: usize) {
+        self.reclaim_window = (window > 0).then_some(window);
+    }
+
+    /// AR-07: tokens dropped from the front (always whole pages).
+    pub fn reclaimed_tokens(&self) -> usize {
+        self.base * KV_PAGE_TOKENS
+    }
+
+    /// AR-07: drops whole pages that no query from position `seq_len` on can see (older than the window plus
+    /// [`SWA_RECLAIM_MARGIN`]). Call it before a forward step appends, never between the appends and the attention
+    /// of one step. Returns the number of pages freed. A page shared with another holder is only released here
+    /// (the `Arc` keeps it alive for the other owner).
+    pub fn reclaim(&mut self) -> usize {
+        let Some(w) = self.reclaim_window else { return 0 };
+        let keep_from = self.seq_len.saturating_sub(w.saturating_add(SWA_RECLAIM_MARGIN));
+        let target = keep_from / KV_PAGE_TOKENS;
+        if target <= self.base {
+            return 0;
+        }
+        // SECURITY: never drains past the pages held (CWE-125); `target` is below `seq_len / KV_PAGE_TOKENS`.
+        let n = (target - self.base).min(self.k_pages.len());
+        self.k_pages.drain(..n);
+        self.v_pages.drain(..n);
+        self.base += n;
+        n
+    }
+
+    /// AR-07: the kernel-side length for an attention call that sees the first `abs_len` cached tokens with
+    /// `window`: `abs_len` minus the dropped tokens.
+    ///
+    /// # Errors
+    /// When the call needs a token that was dropped (a global read of a reclaimed cache, or a rewind deeper than
+    /// the margin). Fails closed instead of attending over missing history (CWE-125, NIST SI-10).
+    pub fn view_len(&self, abs_len: usize, window: Option<usize>) -> Result<usize> {
+        let off = self.reclaimed_tokens();
+        if off == 0 {
+            return Ok(abs_len);
+        }
+        match window {
+            Some(w) if abs_len.saturating_sub(w) >= off => Ok(abs_len - off),
+            _ => Err(RuntimeError::InvalidInput(format!(
+                "sliding-window KV before token {off} was freed (NEXUS_KV_SWA_RECLAIM=1); this step needs it"
+            ))),
         }
     }
 
@@ -440,10 +511,16 @@ impl KvLayerCache {
             )));
         }
         use crate::kv_store::{KvPageBuf, KvStore};
+        // SECURITY: after a rewind below the freed pages there is nowhere valid to write (AR-07); fail closed.
+        if self.seq_len < self.reclaimed_tokens() {
+            return Err(RuntimeError::InvalidInput(
+                "sliding-window KV was freed below this position (NEXUS_KV_SWA_RECLAIM=1)".into(),
+            ));
+        }
         let slot = self.seq_len % KV_PAGE_TOKENS;
-        if slot == 0 && self.k_pages.len() * KV_PAGE_TOKENS == self.seq_len {
+        if slot == 0 && (self.k_pages.len() + self.base) * KV_PAGE_TOKENS == self.seq_len {
             // int8c keeps page 0 exact: its mean becomes the key centre for every later page.
-            let fmt = if self.store == KvStore::Int8Centered && self.k_pages.is_empty() {
+            let fmt = if self.store == KvStore::Int8Centered && self.k_pages.is_empty() && self.base == 0 {
                 KvStore::F32
             } else {
                 self.store
@@ -452,7 +529,7 @@ impl KvLayerCache {
             self.k_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
             self.v_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
         }
-        let page = self.seq_len / KV_PAGE_TOKENS;
+        let page = self.seq_len / KV_PAGE_TOKENS - self.base;
         let (stride, group) = (self.kv_stride, self.group);
         let centre = self.centre.clone();
         // Copy-on-write: a page shared with the prefix cache or another session is copied before it is changed, so
@@ -466,7 +543,11 @@ impl KvLayerCache {
         );
         std::sync::Arc::make_mut(&mut self.v_pages[page]).write_row(slot, stride, group, v_vec, None);
         self.seq_len += 1;
-        if self.store == KvStore::Int8Centered && self.seq_len == KV_PAGE_TOKENS && self.centre.is_none() {
+        if self.store == KvStore::Int8Centered
+            && self.seq_len == KV_PAGE_TOKENS
+            && self.centre.is_none()
+            && self.base == 0
+        {
             if let Some(p0) = self.k_pages[0].as_f32() {
                 let mut c = vec![0f32; stride];
                 for t in 0..KV_PAGE_TOKENS {
@@ -492,7 +573,9 @@ impl KvLayerCache {
         if new_len >= self.seq_len {
             return;
         }
-        let pages = new_len.div_ceil(KV_PAGE_TOKENS);
+        // AR-07: page indices are relative to the dropped front pages; a rewind below them keeps no pages and the
+        // next append or attention fails closed (`view_len`, `append`).
+        let pages = new_len.div_ceil(KV_PAGE_TOKENS).saturating_sub(self.base);
         self.k_pages.truncate(pages);
         self.v_pages.truncate(pages);
         self.seq_len = new_len;
@@ -520,6 +603,7 @@ impl KvLayerCache {
                 .map(|(i, p)| match p.as_f32() {
                     Some(s) => Cow::Borrowed(s),
                     None => {
+                        // `seq_len` here is the live length (dropped front pages excluded, AR-07).
                         let tokens = seq_len.saturating_sub(i * KV_PAGE_TOKENS);
                         let mut out = Vec::new();
                         p.dequant_into(tokens, stride, group, c, &mut out);
@@ -528,7 +612,7 @@ impl KvLayerCache {
                 })
                 .collect()
         }
-        let (n, st, g) = (self.seq_len, self.kv_stride, self.group);
+        let (n, st, g) = (self.seq_len - self.reclaimed_tokens().min(self.seq_len), self.kv_stride, self.group);
         (view(&self.k_pages, centre, n, st, g), view(&self.v_pages, None, n, st, g))
     }
 
@@ -557,7 +641,8 @@ impl KvLayerCache {
     /// Bytes of K and V actually holding tokens (`seq_len`-based, matches the pre-paging figure).
     pub fn memory_bytes(&self) -> usize {
         if self.store == crate::kv_store::KvStore::F32 {
-            self.seq_len * self.kv_stride * 2 * std::mem::size_of::<f32>()
+            // AR-07: dropped front pages hold nothing.
+            self.seq_len.saturating_sub(self.reclaimed_tokens()) * self.kv_stride * 2 * std::mem::size_of::<f32>()
         } else {
             // Compressed formats: the stored page bytes (includes tail-page slack).
             self.stored_bytes()
@@ -575,16 +660,17 @@ impl KvLayerCache {
         self.v_pages.clear();
         self.seq_len = 0;
         self.centre = None;
+        self.base = 0;
     }
 
     /// Token `t`'s key row (test and diagnostics helper). `None` past the end or for a compressed page.
     pub fn key_row(&self, t: usize) -> Option<&[f32]> {
-        if t >= self.seq_len {
+        if t >= self.seq_len || t < self.reclaimed_tokens() {
             return None;
         }
         let off = (t % KV_PAGE_TOKENS) * self.kv_stride;
         self.k_pages
-            .get(t / KV_PAGE_TOKENS)
+            .get(t / KV_PAGE_TOKENS - self.base)
             .and_then(|p| p.as_f32())
             .map(|p| &p[off..off + self.kv_stride])
     }
@@ -629,6 +715,15 @@ pub struct InferenceState {
 }
 
 impl InferenceState {
+    /// AR-07: frees the out-of-window pages of the sliding-window caches of layers `layers` (only caches that
+    /// opted in, see [`KvLayerCache::set_reclaim_window`]). Must run before a step appends its tokens.
+    pub(crate) fn reclaim_sliding(&mut self, layers: std::ops::Range<usize>) {
+        let end = layers.end.min(self.kv_caches.len());
+        for c in self.kv_caches[layers.start.min(end)..end].iter_mut().flatten() {
+            c.reclaim();
+        }
+    }
+
     /// The rotary position of the token at cache position `pos` (NRT-5 M-RoPE shift applied).
     ///
     /// # Security
@@ -822,6 +917,8 @@ pub struct NexusEngine {
     prefix_cache: std::sync::Mutex<PrefixCache>,
     /// KV page format for new sessions (`crate::kv_store::KvStore` as u8); from `NEXUS_KV_DTYPE`, default f32.
     kv_store: std::sync::atomic::AtomicU8,
+    /// AR-07: free out-of-window KV pages of sliding-window layers in new sessions; from `NEXUS_KV_SWA_RECLAIM`.
+    swa_reclaim: std::sync::atomic::AtomicBool,
     /// RCR-5 part 2: verified adapters a request can name (`nexus_adapter`); bounded.
     pub(crate) adapter_library: std::sync::Mutex<crate::adapter_library::AdapterLibrary>,
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
@@ -1417,6 +1514,7 @@ impl NexusEngine {
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             kv_store: std::sync::atomic::AtomicU8::new(crate::kv_store::KvStore::from_env().as_u8()),
+            swa_reclaim: std::sync::atomic::AtomicBool::new(swa_reclaim_enabled()),
             adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
             audio: std::sync::OnceLock::new(),
@@ -2092,7 +2190,14 @@ impl NexusEngine {
                     } else {
                         self.kv_store()
                     };
-                    kv_caches.push(Some(KvLayerCache::with_store(kv_stride, layer_hd, store)));
+                    let mut cache = KvLayerCache::with_store(kv_stride, layer_hd, store);
+                    // AR-07 (opt-in): sliding-window layers may free pages that fall out of the window.
+                    if self.swa_reclaim() && arch.variant.mla.is_none() && arch.variant.is_sliding_layer(layer.index) {
+                        if let Some(w) = arch.variant.sliding_window {
+                            cache.set_reclaim_window(w);
+                        }
+                    }
+                    kv_caches.push(Some(cache));
                     ssm_states.push(None);
                 }
                 LayerKind::MambaSsm => {
@@ -2291,6 +2396,8 @@ impl NexusEngine {
                 "InferenceState layer count does not match model manifest".into(),
             ));
         }
+        // AR-07: free sliding-window pages before this step appends (no-op unless NEXUS_KV_SWA_RECLAIM=1).
+        state.reclaim_sliding(layers.clone());
         let mut norm_buf = vec![0.0f32; hidden_size];
         let mut proj_buf = vec![0.0f32; hidden_size];
         // Iterate the heterogeneous layer graph (`AttentionMlp`, `AttentionMoe`, `MambaSsm`, `Mamba2`) inside the
@@ -2956,6 +3063,8 @@ impl NexusEngine {
                 "InferenceState layer count does not match model manifest".into(),
             ));
         }
+        // AR-07: free sliding-window pages before the block appends (every query of the block is at start_pos on).
+        state.reclaim_sliding(layers.clone());
         if let Some(l) = manifest
             .layers
             .iter()
@@ -3545,6 +3654,10 @@ impl NexusEngine {
                 states[it.state].cpu_matvecs = states[it.state].cpu_matvecs.saturating_add(k);
             }
         };
+        // AR-07: free sliding-window pages of every sequence before this batch appends (no-op unless opted in).
+        for st in states.iter_mut() {
+            st.reclaim_sliding(layers.clone());
+        }
         // RCR-5: each item's own adapter, in item order (the order of every per-item vector below).
         let ads: Vec<_> = items.iter().map(|it| states[it.state].adapter.clone()).collect();
         // `layer_pos` stays absolute so each layer finds its own KV cache in every state.
@@ -4164,6 +4277,8 @@ impl NexusEngine {
             if len == 0 || len > cache.seq_len || q.len() != q_dim || cache.store() != crate::kv_store::KvStore::F32 {
                 return Err(RuntimeError::InvalidInput("attention item does not match its KV cache".into()));
             }
+            // AR-07: the item's span must not reach freed pages (fails closed).
+            cache.view_len(len, opts.window)?;
             if views[si].is_none() {
                 views[si] = Some(cache.page_views());
             }
@@ -4186,6 +4301,9 @@ impl NexusEngine {
             (0..groups * strides).map(|k| ((k / strides) * per..(k / strides + 1) * per, Vec::new())).collect();
         for (i, ((si, len, q), out)) in rotated.iter().zip(outs.iter_mut()).enumerate() {
             let (kp, vp) = refs[*si].as_ref().ok_or_else(|| RuntimeError::Format("attention view missing".into()))?;
+            // AR-07: kernel length relative to the live pages (checked above).
+            let off = states[*si].kv_caches.get(cache_pos).and_then(|c| c.as_ref()).map_or(0, |c| c.reclaimed_tokens());
+            let len = &(*len - off);
             // SECURITY: disjoint output slices per (item, head group), so workers never alias (CWE-362).
             for (g, chunk) in out.chunks_mut(per * head_dim).enumerate() {
                 shards[g * strides + i % strides].1.push((q.as_slice(), kp.as_slice(), vp.as_slice(), *len, chunk));
@@ -4244,9 +4362,11 @@ impl NexusEngine {
             },
         };
         // AR-21b: compressed pages are read in place (bit-identical to rebuilding them, without the rebuild).
+        // AR-07: the kernels see only the live pages; fails closed if this step needs a freed token.
+        let live_len = kv_cache.view_len(kv_cache.seq_len, opts.window)?;
         if kv_cache.store() != crate::kv_store::KvStore::F32 {
             let geo = crate::kv_attention::KvGeometry {
-                seq_len: kv_cache.seq_len,
+                seq_len: live_len,
                 n_q,
                 n_kv,
                 head_dim,
@@ -4296,7 +4416,7 @@ impl NexusEngine {
         // the same arithmetic as the one-thread kernel, so the output is bit-identical; short spans stay on this
         // thread because waking workers would cost more than the work.
         let t_kernel = layer_profile::start();
-        let seq_len = kv_cache.seq_len;
+        let seq_len = live_len;
         let span = opts.window.map_or(seq_len, |w| seq_len.min(w));
         let threads = crate::matvec_threads().min(n_q);
         if threads > 1 && parallel_attention_enabled() && span * q_dim >= attn_parallel_min_work() {
@@ -5707,6 +5827,16 @@ impl NexusEngine {
     /// KV page format used by sessions created from now on (see [`crate::kv_store`]).
     pub fn kv_store(&self) -> crate::kv_store::KvStore {
         crate::kv_store::KvStore::from_u8(self.kv_store.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    /// AR-07: whether new sessions free out-of-window pages of sliding-window layers.
+    pub fn swa_reclaim(&self) -> bool {
+        self.swa_reclaim.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// AR-07: turns sliding-window page freeing on or off for new sessions (existing sessions keep theirs).
+    pub fn set_swa_reclaim(&self, on: bool) {
+        self.swa_reclaim.store(on, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Selects the KV page format for new sessions (opt-in compression; existing sessions keep theirs).

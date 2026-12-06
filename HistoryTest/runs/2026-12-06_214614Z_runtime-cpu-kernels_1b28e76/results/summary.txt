@@ -1,0 +1,11 @@
+id: 2026-12-06_214614Z_runtime-cpu-kernels_1b28e76
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 700.3
+commit: 1b28e768386d1fc4de89ca6e4b46116cc2159444
+machine: cloud

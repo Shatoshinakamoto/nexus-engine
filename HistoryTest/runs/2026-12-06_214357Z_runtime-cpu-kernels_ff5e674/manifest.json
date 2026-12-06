@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "71f292843c40a200aa8024421d11b1d22bcbb6d18cce0d7a6b03072014e78c36",
+   "size": 1978
+  },
+  "command.txt": {
+   "sha256": "4e37b6599091a01086ce023fa448ca3b41e34cbc3bbc0727a1bac8a666010d7f",
+   "size": 237
+  },
+  "environment.md": {
+   "sha256": "254a9dde3a1901942887324d42545ba5bfd50ae58f0a0cd0fd1748ec6d46e4af",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "785bab37e6854be4bcb3b3f815a670c270d2a1c7218750e5b0f3bcada2f8559f",
+   "size": 554
+  },
+  "results/summary.txt": {
+   "sha256": "0824b416f8374cc7576b07efc3841cd49ecdbeda36423cb9bc6ad81f22921001",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac8ddb539c26c17acbbf418fa232fba2edd006c680f46eacb10b54708a42a0a8",
+  "run_id": "2026-12-06_210526Z_ar-c4-cost-gate_de4fe59"
+ },
+ "run": {
+  "area": "runtime-cpu-kernels",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ff5e6742ff6aedb134f1e83fea4d5ce4f7eceb8e",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:43:57Z",
+  "dirty": false,
+  "duration_s": 119.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_214357Z_runtime-cpu-kernels_ff5e674",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Brainstorm faster parallel runtime methods (RTM-5)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "exact decode: per-block vs 8-rows vs 8-blocks horizontal sums, cloud A/B",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

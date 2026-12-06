@@ -112,3 +112,8 @@ workspace. CVE status: no new dependency, so nothing new to check; see `docs/SEC
   wrong base, flipped byte, norm cap, pickle bytes, no overwrite, key mode 0600). 18 passed.
 - [`2026-11-30_073644Z_runtime_f4e4bd7`](../../HistoryTest/runs/2026-11-30_073644Z_runtime_f4e4bd7/RUN.md): full
   `nexus-runtime` lib + bin suite, 667 passed, 0 failed.
+
+### 2026-12-06: real 671B adapter and `.nexus` bases
+
+- A full-roles DeepSeek-V3 671B adapter (488 targets, rank 8) is 126,479,536 bytes as BF16 `.nxu` and 46,227,871 bytes as `.nxz`. Evidence: [`HistoryTest/runs/2026-12-06_205646Z_nt14-671b-train_eb52584`](../../HistoryTest/runs/2026-12-06_205646Z_nt14-671b-train_eb52584/RUN.md).
+- `nexus-runtime update verify --base` accepts a `.nexus` base as well as `.safetensors`; `--arch` must then match the family the file records (else `wrong_base`). Evidence: [`HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0`](../../HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0/RUN.md).

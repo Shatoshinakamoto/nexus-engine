@@ -1,0 +1,30 @@
+PC latency round 3 check (Ryzen 9 5900X, Windows 11, CPU only), commit ffa81903bef5dd1b6ad16cd3de3aabc78b04cc35, one build.
+Detached worktree on A: (removed), build dir A:\nexus-tests\lat\tgt-r3; outputs A:\nexus-tests\lat\out\r3
+(results.jsonl, summary-r3.txt, test logs, compile-watch.log, ab3.sh, all3.sh, summarize3.py). No compile during runs.
+Method: 3 rounds, A/B order flipped per round, median of round medians; prefill 3 runs/setting/round, decode REPS 3,
+full lab REPS 1. Models SmolLM2-135M Q8_0 (smol), Qwen2.5-0.5B Q8_0 (qwen). Compare only within one experiment.
+
+a) LAT-11 (default on vs NEXUS_PREFILL_ATTN_ITEMS=0)
+- prefill 1536 TTFT: smol 2776 vs 3369 ms (17.6% faster); qwen 6227 vs 6621 ms (6.0% faster)
+- prefill 1536 attention_kernel_s: smol 0.98 vs 1.52; qwen 1.18 vs 1.45
+- prefill 256 TTFT: smol 424 vs 443; qwen 1085 vs 1060 (noise; kernel 0.03-0.06 s)
+- full lab TTFT smol 70/534/1578: 107/682/2462 vs 112/743/3065; qwen 67/515/1579: 275/1592/5922 vs 279/1801/6392
+- full lab decode (single rep, noisy): smol short 169/167, long 90/86, sampled 147/162; qwen 46/50, 39/39, 41/46
+- token hashes match (greedy short/long, sampled, tokenizer)
+b) Transposed hsum (default on vs NEXUS_EXACT_TRANSPOSED_HSUM=0)
+- decode tok/s: smol 132.3 vs 171.1 (off 29% faster); qwen 42.7 vs 47.8 (off 12% faster); off faster in all 3 rounds
+- prefill 256 TTFT: smol 450 vs 524; qwen 1174 vs 1361 (on ~14% faster)
+- prefill 1536 TTFT: smol 2869 vs 3282; qwen 7265 vs 9104 (on 13-20% faster)
+- decode hashes match
+c) Both on vs both off
+- decode tok/s: smol 105.4 vs 152.6; qwen 35.5 vs 39.6 (old 45% / 11% faster)
+- prefill 1536 TTFT: smol 2644 vs 3948; qwen 5715 vs 8075 (new 33% / 29% faster)
+- decode hashes match
+Note: LAT_ONLY=prefill prints no token ids; hash checks cover decode and full-lab runs. One cold outlier (first qwen
+full-lab run, 10.1 s TTFT at 67 tokens) removed by medians.
+
+TESTS (release)
+lib: nexus-runtime 925 passed, 0 failed, 4 ignored; nexus-ternary-kernels 54 passed, 0 failed, 1 ignored
+integration, x2 identical: lat11_prefill_attention 1, cube_moe_batch 6, batched_mla_moe 6, mpx_rewind_branch 6,
+cube_undo 5 (1 ignored), mpi_inject_http 10 passed; no failures, no panics.
+Totals: 979 + 2x34 = 1047 passed, 0 failed, 5 + 2 = 7 ignored.

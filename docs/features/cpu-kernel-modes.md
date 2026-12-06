@@ -40,7 +40,11 @@ flowchart LR
   main cost of `exact`. The kernel now sums 8 rows (single vector) or 8 items (batched) at once with one
   `permute2f128` + add and two `hadd` rounds, which forms exactly the same add tree as the old per-row sum,
   then multiplies by the scale and adds (no FMA). Results are bit-identical; `NEXUS_EXACT_TRANSPOSED_HSUM=0`
-  switches back for timing.
+  switches back for timing. For decode the default (`1`) sums 8 blocks of the same row and adds the 8 products
+  in block order, so each row is read front to back; `rows` sums 8 rows at once instead. `rows` was fastest on
+  the cloud VM but 6-8 % slower on a Ryzen 5900X, where `1` matched `0` within noise. So `1` is the default
+  on every machine and `rows` is a per-machine opt-in; picking it automatically belongs to the Auto profile
+  (`RTM-2`).
 * **`fast`.** Accumulates all blocks of a row in vector registers with fused multiply-add and sums once per row.
   Rounding differs from classic in the last bits.
 * **`int8`.** Quantises the input vector to int8 per block once per call (thread-local buffer), then uses integer
@@ -116,5 +120,10 @@ toolchain.
   Decode 1.22-1.48x (Qwen2.5 0.5B 26.5 → 36.8 tok/s, Phi-4-mini 3.9 → 5.8), 256-word prompt 1.19-1.30x
   (Qwen2.5 0.5B 2.65 → 2.05 s). Suite: [2026-12-06_204815Z_runtime_c2d67a3](../../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md)
   (1328 passed, 2 pre-existing failures).
+* Decode variants `0` / `1` / `rows`, cloud, same tokens:
+  [2026-12-06_214614Z_runtime-cpu-kernels_1b28e76](../../HistoryTest/runs/2026-12-06_214614Z_runtime-cpu-kernels_1b28e76/RUN.md)
+  (Qwen2.5 0.5B 29.9 / 33.0 / 37.0 tok/s). A first attempt crashed in the harness and is marked invalid.
+  PC (Ryzen 5900X), same tokens: Qwen 69.9 / 70.5 / 66.1, SmolLM2 235.1 / 222.6 / 216.1 tok/s
+  (run `2026-12-06_221000Z_runtime-latency_7cf0781`, archived by the latency thread).
 * Unit and regression tests: see the runtime test-suite run linked from the plan's progress log.
 * Earlier lab measurement: [2026-12-05_143156Z_kernels-q8lab_66f341b](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md).

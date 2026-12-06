@@ -984,7 +984,8 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         .map(|g| g.workers_for(opts.workers))
         .unwrap_or(opts.workers);
     let plan = plan_slices(set, max_slice)?;
-    let files: Vec<File> = set
+    // Fail early (before any sweep) when a shard cannot be opened; each worker opens its own handles (DRV-16).
+    let _probe: Vec<File> = set
         .paths
         .iter()
         .map(File::open)
@@ -1015,12 +1016,25 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         let ts = Instant::now();
         std::thread::scope(|sc| {
             for w in 0..workers {
-                let (queue, results, seq, failure, gate, cv, events, min_avail, files, shrunk) = (
-                    &queue, &results, &seq, &failure, &gate, &cv, &events, &min_avail, &files,
-                    &shrunk,
+                let (queue, results, seq, failure, gate, cv, events, min_avail, shrunk) = (
+                    &queue, &results, &seq, &failure, &gate, &cv, &events, &min_avail, &shrunk,
                 );
                 sc.spawn(move || {
                     let mut buf: Vec<u8> = Vec::new();
+                    // DRV-16 (2026-12-06): each worker reads through its own handles. Two owner-PC runs with 4
+                    // workers sharing one handle per shard gave 5 wrong slice digests in 2420 reads (the file was
+                    // fine); one worker gave none in 363. Own handles take shared-handle reads out of the question;
+                    // the shared ones opened above stay only to fail early on an unreadable shard.
+                    let own: Vec<File> = match set.paths.iter().map(File::open).collect::<std::io::Result<_>>() {
+                        Ok(v) => v,
+                        Err(e) => {
+                            if let Ok(mut f) = failure.lock() {
+                                f.get_or_insert_with(|| format!("a worker could not open a shard: {}", e.kind()));
+                            }
+                            return;
+                        }
+                    };
+                    let files = &own;
                     loop {
                         if failure.lock().map(|f| f.is_some()).unwrap_or(true) {
                             return;

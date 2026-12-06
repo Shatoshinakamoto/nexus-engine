@@ -16,6 +16,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-06_225241Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md): proxy, moving object 37.6 -> 52.6 dB, still and pan unchanged, same pixels refined.
 - [`2026-12-06_225301Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md): SD-Turbo trail score 13.8 -> 14.8 dB (16 frames); a visible trail remains (plan 9.15).
+## 2026-12-06 - Exact decode reads rows in order (RTM-5)
+
+### Changed
+- `NEXUS_EXACT_TRANSPOSED_HSUM` now takes `0`, `1` (default) or `rows`. A PC run found the 8-rows-at-once decode path slower than before on a Ryzen 5900X, so the default decode path now sums 8 blocks of one row at a time (one in-order memory stream); `rows` keeps the old path. Batched passes are unchanged. All settings are bit-identical.
+
+### Evidence
+- [`214614Z` cloud A/B](../HistoryTest/runs/2026-12-06_214614Z_runtime-cpu-kernels_1b28e76/RUN.md); `214357Z` invalid (harness crash).
+## 2026-12-06 - NT-14 real 671B adapter measured; `update verify` takes a `.nexus` base
+
+### Added
+- `nexus-runtime update verify --base` accepts a `.nexus` file (read with the runtime's bounded loader); `--arch` must match the file's family or the update is refused `wrong_base`. Test `update_verify_cli_accepts_a_nexus_base` in `tests/lora_native.rs`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-06_205646Z_nt14-671b-train_eb52584`](../HistoryTest/runs/2026-12-06_205646Z_nt14-671b-train_eb52584/RUN.md) (PC, partial: training, inspect and pack passed; standalone verify then lacked `.nexus` support): 488 targets, `.nxu` 126,479,536 B, `.nxz` 46,227,871 B, step 2,446 s, peak private 25.4 GB.
+- [`HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0`](../HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0/RUN.md) (cloud): lora_native 8 passed, nxu_cli 1 passed.
+- Roadmap NT-14 is now `[x]`.
 
 ## 2026-12-06 - Fast native voice (OGEC-6c)
 
@@ -34,6 +50,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-06_210046Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md): parity 81 dB, RTF 0.39 / 0.50 streamed, first audio 354 ms, Whisper WER 0.028 (Parler 0.378).
 - [`2026-12-06_210108Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md): HTTP 16/16 (VITS) and 19/19 (Parler), 83 unit tests.
 - [`2026-12-06_210239Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210239Z_runtime-ogec_5ffccd8/RUN.md): full suite 1283 passed, 2 failed (pre-existing `desktop_tasks_server` and `direct_load` symlink tests).
+
+## 2026-12-06 - Sliding-window KV page freeing (AR-07, opt-in)
+
+### Added
+- `NEXUS_KV_SWA_RECLAIM=1` / `NexusEngine::set_swa_reclaim`: sliding-window layers free whole KV pages older than
+  window + 64 tokens before each step; kernels read the live pages with a shifted length (bit-identical).
+  `KvLayerCache::{set_reclaim_window, reclaim, reclaimed_tokens, view_len}`, `SWA_RECLAIM_MARGIN`.
+- `crates/nexus-runtime/tests/swa_reclaim.rs`, `scripts/real/ar07_swa_reclaim_real.py`.
+
+### Measured
+- Gemma 4 E2B Q4_0, 1,443-token prompt: same 32 greedy tokens, KV 54.3 MB to 32.3 MB (-41%), time 0.98x.
+
+### Evidence
+- `HistoryTest/runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322`, `2026-12-06_213732Z_ar07-swa-reclaim_248e015`
+  (`212944Z` invalid: vacuous token check).
 
 ## 2026-12-06 - AR-06 and AR-C4 measured, not built
 
@@ -299,6 +330,16 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - A/B switch `NEXUS_PREFILL_SUBCHUNK` (`LAT-19`, default unchanged). `NEXUS_MATVEC_SHARDS_PER_THREAD` is the same knob as `LAT-A12` (default 2, from the PC measurement).
 - `latency_lab` `LAT_ONLY=decode` quick mode.
 - [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
+
+## 2026-12-06 - slice-run workers read through their own file handles (DRV-16)
+
+### Changed
+- `slice-run` / `run_slices`: each worker opens its own handle per shard instead of sharing one, so concurrent
+  positional reads never share a handle. Reads, digests and reports are otherwise unchanged.
+
+### Evidence
+- Unit tests: [`2026-12-06_215633Z_drive-safeguards_fd60bc0`](../HistoryTest/runs/2026-12-06_215633Z_drive-safeguards_fd60bc0/RUN.md).
+- Owner's PC, one reader, 0 of 363 wrong: [`2026-12-06_114800Z_drive-safeguards_acfd9f9`](../HistoryTest/runs/2026-12-06_114800Z_drive-safeguards_acfd9f9/RUN.md).
 
 ## 2026-12-06 - Drive write safeguards for composite stores and .nxu files (DRV-15 part 2)
 
