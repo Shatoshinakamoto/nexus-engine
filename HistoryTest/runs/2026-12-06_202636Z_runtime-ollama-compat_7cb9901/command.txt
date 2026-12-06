@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cargo test --release -q -p nexus-runtime --test ollama_direct_compat && cargo test --release -q -p nexus-runtime --lib server::

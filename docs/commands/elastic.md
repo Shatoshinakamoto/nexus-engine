@@ -56,6 +56,12 @@ Prints `{"ok":true|false,"experts":N,"damaged":K,"first_damaged":[[layer,expert]
 | `NEXUS_NNS_ELASTIC_SIDECAR` | runtime, at the first cold expert | Path of the sidecar. A refused file prints one warning; copies are then built in RAM as before. |
 | `NEXUS_NNS_ELASTIC_COLD_START` | runtime, at the first cold expert | `1` makes sidecar experts start cold until the first rebalance (skips first full-precision reads; costs quality). Off by default. |
 
+## Counters printed by `nexus-runtime run`
+
+With `NEXUS_NNS_ELASTIC` on, `run` prints one extra stderr line after a reply (numbers only):
+`[nexus-runtime] elastic hot_runs=.. cold_runs=.. sidecar_runs=.. copies_built=.. copies_evicted=.. hot_experts=.. released_bytes=.. bits=..`.
+`sidecar_runs` equal to `cold_runs` means every cold expert ran from the sidecar.
+
 ## Exit codes
 
 | Code | Meaning |

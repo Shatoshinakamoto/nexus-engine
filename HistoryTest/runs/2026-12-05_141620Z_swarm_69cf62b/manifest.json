@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7ced379e33e8ed6e2384fb2b546feb755a1b31b6482832792e121139eebda041",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "4a4414c42513e3b1498baf4f981db8669d93c0a13e934b11e92b2135fe82b099",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "bf4019eb38df31afe0a94198630c0c28246dd62a056439a4edb0a1a4ae533980",
+   "size": 247
+  },
+  "logs/output.log": {
+   "sha256": "3a64216a68663d73c91c33d44b10e1f778a3648208d693eae481a574714eb3b4",
+   "size": 295
+  },
+  "results/summary.txt": {
+   "sha256": "6666143fa7e9e7d69f8ab842840e4efbe491dfc73e91b4309db35dcfb503a2b1",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d1475ca3c63c99cbadcc0f342f244b44802bc4896593588a9615b8c068abb127",
+  "run_id": "2026-12-05_141543Z_swarm_69cf62b"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "69cf62b97e27db2475f83985fb6aa43e739793d4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:16:20Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_141620Z_swarm_69cf62b",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "SWM-13 PC half",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-13 PC: nexus-runtime swarm_routes (0 tests on Windows)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

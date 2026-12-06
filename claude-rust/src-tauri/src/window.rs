@@ -15,7 +15,9 @@
 //!  - Downloads: only the app's own blob URLs, saved in the Downloads folder under a cleaned name that never
 //!    replaces an existing file (CWE-22, CWE-73); the person is told the file name.
 //!  - Web permissions (camera, microphone, location, notifications, clipboard reads, screen capture, MIDI,
-//!    sensors and the rest): all denied (CWE-250, NIST AC-6).
+//!    sensors and the rest): all denied (CWE-250, NIST AC-6). One exception since 2026-12-06 (dictation, plan
+//!    DEV-29): the microphone, for the app's own page, only while a recording window opened by the bridge's
+//!    `voice.arm` is open (the person allows dictation in a native dialog once per run).
 //!  - Drag and drop (changed 2026-11-30 for the Model Workshop, owner request): Tauri's native drop handler is on,
 //!    so a dropped file can never navigate the window. The Rust side takes the dropped paths from the window event
 //!    and validates them with claude_rust_core::model_intake (allow-listed model types, links refused, bounded
@@ -37,7 +39,8 @@ use claude_rust_core::links::is_allowed_external;
 use claude_rust_core::paths::PRODUCT_NAME;
 use claude_rust_core::window_rules::{download_allowed, download_target, navigation_allowed};
 use serde_json::json;
-use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionResponse};
+use claude_rust_core::window_rules::is_app_page;
+use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse};
 use tauri::{
     AppHandle, DragDropEvent, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent,
@@ -103,8 +106,18 @@ pub fn create<R: Runtime>(
             open_link(&links_app, url.to_string());
             NewWindowResponse::Deny
         })
-        // SECURITY: deny every web permission (CWE-250, NIST AC-6).
-        .on_permission_request(|_webview, _kind| PermissionResponse::Deny)
+        // SECURITY: deny every web permission (CWE-250, NIST AC-6), except the microphone for dictation (DEV-29):
+        // only for the app's own page and only while the shell has a recording window open, which needs the
+        // person's yes in a native dialog once per run (claude_rust_core::voice, bridge `voice.arm`).
+        .on_permission_request(|webview, kind| match kind {
+            PermissionKind::Microphone
+                if claude_rust_core::voice::mic_allowed()
+                    && webview.url().is_ok_and(|u| is_app_page(u.as_str(), DEV_ORIGIN)) =>
+            {
+                PermissionResponse::Allow
+            }
+            _ => PermissionResponse::Deny,
+        })
         .on_download(move |_webview, event| match event {
             DownloadEvent::Requested { url, destination } => {
                 // SECURITY: only the app's own blob URLs (the settings export) (CWE-494).

@@ -1,0 +1,11 @@
+id: 2026-12-06_201205Z_runtime-kv-store_cbbbe93
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 255.6
+commit: cbbbe93368063515f12a3aeaeba7531ff3ff3a97
+machine: cloud

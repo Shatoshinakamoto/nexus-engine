@@ -49,6 +49,8 @@ pub const PROXY_FEATURES: &[&str] = &[
     "pull",
     "bearer-token",
     "limits",
+    // LIC-10b: `nexus_licence_pool` is checked and forwarded to the runtime only, refused for Ollama-served models.
+    nexus_p2p_profile::LICENCE_POOL_FEATURE,
 ];
 
 /// `POST /api/pull` in the profile (C4): passed through to Ollama, which checks each layer's digest; the answer

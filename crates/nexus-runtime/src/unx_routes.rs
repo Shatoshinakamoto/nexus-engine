@@ -109,6 +109,79 @@ pub struct ApiShowRequest {
     pub name: Option<String>,
 }
 
+/// Ollama `/api/show` body for a direct-load model, read from its GGUF header (architecture, context length,
+/// chat template) or its safetensors `config.json`. `capabilities` lists `completion`, plus `tools` when the chat
+/// template mentions tools (Ollama's own rule). A header that cannot be read still gives a minimal body.
+///
+/// # Security
+/// The GGUF reader bounds every count and length (CWE-400, CWE-125); `config.json` is read only up to 1 MiB; only
+/// the label and metadata values leave the machine, never paths (CWE-200).
+fn direct_show(m: &crate::direct_load::DirectModel) -> serde_json::Value {
+    use crate::direct_load::DirectSource;
+    let (mut family, mut ctx, mut template) = (String::new(), None::<u64>, String::new());
+    let mut quant = "source".to_string();
+    match m.source {
+        DirectSource::Safetensors => {
+            let cfg = m.path.join("config.json");
+            if let Some(v) = std::fs::metadata(&cfg)
+                .ok()
+                .filter(|md| md.is_file() && md.len() <= 1 << 20)
+                .and_then(|_| std::fs::read(&cfg).ok())
+                .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+            {
+                family = v["model_type"].as_str().unwrap_or_default().to_string();
+                ctx = v["max_position_embeddings"].as_u64();
+            }
+            if let Some(t) = std::fs::read(m.path.join("tokenizer_config.json"))
+                .ok()
+                .filter(|b| b.len() <= 8 << 20)
+                .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+            {
+                template = t["chat_template"].as_str().unwrap_or_default().to_string();
+            }
+        }
+        _ => {
+            if let Ok(g) = nexus_ollama::gguf::GgufFile::open(&m.path) {
+                family = g.architecture().unwrap_or_default().to_string();
+                ctx = g
+                    .get_meta(&format!("{family}.context_length"))
+                    .and_then(|v| v.as_usize())
+                    .map(|v| v as u64);
+                template = g
+                    .get_meta("tokenizer.chat_template")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default()
+                    .to_string();
+                if let Some(ft) = g.get_meta("general.file_type").and_then(|v| v.as_usize()) {
+                    quant = format!("gguf-file-type-{ft}");
+                }
+            }
+        }
+    }
+    let mut capabilities = vec!["completion"];
+    if template.contains("tools") || template.contains("tool_call") {
+        capabilities.push("tools");
+    }
+    let mut model_info = json!({ "general.architecture": family, "nexus.direct_label": m.label });
+    if let Some(c) = ctx {
+        model_info[format!("{family}.context_length")] = json!(c);
+    }
+    json!({
+        "modelfile": format!("# NEXUS direct-load model {}\nFROM {}", m.name, m.name),
+        "parameters": "",
+        "template": template,
+        "capabilities": capabilities,
+        "details": {
+            "parent_model": "",
+            "format": format!("{}-direct", serde_json::to_value(&m.source).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default()),
+            "family": family,
+            "families": [family],
+            "quantization_level": quant,
+        },
+        "model_info": model_info,
+    })
+}
+
 pub async fn handle_api_show(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ApiShowRequest>,
@@ -128,7 +201,23 @@ pub async fn handle_api_show(
     };
     let path = match resolve_model_path(&state.models_dir, raw_name) {
         Ok(p) => p,
-        Err(RuntimeError::ModelNotFound(m)) => return err_resp(StatusCode::NOT_FOUND, m),
+        Err(RuntimeError::ModelNotFound(m)) => {
+            // NFL-1: a model listed for direct loading (GGUF, safetensors, Ollama, LM Studio) is described from its
+            // own header, so Ollama clients see it as installed. SECURITY: the name is matched against that
+            // listing only, never joined into a path (CWE-22); no absolute path is returned (CWE-200).
+            let dir = state.models_dir.clone();
+            let name = clean.clone();
+            let found = tokio::task::spawn_blocking(move || {
+                crate::direct_load::resolve_direct_name(&dir, &name).map(|m| direct_show(&m))
+            })
+            .await
+            .ok()
+            .flatten();
+            return match found {
+                Some(body) => Json(body).into_response(),
+                None => err_resp(StatusCode::NOT_FOUND, m),
+            };
+        }
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
     };
 
@@ -3187,7 +3276,17 @@ pub async fn handle_v1_nexus_composites_mutate(
             };
             relink_composite(&path, sha, "models", rel, &store)
         }
-        "compact" => compact_composite(&path, &store),
+        "compact" => {
+            // DRV-15: compaction copies blobs; it gets the drive write safeguards from the Safeguards page.
+            let write_cfg = state.safeguards.read().await.drive_write_config();
+            match nexus_ollama::write_guard::WriteGuard::new(write_cfg) {
+                Ok(guard) => {
+                    let _scope = nexus_ollama::write_guard::enter_scope(Arc::new(guard));
+                    compact_composite(&path, &store)
+                }
+                Err(e) => Err(e),
+            }
+        }
         "rollback" => rollback_composite(&path, &store, None),
         _ => return err_resp(StatusCode::BAD_REQUEST, "unknown composite action"),
     };

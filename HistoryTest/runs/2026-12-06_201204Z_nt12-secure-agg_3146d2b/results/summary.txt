@@ -1,0 +1,11 @@
+id: 2026-12-06_201204Z_nt12-secure-agg_3146d2b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 9.3
+commit: 3146d2b21e7b38449020f6596e5e9ef4cae7e840
+machine: cloud

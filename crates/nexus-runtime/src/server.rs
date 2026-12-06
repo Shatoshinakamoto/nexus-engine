@@ -886,6 +886,37 @@ fn licence_gate_decide(
     }
 }
 
+/// LIC-10b: checks a request's `nexus_licence_pool` before its model loads.
+///
+/// `None` (no pool) passes. Otherwise the shape is checked with the shared P2P-AI profile parser and the ids
+/// against the model: only optional components of a `.nxm` v2.1 composite in the models folder may be left out
+/// (`licence_gate::check_pool_exclude`); direct models (GGUF, safetensors, Ollama, LM Studio) have no parts to
+/// leave out and are refused.
+///
+/// # Security
+/// Fails closed with fixed texts (NIST AC-3, CWE-863, CWE-209); refusals are recorded as security events
+/// (NIST AU-2). The model name was validated by the caller and is resolved only inside the models folder (CWE-22).
+async fn licence_pool_check(state: &RuntimeAppState, model: &str, pool: Option<&serde_json::Value>) -> Result<()> {
+    let Some(v) = pool else {
+        return Ok(());
+    };
+    let exclude = nexus_p2p_profile::parse_licence_pool(v)
+        .map_err(|e| RuntimeError::InvalidInput(e.to_string()))?;
+    let path = resolve_model_path(&state.models_dir, model).ok();
+    let res = tokio::task::spawn_blocking(move || crate::licence_gate::check_pool_exclude(path.as_deref(), &exclude))
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("licence pool task panicked: {e}")))?;
+    res.map_err(|reason| {
+        crate::security_events::record(
+            crate::security_events::EventKind::Refusal,
+            "models",
+            "licence-pool-refused",
+            model,
+        );
+        RuntimeError::Security(reason.to_string())
+    })
+}
+
 /// Resolves a validated model name (`.nexus` or `.nxm`) strictly inside `models_dir` (`CWE-22`).
 pub fn resolve_model_path(models_dir: &Path, clean_name: &str) -> Result<PathBuf> {
     let trimmed = clean_name.trim();
@@ -1398,6 +1429,8 @@ pub const P2P_FEATURES: &[&str] = &[
     "ollama-routes",
     "bearer-token",
     "limits",
+    // LIC-10b: `nexus_licence_pool` is honoured on /api/chat, /api/generate and /v1/chat/completions.
+    nexus_p2p_profile::LICENCE_POOL_FEATURE,
 ];
 
 /// `POST /api/pull` in the P2P-AI profile: the runtime loads `.nexus` files from its folder and cannot pull, so
@@ -2565,6 +2598,10 @@ pub(crate) struct OpenAiChatRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// LIC-10b: `{"exclude": [part ids]}` from a P2P-AI licence pool; checked by [`licence_pool_check`] before the
+    /// model loads (only optional parts of a `.nxm` v2.1 composite may be left out, anything else is refused).
+    #[serde(default)]
+    nexus_licence_pool: Option<serde_json::Value>,
     /// MPX-10 hot session: when the answer has ended, keep its KV this many seconds (1..=600) under a random id
     /// returned in the final frame as `nexus_linger` {id, tokens, expires_in_secs}.
     #[serde(default)]
@@ -2660,6 +2697,8 @@ pub(crate) async fn handle_v1_chat_completions(
     for m in &messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
+    // LIC-10b: a licence pool is checked against the model before it loads (fail closed, CWE-863).
+    licence_pool_check(&state, &clean_model, req.nexus_licence_pool.as_ref()).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     // RCR-5 part 2: `nexus_adapter` names a verified adapter in this model's library; the request runs with it as
     // its own session adapter (other requests are unaffected). Unknown ids are refused, never ignored (CWE-20).
@@ -3695,6 +3734,10 @@ struct OllamaChatRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// LIC-10b: `{"exclude": [part ids]}` from a P2P-AI licence pool; checked by [`licence_pool_check`] before the
+    /// model loads (only optional parts of a `.nxm` v2.1 composite may be left out, anything else is refused).
+    #[serde(default)]
+    nexus_licence_pool: Option<serde_json::Value>,
     /// MPX-10 hot session: when the answer has ended, keep its KV this many seconds (1..=600) under a random id
     /// returned in the final frame as `nexus_linger` {id, tokens, expires_in_secs}.
     #[serde(default)]
@@ -3930,6 +3973,8 @@ async fn handle_api_chat(
     for m in &req.messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
+    // LIC-10b: a licence pool is checked against the model before it loads (fail closed, CWE-863).
+    licence_pool_check(&state, &clean_model, req.nexus_licence_pool.as_ref()).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     // RCR-5 part 3: the same per-request adapter as `/v1/chat/completions` (unknown ids refused, CWE-20).
     let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
@@ -4165,7 +4210,13 @@ async fn handle_api_chat(
 #[derive(Debug, Deserialize)]
 struct OllamaGenerateRequest {
     model: String,
+    /// Ollama semantics: a missing or empty prompt only loads the model (or unloads it with `keep_alive: 0`).
+    #[serde(default)]
     prompt: String,
+    /// Ollama `keep_alive`: a number of seconds or a duration string. Only "unload now" (`0`, `"0"`, `"0s"`, `"0m"`)
+    /// is acted on, and only for a request without a prompt; other values are accepted and ignored.
+    #[serde(default)]
+    keep_alive: Option<serde_json::Value>,
     #[serde(default)]
     stream: Option<bool>,
     #[serde(default)]
@@ -4177,6 +4228,10 @@ struct OllamaGenerateRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// LIC-10b: `{"exclude": [part ids]}` from a P2P-AI licence pool; checked by [`licence_pool_check`] before the
+    /// model loads (only optional parts of a `.nxm` v2.1 composite may be left out, anything else is refused).
+    #[serde(default)]
+    nexus_licence_pool: Option<serde_json::Value>,
     /// MPX-10 hot session: when the answer has ended, keep its KV this many seconds (1..=600) under a random id
     /// returned in the final frame as `nexus_linger` {id, tokens, expires_in_secs}.
     #[serde(default)]
@@ -4199,11 +4254,46 @@ struct OllamaGenerateRequest {
     nexus_adapter: Option<String>,
 }
 
+/// True when an Ollama `keep_alive` value means "unload now": the number 0 or a zero duration string
+/// (`"0"`, `"0s"`, `"0m"`, `"0h"`). Negative values (keep forever) and anything else are false.
+fn keep_alive_is_zero(v: &serde_json::Value) -> bool {
+    match v {
+        serde_json::Value::Number(n) => n.as_f64() == Some(0.0),
+        serde_json::Value::String(t) => {
+            let t = t.trim();
+            let digits = t.trim_end_matches(['s', 'm', 'h']);
+            // SECURITY: bounded, allow-listed parse of a client string (CWE-20).
+            t.len() <= 16 && !digits.is_empty() && digits.chars().all(|c| c == '0' || c == '.') && digits.contains('0')
+        }
+        _ => false,
+    }
+}
+
 async fn handle_api_generate(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OllamaGenerateRequest>,
 ) -> std::result::Result<Response, ApiError> {
     let clean_model = validate_model_name(&req.model)?;
+    // Ollama load / unload requests: no prompt (or an empty one) means "load the model" and, with `keep_alive: 0`,
+    // "unload it". Nothing is generated, matching Ollama, so clients that pre-load models do not start a generation.
+    if req.prompt.is_empty() {
+        let unload = req.keep_alive.as_ref().is_some_and(keep_alive_is_zero);
+        if unload {
+            // SECURITY: only the validated name is used as the cache key (CWE-20); a model that is not loaded is a
+            // no-op, not an error, as in Ollama.
+            state.engines.write().await.remove(&clean_model);
+        } else {
+            state.get_or_load_engine(&clean_model).await?;
+        }
+        return Ok(Json(serde_json::json!({
+            "model": clean_model,
+            "created_at": crate::native_work::utc_now(),
+            "response": "",
+            "done": true,
+            "done_reason": if unload { "unload" } else { "load" },
+        }))
+        .into_response());
+    }
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     gate_chat_text(
         &state,
@@ -4211,6 +4301,8 @@ async fn handle_api_generate(
         crate::media_content_gate::Stage::Prompt,
     )
     .await?;
+    // LIC-10b: a licence pool is checked against the model before it loads (fail closed, CWE-863).
+    licence_pool_check(&state, &clean_model, req.nexus_licence_pool.as_ref()).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
     let opts = req.options.unwrap_or_default();
@@ -5335,7 +5427,13 @@ async fn handle_composites_operate(
         }
         "compact" => {
             let path = resolve(&req.model)?;
-            let opened = cv21::compact_composite(&path, &store)?;
+            // DRV-15: compaction copies blobs; it gets the drive write safeguards from the Safeguards page.
+            let write_cfg = state.safeguards.read().await.drive_write_config();
+            let opened = {
+                let guard = Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?);
+                let _scope = nexus_ollama::write_guard::enter_scope(guard);
+                cv21::compact_composite(&path, &store)?
+            };
             Ok(Json(serde_json::json!({
                 "op": "compact",
                 "generation": opened.locator.generation,

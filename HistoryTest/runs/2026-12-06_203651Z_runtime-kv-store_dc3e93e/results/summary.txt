@@ -1,0 +1,11 @@
+id: 2026-12-06_203651Z_runtime-kv-store_dc3e93e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 153.2
+commit: dc3e93e13d9ddaa797eddd543bcf1a30906f9a7c
+machine: cloud

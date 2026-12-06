@@ -1,0 +1,11 @@
+id: 2026-12-05_141620Z_swarm_69cf62b
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: 0
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.7
+commit: 69cf62b97e27db2475f83985fb6aa43e739793d4
+machine: pc

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python -c import sys; sys.stdout.write(open(sys.argv[1], encoding='utf-8').read()) A:\nexus-tests\swarm13\ct-run.log

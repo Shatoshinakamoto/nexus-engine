@@ -1,0 +1,11 @@
+id: 2026-12-06_202430Z_claude-ui-develop-preview_e60be9e
+verdict: pass
+verdict_reason: not recorded
+passed: 10
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e60be9e286a0dfd05db6d63be7ea66dcc3d4bdb8
+machine: cloud

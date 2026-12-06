@@ -2,12 +2,14 @@
 //!
 //! Purpose: with compressed KV pages ([`crate::kv_store`]) the engine used to rebuild every page as `f32` on each
 //! decode step before calling the paged attention kernel. That cost an allocation and a full write + read of the
-//! cache per layer per token (decode ran at 0.5-0.9x of `f32`). This kernel decodes one head row at a time into a
-//! small stack-sized buffer, once per KV head, and shares it with every query head in the GQA group.
+//! cache per layer per token (decode ran at 0.5-0.9x of `f32`). This kernel decodes the rows of one KV head into
+//! a contiguous per-thread block, once per KV head, and runs the `f32` kernel on that block for every query head
+//! of the GQA group (so it also gets the exact AVX2 attention path, LAT-3). Long spans are split by query head
+//! over the matvec pool by the engine ([`attend_compressed_heads`]), like the `f32` path (LAT-1).
 //!
 //! Arithmetic is the same as `nexus_ternary_kernels::gqa_attention_step_paged_ext` on the rebuilt pages: the
-//! same decoded values, the same `dot_f32_dispatch`, the same softmax and the same accumulation order per output
-//! element. Results are therefore bit-identical to the old path (checked by the unit tests below).
+//! same decoded values fed to the same kernel, per output element in the same order. Results are therefore
+//! bit-identical to the old path (checked by the unit tests below).
 //!
 //! Inputs: one rotated query, the layer's page list, the int8 key centre (if any). Output: the attention vector.
 //! Trust boundary: none crossed; all inputs come from the engine's own cache. Validation still fails closed.
@@ -18,8 +20,7 @@
 
 use std::sync::Arc;
 
-use nexus_ternary_kernels::simd::dot_f32_dispatch;
-use nexus_ternary_kernels::{softmax_inplace, softmax_with_sink, AttentionOptions};
+use nexus_ternary_kernels::{gqa_attention_step_paged_ext, AttentionOptions};
 
 use crate::engine::KV_PAGE_TOKENS;
 use crate::error::{Result, RuntimeError};
@@ -59,6 +60,31 @@ pub fn attend_compressed(
     opts: AttentionOptions<'_>,
     out: &mut [f32],
 ) -> Result<()> {
+    attend_compressed_heads(q, k_pages, v_pages, centre, geo, opts, 0..geo.n_q, out)
+}
+
+/// Like [`attend_compressed`], but only for query heads `heads`; `out` holds just those heads
+/// (`heads.len() * head_dim` values). Used to split one decode step over worker threads (LAT-1 style): each head
+/// runs exactly the same arithmetic as the one-call kernel, so the joined output is bit-identical. Shards that
+/// share a KV head each decode its rows (a little repeated decode work in exchange for parallelism).
+///
+/// # Errors
+/// `RuntimeError::Format` when shapes, pages, options or the head range are inconsistent.
+///
+/// # Security
+/// Same checks as [`attend_compressed`], plus the head range must lie inside `0..n_q` and `out` must match it
+/// exactly, so disjoint output slices never alias or overrun (CWE-125, CWE-787, CWE-362).
+#[allow(clippy::too_many_arguments)]
+pub fn attend_compressed_heads(
+    q: &[f32],
+    k_pages: &[Arc<KvPageBuf>],
+    v_pages: &[Arc<KvPageBuf>],
+    centre: Option<&[f32]>,
+    geo: KvGeometry,
+    opts: AttentionOptions<'_>,
+    heads: std::ops::Range<usize>,
+    out: &mut [f32],
+) -> Result<()> {
     let KvGeometry {
         seq_len,
         n_q,
@@ -88,8 +114,11 @@ pub fn attend_compressed(
     {
         return bad("invalid attention options");
     }
-    let q_len = n_q * head_dim;
-    if q.len() != q_len || out.len() != q_len {
+    // SECURITY: the head range must be non-empty and inside 0..n_q; `out` must be exactly that range (CWE-787).
+    if heads.start >= heads.end || heads.end > n_q {
+        return bad("head range");
+    }
+    if q.len() != n_q * head_dim || out.len() != heads.len() * head_dim {
         return bad("query/output length");
     }
     if centre.is_some_and(|c| c.len() != stride) {
@@ -114,72 +143,71 @@ pub fn attend_compressed(
     }
 
     let g = n_q / n_kv;
-    let scale = opts.scale.unwrap_or(1.0 / (head_dim as f32).sqrt());
     let first = opts.window.map_or(0, |w| seq_len.saturating_sub(w));
-    let n_tok = seq_len - first;
-    // scores[j * n_tok + i]: query head j of the group, token first + i.
-    let mut scores = vec![0.0f32; g * n_tok];
-    let mut row = vec![0.0f32; head_dim];
-    for kvh in 0..n_kv {
-        let start = kvh * head_dim;
-        // Keys: decode each row once, dot with every query head of the group.
-        for i in 0..n_tok {
-            let t = first + i;
-            k_pages[t / KV_PAGE_TOKENS].decode_head_into(
-                t % KV_PAGE_TOKENS,
-                stride,
-                group,
-                start,
-                centre,
-                &mut row,
-            );
-            for j in 0..g {
-                let qh = kvh * g + j;
-                let raw = dot_f32_dispatch(&q[qh * head_dim..(qh + 1) * head_dim], &row) * scale;
-                scores[j * n_tok + i] = match opts.softcap {
-                    Some(cap) => cap * (raw / cap).tanh(),
-                    None => raw,
-                };
+    let h0 = heads.start;
+    // One KV head's rows, decoded once into contiguous f32 blocks (token t at t * head_dim) and shared by every
+    // query head of the slice. Rows before `first` stay zero; the kernel never reads them (window mask).
+    // Buffers are kept per thread and reused: a fresh ~1 MB allocation per layer per token would cost page faults.
+    DECODE_BUFS.with(|cell| -> Result<()> {
+        let mut bufs = cell.borrow_mut();
+        let (kbuf, vbuf) = &mut *bufs;
+        // SECURITY: resized to exactly the rows the kernel may read; stale values before `first` are never read
+        // (window mask), every row from `first` on is overwritten below (CWE-125, CWE-908).
+        kbuf.resize(seq_len * head_dim, 0.0);
+        vbuf.resize(seq_len * head_dim, 0.0);
+        kbuf.truncate(seq_len * head_dim);
+        vbuf.truncate(seq_len * head_dim);
+        for kvh in (heads.start / g)..=((heads.end - 1) / g) {
+            let start = kvh * head_dim;
+            // Query heads of this KV head that fall inside the shard's range.
+            let qa = heads.start.max(kvh * g);
+            let qb = heads.end.min((kvh + 1) * g);
+            for t in first..seq_len {
+                let (page, slot) = (t / KV_PAGE_TOKENS, t % KV_PAGE_TOKENS);
+                let dst = t * head_dim..(t + 1) * head_dim;
+                k_pages[page].decode_head_into(
+                    slot,
+                    stride,
+                    group,
+                    start,
+                    centre,
+                    &mut kbuf[dst.clone()],
+                );
+                v_pages[page].decode_head_into(slot, stride, group, start, None, &mut vbuf[dst]);
             }
+            // The f32 kernel (with its exact AVX2 path, LAT-3) on the decoded block: one KV head, one "page" holding
+            // all tokens. Per element it is the same arithmetic as on the rebuilt pages, so the bits match.
+            let sub_opts = AttentionOptions {
+                sinks: opts.sinks.map(|s| &s[qa..qb]),
+                ..opts
+            };
+            gqa_attention_step_paged_ext(
+                &q[qa * head_dim..qb * head_dim],
+                &[kbuf.as_slice()],
+                &[vbuf.as_slice()],
+                seq_len,
+                seq_len,
+                qb - qa,
+                1,
+                head_dim,
+                sub_opts,
+                &mut out[(qa - h0) * head_dim..(qb - h0) * head_dim],
+            )
+            .map_err(|e| RuntimeError::Format(format!("compressed KV attention: {e}")))?;
         }
-        for j in 0..g {
-            let qh = kvh * g + j;
-            let s = &mut scores[j * n_tok..(j + 1) * n_tok];
-            match opts.sinks {
-                Some(sinks) => softmax_with_sink(s, sinks[qh]),
-                None => softmax_inplace(s),
-            }
-            out[qh * head_dim..(qh + 1) * head_dim].fill(0.0);
-        }
-        // Values: decode each row once, accumulate into every query head (same order over t as the f32 kernel).
-        for i in 0..n_tok {
-            let t = first + i;
-            v_pages[t / KV_PAGE_TOKENS].decode_head_into(
-                t % KV_PAGE_TOKENS,
-                stride,
-                group,
-                start,
-                None,
-                &mut row,
-            );
-            for j in 0..g {
-                let qh = kvh * g + j;
-                let w = scores[j * n_tok + i];
-                let o = &mut out[qh * head_dim..(qh + 1) * head_dim];
-                for d in 0..head_dim {
-                    o[d] += w * row[d];
-                }
-            }
-        }
-    }
-    Ok(())
+        Ok(())
+    })
+}
+
+thread_local! {
+    /// Per-thread K and V decode blocks for [`attend_compressed_heads`] (grow to the longest span seen).
+    static DECODE_BUFS: std::cell::RefCell<(Vec<f32>, Vec<f32>)> = const { std::cell::RefCell::new((Vec::new(), Vec::new())) };
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::kv_store::KvStore;
-    use nexus_ternary_kernels::gqa_attention_step_paged_ext;
 
     /// Builds pages for `n` tokens with values in a realistic range, plus the rebuilt f32 pages.
     fn build(
@@ -291,6 +319,58 @@ mod tests {
                     assert!(same, "{store:?} n={n} {opts:?}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn head_shards_join_to_the_same_bits() {
+        let (n_q, n_kv, hd) = (6, 2, 8);
+        let stride = n_kv * hd;
+        let centre: Vec<f32> = (0..stride).map(|d| d as f32 * 0.05 - 0.3).collect();
+        let q: Vec<f32> = (0..n_q * hd)
+            .map(|i| ((i * 13) % 17) as f32 * 0.1 - 0.8)
+            .collect();
+        for store in [KvStore::F16, KvStore::Int8Centered] {
+            let n = 37;
+            let c = (store == KvStore::Int8Centered).then_some(centre.as_slice());
+            let k = build(store, n, stride, hd, c);
+            let v = build(store, n, stride, hd, None);
+            let geo = KvGeometry {
+                seq_len: n,
+                n_q,
+                n_kv,
+                head_dim: hd,
+                stride,
+                group: hd,
+            };
+            let opts = AttentionOptions::default();
+            let mut whole = vec![0.0; n_q * hd];
+            attend_compressed(&q, &k, &v, c, geo, opts, &mut whole).unwrap();
+            // Splits that cut through a KV head's group (2+4, 1+1+4, 5+1) and per-head shards.
+            for cuts in [
+                vec![0, 2, 6],
+                vec![0, 1, 2, 6],
+                vec![0, 5, 6],
+                (0..=6).collect::<Vec<_>>(),
+            ] {
+                let mut joined = vec![0.0; n_q * hd];
+                for w in cuts.windows(2) {
+                    let chunk = &mut joined[w[0] * hd..w[1] * hd];
+                    attend_compressed_heads(&q, &k, &v, c, geo, opts, w[0]..w[1], chunk).unwrap();
+                }
+                assert!(
+                    whole
+                        .iter()
+                        .zip(&joined)
+                        .all(|(a, b)| a.to_bits() == b.to_bits()),
+                    "{store:?} {cuts:?}"
+                );
+            }
+            // Empty or out-of-range head ranges are refused.
+            let mut o = vec![0.0; hd];
+            assert!(attend_compressed_heads(&q, &k, &v, c, geo, opts, 6..7, &mut o).is_err());
+            assert!(attend_compressed_heads(&q, &k, &v, c, geo, opts, 2..2, &mut o[..0]).is_err());
+            assert!(attend_compressed_heads(&q, &k, &v, c, geo, opts, 0..2, &mut o).is_err());
         }
     }
 

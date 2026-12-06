@@ -39,10 +39,17 @@ flowchart LR
   constant for one query, so softmax ignores it. But it only cancels when **all** keys carry the same shift. The lab
   showed that shifting only some of them breaks generation (top-1 agreement fell to 14-20%), so the read path
   always restores `c`.
-- **Reading in place (AR-21b).** For f16 and int8c, `kv_attention.rs` decodes each head's key and value rows one at
-  a time into a small buffer, once per KV head, and uses it for every query head of that GQA group. It uses the same
-  dot product, softmax and summing order as the `f32` kernel, so results are bit-identical to rebuilding the pages
-  (unit test `bit_identical_to_rebuilt_pages`). Default `f32` pages still go to the old kernel with no copy.
+- **Reading in place (AR-21b).** For f16 and int8c, `kv_attention.rs` decodes the key and value rows of one KV head
+  into a contiguous per-thread block (reused between calls), once per KV head, and runs the `f32` attention kernel
+  (with its exact AVX2 path, LAT-3) on that block for every query head of that GQA group. The decoded values and
+  the per-element arithmetic are the same as on rebuilt pages, so results are bit-identical (unit test
+  `bit_identical_to_rebuilt_pages`). Default `f32` pages still go to the old kernel with no copy.
+- **Threads.** Long spans are split by query head over the matvec pool with the same gate as the `f32` path (LAT-1,
+  `NEXUS_ATTN_PARALLEL_MIN_WORK`). `attend_compressed_heads` serves one head range; shards that share a KV head
+  each decode its rows. Test `head_shards_join_to_the_same_bits` checks that joined shards match one call.
+- **Half decode.** f16 rows are converted with the hardware F16C instruction when the CPU has AVX + F16C
+  (`nexus_ternary_kernels::fast_kernels::try_halves_to_f32`), else with a branch-free scalar decoder. Both give the
+  exact value for every non-NaN half (test checks all 65,536 patterns; a NaN stays NaN).
 - **Prefix cache.** Pages stay copy-on-write. A prefix hit carries the cache's format and centre with it, and a
   test checks that a warm int8c hit gives the same tokens as a cold int8c run.
 - **Not changed.** MLA latent caches (DeepSeek-style) always stay `f32`.
@@ -79,15 +86,19 @@ From Rust: `engine.set_kv_store(nexus_runtime::kv_store::KvStore::F16)`. This af
 ## 5. Dependencies
 
 No new crates. f16 conversion uses `nexus_ollama::quant::{f32_to_f16, f16_to_f32}` (round to nearest even, already in
-the workspace). For speed, reads go through a 64K-entry lookup table that gives identical values.
+the workspace) for writing. Reads use F16C (`core::arch`, runtime-detected) or a branch-free scalar decoder; both
+are exact, so the values equal `f16_to_f32`.
 
 ## 6. Limitations and known risks
 
-- **Speed.** Measured on long prompts (1.1-1.4K tokens) with the in-place kernel (run 080252Z):
-  - Qwen2.5-0.5B: 0.97x (f16) and 1.03x (int8c) of the `f32` speed.
-  - SmolLM2-135M: 0.79x (f16) and 0.96x (int8c). f16 reads go through a lookup table that does not vectorise; a
-    hardware half-to-float path (F16C/NEON) would close this and needs `unsafe` intrinsics, so it is left for later.
-  - Before the in-place kernel, pages were rebuilt every step: 0.89-0.91x on Qwen and about 0.5x on SmolLM2.
+- **Speed.** Measured on long prompts (1.1-1.4K tokens, 48 new tokens, prefill included), run 205242Z:
+  - Qwen2.5-0.5B: 0.94-0.97x (f16) and 0.90-0.92x (int8c) of the `f32` speed.
+  - SmolLM2-135M: 0.93x (f16) and 0.88-0.91x (int8c).
+  - What is left is mostly prompt processing: decoding the rows costs about 8% more prefill time than reading `f32`
+    (split probe 205013Z); decode per token is at `f32` speed.
+  - History: the in-place kernel first ran at 0.79-1.03x (080252Z). When the `f32` path became multi-threaded (LAT-1)
+    the single-threaded compressed path fell to 0.47-0.74x (201205Z); the head split, block decode and F16C brought
+    it back. A scalar-to-F16C swap alone measured as noise (203327Z) until the block decode removed the other costs.
 - **int8c drifts on short prompts.** Only page 0 is exact, and its 16-token mean is a rough centre at the start.
   Greedy tokens matched on 3 of 8 short-prompt runs and on 4 of 4 long-prompt runs.
 - **Quality is not fully tested.** The token checks are greedy agreement with `f32`, not a task-quality benchmark.
@@ -101,7 +112,8 @@ the workspace). For speed, reads go through a 64K-entry lookup table that gives 
 |---|---|---|
 | `NEXUS_KV_DTYPE not one of f32|f16|int8c; using f32` | typo in the value | use one of the three names |
 | int8c answers differ for short prompts | centre from 16 tokens only | use `f16`, or accept the drift |
-| f16 decode slower on a small model | table-based half reads | use `int8c`, or `f32` if speed matters more than memory |
+| compressed KV about 5-12% slower than `f32` on long prompts | rows are decoded during prompt processing | expected cost of 50% / 28% memory; use `f32` if speed matters more |
+| f16 slower than int8c on a CPU without F16C | scalar half decode | use `int8c` |
 
 ## 8. Test evidence
 
@@ -117,6 +129,11 @@ the workspace). For speed, reads go through a 64K-entry lookup table that gives 
   - int8c is below f16;
   - an int8c prefix-cache hit gives the same tokens as a cold run.
 - `tests/real/runtime/test_kv_store_real.py` on real checkpoints. Gates were fixed before the first run.
+  - [2026-12-06_205242Z_runtime-kv-store_fee0ae5](../../HistoryTest/runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5/RUN.md): head split + block decode + F16C, 6 of 6 pass, speeds above.
+  - [2026-12-06_205013Z_runtime-kv-store_fee0ae5](../../HistoryTest/runs/2026-12-06_205013Z_runtime-kv-store_fee0ae5/RUN.md) and [204523Z (a4cc9c5)](../../HistoryTest/runs/2026-12-06_204523Z_runtime-kv-store_a4cc9c5/RUN.md): prefill vs decode split with and without F16C (`scripts/real/kv_prefill_decode_split.py`).
+  - [2026-12-06_203651Z_runtime-kv-store_dc3e93e](../../HistoryTest/runs/2026-12-06_203651Z_runtime-kv-store_dc3e93e/RUN.md): split probe that found the gap was mostly prefill.
+  - [2026-12-06_202702Z_runtime-kv-store_ddcdbd1](../../HistoryTest/runs/2026-12-06_202702Z_runtime-kv-store_ddcdbd1/RUN.md): head split only, 0.61-0.89x; [202108Z](../../HistoryTest/runs/2026-12-06_202108Z_runtime-kv-store_ddcdbd1/RUN.md) is invalid (stale binary).
+  - [2026-12-06_201205Z_runtime-kv-store_cbbbe93](../../HistoryTest/runs/2026-12-06_201205Z_runtime-kv-store_cbbbe93/RUN.md): found the regression after LAT-1 (0.47-0.74x).
   - [2026-12-06_080252Z_runtime-kv-store_65a90e3](../../HistoryTest/runs/2026-12-06_080252Z_runtime-kv-store_65a90e3/RUN.md): in-place kernel with vectorised int8 reads, 6 of 6 pass.
   - [2026-12-06_075247Z_runtime-kv-store_4dcae6f](../../HistoryTest/runs/2026-12-06_075247Z_runtime-kv-store_4dcae6f/RUN.md): in-place kernel, first version (int8 reads not yet vectorised), 6 of 6 pass.
   - 2026-12-06_075226Z_runtime-kv-store_4dcae6f: marked invalid (models not found, everything skipped).

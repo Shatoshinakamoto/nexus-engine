@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7e61d9669de1835ff36435cfd35083f2345fa74348f492d022a5af4633d15426",
+   "size": 1419
+  },
+  "command.txt": {
+   "sha256": "49fe67ee173e50ac6009af5d6179fce77eaf8c40d747d711168bfe2c49120c84",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "a45886c46d8cfa9a6123aa6104e823446ad7e82a6de3256b4bae37d04965611a",
+   "size": 247
+  },
+  "logs/output.log": {
+   "sha256": "43fe6a88636ad80c556859edb5e5c51721e6cfe980f8692a39b93623fa2ca1cf",
+   "size": 316
+  },
+  "results/summary.txt": {
+   "sha256": "87049bde4c64b5cec025879778408fdf867639ffc0126cb747987962358ffc89",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "593ad7c0da3a6ba15232ad292434e91d7ebee1f3991346644b723eebf89d93a2",
+  "run_id": "2026-12-05_141620Z_swarm_69cf62b"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "69cf62b97e27db2475f83985fb6aa43e739793d4",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:16:29Z",
+  "dirty": false,
+  "duration_s": 11.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_141629Z_swarm_69cf62b",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-13 PC half",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-13 PC: real public STUN probe",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

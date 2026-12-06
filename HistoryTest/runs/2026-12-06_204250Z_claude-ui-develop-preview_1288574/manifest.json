@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd7ccc5f3d40b2e974d6f473f98c2fabb571059ad7aec6e6e75553ed6aa12005",
+   "size": 1838
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "e2f122f207c5a0f916ed3b74d4e60966fc12dba9e6f382038c343b0eab238ede",
+   "size": 3604
+  },
+  "command.txt": {
+   "sha256": "4cc9b55410c45821424cbb3f7cd1801637d32f90812da11b80bddb435bd959ae",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "57d93529d012c2806180ecc94190a0419228a1ad12ff122442aeabcf5b802e22",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "e273505f156c6dea96884583d9311e25b775375f9ca39771f4ef4e1a8c79aeb2",
+   "size": 18
+  },
+  "results/run3/01-recording.png": {
+   "sha256": "7903e445b41f5bcb045437391e53056e7793572a17266cadb1f2fb1c7645439b",
+   "size": 291958
+  },
+  "results/run3/02-transcribed.png": {
+   "sha256": "43139029ba8381c6bebad8892e7ff9b11f1b89a30103e0a6eb85e8c772181044",
+   "size": 296182
+  },
+  "results/run3/results.json": {
+   "sha256": "846f9cda7747205a133a15e37a129b3db8deb7864d68d2b67764dff5a9b9cd49",
+   "size": 555
+  },
+  "results/summary.txt": {
+   "sha256": "3bdcd526f5f681d48c1bcb9261c4c68c28de301baac64c04453417d736594774",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7515b60017d20efc8caa816ad3fefbc390011bccc1a0db3151d2b887d864ed9c",
+  "run_id": "2026-12-06_204227Z_claude-ui_1288574"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1288574aa2c7df5de1ab58c5152a363208b63c9c",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:42:50Z",
+  "dirty": true,
+  "duration_s": 7.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_204250Z_claude-ui-develop-preview_1288574",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop dictation click-through (DEV-29), Chromium fake microphone",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

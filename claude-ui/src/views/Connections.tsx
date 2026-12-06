@@ -31,6 +31,7 @@ import { t } from "../strings/en";
 import type { ConnectionInfo, SecretMeta } from "../bridge/types";
 import { ProviderCatalog } from "../components/ProviderCatalog";
 import { ConnectorCatalog } from "../components/ConnectorCatalog";
+import { LocalConnectors } from "../components/LocalConnectors";
 
 /** A connection id from a display name: lowercase letters, digits and dashes, 1 to 32 characters. */
 export function connectionId(name: string, taken: readonly string[]): string {
@@ -327,6 +328,8 @@ export function ConnectionsView() {
           </div>
         </Card>
       ) : null}
+
+      <LocalConnectors enabled={enabled} keys={keys} />
 
       <Card title="P2P-AI node helper" subtitle="Let a P2P-AI node on your network use this computer's NEXUS proxy as its model backend.">
         <Callout tone="info">

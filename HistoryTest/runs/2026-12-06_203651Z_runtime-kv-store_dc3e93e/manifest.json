@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9c54eb075083e33c74f8b8438637f1861162868d1275854299b1e7450a426e75",
+   "size": 1528
+  },
+  "command.txt": {
+   "sha256": "2909f1b1c0ee98cb5ecbf894cb3073cf3588bcefcc8bb44950e76411d64b3200",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "64aee673c75b0dd4bf190a5ca0f478b926046a07665370b61fc6b67d12f4f4a9",
+   "size": 232
+  },
+  "logs/output.log": {
+   "sha256": "e6e4d3ee9ee443ef3fb70f13a24ee5eaed162cc1c1d0a12d153fc1bb537ef14a",
+   "size": 1442
+  },
+  "results/summary.txt": {
+   "sha256": "437dde5ffc120c2064c378ebba653c8a4e68e44c09060bc5b1fe265421299cd7",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "406290f893dbeb05eef3137a9f64e053a293af55ae2c12fed41ea25a8393d89f",
+  "run_id": "2026-12-06_203327Z_runtime-kv-store_dc3e93e"
+ },
+ "run": {
+  "area": "runtime-kv-store",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dc3e93e13d9ddaa797eddd543bcf1a30906f9a7c",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:36:51Z",
+  "dirty": false,
+  "duration_s": 153.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_203651Z_runtime-kv-store_dc3e93e",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Long-prompt time split: prefill vs decode per KV dtype",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

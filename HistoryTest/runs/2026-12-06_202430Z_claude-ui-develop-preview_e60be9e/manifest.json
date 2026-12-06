@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6d82264d85356dabdd01abb3286a8b2e0ce7d49af6f0656f3c5875754f02798",
+   "size": 2090
+  },
+  "artifacts/01-local-connector-form.png": {
+   "sha256": "b360ef698f775d3da78ee82401a998c684d0fa2c47fccfcae393520133affecd",
+   "size": 214464
+  },
+  "artifacts/02-local-connector-running.png": {
+   "sha256": "45bae2937960b71af4888a2b37732d54982c45637c5726e036d83e582d026bfd",
+   "size": 268390
+  },
+  "artifacts/03-refusals.png": {
+   "sha256": "bc8d9cfe863cb73860305e89bd84beecccfc0da092064787bc51ea5437360e59",
+   "size": 239041
+  },
+  "artifacts/04-develop-connectors.png": {
+   "sha256": "d5dc4cb0c5e4286949408679cd5783019bd21e8e7c86306f1b54dfcb5345dd8c",
+   "size": 317790
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "3ee81a0e912e90a65aed5eaae42891021c81402946ae06f16b4a840da8254d77",
+   "size": 5300
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3bb069a8e9dea20c35e63e276fb394dd55db7bae82c05aed44efe8f4418316d8",
+   "size": 144
+  },
+  "results/results.json": {
+   "sha256": "d55ca0f5e817bd55362e062cc25e85f342f47e288052fda44036489ce6aacebd",
+   "size": 788
+  },
+  "results/summary.txt": {
+   "sha256": "1e41e34188896a7438cbe8ad0137813cd358dd9a97151b1bb0c194a74f38266e",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91d9e94de2d3c3136c8505efe36eee9c0a255613e2a2d7a03355e27499b84a03",
+  "run_id": "2026-12-06_202400Z_claude-ui-develop-preview_e60be9e"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T20:24:30Z",
+  "commit": "e60be9e286a0dfd05db6d63be7ea66dcc3d4bdb8",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:24:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_202430Z_claude-ui-develop-preview_e60be9e",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "reported",
+  "redactions": {
+   "artifacts/shoot.mjs": {
+    "username": 2
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Preview click-through: local connectors (DEV-36), results and screenshots",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

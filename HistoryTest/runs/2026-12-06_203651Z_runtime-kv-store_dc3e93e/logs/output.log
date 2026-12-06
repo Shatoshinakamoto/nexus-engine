@@ -1,0 +1,12 @@
+{"model": "qwen2.5-0.5b-instruct", "store": "f32", "prompt_tokens": 1245, "ttft_ms": 10876, "decode_ms_per_tok": 33.79}
+{"model": "qwen2.5-0.5b-instruct", "store": "f16", "prompt_tokens": 1245, "ttft_ms": 13145, "decode_ms_per_tok": 33.68}
+{"model": "qwen2.5-0.5b-instruct", "store": "int8c", "prompt_tokens": 1245, "ttft_ms": 13187, "decode_ms_per_tok": 35.52}
+{"model": "qwen2.5-0.5b-instruct", "store": "f32", "prompt_tokens": 1245, "ttft_ms": 10761, "decode_ms_per_tok": 34.49}
+{"model": "qwen2.5-0.5b-instruct", "store": "f16", "prompt_tokens": 1245, "ttft_ms": 12968, "decode_ms_per_tok": 31.02}
+{"model": "qwen2.5-0.5b-instruct", "store": "int8c", "prompt_tokens": 1245, "ttft_ms": 13280, "decode_ms_per_tok": 34.88}
+{"model": "smollm2-135m-instruct", "store": "f32", "prompt_tokens": 1371, "ttft_ms": 5240, "decode_ms_per_tok": 16.33}
+{"model": "smollm2-135m-instruct", "store": "f16", "prompt_tokens": 1371, "ttft_ms": 8270, "decode_ms_per_tok": 19.64}
+{"model": "smollm2-135m-instruct", "store": "int8c", "prompt_tokens": 1371, "ttft_ms": 8611, "decode_ms_per_tok": 20.02}
+{"model": "smollm2-135m-instruct", "store": "f32", "prompt_tokens": 1371, "ttft_ms": 5151, "decode_ms_per_tok": 15.37}
+{"model": "smollm2-135m-instruct", "store": "f16", "prompt_tokens": 1371, "ttft_ms": 8046, "decode_ms_per_tok": 19.36}
+{"model": "smollm2-135m-instruct", "store": "int8c", "prompt_tokens": 1371, "ttft_ms": 8444, "decode_ms_per_tok": 20.31}

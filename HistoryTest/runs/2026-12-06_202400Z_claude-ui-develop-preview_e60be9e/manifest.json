@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "624c701038850711ec34961b26b232aba2d11f35544bc1430d9c8347e1702cc4",
+   "size": 1902
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "3ee81a0e912e90a65aed5eaae42891021c81402946ae06f16b4a840da8254d77",
+   "size": 5300
+  },
+  "command.txt": {
+   "sha256": "cef0465f9bbaf414ea08da00f672add772420506a3c0f11fd08ed95bc3d1c20c",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "552be724f0544a5d414a47bc50ae7069e952efa6342a97e5d2a9dba6709e098c",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "e1ea021dae795a23f1bcc69b4ffc154e9dcc2865a944291db0a28396ab182b6d",
+   "size": 20
+  },
+  "results/summary.txt": {
+   "sha256": "525b095001ee1f8768e1642778a56a641caa5df0d9733b97b6fb6fae549747a4",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8241e8e6937a0236abccf89bef149bf5f0014eb03df7d29b169c5e30497b8b32",
+  "run_id": "2026-12-06_202348Z_claude-ui_e60be9e"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e60be9e286a0dfd05db6d63be7ea66dcc3d4bdb8",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:24:00Z",
+  "dirty": false,
+  "duration_s": 10.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_202400Z_claude-ui-develop-preview_e60be9e",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/shoot.mjs": {
+    "username": 2
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Preview click-through: local connectors (DEV-36)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

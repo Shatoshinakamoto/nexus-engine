@@ -106,6 +106,49 @@ pub fn features_ok() -> bool {
     }
 }
 
+/// Converts IEEE 754 half-precision bit patterns to `f32` with the hardware F16C instruction (8 per step).
+///
+/// Used by compressed KV pages (`nexus-runtime` `kv_store`, `NEXUS_KV_DTYPE=f16`). Half-to-float is exact for
+/// every finite value and infinity, so the result is bit-identical to a scalar decoder; a signalling NaN comes
+/// back quieted. Returns `false` (and writes nothing) when the CPU lacks AVX + F16C or the lengths differ, so the
+/// caller keeps its own scalar loop.
+///
+/// # Security
+/// Lengths are checked before the unsafe block; loads and stores stay inside the two slices (CWE-125/787).
+pub fn try_halves_to_f32(src: &[u16], dst: &mut [f32]) -> bool {
+    if src.len() != dst.len() {
+        return false;
+    }
+    #[cfg(target_arch = "x86_64")]
+    {
+        if std::arch::is_x86_feature_detected!("avx") && std::arch::is_x86_feature_detected!("f16c") {
+            // SAFETY: AVX + F16C detected above; lengths are equal, checked above.
+            unsafe { halves_to_f32_f16c(src, dst) };
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx,f16c")]
+unsafe fn halves_to_f32_f16c(src: &[u16], dst: &mut [f32]) {
+    use std::arch::x86_64::*;
+    let n = src.len();
+    let mut i = 0;
+    // SECURITY: `i + 8 <= n` keeps every 8-wide load and store inside both slices (CWE-125/787).
+    while i + 8 <= n {
+        let h = _mm_loadu_si128(src.as_ptr().add(i) as *const __m128i);
+        _mm256_storeu_ps(dst.as_mut_ptr().add(i), _mm256_cvtph_ps(h));
+        i += 8;
+    }
+    while i < n {
+        let h = _mm_cvtsi32_si128(i32::from(*src.get_unchecked(i)));
+        *dst.get_unchecked_mut(i) = _mm_cvtss_f32(_mm_cvtph_ps(h));
+        i += 1;
+    }
+}
+
 /// Q8_0 entry used by `ops::matvec_q8_0`. Returns `None` to let the caller run the classic
 /// kernel (mode `Classic`, missing CPU features, or sizes that do not match exactly).
 pub fn try_matvec_q8_0(
@@ -145,6 +188,9 @@ pub fn q8_with_mode(
         // SAFETY: AVX2+FMA+F16C detected by `features_ok`; sizes checked above.
         unsafe {
             match mode {
+                CpuKernelMode::Exact if transposed_hsum() => {
+                    q8_exact_t(rows, cols / 32, row_bytes, data, x, out)
+                }
                 CpuKernelMode::Exact => q8_exact(rows, cols / 32, row_bytes, data, x, out),
                 CpuKernelMode::Fast => q8_fast(rows, cols / 32, row_bytes, data, x, out),
                 CpuKernelMode::Int8 => INT8_X.with(|buf| {
@@ -256,6 +302,9 @@ pub fn q8_multi_with_mode(
             // SAFETY: features detected; every item's size checked above; groups hold <= MULTI items.
             unsafe {
                 match mode {
+                    CpuKernelMode::Exact if transposed_hsum() => {
+                        q8_exact_multi_t(rows, bpr, row_bytes, data, xg, og)
+                    }
                     CpuKernelMode::Exact => q8_exact_multi(rows, bpr, row_bytes, data, xg, og),
                     CpuKernelMode::Fast => q8_fast_multi(rows, bpr, row_bytes, data, xg, og),
                     CpuKernelMode::Int8 => INT8_MULTI.with(|buf| {
@@ -480,6 +529,158 @@ unsafe fn q8_exact(
     }
 }
 
+/// Whether the `exact` Q8_0 kernels use the transposed 8-way horizontal sum (default on).
+/// `NEXUS_EXACT_TRANSPOSED_HSUM=0` turns it off for A/B timing; both paths give the same bits.
+/// SECURITY: the value is only compared with "0"; nothing else is parsed or echoed (CWE-20).
+pub fn transposed_hsum() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("NEXUS_EXACT_TRANSPOSED_HSUM").map_or(true, |v| v.trim() != "0")
+    })
+}
+
+/// Eight horizontal sums at once: lane `i` of the result is `hsum256_ps(v[i])` bit for bit.
+///
+/// `hsum256_ps` adds `((v0+v4)+(v1+v5)) + ((v2+v6)+(v3+v7))`. Here `permute2f128` + add forms
+/// the same `v_k + v_(k+4)` pairs, and two `hadd` rounds form the same pair sums and then the
+/// same final sum (float addition is commutative, so `a+b` and `b+a` give equal bits).
+/// Result lane order: `[v0, v1, v2, v3, v4, v5, v6, v7]` sums.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+#[inline]
+unsafe fn hsum8(v: &[std::arch::x86_64::__m256; 8]) -> std::arch::x86_64::__m256 {
+    use std::arch::x86_64::*;
+    // Pair vector k (low 128 bits of the result) with vector k+4 (high 128 bits).
+    let t0 = _mm256_add_ps(
+        _mm256_permute2f128_ps(v[0], v[4], 0x20),
+        _mm256_permute2f128_ps(v[0], v[4], 0x31),
+    );
+    let t1 = _mm256_add_ps(
+        _mm256_permute2f128_ps(v[1], v[5], 0x20),
+        _mm256_permute2f128_ps(v[1], v[5], 0x31),
+    );
+    let t2 = _mm256_add_ps(
+        _mm256_permute2f128_ps(v[2], v[6], 0x20),
+        _mm256_permute2f128_ps(v[2], v[6], 0x31),
+    );
+    let t3 = _mm256_add_ps(
+        _mm256_permute2f128_ps(v[3], v[7], 0x20),
+        _mm256_permute2f128_ps(v[3], v[7], 0x31),
+    );
+    // Per 128-bit half: [a0+a1, a2+a3, b0+b1, b2+b3].
+    let u0 = _mm256_hadd_ps(t0, t1);
+    let u1 = _mm256_hadd_ps(t2, t3);
+    // Per half: [(a0+a1)+(a2+a3), b.., c.., d..] -> lanes [v0, v1, v2, v3 | v4, v5, v6, v7].
+    _mm256_hadd_ps(u0, u1)
+}
+
+/// `exact` Q8_0, eight rows at a time with [`hsum8`]: each lane is one row and follows the same
+/// per-block `row_acc += hsum(block) * d` sequence as [`q8_exact`], so results are bit-identical.
+/// Rows left over (fewer than 8) use [`q8_exact`].
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+unsafe fn q8_exact_t(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) {
+    use std::arch::x86_64::*;
+    let full = rows / 8 * 8;
+    let mut r0 = 0;
+    while r0 < full {
+        let mut acc = _mm256_setzero_ps();
+        for b in 0..bpr {
+            let xp = x.as_ptr().add(b * 32);
+            let xv = [
+                _mm256_loadu_ps(xp),
+                _mm256_loadu_ps(xp.add(8)),
+                _mm256_loadu_ps(xp.add(16)),
+                _mm256_loadu_ps(xp.add(24)),
+            ];
+            let mut v = [_mm256_setzero_ps(); 8];
+            let mut d = [0.0f32; 8];
+            for (i, vi) in v.iter_mut().enumerate() {
+                // SECURITY: r0 + i < rows and b < bpr; the caller checked data.len() == rows * row_bytes.
+                let blk = data.as_ptr().add((r0 + i) * row_bytes + b * 34);
+                d[i] = half(blk);
+                let q = blk.add(2);
+                let mut vacc = _mm256_setzero_ps();
+                for (c, xc) in xv.iter().enumerate() {
+                    let q8 = _mm_loadl_epi64(q.add(c * 8) as *const __m128i);
+                    let qf = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q8));
+                    // Same mul-then-add order as the classic kernel (no FMA) for bit-identity.
+                    vacc = _mm256_add_ps(vacc, _mm256_mul_ps(qf, *xc));
+                }
+                *vi = vacc;
+            }
+            // Vector mul then add (no FMA) = the scalar `row_acc += hsum * d` per lane.
+            acc = _mm256_add_ps(acc, _mm256_mul_ps(hsum8(&v), _mm256_loadu_ps(d.as_ptr())));
+        }
+        _mm256_storeu_ps(out.as_mut_ptr().add(r0), acc);
+        r0 += 8;
+    }
+    if full < rows {
+        q8_exact(
+            rows - full,
+            bpr,
+            row_bytes,
+            &data[full * row_bytes..],
+            x,
+            &mut out[full..],
+        );
+    }
+}
+
+/// `exact` batched, eight items at a time with [`hsum8`]: lane `j` is item `j` and follows the
+/// same sequence as [`q8_exact`], so each item is bit-identical to the single-vector kernel.
+/// Unused lanes (fewer than 8 items) sum zeros and are discarded.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+unsafe fn q8_exact_multi_t(
+    rows: usize,
+    bpr: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xs: &[&[f32]],
+    outs: &mut [&mut [f32]],
+) {
+    use std::arch::x86_64::*;
+    let n = xs.len();
+    debug_assert!(n <= MULTI);
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut acc = _mm256_setzero_ps();
+        for b in 0..bpr {
+            let blk = row_ptr.add(b * 34);
+            let d = _mm256_set1_ps(half(blk));
+            let q = blk.add(2);
+            let mut w = [_mm256_setzero_ps(); 4];
+            for (c, wc) in w.iter_mut().enumerate() {
+                let q8 = _mm_loadl_epi64(q.add(c * 8) as *const __m128i);
+                *wc = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q8));
+            }
+            let mut v = [_mm256_setzero_ps(); 8];
+            for (j, vj) in v.iter_mut().enumerate().take(n) {
+                let xp = xs.get_unchecked(j).as_ptr().add(b * 32);
+                let mut vacc = _mm256_setzero_ps();
+                for (c, wc) in w.iter().enumerate() {
+                    vacc = _mm256_add_ps(vacc, _mm256_mul_ps(*wc, _mm256_loadu_ps(xp.add(c * 8))));
+                }
+                *vj = vacc;
+            }
+            acc = _mm256_add_ps(acc, _mm256_mul_ps(hsum8(&v), d));
+        }
+        let mut lanes = [0.0f32; 8];
+        _mm256_storeu_ps(lanes.as_mut_ptr(), acc);
+        for (j, lane) in lanes.iter().enumerate().take(n) {
+            *outs.get_unchecked_mut(j).get_unchecked_mut(r) = *lane;
+        }
+    }
+}
+
 /// `fast` Q8_0: vector accumulation across blocks, one horizontal sum per row.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma,f16c")]
@@ -621,6 +822,61 @@ mod tests {
             // SAFETY: F16C detected; 2-byte buffer.
             let hw = unsafe { half(b.as_ptr()) };
             assert_eq!(sw.to_bits(), hw.to_bits(), "half {h:#06x}");
+        }
+    }
+
+    /// RTM-6: the transposed 8-way hsum kernels give the same bits as the per-row / per-item
+    /// `exact` kernels, for row counts with and without a tail, 1..=8 items, and inputs with a
+    /// wide range of magnitudes and signs (where a different add order would show).
+    #[test]
+    fn transposed_hsum_is_bit_identical() {
+        if !features_ok() {
+            return;
+        }
+        let mut seed = 0x0bad_cafe_f00d_1234;
+        for &(rows, cols) in &[(1, 32), (8, 32), (9, 96), (31, 256), (64, 896), (130, 1024)] {
+            let d = q8_data(rows, cols, &mut seed);
+            let bpr = cols / 32;
+            let rb = bpr * 34;
+            let inputs: Vec<Vec<f32>> = (0..8)
+                .map(|_| {
+                    (0..cols)
+                        .map(|_| {
+                            let m = (rng(&mut seed) % 2001) as f32 / 1000.0 - 1.0;
+                            let e = (rng(&mut seed) % 13) as i32 - 6;
+                            m * 10f32.powi(e)
+                        })
+                        .collect()
+                })
+                .collect();
+            let mut a = vec![0f32; rows];
+            let mut b = vec![0f32; rows];
+            unsafe {
+                q8_exact(rows, bpr, rb, &d, &inputs[0], &mut a);
+                q8_exact_t(rows, bpr, rb, &d, &inputs[0], &mut b);
+            }
+            let bits = |v: &[f32]| v.iter().map(|f| f.to_bits()).collect::<Vec<u32>>();
+            assert_eq!(bits(&a), bits(&b), "single {rows}x{cols}");
+            for n in 1..=8 {
+                let refs: Vec<&[f32]> = inputs[..n].iter().map(|v| v.as_slice()).collect();
+                let mut oa = vec![vec![0f32; rows]; n];
+                let mut ob = vec![vec![0f32; rows]; n];
+                {
+                    let mut ma: Vec<&mut [f32]> = oa.iter_mut().map(|v| v.as_mut_slice()).collect();
+                    let mut mb: Vec<&mut [f32]> = ob.iter_mut().map(|v| v.as_mut_slice()).collect();
+                    unsafe {
+                        q8_exact_multi(rows, bpr, rb, &d, &refs, &mut ma);
+                        q8_exact_multi_t(rows, bpr, rb, &d, &refs, &mut mb);
+                    }
+                }
+                for j in 0..n {
+                    assert_eq!(
+                        bits(&oa[j]),
+                        bits(&ob[j]),
+                        "multi n={n} item {j} {rows}x{cols}"
+                    );
+                }
+            }
         }
     }
 

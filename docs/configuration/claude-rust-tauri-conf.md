@@ -83,7 +83,7 @@ window, which capability the window gets, and the app's name and identifier.
 | `Cross-Origin-Opener-Policy` | `same-origin` | No page of another origin keeps a handle to the app's window. |
 | `Cross-Origin-Resource-Policy` | `same-origin` | No other origin may load the app's files. |
 | `X-Content-Type-Options` | `nosniff` | Files are used only as the type they are served with (CWE-430). |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()` | These browser features are off for the page; the window also refuses every permission request in code (`window.rs`). |
+| `Permissions-Policy` | `camera=(), microphone=(self), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()` | These browser features are off for the page, except the microphone for the app page itself (dictation, DEV-29, 2026-12-06). Frames still get none. The window refuses every permission request in code (`window.rs`) except the microphone while `voice.arm` holds its 130 s window. |
 
 Tauri accepts only a fixed set of header names here: these four, `Cross-Origin-Embedder-Policy`, the
 `Access-Control-*` names, `Service-Worker-Allowed`, `Timing-Allow-Origin` and `Tauri-Custom-Header`.
@@ -174,7 +174,7 @@ configuration file; the real file is the same without the comments.
         "Cross-Origin-Opener-Policy": "same-origin",
         "Cross-Origin-Resource-Policy": "same-origin",
         "X-Content-Type-Options": "nosniff",
-        "Permissions-Policy": "camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()"
+        "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()"
       }
     }
   },

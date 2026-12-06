@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python [REDACTED:hostname]\tools\ctrlc_runner.py 5 [REDACTED:hostname]\logs\stuns-serve2.stderr.log [REDACTED:hostname]\logs\stuns-serve2.stdout.log -- [REDACTED:hostname]\target\release\nexus-stuns.exe serve --lab --listen 127.0.0.1:0 --rendezvous-listen 127.0.0.1:0 --relay-listen 127.0.0.1:0 --key [REDACTED:hostname]\server\identity.pk8

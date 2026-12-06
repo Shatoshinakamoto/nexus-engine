@@ -258,6 +258,11 @@ pub fn check_connection(v: &Value) -> Result<Connection, String> {
     if !is_connection_id(id) {
         return Err("The id must be 1 to 32 lowercase letters, digits or dashes.".into());
     }
+    if id.starts_with(crate::mcp_stdio::ID_PREFIX) {
+        // SECURITY: `stdio-` ids name local connectors (crate::mcp_stdio); a remote connection may not take one,
+        // so a tool call can never be routed to the wrong kind of server (CWE-706).
+        return Err("Ids that start with stdio- are kept for local connectors.".into());
+    }
     let name = clean_name(
         o.get("name").and_then(Value::as_str).unwrap_or(""),
         MAX_NAME_CHARS,

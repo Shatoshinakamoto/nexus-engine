@@ -288,6 +288,8 @@ fn check_think_budget(
 ) -> Result<(), ProxyError> {
     // MPX-10: hot-session fields are checked at the same forward sites.
     check_linger(obj, upstream)?;
+    // LIC-10b: licence-pool exclusions are checked at the same forward sites.
+    check_licence_pool(obj, upstream)?;
     let Some(v) = obj.get("nexus_min_think_tokens") else {
         return Ok(());
     };
@@ -356,6 +358,27 @@ fn check_linger(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream
     };
     if compact && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
         return Err(ProxyError::BadRequest("nexus_compact needs a model the NEXUS runtime serves".to_string()));
+    }
+    Ok(())
+}
+
+/// LIC-10b: checks `nexus_licence_pool` (`{"exclude": [part ids]}`, the shared shape of
+/// [`nexus_p2p_profile::parse_licence_pool`]) and refuses it for Ollama-served models. Ollama cannot leave parts of
+/// a model out, so forwarding the field there would run the very parts the caller's licences excluded. The runtime
+/// checks the ids against the model itself.
+///
+/// Security: shape allow-listed before forwarding (CWE-20, CWE-400); fails closed instead of silently running
+/// excluded parts (CWE-863, NIST AC-3); fixed refusal texts (CWE-209).
+fn check_licence_pool(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream::Upstream) -> Result<(), ProxyError> {
+    let Some(v) = obj.get(nexus_p2p_profile::LICENCE_POOL_FIELD) else {
+        return Ok(());
+    };
+    // SECURITY: a present field must be well formed; `null` is not a way to opt out silently.
+    nexus_p2p_profile::parse_licence_pool(v).map_err(|e| ProxyError::BadRequest(e.to_string()))?;
+    if matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+        return Err(ProxyError::BadRequest(
+            "nexus_licence_pool needs a model the NEXUS runtime serves".to_string(),
+        ));
     }
     Ok(())
 }
@@ -2089,6 +2112,23 @@ mod tests {
         }
         assert!(check_think_budget(&body("nexus_resume", json!(id)), &ol).is_err());
         assert!(check_linger(&body("nexus_linger_secs", json!(60)), &ol).is_err());
+    }
+
+    /// LIC-10b: `nexus_licence_pool` is shape-checked, passed on for the runtime and refused for Ollama.
+    #[test]
+    fn licence_pool_is_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| json!({"model": "m", "nexus_licence_pool": v}).as_object().unwrap().clone();
+        assert!(check_think_budget(&body(json!({"exclude": ["nc-expert"]})), &rt).is_ok());
+        assert!(check_think_budget(&json!({"model": "m"}).as_object().unwrap().clone(), &ol).is_ok());
+        // SECURITY: malformed values are refused (CWE-20), and Ollama never gets a pool it would ignore (CWE-863).
+        for bad in [json!(null), json!({"exclude": []}), json!({"exclude": ["a b"]}), json!(["x"])] {
+            assert!(check_think_budget(&body(bad.clone()), &rt).is_err(), "{bad}");
+        }
+        let e = check_think_budget(&body(json!({"exclude": ["nc-expert"]})), &ol).unwrap_err().to_string();
+        assert!(e.contains("NEXUS runtime"), "{e}");
     }
 
     /// MPX-13: `nexus_compact` shape is allow-listed and refused for Ollama-served models.

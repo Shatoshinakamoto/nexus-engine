@@ -29,6 +29,8 @@
  *            9. Add to answer (MPI-12): a message added while a reply streams is read by the native model;
  *           10. every main view opens without page errors.
  *          --mpi-only runs only the start check, Add to answer (on the GGUF loaded directly) and the views check.
+ *          --only "<prefix>[,<prefix>…]" runs only the checks whose text starts with a prefix, plus the start and views
+ *          checks (SWM-13: --only "Peer swarm:").
  *          Screenshots of each step go to <out>/screens.
  * Inputs: --model <absolute .gguf> (required), --app <binary> (default target/debug/claude-rust),
  *         --services <folder with nexus-proxy and nexus-runtime> (default <repo>/target/release),
@@ -95,6 +97,12 @@ const audioModels = option("--audio-models", "");
 // MPI-12: --mpi-only runs just the start check and the mid-prompt injection check (Add to answer) on the GGUF as it
 // is (the runtime loads it directly), skipping Convert, Train, Merge, Grow and Updates.
 const mpiOnly = process.argv.includes("--mpi-only");
+// SWM-13 (2026-12-06): --only "<prefix>[,<prefix>…]" runs just the checks whose text starts with one of the prefixes,
+// plus the start check and the views check (for example --only "Peer swarm:" re-verifies one screen without the
+// training, merge or Studio models). SECURITY: the prefixes only select checks by name; nothing from them reaches a
+// shell, a path or the app (CWE-78).
+const onlyPrefixes = option("--only", "").split(",").map((p) => p.trim()).filter(Boolean);
+const ALWAYS_RUN = ["the app starts its real proxy", "every main view opens"];
 if (!modelFile || !isAbsolute(modelFile) || !existsSync(modelFile)) {
   console.error("--model must be the absolute path of an existing .gguf model");
   process.exit(2);
@@ -148,6 +156,7 @@ const MPI_SKIPS = ["Convert:", "Chat lists the converted", "Train LoRA:", "Merge
 /** Runs one check, prints a TAP line, keeps going after a failure. */
 async function check(name, fn) {
   if (mpiOnly && MPI_SKIPS.some((p) => name.startsWith(p))) return;
+  if (onlyPrefixes.length && ![...onlyPrefixes, ...ALWAYS_RUN].some((p) => name.startsWith(p))) return;
   n += 1;
   const t0 = Date.now();
   try {
@@ -798,12 +807,14 @@ await check("Peer swarm: shows the opt-in consent, turns on through the native c
   const killed = await waitFor(async () => {
     await wd.click(`//button[normalize-space()='Refresh']`).catch(() => {});
     const t = await bodyText();
-    return /Swarm (killed|off)/.test(t) ? t : null;
-  }, 60_000, "the kill switch did not stop the swarm");
+    // SWM-13 (PC run 2026-12-06): "Swarm off" can show for one refresh before the badge settles on "Swarm killed",
+    // so wait for the kill switch's own state rather than accepting either word.
+    return /Swarm killed/.test(t) ? t : null;
+  }, 60_000, "the kill switch did not report Swarm killed");
   await wd.screenshot("22-swarm-killed.png");
   const settingsAns = await call("runtime.call", { action: "swarmSettingsGet", body: {} });
   const settings = settingsAns.value?.data ?? settingsAns.value;
-  return { on: (on.match(/Swarm on/) ?? [""])[0], peers: peersData.peers.length, after: (killed.match(/Swarm \w+/) ?? [""])[0], savedEnabled: settings?.settings?.enabled ?? null };
+  return { on: (on.match(/Swarm on/) ?? [""])[0], peers: peersData.peers.length, after: (killed.match(/Swarm (killed|off)/) ?? [""])[0], savedEnabled: settings?.settings?.enabled ?? null };
 });
 
 await check("Big models: slice plan, a confirmed slice run with every check passing, a confirmed slice fuse of two copies", async () => {

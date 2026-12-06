@@ -357,6 +357,45 @@ fn finish(d: GateDecision) -> Result<Option<GateDecision>, String> {
     }
 }
 
+/// Fixed refusal when a licence pool names parts the model cannot leave out (CWE-209: no ids or paths echoed).
+pub const POOL_MISMATCH: &str =
+    "licence pool: this model has no such optional parts to leave out, so it cannot run inside the requested pool";
+
+/// LIC-10b: checks a request's licence-pool exclusions against the model it is about to run.
+///
+/// * `path` - the model file inside the models folder (`resolve_model_path`), or `None` for a direct model
+///   (GGUF / safetensors / Ollama / LM Studio), which has no parts that can be left out.
+/// * `exclude` - part ids already shape-checked by `nexus_p2p_profile::parse_licence_pool`.
+///
+/// Returns `Ok(())` only when the model is a `.nxm` v2.1 composite and every excluded id is one of its OPTIONAL
+/// components. The chat and generate paths load only a model's compiled / embedded text weights and never a
+/// composite's optional components, so after this check the run cannot use an excluded part. Any other case
+/// (unknown id, a required component, a non-composite model) is refused with [`POOL_MISMATCH`].
+///
+/// # Security
+/// Fails closed (NIST AC-3, CWE-863): a pool the runtime cannot prove it honours is refused, never ignored.
+/// Bounded work: at most 64 ids against the composite's bounded component list (CWE-400). The reader is the
+/// verified composite reader (`open_composite`, bounded and digest-checked).
+pub fn check_pool_exclude(path: Option<&Path>, exclude: &[String]) -> Result<(), &'static str> {
+    if exclude.is_empty() {
+        return Ok(());
+    }
+    let Some(path) = path.filter(|p| is_nxm(p)) else {
+        return Err(POOL_MISMATCH);
+    };
+    let opened = nexus_ollama::composite_v21::open_composite(path).map_err(|_| POOL_MISMATCH)?;
+    let comps = &opened.directory.identity.components;
+    // SECURITY: every id must name an optional component; a required one can never be left out.
+    let ok = exclude
+        .iter()
+        .all(|id| comps.iter().any(|c| &c.id == id && !c.required));
+    if ok {
+        Ok(())
+    } else {
+        Err(POOL_MISMATCH)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -475,6 +514,81 @@ mod tests {
         assert_eq!(v["id"], "llama3.1");
         assert_eq!(v["source"], "model_card");
         assert!(!v.to_string().contains(d.to_str().unwrap()));
+        fs::remove_dir_all(&d).ok();
+    }
+
+    /// LIC-10b: a pool may leave out only optional components of a v2.1 composite; anything else is refused.
+    #[test]
+    fn pool_exclude_only_optional_composite_parts() {
+        use nexus_ollama::composite_v21::{
+            create_composite, ComponentAddInput, ComponentSource, ComponentStore,
+        };
+        use std::collections::BTreeMap;
+        let d = tmpdir("pool");
+        let store = ComponentStore::open(&d.join("store")).unwrap();
+        let blob = |n: &str, b: u8| {
+            let p = d.join(n);
+            fs::write(&p, vec![b; 4096]).unwrap();
+            p
+        };
+        let comp = |id: &str, role: &str, required: bool, src: PathBuf| ComponentAddInput {
+            id: id.into(),
+            name: id.into(),
+            role: role.into(),
+            format: "gguf".into(),
+            required,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFile(src),
+        };
+        let nxm = d.join("pool.nxm");
+        create_composite(
+            &nxm,
+            "01234567-89ab-4cde-8f01-23456789abcf",
+            vec![
+                comp("backbone", "backbone", true, blob("a.bin", 1)),
+                comp("nc-expert", "adapter", false, blob("b.bin", 2)),
+            ],
+            vec![],
+            vec![],
+            serde_json::json!({"schema_version": 1}),
+            &store,
+            None,
+        )
+        .unwrap();
+        let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(check_pool_exclude(Some(&nxm), &ids(&["nc-expert"])), Ok(()));
+        assert_eq!(check_pool_exclude(Some(&nxm), &[]), Ok(()));
+        // SECURITY: required parts, unknown ids, direct models and plain files are refused (CWE-863).
+        for bad in [
+            ids(&["backbone"]),
+            ids(&["missing"]),
+            ids(&["nc-expert", "backbone"]),
+        ] {
+            assert_eq!(
+                check_pool_exclude(Some(&nxm), &bad),
+                Err(POOL_MISMATCH),
+                "{bad:?}"
+            );
+        }
+        assert_eq!(
+            check_pool_exclude(None, &ids(&["nc-expert"])),
+            Err(POOL_MISMATCH)
+        );
+        let plain = d.join("plain.nexus");
+        fs::write(&plain, b"x").unwrap();
+        assert_eq!(
+            check_pool_exclude(Some(&plain), &ids(&["nc-expert"])),
+            Err(POOL_MISMATCH)
+        );
+        let fake = d.join("fake.nxm");
+        fs::write(&fake, b"not a composite").unwrap();
+        assert_eq!(
+            check_pool_exclude(Some(&fake), &ids(&["nc-expert"])),
+            Err(POOL_MISMATCH)
+        );
         fs::remove_dir_all(&d).ok();
     }
 }
