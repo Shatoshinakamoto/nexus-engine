@@ -252,6 +252,10 @@ fn storage_config(
             .is_enabled("storage_read_volume_budget")
             .then_some(READ_VOLUME_WARN_BYTES),
         hdd_single_reader: reg.is_enabled("storage_hdd_single_reader"),
+        auto_throttle: nexus_ollama::auto_throttle::AutoThrottleConfig {
+            enabled: reg.is_enabled("storage_auto_throttle"),
+            ..Default::default()
+        },
         ..Default::default()
     }
 }
@@ -398,6 +402,10 @@ pub(super) async fn handle_task_slice_fuse(
             min_free_bytes: reg.is_enabled("storage_write_free_floor").then_some(WRITE_FREE_FLOOR_BYTES),
             slowdown_pause: reg.is_enabled("storage_write_slowdown_pause"),
             cooldown_ms: 0,
+            auto_throttle: nexus_ollama::auto_throttle::AutoThrottleConfig {
+                enabled: reg.is_enabled("storage_auto_throttle"),
+                ..Default::default()
+            },
         }
     };
     crate::security_events::record(

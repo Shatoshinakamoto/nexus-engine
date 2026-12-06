@@ -78,6 +78,9 @@ pub struct WriteGuardConfig {
     pub slowdown_pause: bool,
     /// Length of one pause in milliseconds (0 = 5000; otherwise 100..=30000).
     pub cooldown_ms: u64,
+    /// DRV-13: automatic throttle for long constant writes (see `auto_throttle.rs`); off unless `enabled`.
+    #[serde(default)]
+    pub auto_throttle: crate::auto_throttle::AutoThrottleConfig,
 }
 
 impl WriteGuardConfig {
@@ -89,7 +92,7 @@ impl WriteGuardConfig {
         if self.cooldown_ms != 0 && !(100..=30_000).contains(&self.cooldown_ms) {
             return fmt_err("write cool-down must be 100 to 30000 ms");
         }
-        Ok(())
+        self.auto_throttle.validate()
     }
 
     fn cooldown(&self) -> Duration {
@@ -128,10 +131,17 @@ pub struct WriteReport {
     /// Lowest free space seen on the output volume, bytes (0 when never read).
     pub min_free_seen: u64,
     pub events: Vec<WriteEvent>,
+    /// What the automatic throttle learned and did, with its usage timeline (absent when it was off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub throttle: Option<crate::auto_throttle::ThrottleReport>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct State {
+    started: std::time::Instant,
+    win_started: std::time::Instant,
+    throttle: Option<crate::auto_throttle::AutoThrottle>,
+    bucket: crate::auto_throttle::Bucket,
     bytes: u64,
     write_time: Duration,
     win_bytes: u64,
@@ -162,9 +172,38 @@ impl WriteGuard {
     /// Builds a guard after validating `cfg`.
     pub fn new(cfg: WriteGuardConfig) -> Result<Self> {
         cfg.validate()?;
+        let throttle = if cfg.auto_throttle.enabled {
+            Some(crate::auto_throttle::AutoThrottle::new(
+                cfg.auto_throttle.clone(),
+            )?)
+        } else {
+            None
+        };
+        let now = std::time::Instant::now();
         Ok(Self {
             cfg,
-            state: Mutex::new(State::default()),
+            state: Mutex::new(State {
+                started: now,
+                win_started: now,
+                throttle,
+                bucket: Default::default(),
+                bytes: 0,
+                write_time: Duration::ZERO,
+                win_bytes: 0,
+                win_time: Duration::ZERO,
+                windows: 0,
+                baseline: 0.0,
+                slowest: 0.0,
+                slow_in_a_row: 0,
+                slow_windows: 0,
+                cooldowns: 0,
+                pending: false,
+                persistent_noted: false,
+                paused: Duration::ZERO,
+                free_checks: 0,
+                min_free: 0,
+                events: Vec::new(),
+            }),
         })
     }
 
@@ -239,6 +278,14 @@ impl WriteGuard {
             return;
         }
         let bps = s.win_bytes as f64 / s.win_time.as_secs_f64().max(1e-3);
+        // Utilisation: the share of the window's wall time spent inside write calls.
+        let wall = s.win_started.elapsed().as_secs_f64().max(1e-3);
+        let util = (s.win_time.as_secs_f64() / wall).min(1.0);
+        let t_now = s.started.elapsed().as_secs_f64();
+        if let Some(th) = s.throttle.as_mut() {
+            th.on_window_util(t_now, bps, Some(util));
+        }
+        s.win_started = std::time::Instant::now();
         s.win_bytes = 0;
         s.win_time = Duration::ZERO;
         s.windows += 1;
@@ -304,6 +351,18 @@ impl WriteGuard {
         d
     }
 
+    /// DRV-13: call before writing `len` bytes; returns how long to wait first under the automatic throttle's
+    /// current cap (zero when it is off or not throttling), capped at 30 s (CWE-400).
+    pub fn before_write(&self, len: u64) -> Duration {
+        let Ok(mut s) = self.state.lock() else {
+            return Duration::ZERO;
+        };
+        let t = s.started.elapsed().as_secs_f64();
+        let cap = s.throttle.as_ref().and_then(|th| th.cap());
+        let need = s.bucket.take(t, len, cap);
+        Duration::from_secs_f64(need.min(MAX_SINGLE_WAIT.as_secs_f64()))
+    }
+
     /// Adds time actually slept for a pause to the report.
     pub fn paused(&self, slept: Duration) {
         if let Ok(mut s) = self.state.lock() {
@@ -330,6 +389,10 @@ impl WriteGuard {
             free_checks: s.free_checks,
             min_free_seen: s.min_free,
             events: s.events.clone(),
+            throttle: s
+                .throttle
+                .as_ref()
+                .map(|t| t.report(s.started.elapsed().as_secs_f64())),
         }
     }
 }
@@ -404,6 +467,7 @@ mod tests {
             min_free_bytes: floor,
             slowdown_pause: pause,
             cooldown_ms: 0,
+            ..Default::default()
         })
         .unwrap()
     }

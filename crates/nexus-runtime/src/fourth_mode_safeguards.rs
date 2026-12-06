@@ -419,7 +419,7 @@ impl SafeguardPolicyRegistry {
         }
     }
 
-    /// Constructs the default `standard_safe` policy registry containing all 19 self-describing entries.
+    /// Constructs the default `standard_safe` policy registry containing all 20 self-describing entries.
     pub fn new() -> Self {
         Self {
             active_profile: SafeguardProfileId::StandardSafe.as_str().to_string(),
@@ -872,11 +872,12 @@ impl SafeguardPolicyRegistry {
     }
 }
 
-/// Canonical list of all 19 self-describing Fourth Model Mode safeguards (`18` configurable + `1` locked core).
+/// Canonical list of all 20 self-describing Fourth Model Mode safeguards (`19` configurable + `1` locked core).
 ///
 /// The four read-side `storage_*` entries (2026-12-02, DRV-1..DRV-4) are applied by the sliced-load paths themselves
 /// (`nexus_ollama::storage_guard`, used by `POST /v1/nexus/tasks/slice-run`); the two write-side ones (2026-12-05,
-/// DRV-7) by the fuse writer (`nexus_ollama::write_guard`, `POST /v1/nexus/tasks/slice-fuse`); see
+/// DRV-7) by the fuse writer (`nexus_ollama::write_guard`, `POST /v1/nexus/tasks/slice-fuse`); the automatic
+/// throttle (2026-12-06, DRV-13) by both; see
 /// docs/features/drive-safeguards.md.
 pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
     vec![
@@ -1137,6 +1138,22 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             policy_note: None,
         },
         SafeguardEntry {
+            id: "storage_auto_throttle".into(),
+            title: "Automatic Drive Throttle for Long Runs".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Long, constant sliced reads and fuse writes are throttled to 80 % of the drive's learned top speed (stepping toward 50 % while the drive tires) with short full-speed bursts in between; short or bursty work runs at full speed.".into(),
+            description: "A built-in monitor learns the drive's top speed and how busy the run has kept the drive over the last two minutes. After five minutes of constant work it throttles for two minutes, then runs at full speed for thirty seconds. If the burst no longer reaches the top speed (heat, full cache, wear) the next throttle level is lower, down to 50 %; if it does, the level goes back up. The report has a timeline of speeds, caps and phases. On the owner's PC a 1.9 TB read fell from 2.6 to about 0.3 GB/s and fixed pauses did not bring it back.".into(),
+            examples_when_on: "A 2-hour 671B slice run reads at full speed for 5 minutes, then alternates 2 minutes at 80 % with 30 s at full speed, and settles at 60 % once the bursts show the drive slowing.".into(),
+            examples_when_off: "Reads and writes run as fast as the drive allows for the whole run (the other storage safeguards still apply).".into(),
+            configurable: true,
+            default_enabled: false,
+            enabled: false,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
             id: "storage_write_free_floor".into(),
             title: "Free-Space Floor for Model Writes".into(),
             category: SafeguardCategory::StorageHealth,
@@ -1195,8 +1212,8 @@ mod tests {
     fn test_default_safeguards_have_rich_metadata_and_toggle_controls() {
         let mut reg = SafeguardPolicyRegistry::new();
         assert_eq!(reg.active_profile, "standard_safe");
-        assert_eq!(reg.safeguards.len(), 19);
-        assert_eq!(reg.compact_summaries().len(), 19);
+        assert_eq!(reg.safeguards.len(), 20);
+        assert_eq!(reg.compact_summaries().len(), 20);
 
         for entry in &reg.safeguards {
             assert!(!entry.title.is_empty());
@@ -1253,6 +1270,7 @@ mod tests {
         assert!(reg.is_enabled("storage_hdd_single_reader"));
         assert!(reg.is_enabled("storage_write_free_floor"));
         assert!(reg.is_enabled("storage_write_slowdown_pause"));
+        assert!(!reg.is_enabled("storage_auto_throttle"), "off by default: it slows long runs");
         assert!(!reg.is_enabled("no_such_safeguard"));
         reg.toggle_safeguard("storage_read_rate_cap", true, None, None, None)
             .unwrap();
@@ -1299,7 +1317,7 @@ mod tests {
         assert!(!pentest.enabled);
         assert!(pentest.scope_allowlist.contains(&"127.0.0.1/8".to_string()));
 
-        // Strict airgap restores all 18 configurable safeguards + offline lockdown ON
+        // Strict airgap restores all 19 configurable safeguards + offline lockdown ON
         reg.apply_profile(SafeguardProfileId::StrictAirgap);
         assert_eq!(reg.active_profile, "strict_airgap");
         assert!(reg.safeguards.iter().all(|s| s.enabled));
@@ -1401,7 +1419,7 @@ mod tests {
             .unwrap()
             .retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
-        assert_eq!(loaded.safeguards.len(), 19);
+        assert_eq!(loaded.safeguards.len(), 20);
         let mut loaded = loaded;
         let d = loaded
             .evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true)

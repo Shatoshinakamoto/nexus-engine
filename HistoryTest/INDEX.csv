@@ -1266,3 +1266,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_080252Z_runtime-kv-store_65a90e3,2026-12-06T08:02:52Z,runtime-kv-store,65a90e3,,cloud container,pass,6,0,0,"AR-21b + vectorised int8 decode: real models, tokens/memory/speed"
 2026-12-06_080955Z_router9_b170001,2026-12-06T08:09:55Z,router9,b170001,,cloud container,pass,620,0,1,"nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests"
 2026-12-06_083006Z_router9_d1d10a7,2026-12-06T08:30:06Z,router9,d1d10a7,,cloud container,pass,554,0,,nexus-router9 unit tests after the file-cache planner fix
+2026-12-06_084230Z_drive-safeguards_52e7bed,2026-12-06T08:42:30Z,drive-safeguards,52e7bed,,cloud container,fail,42,1,0,"DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard (median baseline), write_guard, big_model tests"
+2026-12-06_084238Z_drive-safeguards_52e7bed,2026-12-06T08:42:38Z,drive-safeguards,52e7bed,,cloud container,pass,928,0,4,nexus-runtime full lib suite after the storage_auto_throttle switch (20 safeguards)
+2026-12-06_084302Z_desktop-ui_52e7bed,2026-12-06T08:43:02Z,desktop-ui,52e7bed,,cloud container,pass,299,0,1,claude-ui tests after the auto-throttle summary
+2026-12-06_084315Z_desktop-ui_52e7bed,2026-12-06T08:43:15Z,desktop-ui,52e7bed,,cloud container,pass,,,,claude-ui typecheck after the auto-throttle summary
+2026-12-06_084325Z_drive-safeguards_52e7bed,2026-12-06T08:43:25Z,drive-safeguards,52e7bed,,cloud container,pass,43,0,0,"DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard, write_guard, big_model tests (re-run after test fix)"

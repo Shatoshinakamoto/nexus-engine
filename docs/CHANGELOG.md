@@ -7,6 +7,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Automatic drive throttle with a usage monitor (DRV-13)
+
+### Added
+- `nexus_ollama::auto_throttle`: learns the drive's top speed (90th percentile of full-speed windows over 30
+  minutes), tracks how busy the run kept the drive over the last two minutes, and after 5 minutes of constant work
+  throttles to 80 % of the top speed for 2 minutes with 30 s full-speed bursts; bursts that fall short step the
+  level down toward 50 %, healthy bursts step it back up; it lets go when the run stops keeping the drive busy.
+  Used by sliced reads and fuse writes (writes count only time inside write calls, so compute-bound fuses are not
+  slowed). Reports gain `throttle` with a timeline of up to 720 samples.
+- Safeguard `storage_auto_throttle` (off by default; registry now 20 entries); CLI `--auto-throttle`,
+  `--throttle-high-pct`, `--throttle-low-pct` on `slice-run` and `slice-fuse`; desktop summary text.
+- Plan rows `DRV-13` to `DRV-16` (throttle, resource guard on the same monitor, conversions and growth, the digest
+  mismatches seen on the PC).
+
+### Changed
+- The slowdown cool-down baseline is the median of the first 15 windows instead of the best of three: on the
+  owner's PC a model partly still in RAM made the old baseline far too high.
+
+### Evidence
+- [`2026-12-06_084325Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md) (43 passed; the earlier
+  [`2026-12-06_084230Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084230Z_drive-safeguards_52e7bed/RUN.md) had one test-length failure, see its note),
+  [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) (full runtime lib, 928 passed),
+  [`2026-12-06_084302Z_desktop-ui_52e7bed`](../HistoryTest/runs/2026-12-06_084302Z_desktop-ui_52e7bed/RUN.md) (299 passed, 1 skipped).
+
 ## 2026-12-06 - 9router warm pool: plan with freeable file cache on Windows
 
 ### Fixed

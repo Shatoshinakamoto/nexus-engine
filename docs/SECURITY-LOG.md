@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Automatic drive throttle is bounded and only lowers a rate (DRV-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20
+- **Severity:** none (off by default; protects the person's own drive)
+- **Affected:** `crates/nexus-ollama/src/auto_throttle.rs` (new), `storage_guard.rs`, `write_guard.rs`, `big_model.rs`,
+  `main.rs`, `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`
+- **What changed:** the throttle never stops a run: it lowers a rate to a share (50 to 95 %) of the drive's own
+  measured speed; every wait is capped at 30 s and slept in 100 ms steps that honour Cancel; its timeline (720
+  samples) and events (128) are bounded; levels and times are range-checked and refused when out of range; it is
+  switched only through the audited safeguard registry or the CLI. Non-finite speeds are ignored.
+- **Why it is secure now:** resource limits (NIST SP 800-53 SC-5, SC-6), input validation (SI-10), audited
+  configuration (CM-5, AU-2).
+- **Verification:** [`2026-12-06_084325Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md),
+  [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md). No new dependency.
+
 ## 2026-12-06 — In-place attention over compressed KV pages (AR-21b)
 - **Type:** hardening (new opt-in code path)
 - **CVE / CWE / advisory:** none; CWE-125, CWE-787, CWE-20, CWE-369 considered

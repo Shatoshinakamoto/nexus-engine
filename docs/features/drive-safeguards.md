@@ -49,10 +49,11 @@ cancelled.
 | Id | Safeguard (Safeguards page title) | Default | What it does |
 |---|---|---|---|
 | DRV-1 | Drive Read-Rate Cap for Sliced Models (`storage_read_rate_cap`) | off | Token bucket with one second of credit: sustained reads stay at or below the cap (1 GiB/s from the desktop, any 1..=65536 MiB/s from the request or CLI). Each wait is at most 30 s |
-| DRV-2 | Drive Slowdown Cool-Down for Sliced Models (`storage_slowdown_cooldown`) | on | Read speed of all readers together is measured in 2-second windows (at least 64 MiB). The best of the first three windows is the baseline. Two windows in a row under half the baseline record a `slowdown` event and pause reads 3 s. At most 20 cool-downs per run; after that the guard records `slowdown-persistent` and only reports. Time the guard itself paused is not counted as drive time |
+| DRV-2 | Drive Slowdown Cool-Down for Sliced Models (`storage_slowdown_cooldown`) | on | Read speed of all readers together is measured in 2-second windows (at least 64 MiB). The median of the first 15 windows (about 30 s) is the baseline (a median since 2026-12-06: a model partly still in RAM made a best-of baseline far too high on the owner's PC). Two windows in a row under half the baseline record a `slowdown` event and pause reads 3 s. At most 20 cool-downs per run; after that the guard records `slowdown-persistent` and only reports. Time the guard itself paused is not counted as drive time |
 | DRV-3 | Drive Read-Volume Budget Warning (`storage_read_volume_budget`) | on | Counts every byte read; one `volume-warning` event when a run passes 2 TiB (CLI: any GiB). Never stops the run |
 | DRV-7a | Free-Space Floor for Model Writes (`storage_write_free_floor`) | on | Fuse only. Before each output shard, and every 4 GiB written, the free space of the output drive must cover what is still to be written plus 16 GiB (CLI: any GiB). Otherwise the fuse stops with `disk-floor`; the shards already written stay for `--resume` |
 | DRV-7b | Pause Model Writes When the Drive Slows (`storage_write_slowdown_pause`) | on | Fuse only. Write speed is measured over the time spent inside write calls (not the merge maths), in windows of 256 MiB. The best of the first three is the baseline; two windows in a row under half of it record `write-slowdown` and pause writes 5 s, at most 20 times |
+| DRV-13 | Automatic Drive Throttle for Long Runs (`storage_auto_throttle`) | off | Sliced reads and fuse writes. A built-in monitor learns the drive's top speed (the 90th percentile of full-speed windows over the last 30 minutes, so a cached start does not inflate it) and how busy the run kept the drive over the last two minutes (for writes: the share of wall time spent inside write calls, so a compute-bound fuse is never slowed). After 5 minutes of constant work it throttles to 80 % of the top speed for 2 minutes, then runs 30 s at full speed, and repeats. A burst that no longer reaches 75 % of the top speed lowers the next level by 10 points (down to 50 %); a burst at 90 % or more raises it again (up to 80 %). When the run stops keeping the drive busy, the throttle lets go. The report's `throttle` object holds the learned peak, levels, cycles, time throttled and a timeline of up to 720 samples (speed, cap, phase). CLI levels: `--throttle-high-pct`, `--throttle-low-pct` |
 | DRV-4 | One Ordered Reader on Spinning Disks (`storage_hdd_single_reader`) | on | Reads the drive type of the model's first file (Linux: `/sys/dev/block/<major>:<minor>/queue/rotational`; Windows since 2026-12-05: the volume's seek penalty, DRV-4b). On an HDD, the run uses one reader in plan order instead of several |
 
 ```mermaid
@@ -75,8 +76,9 @@ Where it applies today:
   request can only choose the cap's rate (`read_rate_mib`, 1..=65536, default 1024). The run summary shows a
   "Drive safeguards" line, and the full report has a `storage` object.
 - **Desktop, fuse:** Model Workshop › Big models › fuse (`POST /v1/nexus/tasks/slice-fuse`) reads the two
-  `storage_write_*` switches; the fuse summary has a "Drive safeguards" line and the report a `storage_write` object.
-- **CLI, fuse:** `nexus-ollama slice-fuse ... --min-free-gib N --write-slowdown-pause` (off unless given).
+  `storage_write_*` switches and `storage_auto_throttle`; the fuse summary has a "Drive safeguards" line and the report a `storage_write` object.
+- **CLI, fuse:** `nexus-ollama slice-fuse ... --min-free-gib N --write-slowdown-pause --auto-throttle` (off unless given).
+- **CLI, automatic throttle on reads:** `nexus-ollama slice-run ... --auto-throttle [--throttle-high-pct 80] [--throttle-low-pct 50]`.
 - **CLI:** `nexus-ollama slice-run --read-rate-mib N --slowdown-cooldown --read-volume-warn-gib N --hdd-single-reader`
   (all off unless given), see [commands/nexus-ollama-big-model.md](../commands/nexus-ollama-big-model.md).
 - **Profiles:** "Enterprise Air-Gapped Strict" turns every safeguard on, including the rate cap; "Standard Safe"
@@ -99,6 +101,7 @@ denial of service against their own machine), and must never become a way to han
 | All settings range-checked (`StorageGuardConfig::validate`); out-of-range values are refused, never clamped silently; the HTTP route checks `read_rate_mib` first | CWE-20, ASVS V5.1 |
 | The on/off state comes only from the runtime's registry, never from a request; switching one off is audited like every safeguard (`nxguard_` receipts) | NIST AC-3, AU-2, CM-5 |
 | Saturating byte counters | CWE-190 |
+| The automatic throttle only lowers a rate, never stops a run; its floor is a share of the drive's own measured speed; every wait is capped at 30 s and honours Cancel; its timeline (720) and events (128) are bounded; its levels and times are range-checked | CWE-400, CWE-20, NIST SC-5 |
 | The fuse checks free space before it writes and stops before the drive fills (fail closed); an unreadable free-space figure is recorded, not trusted | CWE-400, NIST SC-5 |
 | Drive detection reads fixed sysfs paths built from two integers (Linux), or opens `\\.\<letter>:` built from an allow-listed drive root the OS returns, with no read or write access, for one property query (Windows); never a path from input | CWE-22, CWE-73, NIST AC-6 |
 | A poisoned lock or an unreadable sysfs entry turns the safeguard into a no-op for that call (fail-safe for availability; the run's own checks are unchanged) | NIST SI-17 |
@@ -138,8 +141,14 @@ library; the runtime route uses crates it already had.
 
 - Slowdown detection is a heuristic. A drive shared with another heavy program also reads as "slow"; the guard
   then pauses, which is harmless but costs time. Turn the switch off for controlled benchmarks.
-- The baseline is the best of the first three windows. If the page cache serves the start of a run from RAM, the
-  baseline is too high and later disk-bound windows look slow; the cap of 20 cool-downs bounds the cost.
+- The cool-down baseline is the median of the first 15 windows. If the page cache serves more than half of the
+  first 30 seconds from RAM, the baseline is still too high and later windows look slow; the cap of 20 cool-downs
+  bounds the cost. The automatic throttle uses a rolling 30-minute percentile instead, which recovers on its own.
+- The PC soak of 2026-12-05 showed that once an NVMe drive slows over a long read (2.6 GB/s falling to about
+  0.3 GB/s on average), fixed 3 s cool-downs do not bring it back. The automatic throttle (DRV-13) is meant to act
+  before that; whether it does is measured by the next PC run.
+- The automatic throttle is off by default because it lengthens long runs (by up to about a third at the 50 %
+  level). Turn it on for long conversions, fuses and sweeps on a drive you want to spare, not for benchmarks.
 - No temperature reading: the guard infers heat from speed. Reading NVMe temperature and SMART data needs
   privileged OS interfaces and is planned behind opt-in diagnostics (DRV-8).
 - Memory-mapped per-token reads in the native runtime are not paced yet (see section 2).
@@ -158,6 +167,8 @@ library; the runtime route uses crates it already had.
 | Drive type "unknown" | macOS, a network or virtual drive, or on Windows a path on a mount folder or a volume without a drive letter; DRV-4 does nothing there |
 | `disk-floor: ... GiB free, ... still to write plus a ... floor` | The fuse stopped before the drive filled. Free space (or choose another drive), then run the same fuse with `--resume`; or switch "Free-Space Floor for Model Writes" off |
 | `write-slowdown` events in a fuse | The drive's fast write cache filled or it got hot. Expected on long fuses; a drive that stays slow (`write-slowdown-persistent`) may be nearly full or worn |
+| Long run slower than expected with `throttle-on` / `level-down` events | The automatic throttle is on and the bursts showed the drive slowing. That is its purpose; switch "Automatic Drive Throttle for Long Runs" off for full speed |
+| `throttle` never engaged | The run was shorter than 5 minutes, or it did not keep the drive busy (compute-bound) |
 | `volume-warning` | The run read more than the budget; consider fewer sweeps, a RAM cache, or moving the model to a drive meant for heavy reads |
 
 ## 8. Test evidence
@@ -171,4 +182,8 @@ archived in [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../../HistoryTest/ru
 [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) (9 passed);
 desktop summary lines in [`2026-12-05_195656Z_desktop-ui_e8d0c2b`](../../HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md)
 (260 of 261 passed, 1 skipped). The Windows drive-type query was type-checked for Windows in the cloud, not yet run
-on Windows. Not yet measured on a real drive: the PC soak is `DRV-12`.
+on Windows. DRV-13 (2026-12-06): `auto_throttle.rs` tests and the median baseline test in
+[`2026-12-06_084325Z_drive-safeguards_52e7bed`](../../HistoryTest/runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md) (43 passed),
+full runtime lib in [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) (928 passed).
+PC run 2026-12-05 (`DRV-12`, two 1.9 TB reads; see the plan row): drive types right on Windows; the safeguards
+behaved as designed; results still on the PC, not yet archived here. The throttle has not run on the PC yet.

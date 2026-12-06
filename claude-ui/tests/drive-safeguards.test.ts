@@ -7,7 +7,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { storageSummary, writeSummary } from "../src/components/BigModelTools";
+import { storageSummary, throttleSummary, writeSummary } from "../src/components/BigModelTools";
 
 test("a slice run without a storage report says the safeguards were off", () => {
   assert.equal(storageSummary(undefined), "off for this run");
@@ -64,4 +64,16 @@ test("a fuse with the floor switched off says so", () => {
     events: [],
   });
   assert.equal(line, "0 B written · free-space floor off");
+});
+
+test("the throttle part says when it engaged and the level range it chose", () => {
+  assert.equal(throttleSummary(undefined), "");
+  assert.equal(
+    throttleSummary({ peak_bytes_per_s: 2 * 1024 ** 3, level_pct: 70, lowest_level_pct: 50, cycles: 12, throttled_s: 1440 }),
+    "auto-throttle 24 min, 12 cycles, 50–70 % of 2.0 GB/s",
+  );
+  assert.equal(
+    throttleSummary({ peak_bytes_per_s: 2 * 1024 ** 3, level_pct: 80, lowest_level_pct: 80, cycles: 0, throttled_s: 0 }),
+    "auto-throttle ready (peak 2.0 GB/s, not needed)",
+  );
 });

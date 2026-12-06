@@ -1704,6 +1704,16 @@ pub fn fuse_shard_sets(
         let mut written = 0u64;
         let wg = opts.write_guard.as_deref();
         let emit = |w: &mut BufWriter<File>, bytes: &[u8], hasher: &mut Sha256| -> Result<()> {
+            // DRV-13: wait under the automatic throttle's cap first, in short steps that honour Cancel.
+            if let Some(g) = wg {
+                let wait = g.before_write(bytes.len() as u64);
+                if !wait.is_zero() {
+                    let slept = crate::storage_guard::sleep_unless_stopped(wait, || {
+                        opts.control.stopped()
+                    });
+                    g.paused(slept);
+                }
+            }
             // Only the time inside the write call is the drive's (DRV-7 measures it, not compute time).
             let t = Instant::now();
             w.write_all(bytes)?;
@@ -2235,6 +2245,7 @@ mod tests {
                     min_free_bytes: Some(floor),
                     slowdown_pause: true,
                     cooldown_ms: 0,
+                    ..Default::default()
                 })
                 .unwrap(),
             )),

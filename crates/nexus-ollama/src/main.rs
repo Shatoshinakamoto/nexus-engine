@@ -204,9 +204,19 @@ enum Commands {
         /// Drive safeguard DRV-3: record a warning once a run has read this many GiB
         #[arg(long)]
         read_volume_warn_gib: Option<u64>,
-        /// Drive safeguard DRV-4: use one ordered reader when the model is on a spinning disk (Linux detection)
+        /// Drive safeguard DRV-4: use one ordered reader when the model is on a spinning disk (Linux and Windows detection)
         #[arg(long)]
         hdd_single_reader: bool,
+        /// Drive safeguard DRV-13: automatic throttle for long constant reads (80 % stepping toward 50 % of the
+        /// learned peak, with full-speed bursts)
+        #[arg(long)]
+        auto_throttle: bool,
+        /// DRV-13: highest throttled level, percent of the learned peak (10..=95; default 80)
+        #[arg(long)]
+        throttle_high_pct: Option<u8>,
+        /// DRV-13: lowest throttled level, percent of the learned peak (10..=95; default 50)
+        #[arg(long)]
+        throttle_low_pct: Option<u8>,
         /// Component store root for a `.nxm` (default: its directory)
         #[arg(long)]
         store: Option<PathBuf>,
@@ -262,6 +272,16 @@ enum Commands {
         /// DRV-7: pause writes for 5 s when the write speed falls under half its early speed (cache full)
         #[arg(long, default_value_t = false)]
         write_slowdown_pause: bool,
+        /// DRV-13: automatic throttle for long constant writes (80 % stepping toward 50 % of the learned peak,
+        /// with full-speed bursts)
+        #[arg(long, default_value_t = false)]
+        auto_throttle: bool,
+        /// DRV-13: highest throttled level, percent of the learned peak (10..=95; default 80)
+        #[arg(long)]
+        throttle_high_pct: Option<u8>,
+        /// DRV-13: lowest throttled level, percent of the learned peak (10..=95; default 50)
+        #[arg(long)]
+        throttle_low_pct: Option<u8>,
     },
 
     /// Verify a `.nxm` v2.1 composite container's RFC 8785 JCS directory, ECDSA P-256 signature, and optional linked payloads (`UNX-P2`)
@@ -905,6 +925,9 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             slowdown_cooldown,
             read_volume_warn_gib,
             hdd_single_reader,
+            auto_throttle,
+            throttle_high_pct,
+            throttle_low_pct,
             store,
             component,
             roots,
@@ -917,6 +940,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 slowdown_cooldown,
                 read_volume_warn: read_volume_warn_gib.map(|g| g.saturating_mul(1 << 30)),
                 hdd_single_reader,
+                auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
                 ..Default::default()
             };
             let guard = if storage_cfg.any_on() {
@@ -999,6 +1023,9 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             report,
             min_free_gib,
             write_slowdown_pause,
+            auto_throttle,
+            throttle_high_pct,
+            throttle_low_pct,
         } => {
             let method = match method.as_str() {
                 "linear" => nexus_ollama::big_model::FuseMethod::Linear { t },
@@ -1016,8 +1043,12 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 min_free_bytes: min_free_gib.map(|g| g.saturating_mul(1 << 30)),
                 slowdown_pause: write_slowdown_pause,
                 cooldown_ms: 0,
+                auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
             };
-            let write_guard = if write_cfg.min_free_bytes.is_some() || write_cfg.slowdown_pause {
+            let write_guard = if write_cfg.min_free_bytes.is_some()
+                || write_cfg.slowdown_pause
+                || write_cfg.auto_throttle.enabled
+            {
                 Some(std::sync::Arc::new(
                     nexus_ollama::write_guard::WriteGuard::new(write_cfg)?,
                 ))
@@ -1545,6 +1576,21 @@ fn open_big_model(
         nexus_ollama::big_model::ShardSet::open_from_composite(model, &st, component)
     } else {
         nexus_ollama::big_model::ShardSet::open(model)
+    }
+}
+
+/// Builds the DRV-13 automatic-throttle settings from the CLI flags (`0` means "use the default"); the values
+/// are range-checked by `AutoThrottleConfig::validate` when the guard is built (CWE-20).
+fn throttle_cfg(
+    on: bool,
+    high: Option<u8>,
+    low: Option<u8>,
+) -> nexus_ollama::auto_throttle::AutoThrottleConfig {
+    nexus_ollama::auto_throttle::AutoThrottleConfig {
+        enabled: on,
+        high_pct: high.unwrap_or(0),
+        low_pct: low.unwrap_or(0),
+        ..Default::default()
     }
 }
 

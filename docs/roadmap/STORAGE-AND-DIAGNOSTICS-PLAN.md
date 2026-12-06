@@ -54,7 +54,11 @@ The issue, its evidence and what wears a drive are written up in
 | `DRV-9` | Paging guard: refuse or shrink a run that would push the OS into heavy paging of model data to the system drive (Windows commit charge and page file, Linux swap use) | The 30B run that hit "page file too small" fails early with a clear reason, or fits | `[ ]` |
 | `DRV-10` | Integrity watch: periodic re-hash of large model files on drives that showed a flipped bit; a warning on the Safeguards page with a link to the OS disk and memory checks | A changed hash is reported before a run uses the file | `[~]` load-time SHA-256 checks already refuse damaged files |
 | `DRV-11` | Desktop: drive-health card on Runtime › Safeguards (storage health) showing the last run's storage report; the switches are already on the page | Card in claude-ui with tests | `[ ]` |
-| `DRV-12` | 24-hour soak on the owner's PC (A: drive only) with and without the safeguards, archived as a benchmark | Two benchmark entries with storage reports and, once `DIAG-3` lands, energy | `[ ]` |
+| `DRV-12` | 24-hour soak on the owner's PC (A: drive only) with and without the safeguards, archived as a benchmark | Two benchmark entries with storage reports and, once `DIAG-3` lands, energy | `[~]` 2026-12-05: two 1.9 TB 671B runs (87 and 130 min) instead of 24 h; drive type right on A:, C: (NVMe) and D: (HDD); NVMe fell from 2.6 to about 0.3 GB/s and 20 cool-downs did not restore it; temperature needs admin. Both runs failed the digest check (2 and 3 of 484 slices differed in one sweep), under investigation; results on the PC in `A:\nexus-tests\drv12\results`, not yet archived |
+| `DRV-13` | Automatic throttle with a built-in usage monitor (owner request 2026-12-06): learn the drive's top speed, track recent usage, throttle long constant reads and writes from 80 % toward 50 % with full-speed bursts, choose the level from how the bursts perform; switch `storage_auto_throttle` (off) | Unit tests; slice-run and fuse wired; report timeline; a PC run shows the speed holding where DRV-12 collapsed | `[~]` code and tests 2026-12-06; PC run open |
+| `DRV-14` | Resource guard on the same monitor (owner request 2026-12-06): RAM, CPU and later GPU (behind the GPU safety rules) as sources with the same rolling window and events, so other guards read one monitor instead of measuring for themselves | Monitor shared by drive, RAM and CPU; one guard acting on it with tests | `[ ]` |
+| `DRV-15` | Throttle and floor for conversions and growth (`.nxm` convert, grow, re-quantise), the rest of DRV-7 and DRV-13 | Each writer uses `write_guard` | `[ ]` |
+| `DRV-16` | Explain the slices that read differently in one sweep on the owner's PC (2026-12-05): file, reader or RAM | Cause found and fixed or reported, with evidence | `[~]` check running on the PC |
 
 ## 4. Opt-in diagnostics and endpoint (`DIAG-*`)
 
@@ -95,6 +99,7 @@ Security and privacy rules for every `DIAG` row:
 
 ## 5. Order
 
-`BENCH-1..3` and `DRV-1..4` (done 2026-12-02) → `DRV-12` PC soak to measure them → `DRV-6` and `DRV-5` (biggest
+`BENCH-1..3` and `DRV-1..4` (done 2026-12-02) → `DRV-12` PC soak to measure them → `DRV-16` (digest mismatches) →
+`DRV-13` auto-throttle on the PC → `DRV-15`, `DRV-14` → `DRV-6` and `DRV-5` (biggest
 expected gain for 600B-class models) → `DIAG-1`, `DIAG-2`, `DIAG-3` (energy) → `DRV-7`, `DRV-9`, `DRV-8` →
 `BENCH-4` → `DIAG-4`, `DIAG-5` → `DIAG-6` design review with the owner.

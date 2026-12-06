@@ -24,6 +24,7 @@
 
 pub mod arch;
 pub mod big_model;
+pub mod auto_throttle;
 pub mod storage_guard;
 pub mod write_guard;
 pub mod compile_nxm_v2;
