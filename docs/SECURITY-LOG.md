@@ -2,6 +2,32 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Local connectors run approved programs in a sandbox (DEV-36)
+- **Type:** hardening (new capability with controls) + accepted risk
+- **CVE / CWE / advisory:** none; CWE-78, CWE-250, CWE-400, CWE-427, CWE-451, CWE-526, CWE-552 controls
+- **Severity:** n/a (new feature)
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs`, `local_mcp_bridge.rs`, `bridge.rs`, `connections.rs`, `vault.rs`, `methods.rs`, `limits.rs`; `claude-ui` Connections and Develop
+- **What changed:** NEXUS Desktop can start MCP servers as local programs. Only the person saves a command line, in a native dialog listing every argument, key name, shared folder, the network setting and the isolation; the first start per app run and every tool call ask again. argv only (no shell); shells, privilege raisers, inline code, control/direction characters and loader variables are refused. The environment starts empty. On Linux the program runs in bubblewrap (read-only system, empty home and `/tmp`, writable only its own folder and the shared one, own PID/IPC/UTS/user namespaces, `--die-with-parent`, `--new-session`, network only when allowed). Lines are capped at 4 MiB, requests at 60 s, 4 programs at once, idle stop after 15 minutes, the process group is killed on stop. The audit log keeps id, program name and decision, never arguments, keys or results.
+- **Why it is secure now:** least functionality and explicit approval (NIST CM-7, AC-3, OWASP LLM06), process isolation where the OS offers it (NIST SC-39), resource limits (CWE-400), no secrets in logs (CWE-532).
+- **Accepted risk:** Windows and macOS have no isolation yet: a local connector runs with the person's rights and can read their files. The card and the dialog say so; only the person can add one. Inside bubblewrap the system folders stay readable and, with the network on, the program can reach any address including this computer's services. TODO(security): AppContainer/restricted token on Windows (P2P-AI's vendored Codex sandbox is a candidate), sandbox-exec or a VM on macOS, and a network allow-list.
+- **Verification:** `cargo test -p claude-rust-core` 235 passed (`HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e`); real npm and PyPI servers inside bubblewrap 0.9.0, a probe file in the real home stayed hidden (`HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e`); `npm test` 308 passed (`..._202348Z_claude-ui_e60be9e`); preview click-through 10/10 (`..._202430Z_claude-ui-develop-preview_e60be9e`). Preset versions checked on OSV.dev 2026-12-06: no advisories.
+
+## 2026-12-06 — Licence pools: fail-closed exclusion lists in nexus-proxy and nexus-runtime (LIC-10b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-400, CWE-863
+- **Severity:** not applicable (new opt-in request field; without it nothing changes)
+- **Affected:** `crates/nexus-p2p-profile/src/licence_pool.rs` (new), `crates/nexus-proxy/src/routes/chat.rs`,
+  `crates/nexus-proxy/src/p2p_profile.rs`, `crates/nexus-runtime/src/server.rs`, `crates/nexus-runtime/src/licence_gate.rs`
+- **What changed:** a request may name optional model parts to leave out (`nexus_licence_pool`). One allow-list
+  parser (object with only `exclude`, 1..=64 ids, 128-byte ids from a fixed character set) runs in both services; the
+  proxy refuses the field for Ollama-served models; the runtime runs the request only when every id is an optional
+  component of the composite, and records `licence-pool-refused` otherwise.
+- **Why it is secure now:** a pool the service cannot prove it honours is refused, never ignored (NIST AC-3,
+  CWE-863); input is allow-listed and bounded (CWE-20, CWE-400); refusals are fixed texts (CWE-209); refusals are
+  audited (NIST AU-2). Accepted risk: an older runtime behind a newer proxy would ignore the field; both ship together.
+- **Verification:** `HistoryTest/runs/2026-12-06_201955Z_licence_4233c8d` (live, 8/8), `201958Z` (unit), `202004Z`
+  (full proxy and profile suites), all pass.
+
 ## 2026-12-06 — `.nxu` header cap raised from 64 KiB to 512 KiB (NT-14)
 - **Type:** hardening (limit retuned)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770 controls kept
@@ -61,6 +87,19 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the batching scheduler queues token callbacks and can finish a request before the caller's callback asks for a branch (MPX-11). That waiter was never answered and its receiver blocked for ever (a caller thread hang; seen in `tests/mpx_rewind_branch.rs` once LAT-21 made small-model decode faster). Now each scheduler tick waits at most 20 ms for callers inside `wait()` to handle the tokens already sent (lock-step, the serial path's semantics; the same race also made a batched undo land one token late), the scheduler answers branch waiters from the final point, closes any waiter left and marks the mailbox, so a later `request_branch` returns a closed channel at once. Separately, small matvecs are now split over the spin pool; when the pool is busy they run inline (panics still become errors, outputs stay disjoint).
 - **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
 - **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
+
+## 2026-12-06 — Composite store copies and .nxu files stop before the disk fills (DRV-15 part 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-636
+- **Severity:** none (protects the person's own drive)
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs`, `composite_v21.rs`; `crates/nexus-runtime/src/nxu.rs`,
+  `server.rs`, `unx_routes.rs`, `server/desktop_task_routes.rs`
+- **What changed:** blob copies into the composite store, compaction, unpack and `.nxu` writes apply the drive write
+  guard; the free-space floor is checked before the temporary file is created, so a refusal leaves nothing; an
+  invalid guard setting stops the task instead of running unguarded (fail closed). Bytes written are unchanged
+  (tested: the stored blob equals the source).
+- **Why it is secure now:** NIST SP 800-53 SC-5, SC-6 (resource limits), CM-5 (settings only from the audited registry).
+- **Verification:** [`2026-12-06_201449Z_drive-safeguards_3146d2b`](../HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md). No new dependency.
 
 ## 2026-12-06 — Conversions, growth and merges stop before the disk fills (DRV-15)
 - **Type:** hardening

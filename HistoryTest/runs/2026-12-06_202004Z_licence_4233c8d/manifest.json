@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "65216631a5cfdcb30a7dd122bd7349568b5157324c32dc481060d9582ec5cff0",
+   "size": 1377
+  },
+  "command.txt": {
+   "sha256": "96561cecb76e0164e8a4fdca1753a25180ffe3bb12dbd4c0b0f5758343b5ffad",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "8086b403041e64399b90da8b265fab0f0992f1456868fba3501712d03198aa25",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "bd45883d0ef758cac1429ab991acc2640b6a80400b382e2a7d09c7929786e06f",
+   "size": 1458
+  },
+  "results/summary.txt": {
+   "sha256": "44b8a512a4c20e6aae562d903895ef52ce6f4c96ffc506ea461b305b04880cd6",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bc1610479334f1a7d6619e350274665b9b920cbe7c1c03f51685e3df8b9d2c0d",
+  "run_id": "2026-12-06_201958Z_licence_4233c8d"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4233c8d5464ebfb6e1bcee0f4c7345981387873b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:20:04Z",
+  "dirty": false,
+  "duration_s": 7.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_202004Z_licence_4233c8d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 102,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "licence routing thread (LIC-10b)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-10b regression: full nexus-proxy and nexus-p2p-profile test suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

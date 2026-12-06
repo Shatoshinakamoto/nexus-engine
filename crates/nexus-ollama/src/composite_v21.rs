@@ -747,9 +747,18 @@ impl ComponentStore {
             let tmp = dst.with_extension(format!("tmp.{}", std::process::id()));
             {
                 let mut src = File::open(src_file)?;
-                let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
-                std::io::copy(&mut src, &mut out)?;
-                out.sync_all()?;
+                // DRV-15: the job's drive write guard (floor, slowdown pause, throttle), if it entered one.
+                let dir = tmp.parent().map(Path::to_path_buf).unwrap_or_default();
+                crate::write_guard::check_scope_floor(&dir, byte_len)?;
+                let file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+                let mut out = crate::write_guard::guarded_file(file, &dir);
+                let copied = std::io::copy(&mut src, &mut out)
+                    .and_then(|_| crate::write_guard::finish_guarded(out))
+                    .and_then(|f| f.sync_all());
+                if let Err(e) = copied {
+                    let _ = fs::remove_file(&tmp);
+                    return Err(e.into());
+                }
             }
             fs::rename(&tmp, &dst)?;
         }
@@ -862,7 +871,10 @@ impl ComponentStore {
         fs::create_dir_all(&dst_parent)?;
         let tmp = dst_parent.join(format!(".fileset-tmp.{}", std::process::id()));
         {
-            let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            // DRV-15: the job's drive write guard, if it entered one (floor re-checked every 4 GiB).
+            crate::write_guard::check_scope_floor(&dst_parent, 0)?;
+            let file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            let mut out = crate::write_guard::guarded_file(file, &dst_parent);
             for f in &ordered {
                 let mut file = File::open(f)?;
                 let mut buf = vec![0u8; 256 * 1024];
@@ -876,7 +888,7 @@ impl ComponentStore {
                     total += n as u64;
                 }
             }
-            out.sync_all()?;
+            crate::write_guard::finish_guarded(out)?.sync_all()?;
         }
         let set_sha = hex::encode(hasher.finalize());
         let dst = self.blob_path(&set_sha)?;
@@ -3148,11 +3160,14 @@ pub fn unpack_composite(
             std::process::id()
         ));
         {
-            let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            // DRV-15: the job's drive write guard, if it entered one.
+            crate::write_guard::check_scope_floor(output_dir, len)?;
+            let file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            let mut out = crate::write_guard::guarded_file(file, output_dir);
             container.seek(SeekFrom::Start(off))?;
             let mut take = (&mut container).take(len);
             std::io::copy(&mut take, &mut out)?;
-            out.sync_all()?;
+            crate::write_guard::finish_guarded(out)?.sync_all()?;
         }
         // Verify the written bytes against the digest the (signed) directory
         // records; a mismatch aborts the unpack (fail closed).
@@ -5139,9 +5154,12 @@ pub fn compact_composite(container_path: &Path, store: &ComponentStore) -> Resul
                 let mut take = (&mut src_file).take(len);
                 let tmp = store_blob.with_extension(format!("compact.{}", std::process::id()));
                 {
-                    let mut out = File::create(&tmp)?;
+                    // DRV-15: the job's drive write guard, if it entered one.
+                    let dir = tmp.parent().map(Path::to_path_buf).unwrap_or_default();
+                    crate::write_guard::check_scope_floor(&dir, len)?;
+                    let mut out = crate::write_guard::guarded_file(File::create(&tmp)?, &dir);
                     std::io::copy(&mut take, &mut out)?;
-                    out.sync_all()?;
+                    crate::write_guard::finish_guarded(out)?.sync_all()?;
                 }
                 fs::rename(&tmp, &store_blob)?;
             }

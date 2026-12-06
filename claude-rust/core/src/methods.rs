@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 64] = [
+pub const BRIDGE_METHODS: [&str; 68] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -72,6 +72,11 @@ pub const BRIDGE_METHODS: [&str; 64] = [
     "mcp.call",
     "mcp.signIn",
     "mcp.signOut",
+    // Local connectors (plan DEV-36, 2026-12-06): MCP programs on this computer, approved command lines only.
+    "localMcp.list",
+    "localMcp.save",
+    "localMcp.remove",
+    "localMcp.stop",
     // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
     "models.pick",
     "develop.get",

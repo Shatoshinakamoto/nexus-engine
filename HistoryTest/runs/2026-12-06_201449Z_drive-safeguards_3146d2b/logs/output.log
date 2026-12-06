@@ -1,0 +1,14 @@
+     Running unittests src/lib.rs (target/debug/deps/nexus_ollama-a35fdae8c221916e)
+test result: ok. 121 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+     Running tests/convert_write_guard.rs (target/debug/deps/convert_write_guard-5026e587d045db51)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/nxm_composite_v21_integration.rs (target/debug/deps/nxm_composite_v21_integration-d7218a2859a968f8)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+     Running tests/universal_container_integration.rs (target/debug/deps/universal_container_integration-c966f76ba2973a10)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-3ded0efbbf42334a)
+test result: ok. 934 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 22.78s
+     Running tests/desktop_routes.rs (target/debug/deps/desktop_routes-fc9e1a9c50ab406c)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+     Running tests/nxu_cli.rs (target/debug/deps/nxu_cli-78fd652755a0f676)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
