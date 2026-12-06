@@ -91,6 +91,9 @@ Server (Ollama- and OpenAI-compatible routes):
 ```bash
 nexus-runtime serve --models-dir ./models
 curl -s localhost:11436/api/tags          # direct models show "format": "ollama-direct", "gguf-direct", ...
+curl -s localhost:11436/api/show -d '{"model":"ollama--qwen2.5--0.5b"}'   # architecture, context length, capabilities
+curl -s localhost:11436/api/generate -d '{"model":"ollama--qwen2.5--0.5b"}'                 # load only (Ollama semantics)
+curl -s localhost:11436/api/generate -d '{"model":"ollama--qwen2.5--0.5b","keep_alive":0}'  # unload
 curl -s localhost:11436/api/chat -d '{"model":"ollama--qwen2.5--0.5b","stream":false,
   "messages":[{"role":"user","content":"What is the capital of Japan?"}]}'
 curl -s localhost:11436/v1/nexus/direct-load                     # the setting
@@ -143,6 +146,7 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 ## 8. Test evidence
 
 - Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (14 tests, 3 for split sets), `direct_load::tests`,
+  `ollama_direct_compat.rs` (`/api/show` for a direct model, load / unload through `/api/generate`; 2026-12-06),
   `claude-ui/tests/direct-load.test.ts`, Rust shell parity fixtures.
 - Real runs (native, in-process, no Ollama / llama.cpp): Qwen 2.5 0.5B Q4_K_M and Q8_0 from an Ollama store,
   SmolLM2 135M Instruct BF16 safetensors, a plain Q8_0 GGUF matching the converted `.nexus` greedy output, and the

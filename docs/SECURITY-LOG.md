@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — /api/show for direct models and load/unload through /api/generate
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-200, CWE-400, CWE-20
+- **Severity:** not applicable (compatibility fix on existing routes)
+- **Affected:** `crates/nexus-runtime/src/unx_routes.rs` (`direct_show`), `server.rs` (`handle_api_generate`, `keep_alive_is_zero`)
+- **What changed:** `/api/show` describes direct-load models; `/api/generate` with no prompt loads or (with `keep_alive: 0`) unloads.
+- **Why it is secure now:** the model name is matched only against the direct-load listing, which already refuses links
+  outside the models folder, and is never joined into a path (CWE-22); the answer carries the label and header values,
+  never an absolute path (CWE-200, checked by the test); the GGUF header reader bounds every count, and `config.json` /
+  `tokenizer_config.json` are read only below 1 MiB / 8 MiB (CWE-400); `keep_alive` strings are parsed against a short
+  allow-list (CWE-20). Unloading only drops the in-memory engine of a validated name.
+- **Verification:** `cargo test -p nexus-runtime --test ollama_direct_compat` (1 passed) and `server::` unit tests (49 passed); run in `HistoryTest/runs/` linked from `docs/features/direct-model-loading.md`.
+
 ## 2026-12-06 — `.nxu` header cap raised from 64 KiB to 512 KiB (NT-14)
 - **Type:** hardening (limit retuned)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770 controls kept

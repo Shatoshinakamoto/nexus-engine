@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Ollama compatibility for direct-load models and load/unload requests
+
+### Fixed
+- `/api/show` answers for models listed for direct loading (GGUF, safetensors, Ollama, LM Studio) instead of 404:
+  architecture, context length, chat template and capabilities (`completion`, plus `tools` when the template mentions
+  tools), read from the file's header. Ollama clients now see them as installed.
+- `/api/generate` accepts a request without `prompt`: an empty prompt loads the model without generating
+  (`done_reason: "load"`), and `keep_alive: 0` with no prompt unloads it (`done_reason: "unload"`), as in Ollama.
+  Before, a missing prompt was refused (422) and an empty one generated 32 tokens. Reported by the 9router port.
+
+### Evidence
+- Test `crates/nexus-runtime/tests/ollama_direct_compat.rs`; run linked in `docs/features/direct-model-loading.md`.
+
 ## 2026-12-06 - NT-12 research: secure aggregation measured
 
 ### Added

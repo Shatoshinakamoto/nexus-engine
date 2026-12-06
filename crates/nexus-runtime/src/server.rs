@@ -4160,7 +4160,13 @@ async fn handle_api_chat(
 #[derive(Debug, Deserialize)]
 struct OllamaGenerateRequest {
     model: String,
+    /// Ollama semantics: a missing or empty prompt only loads the model (or unloads it with `keep_alive: 0`).
+    #[serde(default)]
     prompt: String,
+    /// Ollama `keep_alive`: a number of seconds or a duration string. Only "unload now" (`0`, `"0"`, `"0s"`, `"0m"`)
+    /// is acted on, and only for a request without a prompt; other values are accepted and ignored.
+    #[serde(default)]
+    keep_alive: Option<serde_json::Value>,
     #[serde(default)]
     stream: Option<bool>,
     #[serde(default)]
@@ -4194,11 +4200,46 @@ struct OllamaGenerateRequest {
     nexus_adapter: Option<String>,
 }
 
+/// True when an Ollama `keep_alive` value means "unload now": the number 0 or a zero duration string
+/// (`"0"`, `"0s"`, `"0m"`, `"0h"`). Negative values (keep forever) and anything else are false.
+fn keep_alive_is_zero(v: &serde_json::Value) -> bool {
+    match v {
+        serde_json::Value::Number(n) => n.as_f64() == Some(0.0),
+        serde_json::Value::String(t) => {
+            let t = t.trim();
+            let digits = t.trim_end_matches(['s', 'm', 'h']);
+            // SECURITY: bounded, allow-listed parse of a client string (CWE-20).
+            t.len() <= 16 && !digits.is_empty() && digits.chars().all(|c| c == '0' || c == '.') && digits.contains('0')
+        }
+        _ => false,
+    }
+}
+
 async fn handle_api_generate(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OllamaGenerateRequest>,
 ) -> std::result::Result<Response, ApiError> {
     let clean_model = validate_model_name(&req.model)?;
+    // Ollama load / unload requests: no prompt (or an empty one) means "load the model" and, with `keep_alive: 0`,
+    // "unload it". Nothing is generated, matching Ollama, so clients that pre-load models do not start a generation.
+    if req.prompt.is_empty() {
+        let unload = req.keep_alive.as_ref().is_some_and(keep_alive_is_zero);
+        if unload {
+            // SECURITY: only the validated name is used as the cache key (CWE-20); a model that is not loaded is a
+            // no-op, not an error, as in Ollama.
+            state.engines.write().await.remove(&clean_model);
+        } else {
+            state.get_or_load_engine(&clean_model).await?;
+        }
+        return Ok(Json(serde_json::json!({
+            "model": clean_model,
+            "created_at": crate::native_work::utc_now(),
+            "response": "",
+            "done": true,
+            "done_reason": if unload { "unload" } else { "load" },
+        }))
+        .into_response());
+    }
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     gate_chat_text(
         &state,
