@@ -1351,6 +1351,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_204815Z_runtime_c2d67a3,2026-12-06T20:48:15Z,runtime,c2d67a3,,cloud container,fail,1328,2,9,nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels
 2026-12-06_205013Z_runtime-kv-store_fee0ae5,2026-12-06T20:50:13Z,runtime-kv-store,fee0ae5,,cloud container,pass,,,,Prefill vs decode split: block decode + F16C
 2026-12-06_205242Z_runtime-kv-store_fee0ae5,2026-12-06T20:52:42Z,runtime-kv-store,fee0ae5,,cloud container,pass,6,0,0,Compressed KV final check (block decode + F16C)
+2026-12-06_210000Z_runtime-latency_ffa8190,2026-12-06T21:00:00Z,runtime-latency,ffa8190,,cloud container,pass,0,0,0,Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)
 2026-12-06_210321Z_ar06-ledger_de4fe59,2026-12-06T21:03:21Z,ar06-ledger,de4fe59,,cloud container,pass,,,,AR-06: scheduler page charge vs unique KV pages with a shared prefix
 2026-12-06_210417Z_ar06-ledger_de4fe59,2026-12-06T21:04:17Z,ar06-ledger,de4fe59,,cloud container,pass,,,,AR-06: shared-prefix batch under tight vs loose KV budget
 2026-12-06_210526Z_ar-c4-cost-gate_de4fe59,2026-12-06T21:05:26Z,ar-c4-cost-gate,de4fe59,,cloud container,pass,,,,AR-C4: cloud host disk speed vs NXWP decode (cost gate)
