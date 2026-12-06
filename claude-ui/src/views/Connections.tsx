@@ -29,6 +29,7 @@ import { shellQuote } from "../shared/playground";
 import { describeP2pJoin, parseP2pJoin, p2pJoinErrorText } from "../shared/p2p-join";
 import { t } from "../strings/en";
 import type { ConnectionInfo, SecretMeta } from "../bridge/types";
+import { ProviderCatalog } from "../components/ProviderCatalog";
 
 /** A connection id from a display name: lowercase letters, digits and dashes, 1 to 32 characters. */
 export function connectionId(name: string, taken: readonly string[]): string {
@@ -67,6 +68,7 @@ export function ConnectionsView() {
   const [items, setItems] = useState<ConnectionInfo[]>([]);
   const [keys, setKeys] = useState<SecretMeta[]>([]);
   const [draft, setDraft] = useState<ConnectionInfo | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [results, setResults] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [tokenFile, setTokenFile] = useState("~/.config/nexus/p2p-token");
@@ -143,9 +145,14 @@ export function ConnectionsView() {
       <Card
         title="Services"
         actions={
-          <Button icon="plus" disabled={items.length >= 16} onClick={() => setDraft({ ...EMPTY })}>
-            Add
-          </Button>
+          <div className="row">
+            <Button icon="search" disabled={items.length >= 64} onClick={() => setCatalogOpen((v) => !v)} aria-expanded={catalogOpen}>
+              Browse providers
+            </Button>
+            <Button icon="plus" disabled={items.length >= 64} onClick={() => setDraft({ ...EMPTY })}>
+              Add
+            </Button>
+          </div>
         }
       >
         {items.length === 0 ? (
@@ -193,6 +200,18 @@ export function ConnectionsView() {
         {!enabled && items.length > 0 ? <Callout tone="info">Switch Connections on to test them.</Callout> : null}
       </Card>
 
+      {catalogOpen ? (
+        <ProviderCatalog
+          keyNames={keys.map((k) => k.name)}
+          onClose={() => setCatalogOpen(false)}
+          onPick={(p) => {
+            setCatalogOpen(false);
+            const hasKey = !!p.keyName && keys.some((k) => k.name === p.keyName);
+            setDraft({ ...EMPTY, name: p.name.slice(0, 64), kind: "openai", baseUrl: p.baseUrl, secret: hasKey ? p.keyName : null });
+            if (p.keyName && !hasKey) toast("info", `Add the key ${p.keyName}`, "Store it under Settings › Keys, then pick it in the form.");
+          }}
+        />
+      ) : null}
       {draft ? (
         <Card title={draft.id ? `Edit ${draft.name}` : "Add a connection"} subtitle="Saving a new address or key asks you first and names the host the key goes to.">
           <div className="grid cols-2">

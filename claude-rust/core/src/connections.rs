@@ -32,7 +32,7 @@ use url::Url;
 use crate::secrets::SECRET_NAME_RE;
 
 /// Connections that can be saved.
-pub const MAX_CONNECTIONS: usize = 16;
+pub const MAX_CONNECTIONS: usize = 64;
 /// Longest address, in characters.
 pub const MAX_URL_CHARS: usize = 512;
 /// Longest display name, in characters.
@@ -275,13 +275,21 @@ pub fn needs_confirmation(prev: Option<&Connection>, next: &Connection) -> bool 
     }
 }
 
-/// The address a test asks: `<base>/models` when the base already ends in `/v1`, else `<base>/v1/models`.
-pub fn models_url(base: &str) -> String {
-    if base.ends_with("/v1") {
-        format!("{base}/models")
+/// Joins an OpenAI-style route to a base address the way OpenAI-compatible SDKs treat `base_url`: a base that has a
+/// path (`https://api.groq.com/openai/v1`, `.../v1beta/openai`, `.../api/paas/v4`) gets `/<tail>` directly; a bare
+/// host (`https://gw.example.net`) gets `/v1/<tail>`. `tail` is a fixed route from this crate, never user input.
+pub fn api_url(base: &str, tail: &str) -> String {
+    let has_path = url::Url::parse(base).map(|u| !u.path().trim_matches('/').is_empty()).unwrap_or(false);
+    if has_path {
+        format!("{base}/{tail}")
     } else {
-        format!("{base}/v1/models")
+        format!("{base}/v1/{tail}")
     }
+}
+
+/// The address a test asks: `<base>/models` for a base with a path (e.g. ending in `/v1`), else `<base>/v1/models`.
+pub fn models_url(base: &str) -> String {
+    api_url(base, "models")
 }
 
 /// Model ids from an OpenAI-style `{ data: [{ id }] }` answer: allow-listed characters, at most 128 each and
@@ -396,6 +404,9 @@ mod tests {
     fn model_lists_are_allow_listed_and_capped() {
         assert_eq!(models_url("https://e.com/v1"), "https://e.com/v1/models");
         assert_eq!(models_url("https://e.com"), "https://e.com/v1/models");
+        assert_eq!(models_url("https://api.groq.com/openai/v1"), "https://api.groq.com/openai/v1/models");
+        assert_eq!(api_url("https://generativelanguage.googleapis.com/v1beta/openai", "chat/completions"), "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+        assert_eq!(api_url("https://open.bigmodel.cn/api/paas/v4", "models"), "https://open.bigmodel.cn/api/paas/v4/models");
         let many: Vec<Value> = (0..300).map(|i| json!({"id": format!("m{i}")})).collect();
         assert_eq!(
             parse_models(&json!({"data": many}).to_string())

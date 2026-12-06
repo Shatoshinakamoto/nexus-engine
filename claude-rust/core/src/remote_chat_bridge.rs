@@ -129,11 +129,7 @@ impl Bridge {
             }
             None => None,
         };
-        let url = if c.base_url.ends_with("/v1") {
-            format!("{}/chat/completions", c.base_url)
-        } else {
-            format!("{}/v1/chat/completions", c.base_url)
-        };
+        let url = crate::connections::api_url(&c.base_url, "chat/completions");
         let reply = self
             .deps
             .catalog
