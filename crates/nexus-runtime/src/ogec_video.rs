@@ -486,7 +486,8 @@ pub fn run_loop(
             }
             let left = changed.iter().filter(|c| **c).count() as f32 / changed.len().max(1) as f32;
             // Settle candidates: pending patches with no changed patch nearby.
-            let mut refine_mask = changed.clone();
+            let mut settle_mask = vec![false; changed.len()];
+            let mut settle_pts: Vec<(i64, i64)> = Vec::new();
             if spec.settle_radius > 0 {
                 let d = dominant_motion(&motion);
                 let r = spec.settle_radius as i64;
@@ -496,7 +497,6 @@ pub fn run_loop(
                     .map(|(x, y)| (x - d.0 as i64, y - d.1 as i64))
                     .filter(|&(x, y)| x >= 0 && y >= 0 && x < w as i64 && y < h as i64)
                     .collect();
-                let mut n = 0usize;
                 pending.retain(|&(x, y)| {
                     let (px, py) = (x / p as i64, y / p as i64);
                     let k = py as usize * pw + px as usize;
@@ -510,13 +510,10 @@ pub fn run_loop(
                             }
                         }
                     }
-                    if !refine_mask[k] {
-                        refine_mask[k] = true;
-                        n += 1;
-                    }
+                    settle_mask[k] = true;
+                    settle_pts.push((x, y));
                     false
                 });
-                settled_share = n as f32 / changed.len().max(1) as f32;
             }
             if left > spec.max_changed {
                 (
@@ -524,7 +521,7 @@ pub fn run_loop(
                     (true, 1.0, changed_share, pred.predictable),
                 )
             } else {
-                let rep = match refine_box(&refine_mask, w, h, spec.patch, spec.min_box) {
+                let rep = match refine_box(&changed, w, h, spec.patch, spec.min_box) {
                     None => (false, 0.0, changed_share, pred.predictable),
                     Some((bx, by, bw, bh)) => {
                         // The box is refined from the source itself (like a whole-frame
@@ -540,7 +537,7 @@ pub fn run_loop(
                         }
                         // Soft edges: full weight on changed patches, fading to 0
                         // over half a patch outside them, so no hard seams.
-                        blend_feather(&mut next, &full, &refine_mask, spec.patch, (bx, by, bw, bh));
+                        blend_feather(&mut next, &full, &changed, spec.patch, (bx, by, bw, bh));
                         if spec.settle_radius > 0 {
                             // Patches refined for motion inside the frame (not
                             // content entering at an edge) wait for a settle pass.
@@ -557,6 +554,44 @@ pub fn run_loop(
                         (false, share, changed_share, pred.predictable)
                     }
                 };
+                // Settle pass in its own box, placed so that it holds no changed
+                // patch: the model must not see the moving object again while
+                // it repaints the background beside it. With no clean box this
+                // step, the patches wait for a later one.
+                if !settle_pts.is_empty() {
+                    match clean_box(&settle_mask, &changed, w, h, p, spec.min_box) {
+                        Some((bx, by, bw, bh)) => {
+                            // Settle only the patches inside the box; the rest wait.
+                            let inside = |&(x, y): &(i64, i64)| {
+                                x >= bx as i64
+                                    && y >= by as i64
+                                    && x < (bx + bw) as i64
+                                    && y < (by + bh) as i64
+                            };
+                            let mut done = 0usize;
+                            for &(x, y) in &settle_pts {
+                                let k = (y as usize / p) * pw + x as usize / p;
+                                if inside(&(x, y)) {
+                                    done += 1;
+                                } else {
+                                    settle_mask[k] = false;
+                                    pending.push((x, y));
+                                }
+                            }
+                            let crop = cur.crop(bx, by, bw, bh);
+                            let refined = checked(refine(&crop, i)?, bw, bh)?;
+                            let mut full = next.clone();
+                            for r in 0..bh {
+                                let d = ((by + r) * w + bx) * 3;
+                                full.rgb[d..d + bw * 3]
+                                    .copy_from_slice(&refined.rgb[r * bw * 3..(r + 1) * bw * 3]);
+                            }
+                            blend_feather(&mut next, &full, &settle_mask, p, (bx, by, bw, bh));
+                            settled_share = done as f32 / changed.len().max(1) as f32;
+                        }
+                        None => pending.extend(settle_pts),
+                    }
+                }
                 if let Some(mem) = memory.as_mut() {
                     // Remember the patches that were steady this step and moved
                     // with the background; a moving object never qualifies, so
@@ -587,6 +622,49 @@ pub fn run_loop(
         });
     }
     Ok((outs, reports))
+}
+
+/// OGEC-9b: the `min_box`-sided, `ALIGN`-aligned box inside the frame that
+/// holds no `avoid` patch and the most `want` patches;
+/// ties keep the first found from the top left. `None` when no clean box holds
+/// any wanted patch. One box per step keeps the settle pass to one extra
+/// refine call (CWE-400).
+pub fn clean_box(
+    want: &[bool],
+    avoid: &[bool],
+    w: usize,
+    h: usize,
+    patch: usize,
+    min_box: usize,
+) -> Option<(usize, usize, usize, usize)> {
+    let pw = w.div_ceil(patch);
+    let ph = h.div_ceil(patch);
+    let side = |s: usize| min_box.min(s / ALIGN * ALIGN).max(ALIGN.min(s));
+    let (bw, bh) = (side(w), side(h));
+    let mut best: Option<((usize, usize, usize, usize), usize)> = None;
+    let mut by = 0;
+    while by + bh <= h {
+        let mut bx = 0;
+        while bx + bw <= w {
+            let (qx0, qy0) = (bx / patch, by / patch);
+            let (qx1, qy1) = (
+                (bx + bw).div_ceil(patch).min(pw),
+                (by + bh).div_ceil(patch).min(ph),
+            );
+            let hit = (qy0..qy1).any(|qy| (qx0..qx1).any(|qx| avoid[qy * pw + qx]));
+            if !hit {
+                let n = (qy0..qy1)
+                    .map(|qy| (qx0..qx1).filter(|qx| want[qy * pw + qx]).count())
+                    .sum::<usize>();
+                if n > 0 && best.map_or(true, |(_, b)| n > b) {
+                    best = Some(((bx, by, bw, bh), n));
+                }
+            }
+            bx += ALIGN;
+        }
+        by += ALIGN;
+    }
+    best.map(|(b, _)| b)
 }
 
 /// The most common block motion (the camera / background motion); ties keep
