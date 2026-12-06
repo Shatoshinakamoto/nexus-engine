@@ -120,6 +120,8 @@ from the project is included; NEXUS reads its files or calls its program.
 | GGUF / ggml / llama.cpp | MIT | Model file format read and written; reference runtime for comparisons | <https://github.com/ggml-org/llama.cpp> |
 | whisper.cpp | MIT | Speech-to-text worker whose `POST /inference` dialect the isolated speech backend speaks | <https://github.com/ggml-org/whisper.cpp> |
 | OpenAI Whisper | MIT | Speech-recognition model family run natively through Candle (`speech_asr_candle.rs`) | <https://github.com/openai/whisper> |
+| VITS (Kim, Kong and Son, 2021; `kakao-enterprise/vits-ljs` weights) | MIT | Text-to-speech model run natively through Candle (`ogec_vits.rs`, OGEC-6c); the architecture follows the Hugging Face `transformers` port; weights user-installed, never bundled | <https://github.com/jaywalnut310/vits>, <https://huggingface.co/kakao-enterprise/vits-ljs> |
+| CMU Pronouncing Dictionary | BSD-2-Clause, Copyright (C) 1993-2015 Carnegie Mellon University | Word pronunciations read by `ogec_g2p.rs` (OGEC-6c); installed next to the VITS model with its licence file, never bundled | <https://github.com/cmusphinx/cmudict> |
 | Ollama | MIT | Model store and API read by `nexus-ollama` | <https://github.com/ollama/ollama> |
 | LM Studio | `lms` CLI is MIT; the app has its own terms | Model folders discovered and read | <https://lmstudio.ai/> |
 | safetensors | Apache-2.0 | Tensor file format; dependency | <https://github.com/huggingface/safetensors> |
