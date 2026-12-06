@@ -122,6 +122,22 @@ The user message shows only what you typed; attachments and web sources fold und
   arguments **every time**, then sends the result back folded under **Attachments** as data. At most 3 calls per
   reply and 4 rounds per message you send; declining every call stops the round.
 
+### Local servers, GitHub alternatives and more connectors (2026-12-06, DEV-33..35)
+
+- **Local model servers.** Browse providers starts with servers on this computer: LM Studio, Ollama, llama.cpp
+  server, LocalAI, KoboldCpp, Jan, vLLM, text-generation-webui, GPT4All and AnythingLLM (each on its usual port).
+  They are saved with kind **Local model server**, which may use plain http, but only to this computer or a
+  private-network address (10.x, 172.16-31.x, 192.168.x). A key over plain http may only go to this computer. Their
+  models appear in Develop's model picker like other connections.
+- **GitHub alternatives.** The project page's **Repositories** card takes `owner/name` (GitHub) or
+  `host/owner/name`: `gitlab.com/...` (subgroups allowed), `codeberg.org/...` and `gitea.com/...` work right away;
+  a self-hosted GitLab, Gitea or Forgejo is added under Connections as a **Code server** first. Private repositories
+  use the keys `GITLAB_TOKEN`, `CODEBERG_TOKEN`, `GITEA_TOKEN`, or the code server's own key.
+- **More connectors.** 31 more vendors' own servers, each checked to answer on 2026-12-06, including the ones
+  Antigravity and LM Studio offer (Neon, Netlify, Heroku, Google developer docs; Linear, Notion, Atlassian,
+  Sentry), marked "also in ...". Browse providers also features 24 more providers from 9router's list
+  (`registry/router9-providers.json`), 56 in all.
+
 ### Claude desktop parity (2026-12-06)
 
 | Claude desktop / Claude Code | Develop |
@@ -219,6 +235,8 @@ sequenceDiagram
 | Sign-in tokens stolen or misdirected | OAuth 2.1: PKCE S256 required, `state` compared in constant time, `resource` indicator (RFC 8707) bound to the connector address, redirect to `127.0.0.1` on a random port, listener accepts loopback peers only and only `GET /callback`, 5-minute limit; every metadata, registration and token endpoint must be https and resolve to public addresses; tokens stored in the key store as `mcp-oauth.<id>`, refreshed when stale, never shown to the page | RFC 9700, RFC 8252, CWE-352, CWE-522, CWE-918, NIST IA-5 |
 | The sign-in opener is misused to launch other programs | `open_sign_in_page` opens only https addresses with no credentials, no leading `-` and no control characters, and only after the person allowed the sign-in dialog | CWE-88, CWE-601 |
 | A preset points at a local or poisoned address | Presets are generated with allow-lists (https, plain host, no templates); the shell checks every saved address again; the "more" lists are labelled not vetted | CWE-918, CWE-94 |
+| A local model server address reaches the internet in clear text, or a key crosses the network unencrypted | Kind `local` takes http only when the host is loopback or a private-network IP literal (no host names but `localhost`); a key over http only to loopback; the fetcher checks again and uses a separate client without the system proxy for local hosts, and the https-only client everywhere else | CWE-319, CWE-918, NIST SC-8 |
+| A repository name steers a request or a token to another server | `host/path` names are allow-listed (no `..`, 2 to 6 segments); only gitlab.com, codeberg.org, gitea.com or a saved code-server connection with the same host and port; addresses built from checked parts and checked against that server's API root before sending; each key goes only to its own server | CWE-918, CWE-22, CWE-522 |
 | A shared page runs code | All text escaped; page CSP `default-src 'none'; style-src 'unsafe-inline'` | CWE-79 |
 | Saved panel layout or feedback tampered with | Parsed with allow-lists; unknown values dropped | CWE-20 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
@@ -270,6 +288,10 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
   sign-in has been run yet. Some vendors only let approved apps register (Slack), and some need a registered OAuth
   app (GitHub: use a key). Connector results are text only; pictures and other media in results are left out.
   Connector tools run from Develop chats only, not from Chat. Tool calls are non-streaming and wait up to 60 s.
+- GitLab's file list does not include sizes and lists folders first, so very large repositories may show fewer
+  files (at most 50 pages of 100 entries are read). Gitea/Forgejo servers cut long lists at their own page size
+  (1,000 on Codeberg) and the list is marked truncated.
+- Local model servers are reached as they are; the app cannot tell which program answers on a port.
 - Provider presets come from 9router's list and the community models.dev catalog; an address can change after the
   catalog date. Test a connection before relying on it.
 - On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
@@ -293,10 +315,17 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
 | "This connector needs you to sign in (or a valid key)." | Press **Sign in…** on Connections, or pick the connector's key. |
 | "The connector refused the sign-in. Sign in again." | The tokens expired or were revoked: **Sign out**, then **Sign in…**. |
 | A connector is "not ready" in the Connectors menu | It could not list its tools; test it on Connections for the reason. |
+| "A local server must be on this computer (127.0.0.1) or a private network address" | Use the server's IP address (not a host name), or https and kind OpenAI-compatible for a server elsewhere. |
+| "A key over plain http may only go to this computer." | Turn on https in the server, or leave the key out. |
+| "Add host under Connections as a GitLab or Gitea/Forgejo server first." | Add the self-hosted server as a Code server under Connections. |
 | "Tool calls stopped" | 4 rounds of tool calls ran for one message; send a message to continue. |
 | A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
 
 ## 8. Test evidence
+
+Local servers, GitHub alternatives, more connectors (DEV-33..35): [Rust 226/226](../../HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md),
+[UI 299/299](../../HistoryTest/runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md),
+[preview click-through 17/17](../../HistoryTest/runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md).
 
 Providers and connectors (DEV-30..32): [Rust 220/220](../../HistoryTest/runs/2026-12-06_062714Z_claude-rust_4473ee7/RUN.md),
 [UI 293/293](../../HistoryTest/runs/2026-12-06_062718Z_claude-ui_4473ee7/RUN.md),

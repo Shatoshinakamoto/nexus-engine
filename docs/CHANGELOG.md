@@ -25,6 +25,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [Claude Code A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-2/RUN.md): 9router fails (2,050 tokens), NEXUS passes (10,756 tokens).
 - [Slow load A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-3/RUN.md), [round robin A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md), [modes and /r9 nest](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md), [Hermes A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) (partial: 1B models too weak).
 
+## 2026-12-06 - Connections: local model servers, GitHub alternatives, connectors from other apps (DEV-33..DEV-35)
+
+### Added
+- Connection kind `local` for model servers on this computer or the private network, with presets for LM Studio, Ollama, llama.cpp, LocalAI, KoboldCpp, Jan, vLLM, text-generation-webui, GPT4All and AnythingLLM; their models join Develop's model picker.
+- Develop repositories on GitLab (gitlab.com, subgroups), Codeberg, gitea.com and self-hosted GitLab / Gitea / Forgejo (connection kinds `gitlab`, `gitea`), through the same `github.*` methods (`core/src/forge.rs`).
+- 31 more connectors, each answering on 2026-12-06, with "also in Antigravity / LM Studio" labels; 24 more featured providers read from `registry/router9-providers.json` (generator's optional third input).
+
+### Evidence
+- [Rust 226/226](../HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md), [UI 299/299](../HistoryTest/runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md), [preview click-through 17/17](../HistoryTest/runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md).
+
 ## 2026-12-06 - Connections: Claude's default connectors, 9router providers, connector tools in Develop chats (DEV-30..DEV-32)
 
 ### Added

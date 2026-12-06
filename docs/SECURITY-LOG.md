@@ -2,6 +2,25 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Plain http only to local model servers; repository tokens only to their own code host
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-319, CWE-918, CWE-22, CWE-522 considered
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** claude-rust/core/src/connections.rs (kinds local/gitlab/gitea, check_local_url), catalog_search.rs
+  (client_for, local client), forge.rs, github_bridge.rs, bridge.rs (connections.test); claude-ui Connections,
+  Develop repositories card, lib/develop normalizeRepo
+- **What changed:** the one exception to https-only connections: kind `local` may use http, but only to loopback or
+  private-network IP literals, and a key over http only to loopback; the fetcher re-checks every address and uses a
+  no-proxy client only for those hosts. Repositories outside GitHub go only to gitlab.com, codeberg.org, gitea.com
+  or a saved code-server connection (exact host and port), with addresses built from allow-listed parts and checked
+  against that server's API root; each stored key is sent only to its own server.
+- **Accepted risk:** traffic to a local server on the private network over http can be read by others on that
+  network (no key is sent that way). Any program listening on a saved local port receives the chats sent to it.
+- **Why it is secure now:** NIST SC-8, SC-7, AC-4, IA-5; CWE-319, CWE-918.
+- **Verification:** `cargo test -q` in claude-rust/core (213 + 13 passed, incl. the forge/local bridge test and the
+  fetcher client_for test); `npm test` in claude-ui (299 passed); preview click-through 17/17; live checks of the
+  built addresses on Codeberg and gitlab.com. Runs: HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747, 2026-12-06_070950Z_claude-ui_6051747, 2026-12-06_071001Z_claude-ui-develop-preview_6051747.
+
 ## 2026-12-06 — 9router routing (`nexus-router9`): opt-in endpoint, key names only, person-only config
 - **Type:** hardening (new opt-in component)
 - **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-862, CWE-798, CWE-532, CWE-117, CWE-400, CWE-770, CWE-918 (partial), CWE-338 considered; OWASP LLM06

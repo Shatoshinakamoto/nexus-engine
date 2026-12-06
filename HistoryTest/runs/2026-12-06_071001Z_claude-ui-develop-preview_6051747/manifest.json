@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a351a64a598755af73eb0c9be0ad495106589bd707f647afc920e5546e553cf6",
+   "size": 1909
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "51bdffbe1177ce469aa10d9a85a63acec10777c9420d4d34a2e3cff89c4285be",
+   "size": 7250
+  },
+  "command.txt": {
+   "sha256": "4106a11ba73516a8061402553406228a74e65e9b54855a9fc042eb95ea1ae946",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "3c12a15e933f7142090e4e1594d9ce613a80c51b9a848a26a13a83f6feaeeb5d",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "262b1f61bbe3f67319916c6b9584d336e78e00fe57c451861b1ce9f07238af80",
+   "size": 20
+  },
+  "results/results.json": {
+   "sha256": "67050b2787f8111ed4fa23eecc7aeadd075a4ea3dfdaac3104e1911effefcc4b",
+   "size": 1392
+  },
+  "results/summary.txt": {
+   "sha256": "b8bef00b79907cde5f3fd8a4a42d1b670c032bf644a7e5e539a27e7d520ea800",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7efece46143d34e8986b556f4ba02f8f374db4a441b4d2b74c3bb2d7c58ac720",
+  "run_id": "2026-12-06_070950Z_claude-ui_6051747"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6051747cc8a8e3679bfac1ae67ea4404afb12af3",
+  "count_unit": "",
+  "date_utc": "2026-12-06T07:10:01Z",
+  "dirty": false,
+  "duration_s": 14.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_071001Z_claude-ui-develop-preview_6051747",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Local model servers, GitHub alternatives and more connectors click-through",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

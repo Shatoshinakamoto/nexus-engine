@@ -9,7 +9,7 @@ community [models.dev](https://models.dev/) catalog. Added 2026-12-06 (Develop D
 
 ```bash
 curl -fsSL https://models.dev/api.json -o /tmp/models-dev/api.json
-python3 scripts/gen-provider-catalog.py /tmp/models-dev/api.json claude-ui/src/lib/providerCatalog.ts
+python3 scripts/gen-provider-catalog.py /tmp/models-dev/api.json claude-ui/src/lib/providerCatalog.ts registry/router9-providers.json
 ```
 
 **Privileges.** Ordinary non-root user; reads one file and writes one file. The script itself makes no network
@@ -21,6 +21,7 @@ requests; you download the catalog first.
 |---|---|---|---|
 | 1 | path | yes | The models.dev `api.json` file (read as JSON data only). |
 | 2 | path | yes | The TypeScript file to write (normally `claude-ui/src/lib/providerCatalog.ts`). |
+| 3 | path | no | `registry/router9-providers.json` (the 9router port's provider registry, read as data only). Its online OpenAI-format providers not listed yet join the featured list; the same allow-lists apply. Added 2026-12-06. |
 
 There are no flags and no environment variables.
 

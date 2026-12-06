@@ -1250,3 +1250,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_070559Z_router9_311e1e0-4,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,pass,1,1,,Round robin over two local models with one loaded slot: reloads per request
 2026-12-06_070559Z_router9_311e1e0-5,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,pass,7,0,,"nexus-router9 modes (fusion, smart, warm-first) and /r9 nest in nexus-proxy"
 2026-12-06_070559Z_router9_311e1e0-6,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,partial,2,3,,Hermes Agent 0.19.0 through 9router vs nexus-router9 (local llama3.2 / qwen3)
+2026-12-06_070946Z_claude-rust_6051747,2026-12-06T07:09:46Z,claude-rust,6051747,,cloud container,pass,226,0,0,"claude-rust core tests: local servers, GitLab/Gitea/Forgejo repositories"
+2026-12-06_070950Z_claude-ui_6051747,2026-12-06T07:09:50Z,claude-ui,6051747,,cloud container,pass,299,0,0,"claude-ui tests: local servers, other code hosts, connectors from other apps"
+2026-12-06_071001Z_claude-ui-develop-preview_6051747,2026-12-06T07:10:01Z,claude-ui-develop-preview,6051747,,cloud container,pass,,,,"Local model servers, GitHub alternatives and more connectors click-through"

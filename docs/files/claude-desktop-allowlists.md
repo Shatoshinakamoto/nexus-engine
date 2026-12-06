@@ -335,6 +335,13 @@ need review by the code owner and a row here with the date and the reason.
 A host name that resolves to a private or loopback address is not detected (DNS is not checked before the request),
 so only add services you trust. Loosening a rule needs review by the app's maintainers.
 
+Added 2026-12-06 (Develop DEV-33, owner request): kind `local` uses `check_local_url` instead: http or https; the
+host must be `localhost`, `127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` or `fc00::/7`
+(IP literals only, so DNS cannot redirect it); no credentials, query or fragment; a key over plain http only to
+loopback. The shared fetcher picks its client per request (`ReqwestFetcher::client_for`): plain http only for those
+hosts, through a client that never uses the system proxy; https elsewhere through the https-only client. Kinds
+`gitlab` and `gitea` (self-hosted code servers, DEV-34) use the normal https rules.
+
 Added 2026-12-06 (Develop DEV-30): kind `mcp` (a remote MCP server; the same address rules). Request addresses are
 joined like the OpenAI SDKs (`api_url`): an address with a path gets `/<route>`, a bare host gets `/v1/<route>`.
 
@@ -375,3 +382,18 @@ the Develop thread (owner request: Claude's default connectors and more).
 The opener is the one exception to section 1's host allow-list: it opens the address the connector's own
 authorization server names, after the person allowed the dialog that names that host. Loosening any rule needs
 review by the app's maintainers.
+
+### 11f. Code hosts other than GitHub (`github.*` with `host/path`)
+
+`forge.rs` and the forge part of `github_bridge.rs` in [`claude-rust/core/src/`](../../claude-rust/core/src/),
+added 2026-12-06 by the Develop thread (owner request: open source GitHub alternatives).
+
+| Entry | API | Stored key | Why it is there |
+|---|---|---|---|
+| `gitlab.com` | GitLab REST v4 (`/api/v4`) | `GITLAB_TOKEN` | Largest public GitLab; owner request 2026-12-06. |
+| `codeberg.org` | Forgejo / Gitea REST v1 (`/api/v1`) | `CODEBERG_TOKEN` | Main public Forgejo host; owner request 2026-12-06. |
+| `gitea.com` | Gitea REST v1 | `GITEA_TOKEN` | Gitea's own public host; owner request 2026-12-06. |
+| A saved Connection of kind `gitlab` or `gitea` | as its kind | the connection's own key | Self-hosted servers; matched by exact host and port. |
+
+Any other host is refused before a request is made. Adding a public host here needs a code change and review; a
+self-hosted server is added by the person under Connections (the save asks in a native dialog).
