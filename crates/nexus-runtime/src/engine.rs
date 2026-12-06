@@ -6367,6 +6367,11 @@ impl<'e> GenSession<'e> {
         self.prefill_pos < self.prompt_ids.len()
     }
 
+    /// Prompt tokens still waiting for prefill (0 once decoding).
+    pub fn prefill_remaining(&self) -> usize {
+        self.prompt_ids.len().saturating_sub(self.prefill_pos)
+    }
+
     /// Bytes the KV pages of this session hold in their stored format, summed over all attention layers.
     pub fn kv_stored_bytes(&self) -> usize {
         self.state

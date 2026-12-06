@@ -58,6 +58,9 @@ pub struct BatchingConfig {
     pub kv_tokens: u64,
     /// Prompt tokens prefilled per request per tick.
     pub prefill_chunk: usize,
+    /// AR-18 (opt-in): prompt tokens prefilled per tick across ALL requests, first come first served; `0` = no
+    /// global budget (each prefilling request gets `prefill_chunk` every tick, the old behaviour).
+    pub prefill_budget: usize,
 }
 
 impl Default for BatchingConfig {
@@ -68,6 +71,7 @@ impl Default for BatchingConfig {
             max_queued: 128,
             kv_tokens: 65_536,
             prefill_chunk: 32,
+            prefill_budget: 0,
         }
     }
 }
@@ -126,6 +130,9 @@ impl BatchingConfig {
         if let Some(v) = get("NEXUS_BATCH_PREFILL_CHUNK") {
             c.prefill_chunk = v as usize;
         }
+        if let Some(v) = get("NEXUS_BATCH_PREFILL_BUDGET") {
+            c.prefill_budget = v as usize;
+        }
         // RCR-13: `serve --max-sessions N` (set once at start) turns batching on with N running requests and wins
         // over the environment, so the desktop can switch it on through an ordinary runtime argument.
         if let Some(n) = CLI_MAX_SESSIONS.get() {
@@ -151,6 +158,10 @@ impl BatchingConfig {
         }
         if self.prefill_chunk == 0 || self.prefill_chunk > 4096 {
             return Err("prefill_chunk must be 1..=4096".into());
+        }
+        // SECURITY: bounded work per tick (CWE-400); 0 keeps the per-request chunk only.
+        if self.prefill_budget > 65_536 {
+            return Err("prefill_budget must be 0..=65536".into());
         }
         Ok(())
     }
@@ -1684,6 +1695,9 @@ fn scheduler_thread(
             let ids: Vec<String> = active.iter().map(|(i, _)| i.clone()).collect();
             let mut plans: Vec<(String, StepPlan)> = Vec::new();
             let mut finished: Vec<(String, std::result::Result<(), RuntimeError>)> = Vec::new();
+            // AR-18: prompt tokens this tick may still prefill across all requests (arrival order = first served),
+            // so a burst of long prompts cannot stall the requests that are already answering.
+            let mut prefill_left = if cfg.prefill_budget == 0 { usize::MAX } else { cfg.prefill_budget };
             for id in ids {
                 let Some(pos) = active.iter().position(|(i, _)| *i == id) else {
                     continue;
@@ -1954,7 +1968,13 @@ fn scheduler_thread(
                 };
                 // MPX-11: re-read, since a rewind applied above turns a decoding session back into a prefilling one.
                 let outcome = if session.needs_prefill() {
-                    session.prefill(cfg.prefill_chunk).map(|_| ())
+                    if prefill_left == 0 {
+                        Ok(()) // AR-18: budget spent; this request continues its prefill next tick.
+                    } else {
+                        let n = cfg.prefill_chunk.min(prefill_left);
+                        prefill_left -= n.min(session.prefill_remaining()).max(1);
+                        session.prefill(n).map(|_| ())
+                    }
                 } else {
                     match session.begin_step(&mut cb) {
                         Ok(Some(plan)) => {

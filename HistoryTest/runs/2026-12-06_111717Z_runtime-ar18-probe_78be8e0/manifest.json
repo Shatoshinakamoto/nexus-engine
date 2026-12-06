@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "81ca45f0ce684e8ef6b2f85e2ce318e3efc24f8437c63158043d6f4c5a683ac2",
+   "size": 1482
+  },
+  "command.txt": {
+   "sha256": "659811606a73b02977d4d3c95785dd3376098475d771c1db84a69b0e5a1fd15a",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "490ca25c3fe52fbc65726e37f5515d2d3a75cf6c7d10a29ffeb8ae72c856f3c0",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "8784f49fc22846886f6249b6be9bf2188d8ff7c27eea631b3ef40fa673aef56f",
+   "size": 353
+  },
+  "results/summary.txt": {
+   "sha256": "b442f44fdb856eca17bc5c92383b31ebb3f92538365f41ad27d3d235dcf3534f",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed67f6df6808f4360cc43607d71d05f8bfe0196b3822ad2ef74a9aa2f6c11a1f",
+  "run_id": "2026-12-06_111631Z_runtime-ar03_99639ee"
+ },
+ "run": {
+  "area": "runtime-ar18-probe",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "78be8e018e539371fd61eaddfe3b4f106fac26da",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:17:17Z",
+  "dirty": false,
+  "duration_s": 22.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_111717Z_runtime-ar18-probe_78be8e0",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-18 probe baseline: decode gaps during 4 long prefills",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
