@@ -199,6 +199,10 @@ plan P26), then `models.pick` (2026-11-30, Model Workshop intake), so there are 
 | `mcp.call` | Run one connector tool: asks in a native dialog every time showing connector, tool and arguments; arguments at most 64 KiB; text result at most 64 KiB (media left out); 60 s; audit keeps host and tool only. Added 2026-12-06, DEV-31. | 128 KiB |
 | `mcp.signIn` | OAuth 2.1 sign-in for a connector: section 11e. Added 2026-12-06, DEV-31. | 4 KiB |
 | `mcp.signOut` | Forget a connector's OAuth tokens and session; recorded in Activity. Added 2026-12-06, DEV-31. | 4 KiB |
+| `localMcp.list` | Saved local connectors, which run, and this computer's isolation (`bubblewrap` or `none`). Added 2026-12-06, DEV-36. `mcp.tools` and `mcp.call` take their `stdio-` ids (section 11g). | 4 KiB |
+| `localMcp.save` | Add or edit a local connector: argv (1 to 32 parts, 512 characters each, no shells, sudo, inline code or control characters), up to 8 key-to-variable mappings, up to 4 absolute folders, network on/off; asks in a native dialog showing all of it; recorded. Added 2026-12-06, DEV-36. | 64 KiB |
+| `localMcp.remove` | Stop and forget a local connector; recorded. Added 2026-12-06, DEV-36. | 4 KiB |
+| `localMcp.stop` | Stop a running local connector. Added 2026-12-06, DEV-36. | 4 KiB |
 
 Caps are in `method_payload_bytes` and `DEFAULT_PAYLOAD_BYTES` in `claude-rust/core/src/limits.rs` (the removed
 Electron shell kept them in `src/main/limits.ts`; the caps of methods added after it was removed are listed in
@@ -397,3 +401,20 @@ added 2026-12-06 by the Develop thread (owner request: open source GitHub altern
 
 Any other host is refused before a request is made. Adding a public host here needs a code change and review; a
 self-hosted server is added by the person under Connections (the save asks in a native dialog).
+
+### 11g. Local connectors (`localMcp.*`, `mcp.*` with `stdio-` ids)
+
+`mcp_stdio.rs` and `local_mcp_bridge.rs` in [`claude-rust/core/src/`](../../claude-rust/core/src/), added 2026-12-06 by
+the Develop thread (owner request: what Antigravity, LM Studio and AnythingLLM support; plan DEV-36). Changing any list
+below changes what a local program can see or do and needs review.
+
+| List | Entries | Why |
+|---|---|---|
+| bubblewrap paths | `/usr/bin/bwrap`, `/bin/bwrap`, `/usr/local/bin/bwrap` | Fixed system paths only, never PATH (CWE-427). |
+| Variables passed from the app | `PATH`, `LANG`, `LC_ALL`, `SYSTEMROOT`, `WINDIR`, `PATHEXT` | Programs need them to start; no keys. |
+| Passed only with the network on | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` (and lower case), `SSL_CERT_FILE`, `SSL_CERT_DIR`, `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`, `UV_NATIVE_TLS` | Package downloads behind a company proxy; certificate files under home are shared read-only. |
+| Set by the app | `HOME`, `USERPROFILE` = the connector's folder; `TMPDIR`, `TEMP`, `TMP`, `APPDATA`, `LOCALAPPDATA`, `npm_config_cache`, `UV_CACHE_DIR` inside it; `NO_COLOR=1`, `npm_config_update_notifier=false` | Keeps caches and writes in the connector's own folder. |
+| Variables a key may not set | `PATH`, `HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TMPDIR`, `TEMP`, `TMP`, `NODE_OPTIONS`, `NODE_PATH`, `PYTHONPATH`, `PYTHONHOME`, `PYTHONSTARTUP`, `PERL5LIB`, `RUBYOPT`, `BASH_ENV`, `ENV`, `IFS`, `SHELLOPTS`, and any `LD_*`, `DYLD_*`, `NPM_CONFIG_*`, `UV_*` | They change how programs find and load code (CWE-427). |
+| Shared read-only from home (Linux) | PATH entries under home (the toolchain folder above a `bin` entry, never home or `~/.local` whole), `~/.local/share/uv` | So `node`/`npx` from nvm or volta and uv's Pythons start inside the sandbox. |
+| UI presets (`claude-ui/src/lib/localConnectors.ts`) | the nine servers listed in features/develop-tab.md, exact versions | Common servers in Claude Desktop, LM Studio and AnythingLLM docs; pinned for supply chain (NIST SP 800-161); OSV.dev clean 2026-12-06. |
+
