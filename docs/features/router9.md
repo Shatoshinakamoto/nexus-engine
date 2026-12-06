@@ -258,3 +258,4 @@ curl -s http://127.0.0.1:20129/api/bench
 | [`075800Z_router9-swarm_b170001`](../../HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001/RUN.md) | Live warm pool, swarm combo, router model | pass: swarm answered 45 with 1 delegation, 0 loads |
 | [`112300Z_router9-bench_8b94fd5`](../../HistoryTest/runs/2026-12-06_112300Z_router9-bench_8b94fd5/RUN.md) | PC GPU benchmark, 8 Ollama models, 7900 XT 20 GB | partial: gpt-oss:20b 6/6, swarm 2/2 in 3.4 s; pool not kept together on the GPU (fixed 3b5b996c) |
 | [`115205Z_router9_3b5b996`](../../HistoryTest/runs/2026-12-06_115205Z_router9_3b5b996/RUN.md) | Unit tests after the GPU pool fit fix | pass, 556 |
+| [`201513Z_router9-runtime_d5dcfb6`](../../HistoryTest/runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md) | NEXUS runtime as a provider, live (Qwen2.5 0.5B) + OSV dependency check | pass after two router fixes |
