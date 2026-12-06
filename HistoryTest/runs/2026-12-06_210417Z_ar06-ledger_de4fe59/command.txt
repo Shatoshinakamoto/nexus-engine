@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash scripts/real/ar06_budget_probe.sh /home/user/realmodels/smollm2-135m-instruct

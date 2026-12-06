@@ -24,6 +24,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-06_210108Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md): HTTP 16/16 (VITS) and 19/19 (Parler), 83 unit tests.
 - [`2026-12-06_210239Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210239Z_runtime-ogec_5ffccd8/RUN.md): full suite 1283 passed, 2 failed (pre-existing `desktop_tasks_server` and `direct_load` symlink tests).
 
+## 2026-12-06 - AR-06 and AR-C4 measured, not built
+
+### Added
+- `crates/nexus-runtime/examples/ar06_ledger_probe.rs`, `scripts/real/ar06_budget_probe.py` (+ `.sh`): scheduler page
+  charge vs unique KV pages with a shared prefix, and a batch under a tight vs loose KV budget.
+- `scripts/real/ar_c4_cost_gate.sh`: uncached disk speed vs NXWP decode speed (Arena ch.37 cost gate).
+
+### Not built (owner rule: build only measured winners)
+- AR-06 unique byte ledger: 6.5x over-charge with a shared prompt, but only a 15% slower batch when the KV budget
+  binds (8K tokens) and no effect at the default 64K.
+- AR-C4 NXWP tile leasing: cloud disk 1.8-2.1 GB/s vs ~155 MB/s break-even; gate fails.
+
+### Evidence
+- `HistoryTest/runs/2026-12-06_210321Z_ar06-ledger_de4fe59`, `2026-12-06_210417Z_ar06-ledger_de4fe59`,
+  `2026-12-06_210526Z_ar-c4-cost-gate_de4fe59`.
+
 ## 2026-12-06 - Compressed KV back near `f32` speed (AR-21b follow-up)
 
 ### Changed

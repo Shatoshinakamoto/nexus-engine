@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0b942616ed765e9a04e72642019222a442711f65b98e002c89c46ed012cdeca8",
+   "size": 1592
+  },
+  "command.txt": {
+   "sha256": "28bac2cea178da1e580face837db2294e53a387a7e39bc89c37c93c2cf7eb75d",
+   "size": 164
+  },
+  "environment.md": {
+   "sha256": "35224bfaf6be391a4781bfd6cf3fd61e5436263637cc854540867def1b1fea17",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "dc414dce8ae5f241be938ba74866fa9967cc3913fef2bd79ae48206376274044",
+   "size": 738
+  },
+  "results/summary.txt": {
+   "sha256": "7a9ebf67416ef532e9935f176bfa06020cbaf506471b7c189ddabdf965d18799",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fd0b15d3d7f85391add190a802f9a18900ba9abe7613bd0447373cd20bebeef",
+  "run_id": "2026-12-06_210417Z_ar06-ledger_de4fe59"
+ },
+ "run": {
+  "area": "ar-c4-cost-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "de4fe59b2c3510100b165b4baaf533ec5820af4e",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:05:26Z",
+  "dirty": false,
+  "duration_s": 19.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_210526Z_ar-c4-cost-gate_de4fe59",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-C4: cloud host disk speed vs NXWP decode (cost gate)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

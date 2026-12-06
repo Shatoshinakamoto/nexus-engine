@@ -1,0 +1,68 @@
+{
+  "bytes_charged": 524943360,
+  "bytes_unique_est": 81100800,
+  "elapsed_s": 10.369746981,
+  "n": 8,
+  "overcount": 6.472727272727273,
+  "pages_charged": 712,
+  "pages_unique": 110,
+  "prefix_cache": "PrefixCacheStats { entries: 8, cached_tokens: 11008, hits: 7, misses: 1, reused_tokens: 9520, late_hits: 0 }",
+  "sessions": [
+    {
+      "pages": 89,
+      "prompt_tokens": 1389,
+      "session": 0,
+      "shared_pages": 86,
+      "stored_bytes": 65617920
+    },
+    {
+      "pages": 89,
+      "prompt_tokens": 1389,
+      "session": 1,
+      "shared_pages": 86,
+      "stored_bytes": 65617920
+    },
+    {
+      "pages": 89,
+      "prompt_tokens": 1389,
+      "session": 2,
+      "shared_pages": 86,
+      "stored_bytes": 65617920
+    },
+    {
+      "pages": 89,
+      "prompt_tokens": 1389,
+      "session": 3,
+      "shared_pages": 86,
+      "stored_bytes": 65617920
+    },
+    {
+      "pages": 89,
+      "prompt_tokens": 1389,
+      "session": 4,
+      "shared_pages": 86,
+      "stored_bytes": 65617920
+    },
+    {
+      "pages": 89,
+      "prompt_tokens": 1389,
+      "session": 5,
+      "shared_pages": 86,
+      "stored_bytes": 65617920
+    },
+    {
+      "pages": 89,
+      "prompt_tokens": 1389,
+      "session": 6,
+      "shared_pages": 86,
+      "stored_bytes": 65617920
+    },
+    {
+      "pages": 89,
+      "prompt_tokens": 1389,
+      "session": 7,
+      "shared_pages": 86,
+      "stored_bytes": 65617920
+    }
+  ]
+}
