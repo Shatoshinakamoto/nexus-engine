@@ -7,6 +7,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Compressed KV back near `f32` speed (AR-21b follow-up)
+
+### Changed
+- `kv_attention.rs`: compressed (f16/int8c) attention is split by query head over the matvec pool like the `f32` path
+  (LAT-1), and each KV head's rows are decoded into a reused per-thread block and fed to the `f32` attention kernel
+  (exact AVX2 path). Bit-identical to before.
+- `kv_store.rs`: f16 rows decode with F16C when present (`fast_kernels::try_halves_to_f32`), else a branch-free scalar
+  decoder; the 64K lookup table is gone.
+
+### Fixed
+- After LAT-1 made `f32` attention multi-threaded, compressed KV had fallen to 0.47-0.74x of `f32` on long prompts.
+  Now 0.93-0.97x (f16) and 0.88-0.92x (int8c) on Qwen2.5-0.5B and SmolLM2-135M.
+
+### Added
+- `scripts/real/kv_prefill_decode_split.py`: prefill vs decode time per KV dtype.
+
+### Evidence
+- `HistoryTest/runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5` (6 of 6 pass), split probes 203651Z, 204523Z, 205013Z.
+
+
 ## 2026-12-06 - Faster exact CPU kernels: transposed horizontal sums (RTM-5, RTM-6)
 
 ### Changed

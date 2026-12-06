@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — F16C half decode and threaded compressed-KV attention
+- **Type:** hardening (new `unsafe` SIMD block reviewed) / patch
+- **CVE / CWE / advisory:** none; CWE-125, CWE-787, CWE-362, CWE-758 controls
+- **Severity:** n/a (performance change, no vulnerability fixed)
+- **Affected:** `crates/nexus-ternary-kernels/src/fast_kernels.rs` (`try_halves_to_f32`), `crates/nexus-runtime/src/kv_store.rs`, `crates/nexus-runtime/src/kv_attention.rs`, `crates/nexus-runtime/src/engine.rs`
+- **What changed:** f16 KV rows are converted with F16C in an `unsafe` `target_feature` function; the compressed attention kernel runs per query-head range on worker threads and decodes into per-thread buffers.
+- **Why it is secure now:** the SIMD body runs only after runtime AVX + F16C detection (CWE-758), only when the two slices have equal length, and every 8-wide load/store is bounded by `i + 8 <= n` (CWE-125/787). Worker threads get disjoint `split_at_mut` output slices (CWE-362). Head ranges are validated (non-empty, inside `0..n_q`, output length exact) before indexing. Per-thread buffers are resized to the exact span and every row the kernel reads is overwritten first (CWE-908). Fails closed on bad shapes (NIST SI-10).
+- **Verification:** `cargo test -p nexus-runtime --lib kv_` 7 passed (all 65,536 half patterns, shard join bit-identity, bad shapes refused); real-model run [`HistoryTest/runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5`](../HistoryTest/runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5/RUN.md) 6 of 6.
+
+
 ## 2026-12-06 — Transposed-sum exact kernels keep the same bounds checks (RTM-5, RTM-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-125, CWE-787 (out-of-bounds read/write), CWE-20

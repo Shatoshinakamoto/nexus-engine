@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "74fb3243d13c650b05a9c790e135cc1204e615387925786082bafddba991c554",
+   "size": 1566
+  },
+  "command.txt": {
+   "sha256": "22e794b0db99f9ef2800cff186bef2aff4ecc354a7b1616d44d8a82e3dd48e16",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "6aea781bb22798e5746feb4d057158bd0e0cbf300fbf029cfdadd4394b739efc",
+   "size": 259
+  },
+  "logs/output.log": {
+   "sha256": "653c0d267d304b2631f24b9931035f234b411669ac900027c0a1fadbc5611b44",
+   "size": 5995
+  },
+  "results/summary.txt": {
+   "sha256": "22a129ed336f945d9dbf82d531f5a3692791a98b6111b08b8e647f0978be452a",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e896b4fe968dcbd5f7d60c3280712be9ce42f653efc401e805142f89e486c1ef",
+  "run_id": "2026-12-06_201205Z_runtime-kv-store_cbbbe93"
+ },
+ "run": {
+  "area": "runtime-kv-store",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ddcdbd14c8b79dfbe1b168a771b5aa94e335d05d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:21:08Z",
+  "dirty": false,
+  "duration_s": 212.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_202108Z_runtime-kv-store_ddcdbd1",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compressed KV after parallel head split",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

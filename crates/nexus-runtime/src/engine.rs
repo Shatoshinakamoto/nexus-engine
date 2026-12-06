@@ -4254,15 +4254,38 @@ impl NexusEngine {
                 group: kv_cache.group,
             };
             let centre = kv_cache.centre.as_deref().map(|c| c.as_slice());
-            crate::kv_attention::attend_compressed(
-                q,
-                &kv_cache.k_pages,
-                &kv_cache.v_pages,
-                centre,
-                geo,
-                opts,
-                &mut attn_out,
-            )?;
+            // LAT-1 split for compressed pages too: long spans are cut by query head over the matvec pool. Each
+            // head runs the same arithmetic as the one-call kernel, so the output is bit-identical.
+            let span = opts.window.map_or(geo.seq_len, |w| geo.seq_len.min(w));
+            let threads = crate::matvec_threads().min(n_q);
+            if threads > 1 && parallel_attention_enabled() && span * q_dim >= attn_parallel_min_work() {
+                let per = n_q.div_ceil(threads);
+                let mut items = Vec::with_capacity(threads);
+                let mut rest: &mut [f32] = &mut attn_out;
+                let mut h0 = 0;
+                while h0 < n_q {
+                    let h1 = (h0 + per).min(n_q);
+                    // SECURITY: disjoint output slices per head range, so workers never alias (CWE-362).
+                    let (chunk, tail) = rest.split_at_mut((h1 - h0) * head_dim);
+                    rest = tail;
+                    items.push((h0..h1, chunk));
+                    h0 = h1;
+                }
+                let (kp, vp) = (&kv_cache.k_pages, &kv_cache.v_pages);
+                crate::matvec_pool::run_shards(items, |(heads, chunk)| {
+                    crate::kv_attention::attend_compressed_heads(q, kp, vp, centre, geo, opts, heads, chunk)
+                })?;
+            } else {
+                crate::kv_attention::attend_compressed(
+                    q,
+                    &kv_cache.k_pages,
+                    &kv_cache.v_pages,
+                    centre,
+                    geo,
+                    opts,
+                    &mut attn_out,
+                )?;
+            }
             return Ok(attn_out);
         }
         // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.

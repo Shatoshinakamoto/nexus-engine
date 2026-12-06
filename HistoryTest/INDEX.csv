@@ -1316,6 +1316,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_113055Z_nxu-header-cap_ea9dbd0,2026-12-06T11:30:55Z,nxu-header-cap,ea9dbd0,main,cloud container,pass,20,0,0,nxu unit tests after raising the header cap to 512 KiB (NT-14)
 2026-12-06_115205Z_router9_3b5b996,2026-12-06T11:52:05Z,router9,3b5b996,,cloud container,pass,556,0,,nexus-router9 unit tests after GPU pool fit fix
 2026-12-06_201204Z_nt12-secure-agg_3146d2b,2026-12-06T20:12:04Z,nt12-secure-agg,3146d2b,main,cloud container,pass,,,,NT-12 research: secure aggregation (pairwise masking) cost and robustness cost
+2026-12-06_201205Z_runtime-kv-store_cbbbe93,2026-12-06T20:12:05Z,runtime-kv-store,cbbbe93,,cloud container,pass,6,0,0,f16 KV with branch-free half decode: real models
 2026-12-06_201449Z_drive-safeguards_3146d2b,2026-12-06T20:14:49Z,drive-safeguards,3146d2b,,cloud container,pass,1070,0,4,"DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard"
 2026-12-06_201500Z_runtime-latency_92d821f,2026-12-06T20:15:00Z,runtime-latency,92d821f,,cloud container,pass,0,0,0,LAT-11 prefill attention all items: interleaved A/B (cloud 4 vCPU)
 2026-12-06_201513Z_router9-runtime_d5dcfb6,2026-12-06T20:15:13Z,router9-runtime,d5dcfb6,,cloud container,pass,,,,"NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)"
@@ -1325,6 +1326,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_201955Z_licence_4233c8d,2026-12-06T20:19:55Z,licence,4233c8d,,cloud container,pass,8,0,,LIC-10b live: runtime honours nexus_licence_pool on a real GGUF (8 checks)
 2026-12-06_201958Z_licence_4233c8d,2026-12-06T20:19:58Z,licence,4233c8d,,cloud container,pass,21,0,0,"LIC-10b unit: shared licence-pool shape, proxy check, runtime pool check"
 2026-12-06_202004Z_licence_4233c8d,2026-12-06T20:20:04Z,licence,4233c8d,,cloud container,pass,102,0,0,LIC-10b regression: full nexus-proxy and nexus-p2p-profile test suites
+2026-12-06_202108Z_runtime-kv-store_ddcdbd1,2026-12-06T20:21:08Z,runtime-kv-store,ddcdbd1,,cloud container,invalid,6,0,0,"INVALID (The test uses target/release binaries, which were built at 20:12 UTC before commit ddcdbd1 changed the attention code. Numbers measure the old binary, not ddcdbd1.): Compressed KV after paral"
 2026-12-06_202312Z_claude-rust_e60be9e,2026-12-06T20:23:12Z,claude-rust,e60be9e,,cloud container,pass,235,0,0,claude-rust-core tests with local connectors (DEV-36)
 2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e,2026-12-06T20:23:34Z,claude-rust-local-mcp-real,e60be9e,,cloud container,pass,1,0,0,Real npm and PyPI MCP servers inside bubblewrap (DEV-36)
 2026-12-06_202348Z_claude-ui_e60be9e,2026-12-06T20:23:48Z,claude-ui,e60be9e,,cloud container,pass,308,0,0,claude-ui tests with local connectors (DEV-36)
@@ -1332,15 +1334,21 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_202430Z_claude-ui-develop-preview_e60be9e,2026-12-06T20:24:30Z,claude-ui-develop-preview,e60be9e,,cloud container,pass,10,0,,"Preview click-through: local connectors (DEV-36), results and screenshots"
 2026-12-06_202540Z_claude-ui_9dd0c17,2026-12-06T20:25:40Z,claude-ui,9dd0c17,,cloud container,pass,8,0,0,Local connector UI tests after licence label change (DEV-36)
 2026-12-06_202636Z_runtime-ollama-compat_7cb9901,2026-12-06T20:26:36Z,runtime-ollama-compat,7cb9901,,cloud container,pass,50,0,0,Ollama compatibility for direct-load models
+2026-12-06_202702Z_runtime-kv-store_ddcdbd1,2026-12-06T20:27:02Z,runtime-kv-store,ddcdbd1,,cloud container,pass,6,0,0,Compressed KV after parallel head split (rebuilt binaries)
 2026-12-06_203047Z_claude-rust_96a6cd6,2026-12-06T20:30:47Z,claude-rust,96a6cd6,,cloud container,pass,236,0,0,claude-rust-core tests after macOS/Windows local connector isolation (DEV-36b)
 2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6,2026-12-06T20:30:58Z,claude-rust-winjob-check,96a6cd6,,cloud container,pass,,,,Windows type check of the local connector Job Object code (DEV-36b)
 2026-12-06_203059Z_claude-ui_96a6cd6,2026-12-06T20:30:59Z,claude-ui,96a6cd6,,cloud container,pass,308,0,0,claude-ui tests after isolation labels (DEV-36b)
 2026-12-06_203325Z_swarm_71bf439,2026-12-06T20:33:25Z,swarm,71bf439,claude/project-thread-u4polm,user PC (Windows),pass,3,0,0,PC desktop click-through of the Peer swarm screen (SWM-10/SWM-13)
+2026-12-06_203327Z_runtime-kv-store_dc3e93e,2026-12-06T20:33:27Z,runtime-kv-store,dc3e93e,,cloud container,pass,6,0,0,f16 KV with F16C row decode
 2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b,2026-12-06T20:36:06Z,runtime-gemma4-26b-pc,3146d2b,,user PC (Windows),pass,6,0,0,"Real Gemma 4 26B-A4B natively on the owner's PC, CPU, with llama.cpp comparison"
 2026-12-06_203641Z_swarm_0a2c593,2026-12-06T20:36:41Z,swarm,0a2c593,main,cloud container,pass,3,0,0,Cloud click-through re-run after the kill-switch wait fix (SWM-13)
 2026-12-06_203642Z_runtime-latency_32cba3b,2026-12-06T20:36:42Z,runtime-latency,32cba3b,,cloud container,pass,1032,0,8,LAT-11 prefill attention all items: runtime lib + batched suites
+2026-12-06_203651Z_runtime-kv-store_dc3e93e,2026-12-06T20:36:51Z,runtime-kv-store,dc3e93e,,cloud container,pass,,,,Long-prompt time split: prefill vs decode per KV dtype
 2026-12-06_204222Z_claude-rust_1288574,2026-12-06T20:42:22Z,claude-rust,1288574,,cloud container,pass,240,0,0,"Core tests with dictation (DEV-29): voice bridge, WAV checks, raw HTTP bodies"
 2026-12-06_204227Z_claude-ui_1288574,2026-12-06T20:42:27Z,claude-ui,1288574,,cloud container,pass,312,0,0,UI tests with dictation (DEV-29)
 2026-12-06_204250Z_claude-ui-develop-preview_1288574,2026-12-06T20:42:50Z,claude-ui-develop-preview,1288574,,cloud container,pass,,,,"Develop dictation click-through (DEV-29), Chromium fake microphone"
+2026-12-06_204523Z_runtime-kv-store_a4cc9c5,2026-12-06T20:45:23Z,runtime-kv-store,a4cc9c5,,cloud container,pass,,,,Prefill vs decode split after block decode
 2026-12-06_204815Z_runtime_c2d67a3,2026-12-06T20:48:15Z,runtime,c2d67a3,,cloud container,fail,1328,2,9,nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels
+2026-12-06_205013Z_runtime-kv-store_fee0ae5,2026-12-06T20:50:13Z,runtime-kv-store,fee0ae5,,cloud container,pass,,,,Prefill vs decode split: block decode + F16C
+2026-12-06_205242Z_runtime-kv-store_fee0ae5,2026-12-06T20:52:42Z,runtime-kv-store,fee0ae5,,cloud container,pass,6,0,0,Compressed KV final check (block decode + F16C)
 2026-12-06_210000Z_runtime-latency_ffa8190,2026-12-06T21:00:00Z,runtime-latency,ffa8190,,cloud container,pass,0,0,0,Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)

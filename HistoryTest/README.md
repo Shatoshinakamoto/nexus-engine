@@ -166,17 +166,23 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 21:00:00 | runtime-latency | `ffa8190` | pass | [Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)](runs/2026-12-06_210000Z_runtime-latency_ffa8190/RUN.md) |
+| 2026-12-06 20:52:42 | runtime-kv-store | `fee0ae5` | pass | [Compressed KV final check (block decode + F16C)](runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5/RUN.md) |
+| 2026-12-06 20:50:13 | runtime-kv-store | `fee0ae5` | pass | [Prefill vs decode split: block decode + F16C](runs/2026-12-06_205013Z_runtime-kv-store_fee0ae5/RUN.md) |
 | 2026-12-06 20:48:15 | runtime | `c2d67a3` | fail | [nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels](runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) |
+| 2026-12-06 20:45:23 | runtime-kv-store | `a4cc9c5` | pass | [Prefill vs decode split after block decode](runs/2026-12-06_204523Z_runtime-kv-store_a4cc9c5/RUN.md) |
 | 2026-12-06 20:42:50 | claude-ui-develop-preview | `1288574` | pass | [Develop dictation click-through (DEV-29), Chromium fake microphone](runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md) |
 | 2026-12-06 20:42:27 | claude-ui | `1288574` | pass | [UI tests with dictation (DEV-29)](runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md) |
 | 2026-12-06 20:42:22 | claude-rust | `1288574` | pass | [Core tests with dictation (DEV-29): voice bridge, WAV checks, raw HTTP bodies](runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md) |
+| 2026-12-06 20:36:51 | runtime-kv-store | `dc3e93e` | pass | [Long-prompt time split: prefill vs decode per KV dtype](runs/2026-12-06_203651Z_runtime-kv-store_dc3e93e/RUN.md) |
 | 2026-12-06 20:36:42 | runtime-latency | `32cba3b` | pass | [LAT-11 prefill attention all items: runtime lib + batched suites](runs/2026-12-06_203642Z_runtime-latency_32cba3b/RUN.md) |
 | 2026-12-06 20:36:41 | swarm | `0a2c593` | pass | [Cloud click-through re-run after the kill-switch wait fix (SWM-13)](runs/2026-12-06_203641Z_swarm_0a2c593/RUN.md) |
 | 2026-12-06 20:36:06 | runtime-gemma4-26b-pc | `3146d2b` | pass | [Real Gemma 4 26B-A4B natively on the owner's PC, CPU, with llama.cpp comparison](runs/2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b/RUN.md) |
+| 2026-12-06 20:33:27 | runtime-kv-store | `dc3e93e` | pass | [f16 KV with F16C row decode](runs/2026-12-06_203327Z_runtime-kv-store_dc3e93e/RUN.md) |
 | 2026-12-06 20:33:25 | swarm | `71bf439` | pass | [PC desktop click-through of the Peer swarm screen (SWM-10/SWM-13)](runs/2026-12-06_203325Z_swarm_71bf439/RUN.md) |
 | 2026-12-06 20:30:59 | claude-ui | `96a6cd6` | pass | [claude-ui tests after isolation labels (DEV-36b)](runs/2026-12-06_203059Z_claude-ui_96a6cd6/RUN.md) |
 | 2026-12-06 20:30:58 | claude-rust-winjob-check | `96a6cd6` | pass | [Windows type check of the local connector Job Object code (DEV-36b)](runs/2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6/RUN.md) |
 | 2026-12-06 20:30:47 | claude-rust | `96a6cd6` | pass | [claude-rust-core tests after macOS/Windows local connector isolation (DEV-36b)](runs/2026-12-06_203047Z_claude-rust_96a6cd6/RUN.md) |
+| 2026-12-06 20:27:02 | runtime-kv-store | `ddcdbd1` | pass | [Compressed KV after parallel head split (rebuilt binaries)](runs/2026-12-06_202702Z_runtime-kv-store_ddcdbd1/RUN.md) |
 | 2026-12-06 20:26:36 | runtime-ollama-compat | `7cb9901` | pass | [Ollama compatibility for direct-load models](runs/2026-12-06_202636Z_runtime-ollama-compat_7cb9901/RUN.md) |
 | 2026-12-06 20:25:40 | claude-ui | `9dd0c17` | pass | [Local connector UI tests after licence label change (DEV-36)](runs/2026-12-06_202540Z_claude-ui_9dd0c17/RUN.md) |
 | 2026-12-06 20:24:30 | claude-ui-develop-preview | `e60be9e` | pass | [Preview click-through: local connectors (DEV-36), results and screenshots](runs/2026-12-06_202430Z_claude-ui-develop-preview_e60be9e/RUN.md) |
@@ -184,6 +190,7 @@ runs.
 | 2026-12-06 20:23:48 | claude-ui | `e60be9e` | pass | [claude-ui tests with local connectors (DEV-36)](runs/2026-12-06_202348Z_claude-ui_e60be9e/RUN.md) |
 | 2026-12-06 20:23:34 | claude-rust-local-mcp-real | `e60be9e` | pass | [Real npm and PyPI MCP servers inside bubblewrap (DEV-36)](runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e/RUN.md) |
 | 2026-12-06 20:23:12 | claude-rust | `e60be9e` | pass | [claude-rust-core tests with local connectors (DEV-36)](runs/2026-12-06_202312Z_claude-rust_e60be9e/RUN.md) |
+| 2026-12-06 20:21:08 | runtime-kv-store | `ddcdbd1` | invalid | [INVALID (The test uses target/release binaries, which were built at 20:12 UTC before commit ddcdbd1 changed the attention code. Numbers measure the old binary, not ddcdbd1.): Compressed KV after paral](runs/2026-12-06_202108Z_runtime-kv-store_ddcdbd1/RUN.md) |
 | 2026-12-06 20:20:04 | licence | `4233c8d` | pass | [LIC-10b regression: full nexus-proxy and nexus-p2p-profile test suites](runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) |
 | 2026-12-06 20:19:58 | licence | `4233c8d` | pass | [LIC-10b unit: shared licence-pool shape, proxy check, runtime pool check](runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) |
 | 2026-12-06 20:19:55 | licence | `4233c8d` | pass | [LIC-10b live: runtime honours nexus_licence_pool on a real GGUF (8 checks)](runs/2026-12-06_201955Z_licence_4233c8d/RUN.md) |
@@ -193,6 +200,7 @@ runs.
 | 2026-12-06 20:15:13 | router9-runtime | `d5dcfb6` | pass | [NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)](runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md) |
 | 2026-12-06 20:15:00 | runtime-latency | `92d821f` | pass | [LAT-11 prefill attention all items: interleaved A/B (cloud 4 vCPU)](runs/2026-12-06_201500Z_runtime-latency_92d821f/RUN.md) |
 | 2026-12-06 20:14:49 | drive-safeguards | `3146d2b` | pass | [DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard](runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md) |
+| 2026-12-06 20:12:05 | runtime-kv-store | `cbbbe93` | pass | [f16 KV with branch-free half decode: real models](runs/2026-12-06_201205Z_runtime-kv-store_cbbbe93/RUN.md) |
 | 2026-12-06 20:12:04 | nt12-secure-agg | `3146d2b` | pass | [NT-12 research: secure aggregation (pairwise masking) cost and robustness cost](runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md) |
 | 2026-12-06 11:52:05 | router9 | `3b5b996` | pass | [nexus-router9 unit tests after GPU pool fit fix](runs/2026-12-06_115205Z_router9_3b5b996/RUN.md) |
 | 2026-12-06 11:30:55 | nxu-header-cap | `ea9dbd0` | pass | [nxu unit tests after raising the header cap to 512 KiB (NT-14)](runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md) |
