@@ -637,7 +637,7 @@ export interface ConnectionInfo {
   id: string;
   name: string;
   /** Chat services (openai, p2p-ai) or search services for Develop web search (searxng, brave; plan DEV-26). */
-  kind: "openai" | "p2p-ai" | "searxng" | "brave" | "mcp";
+  kind: "openai" | "p2p-ai" | "local" | "searxng" | "brave" | "mcp" | "gitlab" | "gitea";
   baseUrl: string;
   secret: string | null;
 }
@@ -799,7 +799,7 @@ export interface Bridge {
     save(connection: ConnectionInfo): Promise<{ ok: true; connection: ConnectionInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true } | WorkspaceFail>;
     setEnabled(enabled: boolean): Promise<{ ok: true; enabled: boolean } | WorkspaceFail>;
-    test(id: string): Promise<{ ok: true; status: number; models: string[]; results?: number; tools?: number } | (WorkspaceFail & { status?: number })>;
+    test(id: string): Promise<{ ok: true; status: number; models: string[]; results?: number; tools?: number; server?: boolean } | (WorkspaceFail & { status?: number })>;
     /**
      * One chat answer from a model on a saved chat connection (plan DEV-27). The first send to a connection in
      * each run asks in a native dialog; pictures are refused; the key never reaches the window.

@@ -1496,7 +1496,14 @@ impl Bridge {
                 r
             });
         }
-        let url = models_url(&c.base_url);
+        // Code hosts (GitLab, Gitea/Forgejo; GitHub alternatives, 2026-12-06) are tested with their version route.
+        let forge = c.kind.is_forge();
+        let url = if forge {
+            let k = if c.kind == crate::connections::Kind::Gitlab { crate::forge::ForgeKind::Gitlab } else { crate::forge::ForgeKind::Gitea };
+            format!("{}/version", crate::forge::api_root(&c.base_url, k))
+        } else {
+            models_url(&c.base_url)
+        };
         let timeout = Duration::from_millis(TEST_TIMEOUT_MS);
         let reply = match &c.secret {
             Some(name) => {
@@ -1524,6 +1531,10 @@ impl Bridge {
             }
         };
         let (result, detail) = match reply {
+            Ok(r) if forge && (200..300).contains(&r.status) => (
+                json!({ "ok": true, "status": r.status, "models": [], "server": true }),
+                "Code server answered".into(),
+            ),
             Ok(r) if (200..300).contains(&r.status) => match parse_models(&r.text) {
                 Some(models) => {
                     let d = format!("Answered with {} models", models.len());
@@ -1557,7 +1568,7 @@ impl Bridge {
                 "Answer too large".into(),
             ),
             Err(crate::catalog_search::FetchError::Unreachable) => (
-                json!({ "ok": false, "error": "The service could not be reached over https (address, certificate or network).", "code": "E_UNAVAILABLE" }),
+                json!({ "ok": false, "error": "The service could not be reached (address, certificate, network, or a local server that is not running).", "code": "E_UNAVAILABLE" }),
                 "Unreachable".into(),
             ),
         };
@@ -1908,6 +1919,25 @@ mod tests {
         }
         if url.starts_with("https://search.example.net/search?") {
             return Some(r#"{"results":[{"title":"NEXUS","url":"https://example.com/page","content":"A runtime"}]}"#.into());
+        }
+        // GitHub alternatives (2026-12-06): Codeberg (Forgejo), gitlab.com and a self-hosted Gitea.
+        if url == "https://codeberg.org/api/v1/repos/fo/fj" || url == "https://git.example.org/api/v1/repos/me/app" {
+            return Some(r#"{"full_name":"x/y","description":"Forge","default_branch":"forgejo","private":false}"#.into());
+        }
+        if url.starts_with("https://codeberg.org/api/v1/repos/fo/fj/git/trees/forgejo?") {
+            return Some(r#"{"tree":[{"path":"go.mod","type":"blob","size":9}],"truncated":false}"#.into());
+        }
+        if url == "http://127.0.0.1:1234/v1/models" {
+            return Some(r#"{"data":[{"id":"qwen2.5-7b-instruct"}]}"#.into());
+        }
+        if url == "https://gitlab.com/api/v4/projects/g%2Fsub%2Fp" {
+            return Some(r#"{"default_branch":"main","visibility":"private"}"#.into());
+        }
+        if url.starts_with("https://gitlab.com/api/v4/projects/g%2Fsub%2Fp/repository/tree?") {
+            return Some(r#"[{"type":"tree","path":"src"},{"type":"blob","path":"src/main.go"}]"#.into());
+        }
+        if url == "https://gitlab.com/api/v4/projects/g%2Fsub%2Fp/repository/files/README.md/raw?ref=main" {
+            return Some("hi gitlab".into());
         }
         if url.contains("/repos/o/n/contents/README.md") {
             let b = base64::engine::general_purpose::STANDARD.encode("hello");
@@ -3602,6 +3632,48 @@ mod tests {
         assert_eq!(b.last().unwrap(), &("https://api.github.com/repos/o/n".to_string(), "ghp_test_value_123".to_string()));
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("github.file") && !log.contains("ghp_test_value"), "read logged, token never");
+    }
+    /// GitHub alternatives (2026-12-06): Codeberg and gitlab.com work without a saved connection and take their own
+    /// stored key; another host needs a saved gitea/gitlab connection and gets only that connection's key; an
+    /// unknown host is refused before any request. Local model servers take http only on this computer or the LAN.
+    #[tokio::test]
+    async fn forge_repositories_and_local_servers_follow_their_own_rules() {
+        let s = setup("bridge-forge", vec![]);
+        s.answers(Some(true));
+        s.ok("connections.setEnabled", json!({"enabled": true})).await;
+        let r = s.ok("github.repo", json!({"repo": "codeberg.org/fo/fj"})).await;
+        assert_eq!(r["repo"]["htmlUrl"], "https://codeberg.org/fo/fj", "{r}");
+        let t = s.ok("github.tree", json!({"repo": "codeberg.org/fo/fj"})).await;
+        assert_eq!((t["ref"].as_str(), t["files"][0]["path"].as_str()), (Some("forgejo"), Some("go.mod")), "{t}");
+        let g = s.ok("github.tree", json!({"repo": "gitlab.com/g/sub/p"})).await;
+        assert_eq!(g["files"].as_array().unwrap().len(), 1, "{g}");
+        let f = s.ok("github.file", json!({"repo": "gitlab.com/g/sub/p", "path": "README.md", "ref": "main"})).await;
+        assert_eq!(f["file"]["text"], "hi gitlab", "{f}");
+        let before = s.fetcher.gets.lock().unwrap().len();
+        let unknown = s.ok("github.repo", json!({"repo": "git.example.org/me/app"})).await;
+        assert!(unknown["error"].as_str().unwrap().contains("under Connections"), "{unknown}");
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before, "unknown host refused before any request");
+        // A self-hosted Gitea saved as a connection, with its own key.
+        s.ok("secrets.set", json!({"name": "GITEA_HOME", "value": "gitea-secret-9"})).await;
+        s.ok("secrets.set", json!({"name": "CODEBERG_TOKEN", "value": "cb-secret-1"})).await;
+        let conn = json!({"id": "home-git", "name": "Home Gitea", "kind": "gitea", "baseUrl": "https://git.example.org", "secret": "GITEA_HOME"});
+        assert_eq!(s.ok("connections.save", json!({"connection": conn})).await["ok"], true);
+        assert_eq!(s.ok("github.repo", json!({"repo": "git.example.org/me/app"})).await["ok"], true);
+        s.ok("github.repo", json!({"repo": "codeberg.org/fo/fj"})).await;
+        let b = s.fetcher.bearer.lock().unwrap().clone();
+        assert!(b.iter().any(|(u, k)| u.starts_with("https://git.example.org/api/v1/") && k == "gitea-secret-9"));
+        assert!(b.iter().any(|(u, k)| u.starts_with("https://codeberg.org/api/v1/") && k == "cb-secret-1"));
+        assert!(b.iter().all(|(u, k)| (k != "gitea-secret-9" || u.starts_with("https://git.example.org/")) && (k != "cb-secret-1" || u.starts_with("https://codeberg.org/"))), "each key only to its server");
+        // Local model servers: http on this computer is fine; a public http address is refused.
+        let lm = json!({"id": "lm", "name": "LM Studio", "kind": "local", "baseUrl": "http://127.0.0.1:1234/v1"});
+        assert_eq!(s.ok("connections.save", json!({"connection": lm})).await["ok"], true);
+        let tested = s.ok("connections.test", json!({"id": "lm"})).await;
+        assert_eq!(tested["ok"], true, "{tested}");
+        assert!(s.fetcher.gets.lock().unwrap().iter().any(|u| u == "http://127.0.0.1:1234/v1/models"));
+        let bad = json!({"id": "pub", "name": "Pub", "kind": "local", "baseUrl": "http://llm.example.com/v1"});
+        assert_eq!(code(&s.ok("connections.save", json!({"connection": bad})).await), "E_BAD_REQUEST");
+        // Boards accept the new repository names (person only).
+        assert!(crate::github::check_repo_list(&json!(["o/n", "codeberg.org/fo/fj", "gitlab.com/g/sub/p"])).is_ok());
     }
     /// Web search and page reading (DEV-26): off until Connections are on; needs a search connection; the
     /// activity log names the host, never the query; bad page addresses are refused before any request.

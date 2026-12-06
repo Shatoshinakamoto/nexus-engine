@@ -218,8 +218,9 @@ pub fn check_repo_list(v: &Value) -> Result<Vec<String>, String> {
     }
     let mut out: Vec<String> = Vec::new();
     for x in arr {
-        let s = x.as_str().ok_or("Each repository is owner/name.")?;
-        let r = check_repo(s).map_err(str::to_string)?;
+        let s = x.as_str().ok_or("Each repository is owner/name or host/owner/name.")?;
+        // GitHub `owner/name`, or another server's `host/path` (crate::forge, GitHub alternatives).
+        let r = crate::forge::check_any_repo(s).map_err(str::to_string)?;
         if !out.iter().any(|o| o.eq_ignore_ascii_case(&r)) {
             out.push(r);
         }

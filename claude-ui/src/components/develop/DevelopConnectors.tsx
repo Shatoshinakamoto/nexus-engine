@@ -22,13 +22,12 @@ import type { ConnectionInfo } from "../../bridge/types";
 import type { DevProject } from "../../bridge/develop-types";
 import { useBridge } from "../../lib/bridge-context";
 import { navigate, toast, useAsync } from "../../lib/store";
-import { remoteModelId, type ConnectorTools } from "../../lib/develop";
+import { normalizeRepo, remoteModelId, repoHostLabel, type ConnectorTools } from "../../lib/develop";
 import { Badge, Button, Callout, Card, Input, Switch } from "../ui";
 import { Icon } from "../Icon";
 
 /** Most files added from GitHub to one message, and most bytes of one file. */
 export const MAX_GITHUB_FILES = 4;
-const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 
 /** Models per connection, asked once per session (connections.test contacts the service). */
 const modelCache = new Map<string, string[]>();
@@ -41,7 +40,7 @@ export function useConnections(): { enabled: boolean; items: ConnectionInfo[]; r
     if (!l.ok) return { ok: false as const, error: l.error };
     const remote: { value: string; label: string }[] = [];
     if (l.enabled) {
-      for (const c of l.items.filter((x) => x.kind === "openai" || x.kind === "p2p-ai")) {
+      for (const c of l.items.filter((x) => x.kind === "openai" || x.kind === "p2p-ai" || x.kind === "local")) {
         let models = modelCache.get(c.id);
         if (!models) {
           const t = await bridge.connections.test(c.id);
@@ -127,7 +126,7 @@ export interface ConnectorsMenuProps {
 
 /** The composer's connectors menu (Claude desktop's "Search and tools"). */
 export function ConnectorsMenu(p: ConnectorsMenuProps) {
-  const chatConns = p.conns.items.filter((c) => c.kind === "openai" || c.kind === "p2p-ai");
+  const chatConns = p.conns.items.filter((c) => c.kind === "openai" || c.kind === "p2p-ai" || c.kind === "local");
   return (
     <Card className="dev-connectors" title="Connectors" actions={<Button size="sm" variant="ghost" icon="x" label="Close connectors" onClick={p.onClose} />}>
       <div className="stack small">
@@ -158,7 +157,7 @@ export function ConnectorsMenu(p: ConnectorsMenuProps) {
         <div className="dev-connector-row">
           <Icon name="book" size={15} />
           <span>
-            <strong>GitHub</strong>
+            <strong>Repositories</strong>
             <span className="muted"> {p.repos.length ? `${p.repos.length} linked repositor${p.repos.length === 1 ? "y" : "ies"}` : "link repositories on the project page"}</span>
           </span>
           <Button size="sm" disabled={!p.repos.length || !p.conns.enabled} onClick={p.openGithub}>
@@ -213,9 +212,9 @@ export function GithubRepos({ project, act }: { project: DevProject; act: (a: "p
   const [err, setErr] = useState("");
   const repos = project.repos ?? [];
   const add = async () => {
-    const r = name.trim().replace(/^https:\/\/github\.com\//i, "").replace(/\.git$/, "").replace(/\/+$/, "");
-    if (!REPO_RE.test(r)) {
-      setErr("Name a repository as owner/name, for example rust-lang/rust.");
+    const r = normalizeRepo(name);
+    if (!r) {
+      setErr("Name a repository as owner/name, for example rust-lang/rust (GitHub), or host/owner/name, for example codeberg.org/forgejo/forgejo.");
       return;
     }
     // Check it exists (and that the token reaches it when private) before linking.
@@ -229,7 +228,7 @@ export function GithubRepos({ project, act }: { project: DevProject; act: (a: "p
     if (ok.ok) setName("");
   };
   return (
-    <Card title="GitHub" subtitle="Repositories this project's chats can read files from.">
+    <Card title="Repositories" subtitle="GitHub, GitLab, Codeberg, Gitea and Forgejo repositories this project's chats can read files from.">
       <div className="stack">
         {repos.length ? (
           <ul className="plain-list">
@@ -237,6 +236,7 @@ export function GithubRepos({ project, act }: { project: DevProject; act: (a: "p
               <li key={r} className="row small dev-knowledge-row">
                 <Icon name="book" size={14} />
                 <code>{r}</code>
+                <Badge tone="neutral">{repoHostLabel(r)}</Badge>
                 <Button size="sm" variant="ghost" icon="x" label={`Unlink ${r}`} onClick={() => void act("projectUpdate", { id: project.id, repos: repos.filter((x) => x !== r) })} />
               </li>
             ))}
@@ -251,13 +251,15 @@ export function GithubRepos({ project, act }: { project: DevProject; act: (a: "p
             if (name.trim()) void add();
           }}
         >
-          <Input aria-label="Link a GitHub repository" value={name} maxLength={200} placeholder="owner/name" onChange={(e) => setName(e.target.value)} />
+          <Input aria-label="Link a GitHub repository" value={name} maxLength={200} placeholder="owner/name or codeberg.org/owner/name" onChange={(e) => setName(e.target.value)} />
           <Button size="sm" type="submit" icon="plus" disabled={!name.trim()}>
             Link
           </Button>
         </form>
         {err ? <p className="small danger-text">{err}</p> : null}
-        <p className="muted small">Public repositories work as they are. For private ones add a read-only token as the key GITHUB_TOKEN under Settings › Keys. Needs Connections on.</p>
+        <p className="muted small">
+          Public repositories work as they are. For private ones add a read-only token under Settings › Keys: GITHUB_TOKEN, GITLAB_TOKEN, CODEBERG_TOKEN or GITEA_TOKEN. A self-hosted GitLab, Gitea or Forgejo is added under Connections as a code server first. Needs Connections on.
+        </p>
       </div>
     </Card>
   );
@@ -292,7 +294,7 @@ export function GithubPicker({ repos, onAdd, onClose }: { repos: string[]; onAdd
     onClose();
   };
   return (
-    <Card className="dev-github-picker" title="Add files from GitHub" actions={<Button size="sm" variant="ghost" icon="x" label="Close GitHub" onClick={onClose} />}>
+    <Card className="dev-github-picker" title="Add files from a repository" actions={<Button size="sm" variant="ghost" icon="x" label="Close GitHub" onClick={onClose} />}>
       <div className="stack small">
         <div className="row">
           {repos.length > 1 ? (
