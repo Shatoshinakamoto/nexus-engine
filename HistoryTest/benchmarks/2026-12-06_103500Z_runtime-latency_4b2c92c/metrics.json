@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-latency",
+  "bench_id": "2026-12-06_103500Z_runtime-latency_4b2c92c",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "4b2c92cfc4bcba213e0f09fd03c00b602465910c",
+  "date_utc": "2026-12-06T10:35:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "add",
+  "made_utc": "2026-12-06T11:39:44Z",
+  "source_run": "2026-12-06_103500Z_runtime-latency_4b2c92c",
+  "title": "PC latency round 2: A/B of LAT-21/22/8, served pacing, LAT-10 prototype, lib + race tests",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

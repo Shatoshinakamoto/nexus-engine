@@ -27,6 +27,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [AR-18 before](../HistoryTest/runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md), [after](../HistoryTest/runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md).
 
+## 2026-12-06 - PC check of latency round 2 (LAT-18)
+
+### Changed
+- Plan updated from the PC round-2 A/B at `4b2c92cf`: matvec threshold default confirmed (SmolLM2 decode 160 vs 120.5 tok/s), attention threshold mixed (kept), grouped projections +5-9% SmolLM2 decode only (still opt-in), scheduler pacing costs nothing, GQA KV sharing prototype dropped (no gain). Same tokens in all 120 runs; 1,036 tests passed, 0 failed. [Run](../HistoryTest/runs/2026-12-06_103500Z_runtime-latency_4b2c92c/RUN.md).
+
 ## 2026-12-06 - HistoryTest chain corrections proven against Git
 
 ### Changed

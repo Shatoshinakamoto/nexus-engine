@@ -184,6 +184,7 @@ runs.
 | 2026-12-06 10:46:51 | runtime-gemma4-e2b | `3d6de58` | pass | [runtime-gemma4-e2b](runs/2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58/RUN.md) |
 | 2026-12-06 10:44:00 | weightpack-delta | `7cfd133` | pass | [NXWP --base delta: real SmolLM2-135M instruct vs base](runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md) |
 | 2026-12-06 10:41:10 | weightpack-delta | `8a7818b` | pass | [NXWP on a fine-tune: plain vs XOR delta against its base](runs/2026-12-06_104110Z_weightpack-delta_8a7818b/RUN.md) |
+| 2026-12-06 10:35:00 | runtime-latency | `4b2c92c` | pass | [PC latency round 2: A/B of LAT-21/22/8, served pacing, LAT-10 prototype, lib + race tests](runs/2026-12-06_103500Z_runtime-latency_4b2c92c/RUN.md) |
 | 2026-12-06 10:29:36 | runtime-latency | `4c7eaf8` | pass | [Re-run of the tests the latency speed-up affected (mpi_inject_http, cube_undo, mpx_rewind_branch) x5](runs/2026-12-06_102936Z_runtime-latency_4c7eaf8/RUN.md) |
 | 2026-12-06 10:25:04 | runtime-q4h | `528e17f` | fail | [Q4_0H vs Q4_0 perplexity on real models](runs/2026-12-06_102504Z_runtime-q4h_528e17f/RUN.md) |
 | 2026-12-06 10:17:50 | runtime-q4h | `328ba89` | fail | [Q4_0H: kernels, ollama, runtime test suites (no-fail-fast)](runs/2026-12-06_101750Z_runtime-q4h_328ba89/RUN.md) |

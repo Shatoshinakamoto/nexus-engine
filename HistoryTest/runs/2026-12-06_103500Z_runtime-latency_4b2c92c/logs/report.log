@@ -1,0 +1,41 @@
+PC latency round 2 check (Ryzen 5900X, Windows 11, CPU only), commit 4b2c92cfc4bcba213e0f09fd03c00b602465910c
+Detached worktree on A:, build dir A:\nexus-tests\lat\tgt-r2 (compression off); worktree removed afterwards.
+Outputs kept on the PC: A:\nexus-tests\lat\out\r2 (results.jsonl, results-compact.jsonl, summary-ab.txt,
+summary-lat10.txt, test-lib.log, test-int-1..3.log, ab.sh, summarize.py, lat10-final.patch).
+Method: each experiment = 3 rotated rounds x 3 reps, report median of round medians; settings interleaved on one build.
+Box drifts +-20% over the hour: compare only within an experiment.
+TOKEN HASHES: every row matched across both settings in all 120 runs
+(decode e6f69d7cde8572e3 Qwen2.5-0.5B Q8 / 6568585860019fda SmolLM2-135M Q8).
+
+a) LAT-21 matvec min elems, default (32Ki) vs 524288
+- decode_short tok/s: Smol 160.0 vs 120.5 | Qwen 43.3 vs 40.4
+- full Smol: short 163.3/131.0, long 78.4/70.4, sampled 147.3/128.4, ttft ms (70/534/1578 tok prompts) 140/1069/4211 vs 120/992/4102
+- full Qwen: short 47.1/47.1, long 38.3/36.9, sampled 42.9/43.2, ttft 353/2446/7927 vs 311/2315/7905
+=> default clearly better for decode on Smol, slightly on Qwen; prefill about the same.
+b) LAT-22 attention min work, default (16Ki) vs 262144
+- decode_short: Smol 212.1 vs 199.4 | Qwen 53.4 vs 51.8
+- full Smol: short 178.4/186.6, long 79.5/89.2, sampled 145.6/164.8, ttft 113/868/3487 vs 134/1177/3828
+- full Qwen: short 47.2/50.8, long 39.3/41.1, sampled 43.5/47.3, ttft 304/2522/7974 vs 296/2350/7357
+=> mixed; keep default.
+c) LAT-8 grouped projections, default (off) vs NEXUS_GROUP_PROJECTIONS=1
+- decode_short: Smol 201.3 vs 214.3 | Qwen 52.2 vs 51.9
+- full Smol: short 156.4/167.5, long 73.4/80.1, sampled 139.1/146.8, ttft 118/1018/4303 vs 127/1027/4466
+- full Qwen: short 49.7/51.7, long 40.2/39.1, sampled 45.4/46.1, ttft 375/2422/8530 vs 359/2499/8253
+=> SmolLM2 decode +5-9% on 8 threads; Qwen flat; prefill within noise.
+d) Served path, default (paced) vs NEXUS_SCHED_PACE=0 (served tok/s)
+- 1 session: Smol 123.0 vs 110.0 | Qwen 40.8 vs 35.3
+- 4 sessions: Smol 229.5 vs 230.9 | Qwen 79.7 vs 77.6
+=> pacing costs nothing.
+e) LAT-10 GQA KV sharing prototype (not committed; patch kept on the PC), sharing on vs NEXUS_ATTN_GQA_SHARE=0
+- bit-identical (new test + existing bit-identity test pass; hashes matched in all 24 runs)
+- decode_short: Smol 163.7 vs 167.6, Qwen 45.4 vs 46.9
+- full Qwen ttft 353/3860/10469 vs 299/3581/12233; full Smol ttft 158/1605/7201 vs 136/1060/4361, long decode 76.8 vs 66.0
+=> no consistent gain; dropped. Likely 1-2 heads per shard on 8 threads leaves little to share.
+
+TESTS (4b2c92cf, no changes)
+cargo test --release -p nexus-runtime -p nexus-ternary-kernels --lib:
+  nexus-runtime: 920 passed, 0 failed, 4 ignored
+  nexus-ternary-kernels: 53 passed, 0 failed, 1 ignored
+mpx_rewind_branch + cube_undo + mpi_inject_http, 3 runs each, all passed:
+  per run: cube_undo 5 passed (1 ignored), mpi_inject_http 10 passed, mpx_rewind_branch 6 passed
+Totals: 1036 passed, 0 failed, 8 ignored.

@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-06_103500Z_runtime-latency_4b2c92c",
+ "files": {
+  "REPORT.md": {
+   "bytes": 2724,
+   "sha256": "f6db36f3ccc56e9066308aea1c080b9f4644d50d105dcaa7aa8e84a726c17b7b"
+  },
+  "metrics.json": {
+   "bytes": 615,
+   "sha256": "95a41b8b60a25fba87241188f934a9615927602205a079c625a52734faeb4ce7"
+  },
+  "raw.zip": {
+   "bytes": 3573,
+   "sha256": "df70fd2035e91ed3fa1cc624480f10c1b70644b7b1fc2767390cfbd211a124eb"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "d888b30c36ba6679eb4dfc7952bb32774cf0c8c0dbf62f4b3a30720b2bbc982f"
+}
