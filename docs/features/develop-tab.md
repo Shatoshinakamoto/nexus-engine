@@ -370,6 +370,10 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 
 ## 8. Test evidence
 
+macOS sandbox and Windows job (DEV-36b): [Rust 236/236](../../HistoryTest/runs/2026-12-06_203047Z_claude-rust_96a6cd6/RUN.md),
+[Windows type check of the job code](../../HistoryTest/runs/2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6/RUN.md),
+[UI 308/308](../../HistoryTest/runs/2026-12-06_203059Z_claude-ui_96a6cd6/RUN.md); not yet run on a Mac or the Windows PC.
+
 Local connectors (DEV-36): [Rust 235/235](../../HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e/RUN.md),
 [real npm and PyPI servers inside bubblewrap](../../HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e/RUN.md),
 [UI 308/308](../../HistoryTest/runs/2026-12-06_202348Z_claude-ui_e60be9e/RUN.md),
