@@ -1,0 +1,18 @@
+--- input/cfg2.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"aliases": {}, "combos": [{"judge": null, "models": [{"model": "ollama-local/llama3.2:3b", "tags": ["chat"]}, {"model": "ollama-local/qwen3:1.7b", "tags": ["code", "reasoning"]}], "name": "smart-local", "smart": {"policy": "per-turn", "router_model": "ollama-local/qwen3:0.6b", "router_timeout_s": 20, "threshold": 0.5}, "sticky_limit": 1, "strategy": "smart", "swarm": {"max_delegations": 4, "max_rounds": 4, "worker_max_tokens": 1024}}, {"judge": null, "models": [{"model": "ollama-local/llama3.2:3b", "tags": ["lead"]}, {"model": "ollama-local/qwen3:1.7b", "tags": ["fast"]}, {"model": "ollama-local/qwen3:0.6b", "tags": ["fast"]}], "name": "swarm-local", "smart": {"policy": "smart", "router_model": null, "router_timeout_s": 20, "threshold": 0.8}, "sticky_limit": 1, "strategy": "swarm", "swarm": {"max_delegations": 4, "max_rounds": 4, "worker_max_tokens": 1024}}, {"judge": null, "models": [{"model": "ollama-local/qwen3:1.7b", "tags": ["lead"]}, {"model": "ollama-local/llama3.2:3b", "tags": ["worker"]}, {"model": "ollama-local/qwen3:0.6b", "tags": ["fast"]}], "name": "swarm-q", "smart": {"policy": "smart", "router_model": null, "router_timeout_s": 20, "threshold": 0.8}, "sticky_limit": 1, "strategy": "swarm", "swarm": {"max_delegations": 4, "max_rounds": 4, "worker_max_tokens": 1024}}], "default_model": null, "pool": {"check_s": 60, "enabled": true, "headroom_pct": 15, "keep_alive": "-1", "members": [{"model": "ollama-local/qwen3:1.7b", "num_ctx": 16384, "role": "lead"}, {"model": "ollama-local/llama3.2:3b", "num_ctx": 16384, "role": "worker"}, {"model": "ollama-local/qwen3:0.6b", "num_ctx": 16384, "role": "fast"}], "protect": true, "vram_gb": 0.0}, "providers": [{"base_url": "http://127.0.0.1:11434", "enabled": true, "format": "ollama", "id": "ollama-local", "key_env": null}], "settings": {"first_token_timeout_s": 900, "heartbeat_s": 5, "keep_alive": "30m", "load_timeout_s": 900, "local_round_robin_warm_only": true, "max_num_ctx": 32768, "min_num_ctx": 8192, "ollama_think": "request", "rescue_text_tool_calls": true, "stall_timeout_s": 300, "warm_first_everywhere": false}}
+\ No newline at end of file
+--- /dev/null
++++ output/router-model.txt
+@@ -0,0 +1,2 @@
++13 s | swarm-q [ollama-local/qwen3:1.7b, ollama-local/llama3.2:3b, ollama-local/qwen3:0.6b]: swarm: lead ollama-local/qwen3:1.7b with 2 helper(s) | answered by ollama-local/qwen3:1.7b
++4 s | swarm-q [ollama-local/qwen3:1.7b, ollama-local/llama3.2:3b, ollama-local/qwen3:0.6b]: swarm: lead ollama-local/qwen3:1.7b with 2 helper(s) | answered by ollama-local/qwen3:1.7b
+--- /dev/null
++++ output/swarm-q.txt
+@@ -0,0 +1,5 @@
++swarm-q 75 s | 14 + 23 + 8 = 45  The total number of incidents recorded this quarter across all regions is 45.
++  route: swarm-q [ollama-local/qwen3:1.7b, ollama-local/llama3.2:3b, ollama-local/qwen3:0.6b]: swarm: lead ollama-local/qwen3:1.7b with 2 helper(s) | done (swarm, 1 delegation(s))
++   ollama-local/qwen3:1.7b ok (lead turn) 45835
++   ollama-local/qwen3:0.6b ok (helper) 22888
++   ollama-local/qwen3:1.7b ok (lead turn) 6444

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0beec6aa468116ddd4ba82e21a40e80db23d5ed1fcead73b925f4741eaa176a4",
+   "size": 2524
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ece73bd851a1cd2b94926078f83b82b57370b2c84e097d607676aa4c7c688a67",
+   "size": 132
+  },
+  "results/bench1.json": {
+   "sha256": "5dd8127c870a0965b560e8bda83ad4798360c92703c98182ffce9da684f3ec9c",
+   "size": 14167
+  },
+  "results/summary.txt": {
+   "sha256": "1fd34b1e7d7a3b24af3fb9dc82eaf86a6c667a13d58ac9391de013af62d0c030",
+   "size": 364
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f4dcf982e73c195da47a85eb9aa52c51a1ab960f94aa2735ad711e2570a51b56",
+  "run_id": "2026-12-06_080955Z_router9_b170001"
+ },
+ "run": {
+  "area": "router9-bench",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T08:10:23Z",
+  "commit": "b170001f901724216928ba900a9269d18e48cc72",
+  "count_unit": "",
+  "date_utc": "2026-12-06T07:39:20Z",
+  "dirty": false,
+  "duration_s": 624.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_073920Z_router9-bench_b170001",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Improve 9router local models",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Setup benchmark run 1 (pre-fix build): found keep_alive and swarm-lead bugs",
+  "verdict": "fail",
+  "verdict_reason": "Run found real bugs; all fixed before commit and rerun in the router9-bench run that follows."
+ },
+ "schema": 1
+}

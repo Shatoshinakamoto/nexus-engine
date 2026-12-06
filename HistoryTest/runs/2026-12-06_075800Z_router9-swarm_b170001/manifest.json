@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "af80be3fbb35d0b8fa29dba4cbe844c08a1199395ea8a350c90ced6f3284b8b9",
+   "size": 2434
+  },
+  "artifacts/ask.py": {
+   "sha256": "164f36fc0882aa7b02d5ba1da021a9d933b155137ec73473a9b6e572401cdc42",
+   "size": 1981
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d8b0c5d058cce9a1b9291549f35c461307160138c762f360669c1aeb670c91e3",
+   "size": 132
+  },
+  "projects/diff.patch": {
+   "sha256": "1ddd70f4fd859a830dc823a3d1ea307516d36877babaa410a5c76c1606dcbfaa",
+   "size": 3098
+  },
+  "projects/input/cfg2.json": {
+   "sha256": "288f3b55b46318ca40ea1a0e8c1f3a8b2225bbcff5a702e7bd20eb6827de70ad",
+   "size": 2104
+  },
+  "projects/output/router-model.txt": {
+   "sha256": "5618a384407a3fee1b6bc0b2fb28863fbe034465b629049f2da0d033faf08520",
+   "size": 367
+  },
+  "projects/output/swarm-q.txt": {
+   "sha256": "b39c7268b22f0fcc5a4088c31ce318fa763a3418219e0f1a0ff87ce8d160defa",
+   "size": 431
+  },
+  "results/summary.txt": {
+   "sha256": "b30ef00df38608f3327398a9a8290b899969f3c0876a1a9b2d4952cc4ea8afc6",
+   "size": 345
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f4dcf982e73c195da47a85eb9aa52c51a1ab960f94aa2735ad711e2570a51b56",
+  "run_id": "2026-12-06_080955Z_router9_b170001"
+ },
+ "run": {
+  "area": "router9-swarm",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T08:10:36Z",
+  "commit": "b170001f901724216928ba900a9269d18e48cc72",
+  "count_unit": "",
+  "date_utc": "2026-12-06T07:58:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": 3,
+  "harness_commit": "",
+  "id": "2026-12-06_075800Z_router9-swarm_b170001",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Improve 9router local models",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Live warm pool, swarm combo and router-model requests",
+  "verdict": "pass",
+  "verdict_reason": "Pool, swarm and router model worked end to end against real models."
+ },
+ "schema": 1
+}

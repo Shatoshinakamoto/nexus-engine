@@ -1250,3 +1250,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_070559Z_router9_311e1e0-4,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,pass,1,1,,Round robin over two local models with one loaded slot: reloads per request
 2026-12-06_070559Z_router9_311e1e0-5,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,pass,7,0,,"nexus-router9 modes (fusion, smart, warm-first) and /r9 nest in nexus-proxy"
 2026-12-06_070559Z_router9_311e1e0-6,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,partial,2,3,,Hermes Agent 0.19.0 through 9router vs nexus-router9 (local llama3.2 / qwen3)
+2026-12-06_073920Z_router9-bench_b170001,2026-12-06T07:39:20Z,router9-bench,b170001,,cloud container,fail,,,,Setup benchmark run 1 (pre-fix build): found keep_alive and swarm-lead bugs
+2026-12-06_075800Z_router9-swarm_b170001,2026-12-06T07:58:00Z,router9-swarm,b170001,,cloud container,pass,,,,"Live warm pool, swarm combo and router-model requests"
+2026-12-06_080039Z_router9-bench_b170001,2026-12-06T08:00:39Z,router9-bench,b170001,,cloud container,pass,,,,Setup benchmark run 2 on 5 local models (could/couldn't per task)
+2026-12-06_080955Z_router9_b170001,2026-12-06T08:09:55Z,router9,b170001,,cloud container,pass,620,0,1,"nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests"

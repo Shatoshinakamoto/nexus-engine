@@ -21,7 +21,7 @@ This log records every security control, hardening change, vulnerability check, 
   steer a swarm lead within the client's own tool permissions; memory estimates can be off (the keeper shows Ollama's
   measured sizes).
 - **Why it is secure now:** NIST AC-6, CM-7, SC-7, SI-10; OWASP LLM01/LLM06 mitigations; owner GPU safety rule.
-- **Verification:** EVIDENCE_PLACEHOLDER
+- **Verification:** Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
 ## 2026-12-06 — 9router routing (`nexus-router9`): opt-in endpoint, key names only, person-only config
 - **Type:** hardening (new opt-in component)
 - **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-862, CWE-798, CWE-532, CWE-117, CWE-400, CWE-770, CWE-918 (partial), CWE-338 considered; OWASP LLM06

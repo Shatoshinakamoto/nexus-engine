@@ -1,0 +1,11 @@
+id: 2026-12-06_073920Z_router9-bench_b170001
+verdict: fail
+verdict_reason: Run found real bugs; all fixed before commit and rerun in the router9-bench run that follows.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 624.0
+commit: b170001f901724216928ba900a9269d18e48cc72
+machine: cloud

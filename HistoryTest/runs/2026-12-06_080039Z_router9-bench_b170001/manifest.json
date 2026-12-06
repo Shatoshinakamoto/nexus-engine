@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d36ba19690029ce9cb87e4a13b088e8ac9825daa6de146030a0b3da580079c90",
+   "size": 2586
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "73c023050c5a38cde195ebd7860c9dae580eb2e714e74bf1d59043cc7620a44c",
+   "size": 132
+  },
+  "projects/input/router9.json": {
+   "sha256": "6a1cfe3c069c0d465d035054fe615de77f637e1f6b1d0a31c2d490df3ceb5b99",
+   "size": 3270
+  },
+  "results/bench2.json": {
+   "sha256": "35ba69348da71859acd22780a4ce0d901e3b7d2e6bccc7f1eb4b5fb0bb545cae",
+   "size": 14652
+  },
+  "results/summary.txt": {
+   "sha256": "28faf7b9031889912c795c73d3bd7b31a665cb5d3e2bd5cc908022589de3f8ee",
+   "size": 371
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f4dcf982e73c195da47a85eb9aa52c51a1ab960f94aa2735ad711e2570a51b56",
+  "run_id": "2026-12-06_080955Z_router9_b170001"
+ },
+ "run": {
+  "area": "router9-bench",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T08:10:36Z",
+  "commit": "b170001f901724216928ba900a9269d18e48cc72",
+  "count_unit": "",
+  "date_utc": "2026-12-06T08:00:39Z",
+  "dirty": false,
+  "duration_s": 399.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_080039Z_router9-bench_b170001",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Improve 9router local models",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Setup benchmark run 2 on 5 local models (could/couldn't per task)",
+  "verdict": "pass",
+  "verdict_reason": "Benchmark ran end to end, pool stayed warm with no reloads, every task has a could/couldn't verdict."
+ },
+ "schema": 1
+}

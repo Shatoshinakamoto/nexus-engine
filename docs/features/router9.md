@@ -250,3 +250,7 @@ curl -s http://127.0.0.1:20129/api/bench
 | [`-4`](../../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md) | Round robin A/B | 9router 6 loads, NEXUS 1 |
 | [`-5`](../../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md) | Fusion, smart, warm-first, `/r9` nest | pass |
 | [`-6`](../../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) | Hermes 0.19.0 A/B | partial: 3B passes only via NEXUS; 1B fails on both (model quality) |
+| [`080955Z_router9_b170001`](../../HistoryTest/runs/2026-12-06_080955Z_router9_b170001/RUN.md) | Unit tests after warm pool, swarm, bench, auto-fill (router9, clippy, proxy, core, UI) | pass, 620 |
+| [`073920Z_router9-bench_b170001`](../../HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001/RUN.md) | Setup benchmark run 1, 5 local models | fail: found keep_alive "-1" and swarm-lead bugs (fixed) |
+| [`080039Z_router9-bench_b170001`](../../HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001/RUN.md) | Setup benchmark run 2 | pass: pool of 3 stayed warm, 0 reloads; per-model could/couldn't; lead alone 1/2, swarm 1/2, smallest 0/2 |
+| [`075800Z_router9-swarm_b170001`](../../HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001/RUN.md) | Live warm pool, swarm combo, router model | pass: swarm answered 45 with 1 delegation, 0 loads |
