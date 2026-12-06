@@ -166,7 +166,11 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 20:26:36 | runtime-ollama-compat | `7cb9901` | pass | [Ollama compatibility for direct-load models](runs/2026-12-06_202636Z_runtime-ollama-compat_7cb9901/RUN.md) |
+| 2026-12-06 20:20:04 | licence | `4233c8d` | pass | [LIC-10b regression: full nexus-proxy and nexus-p2p-profile test suites](runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) |
+| 2026-12-06 20:19:58 | licence | `4233c8d` | pass | [LIC-10b unit: shared licence-pool shape, proxy check, runtime pool check](runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) |
+| 2026-12-06 20:19:55 | licence | `4233c8d` | pass | [LIC-10b live: runtime honours nexus_licence_pool on a real GGUF (8 checks)](runs/2026-12-06_201955Z_licence_4233c8d/RUN.md) |
 | 2026-12-06 20:15:13 | router9-runtime | `d5dcfb6` | pass | [NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)](runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md) |
+| 2026-12-06 20:14:49 | drive-safeguards | `3146d2b` | pass | [DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard](runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md) |
 | 2026-12-06 20:12:04 | nt12-secure-agg | `3146d2b` | pass | [NT-12 research: secure aggregation (pairwise masking) cost and robustness cost](runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md) |
 | 2026-12-06 11:52:05 | router9 | `3b5b996` | pass | [nexus-router9 unit tests after GPU pool fit fix](runs/2026-12-06_115205Z_router9_3b5b996/RUN.md) |
 | 2026-12-06 11:30:55 | nxu-header-cap | `ea9dbd0` | pass | [nxu unit tests after raising the header cap to 512 KiB (NT-14)](runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md) |

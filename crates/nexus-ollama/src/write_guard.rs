@@ -541,6 +541,34 @@ impl<W: std::io::Write> std::io::Write for GuardedWrite<W> {
     }
 }
 
+/// Checks the current scope's free-space floor for `still_to_write` bytes in `dir`; does nothing outside a
+/// scope. Call it *before* creating the output file so a refusal leaves nothing behind.
+///
+/// Security: fails closed before any byte is written when the floor would be crossed (CWE-400, CWE-459).
+pub fn check_scope_floor(dir: &Path, still_to_write: u64) -> Result<()> {
+    match current() {
+        Some(g) => g.check_free(dir, still_to_write),
+        None => Ok(()),
+    }
+}
+
+/// Wraps a newly created output `file` in an 8 MiB buffered [`GuardedWrite`] that applies the current scope's
+/// guard (a plain buffered writer outside a scope); the floor is re-checked every 4 GiB of `dir`. Finish with
+/// [`finish_guarded`].
+pub fn guarded_file(
+    file: std::fs::File,
+    dir: &Path,
+) -> std::io::BufWriter<GuardedWrite<std::fs::File>> {
+    std::io::BufWriter::with_capacity(8 << 20, GuardedWrite::new(file, Some(dir)))
+}
+
+/// Flushes a writer from [`guarded_file`] and returns the file, so the caller can `sync_all` it.
+pub fn finish_guarded(
+    w: std::io::BufWriter<GuardedWrite<std::fs::File>>,
+) -> std::io::Result<std::fs::File> {
+    Ok(w.into_inner().map_err(|e| e.into_error())?.into_inner())
+}
+
 /// True when `e` is the guard's free-space stop (its message starts with `disk-floor:`).
 pub fn is_disk_floor(e: &dyn std::fmt::Display) -> bool {
     e.to_string().contains("disk-floor:")

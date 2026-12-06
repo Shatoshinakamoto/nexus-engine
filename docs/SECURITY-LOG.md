@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Licence pools: fail-closed exclusion lists in nexus-proxy and nexus-runtime (LIC-10b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-400, CWE-863
+- **Severity:** not applicable (new opt-in request field; without it nothing changes)
+- **Affected:** `crates/nexus-p2p-profile/src/licence_pool.rs` (new), `crates/nexus-proxy/src/routes/chat.rs`,
+  `crates/nexus-proxy/src/p2p_profile.rs`, `crates/nexus-runtime/src/server.rs`, `crates/nexus-runtime/src/licence_gate.rs`
+- **What changed:** a request may name optional model parts to leave out (`nexus_licence_pool`). One allow-list
+  parser (object with only `exclude`, 1..=64 ids, 128-byte ids from a fixed character set) runs in both services; the
+  proxy refuses the field for Ollama-served models; the runtime runs the request only when every id is an optional
+  component of the composite, and records `licence-pool-refused` otherwise.
+- **Why it is secure now:** a pool the service cannot prove it honours is refused, never ignored (NIST AC-3,
+  CWE-863); input is allow-listed and bounded (CWE-20, CWE-400); refusals are fixed texts (CWE-209); refusals are
+  audited (NIST AU-2). Accepted risk: an older runtime behind a newer proxy would ignore the field; both ship together.
+- **Verification:** `HistoryTest/runs/2026-12-06_201955Z_licence_4233c8d` (live, 8/8), `201958Z` (unit), `202004Z`
+  (full proxy and profile suites), all pass.
+
 ## 2026-12-06 — /api/show for direct models and load/unload through /api/generate
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-200, CWE-400, CWE-20
@@ -74,6 +90,19 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the batching scheduler queues token callbacks and can finish a request before the caller's callback asks for a branch (MPX-11). That waiter was never answered and its receiver blocked for ever (a caller thread hang; seen in `tests/mpx_rewind_branch.rs` once LAT-21 made small-model decode faster). Now each scheduler tick waits at most 20 ms for callers inside `wait()` to handle the tokens already sent (lock-step, the serial path's semantics; the same race also made a batched undo land one token late), the scheduler answers branch waiters from the final point, closes any waiter left and marks the mailbox, so a later `request_branch` returns a closed channel at once. Separately, small matvecs are now split over the spin pool; when the pool is busy they run inline (panics still become errors, outputs stay disjoint).
 - **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
 - **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
+
+## 2026-12-06 — Composite store copies and .nxu files stop before the disk fills (DRV-15 part 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-636
+- **Severity:** none (protects the person's own drive)
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs`, `composite_v21.rs`; `crates/nexus-runtime/src/nxu.rs`,
+  `server.rs`, `unx_routes.rs`, `server/desktop_task_routes.rs`
+- **What changed:** blob copies into the composite store, compaction, unpack and `.nxu` writes apply the drive write
+  guard; the free-space floor is checked before the temporary file is created, so a refusal leaves nothing; an
+  invalid guard setting stops the task instead of running unguarded (fail closed). Bytes written are unchanged
+  (tested: the stored blob equals the source).
+- **Why it is secure now:** NIST SP 800-53 SC-5, SC-6 (resource limits), CM-5 (settings only from the audited registry).
+- **Verification:** [`2026-12-06_201449Z_drive-safeguards_3146d2b`](../HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md). No new dependency.
 
 ## 2026-12-06 — Conversions, growth and merges stop before the disk fills (DRV-15)
 - **Type:** hardening

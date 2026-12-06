@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Licence pools honoured by nexus-proxy and nexus-runtime (LIC-10b)
+
+### Added
+- `nexus_licence_pool: {"exclude": [part ids]}` on `/api/chat`, `/api/generate` and `/v1/chat/completions`. The
+  proxy checks it and refuses it for Ollama-served models; the runtime allows it only when every id is an optional
+  component of the `.nxm` v2.1 composite being run. Both P2P-AI handshakes list `licence_pool_v1`.
+- `nexus_p2p_profile::parse_licence_pool` (shared shape check) and `licence_gate::check_pool_exclude`.
+- Docs: `docs/features/licence-detection-and-pools.md` §2.8, §6, §9.
+
+### Evidence
+- [`2026-12-06_201955Z_licence_4233c8d`](../HistoryTest/runs/2026-12-06_201955Z_licence_4233c8d/RUN.md) live, 8/8;
+  [`201958Z`](../HistoryTest/runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) unit (2 + 1 + 18 passed);
+  [`202004Z`](../HistoryTest/runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) full proxy and profile suites.
+
 ## 2026-12-06 - Ollama compatibility for direct-load models and load/unload requests
 
 ### Fixed
@@ -136,6 +150,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A/B switch `NEXUS_PREFILL_SUBCHUNK` (`LAT-19`, default unchanged). `NEXUS_MATVEC_SHARDS_PER_THREAD` is the same knob as `LAT-A12` (default 2, from the PC measurement).
 - `latency_lab` `LAT_ONLY=decode` quick mode.
 - [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
+
+## 2026-12-06 - Drive write safeguards for composite stores and .nxu files (DRV-15 part 2)
+
+### Added
+- `write_guard::check_scope_floor` and `guarded_file`/`finish_guarded` for guarded file copies.
+- Composite component store copies (ingest, file sets, unpack, compaction) and `.nxu` update files write through
+  the job's drive write guard; the compact actions and the `.nxu` sign, pack and unpack tasks enter the guard from
+  the Safeguards page. The floor is checked before any temporary file exists.
+
+### Evidence
+- [`2026-12-06_201449Z_drive-safeguards_3146d2b`](../HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md).
 
 ## 2026-12-06 - Drive write safeguards for conversions, growth and merges (DRV-15)
 

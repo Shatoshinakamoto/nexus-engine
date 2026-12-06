@@ -3276,7 +3276,17 @@ pub async fn handle_v1_nexus_composites_mutate(
             };
             relink_composite(&path, sha, "models", rel, &store)
         }
-        "compact" => compact_composite(&path, &store),
+        "compact" => {
+            // DRV-15: compaction copies blobs; it gets the drive write safeguards from the Safeguards page.
+            let write_cfg = state.safeguards.read().await.drive_write_config();
+            match nexus_ollama::write_guard::WriteGuard::new(write_cfg) {
+                Ok(guard) => {
+                    let _scope = nexus_ollama::write_guard::enter_scope(Arc::new(guard));
+                    compact_composite(&path, &store)
+                }
+                Err(e) => Err(e),
+            }
+        }
         "rollback" => rollback_composite(&path, &store, None),
         _ => return err_resp(StatusCode::BAD_REQUEST, "unknown composite action"),
     };

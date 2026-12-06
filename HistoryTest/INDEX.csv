@@ -1310,5 +1310,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_113055Z_nxu-header-cap_ea9dbd0,2026-12-06T11:30:55Z,nxu-header-cap,ea9dbd0,main,cloud container,pass,20,0,0,nxu unit tests after raising the header cap to 512 KiB (NT-14)
 2026-12-06_115205Z_router9_3b5b996,2026-12-06T11:52:05Z,router9,3b5b996,,cloud container,pass,556,0,,nexus-router9 unit tests after GPU pool fit fix
 2026-12-06_201204Z_nt12-secure-agg_3146d2b,2026-12-06T20:12:04Z,nt12-secure-agg,3146d2b,main,cloud container,pass,,,,NT-12 research: secure aggregation (pairwise masking) cost and robustness cost
+2026-12-06_201449Z_drive-safeguards_3146d2b,2026-12-06T20:14:49Z,drive-safeguards,3146d2b,,cloud container,pass,1070,0,4,"DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard"
 2026-12-06_201513Z_router9-runtime_d5dcfb6,2026-12-06T20:15:13Z,router9-runtime,d5dcfb6,,cloud container,pass,,,,"NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)"
+2026-12-06_201955Z_licence_4233c8d,2026-12-06T20:19:55Z,licence,4233c8d,,cloud container,pass,8,0,,LIC-10b live: runtime honours nexus_licence_pool on a real GGUF (8 checks)
+2026-12-06_201958Z_licence_4233c8d,2026-12-06T20:19:58Z,licence,4233c8d,,cloud container,pass,21,0,0,"LIC-10b unit: shared licence-pool shape, proxy check, runtime pool check"
+2026-12-06_202004Z_licence_4233c8d,2026-12-06T20:20:04Z,licence,4233c8d,,cloud container,pass,102,0,0,LIC-10b regression: full nexus-proxy and nexus-p2p-profile test suites
 2026-12-06_202636Z_runtime-ollama-compat_7cb9901,2026-12-06T20:26:36Z,runtime-ollama-compat,7cb9901,,cloud container,pass,50,0,0,Ollama compatibility for direct-load models
