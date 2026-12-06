@@ -1,0 +1,35 @@
+{"model": "qwen2.5-0.5b-instruct", "prompt": 0, "long": false, "store": "f16", "prompt_tokens": 5, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 1277952, "kv_bytes": 786432, "tok_s_f32": 29.2, "tok_s": 32.01}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 0, "long": false, "store": "int8c", "prompt_tokens": 5, "common_prefix": 13, "generated": 48, "kv_bytes_f32": 1277952, "kv_bytes": 706560, "tok_s_f32": 29.2, "tok_s": 30.37}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 1, "long": false, "store": "f16", "prompt_tokens": 4, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 1253376, "kv_bytes": 786432, "tok_s_f32": 34.17, "tok_s": 33.49}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 1, "long": false, "store": "int8c", "prompt_tokens": 4, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 1253376, "kv_bytes": 706560, "tok_s_f32": 34.17, "tok_s": 32.36}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 2, "long": false, "store": "f16", "prompt_tokens": 8, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 1351680, "kv_bytes": 786432, "tok_s_f32": 30.42, "tok_s": 30.36}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 2, "long": false, "store": "int8c", "prompt_tokens": 8, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 1351680, "kv_bytes": 706560, "tok_s_f32": 30.42, "tok_s": 29.71}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 3, "long": false, "store": "f16", "prompt_tokens": 5, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 1277952, "kv_bytes": 786432, "tok_s_f32": 29.73, "tok_s": 29.38}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 3, "long": false, "store": "int8c", "prompt_tokens": 5, "common_prefix": 43, "generated": 48, "kv_bytes_f32": 1277952, "kv_bytes": 706560, "tok_s_f32": 29.73, "tok_s": 30.3}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 4, "long": true, "store": "f16", "prompt_tokens": 1245, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 31752192, "kv_bytes": 15925248, "tok_s_f32": 3.69, "tok_s": 3.56}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 4, "long": true, "store": "int8c", "prompt_tokens": 1245, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 31752192, "kv_bytes": 8749056, "tok_s_f32": 3.69, "tok_s": 3.4}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 5, "long": true, "store": "f16", "prompt_tokens": 1143, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 29245440, "kv_bytes": 14745600, "tok_s_f32": 4.19, "tok_s": 3.95}
+{"model": "qwen2.5-0.5b-instruct", "prompt": 5, "long": true, "store": "int8c", "prompt_tokens": 1143, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 29245440, "kv_bytes": 8122368, "tok_s_f32": 4.19, "tok_s": 3.75}
+test_f16_keeps_greedy_tokens (__main__.make_case.<locals>.Case.test_f16_keeps_greedy_tokens) ... ok
+test_int8c_mostly_keeps_greedy_tokens (__main__.make_case.<locals>.Case.test_int8c_mostly_keeps_greedy_tokens) ... ok
+test_long_prompt_memory (__main__.make_case.<locals>.Case.test_long_prompt_memory) ... ok
+{"model": "smollm2-135m-instruct", "prompt": 0, "long": false, "store": "f16", "prompt_tokens": 5, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 2396160, "kv_bytes": 1474560, "tok_s_f32": 91.09, "tok_s": 90.03}
+{"model": "smollm2-135m-instruct", "prompt": 0, "long": false, "store": "int8c", "prompt_tokens": 5, "common_prefix": 18, "generated": 48, "kv_bytes_f32": 2396160, "kv_bytes": 1324800, "tok_s_f32": 91.09, "tok_s": 88.72}
+{"model": "smollm2-135m-instruct", "prompt": 1, "long": false, "store": "f16", "prompt_tokens": 6, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 2442240, "kv_bytes": 1474560, "tok_s_f32": 91.92, "tok_s": 86.89}
+{"model": "smollm2-135m-instruct", "prompt": 1, "long": false, "store": "int8c", "prompt_tokens": 6, "common_prefix": 25, "generated": 48, "kv_bytes_f32": 2442240, "kv_bytes": 1324800, "tok_s_f32": 91.92, "tok_s": 89.42}
+{"model": "smollm2-135m-instruct", "prompt": 2, "long": false, "store": "f16", "prompt_tokens": 8, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 2534400, "kv_bytes": 1474560, "tok_s_f32": 93.6, "tok_s": 90.77}
+{"model": "smollm2-135m-instruct", "prompt": 2, "long": false, "store": "int8c", "prompt_tokens": 8, "common_prefix": 19, "generated": 48, "kv_bytes_f32": 2534400, "kv_bytes": 1324800, "tok_s_f32": 93.6, "tok_s": 86.11}
+{"model": "smollm2-135m-instruct", "prompt": 3, "long": false, "store": "f16", "prompt_tokens": 5, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 2396160, "kv_bytes": 1474560, "tok_s_f32": 87.2, "tok_s": 85.5}
+{"model": "smollm2-135m-instruct", "prompt": 3, "long": false, "store": "int8c", "prompt_tokens": 5, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 2396160, "kv_bytes": 1324800, "tok_s_f32": 87.2, "tok_s": 90.75}
+{"model": "smollm2-135m-instruct", "prompt": 4, "long": true, "store": "f16", "prompt_tokens": 1371, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 65341440, "kv_bytes": 32808960, "tok_s_f32": 7.78, "tok_s": 7.22}
+{"model": "smollm2-135m-instruct", "prompt": 4, "long": true, "store": "int8c", "prompt_tokens": 1371, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 65341440, "kv_bytes": 17971200, "tok_s_f32": 7.78, "tok_s": 7.09}
+{"model": "smollm2-135m-instruct", "prompt": 5, "long": true, "store": "f16", "prompt_tokens": 1288, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 61516800, "kv_bytes": 30965760, "tok_s_f32": 8.55, "tok_s": 7.97}
+{"model": "smollm2-135m-instruct", "prompt": 5, "long": true, "store": "int8c", "prompt_tokens": 1288, "common_prefix": 48, "generated": 48, "kv_bytes_f32": 61516800, "kv_bytes": 16992000, "tok_s_f32": 8.55, "tok_s": 7.53}
+test_f16_keeps_greedy_tokens (__main__.make_case.<locals>.Case.test_f16_keeps_greedy_tokens) ... ok
+test_int8c_mostly_keeps_greedy_tokens (__main__.make_case.<locals>.Case.test_int8c_mostly_keeps_greedy_tokens) ... ok
+test_long_prompt_memory (__main__.make_case.<locals>.Case.test_long_prompt_memory) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 171.023s
+
+OK
