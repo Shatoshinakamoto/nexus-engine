@@ -1580,6 +1580,10 @@ fn scheduler_thread(
         let mut backlog = vec![first];
         let mut active: Vec<(String, Active<'_>)> = Vec::new();
         loop {
+            // 0. LAT-23: pace requests whose caller is reading (inside `wait`) to at most `CONSUMER_MAX_AHEAD` token
+            // callbacks ahead of it, so an injection, undo or branch asked for from callback n is seen by the next
+            // step boundary instead of after the scheduler has raced to the end. Bounded per tick (CWE-400, CWE-833).
+            pace_consumers(&active, &pending);
             // 1. Intake: everything that arrived since the last tick.
             while let Ok(s) = rx.try_recv() {
                 backlog.push(s);
@@ -2144,6 +2148,32 @@ fn scheduler_thread(
             }
         }
         drop(active);
+    }
+}
+
+/// LAT-23: most token callbacks the scheduler may run ahead of a caller that is reading (inside `wait`). Zero is
+/// lock-step: a step starts only after the caller has handled every token sent so far, so an injection made from the
+/// callback of token n enters right after token n, as on the serial path (the client's view and undo points rely on
+/// it). The cost is one channel hand-off per token (microseconds against milliseconds of compute).
+const CONSUMER_MAX_AHEAD: usize = 0;
+
+/// LAT-23: waits (bounded by [`CONSUMER_CATCH_UP`] per tick) until every reading caller of an active request is at
+/// most [`CONSUMER_MAX_AHEAD`] callbacks behind what was sent to it. Callers that are not reading are not waited for.
+fn pace_consumers(active: &[(String, Active<'_>)], pending: &HashMap<String, Pending>) {
+    // Diagnostic A/B only: `NEXUS_SCHED_PACE=0` turns pacing off (injections may then land late; see LAT-23).
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !*ON.get_or_init(|| !matches!(std::env::var("NEXUS_SCHED_PACE").as_deref(), Ok("0") | Ok("off"))) {
+        return;
+    }
+    let deadline = std::time::Instant::now() + CONSUMER_CATCH_UP;
+    for (id, _) in active {
+        let Some(p) = pending.get(id) else { continue };
+        while p.mailbox.consumer_waiting.load(Ordering::Acquire)
+            && p.mailbox.consumer_acked.load(Ordering::Acquire) + CONSUMER_MAX_AHEAD < p.delivered
+            && std::time::Instant::now() < deadline
+        {
+            std::thread::yield_now();
+        }
     }
 }
 

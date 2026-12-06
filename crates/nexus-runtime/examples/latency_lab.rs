@@ -163,6 +163,45 @@ fn main() {
         return;
     }
 
+    // LAT_ONLY=served: N concurrent greedy requests (LAT_SESSIONS, default 4; 64 tokens each) through the batching
+    // scheduler with a reading caller per request (`generate_ids_injectable`), median wall-clock tok/s of REPS.
+    if std::env::var("LAT_ONLY").as_deref() == Ok("served") {
+        let sessions = std::env::var("LAT_SESSIONS").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(4).clamp(1, 16);
+        let engine = std::sync::Arc::new(engine);
+        engine
+            .enable_batching(nexus_runtime::serving::BatchingConfig {
+                enabled: true,
+                max_running: sessions,
+                ..nexus_runtime::serving::BatchingConfig::default()
+            })
+            .expect("batching");
+        let short = engine.prompt_token_ids(&prompt_of(&engine, 16)).expect("tokenize");
+        let mut tps = Vec::new();
+        let mut fnv = 0u64;
+        for _ in 0..reps {
+            let t = Instant::now();
+            let handles: Vec<_> = (0..sessions)
+                .map(|_| {
+                    let e = std::sync::Arc::clone(&engine);
+                    let p = short.clone();
+                    std::thread::spawn(move || {
+                        let inj = e.new_injector();
+                        e.generate_ids_injectable(p, &greedy(64), &inj, |_, _| true).expect("served").token_ids
+                    })
+                })
+                .collect();
+            let mut total = 0usize;
+            for h in handles {
+                let ids = h.join().expect("join");
+                total += ids.len();
+                fnv = ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| (h ^ id as u64).wrapping_mul(0x100_0000_01b3));
+            }
+            tps.push(total as f64 / t.elapsed().as_secs_f64());
+        }
+        println!("{}", serde_json::json!({"sessions": sessions, "served_tok_s": median(&tps), "all": tps, "ids_fnv1a": format!("{fnv:016x}")}));
+        return;
+    }
+
     // Tokenizer on a ~24 KB text.
     let long_text: String = PARA.repeat(80);
     let mut tok_ms = Vec::new();
