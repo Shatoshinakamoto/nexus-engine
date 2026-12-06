@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - NT-12 research: secure aggregation measured
+
+### Added
+- `crates/nexus-runtime/examples/nt12_secure_agg_lab.rs` (research tooling only): pairwise-mask secure aggregation (X25519, HKDF-SHA256, ChaCha20, `u32` fixed point) and a poisoning comparison against the shipped combiners.
+- `docs/research/nt12-secure-aggregation.md`: results and recommendation (keep DP; no secure aggregation in the public swarm). Roadmap NT-12 now `[~]`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b`](../HistoryTest/runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md): unmasked sum bit-exact; 671B full-roles adapter masking 5.8 s per client at 10 clients; plain mean error 4.13 vs Multi-Krum 0.003 with 2 of 10 poisoned.
+
 ## 2026-12-06 - `.nxu` header cap raised to 512 KiB (NT-14)
 
 ### Fixed
