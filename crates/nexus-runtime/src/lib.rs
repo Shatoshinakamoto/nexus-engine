@@ -120,6 +120,8 @@ pub mod kv_store;
 pub mod kv_attention;
 // L9 answer confidence (top-1 probability); delete this line, the file and two engine.rs calls to remove.
 pub mod confidence;
+// AR-10 speculation auto-off; delete this line, the file and one engine.rs call to remove.
+pub mod spec_auto_off;
 pub mod linger;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;

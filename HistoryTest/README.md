@@ -159,8 +159,10 @@ runs.
 |---|---|---|---|---|
 | 2026-12-06 11:19:42 | runtime-gemma4-e2b | `555e0bb` | pass | [Gemma 4 E2B after merging the grouped q/k/v latency change](runs/2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb/RUN.md) |
 | 2026-12-06 11:17:27 | runtime | `555e0bb` | fail | [Regression after native Gemma 4 (no-fail-fast)](runs/2026-12-06_111727Z_runtime_555e0bb/RUN.md) |
+| 2026-12-06 11:11:47 | runtime-spec-probe | `42d9424` | pass | [AR-10 auto-off: speculation probe re-run](runs/2026-12-06_111147Z_runtime-spec-probe_42d9424/RUN.md) |
 | 2026-12-06 11:11:41 | runtime | `555e0bb` | fail | [Regression after native Gemma 4 E2B/E4B and 26B-A4B MoE](runs/2026-12-06_111141Z_runtime_555e0bb/RUN.md) |
 | 2026-12-06 11:06:49 | runtime-gemma4-moe | `533da8d` | pass | [Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference](runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md) |
+| 2026-12-06 11:02:14 | runtime-spec-probe | `0eb4ba5` | pass | [AR-10 probe: speculation cost when drafts fail](runs/2026-12-06_110214Z_runtime-spec-probe_0eb4ba5/RUN.md) |
 | 2026-12-06 10:55:55 | runtime-confidence | `f7acfe0` | fail | [nexus-runtime + nexus-weightpack test suites after confidence and delta mode](runs/2026-12-06_105555Z_runtime-confidence_f7acfe0/RUN.md) |
 | 2026-12-06 10:53:34 | runtime-confidence | `788fb13` | pass | [L9 confidence signal on the real engine](runs/2026-12-06_105334Z_runtime-confidence_788fb13/RUN.md) |
 | 2026-12-06 10:50:16 | runtime-gemma4-e2b | `3d6de58` | pass | [runtime-gemma4-e2b](runs/2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58/RUN.md) |

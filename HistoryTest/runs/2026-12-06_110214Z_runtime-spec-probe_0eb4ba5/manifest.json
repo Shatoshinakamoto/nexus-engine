@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "35ae634f2521d58a0f1e16311b6a55e7782f70dc1ea422930ec2507681e3106d",
+   "size": 1481
+  },
+  "command.txt": {
+   "sha256": "f9e7426b165f548ae1eeb43970fcfcc0d57060b957630d72ae8f2578c843f98c",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "c042f9de10be7ee8ba883edfe3413ed07ae02aa2055d82efc23061a2786b3a44",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "d076c1090cd7983904661c7962d702b0fbaa3eb20934b4e79ea876a28a6ce400",
+   "size": 3348
+  },
+  "results/summary.txt": {
+   "sha256": "50ff4b97fbfd08b9fc254661875415c537cf3640d392c0b1f0fb4359272ace8d",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4a869ba0276ceddb0dc8b03788a8b0ff8827f4689866dfc3016c4462ee32ef88",
+  "run_id": "2026-12-06_105555Z_runtime-confidence_f7acfe0"
+ },
+ "run": {
+  "area": "runtime-spec-probe",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0eb4ba5206b9fb3bbf9592961a3dbb18e103f354",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:02:14Z",
+  "dirty": false,
+  "duration_s": 239.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_110214Z_runtime-spec-probe_0eb4ba5",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-10 probe: speculation cost when drafts fail",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -42,7 +42,7 @@ Each gap that this pass built has an `AR-` id; the remaining gaps have `AR-` ids
 | NX-10 | Versioned, acknowledged injection | **done** | Mid-prompt injection plan MPI/MPX (merged 2026-12-01..05): versioned mailbox, rewind/branch, compaction, authors. |
 | NX-11 | Small-model task capsules | **partial** | Sweep modes (incremental / till answered), Develop board and `nexus-develop` MCP; no hidden-test capsule evaluation yet. |
 | NX-12 | Conservative page bounds to skip attention work | **gap, P3** (`AR-09`) | Arena itself warns bounds may be too loose; only after AR-03/AR-05. |
-| NX-13 | Adaptive draft depth / auto-disable | **partial** | Prompt-lookup and early-exit drafts (RCR-8), greedy guard; a zero-acceptance auto-off is not wired into serving (`AR-10`). |
+| NX-13 | Adaptive draft depth / auto-disable | **done** (`AR-10`, 2026-12-06) | Sessions stop drafting after 24 proposed tokens with <15% accepted; early-exit 0.21-0.51x -> 0.86-0.92x of plain speed. Adaptive depth itself not built. |
 | NX-14 | Bounded admission / thermal control | **partial** | Fourth-mode thermal safeguards and GPU safety rules; the serving admission queue is not thermal-aware. |
 
 ## 3. Current-main backlog (arena chapter 37) and later chapters (42-53)

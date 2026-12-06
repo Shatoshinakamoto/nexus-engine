@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Speculation switches itself off when drafts keep failing (AR-10)
+
+### Changed
+- With `NEXUS_SPECULATIVE` on, a session that has proposed 24 draft tokens with under 15% accepted stops drafting (`speculative.auto_off: true`); tokens are unchanged. Early-exit drafting went from 0.21-0.51x to 0.86-0.92x of plain speed on two real models; prompt lookup unaffected. `NEXUS_SPEC_AUTO_OFF=0` disables it.
+
+### Evidence
+- [probe before](../HistoryTest/runs/2026-12-06_110214Z_runtime-spec-probe_0eb4ba5/RUN.md), [after](../HistoryTest/runs/2026-12-06_111147Z_runtime-spec-probe_42d9424/RUN.md).
+
 ## 2026-12-06 - Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)
 
 ### Added

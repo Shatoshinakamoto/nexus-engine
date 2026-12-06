@@ -1294,7 +1294,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58,2026-12-06T10:50:16Z,runtime-gemma4-e2b,3d6de58,,cloud container,pass,1,0,0,runtime-gemma4-e2b
 2026-12-06_105334Z_runtime-confidence_788fb13,2026-12-06T10:53:34Z,runtime-confidence,788fb13,,cloud container,pass,4,0,0,L9 confidence signal on the real engine
 2026-12-06_105555Z_runtime-confidence_f7acfe0,2026-12-06T10:55:55Z,runtime-confidence,f7acfe0,,cloud container,fail,1278,2,8,nexus-runtime + nexus-weightpack test suites after confidence and delta mode
+2026-12-06_110214Z_runtime-spec-probe_0eb4ba5,2026-12-06T11:02:14Z,runtime-spec-probe,0eb4ba5,,cloud container,pass,,,,AR-10 probe: speculation cost when drafts fail
 2026-12-06_110649Z_runtime-gemma4-moe_533da8d,2026-12-06T11:06:49Z,runtime-gemma4-moe,533da8d,,cloud container,pass,1,0,0,Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference
 2026-12-06_111141Z_runtime_555e0bb,2026-12-06T11:11:41Z,runtime,555e0bb,,cloud container,fail,1098,3,4,Regression after native Gemma 4 E2B/E4B and 26B-A4B MoE
+2026-12-06_111147Z_runtime-spec-probe_42d9424,2026-12-06T11:11:47Z,runtime-spec-probe,42d9424,,cloud container,pass,,,,AR-10 auto-off: speculation probe re-run
 2026-12-06_111727Z_runtime_555e0bb,2026-12-06T11:17:27Z,runtime,555e0bb,,cloud container,fail,1425,14,8,Regression after native Gemma 4 (no-fail-fast)
 2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb,2026-12-06T11:19:42Z,runtime-gemma4-e2b,555e0bb,,cloud container,pass,1,0,0,Gemma 4 E2B after merging the grouped q/k/v latency change

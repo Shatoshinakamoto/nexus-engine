@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "66353b7bae21e354bc6048be55f05781f502a4c6b54f4ad1914a02b022906e5e",
+   "size": 1415
+  },
+  "command.txt": {
+   "sha256": "f9e7426b165f548ae1eeb43970fcfcc0d57060b957630d72ae8f2578c843f98c",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "c88c4a0fb84d86377af90eb3d5a764f1e3a53a7d2cdff253cb6dbed23a401397",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "758d79bea3d9f845972ec319c28a1c5253316dc8958c9289713786e18337a6a1",
+   "size": 3333
+  },
+  "results/summary.txt": {
+   "sha256": "cb661cf17ff7084080073c8bdbfe9f9194876e97eed757fd15ff1da58b2bd37a",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87db2cbe8682f2eb3b41cbc5cef34b1660cad50512c2a2cb6082d75430232401",
+  "run_id": "2026-12-06_110214Z_runtime-spec-probe_0eb4ba5"
+ },
+ "run": {
+  "area": "runtime-spec-probe",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "42d942481bdc48037f376c1fd42061c5ae0e7923",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:11:47Z",
+  "dirty": false,
+  "duration_s": 168.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_111147Z_runtime-spec-probe_42d9424",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-10 auto-off: speculation probe re-run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
