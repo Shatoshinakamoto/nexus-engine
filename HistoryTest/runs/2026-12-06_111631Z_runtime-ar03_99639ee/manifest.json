@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cc6f09116b5be472c277e7f8dc7cf7de9ae67b9c50a37c47b49276f8071dd669",
+   "size": 1519
+  },
+  "command.txt": {
+   "sha256": "a385650a91243254e1c0a96517737db967871a0f598a651f3916d7ada6f68d81",
+   "size": 73
+  },
+  "environment.md": {
+   "sha256": "b2ab7d03dc692d83fe33b3cde7194f1a6dab6598f0ad43c4cb43c698c9f6e650",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "43ab35a85791fe4c51a46d8850c5a2c937ae9020e1a1b6ce15c8e3872afa72b4",
+   "size": 93
+  },
+  "results/summary.txt": {
+   "sha256": "fb004daf8b38c7b14ab730f6caf31b4eb481213c269806fa9434141d0a499f75",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a21037b6d9ea8968891600c6f225f641aff688cc8a253cb2397af7cf638ebde2",
+  "run_id": "2026-12-06_111147Z_runtime-spec-probe_42d9424"
+ },
+ "run": {
+  "area": "runtime-ar03",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "99639ee5c87ff3b145136a91eefee9cc6f9c87a9",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:16:31Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_111631Z_runtime-ar03_99639ee",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-03 probe: cost of per-token attention allocations",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6a3818e5ba6af1a95b0da832f7e51b8bcf5cdafe4e047b8be27ae9e18ab577d0",
+   "size": 1625
+  },
+  "command.txt": {
+   "sha256": "9f47fbebb259a57473580bda75e0920aa060ce13b852403dedc3450c5364d754",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "2fd8116fdc8a23e3ae7aeee65a1f6f44b6912152c886f8b15157783312b4092c",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "644b2db86020af59284b54f0ca667c7435c8f38cf64ce189de1ad46bcee6a8af",
+   "size": 136
+  },
+  "results/summary.txt": {
+   "sha256": "0bfa5bf5f11db39e39efab8ff753e313394b92d4163ea46d46f86daa8b2156ec",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a21037b6d9ea8968891600c6f225f641aff688cc8a253cb2397af7cf638ebde2",
+  "run_id": "2026-12-06_111147Z_runtime-spec-probe_42d9424"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "99639ee5c87ff3b145136a91eefee9cc6f9c87a9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T11:18:09Z",
+  "dirty": true,
+  "duration_s": 235.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_111809Z_drive-safeguards_99639ee",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-15 follow-up: job server tests no longer depend on 16 GiB free",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

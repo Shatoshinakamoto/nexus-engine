@@ -15,6 +15,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0`](../HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md): 20 passed, 0 failed.
+## 2026-12-06 - Global prefill budget per scheduler tick (AR-18, opt-in); AR-03 measured and not built
+
+### Added
+- `NEXUS_BATCH_PREFILL_BUDGET` (continuous batching): prompt tokens prefilled per tick across all requests, first come first served. With 4 long prompts arriving during a streamed answer (Qwen2.5-0.5B), budget 32 cut the answer's time from 71 s to 41 s and its longest stall from 51 s to 15 s; the burst's mean finish fell from 67 s to 44 s with the last one unchanged. Off by default.
+- `GenSession::prefill_remaining`.
+
+### Not built
+- AR-03 (reuse attention scratch buffers): the allocations cost about 4 us per token, about 0.01% of a decode step ([run](../HistoryTest/runs/2026-12-06_111631Z_runtime-ar03_99639ee/RUN.md)).
+
+### Evidence
+- [AR-18 before](../HistoryTest/runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md), [after](../HistoryTest/runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md).
 
 ## 2026-12-06 - HistoryTest chain corrections proven against Git
 
@@ -111,6 +122,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `--throttle-high-pct`, `--throttle-low-pct`; the JSON summary gains `storage_write`. Command page
   `docs/commands/nexus-ollama-compile.md`.
 - Native merge and growth job results record `storage_write`.
+
+### Fixed
+- Three runtime job tests (`test_jobs_convert_and_interrupted_snapshot_http`, `..._queue_previews_and_arrays_http`,
+  `..._image_job_progress_and_cancel_http`) failed on machines with under 16 GiB free after DRV-15; they now switch
+  the free-space floor off for their temp output. Production defaults unchanged.
 
 ### Changed
 - `.nexus` conversion checks the floor before it creates its staging file and again before the final copy; the

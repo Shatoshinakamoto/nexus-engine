@@ -6539,6 +6539,24 @@ mod serving_batching {
         );
     }
 
+    /// AR-18: a global per-tick prefill budget (smaller than one chunk per request) changes scheduling only, never
+    /// any output.
+    #[test]
+    fn global_prefill_budget_keeps_outputs() {
+        let scratch = ScratchDir::new("batch_budget");
+        let path = compile(&scratch);
+        let want = serial(&path, 20);
+        let cfg = BatchingConfig {
+            enabled: true,
+            prefill_chunk: 4,
+            prefill_budget: 5,
+            ..BatchingConfig::default()
+        };
+        let (got, eng) = concurrent(&path, cfg, 20);
+        assert_eq!(got, want);
+        assert_eq!(eng.batching_stats().unwrap().finished.load(std::sync::atomic::Ordering::Relaxed), 6);
+    }
+
     #[test]
     fn oversized_prompt_is_refused_and_cancel_works() {
         let scratch = ScratchDir::new("batch_refuse");

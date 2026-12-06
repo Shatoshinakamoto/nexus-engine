@@ -1298,6 +1298,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_110649Z_runtime-gemma4-moe_533da8d,2026-12-06T11:06:49Z,runtime-gemma4-moe,533da8d,,cloud container,pass,1,0,0,Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference
 2026-12-06_111141Z_runtime_555e0bb,2026-12-06T11:11:41Z,runtime,555e0bb,,cloud container,fail,1098,3,4,Regression after native Gemma 4 E2B/E4B and 26B-A4B MoE
 2026-12-06_111147Z_runtime-spec-probe_42d9424,2026-12-06T11:11:47Z,runtime-spec-probe,42d9424,,cloud container,pass,,,,AR-10 auto-off: speculation probe re-run
+2026-12-06_111631Z_runtime-ar03_99639ee,2026-12-06T11:16:31Z,runtime-ar03,99639ee,,cloud container,pass,,,,AR-03 probe: cost of per-token attention allocations
+2026-12-06_111717Z_runtime-ar18-probe_78be8e0,2026-12-06T11:17:17Z,runtime-ar18-probe,78be8e0,,cloud container,invalid,,,,"INVALID (Probe script bug: expected 16 SSE chunks, but the server coalesces tokens into few chunks; no measurement taken.): AR-18 probe baseline: decode gaps during 4 long prefills"
 2026-12-06_111727Z_runtime_555e0bb,2026-12-06T11:17:27Z,runtime,555e0bb,,cloud container,fail,1425,14,8,Regression after native Gemma 4 (no-fail-fast)
+2026-12-06_111809Z_drive-safeguards_99639ee,2026-12-06T11:18:09Z,drive-safeguards,99639ee,,cloud container,pass,4,0,0,DRV-15 follow-up: job server tests no longer depend on 16 GiB free
+2026-12-06_111822Z_runtime-ar18-probe_bfe25cd,2026-12-06T11:18:22Z,runtime-ar18-probe,bfe25cd,,cloud container,pass,,,,AR-18 probe baseline: stream slowdown during 4 long prefills
 2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb,2026-12-06T11:19:42Z,runtime-gemma4-e2b,555e0bb,,cloud container,pass,1,0,0,Gemma 4 E2B after merging the grouped q/k/v latency change
+2026-12-06_112426Z_runtime-ar18-probe_6e732fd,2026-12-06T11:24:26Z,runtime-ar18-probe,6e732fd,,cloud container,pass,,,,AR-18 probe with global prefill budget 32
 2026-12-06_113055Z_nxu-header-cap_ea9dbd0,2026-12-06T11:30:55Z,nxu-header-cap,ea9dbd0,main,cloud container,pass,20,0,0,nxu unit tests after raising the header cap to 512 KiB (NT-14)

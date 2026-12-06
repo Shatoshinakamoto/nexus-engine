@@ -166,8 +166,13 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 11:30:55 | nxu-header-cap | `ea9dbd0` | pass | [nxu unit tests after raising the header cap to 512 KiB (NT-14)](runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md) |
+| 2026-12-06 11:24:26 | runtime-ar18-probe | `6e732fd` | pass | [AR-18 probe with global prefill budget 32](runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md) |
 | 2026-12-06 11:19:42 | runtime-gemma4-e2b | `555e0bb` | pass | [Gemma 4 E2B after merging the grouped q/k/v latency change](runs/2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb/RUN.md) |
+| 2026-12-06 11:18:22 | runtime-ar18-probe | `bfe25cd` | pass | [AR-18 probe baseline: stream slowdown during 4 long prefills](runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md) |
+| 2026-12-06 11:18:09 | drive-safeguards | `99639ee` | pass | [DRV-15 follow-up: job server tests no longer depend on 16 GiB free](runs/2026-12-06_111809Z_drive-safeguards_99639ee/RUN.md) |
 | 2026-12-06 11:17:27 | runtime | `555e0bb` | fail | [Regression after native Gemma 4 (no-fail-fast)](runs/2026-12-06_111727Z_runtime_555e0bb/RUN.md) |
+| 2026-12-06 11:17:17 | runtime-ar18-probe | `78be8e0` | invalid | [INVALID (Probe script bug: expected 16 SSE chunks, but the server coalesces tokens into few chunks; no measurement taken.): AR-18 probe baseline: decode gaps during 4 long prefills](runs/2026-12-06_111717Z_runtime-ar18-probe_78be8e0/RUN.md) |
+| 2026-12-06 11:16:31 | runtime-ar03 | `99639ee` | pass | [AR-03 probe: cost of per-token attention allocations](runs/2026-12-06_111631Z_runtime-ar03_99639ee/RUN.md) |
 | 2026-12-06 11:11:47 | runtime-spec-probe | `42d9424` | pass | [AR-10 auto-off: speculation probe re-run](runs/2026-12-06_111147Z_runtime-spec-probe_42d9424/RUN.md) |
 | 2026-12-06 11:11:41 | runtime | `555e0bb` | fail | [Regression after native Gemma 4 E2B/E4B and 26B-A4B MoE](runs/2026-12-06_111141Z_runtime_555e0bb/RUN.md) |
 | 2026-12-06 11:06:49 | runtime-gemma4-moe | `533da8d` | pass | [Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference](runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md) |

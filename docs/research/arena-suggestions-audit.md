@@ -31,7 +31,7 @@ Each gap that this pass built has an `AR-` id; the remaining gaps have `AR-` ids
 | Arena id | Suggestion | Status on nexus-engine main | Where / next |
 |---|---|---|---|
 | NX-01 | Per-identity single-flight model load | **done** (`AR-01`, this pass) | `server.rs` `get_or_load_engine`. Open: a cancelled owner discards its result and the next waiter reloads (sequential, never concurrent); moving the load into a detached task needs `Arc<Self>` (`AR-01b`). |
-| NX-02 | Scratch/page views, no GQA allocation | **gap, small** (`AR-03`) | Per attention layer per token there are 4 heap allocations: `KvLayerCache::page_slices` (two `Vec<&[f32]>`), one `scores` vector per call in `gqa_attention_step_paged_ext` (shared by all heads) and `attn_out`. Expected gain is small next to the dot products; arena's gate: zero steady-state allocations, bit-identical output, <2% p95 regression. |
+| NX-02 | Scratch/page views, no GQA allocation | **not adopted after measuring** (`AR-03`, 2026-12-06: allocations ~4 us per token, ~0.01% of a step) | Per attention layer per token there are 4 heap allocations: `KvLayerCache::page_slices` (two `Vec<&[f32]>`), one `scores` vector per call in `gqa_attention_step_paged_ext` (shared by all heads) and `attn_out`. Expected gain is small next to the dot products; arena's gate: zero steady-state allocations, bit-identical output, <2% p95 regression. |
 | NX-03 | KV-group/head sharding on the pool | **gap** (`AR-04`) | Attention of one session runs on one thread; batching across sessions exists (`serving.rs`). |
 | NX-04 | Tiled online softmax | **gap, low priority** (`AR-05`) | Two-pass kernel only. Arena ch.47 shows online rescaling is not byte-identical to binary64 reduction (45/60 cases), so only as an opt-in numerical mode. |
 | NX-05 | Fused multi-input low-bit kernel | **done** | RTM-5/RTM-7 (2026-12-05): `fast_kernels.rs`, batched multi kernel in `matvec_tensor_batch` (batch of 8 costs 1.63x one step). See [runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md). |
@@ -63,7 +63,7 @@ Each gap that this pass built has an `AR-` id; the remaining gaps have `AR-` ids
 | 48 | Budgeted checkpoint retention | **partial** | Linger store (MPX-10) is bounded; no branch-aware budget. |
 | 49 | COW-aware admission (predict copy-on-write) | **partial** | COW pages exist (prefix cache test proves sharing); admission does not predict COW (`AR-16`). |
 | 50 | Completion fences, multi-pool reservation | **gap** (`AR-17`) | GPU path is one synchronous tensor at a time, so not urgent. |
-| 51 | Global prefill budget per scheduler tick | **gap** (`AR-18`) | `serving.rs` gives every prefilling session its own `prefill_chunk` per tick; no global budget or fairness debt. |
+| 51 | Global prefill budget per scheduler tick | **done, opt-in** (`AR-18`, `NEXUS_BATCH_PREFILL_BUDGET`; streamed answer 71 s -> 41 s during a 4-prompt burst) | `serving.rs` gives every prefilling session its own `prefill_chunk` per tick; no global budget or fairness debt. |
 | 52 | Paired calibration with frozen confirmation | **gap** (`AR-19`) | Bench discipline for Auto; ties into RTM-D1. |
 | 53 A | Prefix instrumentation | **partial** (`AR-02` adds `late_hits`) | Cold same-key overlap and time-to-ready not yet counted. |
 | 53 B | Late lookup for an untouched session | **done** (`AR-02`) | |

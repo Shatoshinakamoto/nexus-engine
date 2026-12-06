@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c df -h . | tail -1; cargo test -p nexus-runtime --lib test_jobs_ 2>&1 | grep -E 'test result|FAILED|panicked'

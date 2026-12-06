@@ -1,0 +1,1 @@
+{"model": "qwen2.5-0.5b-instruct", "budget": "32", "burst": 4, "a_alone_s": 6.55, "a_with_burst_s": 41.12, "a_slowdown": 6.28, "a_chunks": 6, "a_gap_max_s": 14.62, "burst_finish_mean_s": 44.25, "burst_finish_max_s": 68.32, "burst_finish_all_s": [18.73, 37.1, 52.87, 68.32]}

@@ -11812,6 +11812,14 @@ mod tests {
         fs::create_dir_all(&base_dir).unwrap();
 
         let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        // DRV-15: these tests check jobs, not the drive floor; a 16 GiB floor would fail them on any small test
+        // machine. The floor itself is tested in fourth_mode_safeguards and tests/convert_write_guard.rs.
+        state
+            .safeguards
+            .write()
+            .await
+            .toggle_safeguard("storage_write_free_floor", false, None, None, None)
+            .unwrap();
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());
@@ -11950,6 +11958,14 @@ mod tests {
         fs::create_dir_all(&base_dir).unwrap();
 
         let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        // DRV-15: these tests check jobs, not the drive floor; a 16 GiB floor would fail them on any small test
+        // machine. The floor itself is tested in fourth_mode_safeguards and tests/convert_write_guard.rs.
+        state
+            .safeguards
+            .write()
+            .await
+            .toggle_safeguard("storage_write_free_floor", false, None, None, None)
+            .unwrap();
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());
@@ -12460,6 +12476,14 @@ mod tests {
         fs::create_dir_all(&base_dir).unwrap();
 
         let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        // DRV-15: these tests check jobs, not the drive floor; a 16 GiB floor would fail them on any small test
+        // machine. The floor itself is tested in fourth_mode_safeguards and tests/convert_write_guard.rs.
+        state
+            .safeguards
+            .write()
+            .await
+            .toggle_safeguard("storage_write_free_floor", false, None, None, None)
+            .unwrap();
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8b90187015c0469bfc6de089cf1493b63bdc96d1a800e1bc9bb619ee64024c06",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "659811606a73b02977d4d3c95785dd3376098475d771c1db84a69b0e5a1fd15a",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "a60c349ae52725c71f0ae81c781d9f6b618264f4b689722ad649fe25a5ef8204",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "d26a403ac65a799e7997c3b42eac2edbde3eed5d4f34a65e7c5c74365e9f950b",
+   "size": 275
+  },
+  "results/summary.txt": {
+   "sha256": "233785e6a833e847311e03d3dfb884a8a4dcb813099a617ca8255ff3e8ca4676",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b28fd1aba644b690a7ba573a4b5ae513eabf579679cc58d04f56eef3f9e7f577",
+  "run_id": "2026-12-06_111717Z_runtime-ar18-probe_78be8e0"
+ },
+ "run": {
+  "area": "runtime-ar18-probe",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bfe25cd3bdd7648124781be683c2d0ff5eb0ecc1",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:18:22Z",
+  "dirty": false,
+  "duration_s": 92.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_111822Z_runtime-ar18-probe_bfe25cd",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-18 probe baseline: stream slowdown during 4 long prefills",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
