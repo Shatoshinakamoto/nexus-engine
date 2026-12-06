@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "63dd94a6edb2f095a3d7efd8336e6c85b743b1cdbff315f163b4cb455c5d7569",
+   "size": 1858
+  },
+  "command.txt": {
+   "sha256": "8a3071b6d36624a66c4c5497cdba066f9a41872a62986a9747afef25595e0e48",
+   "size": 116
+  },
+  "environment.md": {
+   "sha256": "5a54d62305784f036d64d39d4ef4969dbfdd37cbde4753334f12eb103c09829d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1bef3adb34cf1383ed0b4588365379e8e8335907c095a39b2b06ec981bbc1619",
+   "size": 115279
+  },
+  "results/summary.txt": {
+   "sha256": "faa1a8b03d70cde192160bc4f8325e786da1e77987f234db22aa18931a35b9f0",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "21d428d8f0c5c0b5488a13da5094197ceb898ae4a63153431695a50a75adebcc",
+  "run_id": "2026-12-06_055632Z_weightpack_5e1e03d"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5e1e03d125b5c97e6b725ca2c5246485f790ecef",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T05:56:36Z",
+  "dirty": true,
+  "duration_s": 864.3,
+  "exit_code": 101,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_055636Z_runtime_5e1e03d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1249,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 39
+   }
+  },
+  "requested_by": "Adopt arena-nexus-engine suggestions and compression",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime tests after AR-01 singleflight and AR-02 late prefix lookup",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

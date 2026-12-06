@@ -1231,3 +1231,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_053959Z_claude-ui_af139a2,2026-12-06T05:39:59Z,claude-ui,af139a2,,cloud container,pass,282,0,0,claude-ui tests after Develop connectors (DEV-25..28)
 2026-12-06_054122Z_claude-ui-develop-preview_af139a2,2026-12-06T05:41:22Z,claude-ui-develop-preview,af139a2,,cloud container,pass,,,,Develop connectors click-through in the browser preview (DEV-25..28)
 2026-12-06_054136Z_claude-ui-develop-preview_af139a2,2026-12-06T05:41:36Z,claude-ui-develop-preview,af139a2,,cloud container,pass,,,,Develop parity click-through regression after connectors
+2026-12-06_055632Z_weightpack_5e1e03d,2026-12-06T05:56:32Z,weightpack,5e1e03d,,cloud container,pass,9,0,0,"nexus-weightpack unit tests (rANS, layout hints, tile codecs, container, corruption)"
+2026-12-06_055636Z_runtime_5e1e03d,2026-12-06T05:56:36Z,runtime,5e1e03d,,cloud container,fail,1249,3,8,nexus-runtime tests after AR-01 singleflight and AR-02 late prefix lookup
+2026-12-06_061114Z_runtime_5e1e03d,2026-12-06T06:11:14Z,runtime,5e1e03d,,cloud container,pass,10,0,0,Re-run of mpi_inject_http after a load-related failure in the full suite
+2026-12-06_061639Z_weightpack-bench_9d847ad,2026-12-06T06:16:39Z,weightpack-bench,9d847ad,,cloud container,pass,,,,"NXWP real-weight benchmark: 8 files, fast + archival, 1/4 threads, disk round trip"
+2026-12-06_062345Z_weightpack-bench_a55595d,2026-12-06T06:23:45Z,weightpack-bench,a55595d,,cloud container,pass,,,,"NXWP real-weight benchmark after repetition probe: 8 files, fast + archival, 1/4 threads, disk round trip"
+2026-12-06_062909Z_weightpack-baselines_a55595d,2026-12-06T06:29:09Z,weightpack-baselines,a55595d,,cloud container,pass,3,,,Compression controls and arena head-to-head on real weights
+2026-12-06_062946Z_weightpack_a55595d,2026-12-06T06:29:46Z,weightpack,a55595d,,cloud container,pass,12,0,0,nexus-weightpack unit tests + clippy after dedup and repetition probe

@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Arena suggestions: singleflight model load, late prefix lookup, NXWP exact weight codec (AR-01, AR-02, AR-C1..C5)
+
+### Added
+- Audit of every arena-nexus-engine suggestion against main: [arena-suggestions-audit](research/arena-suggestions-audit.md).
+- Model loads are single-flight per model (`AR-01`): concurrent first requests share one load. [Page](features/model-load-singleflight.md).
+- Late prefix-cache lookup at first prefill for sessions that missed at creation (`AR-02`), counter `late_hits`.
+- Opt-in crate and CLI `nexus-weightpack` (`AR-C2`): lossless `.nxwp` container with field split + rANS, SHA-256 tiles, random-access ranges, archival mode `--min-gain 0` (`bf16c`), duplicate-tile references and a repeated-block DEFLATE fallback (`AR-C5`). [Feature](features/weightpack.md), [command](commands/nexus-weightpack.md).
+- `scripts/real/weightpack_bench_all.sh`, `scripts/real/weightpack_baselines.py` (test tooling).
+
+### Evidence
+- [`2026-12-06_062345Z`](../HistoryTest/runs/2026-12-06_062345Z_weightpack-bench_a55595d/RUN.md): 8 real files byte-exact; Qwen2.5-0.5B BF16 0.663 vs zstd-19+shuffle 0.676; stories15M Q8_0 0.386 vs xz-6 0.500.
+- [`2026-12-06_062909Z`](../HistoryTest/runs/2026-12-06_062909Z_weightpack-baselines_a55595d/RUN.md): controls and Arena codecs (NXWP `bf16c` slightly smaller than Arena NXMC, about 7000x faster encode).
+- [`2026-12-06_062946Z`](../HistoryTest/runs/2026-12-06_062946Z_weightpack_a55595d/RUN.md): 12 unit tests. [`2026-12-06_061114Z`](../HistoryTest/runs/2026-12-06_061114Z_runtime_5e1e03d/RUN.md): runtime suite incl. singleflight and late lookup tests; the earlier loaded run [`055636Z`](../HistoryTest/runs/2026-12-06_055636Z_runtime_5e1e03d/RUN.md) failed only `mpi_inject_http` under load (passes alone).
+
 ## 2026-12-06 - Qwen3.5 per-token trace; the 35B ".cw" token explained (NRT-3)
 
 ### Added

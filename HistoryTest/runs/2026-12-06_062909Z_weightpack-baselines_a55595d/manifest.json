@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0d86fe8d0da7c0087cc1346df2467cc8a70af6502c3c0bd044886b24e1b212b",
+   "size": 2373
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "202839af70bb5dc49ad5a39ffb559436bd01d1d2f5459c08f5b73f5f9e3882f1",
+   "size": 139
+  },
+  "logs/arena-adaptive.log": {
+   "sha256": "249876dfb4bfa4ff0d5fe56c99afb860d681801dc35f1968cb6dc447969c6138",
+   "size": 102
+  },
+  "logs/arena-nxme.log": {
+   "sha256": "270503bf463341baaf9d40abc339651471b67af5ca34e7450e91f203b5c02099",
+   "size": 3686
+  },
+  "logs/arena-small.log": {
+   "sha256": "0043fbbf93ea4716b3d0df5782f14ffdce46a8d4626d6ea3aa19a755b318ac7c",
+   "size": 150
+  },
+  "logs/baselines.jsonl": {
+   "sha256": "7c62fe7766ffc7ce91b0b5853601737e1d2a83629527068fd3a501f550d7f13a",
+   "size": 5382
+  },
+  "results/summary.txt": {
+   "sha256": "e193104463922cacbfe81e86f457ae949c44ae5027e60e8d2b19fe17e2e5816d",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2e2a4c4cdb1ba911dec2d166eac64cf3e25b6d3fc619fcd17afc047fc8d24a14",
+  "run_id": "2026-12-06_062345Z_weightpack-bench_a55595d"
+ },
+ "run": {
+  "area": "weightpack-baselines",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T06:29:09Z",
+  "commit": "a55595d559a8df032120733a2443e3013283af33",
+  "count_unit": "",
+  "date_utc": "2026-12-06T06:29:09Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_062909Z_weightpack-baselines_a55595d",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compression controls and arena head-to-head on real weights",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,32 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s
+    Finished `release` profile [optimized] target(s) in 0.16s
+     Running unittests src/lib.rs (target/release/deps/nexus_weightpack-e40d4d38082a8197)
+
+running 12 tests
+test layout::tests::safetensors_regions ... ok
+test layout::tests::malformed_headers_give_no_regions ... ok
+test rans::tests::roundtrip_skewed_random_const_empty ... ok
+test rans::tests::skewed_stream_compresses ... ok
+test tests::bf16_archival_mode_roundtrips_and_is_not_larger ... ok
+test tests::duplicate_tiles_become_references_and_restore_exactly ... ok
+test tests::every_bf16_and_f16_word_roundtrips ... ok
+test tests::repeated_quant_blocks_take_the_deflate_fallback ... ok
+test rans::tests::corruption_is_rejected_not_panicking ... ok
+test tests::typed_tiles_roundtrip_and_compress ... ok
+test tests::container_roundtrip_range_reads_and_small_tiles ... ok
+test tests::corrupted_containers_fail_closed ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running unittests src/bin/nexus-weightpack.rs (target/release/deps/nexus_weightpack-c80b3d5ffd72a16c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_weightpack
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

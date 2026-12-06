@@ -1,0 +1,17 @@
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running tests/mpi_inject_http.rs (target/release/deps/mpi_inject_http-bf81e416f7a96bf6)
+
+running 10 tests
+test inject_route_refuses_pictures_it_cannot_use ... ok
+test chat_lingers_and_the_next_turn_resumes ... ok
+test authors_and_feeds_are_revocable_rate_limited_sub_capabilities ... ok
+test ollama_chat_and_generate_streams_take_injections ... ok
+test compaction_is_requested_checked_and_reported ... ok
+test raw_prompt_injection_equals_a_longer_prompt ... ok
+test inject_route_takes_when_and_extend_tokens ... ok
+test tool_enabled_stream_takes_injections ... ok
+test params_route_validates_and_takes_live_updates ... ok
+test rewind_and_branch_routes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+

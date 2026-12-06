@@ -2,6 +2,40 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Model-load singleflight, late prefix lookup and the opt-in NXWP weight codec (arena suggestions)
+- **Type:** hardening (singleflight) + new opt-in component with bounded parsers (NXWP)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-22 (singleflight); CWE-20, CWE-125, CWE-190, CWE-354,
+  CWE-409, CWE-787, CWE-789, CWE-73 (NXWP)
+- **Severity:** no CVSS (no known vulnerability fixed); KEV not applicable
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`get_or_load_engine`, `LoadTurn`), `crates/nexus-runtime/src/engine.rs`
+  (`GenSession::prefill`, `PrefixCache::late_lookup`), new crate `crates/nexus-weightpack` (lib + CLI)
+- **What changed:** (1) Concurrent first requests for one model now share one load (one load turn per validated
+  model name; names checked before a turn is taken; turn map cleaned on every exit path). Before, a burst could
+  transiently hold several copies of a large model. (2) A cold session may take a prefix-cache hit once, just before
+  its first prompt token, under the same gates as the normal lookup (no SSM, adapter, pictures or injection; nothing
+  processed). Pages are cloned page lists with copy-on-write, as before. (3) NXWP: every length/offset/count in an
+  untrusted `.nxwp` is validated (contiguous tiles, tile <= 16 MiB, count <= 2^24, declared size <= `--max-output`,
+  default 1 TiB); rANS tables must sum exactly to 2^12 with strictly increasing symbols; decoders reject truncation,
+  trailing bytes, wrong final states and out-of-range nibble/2-bit symbols; DEFLATE output limited to the tile size;
+  each tile's SHA-256 is checked before its bytes are returned and the whole-file SHA-256 at the end; outputs are
+  written to `<dst>.partial` with `create_new` and published only after all checks. No `unsafe`, no network.
+  (4) Duplicate-tile references (`ref`) must point to a strictly earlier, non-reference tile of the same length, and
+  the decoded target is checked against the reference tile's own SHA-256 (no loops or chains, CWE-835/CWE-130).
+  The repeated-block probe does bounded work (at most one hash insert per 128 bytes).
+- **Accepted risk:** SHA-256 in the container detects corruption, not authorship; operators must keep the hub digest
+  or a signature and use `verify --expect-sha256`. The prefix cache's existing timing side channel (CWE-208) is
+  unchanged and still opt-in. A cancelled request that owned a load turn discards its load; the next waiter reloads
+  (sequential, never concurrent; `AR-01b`).
+- **Why it is secure now:** bounded resource use (NIST SC-6, SI-10), integrity verification (NIST SI-7), fail closed
+  (ASVS V5.1, V7.4); only workspace-pinned crates (`sha2`, `miniz_oxide`) are used (NIST SP 800-161).
+- **Verification:** `cargo test -p nexus-weightpack` (12 tests incl. a forged self-reference, all 65,536 BF16/F16 words, corruption sweep),
+  `tests/load_singleflight.rs`, `late_prefix_lookup_attaches_pages_filled_after_session_creation`, full nexus-runtime
+  suite; runs `HistoryTest/runs/2026-12-06_055632Z_weightpack_5e1e03d`, `2026-12-06_055636Z_runtime_5e1e03d`,
+  `2026-12-06_061114Z_runtime_5e1e03d`, `2026-12-06_062946Z_weightpack_a55595d`, benchmark
+  `2026-12-06_062345Z_weightpack-bench_a55595d` (all 8 real files byte-exact). Dependencies `sha2` 0.10.9 and
+  `miniz_oxide` 0.9.1: OSV.dev query 2026-12-06, no advisories. gitleaks is not installed here; the recorder's
+  built-in secret scan (`history_test.py verify`) reported 0 problems.
+
 ## 2026-12-06 — Develop web page reads are SSRF-checked; GitHub and remote chats stay behind the Connections switch
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-918, CWE-22, CWE-359, CWE-522, CWE-79, CWE-400 considered; OWASP LLM01

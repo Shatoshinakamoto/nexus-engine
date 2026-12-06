@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a6bee958e72a15159c932393d0db4240b691369cd168b509402903fa33d6665e",
+   "size": 1615
+  },
+  "command.txt": {
+   "sha256": "4e1b1314bf93df63509e1e4de11e8373cb8d868b8cddea8d1da7637c6f2c6fda",
+   "size": 194
+  },
+  "environment.md": {
+   "sha256": "05b67abe3ab6df609e74d2deab25f8e3c2d3b8aa1594ef079f47061089cfd6f0",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "13da2f8048c301dd240ef596ad5e2bcc28305c9b67a708fb52516eb808fa6cbb",
+   "size": 1417
+  },
+  "results/summary.txt": {
+   "sha256": "81c65d1203a9b498ec205fd6745759f52b1bb76688377c7850fc5ec4f80d9944",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6ffd20a877eb6927615496a57e9614bbfef3ab562a0794d013c3ed177f0c22a1",
+  "run_id": "2026-12-06_062909Z_weightpack-baselines_a55595d"
+ },
+ "run": {
+  "area": "weightpack",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a55595d559a8df032120733a2443e3013283af33",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T06:29:46Z",
+  "dirty": true,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_062946Z_weightpack_a55595d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-weightpack unit tests + clippy after dedup and repetition probe",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f130fad74fc3d212fa50a944418c59602be8235296ca8b32033c9ab17f5402e0",
+   "size": 1787
+  },
+  "command.txt": {
+   "sha256": "a7aa12001c505237cfac70ea40f902276be775c752ea539ca67c15362a42f8ae",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "909828916c223f548c676a83091241db5232c2ab1f3ccc45e091980317796e69",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "34545bb11dbe235066dc4ffadfe34fe1c412a30041f98786e247913b668b7a0f",
+   "size": 823
+  },
+  "results/summary.txt": {
+   "sha256": "6b2b609761a1b6865825a8b93eaf458b3321acbf3ae8ecb2f65b5441c41afdda",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0589c2fdbeb060c6a4af0a64aa75d39a00881b2ae61c58b2146cbbfb6912ea72",
+  "run_id": "2026-12-06_055636Z_runtime_5e1e03d"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5e1e03d125b5c97e6b725ca2c5246485f790ecef",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T06:11:14Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_061114Z_runtime_5e1e03d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Adopt arena-nexus-engine suggestions and compression",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Re-run of mpi_inject_http after a load-related failure in the full suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

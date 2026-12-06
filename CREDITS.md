@@ -26,7 +26,7 @@ reviewed by the project owner.
 |---|---|---|---|
 | **Claude** (Claude Code; Claude Opus and Claude Sonnet models) | Anthropic | The main coding assistant across the repository: most commits carry a `Co-Authored-By: Claude …` trailer. Code, tests, documentation and the `HistoryTest/` evidence were written with it. | <https://www.anthropic.com/claude>, <https://claude.com/claude-code> |
 | **Google Antigravity** | Google | Agentic development platform used for earlier development and end-to-end test runs (see `scripts/fix-e2e-paths.py`, which replaced paths from Antigravity workspaces). | <https://antigravity.google/> |
-| **Arena** (arena.ai, formerly LMArena / Chatbot Arena) | Arena | Used to compare models and to review and diagnose validation runs (the evidence ZIP made by `scripts/validate-all.py` is meant to be attached to an Arena conversation). | <https://arena.ai/> |
+| **Arena** (arena.ai, formerly LMArena / Chatbot Arena) | Arena | Used to compare models and to review and diagnose validation runs (the evidence ZIP made by `scripts/validate-all.py` is meant to be attached to an Arena conversation). Its research workspace [`arena-nexus-engine`](https://github.com/Shatoshinakamoto/arena-nexus-engine) proposed the model-load singleflight (`AR-01`), the late prefix-cache lookup (`AR-02`) and the field-split + rANS exact weight codec that `crates/nexus-weightpack` implements natively (`AR-C2`); audit in `docs/research/arena-suggestions-audit.md`. | <https://arena.ai/> |
 
 Output of these tools is part of this project and is licensed under this
 project's licence (MIT OR Apache-2.0). No source code of the tools themselves is
@@ -93,7 +93,8 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 
 | Upstream | Licence | What NEXUS reimplements | Files |
 |---|---|---|---|
-| **ggml / llama.cpp** (`ggml-org/llama.cpp`) | MIT, Copyright (c) 2023-2026 The ggml authors | GGML tensor type ids and block layouts; the block dequantizers (`dequantize_row_*`, incl. k-quants, IQ4, MXFP4, `TQ1_0`/`TQ2_0`) and the `TQ1_0`/`TQ2_0` reference quantizers; GGUF metadata keys and architecture conventions (for example the Gemma 3 local/global pattern and pre-tokenizer splits). | `crates/nexus-ollama/src/quant.rs`, `ggml_ternary_bridge.rs`, `arch.rs`; `crates/nexus-detect/src/gguf.rs`; `crates/nexus-runtime/src/tokenizer.rs` |
+| **ggml / llama.cpp** (`ggml-org/llama.cpp`) | MIT, Copyright (c) 2023-2026 The ggml authors | GGML tensor type ids and block layouts; the block dequantizers (`dequantize_row_*`, incl. k-quants, IQ4, MXFP4, `TQ1_0`/`TQ2_0`) and the `TQ1_0`/`TQ2_0` reference quantizers; GGUF metadata keys and architecture conventions (for example the Gemma 3 local/global pattern and pre-tokenizer splits). | `crates/nexus-ollama/src/quant.rs`, `ggml_ternary_bridge.rs`, `arch.rs`; `crates/nexus-detect/src/gguf.rs`; `crates/nexus-runtime/src/tokenizer.rs`; `crates/nexus-weightpack/src/layout.rs` and the block field tables in `crates/nexus-weightpack/src/lib.rs` (type ids and block layouts only) |
+| **ryg_rans** (Fabian Giesen, `rygorous/ryg_rans`) after Jarek Duda's ANS paper (arXiv:1311.2540) | CC0 1.0 public-domain waiver (verified in the repository LICENSE 2026-12-06) | The 32-bit-state rANS coder with 16-bit renormalization and interleaved states, written from the published description, not copied. | `crates/nexus-weightpack/src/rans.rs` |
 
 These were written in Rust from the upstream reference implementations and
 specifications, so the MIT notice is kept in [`NOTICE`](NOTICE) and the full text
