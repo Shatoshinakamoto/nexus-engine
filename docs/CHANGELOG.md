@@ -26,7 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - 128-token prefill chunks (1.00x / 0.98x) and 12 matvec threads on a 12-core CPU (0.78x-0.90x).
 
 ### Evidence
-- LAT-12 PC run: identical tokens on SmolLM2 135M and Qwen2.5 0.5B; spin pool vs rayon vs the base before LAT-1..6 (see the HistoryTest runs of this date, area `runtime-latency`, machine `pc`).
+- [LAT-12 PC run](../HistoryTest/runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md): identical tokens on SmolLM2 135M and Qwen2.5 0.5B; spin pool vs rayon vs the base before LAT-1..6.
+- [Round 1 A/B and test suites](../HistoryTest/runs/2026-12-06_092000Z_runtime-latency_b986b1f/RUN.md): 1,284 + 96 passed; the 4 failures are pre-existing on `main` or flaky on this PC.
 
 ## 2026-12-06 - Opt-in compressed KV pages: f16 and int8 with centered keys (RTM-8, AR-21)
 

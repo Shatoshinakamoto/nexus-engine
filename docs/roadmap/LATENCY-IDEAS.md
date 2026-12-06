@@ -198,4 +198,19 @@ Machine: Ryzen 9 5900X (12 cores / 24 threads), 96 GB RAM, Windows 11, rustc 1.9
 | `LAT-A31` 12 matvec threads | 0.78x to 0.90x | not adopted |
 
 Token ids were identical in every greedy and sampled row of every run (base, work, and each setting).
-Evidence: [HistoryTest run](../../HistoryTest/runs/) `runtime-latency` of 2026-12-06 (PC).
+Evidence: [round 1 A/B and test suites](../../HistoryTest/runs/2026-12-06_092000Z_runtime-latency_b986b1f/RUN.md),
+[LAT-12 PC run](../../HistoryTest/runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md).
+
+Test suites on the round-1 commit: runtime + kernels 1,284 passed, 4 failed; proxy + router9 96 passed. None of the
+four failures comes from this change: two fail identically on `main` on this PC (`lora_native` bf16 tolerance,
+`runtime_integration` counting 68 local models where it expects 2), one is flaky (`test_run33_production_limits_http`)
+and one failed once under load and passes alone (swarm socket in `network_training_lab`).
+
+## Next round (proposed order)
+
+Exact, cheap and measurable with the same harness first: `LAT-A10` (sampler scratch + parallel exp), `LAT-A7`
+(Gated DeltaNet sweeps fused, heads on the pool), `LAT-A11`/`A21` (resolved tensor plans), `LAT-B21` (stop ids),
+`LAT-C6` (shard threshold in bytes), `LAT-B1`/`B5` (prefix cache on by default, needs a memory decision). Larger
+wins that need a model or an owner decision: `LAT-A6` (batched prefill for hybrids: LFM2 / Qwen3.5), `LAT-A4`
+(MLA on Q8 rows, 671B), `LAT-A5`/`B6` (page-in prefetch and parallel digest at load), `LAT-B2`/`B3` (stream-gate
+cadence, owner decision under `LAT-DEC4`), `LAT-DX1`..`DX6` (desktop).

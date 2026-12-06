@@ -140,6 +140,8 @@ fallback pool (already in `Cargo.lock` through candle).
 
 | Run | What | Result |
 |---|---|---|
+| [`2026-12-06_080904Z_runtime-latency_fc5528c`](../../HistoryTest/runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md) | `LAT-12`: base vs main (spin) vs rayon on the owner's Windows PC | identical tokens; SmolLM2 decode 1.5-2.2x, Qwen 0.5B 1.35-1.73x, dispatch 1.5-2.3 µs |
+| [`2026-12-06_092000Z_runtime-latency_b986b1f`](../../HistoryTest/runs/2026-12-06_092000Z_runtime-latency_b986b1f/RUN.md) | `LAT-A1`/`A2`/`A3`/`A8`/`A9`/`A12`, `B7`/`P2` vs main, PC; full suites | identical tokens; token-path prefill 1.18x / 1.37x; Qwen long decode +14 %; dispatch 0.95 µs |
 | [`2026-12-06_074610Z_runtime-latency_c6d322a`](../../HistoryTest/runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md) | main vs LAT vs LAT + fat LTO, SmolLM2 135M and Qwen2.5 0.5B, cloud | identical tokens; 1.1x to 2.3x (see plan) |
 | [`2026-12-06_074617Z_runtime-latency_c6d322a`](../../HistoryTest/runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md) | full runtime + kernels suite | 1,303 passed, 2 known pre-existing failures |
 | [`2026-12-06_074531Z_runtime-latency_fc3d187`](../../HistoryTest/runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md) | lib tests on the merged commit | 975 passed |

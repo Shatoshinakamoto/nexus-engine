@@ -1,0 +1,11 @@
+id: 2026-12-06_092000Z_runtime-latency_b986b1f
+verdict: pass
+verdict_reason: Exact changes, identical tokens, measured gains on the PC; regressions none.
+passed: 1380
+failed: 4
+skipped: 9
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b986b1fa
+machine: pc

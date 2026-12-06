@@ -1,0 +1,1 @@
+cargo build --release -p nexus-runtime --example latency_lab (CARGO_TARGET_DIR per tree); lat12_run.ps1; cargo test --release -p nexus-runtime -p nexus-ternary-kernels --lib
