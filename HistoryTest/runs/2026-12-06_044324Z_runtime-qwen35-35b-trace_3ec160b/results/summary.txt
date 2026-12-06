@@ -1,0 +1,11 @@
+id: 2026-12-06_044324Z_runtime-qwen35-35b-trace_3ec160b
+verdict: pass
+verdict_reason: not recorded
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1950.0
+commit: 3ec160b4cef33dc00003e1afbe96633a67eb9fec
+machine: pc

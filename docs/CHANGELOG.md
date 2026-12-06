@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+
+## 2026-12-06 - Qwen3.5 per-token trace; the 35B ".cw" token explained (NRT-3)
+
+### Added
+- `crates/nexus-runtime/tests/qwen35_token_trace.rs`: greedy chat trace with the top-5 logits and the margin of every step (opt-in, `NEXUS_QWEN35_TRACE_OUT`).
+- `scripts/real/llamacpp_token_trace.py`: feeds the same token ids to a loopback llama-server and reports the first difference (second opinion only; refuses non-loopback servers).
+
+### Evidence
+- [`2026-12-06_044324Z`](../HistoryTest/runs/2026-12-06_044324Z_runtime-qwen35-35b-trace_3ec160b/RUN.md) (owner's PC, CPU): the stray `.cw` before `</think>` also appears in llama.cpp on the same Q4_K_M file and wins by 3.07 logits; it is the model/quant, not NEXUS. One prompt matches llama.cpp token for token; the others first differ at near-ties.
+- [`2026-12-06_044151Z`](../HistoryTest/runs/2026-12-06_044151Z_runtime-qwen35-trace_740fae3/RUN.md): 0.8B smoke run of the trace test.
+
 ## 2026-12-05 - Context compaction (MPX-13)
 
 ### Added

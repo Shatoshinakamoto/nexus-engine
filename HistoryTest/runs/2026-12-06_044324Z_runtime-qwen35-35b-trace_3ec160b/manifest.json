@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "efb5b8de922a77fd4012bf0f42d36dc04e3eb8310838b8962a0f3c7eef14ef5d",
+   "size": 2448
+  },
+  "command.txt": {
+   "sha256": "d5a5001d0dece4363c95686ee289c8f5a1fbfa48dba53761a3fd77063f20a7dc",
+   "size": 208
+  },
+  "environment.md": {
+   "sha256": "aa5bc325c9183a2fd72b6a8eccacecf527e869cfdd7ddf8191cdd3c8d2fa1a74",
+   "size": 145
+  },
+  "logs/pc_report.log": {
+   "sha256": "ec709d1fdf0b9fa9037e2f17ac1bf12d985f0ebcb6a9857f0233348e34318e40",
+   "size": 3077
+  },
+  "results/summary.txt": {
+   "sha256": "70e244e03fd9a1e7845357b0733eaf0c8471959b6cf10d6aa6e1b5c342a1f084",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30c3c7971fabacb2d9da24d67d73b0293dba93c2ff04dad119bb306f9bd8282c",
+  "run_id": "2026-12-06_044151Z_runtime-qwen35-trace_740fae3"
+ },
+ "run": {
+  "area": "runtime-qwen35-35b-trace",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T05:15:39Z",
+  "commit": "3ec160b4cef33dc00003e1afbe96633a67eb9fec",
+  "count_unit": "",
+  "date_utc": "2026-12-06T04:43:24Z",
+  "dirty": false,
+  "duration_s": 1950.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_044324Z_runtime-qwen35-35b-trace_3ec160b",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-3 Qwen3.5 35B .cw token)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Qwen3.5 35B-A3B per-token trace on the PC, compared with llama.cpp",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

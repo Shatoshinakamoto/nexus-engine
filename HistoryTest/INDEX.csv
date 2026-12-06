@@ -1223,3 +1223,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_233300Z_runtime_abbba27,2026-12-05T23:33:00Z,runtime,abbba27,,cloud container,fail,1072,1,4,runtime
 2026-12-05_235200Z_runtime-nettrain-flaky_abbba27,2026-12-05T23:52:00Z,runtime-nettrain-flaky,abbba27,,cloud container,pass,20,0,0,runtime-nettrain-flaky
 2026-12-06_044151Z_runtime-qwen35-trace_740fae3,2026-12-06T04:41:51Z,runtime-qwen35-trace,740fae3,,cloud container,pass,1,0,0,runtime-qwen35-trace
+2026-12-06_044324Z_runtime-qwen35-35b-trace_3ec160b,2026-12-06T04:43:24Z,runtime-qwen35-35b-trace,3ec160b,,user PC (Windows),pass,3,0,,"Qwen3.5 35B-A3B per-token trace on the PC, compared with llama.cpp"
