@@ -5819,6 +5819,9 @@ pub struct SpecReport {
     pub accepted: u64,
     /// KV tokens rolled back after a rejected draft suffix.
     pub rolled_back: u64,
+    /// AR-10: drafting was switched off mid-session because too few drafts were accepted.
+    #[serde(default)]
+    pub auto_off: bool,
 }
 
 /// What one decode step still needs from the model: `tokens[0]` is the sampled token, the rest are speculative
@@ -6271,6 +6274,15 @@ impl<'e> GenSession<'e> {
         // MPX-7: no drafts while the thinking budget is enforced or a cue is being written: a drafted `</think>`
         // would enter the context before the budget check could replace it.
         let think_guard = self.min_think > 0 && (self.in_think || !self.forced.is_empty());
+        // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
+        if (self.drafter.is_some() || self.early_exit.is_some())
+            && crate::spec_auto_off::should_stop(self.spec_report.proposed, self.spec_report.accepted)
+            && crate::spec_auto_off::enabled()
+        {
+            self.drafter = None;
+            self.early_exit = None;
+            self.spec_report.auto_off = true;
+        }
         if think_guard {
             // Plain one-token step.
         } else if let Some(d) = &self.drafter {
