@@ -36,7 +36,7 @@ Each gap that this pass built has an `AR-` id; the remaining gaps have `AR-` ids
 | NX-05 | Fused multi-input low-bit kernel | **done** | RTM-5/RTM-7 (2026-12-05): `fast_kernels.rs`, batched multi kernel in `matvec_tensor_batch` (batch of 8 costs 1.63x one step). See [runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md). |
 | NX-06 | Unique byte ledger across all memory owners | **partial** (`AR-06`) | KV-budgeted batching scheduler and `shared_page_count()` exist; prefixes, linger store, checkpoints and pending loads are not charged in one ledger. |
 | NX-07 | SWA ring / page reclamation | **partial** (`AR-07`) | Sliding-window masks are applied (`is_sliding_layer`), pages outside the window are not reclaimed. |
-| NX-08 | FP16/int8 KV | **gap** (RTM-8) | KV is f32; already queued as RTM-8 in the runtime-methods plan. |
+| NX-08 | FP16/int8 KV | **done (opt-in)** | 2026-12-06: `NEXUS_KV_DTYPE=f16|int8c` (RTM-8, AR-21), [kv-store](../features/kv-store.md). Next AR-21b: attention reads f16/int8 pages directly. |
 | NX-09 | Measured Auto on held-out traces | **partial** | `hardware.rs` (analytical), `auto_tune.rs`, `nexus-fit` predict-then-confirm (RTM-D1). Arena's evidence sidecar (`schemas/runtime-evidence-v0`) is not adopted (`AR-08`). |
 | NX-10 | Versioned, acknowledged injection | **done** | Mid-prompt injection plan MPI/MPX (merged 2026-12-01..05): versioned mailbox, rewind/branch, compaction, authors. |
 | NX-11 | Small-model task capsules | **partial** | Sweep modes (incremental / till answered), Develop board and `nexus-develop` MCP; no hidden-test capsule evaluation yet. |

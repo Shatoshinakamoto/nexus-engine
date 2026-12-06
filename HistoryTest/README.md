@@ -160,6 +160,8 @@ runs.
 | 2026-12-06 07:46:17 | runtime-latency | `c6d322a` | partial | [Full nexus-runtime + nexus-ternary-kernels suite with LAT-1..5 (spin pool default)](runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md) |
 | 2026-12-06 07:46:10 | runtime-latency | `c6d322a` | pass | [LAT latency audit: main vs LAT-1..6 vs fat LTO on SmolLM2 135M and Qwen2.5 0.5B (cloud)](runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md) |
 | 2026-12-06 07:45:31 | runtime-latency | `fc3d187` | pass | [LAT-1..6 unit tests on merged main (runtime + kernels lib)](runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md) |
+| 2026-12-06 07:28:54 | runtime-kv-store | `7935d4a` | pass | [Compressed KV pages (f16 table reads, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md) |
+| 2026-12-06 07:13:23 | runtime-kv-store | `6699f5f` | pass | [Compressed KV pages (f16, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md) |
 | 2026-12-06 07:10:01 | claude-ui-develop-preview | `6051747` | pass | [Local model servers, GitHub alternatives and more connectors click-through](runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md) |
 | 2026-12-06 07:09:50 | claude-ui | `6051747` | pass | [claude-ui tests: local servers, other code hosts, connectors from other apps](runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md) |
 | 2026-12-06 07:09:46 | claude-rust | `6051747` | pass | [claude-rust core tests: local servers, GitLab/Gitea/Forgejo repositories](runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md) |

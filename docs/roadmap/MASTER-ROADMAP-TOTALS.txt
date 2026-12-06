@@ -1,19 +1,19 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 330
+Reachable Markdown documents: 331
 
 SOURCE_ENTRIES_TOTAL = 18104
 SOURCE_CHECKED_CHECKBOXES = 301
-SOURCE_CLAIMS_DONE_ROWS = 294
+SOURCE_CLAIMS_DONE_ROWS = 295
 SOURCE_PARTIAL_ROWS = 84
-SOURCE_UNCHECKED_CHECKBOXES = 17035
+SOURCE_UNCHECKED_CHECKBOXES = 17034
 SOURCE_UNMARKED_ENTRIES = 390
-SOURCE_CHECKED_OR_CLAIMED_DONE = 595
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17509
+SOURCE_CHECKED_OR_CLAIMED_DONE = 596
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17508
 FEATURE_PLAN_TASK_ROWS = 325
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 133
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 134
 FEATURE_PLAN_ROWS_PARTIAL = 54
-FEATURE_PLAN_ROWS_NOT_STARTED = 138
+FEATURE_PLAN_ROWS_NOT_STARTED = 137
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 18101
 
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=325; checked=0; claims-done=133; partial=54; unchecked=138; unmarked=0; independently-verified=0
+Feature-plan task rows: total=325; checked=0; claims-done=134; partial=54; unchecked=137; unmarked=0; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=211; checked=202; claims-done=0; partial=0; unchecked=9; unmarked=0; independently-verified=0
@@ -65,7 +65,7 @@ docs/roadmap/NXLLM-ROADMAP.md: total=88; checked-or-claimed=32; partial-unchecke
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md: total=19; checked-or-claimed=9; partial-unchecked-or-unmarked=10
 docs/roadmap/PEER-SWARM-PLAN.md: total=20; checked-or-claimed=12; partial-unchecked-or-unmarked=8
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md: total=42; checked-or-claimed=30; partial-unchecked-or-unmarked=12
-docs/roadmap/RUNTIME-METHODS-PLAN.md: total=20; checked-or-claimed=2; partial-unchecked-or-unmarked=18
+docs/roadmap/RUNTIME-METHODS-PLAN.md: total=20; checked-or-claimed=3; partial-unchecked-or-unmarked=17
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md: total=26; checked-or-claimed=7; partial-unchecked-or-unmarked=19
 docs/roadmap/SWEEP-MODES-ROADMAP.md: total=45; checked-or-claimed=21; partial-unchecked-or-unmarked=24
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0

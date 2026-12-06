@@ -145,3 +145,9 @@ variables in this version.
 |---|---|---|---|---|
 | `NEXUS_SWARM_NETWORK` | runtime server (`serve`) swarm manager | unset (follow `swarm.json`) | `0` = never start swarm networking | operator override that keeps the machine off the swarm whatever the settings say (NIST CM-7); any other value does nothing |
 | `NEXUS_SWARM_SETTINGS` | `nexus-runtime swarm`, runtime server swarm routes | unset (per-user `swarm.json`) | peer swarm settings ([`swarm-json.md`](swarm-json.md)) | everything off until consent; a broken file means off (fail closed); the node key sits in `swarm/` next to it |
+
+## Added 2026-12-06 (compressed KV pages, `RTM-8` / `AR-21`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_KV_DTYPE` | nexus-runtime, when an engine loads (new sessions use it; `NexusEngine::set_kv_store` changes it at run time) | `f32` | `f32` (exact), `f16` (half the KV memory), `int8c` (about 27%, keys centered; [feature page](../features/kv-store.md)) | `f16` and `int8c` change stored values, so answers can differ from `f32` (measured: f16 kept every greedy token on 12 real prompts; int8c kept long prompts, drifted on some short ones). Unknown values use `f32` with one fixed warning (the value is not echoed). Secure default: `f32`. |

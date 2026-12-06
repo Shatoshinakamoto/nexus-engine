@@ -179,6 +179,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
 | [`docs/features/model-load-singleflight.md`](./features/model-load-singleflight.md) | `AR-01`: one in-flight load per model; concurrent first requests wait for it instead of each loading the model. |
 | [`docs/features/weightpack.md`](./features/weightpack.md) | Opt-in exact (lossless) model-weight codec NXWP: field split + rANS, seekable SHA-256 tiles, measured on real BF16/F16/F32/Q8_0/K-quant models against zlib/xz/zstd and Arena's Python codecs. |
+| [`docs/features/kv-store.md`](./features/kv-store.md) | Opt-in compressed KV-cache pages (`NEXUS_KV_DTYPE=f16|int8c`): memory, token agreement and speed measured on real models. |
 | [`docs/features/serving-runtime.md`](./features/serving-runtime.md) | Sharded matvec, paged KV, batching, speculative decoding and supervisor on the served path. |
 | [`docs/features/nexus-runtime.md`](./features/nexus-runtime.md) | Native `.nexus` autoregressive runtime and API implementation/verification status (`F-23`). |
 | [`docs/features/nexus-cogentic.md`](./features/nexus-cogentic.md) | Cogentic-style proof-discovery harness (`CG-01`, arXiv:2609.40324): orchestration kernel, adversarial dual verification, verified ledger with receipts (`POST /v1/nexus/cogentic`). |

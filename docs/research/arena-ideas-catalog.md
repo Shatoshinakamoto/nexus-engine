@@ -140,8 +140,8 @@ becomes a default.
 | Paged KV with copy-on-write | ch.49 | **DONE** | |
 | Sliding-window masks | NX-07 | **DONE** (masks) | |
 | Bounded checkpoint / linger store | ch.48, R12 | **DONE** | MPX-10 |
-| FP16 KV | NX-08 | **CONCRETE** (L5a) | RTM-8 |
-| int8 KV with centered keys | NX-18 | **CONCRETE** (L5c) | new id AR-21 |
+| FP16 KV | NX-08 | **DONE** (opt-in, L5a) | RTM-8, `NEXUS_KV_DTYPE=f16` |
+| int8 KV with centered keys | NX-18 | **DONE** (opt-in, L5c) | AR-21, `NEXUS_KV_DTYPE=int8c`; AR-21b direct-read kernel next |
 | Unique byte ledger across owners | NX-06, A5 | **CONCRETE** | AR-06 |
 | SWA page reclamation (with undo support) | NX-07, EXP-O8 | **CONCRETE** | AR-07 |
 | COW-aware admission (predict copy-on-write) | ch.49 | **CONCRETE** | AR-16 |
