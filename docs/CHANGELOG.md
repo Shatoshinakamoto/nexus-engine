@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Licence pools honoured by nexus-proxy and nexus-runtime (LIC-10b)
+
+### Added
+- `nexus_licence_pool: {"exclude": [part ids]}` on `/api/chat`, `/api/generate` and `/v1/chat/completions`. The
+  proxy checks it and refuses it for Ollama-served models; the runtime allows it only when every id is an optional
+  component of the `.nxm` v2.1 composite being run. Both P2P-AI handshakes list `licence_pool_v1`.
+- `nexus_p2p_profile::parse_licence_pool` (shared shape check) and `licence_gate::check_pool_exclude`.
+- Docs: `docs/features/licence-detection-and-pools.md` §2.8, §6, §9.
+
+### Evidence
+- [`2026-12-06_201955Z_licence_4233c8d`](../HistoryTest/runs/2026-12-06_201955Z_licence_4233c8d/RUN.md) live, 8/8;
+  [`201958Z`](../HistoryTest/runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) unit (2 + 1 + 18 passed);
+  [`202004Z`](../HistoryTest/runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) full proxy and profile suites.
+
 ## 2026-12-06 - `.nxu` header cap raised to 512 KiB (NT-14)
 
 ### Fixed

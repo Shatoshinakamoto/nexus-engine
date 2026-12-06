@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "911b4b55e6ebc9e8f8db42bc31d8200ffbd8772facc70c085e75e16663f1c3d2",
+   "size": 1583
+  },
+  "command.txt": {
+   "sha256": "3c6aa2bbc2f766562274083d412cd92e11f729bc87681a4fc40cf08fbf532a8e",
+   "size": 212
+  },
+  "environment.md": {
+   "sha256": "21f02cb6ee8b7d1492a4b7bd7c91dc4fe36c20b0e54b693e0e10c054aa496b21",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "9b32a20af37fa11e00da97d91aea8483d064a36139530a0216d0fa8794376c52",
+   "size": 1269
+  },
+  "results/summary.txt": {
+   "sha256": "85d9eefddec75c79a2ed555f2f9e9b3d8a535d5fc748abb211a920688ecd4ba6",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "040320625ddcf4fe31af60030e282eb5e4f14186c7924d40809084d12aa281a3",
+  "run_id": "2026-12-06_201955Z_licence_4233c8d"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4233c8d5464ebfb6e1bcee0f4c7345981387873b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:19:58Z",
+  "dirty": false,
+  "duration_s": 1.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201958Z_licence_4233c8d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "licence routing thread (LIC-10b)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-10b unit: shared licence-pool shape, proxy check, runtime pool check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
