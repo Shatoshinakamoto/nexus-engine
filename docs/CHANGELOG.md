@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - 9router warm pool: plan with freeable file cache on Windows
+
+### Fixed
+- **Warm pool planner under-counted free RAM on Windows** (`crates/nexus-router9/src/pool.rs`): a real run on the owner's 96 GB PC planned only 1 of 3 models because a DeepSeek 671B compile held ~67 GB of memory-mapped file pages, which Windows reports as in use (6.2 GiB "available"). The host probe now also reports `ram_cache` (physical RAM that is neither available nor committed), the plan warns when 4 GiB or more is such cache, and `pool.use_cache` / `use_cache` on plan and benchmark requests plans with it. Off by default because using it makes the OS drop the other program's cache. The tab shows "File cache (freeable)" and a switch. [Config](configuration/router9-json.md).
+
 ## 2026-12-06 - Compressed KV pages are read in place (AR-21b)
 
 ### Changed

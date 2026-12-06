@@ -112,7 +112,7 @@ Endpoints (prefix `/r9` when nested in `nexus-proxy`):
 | `GET /api/discover` | Which known local servers (fixed loopback ports) are running, with their models | management |
 | `GET /api/models?provider=<id>` | Model list of one configured provider (auto-fill) | management |
 | `GET /api/pool` | Pool settings, keeper state per member, this computer's memory | management |
-| `POST /api/pool/plan` | Plan a pool: `{target, num_ctx, models, vram_gb}` (loads nothing) | management |
+| `POST /api/pool/plan` | Plan a pool: `{target, num_ctx, models, vram_gb, use_cache}` (loads nothing) | management |
 | `POST /api/pool/apply` | Turn the pool on: `{members, combo}` (desktop: approval dialog) | management |
 | `POST /api/pool/release` | Turn the pool off and unload its models (desktop: approval dialog) | management |
 | `GET /api/bench`, `POST /api/bench/start`, `POST /api/bench/stop` | Setup benchmark progress/report, start (`confirm_gpu: true` required; desktop: approval dialog), stop | management |

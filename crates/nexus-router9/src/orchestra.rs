@@ -446,6 +446,9 @@ pub(crate) struct PlanReq {
     /// Graphics memory to plan with, GiB (overrides the pool setting for this plan).
     #[serde(default)]
     pub vram_gb: Option<f64>,
+    /// Count other programs' reclaimable file cache as free (overrides the pool setting for this plan).
+    #[serde(default)]
+    pub use_cache: Option<bool>,
 }
 
 /// Makes a plan (no loading). Bench scores, when a benchmark ran, raise or lower each model's value.
@@ -461,8 +464,18 @@ pub(crate) async fn make_plan(state: &Arc<AppState>, cfg: &Config, req: &PlanReq
     }
     let num_ctx = req.num_ctx.unwrap_or(cfg.settings.min_num_ctx.max(8192)).clamp(2048, 1_048_576);
     let vram = req.vram_gb.unwrap_or(cfg.pool.vram_gb);
-    let budget = pool::budget(&host, vram, cfg.pool.headroom_pct);
-    (pool::plan(&cards, req.target.min(crate::config::MAX_POOL), num_ctx, budget), host, notes)
+    let use_cache = req.use_cache.unwrap_or(cfg.pool.use_cache);
+    let budget = pool::budget(&host, vram, cfg.pool.headroom_pct, use_cache);
+    let mut plan = pool::plan(&cards, req.target.min(crate::config::MAX_POOL), num_ctx, budget);
+    // Tell the person when much of "used" RAM is only file cache another program holds (found on a real PC:
+    // 6 of 96 GiB free while a big model compile had ~67 GB of its file mapped), so a short plan has a reason.
+    if !use_cache && host.ram_cache >= 4 * (1u64 << 30) {
+        plan.warnings.push(format!(
+            "{:.1} GiB more RAM is file cache held by other programs; turn on \"use file cache\" to plan with it (those programs then read from disk again and slow down)",
+            host.ram_cache as f64 / pool::GIB
+        ));
+    }
+    (plan, host, notes)
 }
 
 pub(crate) async fn pool_get(State(s): State<Arc<AppState>>, h: HeaderMap) -> Response {

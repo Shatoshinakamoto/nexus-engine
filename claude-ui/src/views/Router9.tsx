@@ -539,6 +539,8 @@ interface Plan {
 interface Host {
   ram_total: number;
   ram_avail: number;
+  /** RAM other programs hold only as file cache (Windows); the OS could free it. */
+  ram_cache?: number;
   cpus: number;
   os: string;
 }
@@ -599,6 +601,7 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
   const [target, setTarget] = useState(3);
   const [ctx, setCtx] = useState(8192);
   const [vram, setVram] = useState(0);
+  const [useCache, setUseCache] = useState(false);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [comboName, setComboName] = useState("swarm-local");
   const [msg, setMsg] = useState("");
@@ -623,7 +626,7 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
 
   const makePlan = async () => {
     setMsg("");
-    const r = await bridge.proxy.call<{ plan: Plan }>("r9PoolPlan", { target, num_ctx: ctx, vram_gb: vram, models: picked });
+    const r = await bridge.proxy.call<{ plan: Plan }>("r9PoolPlan", { target, num_ctx: ctx, vram_gb: vram, use_cache: useCache, models: picked });
     if (r.ok) setPlan((r.data as { plan: Plan }).plan);
     else setMsg(`Planning failed: ${r.error}`);
   };
@@ -642,7 +645,7 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
   };
   const startBench = async () => {
     // SECURITY: sensitive action; the shell warns that models load (maybe on the GPU) before it starts (owner GPU rule).
-    const r = await bridge.proxy.call("r9BenchStart", { models: picked, target, num_ctx: ctx, vram_gb: vram, orchestration: true, task_timeout_s: 400, confirm_gpu: true });
+    const r = await bridge.proxy.call("r9BenchStart", { models: picked, target, num_ctx: ctx, vram_gb: vram, use_cache: useCache, orchestration: true, task_timeout_s: 400, confirm_gpu: true });
     setMsg(r.ok ? "Benchmark started." : r.declined ? "Not started (declined)." : `Not started: ${r.error}`);
     void refresh();
   };
@@ -652,6 +655,7 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
       {msg ? <Callout tone={msg.startsWith("Pool on") || msg.startsWith("Benchmark") || msg.startsWith("Pool released") ? "ok" : "warn"}>{msg}</Callout> : null}
       <div className="grid cols-4">
         <Stat label="Memory free" value={info ? fmtBytes(info.host.ram_avail) : "—"} icon="cpu" />
+        {info?.host.ram_cache ? <Stat label="File cache (freeable)" value={fmtBytes(info.host.ram_cache)} icon="cpu" /> : null}
         <Stat label="Memory total" value={info ? fmtBytes(info.host.ram_total) : "—"} icon="cpu" />
         <Stat label="CPU threads" value={info?.host.cpus ?? "—"} icon="cpu" />
         <Stat label="Pool" value={info?.pool.enabled ? `${info.pool.members.length} warm` : "off"} icon="flow" />
@@ -668,6 +672,8 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
             <Input type="number" min={0} max={4096} step={1} value={vram} onChange={(e) => setVram(Math.max(0, Math.min(4096, Number(e.target.value) || 0)))} />
           </Field>
         </div>
+        {/* Off by default: counting other programs' file cache makes the OS drop it, which slows those programs. */}
+        <Switch label="Use file cache other programs hold (they slow down while the pool is loaded)" checked={useCache} onChange={setUseCache} />
         <Field label="Only these models (optional)" hint="Leave empty to consider every installed local model">
           <div className="row" style={{ flexWrap: "wrap" }}>
             {local.slice(0, 40).map((m) => (

@@ -36,6 +36,10 @@ const OVERHEAD_BYTES: u64 = 400 * 1024 * 1024;
 pub struct Host {
     pub ram_total: u64,
     pub ram_avail: u64,
+    /// RAM held by other programs' file cache and memory-mapped files (for example a big model being read or
+    /// compiled) that the OS could free, bytes. Not counted in `ram_avail`. Only measured on Windows today; 0
+    /// elsewhere (Linux `MemAvailable` already includes most of it).
+    pub ram_cache: u64,
     pub cpus: usize,
     pub os: &'static str,
 }
@@ -44,14 +48,14 @@ pub struct Host {
 /// refuses with a clear reason).
 pub fn probe_host() -> Host {
     let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
-    let (ram_total, ram_avail) = probe_ram().unwrap_or((0, 0));
-    Host { ram_total, ram_avail, cpus, os: std::env::consts::OS }
+    let (ram_total, ram_avail, ram_cache) = probe_ram().unwrap_or((0, 0, 0));
+    Host { ram_total, ram_avail, ram_cache, cpus, os: std::env::consts::OS }
 }
 
 #[cfg(target_os = "linux")]
-fn probe_ram() -> Option<(u64, u64)> {
+fn probe_ram() -> Option<(u64, u64, u64)> {
     let t = std::fs::read_to_string("/proc/meminfo").ok()?;
-    parse_meminfo(&t)
+    parse_meminfo(&t).map(|(t, a)| (t, a, 0))
 }
 
 /// Parses `/proc/meminfo` text into (total, available) bytes. Pure for tests.
@@ -83,8 +87,22 @@ extern "system" {
     fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
 }
 
+/// Splits Windows memory counters into (total, available, reclaimable cache) bytes. Pure for tests.
+///
+/// Windows counts pages of memory-mapped files that a running program has touched as in use, so `avail_phys`
+/// can be tiny while most of RAM is only cache (seen on the owner's PC: 6 of 96 GiB "available" while a 671B
+/// compile held ~67 GB of mapped model file). Committed private memory (`total_page_file - avail_page_file`) can't
+/// be dropped without paging; whatever physical memory is neither available nor committed is file-backed and
+/// reclaimable. The estimate is conservative: commit charge may exceed physical RAM (page file), which gives 0.
+pub fn split_windows_mem(total_phys: u64, avail_phys: u64, total_commit: u64, avail_commit: u64) -> (u64, u64, u64) {
+    let avail = avail_phys.min(total_phys);
+    let committed = total_commit.saturating_sub(avail_commit);
+    let not_committed = total_phys.saturating_sub(committed);
+    (total_phys, avail, not_committed.saturating_sub(avail))
+}
+
 #[cfg(windows)]
-fn probe_ram() -> Option<(u64, u64)> {
+fn probe_ram() -> Option<(u64, u64, u64)> {
     let mut st = MemoryStatusEx {
         dw_length: std::mem::size_of::<MemoryStatusEx>() as u32,
         dw_memory_load: 0,
@@ -98,19 +116,20 @@ fn probe_ram() -> Option<(u64, u64)> {
     };
     // SAFETY: `st` is a correctly sized MEMORYSTATUSEX with `dw_length` set, as the API requires; it only writes into it.
     let ok = unsafe { GlobalMemoryStatusEx(&mut st) };
-    (ok != 0 && st.ull_total_phys > 0).then(|| (st.ull_total_phys, st.ull_avail_phys.min(st.ull_total_phys)))
+    (ok != 0 && st.ull_total_phys > 0)
+        .then(|| split_windows_mem(st.ull_total_phys, st.ull_avail_phys, st.ull_total_page_file, st.ull_avail_page_file))
 }
 
 #[cfg(target_os = "macos")]
-fn probe_ram() -> Option<(u64, u64)> {
+fn probe_ram() -> Option<(u64, u64, u64)> {
     // SECURITY: fixed program and arguments, no shell (CWE-78).
     let out = std::process::Command::new("sysctl").args(["-n", "hw.memsize"]).output().ok()?;
     let total = String::from_utf8_lossy(&out.stdout).trim().parse::<u64>().ok()?;
-    Some((total, total / 2)) // available is not cheap to read here; plan with half as a safe guess
+    Some((total, total / 2, 0)) // available is not cheap to read here; plan with half as a safe guess
 }
 
 #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
-fn probe_ram() -> Option<(u64, u64)> {
+fn probe_ram() -> Option<(u64, u64, u64)> {
     None
 }
 
@@ -213,10 +232,13 @@ impl Plan {
     }
 }
 
-/// Memory the pool may use: (available RAM + graphics memory the person gave) minus headroom.
-pub fn budget(host: &Host, vram_gb: f64, headroom_pct: u32) -> u64 {
+/// Memory the pool may use: (available RAM + graphics memory the person gave) minus headroom. With `use_cache`,
+/// RAM that other programs hold only as file cache counts too: loading the pool then makes the OS drop that cache,
+/// which slows those programs (they read their files from disk again) but does not break them.
+pub fn budget(host: &Host, vram_gb: f64, headroom_pct: u32, use_cache: bool) -> u64 {
     let vram = (vram_gb.max(0.0) * 1024.0 * 1024.0 * 1024.0) as u64;
-    let raw = host.ram_avail.saturating_add(vram);
+    let ram = if use_cache { host.ram_avail.saturating_add(host.ram_cache).min(host.ram_total.max(host.ram_avail)) } else { host.ram_avail };
+    let raw = ram.saturating_add(vram);
     raw - raw / 100 * headroom_pct.min(90) as u64
 }
 
@@ -433,6 +455,19 @@ impl KeeperStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_cache_counted_separately() {
+        let g = 1u64 << 30;
+        // Owner's PC case: 96 GiB, 6 free, ~20 committed, the rest a mapped model file.
+        let (t, a, c) = split_windows_mem(96 * g, 6 * g, 110 * g, 90 * g);
+        assert_eq!((t, a, c), (96 * g, 6 * g, 70 * g));
+        // Commit above physical RAM (page file in use): no cache claimed.
+        assert_eq!(split_windows_mem(16 * g, 2 * g, 64 * g, 30 * g).2, 0);
+        let host = Host { ram_total: 96 * g, ram_avail: 6 * g, ram_cache: 70 * g, cpus: 8, os: "windows" };
+        assert!(budget(&host, 0.0, 0, true) > budget(&host, 0.0, 0, false));
+        assert_eq!(budget(&host, 0.0, 0, true), 76 * g);
+    }
 
     fn card(name: &str, params_b: f64, tools: bool) -> Card {
         let info = ModelInfo {

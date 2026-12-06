@@ -332,6 +332,9 @@ pub(crate) struct BenchReq {
     pub confirm_gpu: bool,
     #[serde(default)]
     pub vram_gb: Option<f64>,
+    /// Plan with other programs' reclaimable file cache too (see `PoolCfg::use_cache`).
+    #[serde(default)]
+    pub use_cache: Option<bool>,
 }
 
 fn yes() -> bool {
@@ -488,7 +491,7 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
 
     // 3. plan
     set_phase(s, "planning the warm pool", total, total);
-    let preq = orchestra::PlanReq { target: req.target, num_ctx: Some(num_ctx), models: cards.iter().map(|c| c.model.clone()).collect(), vram_gb: req.vram_gb };
+    let preq = orchestra::PlanReq { target: req.target, num_ctx: Some(num_ctx), models: cards.iter().map(|c| c.model.clone()).collect(), vram_gb: req.vram_gb, use_cache: req.use_cache };
     let (plan, _, _) = orchestra::make_plan(s, &cfg, &preq).await;
     log(s, format!("plan: {}", plan.why));
 

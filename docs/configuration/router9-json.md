@@ -76,6 +76,7 @@ Timeouts and `heartbeat_s` are clamped by `Config::clamped()`; the other ranges 
 | `protect` | bool | `true` | — | While on, cold local models outside the pool are only a last resort (so they don't push pool models out). |
 | `headroom_pct` | int | 15 | 0..90 | Memory kept free when planning. |
 | `vram_gb` | number | 0 | 0..4096 | Graphics memory to plan with (Ollama does not report it; nothing probes the GPU). |
+| `use_cache` | bool | false | true/false | Also plan with RAM other programs hold only as file cache (memory-mapped model files). Windows counts those pages as used, so the free figure can be far too low while a big model is being read. Security/availability: on means the OS drops that cache when the pool loads, which slows those programs; keep off unless nothing else heavy runs. |
 
 ## Annotated example (safe placeholders)
 

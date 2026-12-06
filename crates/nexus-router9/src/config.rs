@@ -192,11 +192,15 @@ pub struct PoolCfg {
     pub headroom_pct: u32,
     /// Graphics memory to plan with, GiB (Ollama does not report it). 0 = plan with system RAM only.
     pub vram_gb: f64,
+    /// Also plan with RAM that other programs hold only as file cache (memory-mapped model files and the like).
+    /// Off by default: the OS frees that cache when the pool loads, which slows those programs.
+    #[serde(default)]
+    pub use_cache: bool,
 }
 
 impl Default for PoolCfg {
     fn default() -> Self {
-        PoolCfg { enabled: false, members: Vec::new(), keep_alive: "-1".into(), check_s: 60, protect: true, headroom_pct: 15, vram_gb: 0.0 }
+        PoolCfg { enabled: false, members: Vec::new(), keep_alive: "-1".into(), check_s: 60, protect: true, headroom_pct: 15, vram_gb: 0.0, use_cache: false }
     }
 }
 
