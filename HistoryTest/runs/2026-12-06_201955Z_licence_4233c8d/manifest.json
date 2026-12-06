@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f2f584c9457c7c6eb7fb265fd058cf4b7c61594b7de88b73be74543c3623913a",
+   "size": 1860
+  },
+  "artifacts/run.sh": {
+   "sha256": "c19b952d01a393a9fa8edee4667b2ee41f31f8a48a9de49500795e5b96f1a7da",
+   "size": 2781
+  },
+  "command.txt": {
+   "sha256": "8171f2d4012d33ea4ca59024101adc159a8d0716229f7c32c88dabd3e5c8e034",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "2ecdcfce5652ff317d38d57a9eb6bba4498cbd10b22dd8933efd8298f7a4b96d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ca8159062bc06fb1fa60f6315e7677bac9879e4c539154037e75b666adfbfc2a",
+   "size": 1589
+  },
+  "results/summary.txt": {
+   "sha256": "010880064491192ba835b0e7f03d91c74f366272bd575e1f90e6a08e14c9d9e6",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcdd40b4078f92d98948491ad602eb2d0268d8de07a52a1996eb6aa1b06a9721",
+  "run_id": "2026-12-06_115205Z_router9_3b5b996"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4233c8d5464ebfb6e1bcee0f4c7345981387873b",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:19:55Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201955Z_licence_4233c8d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "licence routing thread (LIC-10b)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-10b live: runtime honours nexus_licence_pool on a real GGUF (8 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

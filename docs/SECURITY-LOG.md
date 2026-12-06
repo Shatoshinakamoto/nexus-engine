@@ -2,6 +2,32 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Local connectors run approved programs in a sandbox (DEV-36)
+- **Type:** hardening (new capability with controls) + accepted risk
+- **CVE / CWE / advisory:** none; CWE-78, CWE-250, CWE-400, CWE-427, CWE-451, CWE-526, CWE-552 controls
+- **Severity:** n/a (new feature)
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs`, `local_mcp_bridge.rs`, `bridge.rs`, `connections.rs`, `vault.rs`, `methods.rs`, `limits.rs`; `claude-ui` Connections and Develop
+- **What changed:** NEXUS Desktop can start MCP servers as local programs. Only the person saves a command line, in a native dialog listing every argument, key name, shared folder, the network setting and the isolation; the first start per app run and every tool call ask again. argv only (no shell); shells, privilege raisers, inline code, control/direction characters and loader variables are refused. The environment starts empty. On Linux the program runs in bubblewrap (read-only system, empty home and `/tmp`, writable only its own folder and the shared one, own PID/IPC/UTS/user namespaces, `--die-with-parent`, `--new-session`, network only when allowed). Lines are capped at 4 MiB, requests at 60 s, 4 programs at once, idle stop after 15 minutes, the process group is killed on stop. The audit log keeps id, program name and decision, never arguments, keys or results.
+- **Why it is secure now:** least functionality and explicit approval (NIST CM-7, AC-3, OWASP LLM06), process isolation where the OS offers it (NIST SC-39), resource limits (CWE-400), no secrets in logs (CWE-532).
+- **Accepted risk:** Windows and macOS have no isolation yet: a local connector runs with the person's rights and can read their files. The card and the dialog say so; only the person can add one. Inside bubblewrap the system folders stay readable and, with the network on, the program can reach any address including this computer's services. TODO(security): AppContainer/restricted token on Windows (P2P-AI's vendored Codex sandbox is a candidate), sandbox-exec or a VM on macOS, and a network allow-list.
+- **Verification:** `cargo test -p claude-rust-core` 235 passed (`HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e`); real npm and PyPI servers inside bubblewrap 0.9.0, a probe file in the real home stayed hidden (`HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e`); `npm test` 308 passed (`..._202348Z_claude-ui_e60be9e`); preview click-through 10/10 (`..._202430Z_claude-ui-develop-preview_e60be9e`). Preset versions checked on OSV.dev 2026-12-06: no advisories.
+
+## 2026-12-06 — Licence pools: fail-closed exclusion lists in nexus-proxy and nexus-runtime (LIC-10b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-400, CWE-863
+- **Severity:** not applicable (new opt-in request field; without it nothing changes)
+- **Affected:** `crates/nexus-p2p-profile/src/licence_pool.rs` (new), `crates/nexus-proxy/src/routes/chat.rs`,
+  `crates/nexus-proxy/src/p2p_profile.rs`, `crates/nexus-runtime/src/server.rs`, `crates/nexus-runtime/src/licence_gate.rs`
+- **What changed:** a request may name optional model parts to leave out (`nexus_licence_pool`). One allow-list
+  parser (object with only `exclude`, 1..=64 ids, 128-byte ids from a fixed character set) runs in both services; the
+  proxy refuses the field for Ollama-served models; the runtime runs the request only when every id is an optional
+  component of the composite, and records `licence-pool-refused` otherwise.
+- **Why it is secure now:** a pool the service cannot prove it honours is refused, never ignored (NIST AC-3,
+  CWE-863); input is allow-listed and bounded (CWE-20, CWE-400); refusals are fixed texts (CWE-209); refusals are
+  audited (NIST AU-2). Accepted risk: an older runtime behind a newer proxy would ignore the field; both ship together.
+- **Verification:** `HistoryTest/runs/2026-12-06_201955Z_licence_4233c8d` (live, 8/8), `201958Z` (unit), `202004Z`
+  (full proxy and profile suites), all pass.
+
 ## 2026-12-06 — `.nxu` header cap raised from 64 KiB to 512 KiB (NT-14)
 - **Type:** hardening (limit retuned)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770 controls kept

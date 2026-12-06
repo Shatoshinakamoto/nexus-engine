@@ -1319,3 +1319,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_201449Z_drive-safeguards_3146d2b,2026-12-06T20:14:49Z,drive-safeguards,3146d2b,,cloud container,pass,1070,0,4,"DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard"
 2026-12-06_201513Z_router9-runtime_d5dcfb6,2026-12-06T20:15:13Z,router9-runtime,d5dcfb6,,cloud container,pass,,,,"NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)"
 2026-12-06_201929Z_swarm_3f2bc9d,2026-12-06T20:19:29Z,swarm,3f2bc9d,claude/project-thread-u4polm,cloud container,pass,3,0,0,Cloud real-window click-through of the Peer swarm screen (SWM-10/SWM-13)
+2026-12-06_201955Z_licence_4233c8d,2026-12-06T20:19:55Z,licence,4233c8d,,cloud container,pass,8,0,,LIC-10b live: runtime honours nexus_licence_pool on a real GGUF (8 checks)
+2026-12-06_201958Z_licence_4233c8d,2026-12-06T20:19:58Z,licence,4233c8d,,cloud container,pass,21,0,0,"LIC-10b unit: shared licence-pool shape, proxy check, runtime pool check"
+2026-12-06_202004Z_licence_4233c8d,2026-12-06T20:20:04Z,licence,4233c8d,,cloud container,pass,102,0,0,LIC-10b regression: full nexus-proxy and nexus-p2p-profile test suites
+2026-12-06_202312Z_claude-rust_e60be9e,2026-12-06T20:23:12Z,claude-rust,e60be9e,,cloud container,pass,235,0,0,claude-rust-core tests with local connectors (DEV-36)
+2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e,2026-12-06T20:23:34Z,claude-rust-local-mcp-real,e60be9e,,cloud container,pass,1,0,0,Real npm and PyPI MCP servers inside bubblewrap (DEV-36)
+2026-12-06_202348Z_claude-ui_e60be9e,2026-12-06T20:23:48Z,claude-ui,e60be9e,,cloud container,pass,308,0,0,claude-ui tests with local connectors (DEV-36)
+2026-12-06_202400Z_claude-ui-develop-preview_e60be9e,2026-12-06T20:24:00Z,claude-ui-develop-preview,e60be9e,,cloud container,pass,,,,Preview click-through: local connectors (DEV-36)
+2026-12-06_202430Z_claude-ui-develop-preview_e60be9e,2026-12-06T20:24:30Z,claude-ui-develop-preview,e60be9e,,cloud container,pass,10,0,,"Preview click-through: local connectors (DEV-36), results and screenshots"
+2026-12-06_202540Z_claude-ui_9dd0c17,2026-12-06T20:25:40Z,claude-ui,9dd0c17,,cloud container,pass,8,0,0,Local connector UI tests after licence label change (DEV-36)

@@ -66,6 +66,7 @@ pub mod github;
 pub mod forge;
 pub mod mcp_client;
 pub mod mcp_oauth;
+pub mod mcp_stdio;
 pub mod http;
 pub mod keystore;
 pub mod model_intake;

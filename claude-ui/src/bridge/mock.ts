@@ -16,6 +16,7 @@ import { mapStudioSettings } from "../shared/studio-import";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
+import { localProblem } from "../lib/localConnectors";
 import type {
   AuditEntry,
   Bridge,
@@ -128,6 +129,9 @@ const demoWorkspace = {
 /** Connections of the demo (no network is used in the browser preview). */
 const demoConnections: { enabled: boolean; items: import("./types").ConnectionInfo[] } = { enabled: false, items: [] };
 /** Demo connectors the person "signed in" to (the preview opens no browser and keeps no token). */
+/** Local connectors in the browser preview (plan DEV-36); nothing is ever started. */
+const demoLocal: import("./types").LocalConnectorInfo[] = [];
+const demoLocalRunning = new Set<string>();
 const demoSignedIn = new Set<string>();
 /** Demo connector tools (the preview contacts no connector). */
 const DEMO_MCP_TOOLS = [
@@ -1566,9 +1570,41 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, content: `(Demo answer from ${c.name}, model ${model}.) You said: ${last.slice(0, 200)}`, usage: { promptTokens: 120, completionTokens: 24 } }, 600);
       },
     },
+    localMcp: {
+      async list() {
+        return delay({ ok: true as const, enabled: demoConnections.enabled, isolation: "bubblewrap" as const, items: demoLocal.map((c) => ({ ...c, running: demoLocalRunning.has(c.id) })) });
+      },
+      async save(connector) {
+        // The real shell checks the command line (no shells, sudo or inline code) and asks in a native dialog.
+        if (!/^stdio-[a-z0-9-]{1,26}$/.test(connector.id)) return delay({ ok: false as const, error: "The id must start with stdio-.", code: "E_BAD_REQUEST" as const });
+        const problem = localProblem(connector.argv);
+        if (problem) return delay({ ok: false as const, error: problem, code: "E_BAD_REQUEST" as const });
+        const saved = { ...connector, digest: `demo-${connector.argv.join(" ").length}` };
+        const i = demoLocal.findIndex((c) => c.id === connector.id);
+        if (i >= 0) demoLocal[i] = saved;
+        else demoLocal.push(saved);
+        demoLocalRunning.delete(connector.id);
+        addAudit("localMcp.save", `${connector.id} ${connector.argv[0]}`, "allowed", "Saved (demo)");
+        return delay({ ok: true as const, connector: saved }, 300);
+      },
+      async remove(id) {
+        const i = demoLocal.findIndex((c) => c.id === id);
+        if (i >= 0) demoLocal.splice(i, 1);
+        demoLocalRunning.delete(id);
+        return delay({ ok: true as const, removed: i >= 0 });
+      },
+      async stop(id) {
+        return delay({ ok: true as const, stopped: demoLocalRunning.delete(id) });
+      },
+    },
     mcp: {
       async tools(id) {
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
+        if (id.startsWith("stdio-")) {
+          if (!demoLocal.some((c) => c.id === id)) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
+          demoLocalRunning.add(id);
+          return delay({ ok: true as const, tools: DEMO_MCP_TOOLS }, 500);
+        }
         const c = demoConnections.items.find((x) => x.id === id && x.kind === "mcp");
         if (!c) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
         if (demoNeedsSignIn(c) && !demoSignedIn.has(id)) return delay({ ok: false as const, error: "This connector needs you to sign in (or a valid key).", code: "E_SIGN_IN" as const });
@@ -1576,6 +1612,12 @@ export function createMockBridge(): Bridge {
       },
       async call(id, tool, args) {
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
+        const local = demoLocal.find((x) => x.id === id);
+        if (local) {
+          demoLocalRunning.add(id);
+          addAudit("mcp.call", `${id} ${local.argv[0]} ${tool}`, "allowed", "Ran (demo)");
+          return delay({ ok: true as const, isError: false, text: `Demo result of ${tool} on the local connector ${local.name} for ${JSON.stringify(args).slice(0, 200)} (the browser preview starts no program).` }, 400);
+        }
         const c = demoConnections.items.find((x) => x.id === id && x.kind === "mcp");
         if (!c) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
         if (!DEMO_MCP_TOOLS.some((t) => t.name === tool)) return delay({ ok: false as const, error: "That is not a tool name this connector offers.", code: "E_BAD_REQUEST" as const });

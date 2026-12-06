@@ -17,6 +17,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d`](../HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md): 3 passed, 0 failed (cloud, real Tauri window, native runtime).
+## 2026-12-06 - Local connectors: npx and uvx MCP servers on this computer (DEV-36)
+
+### Added
+- Connections › **Local connectors**: MCP servers started on this computer over stdio, from nine pinned presets
+  (MCP reference servers, Playwright MCP, Context7, mcp-server-fetch/git/time) or a typed command line; keys from
+  Settings › Keys handed over as variables; one shared folder; network switch. Develop chats switch them on like
+  remote connectors.
+- Shell: `crate::mcp_stdio` (checks, bubblewrap command line, capped line reader, session) and
+  `local_mcp_bridge.rs`; bridge methods `localMcp.list`, `localMcp.save`, `localMcp.remove`, `localMcp.stop`
+  (68 in all); `mcp.tools` / `mcp.call` route `stdio-` ids; vault shell slot `local-connectors`.
+
+### Changed
+- Remote connections may not use ids starting `stdio-`.
+
+### Evidence
+- `HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e` (235 passed), `..._202334Z_claude-rust-local-mcp-real_e60be9e`
+  (server-memory, mcp-server-time and server-filesystem inside bubblewrap; a probe file in the real home stayed
+  hidden), `..._202348Z_claude-ui_e60be9e` (308 passed), `..._202430Z_claude-ui-develop-preview_e60be9e` (10/10).
+
+## 2026-12-06 - Licence pools honoured by nexus-proxy and nexus-runtime (LIC-10b)
+
+### Added
+- `nexus_licence_pool: {"exclude": [part ids]}` on `/api/chat`, `/api/generate` and `/v1/chat/completions`. The
+  proxy checks it and refuses it for Ollama-served models; the runtime allows it only when every id is an optional
+  component of the `.nxm` v2.1 composite being run. Both P2P-AI handshakes list `licence_pool_v1`.
+- `nexus_p2p_profile::parse_licence_pool` (shared shape check) and `licence_gate::check_pool_exclude`.
+- Docs: `docs/features/licence-detection-and-pools.md` §2.8, §6, §9.
+
+### Evidence
+- [`2026-12-06_201955Z_licence_4233c8d`](../HistoryTest/runs/2026-12-06_201955Z_licence_4233c8d/RUN.md) live, 8/8;
+  [`201958Z`](../HistoryTest/runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) unit (2 + 1 + 18 passed);
+  [`202004Z`](../HistoryTest/runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) full proxy and profile suites.
+
 ## 2026-12-06 - NT-12 research: secure aggregation measured
 
 ### Added
