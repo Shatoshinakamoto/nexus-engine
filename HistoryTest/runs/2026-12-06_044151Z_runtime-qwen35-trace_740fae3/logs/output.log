@@ -1,0 +1,13 @@
+
+running 1 test
+trace: 7 answer tokens in 3.4 s: "<think>\n\n</think>\n\n42<|im_end|>"
+narrow: step 1 chose String("\n\n") margin 1.6902
+narrow: step 4 chose String("4") margin 1.7927
+narrow: step 5 chose String("2") margin 5.3365
+narrow: step 6 chose String("") margin 8.0193
+narrow: step 3 chose String("\n\n") margin 8.4467
+narrow: step 2 chose String("</think>") margin 11.9468
+narrow: step 0 chose String("<think>") margin 12.2178
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.16s
+

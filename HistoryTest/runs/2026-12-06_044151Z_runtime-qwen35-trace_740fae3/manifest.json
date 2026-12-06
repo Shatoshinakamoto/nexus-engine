@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3bccff4e69d34b011e26dfd6673ec2c9a38a7933ffb8fde0f965a58ffeb2a9cf",
+   "size": 1351
+  },
+  "command.txt": {
+   "sha256": "f8572f811452b9006cd104faabf8f529adb1b8bebb3742d2559f3ca968ad1167",
+   "size": 145
+  },
+  "environment.md": {
+   "sha256": "c8a5638a2b4b8c022db3a175d691fc31f0bb9bf55084e4d39236b44cc1aa5f78",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "3502c930bbdfe1df78d2bc0d30ea31349901e6a10a7d677b4c86d7b85e653d64",
+   "size": 533
+  },
+  "results/summary.txt": {
+   "sha256": "cb1c60bf1f2bca0d9939943e6303ae58a84aa3e7e7fd05c46181ef87d548acb9",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cd520f8a1dc9ecc69a8363973c1c93a0abd7fbf5591d5d03a9c6a97e75632620",
+  "run_id": "2026-12-05_235200Z_runtime-nettrain-flaky_abbba27"
+ },
+ "run": {
+  "area": "runtime-qwen35-trace",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "740fae3ee9d390269a8c77a7ba7df061271219a6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T04:41:51Z",
+  "dirty": false,
+  "duration_s": 5.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_044151Z_runtime-qwen35-trace_740fae3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-qwen35-trace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

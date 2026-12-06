@@ -1,0 +1,11 @@
+id: 2026-12-06_044151Z_runtime-qwen35-trace_740fae3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 5.5
+commit: 740fae3ee9d390269a8c77a7ba7df061271219a6
+machine: cloud
