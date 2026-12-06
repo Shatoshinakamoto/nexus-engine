@@ -39,7 +39,7 @@ const EMPTY_FORM: FormState = { id: "", name: "", command: "", folder: "", env: 
 export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: SecretMeta[] }) {
   const bridge = useBridge();
   const [items, setItems] = useState<LocalConnectorInfo[]>([]);
-  const [isolation, setIsolation] = useState<"bubblewrap" | "none">("none");
+  const [isolation, setIsolation] = useState<"bubblewrap" | "seatbelt" | "windows-job" | "none">("none");
   const [platform, setPlatform] = useState("");
   const [form, setForm] = useState<FormState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -122,6 +122,14 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
         {isolation === "bubblewrap" ? (
           <Callout tone="info" title="Isolated with bubblewrap">
             Each program sees the system read-only and an empty home folder. It can change only its own folder and the folder you share.
+          </Callout>
+        ) : isolation === "seatbelt" ? (
+          <Callout tone="info" title="Isolated with the macOS sandbox">
+            Each program cannot read your home folder and can change only its own folder and the folder you share. The network is open only when you allow it.
+          </Callout>
+        ) : isolation === "windows-job" ? (
+          <Callout tone="warn" title="Limited isolation on Windows">
+            Each program and everything it starts stop together, with process and memory caps, but it can still read and change your files. Add only servers you trust.
           </Callout>
         ) : (
           <Callout tone="warn" title="No isolation on this computer">

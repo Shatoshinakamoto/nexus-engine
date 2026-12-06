@@ -411,6 +411,8 @@ below changes what a local program can see or do and needs review.
 | List | Entries | Why |
 |---|---|---|
 | bubblewrap paths | `/usr/bin/bwrap`, `/bin/bwrap`, `/usr/local/bin/bwrap` | Fixed system paths only, never PATH (CWE-427). |
+| macOS sandbox | `/usr/bin/sandbox-exec` with `SEATBELT_PROFILE` (mcp_stdio.rs); paths only as `-D` parameters `HOME`, `WORK`, `F0..F3`, `T0..T7` | Paths never enter the profile text (CWE-94); added 2026-12-06 (coordinator relay of the owner's "continue"). |
+| Windows Job Object caps | kill on close, 64 processes, 4 GiB job memory, die on unhandled exception | Whole process tree ends with the connector (CWE-404, CWE-400); added 2026-12-06. |
 | Variables passed from the app | `PATH`, `LANG`, `LC_ALL`, `SYSTEMROOT`, `WINDIR`, `PATHEXT` | Programs need them to start; no keys. |
 | Passed only with the network on | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` (and lower case), `SSL_CERT_FILE`, `SSL_CERT_DIR`, `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`, `UV_NATIVE_TLS` | Package downloads behind a company proxy; certificate files under home are shared read-only. |
 | Set by the app | `HOME`, `USERPROFILE` = the connector's folder; `TMPDIR`, `TEMP`, `TMP`, `APPDATA`, `LOCALAPPDATA`, `npm_config_cache`, `UV_CACHE_DIR` inside it; `NO_COLOR=1`, `npm_config_update_notifier=false` | Keeps caches and writes in the connector's own folder. |

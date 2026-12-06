@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Local connectors: macOS sandbox and Windows Job Object (DEV-36b)
+- **Type:** hardening + accepted risk (narrowed)
+- **CVE / CWE / advisory:** none; CWE-94, CWE-400, CWE-404, CWE-552 controls
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs` (`Isolation::Seatbelt`, `Isolation::WindowsJob`, `SEATBELT_PROFILE`, `win_job`), `local_mcp_bridge.rs`, `claude-ui` LocalConnectors card
+- **What changed:** macOS runs local connectors under Seatbelt (`/usr/bin/sandbox-exec`, fixed path) with deny-by-default rules: reads allowed except the home folder (connector folder, shared folders, toolchain folders and CA files re-allowed), metadata readable, writes only to the connector folder, shared folders and a few devices, network only when allowed. All paths are passed as `-D` parameters, never written into the profile text. Windows puts each connector's process in its own Job Object (kill on close, 64 processes, 4 GiB, die on unhandled exception).
+- **Why it is secure now:** least privilege for local programs on macOS (NIST AC-6, SC-39); on Windows no orphaned process trees and bounded resources (CWE-404, CWE-400).
+- **Accepted risk:** Windows still has no file isolation (the program runs with the person's rights; the UI says so). The child is assigned to its job right after it starts, so a process it starts within the first microseconds could escape the job (TODO(security): CREATE_SUSPENDED start, then a low-integrity or AppContainer token). On macOS `mach-lookup` is allowed broadly (needed for DNS and system services) and `sandbox-exec` is deprecated by Apple. Neither part has run on a Mac or the Windows PC yet; the Windows job code was type-checked for `x86_64-pc-windows-msvc` with windows-sys 0.61.2.
+- **Verification:** see the HistoryTest runs in docs/features/develop-tab.md §8 (Linux tests incl. `seatbelt_profile_takes_paths_only_as_parameters`, Windows `cargo check` of the job module).
+
 ## 2026-12-06 — Local connectors run approved programs in a sandbox (DEV-36)
 - **Type:** hardening (new capability with controls) + accepted risk
 - **CVE / CWE / advisory:** none; CWE-78, CWE-250, CWE-400, CWE-427, CWE-451, CWE-526, CWE-552 controls

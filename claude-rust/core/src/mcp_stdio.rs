@@ -250,11 +250,44 @@ impl State {
 /// How the program is isolated on this computer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Isolation {
-    /// bubblewrap at this fixed path.
+    /// Linux: bubblewrap at this fixed path (read-only system, hidden home, own namespaces).
     Bubblewrap(PathBuf),
-    /// No isolation available (Windows, macOS, or Linux without bubblewrap).
+    /// macOS: Seatbelt through `sandbox-exec` at this fixed path (home unreadable, writes only to the
+    /// connector's folder and shared folders, network only when allowed). See [`SEATBELT_PROFILE`].
+    Seatbelt(PathBuf),
+    /// Windows: a Job Object per connector (the whole process tree stops with the connector or the app, at most
+    /// [`JOB_MAX_PROCESSES`] processes and [`JOB_MAX_MEMORY`] bytes). It does NOT limit which files the program
+    /// reads or writes; the dialogs say so.
+    WindowsJob,
+    /// No isolation available (Linux without bubblewrap, macOS without sandbox-exec).
     None,
 }
+
+/// Windows Job Object caps for one local connector (CWE-400).
+pub const JOB_MAX_PROCESSES: u32 = 64;
+pub const JOB_MAX_MEMORY: usize = 4 << 30;
+
+/// The Seatbelt (SBPL) profile for macOS. Paths never appear in the text: they arrive as `-D` parameters, so a
+/// folder name cannot change the profile (CWE-94). Later rules win over earlier ones.
+/// - reads: everything except the person's home folder; inside home only the connector's folder, the shared
+///   folders and the toolchain folders (`T0`..); file metadata (not contents or listings) stays readable so
+///   programs can resolve paths;
+/// - writes: only the connector's folder, the shared folders and a few devices;
+/// - network: only with the `NET` parameter set to 1.
+pub const SEATBELT_PROFILE: &str = r#"(version 1)
+(deny default)
+(allow process-exec process-fork)
+(allow signal (target same-sandbox))
+(allow sysctl-read mach-lookup ipc-posix-shm ipc-posix-sem iokit-open file-ioctl pseudo-tty)
+(allow file-read*)
+(deny file-read* (subpath (param "HOME")))
+(allow file-read-metadata)
+(allow file-read* file-write* (subpath (param "WORK")))
+(allow file-write-data (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (regex #"^/dev/fd/"))
+"#;
+
+/// The `-D` parameter names for shared folders and toolchain folders.
+const SB_MAX_TOOLS: usize = 8;
 
 impl Isolation {
     /// Finds bubblewrap at fixed system paths only (never through PATH, CWE-427).
@@ -266,12 +299,20 @@ impl Isolation {
                 }
             }
         }
+        if cfg!(target_os = "macos") && Path::new("/usr/bin/sandbox-exec").is_file() {
+            return Isolation::Seatbelt(PathBuf::from("/usr/bin/sandbox-exec"));
+        }
+        if cfg!(windows) {
+            return Isolation::WindowsJob;
+        }
         Isolation::None
     }
 
     pub fn label(&self) -> &'static str {
         match self {
             Isolation::Bubblewrap(_) => "bubblewrap",
+            Isolation::Seatbelt(_) => "seatbelt",
+            Isolation::WindowsJob => "windows-job",
             Isolation::None => "none",
         }
     }
@@ -319,8 +360,11 @@ pub fn ca_paths() -> Vec<PathBuf> {
 /// `workdir` is the connector's own folder (created by the caller); `home` is the person's home folder;
 /// `ca` are certificate paths to share read-only when the network is on (see [`ca_paths`]).
 pub fn spawn_argv(c: &LocalConnector, iso: &Isolation, workdir: &Path, home: &Path, path_var: &str, ca: &[PathBuf]) -> Vec<String> {
-    let Isolation::Bubblewrap(bwrap) = iso else {
-        return c.argv.clone();
+    let bwrap = match iso {
+        Isolation::Bubblewrap(b) => b,
+        Isolation::Seatbelt(sb) => return seatbelt_argv(c, sb, workdir, home, path_var, ca),
+        // The Job Object is applied after the start (Session::start); the program itself runs as typed.
+        Isolation::WindowsJob | Isolation::None => return c.argv.clone(),
     };
     let s = |p: &Path| p.to_string_lossy().into_owned();
     let mut a: Vec<String> = vec![s(bwrap)];
@@ -353,6 +397,38 @@ pub fn spawn_argv(c: &LocalConnector, iso: &Isolation, workdir: &Path, home: &Pa
         a.push(x.into());
     }
     a.push(s(workdir));
+    a.push("--".into());
+    a.extend(c.argv.iter().cloned());
+    a
+}
+
+/// The macOS command line: `sandbox-exec -p PROFILE -D HOME=… -D WORK=… [-D NET=1] -- argv`, with the shared
+/// folders, toolchain folders and certificate files added to the profile as numbered parameters.
+fn seatbelt_argv(c: &LocalConnector, sb: &Path, workdir: &Path, home: &Path, path_var: &str, ca: &[PathBuf]) -> Vec<String> {
+    let s = |p: &Path| p.to_string_lossy().into_owned();
+    let mut profile = String::from(SEATBELT_PROFILE);
+    let mut params: Vec<String> = vec![format!("HOME={}", s(home)), format!("WORK={}", s(workdir))];
+    for (i, f) in c.folders.iter().enumerate() {
+        profile.push_str(&format!("(allow file-read* file-write* (subpath (param \"F{i}\")))\n"));
+        params.push(format!("F{i}={f}"));
+    }
+    let mut ro: Vec<PathBuf> = home_tool_dirs(home, path_var);
+    if c.network {
+        ro.extend(ca.iter().filter(|p| p.starts_with(home)).cloned());
+    }
+    for (i, d) in ro.iter().take(SB_MAX_TOOLS).enumerate() {
+        profile.push_str(&format!("(allow file-read* (subpath (param \"T{i}\")))\n"));
+        params.push(format!("T{i}={}", s(d)));
+    }
+    if c.network {
+        // SECURITY: the network only when the person allowed it (NIST SC-7).
+        profile.push_str("(allow network*)\n(allow system-socket)\n");
+    }
+    let mut a = vec![s(sb), "-p".into(), profile];
+    for p in params {
+        a.push("-D".into());
+        a.push(p);
+    }
     a.push("--".into());
     a.extend(c.argv.iter().cloned());
     a
@@ -447,11 +523,14 @@ pub struct Session {
     stdout: tokio::io::BufReader<tokio::process::ChildStdout>,
     stderr: std::sync::Arc<std::sync::Mutex<String>>,
     next_id: u64,
+    /// Windows: the connector's own Job Object; closing it ends the whole process tree.
+    #[cfg(windows)]
+    job: Option<win_job::Job>,
 }
 
 impl Session {
     /// Starts the program (argv and env already built and approved) and runs the MCP handshake.
-    pub async fn start(argv: &[String], env: &[(String, String)], workdir: &Path, digest: String, client_version: &str) -> Result<Session, String> {
+    pub async fn start(argv: &[String], env: &[(String, String)], workdir: &Path, digest: String, client_version: &str, iso: &Isolation) -> Result<Session, String> {
         use tokio::io::AsyncReadExt;
         let mut cmd = tokio::process::Command::new(&argv[0]);
         cmd.args(&argv[1..])
@@ -474,6 +553,19 @@ impl Session {
             cmd.creation_flags(0x0800_0000);
         }
         let mut child = cmd.spawn().map_err(|_| "The program could not be started. Check that it is installed.".to_string())?;
+        #[cfg(windows)]
+        let job = match iso {
+            // SECURITY: the tree is capped and ends with the connector (CWE-400, CWE-404). The child is assigned
+            // right after it starts; anything it started in those first microseconds is outside the job, an
+            // accepted gap until the start uses CREATE_SUSPENDED (TODO(security)).
+            Isolation::WindowsJob => match child.id().and_then(win_job::Job::for_pid) {
+                Some(j) => Some(j),
+                None => return Err("The program could not be put in its job (Windows).".into()),
+            },
+            _ => None,
+        };
+        #[cfg(not(windows))]
+        let _ = iso;
         let stdin = child.stdin.take().ok_or("The program has no input.")?;
         let stdout = tokio::io::BufReader::with_capacity(64 * 1024, child.stdout.take().ok_or("The program has no output.")?);
         let tail = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
@@ -495,7 +587,17 @@ impl Session {
                 }
             });
         }
-        let mut s = Session { digest, last_used: Instant::now(), child, stdin, stdout, stderr: tail, next_id: 1 };
+        let mut s = Session {
+            digest,
+            last_used: Instant::now(),
+            child,
+            stdin,
+            stdout,
+            stderr: tail,
+            next_id: 1,
+            #[cfg(windows)]
+            job,
+        };
         let init = s.request_raw(1, crate::mcp_client::initialize(1, client_version), START_TIMEOUT).await?;
         crate::mcp_client::result_of(&init)?;
         s.next_id = 2;
@@ -578,6 +680,70 @@ impl Drop for Session {
             }
         }
         let _ = self.child.start_kill();
+        #[cfg(windows)]
+        drop(self.job.take());
+    }
+}
+
+/// Windows Job Object for one local connector.
+#[cfg(windows)]
+mod win_job {
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION,
+        JOB_OBJECT_LIMIT_JOB_MEMORY, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
+
+    /// Owns the job handle; dropping it closes the handle and KILL_ON_JOB_CLOSE ends every process in it.
+    pub struct Job(usize);
+
+    impl Job {
+        /// Creates a capped job and puts process `pid` (just started by this app) in it.
+        pub fn for_pid(pid: u32) -> Option<Job> {
+            // SAFETY: plain Win32 calls; the limit structure is zeroed, filled and passed with its size; every
+            // handle is closed on every path (the job's by Drop).
+            unsafe {
+                let h = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+                if h.is_null() {
+                    return None;
+                }
+                let job = Job(h as usize);
+                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+                    | JOB_OBJECT_LIMIT_ACTIVE_PROCESS
+                    | JOB_OBJECT_LIMIT_JOB_MEMORY
+                    | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
+                info.BasicLimitInformation.ActiveProcessLimit = super::JOB_MAX_PROCESSES;
+                info.JobMemoryLimit = super::JOB_MAX_MEMORY;
+                if SetInformationJobObject(
+                    h,
+                    JobObjectExtendedLimitInformation,
+                    (&info as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                ) == 0
+                {
+                    return None;
+                }
+                let p = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, pid);
+                if p.is_null() {
+                    return None;
+                }
+                let ok = AssignProcessToJobObject(h, p) != 0;
+                CloseHandle(p);
+                ok.then_some(job)
+            }
+        }
+    }
+
+    impl Drop for Job {
+        fn drop(&mut self) {
+            // SAFETY: the handle was created by CreateJobObjectW and is closed exactly once.
+            unsafe {
+                CloseHandle(self.0 as HANDLE);
+            }
+        }
     }
 }
 
@@ -688,6 +854,28 @@ mod tests {
     }
 
     #[test]
+    fn seatbelt_profile_takes_paths_only_as_parameters() {
+        let c = ok(json!({"id":"stdio-fs","name":"Files","argv":["npx","-y","pkg"],"folders":["/Users/u/Notes \") (allow file-write* (subpath \"/"],"network":false}));
+        let home = Path::new("/Users/u");
+        let work = Path::new("/Users/u/Library/Application Support/nexus/local-connectors/stdio-fs");
+        let a = spawn_argv(&c, &Isolation::Seatbelt("/usr/bin/sandbox-exec".into()), work, home, "/Users/u/.volta/bin:/usr/bin", &[]);
+        assert_eq!(a[..2], ["/usr/bin/sandbox-exec", "-p"]);
+        let profile = &a[2];
+        assert!(profile.starts_with("(version 1)\n(deny default)"));
+        assert!(!profile.contains("/Users"), "no path is ever written into the profile text: {profile}");
+        assert!(!profile.contains("(allow network*)"), "network off");
+        assert!(profile.contains("(param \"F0\")") && profile.contains("(param \"T0\")"));
+        let joined = a.join("|");
+        assert!(joined.contains("|-D|HOME=/Users/u|-D|WORK=/Users/u/Library/Application Support/nexus/local-connectors/stdio-fs|"));
+        assert!(joined.contains("|-D|T0=/Users/u/.volta|"));
+        assert!(joined.ends_with("|--|npx|-y|pkg"));
+        let mut c2 = c.clone();
+        c2.network = true;
+        assert!(spawn_argv(&c2, &Isolation::Seatbelt("/usr/bin/sandbox-exec".into()), work, home, "", &[])[2].contains("(allow network*)"));
+        assert_eq!(spawn_argv(&c, &Isolation::WindowsJob, work, home, "", &[]), c.argv);
+    }
+
+    #[test]
     fn environment_is_fixed_list_plus_mapped_keys() {
         std::env::set_var("NEXUS_TEST_SHOULD_NOT_PASS", "1");
         let env = spawn_env(Path::new("/w"), &[("GITHUB_TOKEN".into(), "v".into())], false);
@@ -747,7 +935,7 @@ mod tests {
             let argv = spawn_argv(&c, &iso, &work, &home, &path_var, &ca_paths());
             let env = spawn_env(&work, &[], c.network);
             let t0 = Instant::now();
-            let mut s = Session::start(&argv, &env, &work, c.digest(), "real-test").await.unwrap_or_else(|e| panic!("{}: {e}", c.id));
+            let mut s = Session::start(&argv, &env, &work, c.digest(), "real-test", &iso).await.unwrap_or_else(|e| panic!("{}: {e}", c.id));
             let tools = s.rpc(|id| Ok(crate::mcp_client::tools_list(id, None))).await.unwrap();
             let names: Vec<String> = crate::mcp_client::parse_tools(&tools).0.iter().map(|t| t.name.clone()).collect();
             let r = s.rpc(|id| crate::mcp_client::tools_call(id, tool, &args).map_err(str::to_string)).await;
@@ -773,7 +961,7 @@ mod tests {
         std::fs::write(&script, TINY_SERVER).unwrap();
         let argv = vec![py.to_string(), "-I".into(), script.to_string_lossy().into_owned()];
         let env = spawn_env(&dir, &[], false);
-        let mut s = Session::start(&argv, &env, &dir, "d".into(), "test").await.expect("start");
+        let mut s = Session::start(&argv, &env, &dir, "d".into(), "test", &Isolation::None).await.expect("start");
         let tools = s.rpc(|id| Ok(crate::mcp_client::tools_list(id, None))).await.expect("list");
         let (list, _) = crate::mcp_client::parse_tools(&tools);
         assert_eq!(list.len(), 1);

@@ -154,7 +154,11 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 - **Isolation.** On Linux with bubblewrap (`/usr/bin/bwrap`) the program sees the system read-only, an empty home
   folder and a fresh `/tmp`; it can change only its own folder (`<data>/local-connectors/<id>`) and the folder you
   shared; it gets its own process, IPC and host-name namespaces, the network only when allowed, and it dies with the
-  app. Windows and macOS have no isolation yet; the card and the dialog say so.
+  app. On macOS the program runs under the built-in sandbox (`/usr/bin/sandbox-exec`, Seatbelt): it cannot read
+  your home folder except its own folder, the shared folder and its toolchain folders, can write only to its own
+  folder and the shared folder, and gets the network only when allowed. On Windows each connector gets its own Job
+  Object: the program and everything it starts end together (when stopped, idle or when the app quits), at most 64
+  processes and 4 GiB of memory, but it can still read and change your files; the card and the dialog say so.
 - Programs are started directly, never through a shell. Shells, `sudo` and inline code (`node -e`, `python -c`) are
   refused, as are variables that change how programs load code (`PATH`, `LD_*`, `DYLD_*`, `NODE_OPTIONS`,
   `PYTHONPATH`, ...). At most 12 are saved and 4 run at once; idle ones stop after 15 minutes.
@@ -325,8 +329,11 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - Provider presets come from 9router's list and the community models.dev catalog; an address can change after the
   catalog date. Test a connection before relying on it.
 - On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
-- Local connectors (DEV-36) are isolated only on Linux with bubblewrap. On Windows and macOS they run with your
-  rights and can read your files (accepted risk, see SECURITY-LOG); add only servers you trust. Inside bubblewrap the
+- Local connectors (DEV-36) are isolated from your files on Linux (bubblewrap) and macOS (Seatbelt). On Windows the
+  Job Object only ties the process tree together and caps it; the program runs with your rights and can read your
+  files (accepted risk, see SECURITY-LOG); add only servers you trust. The macOS sandbox and the Windows job are
+  written to the documented APIs and type-checked for Windows, but have not run on a Mac or the Windows PC yet;
+  `sandbox-exec` is marked deprecated by Apple but still ships and is what Codex CLI uses. Inside bubblewrap the
   system folders stay readable (not your home), and with the network on the program can reach any address,
   including this computer's services. npx and uvx download the package on the first start (allow the network then;
   you can switch it off afterwards only if the package stays cached in the connector's own folder). Tested on Linux

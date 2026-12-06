@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Local connectors: macOS sandbox and Windows job (DEV-36b)
+
+### Added
+- macOS: local connectors run under Seatbelt (`sandbox-exec`) with a fixed profile; home unreadable except the
+  connector's folder, shared folder and toolchain folders; writes only there; network only when allowed.
+- Windows: one Job Object per local connector (kill on close, 64 processes, 4 GiB); the card says the program can
+  still read and change files.
+- `localMcp.list` reports `isolation` `seatbelt` or `windows-job` as well.
+
+### Evidence
+- Linux tests and the Windows type check of the job code are in the HistoryTest runs linked from
+  docs/features/develop-tab.md §8. Not yet run on macOS or the Windows PC.
+
 ## 2026-12-06 - Desktop click-through of the Peer swarm screen (SWM-13)
 
 ### Added
