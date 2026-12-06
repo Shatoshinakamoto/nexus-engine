@@ -70,7 +70,7 @@ impl StrategyState {
             None => None,
         }
     }
-    fn set_sticky(&mut self, combo: &str, session: &str, model: &str) {
+    pub(crate) fn set_sticky(&mut self, combo: &str, session: &str, model: &str) {
         if self.sessions.len() >= MAX_SESSIONS {
             self.sessions.retain(|_, (_, t)| t.elapsed() < SESSION_TTL);
             if self.sessions.len() >= MAX_SESSIONS {
@@ -166,6 +166,14 @@ pub fn order(
             why = format!("{:?} in listed order", combo.strategy).to_lowercase();
             names.clone()
         }
+        Strategy::Swarm => {
+            // Lead first (the member tagged `lead`, else the first listed); the rest are its helpers and fallbacks.
+            let lead = combo.models.iter().find(|m| m.tags().iter().any(|t| t == "lead")).map(|m| m.model().to_string()).unwrap_or_else(|| names[0].clone());
+            why = format!("swarm: lead {lead} with {} helper(s)", names.len() - 1);
+            let mut l = vec![lead.clone()];
+            l.extend(names.iter().filter(|m| **m != lead).cloned());
+            l
+        }
         Strategy::WarmFirst => {
             why = "warm first: loaded models before cold ones".into();
             float_up(names.clone(), |m| is_warm(m))
@@ -256,7 +264,7 @@ mod tests {
     use crate::config::SmartCfg;
 
     fn combo(strategy: Strategy, models: &[&str]) -> Combo {
-        Combo { name: "c".into(), strategy, models: models.iter().map(|m| Member::Plain(m.to_string())).collect(), sticky_limit: 1, smart: SmartCfg::default(), judge: None }
+        Combo { name: "c".into(), strategy, models: models.iter().map(|m| Member::Plain(m.to_string())).collect(), sticky_limit: 1, smart: SmartCfg::default(), judge: None, swarm: Default::default() }
     }
     fn local(warm: bool) -> MemberFacts {
         MemberFacts { local: true, warm, tools: Some(true), ..Default::default() }

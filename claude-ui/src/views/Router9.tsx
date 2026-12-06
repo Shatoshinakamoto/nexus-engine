@@ -5,8 +5,15 @@
  *          and why), models in memory, combos (fallback, round robin, smart switch, fusion, warm first), providers
  *          from the ported 9router catalogue, client aliases (Claude Code, Hermes), router settings, a test prompt,
  *          and copy-ready client setup. The older "Router" tab is kept unchanged (owner, 2026-12-06).
- * Inputs: bridge proxy actions r9Status / r9ConfigGet / r9ConfigSet / r9Providers / r9Models / r9Test.
- * Outputs: a new router config, confirmed by the person in the shell's native dialog (r9ConfigSet is sensitive).
+ *          NEXUS additions (2026-12-06): "Warm pool & benchmark" (plan which local models stay loaded together from
+ *          this machine's memory, keep them warm, test models and setups with could/couldn't results), swarm and
+ *          router-model options on combos, and auto-fill of local servers (NEXUS runtime/proxy, Ollama, LM Studio,
+ *          llama.cpp, vLLM) and provider model lists.
+ * Inputs: bridge proxy actions r9Status / r9ConfigGet / r9ConfigSet / r9Providers / r9Models / r9Test,
+ *         r9Discover / r9ProviderModels, r9PoolGet / r9PoolPlan / r9PoolApply / r9PoolRelease,
+ *         r9BenchGet / r9BenchStart / r9BenchStop.
+ * Outputs: a new router config, confirmed by the person in the shell's native dialog (r9ConfigSet is sensitive);
+ *          applying/releasing a pool and starting a benchmark are sensitive too (they load models, maybe on the GPU).
  * Security:
  *  - Everything from the router renders as text (React escaping), never as HTML (CWE-79).
  *  - API keys are never typed here: a provider names the environment variable that holds its key; the router only
@@ -18,15 +25,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Page, Select, Skeleton, Stat, Switch, TableWrap, Tabs, TextArea, fmtBytes, fmtDuration } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 
-type Strategy = "fallback" | "round-robin" | "smart" | "fusion" | "warm-first";
+type Strategy = "fallback" | "round-robin" | "smart" | "fusion" | "warm-first" | "swarm";
 type Member = string | { model: string; tags?: string[] };
 interface Combo {
   name: string;
   strategy: Strategy;
   models: Member[];
   sticky_limit?: number;
-  smart?: { policy: string; threshold: number };
+  smart?: { policy: string; threshold: number; router_model?: string | null; router_timeout_s?: number };
   judge?: string | null;
+  swarm?: { max_rounds: number; max_delegations: number; worker_max_tokens: number };
 }
 interface Provider {
   id: string;
@@ -94,11 +102,12 @@ const STRATEGIES: { value: Strategy; label: string }[] = [
   { value: "smart", label: "Smart switch" },
   { value: "fusion", label: "Fusion (panel + judge)" },
   { value: "warm-first", label: "Warm first (NEXUS)" },
+  { value: "swarm", label: "Swarm: lead + warm helpers (NEXUS)" },
 ];
 const memberName = (m: Member) => (typeof m === "string" ? m : m.model);
 const clip = (s: string, n = 256) => s.slice(0, n);
 
-type TabId = "live" | "combos" | "providers" | "clients" | "settings";
+type TabId = "live" | "combos" | "providers" | "pool" | "clients" | "settings";
 
 export function Router9View() {
   const bridge = useBridge();
@@ -112,6 +121,17 @@ export function Router9View() {
   const [dirty, setDirty] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const [loading, setLoading] = useState(true);
+  // Model names fetched per provider (auto-fill for member pickers), merged with /v1/models.
+  const [extra, setExtra] = useState<string[]>([]);
+  const allModels = useMemo(() => Array.from(new Set([...models, ...extra])).sort(), [models, extra]);
+  const fetchProviderModels = useCallback(
+    async (id: string) => {
+      const r = await bridge.proxy.call<{ models?: string[] }>("r9ProviderModels", { provider: clip(id, 128) });
+      if (r.ok) setExtra((e) => Array.from(new Set([...e, ...(((r.data as { models?: string[] }).models ?? []).slice(0, 2000))])));
+      return r.ok ? "" : r.error ?? "failed";
+    },
+    [bridge],
+  );
 
   const loadAll = useCallback(async () => {
     const [st, cg, md, pr] = await Promise.all([
@@ -194,14 +214,16 @@ export function Router9View() {
           { value: "live", label: "Live", count: snap?.active.length },
           { value: "combos", label: "Combos", count: cfg?.combos.length },
           { value: "providers", label: "Providers", count: cfg?.providers.length },
+          { value: "pool", label: "Warm pool & benchmark" },
           { value: "clients", label: "Clients & aliases" },
           { value: "settings", label: "Settings" },
         ]}
       />
       {tab === "live" ? <Live snap={snap} models={models} /> : null}
-      {tab === "combos" && cfg ? <Combos cfg={cfg} models={models} edit={edit} /> : null}
-      {tab === "providers" && cfg ? <Providers cfg={cfg} catalog={catalog} keysSet={keysSet} edit={edit} /> : null}
-      {tab === "clients" && cfg ? <Clients cfg={cfg} models={models} edit={edit} /> : null}
+      {tab === "combos" && cfg ? <Combos cfg={cfg} models={allModels} edit={edit} /> : null}
+      {tab === "providers" && cfg ? <Providers cfg={cfg} catalog={catalog} keysSet={keysSet} edit={edit} fetchModels={fetchProviderModels} /> : null}
+      {tab === "pool" && cfg ? <WarmPool cfg={cfg} models={allModels} onApplied={() => void loadAll()} /> : null}
+      {tab === "clients" && cfg ? <Clients cfg={cfg} models={allModels} edit={edit} /> : null}
       {tab === "settings" && cfg ? <SettingsCard cfg={cfg} edit={edit} /> : null}
     </Page>
   );
@@ -360,9 +382,28 @@ function Combos({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (f
                   <Select value={combo.smart?.policy ?? "smart"} onChange={(e) => set((x) => ({ ...x, smart: { policy: e.target.value, threshold: x.smart?.threshold ?? 0.8 } }))} options={[{ value: "smart", label: "Smart switch (stick, switch when confident)" }, { value: "strict", label: "Strict (lock the session's first pick)" }, { value: "per-turn", label: "Per turn (no stickiness)" }]} />
                 </Field>
                 <Field label="Switch confidence" hint="0.5 – 1.0">
-                  <Input type="number" step={0.05} min={0} max={1} value={combo.smart?.threshold ?? 0.8} onChange={(e) => set((x) => ({ ...x, smart: { policy: x.smart?.policy ?? "smart", threshold: Math.max(0, Math.min(1, Number(e.target.value))) } }))} />
+                  <Input type="number" step={0.05} min={0} max={1} value={combo.smart?.threshold ?? 0.8} onChange={(e) => set((x) => ({ ...x, smart: { ...(x.smart ?? { policy: "smart" }), threshold: Math.max(0, Math.min(1, Number(e.target.value))) } }))} />
+                </Field>
+                <Field label="Router model" hint="Like 9router's jev router, but any model: a small model kept warm picks the member. Empty = built-in rules.">
+                  <Select value={combo.smart?.router_model ?? ""} onChange={(e) => set((x) => ({ ...x, smart: { ...(x.smart ?? { policy: "smart", threshold: 0.8 }), router_model: e.target.value || null } }))} options={[{ value: "", label: "Built-in rules (no model)" }, ...memberChoices.map((m) => ({ value: m, label: m }))]} />
                 </Field>
               </div>
+            ) : null}
+            {combo.strategy === "swarm" ? (
+              <>
+                <Callout tone="info">The member tagged "lead" (or the first one) answers and can hand sub-tasks to the other members, which should be kept warm in the warm pool. Helpers see only the task text and get no tools.</Callout>
+                <div className="row">
+                  <Field label="Lead turns with delegation">
+                    <Input type="number" min={1} max={8} value={combo.swarm?.max_rounds ?? 4} onChange={(e) => set((x) => ({ ...x, swarm: { max_rounds: Math.max(1, Math.min(8, Number(e.target.value) || 4)), max_delegations: x.swarm?.max_delegations ?? 4, worker_max_tokens: x.swarm?.worker_max_tokens ?? 1024 } }))} />
+                  </Field>
+                  <Field label="Helpers per turn">
+                    <Input type="number" min={1} max={8} value={combo.swarm?.max_delegations ?? 4} onChange={(e) => set((x) => ({ ...x, swarm: { max_rounds: x.swarm?.max_rounds ?? 4, max_delegations: Math.max(1, Math.min(8, Number(e.target.value) || 4)), worker_max_tokens: x.swarm?.worker_max_tokens ?? 1024 } }))} />
+                  </Field>
+                  <Field label="Helper answer limit (tokens)">
+                    <Input type="number" min={64} max={8192} value={combo.swarm?.worker_max_tokens ?? 1024} onChange={(e) => set((x) => ({ ...x, swarm: { max_rounds: x.swarm?.max_rounds ?? 4, max_delegations: x.swarm?.max_delegations ?? 4, worker_max_tokens: Math.max(64, Math.min(8192, Number(e.target.value) || 1024)) } }))} />
+                  </Field>
+                </div>
+              </>
             ) : null}
             {combo.strategy === "fusion" ? (
               <Field label="Judge model" hint="Writes the final answer from the panel's answers; default: first member">
@@ -379,11 +420,63 @@ function Combos({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (f
   );
 }
 
-function Providers({ cfg, catalog, keysSet, edit }: { cfg: Config; catalog: CatalogEntry[]; keysSet: Record<string, boolean>; edit: (f: (c: Config) => Config) => void }) {
+interface Found {
+  id: string;
+  name: string;
+  format: Provider["format"];
+  base_url: string;
+  up: boolean;
+  models: string[];
+  configured: boolean;
+}
+
+function Providers({ cfg, catalog, keysSet, edit, fetchModels }: { cfg: Config; catalog: CatalogEntry[]; keysSet: Record<string, boolean>; edit: (f: (c: Config) => Config) => void; fetchModels: (id: string) => Promise<string> }) {
+  const bridge = useBridge();
   const [q, setQ] = useState("");
+  const [found, setFound] = useState<Found[] | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [listMsg, setListMsg] = useState<Record<string, string>>({});
+  const scan = async () => {
+    setScanning(true);
+    const r = await bridge.proxy.call<{ servers?: Found[] }>("r9Discover");
+    setFound(r.ok ? ((r.data as { servers?: Found[] }).servers ?? []) : []);
+    setScanning(false);
+  };
+  useEffect(() => {
+    void scan();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const shown = catalog.filter((c) => !cfg.providers.some((p) => p.id === c.id) && (c.id + c.name).toLowerCase().includes(q.toLowerCase())).slice(0, 80);
   return (
     <>
+      <Card
+        title="Local servers on this computer"
+        subtitle="NEXUS runtime and proxy, Ollama, LM Studio, llama.cpp and vLLM on their usual local ports, with the models each one has"
+        actions={<Button size="sm" variant="ghost" busy={scanning} onClick={() => void scan()}>Scan again</Button>}
+      >
+        <TableWrap label="Local servers">
+          <table className="table">
+            <thead><tr><th>Server</th><th>Address</th><th>State</th><th>Models</th><th /></tr></thead>
+            <tbody>
+              {(found ?? []).map((f) => (
+                <tr key={f.id}>
+                  <td>{f.name}</td>
+                  <td className="small"><code>{f.base_url}</code></td>
+                  <td>{f.up ? <Badge tone="ok">running</Badge> : <Badge>not running</Badge>}</td>
+                  <td className="small">{f.up ? `${f.models.length}: ${f.models.slice(0, 4).join(", ")}${f.models.length > 4 ? "…" : ""}` : "—"}</td>
+                  <td>
+                    {f.configured ? <Badge tone="ok">added</Badge> : (
+                      <Button size="sm" variant="ghost" disabled={!f.up || cfg.providers.some((p) => p.id === f.id)} onClick={() => edit((x) => ({ ...x, providers: [...x.providers, { id: f.id, format: f.format, base_url: f.base_url, key_env: null, enabled: true }] }))}>Add</Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {found && found.length === 0 ? <tr><td colSpan={5}>Scan failed.</td></tr> : null}
+            </tbody>
+          </table>
+        </TableWrap>
+        <p className="small muted">The NEXUS runtime is added in Ollama format, so the router can size its context, preload it and keep it in the warm pool.</p>
+      </Card>
       <Card title="Configured providers" subtitle="Where models are served from. Keys come from environment variables, never from this page.">
         <TableWrap label="Providers">
           <table className="table">
@@ -398,7 +491,11 @@ function Providers({ cfg, catalog, keysSet, edit }: { cfg: Config; catalog: Cata
                     <Input aria-label={`Base URL of ${p.id}`} value={p.base_url} onChange={(e) => edit((c) => ({ ...c, providers: c.providers.map((x, j) => (j === i ? { ...x, base_url: clip(e.target.value, 512) } : x)) }))} />
                   </td>
                   <td>{p.key_env ? <><code>{p.key_env}</code> {keysSet[p.key_env] ? <Badge tone="ok">set</Badge> : <Badge tone="warn">not set</Badge>}</> : <span className="muted">none</span>}</td>
-                  <td><Button size="sm" variant="ghost" icon="x" label={`Remove ${p.id}`} onClick={() => edit((c) => ({ ...c, providers: c.providers.filter((_, j) => j !== i) }))} /></td>
+                  <td className="row">
+                    <Button size="sm" variant="ghost" onClick={async () => { const e = await fetchModels(p.id); setListMsg((m) => ({ ...m, [p.id]: e ? `failed: ${e}` : "models added to pickers" })); }}>List models</Button>
+                    {listMsg[p.id] ? <span className="small muted">{listMsg[p.id]}</span> : null}
+                    <Button size="sm" variant="ghost" icon="x" label={`Remove ${p.id}`} onClick={() => edit((c) => ({ ...c, providers: c.providers.filter((_, j) => j !== i) }))} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -417,6 +514,274 @@ function Providers({ cfg, catalog, keysSet, edit }: { cfg: Config; catalog: Cata
           ))}
         </ul>
       </Card>
+    </>
+  );
+}
+
+interface Planned {
+  model: string;
+  role: string;
+  num_ctx: number;
+  est_bytes: number;
+  params_b: number;
+  tags: string[];
+}
+interface Plan {
+  members: Planned[];
+  total_bytes: number;
+  budget_bytes: number;
+  target: number;
+  achieved: number;
+  why: string;
+  warnings: string[];
+  ollama_env: string[];
+}
+interface Host {
+  ram_total: number;
+  ram_avail: number;
+  cpus: number;
+  os: string;
+}
+interface KeeperMember {
+  model: string;
+  state: string;
+  loads: number;
+  evictions: number;
+  last_load_ms?: number | null;
+  measured_bytes?: number | null;
+  note: string;
+}
+interface PoolInfo {
+  pool: { enabled: boolean; members: { model: string; role: string; num_ctx: number }[]; vram_gb: number; headroom_pct: number; protect: boolean };
+  keeper: { members: KeeperMember[]; warnings: string[] };
+  host: Host;
+}
+interface TaskRow {
+  task: string;
+  what: string;
+  could: boolean;
+  reason: string;
+  ms?: number;
+  tokens_per_s?: number;
+}
+interface BenchModel {
+  model: string;
+  params_b: number;
+  load_ms?: number | null;
+  measured_bytes?: number | null;
+  passed: number;
+  of: number;
+  agent_ready: boolean;
+  tasks: TaskRow[];
+}
+interface BenchReport {
+  models: BenchModel[];
+  plan?: Plan;
+  pool_test?: { ran: boolean; could?: boolean; verdict?: string; concurrent_wall_ms?: number; reloads?: number };
+  orchestration?: { setup: string; passed: number; of: number; total_ms: number; tasks: TaskRow[] }[];
+  recommendation?: { agent_model?: string | null; best_setup?: string | null; pool: { model: string; role: string; num_ctx: number }[]; ollama_env: string[] };
+  summary?: string[];
+}
+interface BenchInfo {
+  running: boolean;
+  phase: string;
+  done: number;
+  total: number;
+  log: string[];
+  report?: BenchReport | null;
+  error?: string | null;
+}
+
+/** Warm pool planning/keeping and the setup benchmark. */
+function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; onApplied: () => void }) {
+  const bridge = useBridge();
+  const [info, setInfo] = useState<PoolInfo | null>(null);
+  const [target, setTarget] = useState(3);
+  const [ctx, setCtx] = useState(8192);
+  const [vram, setVram] = useState(0);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [comboName, setComboName] = useState("swarm-local");
+  const [msg, setMsg] = useState("");
+  const [bench, setBench] = useState<BenchInfo | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const local = useMemo(() => models.filter((m) => cfg.providers.some((p) => p.format === "ollama" && m.startsWith(`${p.id}/`))), [models, cfg]);
+
+  const refresh = useCallback(async () => {
+    const [p, b] = await Promise.all([bridge.proxy.call<PoolInfo>("r9PoolGet"), bridge.proxy.call<BenchInfo>("r9BenchGet")]);
+    if (p.ok) {
+      const d = p.data as PoolInfo;
+      setInfo(d);
+      setVram((v) => v || d.pool.vram_gb || 0);
+    }
+    if (b.ok) setBench(b.data as BenchInfo);
+  }, [bridge]);
+  useEffect(() => {
+    void refresh();
+    const t = window.setInterval(() => void refresh(), 3000);
+    return () => window.clearInterval(t);
+  }, [refresh]);
+
+  const makePlan = async () => {
+    setMsg("");
+    const r = await bridge.proxy.call<{ plan: Plan }>("r9PoolPlan", { target, num_ctx: ctx, vram_gb: vram, models: picked });
+    if (r.ok) setPlan((r.data as { plan: Plan }).plan);
+    else setMsg(`Planning failed: ${r.error}`);
+  };
+  const apply = async (members: { model: string; role: string; num_ctx: number }[]) => {
+    // SECURITY: sensitive action; the shell lists every model that will stay loaded before anything loads.
+    const r = await bridge.proxy.call("r9PoolApply", { members, combo: clip(comboName.trim(), 64) || undefined });
+    setMsg(r.ok ? "Pool on. The keeper is loading the models now." : r.declined ? "Not applied (declined)." : `Not applied: ${r.error}`);
+    if (r.ok) onApplied();
+    void refresh();
+  };
+  const release = async () => {
+    const r = await bridge.proxy.call("r9PoolRelease");
+    setMsg(r.ok ? "Pool released; its models were unloaded." : r.declined ? "Kept (declined)." : `Failed: ${r.error}`);
+    if (r.ok) onApplied();
+    void refresh();
+  };
+  const startBench = async () => {
+    // SECURITY: sensitive action; the shell warns that models load (maybe on the GPU) before it starts (owner GPU rule).
+    const r = await bridge.proxy.call("r9BenchStart", { models: picked, target, num_ctx: ctx, vram_gb: vram, orchestration: true, task_timeout_s: 400, confirm_gpu: true });
+    setMsg(r.ok ? "Benchmark started." : r.declined ? "Not started (declined)." : `Not started: ${r.error}`);
+    void refresh();
+  };
+  const report = bench?.report ?? null;
+  return (
+    <>
+      {msg ? <Callout tone={msg.startsWith("Pool on") || msg.startsWith("Benchmark") || msg.startsWith("Pool released") ? "ok" : "warn"}>{msg}</Callout> : null}
+      <div className="grid cols-4">
+        <Stat label="Memory free" value={info ? fmtBytes(info.host.ram_avail) : "—"} icon="cpu" />
+        <Stat label="Memory total" value={info ? fmtBytes(info.host.ram_total) : "—"} icon="cpu" />
+        <Stat label="CPU threads" value={info?.host.cpus ?? "—"} icon="cpu" />
+        <Stat label="Pool" value={info?.pool.enabled ? `${info.pool.members.length} warm` : "off"} icon="flow" />
+      </div>
+      <Card title="Plan a warm pool" subtitle="Choose how many models to keep loaded together. The router fits them into this computer's memory, gives each a role, and keeps them loaded instead of loading and unloading per request.">
+        <div className="row">
+          <Field label="Models loaded at once" hint="0 = let the router choose">
+            <Input type="number" min={0} max={12} value={target} onChange={(e) => setTarget(Math.max(0, Math.min(12, Number(e.target.value) || 0)))} />
+          </Field>
+          <Field label="Context per model (tokens)" hint="Agents need 16k–32k; more context uses more memory">
+            <Input type="number" min={2048} max={131072} step={1024} value={ctx} onChange={(e) => setCtx(Math.max(2048, Math.min(131072, Number(e.target.value) || 8192)))} />
+          </Field>
+          <Field label="Graphics memory (GiB)" hint="Ollama does not report it; 0 plans with system memory only">
+            <Input type="number" min={0} max={4096} step={1} value={vram} onChange={(e) => setVram(Math.max(0, Math.min(4096, Number(e.target.value) || 0)))} />
+          </Field>
+        </div>
+        <Field label="Only these models (optional)" hint="Leave empty to consider every installed local model">
+          <div className="row" style={{ flexWrap: "wrap" }}>
+            {local.slice(0, 40).map((m) => (
+              <Switch key={m} label={m} checked={picked.includes(m)} onChange={(v) => setPicked((p) => (v ? [...p, m] : p.filter((x) => x !== m)))} />
+            ))}
+          </div>
+        </Field>
+        <div className="row">
+          <Button variant="primary" onClick={() => void makePlan()}>Plan</Button>
+          <Input aria-label="Swarm combo name" value={comboName} onChange={(e) => setComboName(e.target.value.slice(0, 64))} />
+          <Button disabled={!plan || plan.achieved === 0} onClick={() => plan && void apply(plan.members.map((m) => ({ model: m.model, role: m.role, num_ctx: m.num_ctx })))}>Keep these loaded + save swarm combo</Button>
+          <Button variant="ghost" disabled={!info?.pool.enabled} onClick={() => void release()}>Release pool</Button>
+        </div>
+        {plan ? (
+          <>
+            <p className="small">{plan.why}</p>
+            {plan.warnings.map((w) => <Callout key={w} tone="warn">{w}</Callout>)}
+            <TableWrap label="Planned models">
+              <table className="table">
+                <thead><tr><th>Model</th><th>Role</th><th>Size</th><th>Context</th><th>Memory (est.)</th></tr></thead>
+                <tbody>
+                  {plan.members.map((m) => (
+                    <tr key={m.model}><td>{m.model}</td><td><Badge tone={m.role === "lead" ? "info" : "neutral"}>{m.role}</Badge></td><td>{m.params_b}B</td><td>{m.num_ctx}</td><td>{fmtBytes(m.est_bytes)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+            {plan.ollama_env.length ? <CodeBlock label="Start Ollama with" code={plan.ollama_env.join("\n")} /> : null}
+          </>
+        ) : null}
+      </Card>
+      <Card title="Warm pool now" subtitle="The keeper checks every minute and reloads a pool model Ollama dropped; a model dropped 3 times is parked with a warning">
+        {(info?.keeper.warnings ?? []).map((w) => <Callout key={w} tone="warn">{w}</Callout>)}
+        <TableWrap label="Pool models">
+          <table className="table">
+            <thead><tr><th>Model</th><th>State</th><th>Loads</th><th>Dropped</th><th>Last load</th><th>Memory</th><th>Note</th></tr></thead>
+            <tbody>
+              {(info?.keeper.members ?? []).map((m) => (
+                <tr key={m.model}>
+                  <td>{m.model}</td>
+                  <td><Badge tone={m.state === "warm" ? "ok" : m.state === "loading" ? "info" : "warn"}>{m.state}</Badge></td>
+                  <td>{m.loads}</td><td>{m.evictions}</td>
+                  <td>{m.last_load_ms ? fmtDuration(m.last_load_ms) : "—"}</td>
+                  <td>{m.measured_bytes ? fmtBytes(m.measured_bytes) : "—"}</td>
+                  <td className="small">{m.note}</td>
+                </tr>
+              ))}
+              {(info?.keeper.members ?? []).length === 0 ? <tr><td colSpan={7}>The pool is off.</td></tr> : null}
+            </tbody>
+          </table>
+        </TableWrap>
+      </Card>
+      <Card
+        title="Benchmark your setup"
+        subtitle="Tests each local model on fixed tasks (instructions, arithmetic, code, JSON, a tool call, a fact in a long text), then the planned pool together, then lead alone vs swarm vs smallest alone, and says what each could or couldn't do"
+        actions={bench?.running ? <Button variant="ghost" onClick={() => void bridge.proxy.call("r9BenchStop").then(() => refresh())}>Stop</Button> : <Button variant="primary" onClick={() => void startBench()}>Run benchmark</Button>}
+      >
+        <Callout tone="warn">Models load through Ollama and may use the graphics card, so the screen can slow down during the run. Uses the model choice, count and context above. Stop ends it between steps.</Callout>
+        {bench?.running ? <p className="small"><Badge tone="info">{bench.phase}</Badge> {bench.done} / {bench.total}</p> : null}
+        {bench?.error ? <Callout tone="warn">{bench.error}</Callout> : null}
+        {bench?.log.length ? <pre className="small" style={{ maxHeight: 160, overflow: "auto", whiteSpace: "pre-wrap" }}>{bench.log.slice(-12).join("\n")}</pre> : null}
+        {report ? <BenchReportView report={report} onApply={(pool) => void apply(pool)} /> : null}
+      </Card>
+    </>
+  );
+}
+
+function BenchReportView({ report, onApply }: { report: BenchReport; onApply: (pool: { model: string; role: string; num_ctx: number }[]) => void }) {
+  const taskIds = report.models[0]?.tasks.map((t) => t.task) ?? [];
+  return (
+    <>
+      <TableWrap label="Each model alone">
+        <table className="table">
+          <thead><tr><th>Model</th><th>Load</th><th>Passed</th>{taskIds.map((t) => <th key={t}>{t}</th>)}<th>Agent ready</th></tr></thead>
+          <tbody>
+            {report.models.map((m) => (
+              <tr key={m.model}>
+                <td>{m.model} <span className="small muted">{m.params_b}B</span></td>
+                <td>{m.load_ms ? fmtDuration(m.load_ms) : "—"}</td>
+                <td>{m.passed}/{m.of}</td>
+                {m.tasks.map((t) => (
+                  <td key={t.task} title={`${t.what}: ${t.reason}`}>{t.could ? <Badge tone="ok">could</Badge> : <Badge tone="danger">couldn't</Badge>}</td>
+                ))}
+                <td>{m.agent_ready ? <Badge tone="ok">yes</Badge> : <Badge>no</Badge>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableWrap>
+      {report.pool_test?.ran ? <Callout tone={report.pool_test.could ? "ok" : "warn"} title="Pool test">{report.pool_test.verdict}{report.pool_test.concurrent_wall_ms ? ` (all answered in ${fmtDuration(report.pool_test.concurrent_wall_ms)})` : ""}</Callout> : null}
+      {report.orchestration?.length ? (
+        <TableWrap label="Orchestration comparison">
+          <table className="table">
+            <thead><tr><th>Setup</th><th>Passed</th><th>Time</th><th>Tasks</th></tr></thead>
+            <tbody>
+              {report.orchestration.map((o) => (
+                <tr key={o.setup}>
+                  <td>{o.setup}</td><td>{o.passed}/{o.of}</td><td>{fmtDuration(o.total_ms)}</td>
+                  <td className="small">{o.tasks.map((t) => `${t.task}: ${t.could ? "could" : "couldn't"} (${t.reason})`).join(" · ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
+      ) : null}
+      {report.recommendation ? (
+        <Callout tone="info" title="Recommendation">
+          {report.recommendation.agent_model ? `Best single model for agents: ${report.recommendation.agent_model}. ` : "No model passed both the tool-call and long-text tasks, so none is ready for agents like Claude Code. "}
+          {report.recommendation.best_setup ? `Best setup on multi-part tasks: ${report.recommendation.best_setup}.` : ""}
+          {report.recommendation.pool.length ? (
+            <div className="row"><Button size="sm" onClick={() => onApply(report.recommendation!.pool)}>Keep the recommended pool loaded</Button></div>
+          ) : null}
+        </Callout>
+      ) : null}
     </>
   );
 }

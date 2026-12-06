@@ -11,6 +11,26 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** fail-closed input checks (NIST SI-10); the default f32 path is unchanged.
 - **Verification:** `cargo test -p nexus-runtime --lib kv_` (5 pass, including bit-identity against the old path), integration test passes; real models 6/6 in HistoryTest/runs/2026-12-06_080252Z_runtime-kv-store_65a90e3.
 
+## 2026-12-06 — 9router warm pool, router model, swarm and benchmark: person-only loading, fenced model text
+- **Type:** hardening (new opt-in features)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-918, CWE-532, CWE-78 considered; OWASP LLM01, LLM06; owner GPU rule 2026-12-01
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** crates/nexus-router9 (pool.rs, orchestra.rs, bench.rs, server.rs, config.rs, ollama.rs), registry/router9-providers.json,
+  claude-rust/core (r9 pool/bench/discover actions, describe.rs), claude-ui (Router9 view, bridge types, endpoints, mock)
+- **What changed:** planning loads nothing; applying or releasing a pool and starting a benchmark are sensitive bridge
+  actions (native dialog lists every model kept loaded, or warns the screen may slow down because models may use the
+  GPU); the benchmark also requires `confirm_gpu: true`, runs one load at a time with per-task timeouts and Stop, uses
+  fixed prompts and a fake tool that is never executed; the keeper loads only planned members, one at a time, parks
+  members evicted 3 times and pauses during a benchmark; the router model's answer can only select a configured
+  member; swarm helpers receive the task and fenced user text with no tools, their answers return fenced as data, with
+  caps on rounds, helpers, task and answer sizes; discovery probes a fixed list of loopback ports; provider model lists
+  read keys from the configured variable name and never return them; host memory is read without a shell (fixed
+  `sysctl` argument list on macOS), and no GPU is probed (graphics memory is entered by the person).
+- **Accepted risk:** a pool holds memory (and GPU memory through Ollama) until released, by design; model text can still
+  steer a swarm lead within the client's own tool permissions; memory estimates can be off (the keeper shows Ollama's
+  measured sizes).
+- **Why it is secure now:** NIST AC-6, CM-7, SC-7, SI-10; OWASP LLM01/LLM06 mitigations; owner GPU safety rule.
+- **Verification:** Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
 ## 2026-12-06 — Opt-in compressed KV pages (f16, int8 with centered keys)
 - **Type:** hardening (new opt-in component)
 - **CVE / CWE / advisory:** none; CWE-681, CWE-190, CWE-20, CWE-754, CWE-125, CWE-787, CWE-117 considered

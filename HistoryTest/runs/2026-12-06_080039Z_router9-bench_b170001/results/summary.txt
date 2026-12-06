@@ -1,0 +1,11 @@
+id: 2026-12-06_080039Z_router9-bench_b170001
+verdict: pass
+verdict_reason: Benchmark ran end to end, pool stayed warm with no reloads, every task has a could/couldn't verdict.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 399.0
+commit: b170001f901724216928ba900a9269d18e48cc72
+machine: cloud

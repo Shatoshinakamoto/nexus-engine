@@ -103,7 +103,8 @@ impl Status {
             if r.attempts.len() < MAX_ATTEMPTS {
                 r.attempts.push(Attempt { model: clean(model), outcome: clean(outcome), ms });
             }
-            fb = outcome != "ok";
+            // "ok", "ok (lead turn)", "ok (helper)" are successes; anything else moved on to another model.
+            fb = !outcome.starts_with("ok");
         }
         if fb {
             self.fallbacks += 1;

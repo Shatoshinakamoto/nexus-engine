@@ -52,9 +52,15 @@ pub struct AppState {
     pub cfg_path: Option<PathBuf>,
     pub http: reqwest::Client,
     info: Mutex<InfoCache>,
-    strat: Mutex<StrategyState>,
+    pub(crate) strat: Mutex<StrategyState>,
     pub status: Mutex<Status>,
     gates: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    /// Warm-pool keeper status (pool.rs) and a wake-up for the keeper task after a plan is applied.
+    pub(crate) keeper: Mutex<crate::pool::KeeperStatus>,
+    pub(crate) keeper_wake: tokio::sync::Notify,
+    /// Benchmark job (bench.rs): one at a time.
+    pub(crate) bench: Mutex<crate::bench::BenchState>,
+    pub(crate) bench_stop: std::sync::atomic::AtomicBool,
 }
 
 impl AppState {
@@ -72,20 +78,24 @@ impl AppState {
             strat: Mutex::new(StrategyState::default()),
             status: Mutex::new(Status::default()),
             gates: Mutex::new(HashMap::new()),
+            keeper: Mutex::new(Default::default()),
+            keeper_wake: tokio::sync::Notify::new(),
+            bench: Mutex::new(Default::default()),
+            bench_stop: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
-    fn cfg(&self) -> Config {
+    pub(crate) fn cfg(&self) -> Config {
         self.cfg.read().map(|c| c.clone()).unwrap_or_default()
     }
 
     /// One load at a time per Ollama server: two different models loading at once evict each other on one GPU.
-    fn gate(&self, base: &str) -> Arc<tokio::sync::Mutex<()>> {
+    pub(crate) fn gate(&self, base: &str) -> Arc<tokio::sync::Mutex<()>> {
         let mut g = self.gates.lock().unwrap_or_else(|e| e.into_inner());
         g.entry(base.to_string()).or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))).clone()
     }
 
-    fn st<R>(&self, f: impl FnOnce(&mut Status) -> R) -> R {
+    pub(crate) fn st<R>(&self, f: impl FnOnce(&mut Status) -> R) -> R {
         let mut s = self.status.lock().unwrap_or_else(|e| e.into_inner());
         f(&mut s)
     }
@@ -93,7 +103,7 @@ impl AppState {
 
 /// Builds the router. `prefix` is "" for the standalone binary or e.g. "/r9" when nested in nexus-proxy.
 pub fn build_router(state: Arc<AppState>) -> Router {
-    Router::new()
+    let r = Router::new()
         .route("/health", get(|| async { Json(json!({"ok":true,"service":"nexus-router9"})) }))
         .route("/v1/chat/completions", post(chat_completions))
         .route("/v1/messages", post(messages))
@@ -102,15 +112,46 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/status", get(status))
         .route("/api/config", get(config_get).put(config_put).post(config_put))
         .route("/api/providers", get(|| async { ([(header::CONTENT_TYPE, "application/json")], PROVIDER_REGISTRY) }))
+        .route("/api/discover", get(crate::orchestra::discover))
+        .route("/api/models", get(crate::orchestra::provider_models))
+        .route("/api/pool", get(crate::orchestra::pool_get))
+        .route("/api/pool/plan", post(crate::orchestra::pool_plan))
+        .route("/api/pool/apply", post(crate::orchestra::pool_apply))
+        .route("/api/pool/release", post(crate::orchestra::pool_release))
+        .route("/api/bench", get(crate::bench::bench_get))
+        .route("/api/bench/start", post(crate::bench::bench_start))
+        .route("/api/bench/stop", post(crate::bench::bench_stop))
         .layer(DefaultBodyLimit::max(MAX_BODY))
-        .with_state(state)
+        .with_state(state.clone());
+    // The keeper keeps the warm pool loaded; it needs a running Tokio runtime (always true inside the servers).
+    if let Ok(h) = tokio::runtime::Handle::try_current() {
+        h.spawn(crate::orchestra::keeper_loop(Arc::downgrade(&state)));
+    }
+    r
+}
+
+/// Validates nothing (caller did); writes the config atomically (temp file + rename) and swaps it in memory.
+pub(crate) fn save_config(s: &AppState, cfg: Config) -> Result<(), String> {
+    if let Some(p) = &s.cfg_path {
+        let text = serde_json::to_string_pretty(&cfg).unwrap_or_default();
+        // Write to a temp file then rename, so a crash never leaves a half-written config (CWE-367-safe swap).
+        let tmp = p.with_extension("json.tmp");
+        if let Some(dir) = p.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, p)).map_err(|e| format!("could not save config: {}", e.kind()))?;
+    }
+    if let Ok(mut c) = s.cfg.write() {
+        *c = cfg;
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // auth helpers
 // ---------------------------------------------------------------------------------------------------------------
 
-fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
 }
 
@@ -139,7 +180,7 @@ fn localhost_origin(o: &str) -> bool {
 }
 
 /// SECURITY: management calls: no foreign browser Origin (CWE-352); management token when configured (NIST AC-3).
-fn mgmt_auth(h: &HeaderMap) -> Result<(), Box<Response>> {
+pub(crate) fn mgmt_auth(h: &HeaderMap) -> Result<(), Box<Response>> {
     if let Some(o) = h.get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
         if !localhost_origin(o) {
             return Err(Box::new(err(StatusCode::FORBIDDEN, ClientApi::Openai, "cross-origin management call refused")));
@@ -154,7 +195,7 @@ fn mgmt_auth(h: &HeaderMap) -> Result<(), Box<Response>> {
     Ok(())
 }
 
-fn err(code: StatusCode, api: ClientApi, msg: &str) -> Response {
+pub(crate) fn err(code: StatusCode, api: ClientApi, msg: &str) -> Response {
     let body = match api {
         ClientApi::Anthropic => json!({"type":"error","error":{"type": if code == StatusCode::BAD_REQUEST {"invalid_request_error"} else {"api_error"},"message":msg}}),
         ClientApi::Openai => json!({"error":{"message":msg,"type":"router_error","code":code.as_u16()}}),
@@ -168,7 +209,7 @@ fn err(code: StatusCode, api: ClientApi, msg: &str) -> Response {
 
 /// Turns the client's model name into a combo (a one-member fallback combo for a single model).
 pub fn resolve(cfg: &Config, model: &str) -> Option<Combo> {
-    let single = |m: &str| Combo { name: m.to_string(), strategy: Strategy::Fallback, models: vec![Member::Plain(m.to_string())], sticky_limit: 1, smart: Default::default(), judge: None };
+    let single = |m: &str| Combo { name: m.to_string(), strategy: Strategy::Fallback, models: vec![Member::Plain(m.to_string())], sticky_limit: 1, smart: Default::default(), judge: None, swarm: Default::default() };
     let mut name = model.to_string();
     for _ in 0..3 {
         if let Some(c) = cfg.combo(&name) {
@@ -194,12 +235,12 @@ pub fn resolve(cfg: &Config, model: &str) -> Option<Combo> {
     cfg.providers.iter().find(|p| p.enabled && p.format == Format::Ollama).filter(|_| !name.contains('/')).map(|p| single(&format!("{}/{}", p.id, name)))
 }
 
-fn split_model(m: &str) -> (&str, &str) {
+pub(crate) fn split_model(m: &str) -> (&str, &str) {
     m.split_once('/').unwrap_or(("", m))
 }
 
 /// Collects warm/caps/context facts for Ollama members (one `/api/ps` per server).
-async fn gather_facts(state: &AppState, cfg: &Config, combo: &Combo) -> HashMap<String, MemberFacts> {
+pub(crate) async fn gather_facts(state: &AppState, cfg: &Config, combo: &Combo) -> HashMap<String, MemberFacts> {
     let mut out = HashMap::new();
     let mut ps_cache: HashMap<String, Vec<ollama::Loaded>> = HashMap::new();
     for m in &combo.models {
@@ -230,7 +271,7 @@ async fn gather_facts(state: &AppState, cfg: &Config, combo: &Combo) -> HashMap<
     out
 }
 
-async fn model_info(state: &AppState, base: &str, model: &str) -> Option<ollama::ModelInfo> {
+pub(crate) async fn model_info(state: &AppState, base: &str, model: &str) -> Option<ollama::ModelInfo> {
     if let Some(i) = state.info.lock().unwrap_or_else(|e| e.into_inner()).get(base, model) {
         return Some(i);
     }
@@ -244,21 +285,21 @@ async fn model_info(state: &AppState, base: &str, model: &str) -> Option<ollama:
 // ---------------------------------------------------------------------------------------------------------------
 
 /// What the dispatcher sends to the response writer.
-enum Out {
+pub(crate) enum Out {
     Ev(Ev),
     /// Final failure before or during streaming.
     Fail(String),
 }
 
-struct Job {
-    id: String,
-    body: Value,
-    wants_thinking: bool,
-    session: Option<String>,
+pub(crate) struct Job {
+    pub(crate) id: String,
+    pub(crate) body: Value,
+    pub(crate) wants_thinking: bool,
+    pub(crate) session: Option<String>,
 }
 
 /// Sends on the client channel; `false` = the client went away (stop working for it).
-async fn send(tx: &mpsc::Sender<Out>, o: Out) -> bool {
+pub(crate) async fn send(tx: &mpsc::Sender<Out>, o: Out) -> bool {
     tx.send(o).await.is_ok()
 }
 
@@ -275,14 +316,33 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
     let prompt_tokens = ollama::estimate_tokens(&job.body);
     let n = strategy::needs(&job.body, prompt_tokens, job.wants_thinking);
     let facts = gather_facts(&state, &cfg, &combo).await;
-    let (order, why) = {
+    let (mut order, mut why) = {
         let mut st = state.strat.lock().unwrap_or_else(|e| e.into_inner());
         strategy::order(&mut st, &combo, &n, &facts, job.session.as_deref(), s.local_round_robin_warm_only, s.warm_first_everywhere)
     };
+    // Smart switch with a router model (9router's System One / jev idea, but any model, local included).
+    if combo.strategy == Strategy::Smart && combo.smart.router_model.is_some() && order.len() > 1 {
+        let _ = send(&tx, Out::Ev(Ev::Status("router model is choosing a model".into()))).await;
+        match crate::orchestra::router_pick(&state, &cfg, &combo, &job, &n, &facts).await {
+            Ok((pick, conf)) if conf >= combo.smart.threshold => {
+                order.retain(|m| *m != pick);
+                order.insert(0, pick.clone());
+                why = format!("router model chose {pick} (confidence {conf:.2})");
+                if let (Some(sess), false) = (&job.session, combo.smart.policy == "per-turn") {
+                    state.strat.lock().unwrap_or_else(|e| e.into_inner()).set_sticky(&combo.name, sess, &pick);
+                }
+            }
+            Ok((pick, conf)) => why = format!("{why}; router model suggested {pick} at {conf:.2} (below threshold)"),
+            Err(e) => why = format!("{why}; router model unavailable ({e})"),
+        }
+    }
     state.st(|st| st.route(&job.id, &format!("{} [{}]: {why}", combo.name, order.join(", "))));
 
     if combo.strategy == Strategy::Fusion && order.len() > 1 {
         return fusion(state, job, combo, order, tx).await;
+    }
+    if combo.strategy == Strategy::Swarm && order.len() > 1 {
+        return crate::orchestra::swarm(state, job, combo, order, tx).await;
     }
 
     let mut reasons = Vec::new();
@@ -330,7 +390,7 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
     let _ = send(&tx, Out::Fail(msg)).await;
 }
 
-enum AttemptErr {
+pub(crate) enum AttemptErr {
     /// Try the next member.
     Next(Fail),
     /// Output already reached the client; cannot fall back.
@@ -339,7 +399,7 @@ enum AttemptErr {
 }
 
 /// Waits on `fut` while sending a heartbeat with `label` every `hb` seconds. `None` = timed out.
-async fn with_heartbeat<T>(tx: &mpsc::Sender<Out>, hb: u64, limit: Duration, label: &str, fut: impl std::future::Future<Output = T>) -> Result<Option<T>, AttemptErr> {
+pub(crate) async fn with_heartbeat<T>(tx: &mpsc::Sender<Out>, hb: u64, limit: Duration, label: &str, fut: impl std::future::Future<Output = T>) -> Result<Option<T>, AttemptErr> {
     tokio::pin!(fut);
     let t0 = Instant::now();
     let mut tick = tokio::time::interval(Duration::from_secs(hb));
@@ -359,7 +419,7 @@ async fn with_heartbeat<T>(tx: &mpsc::Sender<Out>, hb: u64, limit: Duration, lab
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn attempt(state: &Arc<AppState>, cfg: &Config, job: &Job, cand: &str, n: &Needs, fact: Option<&MemberFacts>, tx: &mpsc::Sender<Out>, last: bool) -> Result<(u64, u64), AttemptErr> {
+pub(crate) async fn attempt(state: &Arc<AppState>, cfg: &Config, job: &Job, cand: &str, n: &Needs, fact: Option<&MemberFacts>, tx: &mpsc::Sender<Out>, last: bool) -> Result<(u64, u64), AttemptErr> {
     let s = cfg.clamped();
     let (pid, model) = split_model(cand);
     let Some(p) = cfg.provider(pid).cloned() else {
@@ -381,7 +441,25 @@ async fn attempt(state: &Arc<AppState>, cfg: &Config, job: &Job, cand: &str, n: 
         let loaded = ollama::ps(&state.http, &base).await.unwrap_or_default();
         let loaded_ctx = loaded.iter().find(|l| ollama::same_model(&l.name, model)).and_then(|l| l.context_length);
         let max_tokens = job.body.get("max_tokens").or(job.body.get("max_completion_tokens")).and_then(Value::as_u64);
-        let plan = ollama::plan_ctx(n.prompt_tokens, max_tokens, s.min_num_ctx, s.max_num_ctx, info.ctx_max, loaded_ctx);
+        // Warm pool: members keep the window they were loaded with (a different num_ctx makes Ollama reload);
+        // cold models outside the pool are a last resort, because loading them can push pool models out.
+        let pool_member = cfg.pool.enabled.then(|| cfg.pool.members.iter().find(|m| m.model == cand)).flatten();
+        if cfg.pool.enabled && cfg.pool.protect && pool_member.is_none() && loaded_ctx.is_none() && !last {
+            return Err(AttemptErr::Next(Fail::soft(format!("{model} is not in the warm pool and not loaded; skipped so pool models stay loaded"))));
+        }
+        let (min_ctx, max_ctx) = match pool_member {
+            Some(pm) => (s.min_num_ctx.max(pm.num_ctx), s.max_num_ctx.max(pm.num_ctx)),
+            None => (s.min_num_ctx, s.max_num_ctx),
+        };
+        let plan = ollama::plan_ctx(n.prompt_tokens, max_tokens, min_ctx, max_ctx, info.ctx_max, loaded_ctx);
+        if let (Some(pm), CtxPlan::Fit { num_ctx, .. }) = (pool_member, &plan) {
+            if *num_ctx > pm.num_ctx && loaded_ctx.is_some_and(|c| c < *num_ctx) && !last {
+                return Err(AttemptErr::Next(Fail::soft(format!(
+                    "prompt needs a {num_ctx} window but warm {model} holds {}; skipped instead of reloading it", pm.num_ctx
+                ))));
+            }
+        }
+        let keep_alive = if pool_member.is_some() { cfg.pool.keep_alive.clone() } else { s.keep_alive.clone() };
         let (num_ctx, num_predict) = match plan {
             CtxPlan::Fit { num_ctx, num_predict } => (num_ctx, num_predict),
             CtxPlan::TooBig { need, limit } => {
@@ -406,7 +484,7 @@ async fn attempt(state: &Arc<AppState>, cfg: &Config, job: &Job, cand: &str, n: 
                 return Err(AttemptErr::Next(Fail::soft("another model load did not finish in time")));
             };
             let r = with_heartbeat(tx, s.heartbeat_s, Duration::from_secs(s.load_timeout_s), &label,
-                ollama::preload(&state.http, &base, model, num_ctx, &s.keep_alive, Duration::from_secs(s.load_timeout_s))).await?;
+                ollama::preload(&state.http, &base, model, num_ctx, &keep_alive, Duration::from_secs(s.load_timeout_s))).await?;
             match r {
                 None => return Err(AttemptErr::Next(Fail::soft(format!("loading {model} took longer than {}s (load_timeout_s)", s.load_timeout_s)))),
                 Some(Err(e)) => return Err(AttemptErr::Next(Fail::soft(e))),
@@ -417,10 +495,10 @@ async fn attempt(state: &Arc<AppState>, cfg: &Config, job: &Job, cand: &str, n: 
             }
         }
         let _ = fact;
-        ol = Some((num_ctx, Some(num_predict), think));
+        ol = Some((num_ctx, Some(num_predict), think, keep_alive));
     }
     state.st(|st| st.phase(&job.id, cand, "waiting for first token"));
-    let opts = ol.map(|(c, np, th)| OllamaOpts { num_ctx: c, num_predict: np, keep_alive: &s.keep_alive, think: th });
+    let opts = ol.as_ref().map(|(c, np, th, ka)| OllamaOpts { num_ctx: *c, num_predict: *np, keep_alive: ka, think: *th });
     let first_limit = Duration::from_secs(s.first_token_timeout_s);
     let t0 = Instant::now();
     let opened = with_heartbeat(tx, s.heartbeat_s, first_limit, &format!("{model} is reading the prompt"), upstream::open(&state.http, &p, model, &job.body, opts)).await?;
@@ -788,17 +866,10 @@ async fn config_put(State(s): State<Arc<AppState>>, h: HeaderMap, body: String) 
         Ok(c) => c,
         Err(e) => return err(StatusCode::BAD_REQUEST, ClientApi::Openai, &e.0),
     };
-    if let Some(p) = &s.cfg_path {
-        let text = serde_json::to_string_pretty(&cfg).unwrap_or_default();
-        // Write to a temp file then rename, so a crash never leaves a half-written config (CWE-367-safe swap).
-        let tmp = p.with_extension("json.tmp");
-        if let Err(e) = std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, p)) {
-            return err(StatusCode::INTERNAL_SERVER_ERROR, ClientApi::Openai, &format!("could not save config: {}", e.kind()));
-        }
+    if let Err(e) = save_config(&s, cfg) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, ClientApi::Openai, &e);
     }
-    if let Ok(mut c) = s.cfg.write() {
-        *c = cfg;
-    }
+    s.keeper_wake.notify_one();
     Json(json!({"ok":true})).into_response()
 }
 

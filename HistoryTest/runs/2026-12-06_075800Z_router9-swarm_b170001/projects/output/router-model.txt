@@ -1,0 +1,2 @@
+13 s | swarm-q [ollama-local/qwen3:1.7b, ollama-local/llama3.2:3b, ollama-local/qwen3:0.6b]: swarm: lead ollama-local/qwen3:1.7b with 2 helper(s) | answered by ollama-local/qwen3:1.7b
+4 s | swarm-q [ollama-local/qwen3:1.7b, ollama-local/llama3.2:3b, ollama-local/qwen3:0.6b]: swarm: lead ollama-local/qwen3:1.7b with 2 helper(s) | answered by ollama-local/qwen3:1.7b

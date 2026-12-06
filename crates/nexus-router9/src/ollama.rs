@@ -31,6 +31,14 @@ pub struct ModelInfo {
     pub caps: Vec<String>,
     /// Ollama could not find the model (or it is a cloud-only manifest).
     pub missing: bool,
+    /// Parameter count (`general.parameter_count`), when reported. Used by the warm-pool planner.
+    pub params: Option<u64>,
+    /// Transformer layers (`<arch>.block_count`).
+    pub layers: Option<u32>,
+    /// Width of one K (or V) row per layer: `head_count_kv * key_length` (or embedding / heads * kv heads).
+    pub kv_dim: Option<u32>,
+    /// Model family from `details.family` (`llama`, `qwen3`, ...).
+    pub family: String,
 }
 
 impl ModelInfo {
@@ -45,6 +53,8 @@ pub struct Loaded {
     pub name: String,
     pub context_length: Option<u32>,
     pub size_vram: u64,
+    /// Total bytes the loaded model uses (weights + KV + buffers), as Ollama reports it.
+    pub size: u64,
 }
 
 /// Small cache so routing does not call `/api/show` on every request.
@@ -104,6 +114,7 @@ pub async fn ps(http: &reqwest::Client, base: &str) -> Result<Vec<Loaded>, Strin
                     name: m.get("name").or(m.get("model")).and_then(Value::as_str).unwrap_or("").to_string(),
                     context_length: m.get("context_length").and_then(Value::as_u64).map(|c| c as u32),
                     size_vram: m.get("size_vram").and_then(Value::as_u64).unwrap_or(0),
+                    size: m.get("size").and_then(Value::as_u64).unwrap_or(0),
                 })
                 .collect()
         })
@@ -135,7 +146,82 @@ pub async fn show(http: &reqwest::Client, base: &str, model: &str) -> Result<Mod
         .unwrap_or_default();
     // A cloud-only manifest (no local weights) shows `remote_host`; treat it as not local.
     let missing = v.get("remote_host").is_some_and(|h| !h.is_null());
-    Ok(ModelInfo { ctx_max, caps, missing })
+    let mi = v.get("model_info").and_then(Value::as_object);
+    let num = |suffix: &str| -> Option<u64> { mi.and_then(|o| o.iter().find(|(k, _)| k.ends_with(suffix)).and_then(|(_, v)| v.as_u64())) };
+    let params = num("general.parameter_count");
+    let layers = num(".block_count").map(|x| x.min(100_000) as u32);
+    let kv_heads = num(".attention.head_count_kv");
+    let heads = num(".attention.head_count");
+    let key_len = num(".attention.key_length");
+    let emb = num(".embedding_length");
+    // KV row width: explicit key length when given, else embedding / heads (standard attention).
+    let kv_dim = match (kv_heads.or(heads), key_len, emb, heads) {
+        (Some(kvh), Some(kl), _, _) => Some(kvh * kl),
+        (Some(kvh), None, Some(e), Some(h)) if h > 0 => Some(kvh * (e / h)),
+        _ => None,
+    }
+    .map(|x| x.min(1 << 24) as u32);
+    let family = v.pointer("/details/family").and_then(Value::as_str).unwrap_or("").chars().take(64).collect();
+    Ok(ModelInfo { ctx_max, caps, missing, params, layers, kv_dim, family })
+}
+
+/// One installed model from `/api/tags`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Installed {
+    pub name: String,
+    /// Size of the weights on disk, bytes.
+    pub size: u64,
+    /// Cloud-only entries have no local weights (`remote_host` set or size 0).
+    pub cloud: bool,
+}
+
+/// Installed models (`/api/tags`), capped at 512 entries.
+pub async fn tags(http: &reqwest::Client, base: &str) -> Result<Vec<Installed>, String> {
+    let r = http.get(format!("{base}/api/tags")).timeout(Duration::from_secs(10)).send().await.map_err(|e| format!("Ollama {}", short(&e)))?;
+    let v = read_capped(r).await?;
+    Ok(v.get("models")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .take(512)
+                .map(|m| {
+                    let size = m.get("size").and_then(Value::as_u64).unwrap_or(0);
+                    Installed {
+                        name: m.get("name").or(m.get("model")).and_then(Value::as_str).unwrap_or("").chars().take(200).collect(),
+                        size,
+                        cloud: m.get("remote_host").is_some_and(|h| !h.is_null()) || size < 1024 * 1024,
+                    }
+                })
+                .filter(|i| !i.name.is_empty())
+                .collect()
+        })
+        .unwrap_or_default())
+}
+
+/// Asks Ollama to unload a model now (`keep_alive: 0`). Errors are returned as short text.
+pub async fn unload(http: &reqwest::Client, base: &str, model: &str) -> Result<(), String> {
+    let r = http
+        .post(format!("{base}/api/generate"))
+        .json(&json!({"model": model, "keep_alive": 0}))
+        .timeout(Duration::from_secs(30))
+        .send()
+        .await
+        .map_err(|e| format!("unloading {model}: {}", short(&e)))?;
+    read_capped(r).await.map(|_| ()).map_err(|e| format!("unloading {model}: {e}"))
+}
+
+/// Ollama reads a JSON string keep-alive as a Go duration ("30m") and a JSON number as seconds; "-1" or "0" as a
+/// string is refused ("missing unit"), so plain integers are sent as numbers (-1 = keep loaded until told).
+pub fn keep_alive_json(k: &str) -> Value {
+    match k.trim().parse::<i64>() {
+        Ok(n) => json!(n),
+        Err(_) => json!(k.trim()),
+    }
+}
+
+/// Bytes the KV cache of `num_ctx` tokens takes (K and V, f16, every layer). `None` when the shape is unknown.
+pub fn kv_bytes(info: &ModelInfo, num_ctx: u32) -> Option<u64> {
+    Some(2 * info.layers? as u64 * num_ctx as u64 * info.kv_dim? as u64 * 2)
 }
 
 /// Name match the way Ollama reports names (`qwen3` == `qwen3:latest`).
@@ -193,7 +279,7 @@ pub async fn preload(http: &reqwest::Client, base: &str, model: &str, num_ctx: u
     let t0 = Instant::now();
     let r = http
         .post(format!("{base}/api/generate"))
-        .json(&json!({"model": model, "keep_alive": keep_alive, "options": {"num_ctx": num_ctx}}))
+        .json(&json!({"model": model, "keep_alive": keep_alive_json(keep_alive), "options": {"num_ctx": num_ctx}}))
         .timeout(timeout)
         .send()
         .await
@@ -225,6 +311,12 @@ mod tests {
         assert!(matches!(plan_ctx(50, None, 8192, 32768, None, Some(32768)), CtxPlan::Fit { num_ctx: 32768, .. }));
         // Model trained for 4k cannot take a 12k prompt: refuse instead of truncating.
         assert!(matches!(plan_ctx(12_000, None, 8192, 32768, Some(4096), None), CtxPlan::TooBig { .. }));
+    }
+
+    #[test]
+    fn keep_alive_numbers_are_numbers() {
+        assert_eq!(keep_alive_json("-1"), json!(-1));
+        assert_eq!(keep_alive_json("30m"), json!("30m"));
     }
 
     #[test]

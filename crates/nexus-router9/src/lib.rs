@@ -7,14 +7,21 @@
 //! prompts silently cut to Ollama's default context, 60 s aborts during model loads that looped load/stop, round
 //! robin reloading a model per request, smart routing that needed a cloud router model, and no status.
 //! Opt-in: run the `nexus-router9` binary, or set NEXUS_ROUTER9=1 for nexus-proxy to mount it under /r9.
-//! Inputs/outputs and security: see each module header (config, translate, ollama, strategy, status, upstream, server).
+//! NEXUS additions for local models: a warm pool planned from this machine's memory and kept loaded (pool.rs), a
+//! local router model for smart switch and a swarm strategy where a lead model delegates to warm helpers
+//! (orchestra.rs), and a benchmark that tests models and setups and says what could or couldn't be done (bench.rs).
+//! Inputs/outputs and security: see each module header (config, translate, ollama, strategy, status, upstream, server,
+//! pool, orchestra, bench).
 //! Dependencies: serde, serde_json, tokio, axum, reqwest, futures-util, getrandom (all workspace-pinned).
 
 // Module headers use a "Purpose / Inputs / Security" layout with wrapped list items; not markdown lists.
 #![allow(clippy::doc_lazy_continuation, clippy::doc_overindented_list_items)]
 
+pub mod bench;
 pub mod config;
 pub mod ollama;
+pub mod orchestra;
+pub mod pool;
 pub mod server;
 pub mod status;
 pub mod strategy;

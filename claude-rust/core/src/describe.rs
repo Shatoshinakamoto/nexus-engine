@@ -387,6 +387,46 @@ pub fn describe_proxy(
             lines.push(format!("{combos} combo(s), {aliases} alias(es). Prompts sent to the router may go to any provider above."));
             req(act, body, "9router routing".into(), "Change where the 9router endpoint sends prompts?".into(), lines, "Save")
         }
+        "r9PoolApply" => {
+            // SECURITY: lists every model that will be kept loaded (quoted, CWE-451) and says it uses memory and the GPU.
+            let mut lines: Vec<String> = b
+                .get("members")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .take(12)
+                .map(|m| {
+                    format!(
+                        "{} ({}, {} token window)",
+                        quote(m.get("model").and_then(Value::as_str).unwrap_or("?"), 120),
+                        quote(m.get("role").and_then(Value::as_str).unwrap_or("-"), 20),
+                        m.get("num_ctx").and_then(Value::as_u64).unwrap_or(0)
+                    )
+                })
+                .collect();
+            if let Some(c) = b.get("combo").and_then(Value::as_str).filter(|c| !c.is_empty()) {
+                lines.push(format!("Also saves the swarm combo {}.", quote(c, 60)));
+            }
+            lines.push("These models stay loaded in memory (and on the graphics card, if Ollama uses one) until you release the pool.".into());
+            req(act, body, "9router warm pool".into(), "Keep these models loaded?".into(), lines, "Keep loaded")
+        }
+        "r9PoolRelease" => req(
+            act,
+            body,
+            "9router warm pool".into(),
+            "Release the warm pool?".into(),
+            vec!["The pool models are unloaded; local models load on demand again.".into()],
+            "Release",
+        ),
+        "r9BenchStart" => {
+            let models = b.get("models").and_then(Value::as_array).map_or(0, Vec::len);
+            let lines = vec![
+                if models == 0 { "Tests every installed local model (up to 12), one at a time.".into() } else { format!("Tests {models} chosen model(s), one at a time.") },
+                "Then loads the planned models together and runs them at once.".into(),
+                "Models run through Ollama and may use the graphics card: the screen can slow down while it runs. Stop ends it.".into(),
+            ];
+            req(act, body, "9router benchmark".into(), "Run the local model benchmark?".into(), lines, "Run")
+        }
         // Only SENSITIVE_PROXY_ACTIONS reach this function; anything else is described generically.
         _ => req(
             act,
