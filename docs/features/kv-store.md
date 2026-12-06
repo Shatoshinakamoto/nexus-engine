@@ -52,6 +52,12 @@ flowchart LR
   exact value for every non-NaN half (test checks all 65,536 patterns; a NaN stays NaN).
 - **Prefix cache.** Pages stay copy-on-write. A prefix hit carries the cache's format and centre with it, and a
   test checks that a warm int8c hit gives the same tokens as a cold int8c run.
+- **Sliding-window page freeing (AR-07, `NEXUS_KV_SWA_RECLAIM=1`, opt-in).** Layers with a sliding window
+  (Gemma 2/3/4, GPT-OSS, Mistral-style models) never look further back than the window, yet their pages were kept.
+  With the switch on, each such cache frees whole pages older than `window + 64` tokens (`SWA_RECLAIM_MARGIN`)
+  before a step appends. The kernels then see only the live pages with the length shifted by the freed tokens; the
+  attended keys, values and arithmetic are the same, so results are bit-identical. Global layers, MLA caches and
+  KV-shared readers are unchanged. Works with every page format (`f32`, `f16`, `int8c`).
 - **Not changed.** MLA latent caches (DeepSeek-style) always stay `f32`.
 
 ## 3. How it is secure
@@ -64,7 +70,8 @@ format is never written to disk or parsed from outside.
 | Default stays exact `f32`; compression only by explicit opt-in | silent answer changes | NIST CM-6, CISA Secure by Design (secure defaults) |
 | f16 pages widen to `f32` instead of overflowing to infinity | NaN/inf propagation, wrong answers | CWE-681, CWE-190 |
 | Non-finite inputs give a zero scale and zero codes; a non-finite centre is not used | NaN poisoning, panics | CWE-20, CWE-754 |
-| All indexing is slice-bounds-checked; no `unsafe` | out-of-bounds reads or writes | CWE-125, CWE-787 |
+| All indexing is slice-bounds-checked; the only `unsafe` is the F16C conversion, run after CPU detection on equal-length slices with bounded 8-wide loads | out-of-bounds reads or writes, illegal instructions | CWE-125, CWE-787, CWE-758 |
+| AR-07: a step that needs a freed token (rewind deeper than the 64-token margin, or a global read of a freed cache) is refused with an error; appends below the freed pages are refused; freed caches are never offered to the prefix cache or linger store | attending over missing history, wrong answers after rewind | CWE-125, NIST SI-10 |
 | Unknown `NEXUS_KV_DTYPE` falls back to `f32` with a fixed warning that does not echo the value | log injection | CWE-117 |
 | Copy-on-write kept for shared pages | one session's tokens leaking into another's | CWE-200 |
 
@@ -74,6 +81,14 @@ format is never written to disk or parsed from outside.
 NEXUS_KV_DTYPE=f16   nexus-runtime run model.nexus --prompt "..." --json   # kv_cache_bytes halves
 NEXUS_KV_DTYPE=int8c nexus-runtime serve ...                               # every new session uses int8c
 ```
+
+Sliding-window models (AR-07, opt-in, combine with any page format):
+
+```bash
+NEXUS_KV_SWA_RECLAIM=1 nexus-runtime run gemma-4-E2B-it-Q4_0.gguf --prompt "..." --json   # kv_cache_bytes drops
+```
+
+From Rust: `engine.set_swa_reclaim(true)` (new sessions); `KvLayerCache::reclaimed_tokens()` shows what was freed.
 
 From Rust: `engine.set_kv_store(nexus_runtime::kv_store::KvStore::F16)`. This affects sessions created afterwards.
 `GenSession::kv_stored_bytes()` reports the real stored bytes.
@@ -99,6 +114,10 @@ are exact, so the values equal `f16_to_f32`.
   - History: the in-place kernel first ran at 0.79-1.03x (080252Z). When the `f32` path became multi-threaded (LAT-1)
     the single-threaded compressed path fell to 0.47-0.74x (201205Z); the head split, block decode and F16C brought
     it back. A scalar-to-F16C swap alone measured as noise (203327Z) until the block decode removed the other costs.
+- **AR-07 limits.** Saves memory only past `window + 64` tokens (Gemma 4 E2B: 41% of KV at 1,443 tokens; the
+  share grows with context, toward the sliding layers' 2/3 of KV). Rewinds deeper than 64 tokens (prompt edits,
+  compaction, checkpoint restores far back) fail with an error, and a freed session is not shared through the
+  prefix cache. That is why it is opt-in.
 - **int8c drifts on short prompts.** Only page 0 is exact, and its 16-token mean is a rough centre at the start.
   Greedy tokens matched on 3 of 8 short-prompt runs and on 4 of 4 long-prompt runs.
 - **Quality is not fully tested.** The token checks are greedy agreement with `f32`, not a task-quality benchmark.
@@ -114,8 +133,16 @@ are exact, so the values equal `f16_to_f32`.
 | int8c answers differ for short prompts | centre from 16 tokens only | use `f16`, or accept the drift |
 | compressed KV about 5-12% slower than `f32` on long prompts | rows are decoded during prompt processing | expected cost of 50% / 28% memory; use `f32` if speed matters more |
 | f16 slower than int8c on a CPU without F16C | scalar half decode | use `int8c` |
+| `sliding-window KV before token N was freed (NEXUS_KV_SWA_RECLAIM=1); this step needs it` | a rewind or restore reached older than window + 64 tokens | turn `NEXUS_KV_SWA_RECLAIM` off for workloads that rewind far |
+| prefix cache never hits with reclaim on | freed caches are not shared on purpose | expected; reclaim trades prefix reuse for memory |
 
 ## 8. Test evidence
+- AR-07: `crates/nexus-runtime/tests/swa_reclaim.rs` (270 positions of logits bit-identical on synthetic Gemma 2,
+  bytes shrink, deep rewind and global read refused) and the regression suites with reclaim on:
+  [2026-12-06_212659Z_ar07-swa-reclaim_c845322](../../HistoryTest/runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322/RUN.md).
+  Real Gemma 4 E2B: [2026-12-06_213732Z_ar07-swa-reclaim_248e015](../../HistoryTest/runs/2026-12-06_213732Z_ar07-swa-reclaim_248e015/RUN.md),
+  same 32 greedy tokens, KV 54.3 MB to 32.3 MB, time 0.98x (`scripts/real/ar07_swa_reclaim_real.py`); 212944Z is
+  invalid (its token check read a missing field).
 
 - `kv_store::tests` (3 unit tests):
   - format names;

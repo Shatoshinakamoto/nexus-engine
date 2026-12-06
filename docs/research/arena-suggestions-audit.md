@@ -36,7 +36,7 @@ Each gap that this pass built has an `AR-` id; the remaining gaps have `AR-` ids
 | NX-04 | Tiled online softmax | **gap, low priority** (`AR-05`) | Two-pass kernel only. Arena ch.47 shows online rescaling is not byte-identical to binary64 reduction (45/60 cases), so only as an opt-in numerical mode. |
 | NX-05 | Fused multi-input low-bit kernel | **done** | RTM-5/RTM-7 (2026-12-05): `fast_kernels.rs`, batched multi kernel in `matvec_tensor_batch` (batch of 8 costs 1.63x one step). See [runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md). |
 | NX-06 | Unique byte ledger across all memory owners | **measured, not built** (`AR-06`) | KV-budgeted batching scheduler and `shared_page_count()` exist; prefixes, linger store, checkpoints and pending loads are not charged in one ledger. 2026-12-06: with 8 requests sharing a 1.4K-token prompt the scheduler charges 712 pages for 110 unique (6.5x, run `210321Z`). That costs time only when the budget binds: 2.76 s vs 2.35 s for the batch at `NEXUS_BATCH_KV_TOKENS=8192`, no effect at the default 65,536 (run `210417Z`). Not built under the build-only-winners rule; revisit if the budget becomes memory-derived. |
-| NX-07 | SWA ring / page reclamation | **partial** (`AR-07`) | Sliding-window masks are applied (`is_sliding_layer`), pages outside the window are not reclaimed. |
+| NX-07 | SWA ring / page reclamation | **done, opt-in** (`AR-07`) | `NEXUS_KV_SWA_RECLAIM=1` frees pages older than window + 64 tokens, bit-identical; Gemma 4 E2B -41% KV at 1.4K tokens, same tokens (run `213732Z`). Undo support: rewinds within 64 tokens work, deeper ones fail closed. |
 | NX-08 | FP16/int8 KV | **done (opt-in)** | 2026-12-06: `NEXUS_KV_DTYPE=f16|int8c` (RTM-8, AR-21), [kv-store](../features/kv-store.md). AR-21b done: attention reads f16/int8 pages in place (long-prompt decode 0.79-1.03x of f32). |
 | NX-09 | Measured Auto on held-out traces | **partial** | `hardware.rs` (analytical), `auto_tune.rs`, `nexus-fit` predict-then-confirm (RTM-D1). Arena's evidence sidecar (`schemas/runtime-evidence-v0`) is not adopted (`AR-08`). |
 | NX-10 | Versioned, acknowledged injection | **done** | Mid-prompt injection plan MPI/MPX (merged 2026-12-01..05): versioned mailbox, rewind/branch, compaction, authors. |
@@ -92,7 +92,7 @@ RTM-8 FP16 KV (L5a, measured lossless).
 
 1. `AR-03` scratch reuse in attention (small, exact, measurable) and `AR-18` global prefill budget (opt-in).
 2. `AR-06` one byte ledger: measured 2026-12-06, gain only when the KV budget binds (see NX-06 row); not built.
-   `AR-07` SWA page reclamation next; RTM-8 f16 KV is done (now 0.93-0.97x of `f32` on long prompts).
+   `AR-07` SWA page reclamation done (opt-in); RTM-8 f16 KV is done (now 0.93-0.97x of `f32` on long prompts).
 3. `AR-C4` a weight provider that leases NXWP tiles: gate fails on the cloud host (NVMe-class disk). Only worth
    building for a host with a disk or network under ~155 MB/s (hard disk, network share); check with
    `scripts/real/ar_c4_cost_gate.sh FILE` there first. Cross-file dedup for model families sharing tensors.

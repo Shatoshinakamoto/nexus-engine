@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Sliding-window KV page freeing (AR-07, opt-in)
+
+### Added
+- `NEXUS_KV_SWA_RECLAIM=1` / `NexusEngine::set_swa_reclaim`: sliding-window layers free whole KV pages older than
+  window + 64 tokens before each step; kernels read the live pages with a shifted length (bit-identical).
+  `KvLayerCache::{set_reclaim_window, reclaim, reclaimed_tokens, view_len}`, `SWA_RECLAIM_MARGIN`.
+- `crates/nexus-runtime/tests/swa_reclaim.rs`, `scripts/real/ar07_swa_reclaim_real.py`.
+
+### Measured
+- Gemma 4 E2B Q4_0, 1,443-token prompt: same 32 greedy tokens, KV 54.3 MB to 32.3 MB (-41%), time 0.98x.
+
+### Evidence
+- `HistoryTest/runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322`, `2026-12-06_213732Z_ar07-swa-reclaim_248e015`
+  (`212944Z` invalid: vacuous token check).
+
 ## 2026-12-06 - AR-06 and AR-C4 measured, not built
 
 ### Added
