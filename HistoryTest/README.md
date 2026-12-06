@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 21:59:30 | nxu-verify-nexus-base | `fd60bc0` | pass | [update verify accepts a .nexus base (NT-14 follow-up) + lora_native and nxu regression](runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0/RUN.md) |
+| 2026-12-06 21:56:33 | drive-safeguards | `fd60bc0` | pass | [DRV-16: slice-run workers use their own file handles](runs/2026-12-06_215633Z_drive-safeguards_fd60bc0/RUN.md) |
 | 2026-12-06 21:37:32 | ar07-swa-reclaim | `248e015` | pass | [AR-07 on real Gemma 4 E2B: KV memory and tokens, reclaim off vs on (fixed token check)](runs/2026-12-06_213732Z_ar07-swa-reclaim_248e015/RUN.md) |
 | 2026-12-06 21:29:44 | ar07-swa-reclaim | `adc4d12` | invalid | [INVALID (The script read generated_token_ids, which run --json does not emit (it is token_ids), so same_tokens compared None with None. The KV byte figures are valid; the token comparison is not.): AR](runs/2026-12-06_212944Z_ar07-swa-reclaim_adc4d12/RUN.md) |
 | 2026-12-06 21:26:59 | ar07-swa-reclaim | `c845322` | pass | [AR-07 reclaim: bit identity and fail-closed tests, plus regression suites with reclaim on](runs/2026-12-06_212659Z_ar07-swa-reclaim_c845322/RUN.md) |
@@ -215,6 +216,7 @@ runs.
 | 2026-12-06 20:12:05 | runtime-kv-store | `cbbbe93` | pass | [f16 KV with branch-free half decode: real models](runs/2026-12-06_201205Z_runtime-kv-store_cbbbe93/RUN.md) |
 | 2026-12-06 20:12:04 | nt12-secure-agg | `3146d2b` | pass | [NT-12 research: secure aggregation (pairwise masking) cost and robustness cost](runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md) |
 | 2026-12-06 11:52:05 | router9 | `3b5b996` | pass | [nexus-router9 unit tests after GPU pool fit fix](runs/2026-12-06_115205Z_router9_3b5b996/RUN.md) |
+| 2026-12-06 11:48:00 | drive-safeguards | `acfd9f9` | pass | [DRV-16 single-reader slice-run on the owner's PC (671B, 3 sweeps, workers 1)](runs/2026-12-06_114800Z_drive-safeguards_acfd9f9/RUN.md) |
 | 2026-12-06 11:30:55 | nxu-header-cap | `ea9dbd0` | pass | [nxu unit tests after raising the header cap to 512 KiB (NT-14)](runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md) |
 | 2026-12-06 11:24:26 | runtime-ar18-probe | `6e732fd` | pass | [AR-18 probe with global prefill budget 32](runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md) |
 | 2026-12-06 11:23:00 | router9-bench | `8b94fd5` | partial | [PC GPU benchmark on 8 local Ollama models (7900 XT 20 GB, 96 GB RAM)](runs/2026-12-06_112300Z_router9-bench_8b94fd5/RUN.md) |

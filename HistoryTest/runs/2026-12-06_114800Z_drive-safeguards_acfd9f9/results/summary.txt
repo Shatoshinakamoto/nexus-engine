@@ -1,0 +1,11 @@
+id: 2026-12-06_114800Z_drive-safeguards_acfd9f9
+verdict: pass
+verdict_reason: Zero mismatches with one reader fits concurrency or memory load as the cause but is not proof: at the 4-worker rate (1 in 480), 363 reads would give zero about 47 % of the time.
+passed: 242
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: acfd9f96b5b16e6956d6924a05e9ea0097f104cc
+machine: pc

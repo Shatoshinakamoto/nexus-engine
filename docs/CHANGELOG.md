@@ -314,6 +314,16 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - `latency_lab` `LAT_ONLY=decode` quick mode.
 - [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
 
+## 2026-12-06 - slice-run workers read through their own file handles (DRV-16)
+
+### Changed
+- `slice-run` / `run_slices`: each worker opens its own handle per shard instead of sharing one, so concurrent
+  positional reads never share a handle. Reads, digests and reports are otherwise unchanged.
+
+### Evidence
+- Unit tests: [`2026-12-06_215633Z_drive-safeguards_fd60bc0`](../HistoryTest/runs/2026-12-06_215633Z_drive-safeguards_fd60bc0/RUN.md).
+- Owner's PC, one reader, 0 of 363 wrong: [`2026-12-06_114800Z_drive-safeguards_acfd9f9`](../HistoryTest/runs/2026-12-06_114800Z_drive-safeguards_acfd9f9/RUN.md).
+
 ## 2026-12-06 - Drive write safeguards for composite stores and .nxu files (DRV-15 part 2)
 
 ### Added

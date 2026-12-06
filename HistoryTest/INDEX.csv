@@ -1314,6 +1314,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_112300Z_router9-bench_8b94fd5,2026-12-06T11:23:00Z,router9-bench,8b94fd5,,user PC (Windows),partial,,,,"PC GPU benchmark on 8 local Ollama models (7900 XT 20 GB, 96 GB RAM)"
 2026-12-06_112426Z_runtime-ar18-probe_6e732fd,2026-12-06T11:24:26Z,runtime-ar18-probe,6e732fd,,cloud container,pass,,,,AR-18 probe with global prefill budget 32
 2026-12-06_113055Z_nxu-header-cap_ea9dbd0,2026-12-06T11:30:55Z,nxu-header-cap,ea9dbd0,main,cloud container,pass,20,0,0,nxu unit tests after raising the header cap to 512 KiB (NT-14)
+2026-12-06_114800Z_drive-safeguards_acfd9f9,2026-12-06T11:48:00Z,drive-safeguards,acfd9f9,,user PC (Windows),pass,242,0,,"DRV-16 single-reader slice-run on the owner's PC (671B, 3 sweeps, workers 1)"
 2026-12-06_115205Z_router9_3b5b996,2026-12-06T11:52:05Z,router9,3b5b996,,cloud container,pass,556,0,,nexus-router9 unit tests after GPU pool fit fix
 2026-12-06_201204Z_nt12-secure-agg_3146d2b,2026-12-06T20:12:04Z,nt12-secure-agg,3146d2b,main,cloud container,pass,,,,NT-12 research: secure aggregation (pairwise masking) cost and robustness cost
 2026-12-06_201205Z_runtime-kv-store_cbbbe93,2026-12-06T20:12:05Z,runtime-kv-store,cbbbe93,,cloud container,pass,6,0,0,f16 KV with branch-free half decode: real models
@@ -1363,4 +1364,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_212659Z_ar07-swa-reclaim_c845322,2026-12-06T21:26:59Z,ar07-swa-reclaim,c845322,,cloud container,pass,1017,0,7,"AR-07 reclaim: bit identity and fail-closed tests, plus regression suites with reclaim on"
 2026-12-06_212944Z_ar07-swa-reclaim_adc4d12,2026-12-06T21:29:44Z,ar07-swa-reclaim,adc4d12,,cloud container,invalid,,,,"INVALID (The script read generated_token_ids, which run --json does not emit (it is token_ids), so same_tokens compared None with None. The KV byte figures are valid; the token comparison is not.): AR"
 2026-12-06_213732Z_ar07-swa-reclaim_248e015,2026-12-06T21:37:32Z,ar07-swa-reclaim,248e015,,cloud container,pass,,,,"AR-07 on real Gemma 4 E2B: KV memory and tokens, reclaim off vs on (fixed token check)"
+2026-12-06_215633Z_drive-safeguards_fd60bc0,2026-12-06T21:56:33Z,drive-safeguards,fd60bc0,,cloud container,pass,24,0,0,DRV-16: slice-run workers use their own file handles
 2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0,2026-12-06T21:59:30Z,nxu-verify-nexus-base,fd60bc0,main,cloud container,pass,9,0,0,update verify accepts a .nexus base (NT-14 follow-up) + lora_native and nxu regression
