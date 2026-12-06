@@ -2,6 +2,25 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — 9router routing (`nexus-router9`): opt-in endpoint, key names only, person-only config
+- **Type:** hardening (new opt-in component)
+- **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-862, CWE-798, CWE-532, CWE-117, CWE-400, CWE-770, CWE-918 (partial), CWE-338 considered; OWASP LLM06
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** crates/nexus-router9 (new), crates/nexus-proxy/src/server.rs (`/r9` nest), registry/router9-providers.json,
+  claude-rust/core (r9 actions, describe.rs), claude-ui (Router9 view, bridge types, endpoints, mock)
+- **What changed:** the router is off unless `NEXUS_ROUTER9=1` (404 `router9_off`, bad config fails closed); the binary
+  binds loopback and refuses other addresses without a 16+ character `NEXUS_ROUTER9_KEY` (constant-time compare);
+  management routes refuse non-localhost Origins and need `NEXUS_MANAGEMENT_TOKEN` when set; desktop config saves go
+  through the native approval dialog listing each provider URL as Local or Remote; configs hold only key variable
+  names (keys read at call time, never stored or returned); base URLs http/https without userinfo or placeholders;
+  size caps on config, bodies, stream lines, status ring and sessions; load, first-token and stall timeouts; status
+  text cleaned of control characters; tool-call rescue limited to tools the client offered; CSPRNG ids; OAuth,
+  cookie and impersonation providers not ported.
+- **Accepted risk:** provider URLs may point at any host, including private ones (needed for local servers);
+  only the person can change them. Remote vendors were not exercised (local Ollama only).
+- **Why it is secure now:** NIST CM-7, AC-3, AC-6, SC-7, SC-8, AU-9; ASVS V2/V4/V5; deny by default.
+- **Verification:** cargo test nexus-router9 20/20, clippy clean, nexus-proxy 79/79, claude-rust-core 220, claude-ui
+  292; proxy smoke (off 404, cross-origin 403). Runs: HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0 and -2..-6.
 ## 2026-12-06 — Connector sign-in (OAuth 2.1) and connector tool calls asked every time
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-352, CWE-522, CWE-918, CWE-88, CWE-862, CWE-359, CWE-400, CWE-94 considered; OWASP LLM01/LLM06

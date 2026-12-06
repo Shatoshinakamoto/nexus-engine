@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f9e72df9b18f7a80d4798cf6d25141ab65424eaeedf519b625d5ec52360532e7",
+   "size": 2326
+  },
+  "artifacts/tools/cc_run.sh": {
+   "sha256": "b4fa6cd99a4e014ac99fbb8b68fdf3aefb992deb7755c9e7f3b8270c16e7503f",
+   "size": 1630
+  },
+  "artifacts/tools/dump_reg.mjs": {
+   "sha256": "1982433f45a2098a8e8de3461a94c0976190d508e4dc51c6daad97fd129378d1",
+   "size": 845
+  },
+  "artifacts/tools/hermes_run.sh": {
+   "sha256": "b47430610d915b23d13b15b4a27c3d3ced69cf42dd8fbf54836b581afca9708a",
+   "size": 1493
+  },
+  "artifacts/tools/nexus-router9-test-config.json": {
+   "sha256": "3005bf84ec33c4c7e782025bd8fade697180b7c9674cc5a2a0696f45fd136315",
+   "size": 2456
+  },
+  "artifacts/tools/rr_run.sh": {
+   "sha256": "f43619086fce420ec408b8828d01d4bf26e46d43353bc7dc70856bc0069e4168",
+   "size": 1326
+  },
+  "artifacts/tools/tap.py": {
+   "sha256": "1f4cf2be139f1585d193e5dca191d2007f86ca01ccf3f30069bcb1baf84f369f",
+   "size": 3421
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4f8e5a03f08d1c968e5d397fa6a7007180526a95bc7466c6670f7356e5f479dc",
+   "size": 184
+  },
+  "logs/r9tests/clippy.log": {
+   "sha256": "93ff7811a209e2a8479230bbb9b6bc19f7f311d3af383ec350c1db2a7e7d5494",
+   "size": 5
+  },
+  "logs/r9tests/core.log": {
+   "sha256": "1646084f83240011682086316a26e9298df56435779a55a2fa9b96f5bc40fdd9",
+   "size": 700
+  },
+  "logs/r9tests/proxy.log": {
+   "sha256": "5ea3eb18e893274df6679c80779d419f1ff894d41bc29609f6bf7a8f01893844",
+   "size": 986
+  },
+  "logs/r9tests/router9.log": {
+   "sha256": "5b2e818b1d3169e53915699594d6a1d2f0eca16a5bb60addcafa5a2924f5a1b9",
+   "size": 366
+  },
+  "logs/r9tests/tsc.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/r9tests/ui.log": {
+   "sha256": "8f194dacc3c68eb18ea94e80a8c770f97efc90742e0ac84126b8cd53559566f6",
+   "size": 60357
+  },
+  "results/summary.txt": {
+   "sha256": "730d145353558ff3efdd036db4cdb337280dec622b3d471fdd79650c70bfa3e3",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "54df45926e1c3c3e556747c44fa4900fb767edabd1825b0370b048b4cd8ef904",
+  "run_id": "2026-12-06_065327Z_arena-idea-lab_bc4458e"
+ },
+ "run": {
+  "area": "router9",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T07:05:59Z",
+  "commit": "311e1e0a3b76d2e1bb763c9e80ae38788a4a1dd5",
+  "count_unit": "",
+  "date_utc": "2026-12-06T07:05:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_070559Z_router9_311e1e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 611,
+  "record": "imported",
+  "redactions": {
+   "artifacts/tools/hermes_run.sh": {
+    "secret": 1
+   }
+  },
+  "requested_by": "port-9router-routing",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-router9 unit + clippy, nexus-proxy, claude-rust-core parity, claude-ui tests",
+  "verdict": "pass",
+  "verdict_reason": "All suites pass."
+ },
+ "schema": 1
+}

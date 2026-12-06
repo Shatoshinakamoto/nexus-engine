@@ -1,0 +1,7 @@
+You can use the following command to create the file:
+
+```bash
+echo "hi" > hello.txt
+```
+
+This command will create a new file named `hello.txt` in the current directory and write the word "hi" to it. The `-` flag (uppercase "t") is used to specify the output file name.

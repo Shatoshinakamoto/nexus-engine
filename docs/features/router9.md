@@ -167,5 +167,11 @@ audited lockfile. Run `cargo audit` on the PC to confirm.
 
 ## 8. Test evidence
 
-See the HistoryTest runs listed in [CHANGELOG](../CHANGELOG.md) under "9router routing" (unit tests, Claude Code
-A/B, slow-load A/B, round robin A/B, routing modes, Hermes A/B).
+| Run | What | Result |
+|---|---|---|
+| [`070559Z_router9_311e1e0`](../../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0/RUN.md) | Unit tests (router9, proxy, core parity, UI) | pass |
+| [`-2`](../../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-2/RUN.md) | Claude Code 2.1.337 A/B, qwen3:1.7b | 9router fail (2,050 tokens), NEXUS pass |
+| [`-3`](../../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-3/RUN.md) | Slow load (75 s) A/B | 9router error after 6 min 40 s, NEXUS done at 77 s |
+| [`-4`](../../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md) | Round robin A/B | 9router 6 loads, NEXUS 1 |
+| [`-5`](../../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md) | Fusion, smart, warm-first, `/r9` nest | pass |
+| [`-6`](../../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) | Hermes 0.19.0 A/B | partial: 3B passes only via NEXUS; 1B fails on both (model quality) |

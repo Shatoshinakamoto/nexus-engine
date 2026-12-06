@@ -7,6 +7,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - 9router routing in NEXUS (`nexus-router9`), new 9router desktop tab
+
+### Added
+- Crate and binary `nexus-router9` (Experimental): 9router-style combos with fallback, round robin, smart switch, fusion and a new warm-first strategy, for OpenAI and Anthropic clients over Ollama, OpenAI-format and Anthropic providers. [Feature](features/router9.md), [command](commands/nexus-router9.md), [config](configuration/router9-json.md).
+- `nexus-proxy` serves it at `/r9` when `NEXUS_ROUTER9=1` (off by default).
+- `registry/router9-providers.json`: 68 API-key providers from 9router plus local servers ([page](files/router9-providers.md)).
+- NEXUS Desktop **9router** tab (Engine group): live requests with phases and fallback reasons, combos, providers catalogue, client setup, settings. The existing Router tab is unchanged. Bridge actions `r9Status`, `r9ConfigGet`, `r9ConfigSet` (approval dialog), `r9Providers`, `r9Models`, `r9Test`.
+
+### Fixed (compared with 9router v0.5.128 on local Ollama)
+- Agent prompts cut to 2,050 tokens: `num_ctx` is now sized per request; too-big prompts move to another member instead of being truncated.
+- Load/stop loops with no status: explicit preload with a 900 s load timeout, `keep_alive` 30 min, one load per server, heartbeats.
+- Round robin reloading a model every request; smart switch needing a cloud model; `/v1/models` reporting 262,144 context for every model.
+
+### Evidence
+- [Unit tests](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0/RUN.md) (router9 20, proxy 79, core 220, UI 292).
+- [Claude Code A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-2/RUN.md): 9router fails (2,050 tokens), NEXUS passes (10,756 tokens).
+- [Slow load A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-3/RUN.md), [round robin A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md), [modes and /r9 nest](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md), [Hermes A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) (partial: 1B models too weak).
+
 ## 2026-12-06 - Connections: Claude's default connectors, 9router providers, connector tools in Develop chats (DEV-30..DEV-32)
 
 ### Added

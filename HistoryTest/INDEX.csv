@@ -1244,3 +1244,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_064725Z_arena-idea-lab_bc4458e,2026-12-06T06:47:25Z,arena-idea-lab,bc4458e,,cloud container,pass,,,,Arena ideas lab: 10 small experiments on real Qwen2.5-0.5B activations
 2026-12-06_065233Z_arena-idea-lab_bc4458e,2026-12-06T06:52:33Z,arena-idea-lab,bc4458e,,cloud container,pass,,,,Arena ideas lab L11: base + delta (task vectors) on SmolLM2-135M base vs Instruct
 2026-12-06_065327Z_arena-idea-lab_bc4458e,2026-12-06T06:53:27Z,arena-idea-lab,bc4458e,,cloud container,pass,1,,,NX-31: second codec layer (zstd-19 / xz-6) on top of NXWP output
+2026-12-06_070559Z_router9_311e1e0,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,pass,611,0,1,"nexus-router9 unit + clippy, nexus-proxy, claude-rust-core parity, claude-ui tests"
+2026-12-06_070559Z_router9_311e1e0-2,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,pass,2,1,,Claude Code 2.1.337 through 9router vs nexus-router9 (local qwen3:1.7b)
+2026-12-06_070559Z_router9_311e1e0-3,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,pass,1,1,,Slow model load (75 s simulated): 9router load/abort loop vs nexus-router9 preload + heartbeats
+2026-12-06_070559Z_router9_311e1e0-4,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,pass,1,1,,Round robin over two local models with one loaded slot: reloads per request
+2026-12-06_070559Z_router9_311e1e0-5,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,pass,7,0,,"nexus-router9 modes (fusion, smart, warm-first) and /r9 nest in nexus-proxy"
+2026-12-06_070559Z_router9_311e1e0-6,2026-12-06T07:05:59Z,router9,311e1e0,,cloud container,partial,2,3,,Hermes Agent 0.19.0 through 9router vs nexus-router9 (local llama3.2 / qwen3)
