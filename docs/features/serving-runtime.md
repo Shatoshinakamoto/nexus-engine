@@ -108,7 +108,14 @@ streaming), so the output text and finish reason are the same.
 ### How to use it
 `NEXUS_SPECULATIVE=prompt-lookup` (off by default), optional `NEXUS_SPEC_NGRAM` (1..=16 key length) and
 `NEXUS_SPEC_DRAFT` (1..=64 draft length); invalid values keep the defaults. Responses and `run --json` carry a
-`speculative` object: `rounds`, `proposed`, `accepted`, `rolled_back`.
+`speculative` object: `rounds`, `proposed`, `accepted`, `rolled_back`, `auto_off`.
+
+**Auto-off (AR-10, 2026-12-06).** After a session has proposed 24 draft tokens, if fewer than 15% were accepted it
+stops drafting for the rest of the session (`auto_off: true`) and decodes plainly; the tokens are the same. Measured
+on Qwen2.5-0.5B and SmolLM2-135M ([before](../../HistoryTest/runs/2026-12-06_110214Z_runtime-spec-probe_0eb4ba5/RUN.md),
+[after](../../HistoryTest/runs/2026-12-06_111147Z_runtime-spec-probe_42d9424/RUN.md)): `early-exit` drafting went from
+0.21-0.51x of plain speed (2-9% accepted) to 0.86-0.92x; `prompt-lookup` was unaffected. `NEXUS_SPEC_AUTO_OFF=0`
+keeps drafting regardless (for measurements).
 
 ### How it is secure
 Speculation only runs for greedy decoding (temperature 0, repetition penalty 1) on attention-only models; otherwise

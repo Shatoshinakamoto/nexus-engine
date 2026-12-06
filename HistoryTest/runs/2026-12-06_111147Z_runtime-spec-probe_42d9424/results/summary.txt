@@ -1,0 +1,11 @@
+id: 2026-12-06_111147Z_runtime-spec-probe_42d9424
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 168.9
+commit: 42d942481bdc48037f376c1fd42061c5ae0e7923
+machine: cloud

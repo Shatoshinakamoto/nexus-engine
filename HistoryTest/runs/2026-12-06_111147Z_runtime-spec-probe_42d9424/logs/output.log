@@ -1,0 +1,16 @@
+{"model": "qwen2.5-0.5b-instruct", "prompt": "story", "mode": "prompt-lookup", "same_tokens": true, "tok_s_off": 21.77, "tok_s": 23.5, "speed_vs_off": 1.079, "proposed": 0, "accepted": 0, "acceptance": 0.0}
+{"model": "qwen2.5-0.5b-instruct", "prompt": "story", "mode": "early-exit", "same_tokens": true, "tok_s_off": 21.77, "tok_s": 19.41, "speed_vs_off": 0.892, "proposed": 24, "accepted": 0, "acceptance": 0.0}
+{"model": "qwen2.5-0.5b-instruct", "prompt": "facts", "mode": "prompt-lookup", "same_tokens": true, "tok_s_off": 22.53, "tok_s": 27.8, "speed_vs_off": 1.234, "proposed": 42, "accepted": 27, "acceptance": 0.643}
+{"model": "qwen2.5-0.5b-instruct", "prompt": "facts", "mode": "early-exit", "same_tokens": true, "tok_s_off": 22.53, "tok_s": 19.88, "speed_vs_off": 0.882, "proposed": 24, "accepted": 0, "acceptance": 0.0}
+{"model": "qwen2.5-0.5b-instruct", "prompt": "code_copy", "mode": "prompt-lookup", "same_tokens": true, "tok_s_off": 8.35, "tok_s": 7.99, "speed_vs_off": 0.956, "proposed": 20, "accepted": 0, "acceptance": 0.0}
+{"model": "qwen2.5-0.5b-instruct", "prompt": "code_copy", "mode": "early-exit", "same_tokens": true, "tok_s_off": 8.35, "tok_s": 7.16, "speed_vs_off": 0.857, "proposed": 24, "accepted": 0, "acceptance": 0.0}
+{"model": "qwen2.5-0.5b-instruct", "prompt": "doc_summary", "mode": "prompt-lookup", "same_tokens": true, "tok_s_off": 7.21, "tok_s": 8.02, "speed_vs_off": 1.113, "proposed": 72, "accepted": 53, "acceptance": 0.736}
+{"model": "qwen2.5-0.5b-instruct", "prompt": "doc_summary", "mode": "early-exit", "same_tokens": true, "tok_s_off": 7.21, "tok_s": 6.63, "speed_vs_off": 0.92, "proposed": 24, "accepted": 0, "acceptance": 0.0}
+{"model": "smollm2-135m-instruct", "prompt": "story", "mode": "prompt-lookup", "same_tokens": true, "tok_s_off": 0.0, "tok_s": 0.0, "speed_vs_off": 0.0, "proposed": 0, "accepted": 0, "acceptance": 0.0}
+{"model": "smollm2-135m-instruct", "prompt": "story", "mode": "early-exit", "same_tokens": true, "tok_s_off": 0.0, "tok_s": 0.0, "speed_vs_off": 0.0, "proposed": 0, "accepted": 0, "acceptance": 0.0}
+{"model": "smollm2-135m-instruct", "prompt": "facts", "mode": "prompt-lookup", "same_tokens": true, "tok_s_off": 0.0, "tok_s": 0.0, "speed_vs_off": 0.0, "proposed": 0, "accepted": 0, "acceptance": 0.0}
+{"model": "smollm2-135m-instruct", "prompt": "facts", "mode": "early-exit", "same_tokens": true, "tok_s_off": 0.0, "tok_s": 0.0, "speed_vs_off": 0.0, "proposed": 0, "accepted": 0, "acceptance": 0.0}
+{"model": "smollm2-135m-instruct", "prompt": "code_copy", "mode": "prompt-lookup", "same_tokens": true, "tok_s_off": 17.43, "tok_s": 19.98, "speed_vs_off": 1.147, "proposed": 55, "accepted": 50, "acceptance": 0.909}
+{"model": "smollm2-135m-instruct", "prompt": "code_copy", "mode": "early-exit", "same_tokens": true, "tok_s_off": 17.43, "tok_s": 15.58, "speed_vs_off": 0.894, "proposed": 24, "accepted": 0, "acceptance": 0.0}
+{"model": "smollm2-135m-instruct", "prompt": "doc_summary", "mode": "prompt-lookup", "same_tokens": true, "tok_s_off": 17.95, "tok_s": 18.29, "speed_vs_off": 1.019, "proposed": 68, "accepted": 44, "acceptance": 0.647}
+{"model": "smollm2-135m-instruct", "prompt": "doc_summary", "mode": "early-exit", "same_tokens": true, "tok_s_off": 17.95, "tok_s": 16.0, "speed_vs_off": 0.891, "proposed": 24, "accepted": 1, "acceptance": 0.042}
