@@ -1282,3 +1282,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_092421Z_runtime-latency_2198145,2026-12-06T09:24:21Z,runtime-latency,2198145,,cloud container,fail,1313,2,9,LAT round 2 + LAT-23: nexus-runtime + kernels tests
 2026-12-06_094030Z_runtime-latency_2d67212,2026-12-06T09:40:30Z,runtime-latency,2d67212,,cloud container,fail,1428,3,9,Latency rounds merged (cloud round 2 + PC round 1): runtime + kernels + proxy + router9 tests
 2026-12-06_100407Z_runtime-latency_0f03178,2026-12-06T10:04:07Z,runtime-latency,0f03178,,cloud container,fail,1428,3,9,"Latency rounds merged + scheduler pacing (LAT-23): runtime, kernels, proxy, router9 tests"
+2026-12-06_102936Z_runtime-latency_4c7eaf8,2026-12-06T10:29:36Z,runtime-latency,4c7eaf8,,cloud container,pass,105,0,5,"Re-run of the tests the latency speed-up affected (mpi_inject_http, cube_undo, mpx_rewind_branch) x5"
