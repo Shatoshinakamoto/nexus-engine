@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-334 reachable local Markdown documents traced recursively from
+337 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -166,6 +166,7 @@ docs/configuration/router9-json.md | checkbox-only | total=0 | source-claimed co
 docs/configuration/swarm-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/cross-project-index.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/adapter-generations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/answer-confidence.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/auto-tuning.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/baseline-runner.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/benchmark-archive.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -196,6 +197,7 @@ docs/features/model-load-singleflight.md | checkbox-only | total=0 | source-clai
 docs/features/native-audio-input.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-deepseek.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-embeddings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/native-gemma4.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-lfm2.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-multistep-diffusion.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-production-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -300,6 +302,7 @@ docs/research/lowbit-dit-study.md | checkbox-only | total=0 | source-claimed com
 docs/research/lowbit-ffn-tiling-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-outside-engine-comparison.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/n10-feasibility-notebook.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/nt12-secure-aggregation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/runtime-methods-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -848,7 +851,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DEV-28 | Connectors menu in the composer (Web search, Research, GitHub, board, Connections) and Share as a standalone no-script HTML page.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:85 | source-claims-done | independently-verified=no | status=done (preview)
 [ ] DEV-29 | Voice: dictation through the runtime's `/v1/audio/transcriptions` (needs multipart through the bridge and microphone permission handling per OS) and read aloud through `/v1/audio/speech`.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:86 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:86 | source-partial | independently-verified=no | status=partial 2026-12-06: dictation built (voice.arm/voice.transcribe, raw WAV to the runtime, window mic rule), tests in HistoryTest/runs/2026-12-06_204222Z_claude-r
 [x] DEV-30 | Provider and connector presets on Connections: Browse providers (9router's API-key providers + models.dev, OpenAI-compatible) and Browse connectors (Claude's default connectors first, vendors' remote MCP servers from the MCP Registry); connection kind `mcp`; up to 64 connections. Owner request 2026-12-06.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:87 | source-claims-done | independently-verified=no | status=done (preview)
 [x] DEV-31 | Connector sign-in and tools in the shell: `mcp.tools/call/signIn/signOut`, streamable HTTP, OAuth 2.1 with PKCE + DCR + loopback redirect, every call asked in a native dialog.
@@ -862,7 +865,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DEV-35 | Connectors other apps offer (Antigravity, LM Studio, ...): 31 more vendor servers probed live; 9router registry feeds Browse providers.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:92 | source-claims-done | independently-verified=no | status=done (preview)
 [ ] DEV-36 | Local (stdio) MCP servers like Antigravity, LM Studio and AnythingLLM run (`npx …` commands): needs a per-command approval bound to argv + a process sandbox.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:93 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:93 | source-partial | independently-verified=no | status=done 2026-12-06 on Linux (bubblewrap; real npm and PyPI servers, `HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e`); Windows/macOS run un
 [x] CLI-1 | `nexus-develop`: the board from a terminal (first CLI piece).
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:94 | source-claims-done | independently-verified=no | status=done
 [ ] CLI-2 | `nexus` agent loop: read/edit/search files, run approved commands, plan with the Develop board, on local NEXUS runtime or Ollama models through the proxy; permission modes (ask, auto-edit, plan-only) like Claude Code and Kimi Code.
@@ -900,13 +903,13 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] LAT-7 | Release profile: measure `lto = "fat"`, `codegen-units = 1` on real models; adopt only if faster.
     source=docs/roadmap/LATENCY-PLAN.md:52 | source-claims-done | independently-verified=no | status=done (cloud): 0.90x to 1.10x, noise; not adopted
 [ ] LAT-8 | Fuse sibling projections into one dispatch (Q/K/V, gate/up) and keep per-token buffers in the `InferenceState` (no `vec!` per block, no 600 KB logits copy in greedy sampling).
-    source=docs/roadmap/LATENCY-PLAN.md:53 | source-partial | independently-verified=no | status=partly: grouped dispatch built (`matvec_tensor_group`, bit-identity test) but opt-in `NEXUS_GROUP_PROJECTIONS=1`: no gain on 4 vCPU; PC check open; buffers todo
+    source=docs/roadmap/LATENCY-PLAN.md:53 | source-partial | independently-verified=no | status=partly: grouped dispatch built (`matvec_tensor_group`, bit-identity test) but opt-in `NEXUS_GROUP_PROJECTIONS=1`: no gain on 4 vCPU; PC 8 threads: SmolLM2 decod
 [ ] LAT-9 | DeepSeek MLA attention (`mla_attend_token`) split by head like `LAT-1`; MoE expert loop on the spin pool.
     source=docs/roadmap/LATENCY-PLAN.md:54 | source-unchecked | independently-verified=no | status=todo
 [ ] LAT-10 | GQA group sharing in attention: score all query heads of one KV head per key row (one load, several dots).
-    source=docs/roadmap/LATENCY-PLAN.md:55 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/LATENCY-PLAN.md:55 | source-unmarked | independently-verified=no | status=tried on PC: bit-identical prototype, no consistent gain (SmolLM2 long prefill slower 2 of 3 rounds); dropped, patch kept off-repo
 [ ] LAT-11 | Prefill attention parallel across chunk items too (items x heads), so short prompts with few heads still use every core.
-    source=docs/roadmap/LATENCY-PLAN.md:56 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/LATENCY-PLAN.md:56 | source-partial | independently-verified=no | status=done: shards by (KV head group, strided items); attention kernel -25 % SmolLM2 / -12 % Qwen at 1,578 tokens, same tokens; test `lat11_prefill_attention.rs`; [te
 [ ] LAT-12 | Owner's Windows PC run on `A:` of `latency_lab` (main vs this work), plus a two-request server check (second request falls back to rayon).
     source=docs/roadmap/LATENCY-PLAN.md:57 | source-partial | independently-verified=no | status=done (PC 2026-12-06): identical tokens; SmolLM2 decode 1.5-2.2x, prefill 3.7x; Qwen 0.5B decode 1.35-1.73x, prefill 2.3x; dispatch 9.5-42 µs -> 1.5-2.3 µs. Two-
 [ ] LAT-16 | Source-wide audit list ([LATENCY-IDEAS.md](LATENCY-IDEAS.md), 137 cited ideas, ids `LAT-A*`, `B*`, `C*`, `P*`, `DX*`) and round 1 of exact prototypes measured on the PC.
@@ -922,15 +925,15 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] LAT-17 | Media stream gate release cadence (`CHECK_EVERY` 160 bytes, hold-back 96). Releasing every 32 bytes would smooth streaming with the same guarantee, but it shortens the average look-ahead, so it is a safety-gate change.
     source=docs/roadmap/LATENCY-PLAN.md:63 | source-unmarked | independently-verified=no | status=deferred (owner)
 [ ] LAT-18 | Merge the PC audit ([LATENCY-IDEAS.md](LATENCY-IDEAS.md), `LAT-16`) and its round 1 with the cloud round 2; measure `LAT-21`/`LAT-22` on the PC.
-    source=docs/roadmap/LATENCY-PLAN.md:64 | source-unmarked | independently-verified=no | status=merged; PC A/B of `LAT-21`/`LAT-22` open
+    source=docs/roadmap/LATENCY-PLAN.md:64 | source-partial | independently-verified=no | status=merged; done: PC A/B archived ([run](../../HistoryTest/runs/2026-12-06_103500Z_runtime-latency_4b2c92c/RUN.md))
 [x] LAT-19 | `NEXUS_PREFILL_SUBCHUNK` (8..128, default 64) to A/B the batched prefill chunk size.
     source=docs/roadmap/LATENCY-PLAN.md:65 | source-claims-done | independently-verified=no | status=done (switch); default unchanged
 [x] LAT-20 | `NEXUS_MATVEC_SHARDS_PER_THREAD`: more row shards than threads for load balance (same knob as `LAT-A12`).
     source=docs/roadmap/LATENCY-PLAN.md:66 | source-claims-done | independently-verified=no | status=done: no gain on 4 vCPU, but 1.14x long decode on the 12-core PC, so default 2 (`LAT-A12`)
 [x] LAT-21 | With the spin pool, matvecs from 32 Ki elements are row-sharded (was 512 Ki; `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`), and such small matvecs run inline instead of on rayon when the pool is busy (`run_shards_prefer_inline`).
-    source=docs/roadmap/LATENCY-PLAN.md:67 | source-claims-done | independently-verified=no | status=done (cloud): SmolLM2 44 to 75 tok/s, Qwen equal
+    source=docs/roadmap/LATENCY-PLAN.md:67 | source-claims-done | independently-verified=no | status=done (cloud): SmolLM2 44 to 75 tok/s, Qwen equal; PC: SmolLM2 160 vs 120.5, Qwen 43.3 vs 40.4 tok/s vs old 512 Ki ([run](../../HistoryTest/runs/2026-12-06_10350
 [x] LAT-22 | Attention head split from `1<<14` work (was `1<<18`; `NEXUS_ATTN_PARALLEL_MIN_WORK`).
-    source=docs/roadmap/LATENCY-PLAN.md:68 | source-claims-done | independently-verified=no | status=done (cloud)
+    source=docs/roadmap/LATENCY-PLAN.md:68 | source-claims-done | independently-verified=no | status=done: PC mixed (default wins short decode and SmolLM2 prefill, 256 Ki slightly ahead on some full-lab rows); default kept
 [x] LAT-23 | Batching scheduler stays in step with a caller inside `wait()` (bounded 20 ms per tick), answers branch waiters at the end and closes leftovers, so injections, undo and branches from a token callback act right after that token (found because faster decode let the scheduler run ahead: `mpx_rewind_branch` hung, `cube_undo` batched test failed 3 of 10).
     source=docs/roadmap/LATENCY-PLAN.md:69 | source-claims-done | independently-verified=no | status=done (cloud)
 [ ] LAT-D1 | Desktop chat: memoise finished messages (`React.memo` with a turn comparator) and batch streamed tokens per animation frame so a token does not re-render and re-parse Markdown of every turn.
@@ -1098,7 +1101,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NT-11 | Native Rust reach (STUN, punch, relay client) replacing the helper
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:25 | source-claims-done | independently-verified=no | status=`[x]` *(Superseded / absorbed 2026-12-01 by `SWM-1`, `SWM-6`, `SWM-12` in [PEER-SWARM-PLAN.md](PEER-SWARM-PLAN.md); NEXUS no longer uses P2P-AI vectors or helpe
 [ ] NT-12 | Research: secure aggregation, verifiable training, DiLoCo-style larger deltas, vision / audio adapters
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:26 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:26 | source-partial | independently-verified=no | status=`[~]` Secure aggregation measured 2026-12-06 ([notes](../research/nt12-secure-aggregation.md)): exact, 5.8 s/client masking for the 671B adapter at 10 clients,
 [x] NT-13 | Lossless compressed `.nxu` transport (byte-shuffle + pure-Rust codec, exact-size wrapper, bomb caps) and delta-vs-previous-round encoding (design 17.3)
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:27 | source-claims-done | independently-verified=no | status=`[x]` `nxu_wire.rs`, `update pack/unpack`, `fuzz_nxz`; 1.44x shuffle+deflate, a second pass gains nothing, round delta 592 B vs 278 KB on the test ([feature](..
 [ ] NT-14 | 600B-class adapters: DeepSeek MLA target names in the allow-list, expert-sliced updates, aggregation per expert (design 17.1)

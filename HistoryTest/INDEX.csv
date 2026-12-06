@@ -1322,6 +1322,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_201513Z_router9-runtime_d5dcfb6,2026-12-06T20:15:13Z,router9-runtime,d5dcfb6,,cloud container,pass,,,,"NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)"
 2026-12-06_201741Z_runtime-nns_c2bb0e2,2026-12-06T20:17:41Z,runtime-nns,c2bb0e2,claude/nns9-counters-1796588256,cloud container,pass,1,,,"nexus-runtime run prints elastic counters (Granite, 2-bit sidecar)"
 2026-12-06_201929Z_swarm_3f2bc9d,2026-12-06T20:19:29Z,swarm,3f2bc9d,claude/project-thread-u4polm,cloud container,pass,3,0,0,Cloud real-window click-through of the Peer swarm screen (SWM-10/SWM-13)
+2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3,2026-12-06T20:19:38Z,runtime-cpu-kernels,c2d67a3,,cloud container,pass,,,,Transposed 8-way hsum in exact Q8_0 kernels: A/B on real models
 2026-12-06_201955Z_licence_4233c8d,2026-12-06T20:19:55Z,licence,4233c8d,,cloud container,pass,8,0,,LIC-10b live: runtime honours nexus_licence_pool on a real GGUF (8 checks)
 2026-12-06_201958Z_licence_4233c8d,2026-12-06T20:19:58Z,licence,4233c8d,,cloud container,pass,21,0,0,"LIC-10b unit: shared licence-pool shape, proxy check, runtime pool check"
 2026-12-06_202004Z_licence_4233c8d,2026-12-06T20:20:04Z,licence,4233c8d,,cloud container,pass,102,0,0,LIC-10b regression: full nexus-proxy and nexus-p2p-profile test suites
@@ -1347,5 +1348,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_204227Z_claude-ui_1288574,2026-12-06T20:42:27Z,claude-ui,1288574,,cloud container,pass,312,0,0,UI tests with dictation (DEV-29)
 2026-12-06_204250Z_claude-ui-develop-preview_1288574,2026-12-06T20:42:50Z,claude-ui-develop-preview,1288574,,cloud container,pass,,,,"Develop dictation click-through (DEV-29), Chromium fake microphone"
 2026-12-06_204523Z_runtime-kv-store_a4cc9c5,2026-12-06T20:45:23Z,runtime-kv-store,a4cc9c5,,cloud container,pass,,,,Prefill vs decode split after block decode
+2026-12-06_204815Z_runtime_c2d67a3,2026-12-06T20:48:15Z,runtime,c2d67a3,,cloud container,fail,1328,2,9,nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels
 2026-12-06_205013Z_runtime-kv-store_fee0ae5,2026-12-06T20:50:13Z,runtime-kv-store,fee0ae5,,cloud container,pass,,,,Prefill vs decode split: block decode + F16C
 2026-12-06_205242Z_runtime-kv-store_fee0ae5,2026-12-06T20:52:42Z,runtime-kv-store,fee0ae5,,cloud container,pass,6,0,0,Compressed KV final check (block decode + F16C)

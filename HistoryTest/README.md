@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-06 20:52:42 | runtime-kv-store | `fee0ae5` | pass | [Compressed KV final check (block decode + F16C)](runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5/RUN.md) |
 | 2026-12-06 20:50:13 | runtime-kv-store | `fee0ae5` | pass | [Prefill vs decode split: block decode + F16C](runs/2026-12-06_205013Z_runtime-kv-store_fee0ae5/RUN.md) |
+| 2026-12-06 20:48:15 | runtime | `c2d67a3` | fail | [nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels](runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) |
 | 2026-12-06 20:45:23 | runtime-kv-store | `a4cc9c5` | pass | [Prefill vs decode split after block decode](runs/2026-12-06_204523Z_runtime-kv-store_a4cc9c5/RUN.md) |
 | 2026-12-06 20:42:50 | claude-ui-develop-preview | `1288574` | pass | [Develop dictation click-through (DEV-29), Chromium fake microphone](runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md) |
 | 2026-12-06 20:42:27 | claude-ui | `1288574` | pass | [UI tests with dictation (DEV-29)](runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md) |
@@ -192,6 +193,7 @@ runs.
 | 2026-12-06 20:20:04 | licence | `4233c8d` | pass | [LIC-10b regression: full nexus-proxy and nexus-p2p-profile test suites](runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) |
 | 2026-12-06 20:19:58 | licence | `4233c8d` | pass | [LIC-10b unit: shared licence-pool shape, proxy check, runtime pool check](runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) |
 | 2026-12-06 20:19:55 | licence | `4233c8d` | pass | [LIC-10b live: runtime honours nexus_licence_pool on a real GGUF (8 checks)](runs/2026-12-06_201955Z_licence_4233c8d/RUN.md) |
+| 2026-12-06 20:19:38 | runtime-cpu-kernels | `c2d67a3` | pass | [Transposed 8-way hsum in exact Q8_0 kernels: A/B on real models](runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md) |
 | 2026-12-06 20:19:29 | swarm | `3f2bc9d` | pass | [Cloud real-window click-through of the Peer swarm screen (SWM-10/SWM-13)](runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md) |
 | 2026-12-06 20:17:41 | runtime-nns | `c2bb0e2` | pass | [nexus-runtime run prints elastic counters (Granite, 2-bit sidecar)](runs/2026-12-06_201741Z_runtime-nns_c2bb0e2/RUN.md) |
 | 2026-12-06 20:15:13 | router9-runtime | `d5dcfb6` | pass | [NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)](runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md) |

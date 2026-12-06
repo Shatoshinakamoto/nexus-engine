@@ -26,6 +26,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - `HistoryTest/runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5` (6 of 6 pass), split probes 203651Z, 204523Z, 205013Z.
 
+
+## 2026-12-06 - Faster exact CPU kernels: transposed horizontal sums (RTM-5, RTM-6)
+
+### Changed
+- `fast_kernels.rs`: the default `exact` Q8_0 kernels sum 8 rows (decode) or 8 prompt items (batched) per horizontal reduction with the same add tree, so answers are bit-identical. Decode 1.22-1.48x and 256-word prompts 1.19-1.30x faster on 5 real models. `NEXUS_EXACT_TRANSPOSED_HSUM=0` switches back for timing.
+
+### Added
+- `tests/real/runtime/exact_hsum_ab.py` A/B harness; unit test `transposed_hsum_is_bit_identical`.
+
+### Evidence
+- [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
 ## 2026-12-06 - Develop dictation (DEV-29)
 
 ### Added

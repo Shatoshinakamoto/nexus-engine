@@ -36,6 +36,11 @@ flowchart LR
 * **`exact`.** Keeps the classic order of operations (multiply, then add, one horizontal sum per 32-weight block), so
   results match bit for bit. The gain comes from converting the f16 block scale with the F16C instruction instead
   of a scalar software routine, and for F16 weights from converting 8 halves per instruction.
+* **Transposed horizontal sums (`exact`, 2026-12-06).** A horizontal sum per block per row was the
+  main cost of `exact`. The kernel now sums 8 rows (single vector) or 8 items (batched) at once with one
+  `permute2f128` + add and two `hadd` rounds, which forms exactly the same add tree as the old per-row sum,
+  then multiplies by the scale and adds (no FMA). Results are bit-identical; `NEXUS_EXACT_TRANSPOSED_HSUM=0`
+  switches back for timing.
 * **`fast`.** Accumulates all blocks of a row in vector registers with fused multiply-add and sums once per row.
   Rounding differs from classic in the last bits.
 * **`int8`.** Quantises the input vector to int8 per block once per call (thread-local buffer), then uses integer
@@ -51,7 +56,7 @@ flowchart LR
 | Out-of-bounds read or write in `unsafe` SIMD code from a malformed model (wrong tensor size) | Every entry point checks `data.len() == rows * blocks * 34` (Q8_0) or `rows * cols * 2` (F16), `x.len() == cols`, `out.len() == rows`, `cols % 32 == 0`; on any mismatch it returns `None` and the safe classic path reports the error | CWE-125, CWE-787, ASVS V5.1 |
 | Illegal instruction on older CPUs | Runtime feature detection (`is_x86_feature_detected!`) for AVX2, FMA and F16C before any `#[target_feature]` call | CWE-758 |
 | Silent change of model answers | Default `exact` is bit-identical (unit tests compare every non-NaN half value and random matrices; the real run checks greedy tokens on 6 models and fails if they differ); `fast` and `int8` are opt-in | NIST SSDF PW.8 |
-| Resource exhaustion through the variable | The only input is a short environment string matched against an allow-list; no allocation depends on it | CWE-20 |
+| Resource exhaustion through the variables | `NEXUS_CPU_KERNELS` is matched against an allow-list and `NEXUS_EXACT_TRANSPOSED_HSUM` is only compared with `0`; no allocation depends on it | CWE-20 |
 | Cross-thread data races in scratch buffers | Scratch buffers are `thread_local!`, never shared | CWE-362 |
 
 ## 4. How to use it
@@ -66,6 +71,10 @@ NEXUS_CPU_KERNELS=int8 nexus-runtime run --model model.gguf --prompt "Hello"
 
 # Go back to the old kernels.
 NEXUS_CPU_KERNELS=classic nexus-runtime run --model model.gguf --prompt "Hello"
+
+# Time exact with and without the transposed horizontal sums (same answers either way).
+NEXUS_EXACT_TRANSPOSED_HSUM=0 nexus-runtime run --model model.gguf --prompt "Hello"
+python3 -I tests/real/runtime/exact_hsum_ab.py --models /path/to/models --runtime target/release/nexus-runtime --out ab.json
 
 # Compare all four on your models (prints tok/s, token equality, width curve).
 python3 tests/real/runtime/cpu_kernels_real.py --models /path/to/models
@@ -102,5 +111,10 @@ toolchain.
   (Q4_K_M, runs as Q8_0) 1.88 → 2.19 / 2.99 / 3.66; Granite 4 1B 4.0 → 4.4 / 6.1 / 7.3; Qwen3.5 0.8B
   8.4 → 10.4 / 14.1 / 15.1; SmolLM2 135M Q8_0 27.3 → 28.1 / 40.6 / 45.2; SmolLM2 135M **F16 7.5 → 30.6** / 31.8 / 33.7.
   Batched pass over 8 / 32 prompt tokens on Qwen2.5 0.5B: classic 227 / 629 ms, exact 126 / 360 ms, fast 113 / 251 ms.
+* Transposed horizontal sums, A/B on 5 models, same tokens:
+  [2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3](../../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md).
+  Decode 1.22-1.48x (Qwen2.5 0.5B 26.5 → 36.8 tok/s, Phi-4-mini 3.9 → 5.8), 256-word prompt 1.19-1.30x
+  (Qwen2.5 0.5B 2.65 → 2.05 s). Suite: [2026-12-06_204815Z_runtime_c2d67a3](../../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md)
+  (1328 passed, 2 pre-existing failures).
 * Unit and regression tests: see the runtime test-suite run linked from the plan's progress log.
 * Earlier lab measurement: [2026-12-05_143156Z_kernels-q8lab_66f341b](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md).
