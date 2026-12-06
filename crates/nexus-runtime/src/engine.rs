@@ -1254,10 +1254,53 @@ impl NexusEngine {
                 "kv_a_norm",
                 "expert_select_bias",
                 "shared.gate_inp",
+                "router_scale",
+                "expert_scale",
+                "pre_ffn_norm_2",
+                "post_ffn_norm_1",
+                "post_ffn_norm_2",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
                         norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
+                    }
+                }
+            }
+            // NRT-3 Gemma 4 26B-A4B: a layer with `pre_ffn_norm_2` runs the dense MLP and the expert block side by
+            // side. SECURITY: every vector it reads is checked against the hidden size and the router's expert count
+            // here, and every routed expert's three projections must exist, so the token path can index them without
+            // overflow and a half-converted file is refused before any token runs (CWE-125, CWE-754, NIST SI-10).
+            if layer.tensors.contains_key("pre_ffn_norm_2") {
+                let bad = |what: &str| RuntimeError::Format(format!("Gemma 4 MoE layer {}: {what}", layer.index));
+                let vec_len = |role: &str| -> Result<usize> {
+                    let name = layer.tensors.get(role).ok_or_else(|| bad(&format!("missing '{role}'")))?;
+                    Ok(norm_cache.get(name).map_or(0, Vec::len))
+                };
+                let h = arch.hidden_size;
+                for role in ["ffn_norm", "post_ffn_norm", "post_ffn_norm_1", "pre_ffn_norm_2", "post_ffn_norm_2", "router_scale"] {
+                    if vec_len(role)? != h {
+                        return Err(bad(&format!("'{role}' does not match the hidden size")));
+                    }
+                }
+                for role in ["gate_proj", "up_proj", "down_proj"] {
+                    if !layer.tensors.contains_key(role) {
+                        return Err(bad(&format!("missing dense '{role}'")));
+                    }
+                }
+                let router = layer.tensors.get("router").ok_or_else(|| bad("missing 'router'"))?;
+                let rshape = file.tensor_entry(router).map(|e| e.shape.clone()).unwrap_or_default();
+                let n_exp = match rshape.as_slice() {
+                    [e, cols] if *cols == h && *e > 0 && *e <= 4096 => *e,
+                    _ => return Err(bad("router shape is not [experts, hidden]")),
+                };
+                if vec_len("expert_scale")? != n_exp {
+                    return Err(bad("'expert_scale' does not match the expert count"));
+                }
+                for e in 0..n_exp {
+                    for part in ["gate_proj", "up_proj", "down_proj"] {
+                        if !layer.tensors.contains_key(&format!("expert.{e}.{part}")) {
+                            return Err(bad(&format!("expert {e} has no {part}")));
+                        }
                     }
                 }
             }
@@ -2170,13 +2213,18 @@ impl NexusEngine {
                     )?;
                     layer_profile::add(&layer_profile::ATTN_NS, t0);
                     let t0 = layer_profile::start();
-                    self.run_sparse_moe_block(
-                        layer,
-                        hidden,
-                        &mut norm_buf,
-                        &mut proj_buf,
-                        state,
-                    )?;
+                    if layer.tensors.contains_key("pre_ffn_norm_2") {
+                        // NRT-3 Gemma 4 26B-A4B: dense GeGLU MLP plus the expert block, summed.
+                        self.run_gemma4_moe_ffn(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    } else {
+                        self.run_sparse_moe_block(
+                            layer,
+                            hidden,
+                            &mut norm_buf,
+                            &mut proj_buf,
+                            state,
+                        )?;
+                    }
                     layer_profile::add(&layer_profile::MOE_NS, t0);
                 }
                 LayerKind::MambaSsm => {
@@ -3122,8 +3170,10 @@ impl NexusEngine {
             && v.ple_dim.is_none()
             && v.kv_shared_from.is_none()
             && self.file.manifest().layers.iter().all(|l| {
-                // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`).
+                // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`). NRT-3: the Gemma 4 26B-A4B
+                // dense + expert layer (`pre_ffn_norm_2`) runs on the token path only.
                 matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe)
+                    && !l.tensors.contains_key("pre_ffn_norm_2")
             })
     }
 
@@ -4921,6 +4971,102 @@ impl NexusEngine {
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &m) in hidden.iter_mut().zip(moe_accum.iter()) {
             *h += rs * m;
+        }
+        Ok(())
+    }
+
+    /// NRT-3 Gemma 4 26B-A4B feed-forward (llama.cpp `llm_build_gemma4`, Hugging Face `Gemma4TextDecoderLayer`):
+    ///
+    /// * `m1 = post_ffn_norm_1(GeGLU_dense(ffn_norm(x)))`;
+    /// * router logits `= W_router . (rms(x) * router_scale / sqrt(hidden))` (the RMS norm has no weight), softmax
+    ///   over every expert, top-k, renormalised to sum one ([`moe_topk_select`]);
+    /// * `m2 = post_ffn_norm_2(sum_e w_e * expert_scale[e] * down_e(gelu_tanh(gate_e . x2) * (up_e . x2)))` with
+    ///   `x2 = pre_ffn_norm_2(x)`;
+    /// * `x += post_ffn_norm(m1 + m2)`.
+    ///
+    /// `hidden` is the residual stream after attention; `norm_buf` and `proj_buf` are hidden-sized scratch.
+    ///
+    /// # Security
+    /// Every vector and the expert set were checked at load (see `NexusEngine::open`); the router's choices are
+    /// checked again against its row count before an expert name is built (CWE-129, CWE-125).
+    fn run_gemma4_moe_ffn(
+        &self,
+        layer: &LayerDescriptor,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let eps = arch.rms_norm_eps;
+        let h = hidden.len();
+        // SECURITY: the scratch buffers must be hidden-sized before the norms write into them (CWE-787).
+        if norm_buf.len() != h || proj_buf.len() != h {
+            return Err(RuntimeError::Format("Gemma 4 MoE scratch size mismatch".into()));
+        }
+
+        // Dense GeGLU branch.
+        rmsnorm(hidden, self.get_norm(require_role(layer, "ffn_norm")?)?, eps, norm_buf)?;
+        let gate_name = require_role(layer, "gate_proj")?;
+        let inter = self.tensor_out_rows(gate_name)?;
+        let (mut gate, mut up, mut act) = (vec![0.0f32; inter], vec![0.0f32; inter], vec![0.0f32; inter]);
+        self.linear(gate_name, norm_buf, &mut gate, state)?;
+        self.linear(require_role(layer, "up_proj")?, norm_buf, &mut up, state)?;
+        geglu_elementwise(&gate, &up, &mut act)?;
+        let mut mixed = vec![0.0f32; h];
+        self.linear(require_role(layer, "down_proj")?, &act, &mut mixed, state)?;
+        self.apply_post_norm(layer, "post_ffn_norm_1", &mut mixed, norm_buf)?;
+
+        // Router: weightless RMS norm of the residual, times router_scale / sqrt(hidden).
+        let router_name = require_role(layer, "router")?;
+        let num_experts = self.tensor_out_rows(router_name)?;
+        let rscale = self.get_norm(require_role(layer, "router_scale")?)?;
+        let ms = hidden.iter().map(|&v| f64::from(v) * f64::from(v)).sum::<f64>() / h as f64;
+        let inv = (1.0 / (ms + f64::from(eps)).sqrt() / (h as f64).sqrt()) as f32;
+        for ((o, &x), &s) in norm_buf.iter_mut().zip(hidden.iter()).zip(rscale) {
+            *o = x * inv * s;
+        }
+        let mut logits = vec![0.0f32; num_experts];
+        self.linear(router_name, norm_buf, &mut logits, state)?;
+        let top_k = layer.top_k.or(arch.num_experts_per_tok).unwrap_or(2).clamp(1, num_experts);
+        let selected = moe_topk_select(&logits, top_k);
+        state.experts_evaluated = state.experts_evaluated.saturating_add(selected.len() as u64);
+        state.experts_skipped =
+            state.experts_skipped.saturating_add(num_experts.saturating_sub(selected.len()) as u64);
+
+        // Expert branch on its own pre-norm.
+        rmsnorm(hidden, self.get_norm(require_role(layer, "pre_ffn_norm_2")?)?, eps, norm_buf)?;
+        let escale = self.get_norm(require_role(layer, "expert_scale")?)?;
+        let t_experts = layer_profile::start();
+        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e));
+        layer_profile::EXPERT_PASSES.fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        let mut moe = vec![0.0f32; h];
+        for (e, w) in selected {
+            // SECURITY: the router picks from its own rows; refuse anything else before indexing (CWE-129).
+            let s = *escale.get(e).ok_or_else(|| {
+                RuntimeError::Format(format!("router chose expert {e} outside 0..{num_experts} in layer {}", layer.index))
+            })?;
+            let g_name = require_role(layer, &format!("expert.{e}.gate_proj"))?;
+            let ei = self.tensor_out_rows(g_name)?;
+            let (mut g, mut u, mut a) = (vec![0.0f32; ei], vec![0.0f32; ei], vec![0.0f32; ei]);
+            self.linear(g_name, norm_buf, &mut g, state)?;
+            self.linear(require_role(layer, &format!("expert.{e}.up_proj"))?, norm_buf, &mut u, state)?;
+            geglu_elementwise(&g, &u, &mut a)?;
+            self.linear(require_role(layer, &format!("expert.{e}.down_proj"))?, &a, proj_buf, state)?;
+            let ws = w * s;
+            for (acc, &v) in moe.iter_mut().zip(proj_buf.iter()) {
+                *acc += ws * v;
+            }
+        }
+        layer_profile::add(&layer_profile::EXPERT_NS, t_experts);
+        self.apply_post_norm(layer, "post_ffn_norm_2", &mut moe, norm_buf)?;
+
+        for (m, &x) in mixed.iter_mut().zip(moe.iter()) {
+            *m += x;
+        }
+        self.apply_post_norm(layer, "post_ffn_norm", &mut mixed, norm_buf)?;
+        for (hv, &m) in hidden.iter_mut().zip(mixed.iter()) {
+            *hv += m;
         }
         Ok(())
     }

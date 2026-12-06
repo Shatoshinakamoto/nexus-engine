@@ -1111,6 +1111,21 @@
           "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52"
         }
       ]
+    },
+    "gemma-4-26b-a4b-it-gguf": {
+      "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+      "revision": "c099eb48e663fd284577b04978a94ffccb261841",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Gemma 4 26B-A4B instruct (gemma4 MoE: 128 experts, 8 used, fused gate/up slabs) as GGUF UD-Q4_K_M; 15.8 GiB, --allow-large only",
+      "files": [
+        {
+          "path": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+          "size": 16947541728,
+          "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f"
+        }
+      ],
+      "large": true
     }
   }
 }

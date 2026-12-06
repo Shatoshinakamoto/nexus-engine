@@ -894,6 +894,13 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "inp_gate.weight" => Some((format!("layers.{idx}.ple.gate.weight"), "ple_gate".into())),
         "proj.weight" => Some((format!("layers.{idx}.ple.proj.weight"), "ple_proj".into())),
         "post_norm.weight" => Some((format!("layers.{idx}.ple.post_norm.weight"), "ple_post_norm".into())),
+        // Gemma 4 26B-A4B MoE (NRT-3): router input scale, per-expert output scale, and the norms around the dense
+        // MLP (`post_ffn_norm_1`) and the expert block (`pre_ffn_norm_2`, `post_ffn_norm_2`).
+        "ffn_gate_inp.scale" => Some((format!("layers.{idx}.moe.router.scale"), "router_scale".into())),
+        "ffn_down_exps.scale" => Some((format!("layers.{idx}.moe.experts.scale"), "expert_scale".into())),
+        "pre_ffw_norm_2.weight" => Some((format!("layers.{idx}.pre_ffn_norm_2.weight"), "pre_ffn_norm_2".into())),
+        "post_ffw_norm_1.weight" => Some((format!("layers.{idx}.post_ffn_norm_1.weight"), "post_ffn_norm_1".into())),
+        "post_ffw_norm_2.weight" => Some((format!("layers.{idx}.post_ffn_norm_2.weight"), "post_ffn_norm_2".into())),
         // Shared expert (Granite 4 hybrid MoE, Qwen2-MoE style): a dense SwiGLU added to every token's MoE output.
         "ffn_gate_shexp.weight" => Some((format!("layers.{idx}.moe.shared.gate_proj.weight"), "shared.gate_proj".into())),
         "ffn_up_shexp.weight" => Some((format!("layers.{idx}.moe.shared.up_proj.weight"), "shared.up_proj".into())),
@@ -1224,12 +1231,38 @@ fn build_layers_from_roles(
 pub(crate) struct PackedExperts {
     pub layer: usize,
     pub role_suffix: &'static str,
+    /// `ffn_gate_up_exps` (Gemma 4): each expert's rows are `[gate; up]`, split in half by the compiler into the
+    /// `gate_proj` and `up_proj` roles (llama.cpp `build_moe_ffn`, gate first).
+    pub gate_up: bool,
     pub experts: usize,
     pub rows: usize,
     pub cols: usize,
 }
 
 impl PackedExperts {
+    /// Canonical name and role of expert `expert`'s projection `suffix` (`gate_proj`, `up_proj` or `down_proj`).
+    pub fn part_name_and_role(&self, expert: usize, suffix: &str) -> (String, String) {
+        (
+            format!("layers.{}.moe.experts.{expert}.{suffix}.weight", self.layer),
+            format!("expert.{expert}.{suffix}"),
+        )
+    }
+
+    /// Projection suffixes this slab holds per expert: `[gate_proj, up_proj]` for a fused `gate_up` slab,
+    /// otherwise just `role_suffix`. Converter and classifier both use this so their roles always agree.
+    pub fn part_suffixes(&self) -> &'static [&'static str] {
+        if self.gate_up {
+            &["gate_proj", "up_proj"]
+        } else {
+            match self.role_suffix {
+                "gate_proj" => &["gate_proj"],
+                "up_proj" => &["up_proj"],
+                _ => &["down_proj"],
+            }
+        }
+    }
+
+    #[cfg(test)]
     pub fn name_and_role(&self, expert: usize) -> (String, String) {
         (
             format!(
@@ -1254,12 +1287,17 @@ pub(crate) fn packed_experts(raw: &str, shape: &[usize]) -> Result<Option<Packed
         "ffn_gate_exps.weight" => "gate_proj",
         "ffn_up_exps.weight" => "up_proj",
         "ffn_down_exps.weight" => "down_proj",
+        "ffn_gate_up_exps.weight" => "gate_up_proj",
         _ => return Ok(None),
     };
     let layer = layer
         .parse::<usize>()
         .map_err(|_| Error::Format(format!("invalid packed expert layer in '{raw}'")))?;
-    if shape.len() != 3 || shape[0] == 0 || shape[0] > 4096 || shape[1] == 0 || shape[2] == 0 {
+    let gate_up = role_suffix == "gate_up_proj";
+    // SECURITY: a fused gate/up slab must split into two equal halves (CWE-20).
+    if shape.len() != 3 || shape[0] == 0 || shape[0] > 4096 || shape[1] == 0 || shape[2] == 0
+        || (gate_up && shape[1] % 2 != 0)
+    {
         return fmt_err(format!(
             "invalid packed expert shape for '{raw}': {shape:?}"
         ));
@@ -1267,6 +1305,7 @@ pub(crate) fn packed_experts(raw: &str, shape: &[usize]) -> Result<Option<Packed
     Ok(Some(PackedExperts {
         layer,
         role_suffix,
+        gate_up,
         experts: shape[0],
         rows: shape[1],
         cols: shape[2],
@@ -1654,7 +1693,6 @@ fn gguf_variant(
             // when `attn_v` is absent, proportional RoPE (`rope_freqs`) on global layers only, a per-layer output
             // scale and a final logit soft-cap.
             // E2B/E4B add per-layer embeddings (PLE) and KV-shared layers (NRT-3, 2026-12-06).
-            // SECURITY: fail closed (CWE-754) on the part not implemented: the MoE variant (26B-A4B).
             let ple = u("embedding_length_per_layer_input").unwrap_or(0);
             if ple > 0 {
                 // SECURITY: bounded width and the three model-level tensors present (CWE-20, CWE-754); their shapes
@@ -1678,11 +1716,9 @@ fn gguf_variant(
                 };
                 v.kv_shared_from = Some(first);
             }
-            if u("expert_count").unwrap_or(0) > 0 {
-                return Err(Error::Unsupported(
-                    "Gemma 4 MoE (26B-A4B) is not supported yet; the dense 12B and 31B are".into(),
-                ));
-            }
+            // 26B-A4B (NRT-3, 2026-12-06): a dense GeGLU MLP and a softmax top-k expert block side by side, with the
+            // router reading the RMS-normed residual times `ffn_gate_inp.scale / sqrt(hidden)` and a per-expert output
+            // scale; the engine checks every tensor of it at load.
             let pattern = gemma4_sliding_pattern(gguf, family, blocks)?;
             let head_swa = u("attention.key_length_swa").unwrap_or(head_dim);
             let head_global = u("attention.key_length").unwrap_or(head_swa);
@@ -2123,12 +2159,16 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
             }
             let roles = layer_maps.entry(packed.layer).or_default();
             for expert in 0..packed.experts {
-                let (name, role) = packed.name_and_role(expert);
-                if roles.insert(role.clone(), name).is_some() {
-                    return fmt_err(format!(
-                        "duplicate expert tensor role '{role}' in layer {}",
-                        packed.layer
-                    ));
+                // SECURITY: a fused gate_up slab registers both roles, so a duplicate separate gate/up slab
+                // for the same layer is refused below instead of silently shadowing one (CWE-694).
+                for suffix in packed.part_suffixes() {
+                    let (name, role) = packed.part_name_and_role(expert, suffix);
+                    if roles.insert(role.clone(), name).is_some() {
+                        return fmt_err(format!(
+                            "duplicate expert tensor role '{role}' in layer {}",
+                            packed.layer
+                        ));
+                    }
                 }
             }
             continue;
@@ -2700,6 +2740,16 @@ mod packed_expert_tests {
                 "expert.2.down_proj".into()
             )
         );
+        // Gemma 4 fused gate/up slab: two roles per expert, and an odd row count is refused.
+        let fused = packed_experts("blk.2.ffn_gate_up_exps.weight", &[4, 1408, 2816]).unwrap().unwrap();
+        assert!(fused.gate_up);
+        assert_eq!(fused.part_suffixes(), &["gate_proj", "up_proj"]);
+        assert_eq!(
+            fused.part_name_and_role(3, "up_proj"),
+            ("layers.2.moe.experts.3.up_proj.weight".to_string(), "expert.3.up_proj".to_string())
+        );
+        assert!(packed_experts("blk.2.ffn_gate_up_exps.weight", &[4, 1407, 2816]).is_err());
+        assert_eq!(spec.part_suffixes(), &["down_proj"]);
         assert!(packed_experts("blk.7.ffn_gate_exps.weight", &[3, 64]).is_err());
         assert!(packed_experts("blk.7.ffn_gate_exps.weight", &[0, 64, 128]).is_err());
         assert!(packed_experts("blk.7.ffn_gate_exps.weight", &[4097, 64, 128]).is_err());
