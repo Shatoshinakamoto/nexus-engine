@@ -1319,3 +1319,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_201449Z_drive-safeguards_3146d2b,2026-12-06T20:14:49Z,drive-safeguards,3146d2b,,cloud container,pass,1070,0,4,"DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard"
 2026-12-06_201513Z_router9-runtime_d5dcfb6,2026-12-06T20:15:13Z,router9-runtime,d5dcfb6,,cloud container,pass,,,,"NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)"
 2026-12-06_201929Z_swarm_3f2bc9d,2026-12-06T20:19:29Z,swarm,3f2bc9d,claude/project-thread-u4polm,cloud container,pass,3,0,0,Cloud real-window click-through of the Peer swarm screen (SWM-10/SWM-13)
+2026-12-06_203325Z_swarm_71bf439,2026-12-06T20:33:25Z,swarm,71bf439,claude/project-thread-u4polm,user PC (Windows),pass,3,0,0,PC desktop click-through of the Peer swarm screen (SWM-10/SWM-13)
