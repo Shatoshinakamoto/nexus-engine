@@ -1,0 +1,47 @@
+{"exp": "L0_reference_forward_check", "prompt": "The capital of France is", "next": " Paris", "load_s": 2.0}
+{"exp": "L0_reference_pass", "text": "prose.txt", "tokens": 1024, "ppl": 29.83060835001651, "seconds": 7.1}
+{"exp": "L0_reference_pass", "text": "decoder.py", "tokens": 1024, "ppl": 3.9600360471941243, "seconds": 7.1}
+{"exp": "L0_reference_pass", "text": "gpl2.txt", "tokens": 1024, "ppl": 1.5980554572865144, "seconds": 6.8}
+{"exp": "L1_exact_duplicate_keys", "text": "prose.txt", "tokens": 1024, "duplicate_key_vectors": 0, "key_vectors": 49152}
+{"exp": "L2_mass_concentration", "text": "prose.txt", "queries": 512, "share_of_visible_keys_for_mass": {"0.9": 0.1012, "0.99": 0.316, "0.999": 0.5374}}
+{"exp": "L3_center_radius_page_bounds", "text": "prose.txt", "page": 16, "share_of_pages_skippable_with_guarantee_1e-3": 0.0}
+{"exp": "L4_cheap_score_filters", "text": "prose.txt", "top8_recall_sign_bits": 0.2512, "top8_recall_random_projection_16": 0.0983, "mass_in_top_quarter_by_sign_bits": 0.6604}
+{"exp": "L7_online_vs_two_pass_softmax", "text": "prose.txt", "cases": 1344, "bit_identical": 1, "max_rel_diff": 2.1953467239654856e-06}
+{"exp": "L5_kv_precision", "text": "prose.txt", "variant": "f16", "kl_mean": 1.991259978240123e-06, "kl_p99": 1.4779470802750438e-05, "top1_agree": 0.9990224828934506, "ppl_ref": 29.83060835001651, "ppl": 29.83358849862505}
+{"exp": "L5_kv_precision", "text": "prose.txt", "variant": "int8", "kl_mean": 0.038251668214797974, "kl_p99": 0.33094775676727295, "top1_agree": 0.8973607038123167, "ppl_ref": 29.83060835001651, "ppl": 31.0327425421488}
+{"exp": "L5_kv_precision", "text": "prose.txt", "variant": "int8_centered_keys", "kl_mean": 0.0037943865172564983, "kl_p99": 0.03243160620331764, "top1_agree": 0.9589442815249267, "ppl_ref": 29.83060835001651, "ppl": 29.89620480038238}
+{"exp": "L5_kv_precision", "text": "prose.txt", "variant": "int4", "kl_mean": 2.055231809616089, "kl_p99": 7.727231979370117, "top1_agree": 0.3147605083088954, "ppl_ref": 29.83060835001651, "ppl": 198.24961913775735}
+{"exp": "L5_kv_precision", "text": "prose.txt", "variant": "int4_centered_keys", "kl_mean": 0.20849628746509552, "kl_p99": 1.6169770956039429, "top1_agree": 0.7781036168132942, "ppl_ref": 29.83060835001651, "ppl": 36.777282564874504}
+{"exp": "L6_hadamard_before_4bit", "text": "prose.txt", "arm": "q4_blocks32", "weight_sq_error_rel": 1.0, "kl_mean": 0.2021915465593338, "kl_p99": 0.9167196154594421, "top1_agree": 0.7673509286412512, "ppl_ref": 29.83060835001651, "ppl": 37.54045456348889}
+{"exp": "L6_hadamard_before_4bit", "text": "prose.txt", "arm": "q4_blocks32_hadamard64", "weight_sq_error_rel": 0.8906773429843999, "kl_mean": 0.16312064230442047, "kl_p99": 0.8607394099235535, "top1_agree": 0.7761485826001955, "ppl_ref": 29.83060835001651, "ppl": 34.724435364657374}
+{"exp": "L8_prompt_lookup_drafts", "text": "prose.txt", "positions": 1015, "proposal_rate": 0.5793, "first_token_acceptance": 0.2381, "mean_accepted_of_8": 0.558}
+{"exp": "L9_escalation_signals", "text": "prose.txt", "error_rate": 0.6266, "auroc_entropy": 0.8341, "auroc_low_margin": 0.8484, "auroc_low_top1_prob": 0.8633}
+{"exp": "L1_exact_duplicate_keys", "text": "decoder.py", "tokens": 1024, "duplicate_key_vectors": 0, "key_vectors": 49152}
+{"exp": "L2_mass_concentration", "text": "decoder.py", "queries": 512, "share_of_visible_keys_for_mass": {"0.9": 0.0879, "0.99": 0.2799, "0.999": 0.4931}}
+{"exp": "L3_center_radius_page_bounds", "text": "decoder.py", "page": 16, "share_of_pages_skippable_with_guarantee_1e-3": 0.0}
+{"exp": "L4_cheap_score_filters", "text": "decoder.py", "top8_recall_sign_bits": 0.2653, "top8_recall_random_projection_16": 0.1032, "mass_in_top_quarter_by_sign_bits": 0.681}
+{"exp": "L7_online_vs_two_pass_softmax", "text": "decoder.py", "cases": 1344, "bit_identical": 0, "max_rel_diff": 3.1659665182814933e-06}
+{"exp": "L5_kv_precision", "text": "decoder.py", "variant": "f16", "kl_mean": 1.8622120023792377e-06, "kl_p99": 1.8450493371346965e-05, "top1_agree": 0.9990224828934506, "ppl_ref": 3.9600360471941243, "ppl": 3.9598146511069228}
+{"exp": "L5_kv_precision", "text": "decoder.py", "variant": "int8", "kl_mean": 0.02310233563184738, "kl_p99": 0.2692468464374542, "top1_agree": 0.9472140762463344, "ppl_ref": 3.9600360471941243, "ppl": 4.084984753636544}
+{"exp": "L5_kv_precision", "text": "decoder.py", "variant": "int8_centered_keys", "kl_mean": 0.0045411791652441025, "kl_p99": 0.056478336453437805, "top1_agree": 0.978494623655914, "ppl_ref": 3.9600360471941243, "ppl": 3.985028713123965}
+{"exp": "L5_kv_precision", "text": "decoder.py", "variant": "int4", "kl_mean": 1.7311040163040161, "kl_p99": 6.959146499633789, "top1_agree": 0.45454545454545453, "ppl_ref": 3.9600360471941243, "ppl": 23.21022146407749}
+{"exp": "L5_kv_precision", "text": "decoder.py", "variant": "int4_centered_keys", "kl_mean": 0.17875900864601135, "kl_p99": 1.8457081317901611, "top1_agree": 0.8406647116324536, "ppl_ref": 3.9600360471941243, "ppl": 4.718258464450741}
+{"exp": "L6_hadamard_before_4bit", "text": "decoder.py", "arm": "q4_blocks32", "weight_sq_error_rel": 1.0, "kl_mean": 0.18496555089950562, "kl_p99": 1.6020382642745972, "top1_agree": 0.8357771260997068, "ppl_ref": 3.9600360471941243, "ppl": 4.762243563195579}
+{"exp": "L6_hadamard_before_4bit", "text": "decoder.py", "arm": "q4_blocks32_hadamard64", "weight_sq_error_rel": 0.8906239236291449, "kl_mean": 0.14125801622867584, "kl_p99": 1.0295101404190063, "top1_agree": 0.844574780058651, "ppl_ref": 3.9600360471941243, "ppl": 4.426794734810941}
+{"exp": "L8_prompt_lookup_drafts", "text": "decoder.py", "positions": 1015, "proposal_rate": 0.6749, "first_token_acceptance": 0.2861, "mean_accepted_of_8": 0.514}
+{"exp": "L9_escalation_signals", "text": "decoder.py", "error_rate": 0.3079, "auroc_entropy": 0.8725, "auroc_low_margin": 0.8791, "auroc_low_top1_prob": 0.8841}
+{"exp": "L1_exact_duplicate_keys", "text": "gpl2.txt", "tokens": 1024, "duplicate_key_vectors": 0, "key_vectors": 49152}
+{"exp": "L2_mass_concentration", "text": "gpl2.txt", "queries": 512, "share_of_visible_keys_for_mass": {"0.9": 0.0832, "0.99": 0.2815, "0.999": 0.5032}}
+{"exp": "L3_center_radius_page_bounds", "text": "gpl2.txt", "page": 16, "share_of_pages_skippable_with_guarantee_1e-3": 0.0}
+{"exp": "L4_cheap_score_filters", "text": "gpl2.txt", "top8_recall_sign_bits": 0.2698, "top8_recall_random_projection_16": 0.1001, "mass_in_top_quarter_by_sign_bits": 0.6608}
+{"exp": "L7_online_vs_two_pass_softmax", "text": "gpl2.txt", "cases": 1344, "bit_identical": 0, "max_rel_diff": 2.091286887662136e-06}
+{"exp": "L5_kv_precision", "text": "gpl2.txt", "variant": "f16", "kl_mean": 9.960690476873424e-06, "kl_p99": 0.00010081652726512402, "top1_agree": 0.9980449657869013, "ppl_ref": 1.5980554572865144, "ppl": 1.5980737933108207}
+{"exp": "L5_kv_precision", "text": "gpl2.txt", "variant": "int8", "kl_mean": 0.14014381170272827, "kl_p99": 1.4277012348175049, "top1_agree": 0.8934506353861192, "ppl_ref": 1.5980554572865144, "ppl": 1.85914988703958}
+{"exp": "L5_kv_precision", "text": "gpl2.txt", "variant": "int8_centered_keys", "kl_mean": 0.024568641558289528, "kl_p99": 0.1929113268852234, "top1_agree": 0.9540566959921799, "ppl_ref": 1.5980554572865144, "ppl": 1.6299563348008381}
+{"exp": "L5_kv_precision", "text": "gpl2.txt", "variant": "int4", "kl_mean": 2.885680675506592, "kl_p99": 9.288835525512695, "top1_agree": 0.31671554252199413, "ppl_ref": 1.5980554572865144, "ppl": 36.20449674295898}
+{"exp": "L5_kv_precision", "text": "gpl2.txt", "variant": "int4_centered_keys", "kl_mean": 0.8457109332084656, "kl_p99": 5.7281084060668945, "top1_agree": 0.6901270772238515, "ppl_ref": 1.5980554572865144, "ppl": 3.965600974579785}
+{"exp": "L6_hadamard_before_4bit", "text": "gpl2.txt", "arm": "q4_blocks32", "weight_sq_error_rel": 1.0, "kl_mean": 1.117783546447754, "kl_p99": 7.410421371459961, "top1_agree": 0.6197458455522972, "ppl_ref": 1.5980554572865144, "ppl": 5.491586253111899}
+{"exp": "L6_hadamard_before_4bit", "text": "gpl2.txt", "arm": "q4_blocks32_hadamard64", "weight_sq_error_rel": 0.8903254943763037, "kl_mean": 0.9790027141571045, "kl_p99": 6.130908012390137, "top1_agree": 0.6529814271749755, "ppl_ref": 1.5980554572865144, "ppl": 4.809283235648891}
+{"exp": "L8_prompt_lookup_drafts", "text": "gpl2.txt", "positions": 1015, "proposal_rate": 0.6374, "first_token_acceptance": 0.1515, "mean_accepted_of_8": 0.206}
+{"exp": "L9_escalation_signals", "text": "gpl2.txt", "error_rate": 0.1232, "auroc_entropy": 0.8585, "auroc_low_margin": 0.8926, "auroc_low_top1_prob": 0.8901}
+{"exp": "L10_page_size_classes", "requests": 20000, "median_tokens": 546, "waste_fixed_16": 0.0074, "waste_fixed_256": 0.1127, "waste_pow2_16_to_1024": 0.1346, "waste_fibonacci_16_to_1424": 0.1181}

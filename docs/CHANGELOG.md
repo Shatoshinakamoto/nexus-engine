@@ -21,6 +21,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [Rust 220/220](../HistoryTest/runs/2026-12-06_062714Z_claude-rust_4473ee7/RUN.md), [UI 293/293](../HistoryTest/runs/2026-12-06_062718Z_claude-ui_4473ee7/RUN.md), [preview click-through 17/17](../HistoryTest/runs/2026-12-06_062735Z_claude-ui-develop-preview_4473ee7/RUN.md).
 
+## 2026-12-06 - Arena ideas catalogue and lab tests (L1-L11)
+
+### Added
+- [arena-ideas-catalog](research/arena-ideas-catalog.md): every idea in all 181 Arena `arena-nexus-engine` Markdown files (189 rows: 58 done, 49 concrete, 37 possible, 6 speculative, 39 rejected; BioLLM wet-lab corpus out of scope).
+- Test tooling `scripts/real/arena_idea_lab.py` (numpy Qwen2 reference forward + 10 experiments) and `scripts/real/task_vector_lab.py`.
+
+### Evidence
+- [`2026-12-06_064725Z`](../HistoryTest/runs/2026-12-06_064725Z_arena-idea-lab_bc4458e/RUN.md): on Qwen2.5-0.5B, FP16 KV is lossless; int8 KV needs centered keys (top-1 agreement 95-98% vs 89-95%); Hadamard-64 before 4-bit weights cuts KL 12-24%; exact-key dedup, center-radius page bounds, sign-bit scores and Fibonacci pages fail.
+- [`2026-12-06_065233Z`](../HistoryTest/runs/2026-12-06_065233Z_arena-idea-lab_bc4458e/RUN.md): SmolLM2-135M fine-tune vs base: exact XOR delta 8.4 vs 10.7 bits/weight; low-rank deltas too lossy for a full fine-tune.
+- [`2026-12-06_065327Z`](../HistoryTest/runs/2026-12-06_065327Z_arena-idea-lab_bc4458e/RUN.md): a second codec layer on `.nxwp` saves 0-0.4%.
+
 ## 2026-12-06 - Arena suggestions: singleflight model load, late prefix lookup, NXWP exact weight codec (AR-01, AR-02, AR-C1..C5)
 
 ### Added

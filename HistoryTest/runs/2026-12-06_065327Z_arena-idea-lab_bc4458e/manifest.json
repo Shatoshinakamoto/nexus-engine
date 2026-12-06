@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5650b84ac785bf1354352d3df558d3382ee22d486e64f114b8f8bbe95b8d3afc",
+   "size": 1756
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "59ad37b25fdac0ed899808f97c319a49b66d33220f85ee7fbe3d8076465bdb2c",
+   "size": 133
+  },
+  "logs/nx31.txt": {
+   "sha256": "129edb139e7b414a12f3ad5ecb3116ebfdfea0b5e8b514d70eef466e71142829",
+   "size": 103
+  },
+  "results/summary.txt": {
+   "sha256": "8ebc9c97e5783b96be50ec93639fee25b549da0e12c8a3c1906f99ee593f0803",
+   "size": 280
+  }
+ },
+ "previous": {
+  "manifest_sha256": "03e52606ba40624c4afe61962aa3ea5cead001751534c5b41c344149d9b65d48",
+  "run_id": "2026-12-06_065233Z_arena-idea-lab_bc4458e"
+ },
+ "run": {
+  "area": "arena-idea-lab",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T06:53:27Z",
+  "commit": "bc4458e6ccbe9445e251978ae5a1308350bb4dbb",
+  "count_unit": "",
+  "date_utc": "2026-12-06T06:53:27Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_065327Z_arena-idea-lab_bc4458e",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NX-31: second codec layer (zstd-19 / xz-6) on top of NXWP output",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

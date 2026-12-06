@@ -85,6 +85,10 @@ thread (NR ids; RTM-19 fit cards), `nexus-develop/` by the Develop tab thread (D
 
 ## 6. Suggested order for the remaining gaps
 
+The full idea list, including the brainstorm corpus and the 2026-12-06 lab tests, is in
+[arena-ideas-catalog](arena-ideas-catalog.md). The lab added `AR-21`: int8 KV with centered keys (L5c) after
+RTM-8 FP16 KV (L5a, measured lossless).
+
 1. `AR-03` scratch reuse in attention (small, exact, measurable) and `AR-18` global prefill budget (opt-in).
 2. `AR-06` one byte ledger, then `AR-07` SWA page reclamation and RTM-8 f16 KV.
 3. `AR-C4` a weight provider that leases NXWP tiles, only for hosts where the cost gate passes (slow disks,

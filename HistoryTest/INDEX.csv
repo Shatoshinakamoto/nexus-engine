@@ -1241,3 +1241,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_062735Z_claude-ui-develop-preview_4473ee7,2026-12-06T06:27:35Z,claude-ui-develop-preview,4473ee7,,cloud container,pass,,,,Connections presets and Develop connector tools click-through
 2026-12-06_062909Z_weightpack-baselines_a55595d,2026-12-06T06:29:09Z,weightpack-baselines,a55595d,,cloud container,pass,3,,,Compression controls and arena head-to-head on real weights
 2026-12-06_062946Z_weightpack_a55595d,2026-12-06T06:29:46Z,weightpack,a55595d,,cloud container,pass,12,0,0,nexus-weightpack unit tests + clippy after dedup and repetition probe
+2026-12-06_064725Z_arena-idea-lab_bc4458e,2026-12-06T06:47:25Z,arena-idea-lab,bc4458e,,cloud container,pass,,,,Arena ideas lab: 10 small experiments on real Qwen2.5-0.5B activations
+2026-12-06_065233Z_arena-idea-lab_bc4458e,2026-12-06T06:52:33Z,arena-idea-lab,bc4458e,,cloud container,pass,,,,Arena ideas lab L11: base + delta (task vectors) on SmolLM2-135M base vs Instruct
+2026-12-06_065327Z_arena-idea-lab_bc4458e,2026-12-06T06:53:27Z,arena-idea-lab,bc4458e,,cloud container,pass,1,,,NX-31: second codec layer (zstd-19 / xz-6) on top of NXWP output
