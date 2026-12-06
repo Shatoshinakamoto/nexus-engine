@@ -1,4 +1,14 @@
-"""Generates claude-ui/src/lib/providerCatalog.ts from a curated list plus the models.dev catalog (MIT)."""
+"""Generates claude-ui/src/lib/providerCatalog.ts from a curated list plus the models.dev catalog (MIT).
+
+Usage: python3 scripts/gen-provider-catalog.py <models.dev api.json> <output .ts>
+  The api.json file is downloaded by the person first (curl -fsSL https://models.dev/api.json -o api.json) and
+  read as data only; this script makes no network requests (docs/commands/gen-provider-catalog.md).
+Security: input is untrusted JSON (json.load only, no eval; CWE-95). Only providers whose npm package is
+  @ai-sdk/openai-compatible (or @ai-sdk/openai), whose address is https with a plain host (no templates, credentials, query, local or
+  IP hosts) and whose id, name and key name match allow-lists are written, so a poisoned catalog cannot point a
+  preset at this computer or inject code into the generated file (CWE-918, CWE-94). Strings are written with
+  json.dumps. Owner request 2026-12-06 (9router providers in Connections).
+"""
 import json, re, sys, datetime
 src, out = sys.argv[1], sys.argv[2]
 d = json.load(open(src))

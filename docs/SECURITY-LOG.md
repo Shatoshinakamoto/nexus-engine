@@ -2,6 +2,30 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Connector sign-in (OAuth 2.1) and connector tool calls asked every time
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-352, CWE-522, CWE-918, CWE-88, CWE-862, CWE-359, CWE-400, CWE-94 considered; OWASP LLM01/LLM06
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** claude-rust/core/src/mcp_client.rs, mcp_oauth.rs, mcp_bridge.rs, catalog_search.rs (send), spawn.rs
+  (open_sign_in_page), connections.rs, limits.rs; claude-ui Connections, ConnectorCatalog, ProviderCatalog, Develop
+  chat (lib/develop.ts tool parsing and fencing); scripts/gen-provider-catalog.py
+- **What changed:** remote MCP connectors behind the Connections switch. Sign-in follows OAuth 2.1 (PKCE S256
+  required, constant-time `state`, RFC 8707 `resource` bound to the connector, RFC 8252 loopback redirect on
+  127.0.0.1 with a loopback-only, GET /callback-only, time-limited listener); every sign-in endpoint must be https
+  and public; tokens live in the key store and are refreshed there. The sign-in opener accepts https only and runs
+  after a native dialog. Each `mcp.call` asks the person in a native dialog with the arguments; audit keeps host and
+  tool only. Chats accept only switched-on connectors and listed tools, 3 calls a reply, 4 rounds a message;
+  results and tool descriptions are fenced or flattened and labelled as data. Provider and connector presets are
+  generated or written with allow-lists and re-checked by the shell.
+- **Accepted risk:** a connector sees what a chat sends it and its results may carry prompt injection; fencing
+  lowers but does not remove that, so the person's approval of each call is the main control. The opener is an
+  exception to the fixed host allow-list (it opens the authorization server the connector names). Real sign-ins with
+  vendors are not tested yet (fakes and preview only).
+- **Why it is secure now:** NIST AC-6, AU-2, IA-5, SC-7, SC-8; OWASP ASVS V3/V51 (OAuth), A10:2021; RFC 9700.
+- **Verification:** `cargo test -q` in claude-rust/core (207 + 13 passed, incl. the OAuth sign-in and asks-each-call
+  bridge test); `npm test` in claude-ui (293 passed, incl. connector-tools and provider-catalog); preview
+  click-through 17/17. Runs: HistoryTest/runs/2026-12-06_062714Z_claude-rust_4473ee7, 2026-12-06_062718Z_claude-ui_4473ee7, 2026-12-06_062735Z_claude-ui-develop-preview_4473ee7.
+
 ## 2026-12-06 — Develop web page reads are SSRF-checked; GitHub and remote chats stay behind the Connections switch
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-918, CWE-22, CWE-359, CWE-522, CWE-79, CWE-400 considered; OWASP LLM01

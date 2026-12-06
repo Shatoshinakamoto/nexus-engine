@@ -1231,3 +1231,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_053959Z_claude-ui_af139a2,2026-12-06T05:39:59Z,claude-ui,af139a2,,cloud container,pass,282,0,0,claude-ui tests after Develop connectors (DEV-25..28)
 2026-12-06_054122Z_claude-ui-develop-preview_af139a2,2026-12-06T05:41:22Z,claude-ui-develop-preview,af139a2,,cloud container,pass,,,,Develop connectors click-through in the browser preview (DEV-25..28)
 2026-12-06_054136Z_claude-ui-develop-preview_af139a2,2026-12-06T05:41:36Z,claude-ui-develop-preview,af139a2,,cloud container,pass,,,,Develop parity click-through regression after connectors
+2026-12-06_062714Z_claude-rust_4473ee7,2026-12-06T06:27:14Z,claude-rust,4473ee7,,cloud container,pass,220,0,0,claude-rust core tests with MCP connectors
+2026-12-06_062718Z_claude-ui_4473ee7,2026-12-06T06:27:18Z,claude-ui,4473ee7,,cloud container,pass,293,0,0,claude-ui tests with provider and connector catalogs
+2026-12-06_062735Z_claude-ui-develop-preview_4473ee7,2026-12-06T06:27:35Z,claude-ui-develop-preview,4473ee7,,cloud container,pass,,,,Connections presets and Develop connector tools click-through
