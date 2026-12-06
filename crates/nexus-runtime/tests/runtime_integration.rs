@@ -6122,6 +6122,47 @@ mod serving_session {
         assert_eq!(eng.prefix_cache_stats().late_hits, before);
     }
 
+    /// AR-21 / RTM-8 (arena NX-08, NX-18): opt-in compressed KV pages. f16 halves and int8c roughly quarters the
+    /// stored KV bytes; both still generate; f16 keeps the greedy tokens of the exact path on this model; the
+    /// default stays exact f32; a prefix-cache hit with compressed pages gives the same tokens as a cold run.
+    #[test]
+    fn compressed_kv_pages_shrink_memory_and_keep_generating() {
+        use nexus_runtime::kv_store::KvStore;
+        let scratch = ScratchDir::new("kv_store");
+        let eng = engine(&scratch);
+        assert_eq!(eng.kv_store(), KvStore::F32, "default must stay exact");
+        let prompt: Vec<u32> = (0..70).map(|i| 4 + (i * 7 % 17)).collect();
+        let params = GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() };
+        let mut cb = |_: u32, _: &str| true;
+        let mut results = Vec::new();
+        for store in [KvStore::F32, KvStore::F16, KvStore::Int8Centered] {
+            eng.set_kv_store(store);
+            let mut s = eng.begin_session(prompt.clone(), &params, SpecOptions::off()).unwrap();
+            s.prefill(usize::MAX).unwrap();
+            while !s.is_done() {
+                s.step(&mut cb).unwrap();
+            }
+            let bytes = s.kv_stored_bytes();
+            let out = s.finish(&mut cb);
+            assert_eq!(out.token_ids.len(), 12, "{store:?} stopped early");
+            results.push((store, bytes, out.token_ids));
+        }
+        let (f32_bytes, f16_bytes, i8_bytes) = (results[0].1, results[1].1, results[2].1);
+        assert_eq!(f16_bytes * 2, f32_bytes, "f16 pages are exactly half of f32 pages");
+        // Page 0 stays f32 (it defines the key centre) and every head adds a 4-byte scale per token, so on this
+        // tiny synthetic model int8c lands between a quarter and a half; on real head sizes it is about 27%.
+        assert!(i8_bytes < f16_bytes, "int8c must be below f16: {i8_bytes} vs {f16_bytes}");
+        assert_eq!(results[1].2, results[0].2, "f16 KV changed the greedy tokens");
+        // Prefix-cache hit with int8c pages: same tokens as a cold int8c run of the same prompt.
+        eng.set_kv_store(KvStore::Int8Centered);
+        eng.enable_prefix_cache(2, 4096);
+        let cold = run(&eng, &prompt, 12, SpecOptions::off());
+        let warm = run(&eng, &prompt, 12, SpecOptions::off());
+        assert_eq!(cold.token_ids, warm.token_ids);
+        assert!(eng.prefix_cache_stats().hits >= 1);
+        eng.set_kv_store(KvStore::F32);
+    }
+
     #[allow(clippy::duplicated_attributes)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     #[allow(clippy::useless_attribute)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// SECURITY: the batched pass must be bit-identical to the serial one (no divergence an attacker could use to
