@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f29bf005234b7e4fcb44fc09c88f45297524561b055f74e68e03a305fc7fe3a4",
+   "size": 1755
+  },
+  "command.txt": {
+   "sha256": "6d54d1c447a6a54193bb420d7eb4149bf868d9df529c412054c243b1dfd556a8",
+   "size": 374
+  },
+  "environment.md": {
+   "sha256": "e5ec3ba78e1d4e470fab8c232167f7f8e8a9aa255e60165595e357ad16f95f21",
+   "size": 235
+  },
+  "logs/output.log": {
+   "sha256": "76a8297910841f9c09f794bc7b08ecb2327acecd9788bd2f2d1f0520c4785193",
+   "size": 80990
+  },
+  "results/summary.txt": {
+   "sha256": "a4ed8d6c9c5dcb74cf5711e73f707a7d8486d84c5a1d2e7e7b5324efb86240e2",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac8ddb539c26c17acbbf418fa232fba2edd006c680f46eacb10b54708a42a0a8",
+  "run_id": "2026-12-06_210526Z_ar-c4-cost-gate_de4fe59"
+ },
+ "run": {
+  "area": "ar07-swa-reclaim",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c8453226a983e238e26c3742cd4b2d63c100ecdf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T21:26:59Z",
+  "dirty": false,
+  "duration_s": 26.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_212659Z_ar07-swa-reclaim_c845322",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1017,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 40
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-07 reclaim: bit identity and fail-closed tests, plus regression suites with reclaim on",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

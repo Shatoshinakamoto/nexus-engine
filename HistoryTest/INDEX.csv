@@ -1355,3 +1355,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_210321Z_ar06-ledger_de4fe59,2026-12-06T21:03:21Z,ar06-ledger,de4fe59,,cloud container,pass,,,,AR-06: scheduler page charge vs unique KV pages with a shared prefix
 2026-12-06_210417Z_ar06-ledger_de4fe59,2026-12-06T21:04:17Z,ar06-ledger,de4fe59,,cloud container,pass,,,,AR-06: shared-prefix batch under tight vs loose KV budget
 2026-12-06_210526Z_ar-c4-cost-gate_de4fe59,2026-12-06T21:05:26Z,ar-c4-cost-gate,de4fe59,,cloud container,pass,,,,AR-C4: cloud host disk speed vs NXWP decode (cost gate)
+2026-12-06_212659Z_ar07-swa-reclaim_c845322,2026-12-06T21:26:59Z,ar07-swa-reclaim,c845322,,cloud container,pass,1017,0,7,"AR-07 reclaim: bit identity and fail-closed tests, plus regression suites with reclaim on"
