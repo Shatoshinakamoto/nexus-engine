@@ -1,0 +1,11 @@
+id: 2026-12-06_210000Z_runtime-latency_ffa8190-2
+verdict: partial
+verdict_reason: Tests pass and LAT-11 wins; transposed hsum slows single-token decode on this CPU (12-29%), reported to the runtime-methods thread
+passed: 1047
+failed: 0
+skipped: 7
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ffa81903bef5dd1b6ad16cd3de3aabc78b04cc35
+machine: pc
