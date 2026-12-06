@@ -2,6 +2,36 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Develop Bypass permissions: time-limited, person-opened, still refuses shells (accepted risk)
+- **Type:** accepted risk + hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-250, CWE-367, CWE-862 considered
+- **Severity:** no CVSS (design decision); local only, KEV not applicable
+- **Affected:** claude-rust/core/src/develop.rs, develop_bridge.rs; claude-ui Develop chat
+- **What changed:** new person-only action `bypassSet` opens a 15/30/60-minute window per project after a native
+  dialog; inside it the model actor may approve and run that project's checks. Shell interpreters, inline code
+  flags and privilege-raising programs are still refused (`develop::bypass_refusal`); every model approval and run
+  is audited with decision `bypass`; turning it off needs no dialog; `projectUpdate` cannot set the field; the MCP
+  server (`nexus-develop mcp`) never gets these powers.
+- **Accepted risk:** build tools (`cargo test`, `npm test`, `make`) run the project's own scripts, so a model in an
+  open window can cause code in the project to run with the person's rights (inside the attached folder as working
+  directory, reduced environment without keys, time limit). The person accepts this by turning the window on; the
+  dialog and the feature page say so. Mitigations: short window, per project, kill switch, audit trail.
+- **Why it is secure now:** temporary, explicitly granted elevation (NIST AC-2(2), AC-6), re-checked in the shell on
+  every call and under the board lock (CWE-367), audit (AU-2, AU-10).
+- **Verification:** `cargo test -q` in claude-rust/core 202/202 (bridge::develop_bypass_permissions_window,
+  develop::bypass_window_is_person_only_and_bounded); HistoryTest/runs/2026-12-06_051734Z_claude-rust_c32c92e.
+
+## 2026-12-06 — Develop attachments and saved UI state are treated as untrusted
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, OWASP LLM01
+- **Severity:** low
+- **Affected:** claude-ui/src/lib/develop.ts (fileBlock, loadPanels), DevelopThreads.tsx
+- **What changed:** attached text files are fenced with a fence longer than any backtick run in the file and
+  labelled as data, names cleaned, 4 files of 64 KiB (read cap 256 KiB); pictures re-encoded as PNG; saved panel
+  layout and thumbs feedback parsed with allow-lists.
+- **Why it is secure now:** file text cannot close its block and pose as the person's words; oversized input is cut.
+- **Verification:** claude-ui `npm test` 275/275 (HistoryTest/runs/2026-12-06_051752Z_claude-ui_c32c92e).
+
 ## 2026-12-05 — Context compaction is opt-in, bounded and always reported (MPX-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-835, CWE-74, CWE-754

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "979a6e90cd7cc48d1cb9e13caee361c6e3db852f453af473175aa0237fd3c20c",
+   "size": 2095
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "c87931a90a6e95be4a37ae686a026776f6c0a131674c9709bd572ac281d27701",
+   "size": 7098
+  },
+  "command.txt": {
+   "sha256": "e0dfbfe112e5fff65c464104b6cd3540130443516585ac06a6dc96d1c6d75725",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "2e2d502d58976d89ff9e0cf6d8ebc9e1d3114249f85d37e51f258c684177f8d5",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "8e84b037b5eac9868c70f2ac59246f3b8fe063db7afa33a8cb250843d2883d9d",
+   "size": 20
+  },
+  "results/results.json": {
+   "sha256": "e1913ba4c9f8932f1b3dcda129590ecbf40f2063e37b0d09e9cdaeb96dbc6b27",
+   "size": 1835
+  },
+  "results/summary.txt": {
+   "sha256": "057ef875335147f9573f44d5f158ea7a8ca3dd865dacfe99747d1201ac03750a",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fe50735470c1a3c5d7f1d8b7721cbca49ea2c4dd58bc07a6d4fc05c405369ca0",
+  "run_id": "2026-12-06_051752Z_claude-ui_c32c92e"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c32c92eea2b2d9c9efe0e68a22e8e6ccba6bed37",
+  "count_unit": "",
+  "date_utc": "2026-12-06T05:18:03Z",
+  "dirty": false,
+  "duration_s": 15.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_051803Z_claude-ui-develop-preview_c32c92e",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Develop tab Claude parity thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop page click-through in the browser preview: theme, side panels, slash commands, Bypass, attachments",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

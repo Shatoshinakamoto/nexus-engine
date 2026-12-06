@@ -17,6 +17,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-06_044324Z`](../HistoryTest/runs/2026-12-06_044324Z_runtime-qwen35-35b-trace_3ec160b/RUN.md) (owner's PC, CPU): the stray `.cw` before `</think>` also appears in llama.cpp on the same Q4_K_M file and wins by 3.07 logits; it is the model/quant, not NEXUS. One prompt matches llama.cpp token for token; the others first differ at near-ties.
 - [`2026-12-06_044151Z`](../HistoryTest/runs/2026-12-06_044151Z_runtime-qwen35-trace_740fae3/RUN.md): 0.8B smoke run of the trace test.
 
+## 2026-12-06 - Develop: Claude-style dark theme, side panels, desktop parity and Bypass permissions (DEV-21..DEV-24)
+
+### Added
+- Claude-style warm dark theme scoped to the Develop page, with a toggle back to the app theme; collapsible rail;
+  shortcuts `Ctrl+K`, `Ctrl+Shift+O`, `Ctrl+B`, `Ctrl+/`, `Ctrl+Shift+P`.
+- Side panels that can be open together (Context window, Subthreads, Artifacts, Progress, Environment), stacked or
+  side by side (`DevelopSidePanels.tsx`); they replace the context drawer and the single artifacts pane.
+- Composer: response styles, extended thinking (folded Thinking block), picture and text-file attachments (drag and
+  drop), slash commands, Stop; chat rename, export as Markdown, delete, thumbs feedback (local only).
+- Bypass permissions: bridge action `develop.act bypassSet {projectId, minutes: 0|15|30|60}` (person only, native
+  dialog to turn on, none to turn off), project field `bypassUntil`, `develop::bypass_active`, `set_bypass`,
+  `bypass_refusal`; inside the window the model actor may `checkApprove`, `checkRun`, `creditScan` and
+  `importWorkflows` for that project. UI mode **Bypass** with countdown banner and **Stop bypass**.
+
+### Changed
+- `projectUpdate` refuses `bypassUntil` for everyone; `develop::now_ms` is public.
+- The two bridge tests that run checks take turns (the bridge allows one check at a time).
+
+### Test evidence
+- [HistoryTest/runs/2026-12-06_051734Z_claude-rust_c32c92e](../HistoryTest/runs/2026-12-06_051734Z_claude-rust_c32c92e/RUN.md) (202/202)
+- [HistoryTest/runs/2026-12-06_051752Z_claude-ui_c32c92e](../HistoryTest/runs/2026-12-06_051752Z_claude-ui_c32c92e/RUN.md) (275/275)
+- [HistoryTest/runs/2026-12-06_051803Z_claude-ui-develop-preview_c32c92e](../HistoryTest/runs/2026-12-06_051803Z_claude-ui-develop-preview_c32c92e/RUN.md) (25/25)
+
+---
+
 ## 2026-12-05 - Context compaction (MPX-13)
 
 ### Added

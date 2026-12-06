@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a10ab784367cac97fc331c63fbce2659f295091d98a10b8cbd11f0ebe81835e5",
+   "size": 1648
+  },
+  "command.txt": {
+   "sha256": "7bc8e9bb2ce8a7f891d0ac655a98eba61bfa33226e578486615ae9161c722f60",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "2e9aa5852cba650ee726debec0e27302921aa5a0f0ac9362dfb69dbf2e6abbe8",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "8c3d628fd90f5f6036d18f76cc36c3425644609f1ca4122f1d60bc5c5b5c1d68",
+   "size": 677
+  },
+  "results/summary.txt": {
+   "sha256": "c92483d66ba59016062faf20fc893b8bbc3ea28c1e98e20feb23ab9a63fbef4a",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68a084cd552f18a7ccea0d426ac5dd6014aeb4575a7784b41f50c1d6d7af21e2",
+  "run_id": "2026-12-06_044324Z_runtime-qwen35-35b-trace_3ec160b"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c32c92eea2b2d9c9efe0e68a22e8e6ccba6bed37",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T05:17:34Z",
+  "dirty": false,
+  "duration_s": 6.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_051734Z_claude-rust_c32c92e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 202,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Develop tab Claude parity thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core tests after Bypass permissions (DEV-24)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
