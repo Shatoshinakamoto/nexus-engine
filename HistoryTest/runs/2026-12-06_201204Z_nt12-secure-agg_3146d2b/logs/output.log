@@ -1,0 +1,75 @@
+{
+  "cost_671b_full_roles_adapter": {
+    "client_mask_ms": 5643.345513,
+    "clients": 10,
+    "encode_ms": 334.243021,
+    "keystream_bytes_per_client": 2274306048,
+    "params": 63175168,
+    "server_add_ms_per_client": 195.45481900000001,
+    "wire_bytes_bf16_nxu_payload": 126350336,
+    "wire_bytes_masked_u32": 252700672,
+    "x25519_agreements_per_client": 9
+  },
+  "cost_deepseek_lite_adapter": {
+    "client_mask_ms": 554.999151,
+    "clients": 10,
+    "encode_ms": 37.387345,
+    "keystream_bytes_per_client": 248400000,
+    "params": 6900000,
+    "server_add_ms_per_client": 27.136452,
+    "wire_bytes_bf16_nxu_payload": 13800000,
+    "wire_bytes_masked_u32": 27600000,
+    "x25519_agreements_per_client": 9
+  },
+  "exactness": {
+    "client_mask_ms": 74.4545925,
+    "clients": 10,
+    "masked_word_mean_over_2^31": 0.9996758537749479,
+    "max_abs_error_vs_f64_sum": 3.166496753692627e-8,
+    "params": 1048576,
+    "scale_log2": 27.0,
+    "server_sum_ms": 6.106176,
+    "unmasked_sum_bit_exact": true
+  },
+  "lab": "nt12_secure_agg_lab",
+  "not_built": [
+    "dropout recovery (Shamir shares, second round)",
+    "authenticated key adverts",
+    "per-client range proofs"
+  ],
+  "robustness": [
+    {
+      "attack": "scaled_flip",
+      "clients": 10,
+      "poisoned": 2,
+      "rel_error_vs_honest_mean": {
+        "median": 0.1914901325545023,
+        "multi_krum": 0.0032172029375157345,
+        "plain_mean_secure_agg_view": 4.130141180884251,
+        "trimmed_mean_20pct": 0.18443857859989124
+      }
+    },
+    {
+      "attack": "same_norm_flip",
+      "clients": 10,
+      "poisoned": 2,
+      "rel_error_vs_honest_mean": {
+        "median": 0.18725964460828057,
+        "multi_krum": 0.008730240617366094,
+        "plain_mean_secure_agg_view": 0.3985311889115896,
+        "trimmed_mean_20pct": 0.1794386330737989
+      }
+    },
+    {
+      "attack": "same_norm_flip",
+      "clients": 10,
+      "poisoned": 3,
+      "rel_error_vs_honest_mean": {
+        "median": 0.2797387597730768,
+        "multi_krum": 0.011261892687293499,
+        "plain_mean_secure_agg_view": 0.5931458194085907,
+        "trimmed_mean_20pct": 0.4277361170679358
+      }
+    }
+  ]
+}

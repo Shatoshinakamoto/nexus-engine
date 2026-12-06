@@ -1,0 +1,11 @@
+id: 2026-12-06_201513Z_router9-runtime_d5dcfb6
+verdict: pass
+verdict_reason: Runtime works as a 9router provider end to end after the fix.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d5dcfb6e56834bd89a9f7a703e82f774fe5f6e62
+machine: cloud

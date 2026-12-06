@@ -1315,4 +1315,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_112426Z_runtime-ar18-probe_6e732fd,2026-12-06T11:24:26Z,runtime-ar18-probe,6e732fd,,cloud container,pass,,,,AR-18 probe with global prefill budget 32
 2026-12-06_113055Z_nxu-header-cap_ea9dbd0,2026-12-06T11:30:55Z,nxu-header-cap,ea9dbd0,main,cloud container,pass,20,0,0,nxu unit tests after raising the header cap to 512 KiB (NT-14)
 2026-12-06_115205Z_router9_3b5b996,2026-12-06T11:52:05Z,router9,3b5b996,,cloud container,pass,556,0,,nexus-router9 unit tests after GPU pool fit fix
+2026-12-06_201204Z_nt12-secure-agg_3146d2b,2026-12-06T20:12:04Z,nt12-secure-agg,3146d2b,main,cloud container,pass,,,,NT-12 research: secure aggregation (pairwise masking) cost and robustness cost
+2026-12-06_201449Z_drive-safeguards_3146d2b,2026-12-06T20:14:49Z,drive-safeguards,3146d2b,,cloud container,pass,1070,0,4,"DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard"
+2026-12-06_201513Z_router9-runtime_d5dcfb6,2026-12-06T20:15:13Z,router9-runtime,d5dcfb6,,cloud container,pass,,,,"NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)"
 2026-12-06_201929Z_swarm_3f2bc9d,2026-12-06T20:19:29Z,swarm,3f2bc9d,claude/project-thread-u4polm,cloud container,pass,3,0,0,Cloud real-window click-through of the Peer swarm screen (SWM-10/SWM-13)
