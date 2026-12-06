@@ -222,8 +222,11 @@ impl KvPageBuf {
         match self {
             Self::F32(v) => out.copy_from_slice(&v[a..a + n]),
             Self::F16(h) => {
-                for (d, &b) in out.iter_mut().zip(&h[a..a + n]) {
-                    *d = half_to_f32(b);
+                // F16C when the CPU has it (exact, so same bits); otherwise the branch-free scalar decode.
+                if !nexus_ternary_kernels::fast_kernels::try_halves_to_f32(&h[a..a + n], out) {
+                    for (d, &b) in out.iter_mut().zip(&h[a..a + n]) {
+                        *d = half_to_f32(b);
+                    }
                 }
             }
             Self::I8 { q, scale } => {
@@ -302,6 +305,25 @@ mod tests {
         for h in 0..=u16::MAX {
             assert_eq!(half_to_f32(h).to_bits(), f16_to_f32(h).to_bits(), "{h:#06x}");
         }
+        // Hardware path (when present): same bits for every non-NaN pattern, NaN stays NaN (quieted).
+        let all: Vec<u16> = (0..=u16::MAX).collect();
+        let mut hw = vec![0.0f32; all.len()];
+        if nexus_ternary_kernels::fast_kernels::try_halves_to_f32(&all, &mut hw) {
+            for (&h, &f) in all.iter().zip(&hw) {
+                let want = f16_to_f32(h);
+                if want.is_nan() {
+                    assert!(f.is_nan(), "{h:#06x}");
+                } else {
+                    assert_eq!(f.to_bits(), want.to_bits(), "{h:#06x}");
+                }
+            }
+        }
+        // Odd lengths (tail loop) and length mismatch.
+        let mut odd = vec![0.0f32; 13];
+        if nexus_ternary_kernels::fast_kernels::try_halves_to_f32(&all[1000..1013], &mut odd) {
+            assert!(odd.iter().zip(&all[1000..1013]).all(|(a, &h)| a.to_bits() == f16_to_f32(h).to_bits()));
+        }
+        assert!(!nexus_ternary_kernels::fast_kernels::try_halves_to_f32(&all[..3], &mut odd));
     }
 
     #[test]

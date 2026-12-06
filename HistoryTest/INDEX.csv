@@ -1314,3 +1314,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_202702Z_runtime-kv-store_ddcdbd1,2026-12-06T20:27:02Z,runtime-kv-store,ddcdbd1,,cloud container,pass,6,0,0,Compressed KV after parallel head split (rebuilt binaries)
 2026-12-06_203327Z_runtime-kv-store_dc3e93e,2026-12-06T20:33:27Z,runtime-kv-store,dc3e93e,,cloud container,pass,6,0,0,f16 KV with F16C row decode
 2026-12-06_203651Z_runtime-kv-store_dc3e93e,2026-12-06T20:36:51Z,runtime-kv-store,dc3e93e,,cloud container,pass,,,,Long-prompt time split: prefill vs decode per KV dtype
+2026-12-06_204523Z_runtime-kv-store_a4cc9c5,2026-12-06T20:45:23Z,runtime-kv-store,a4cc9c5,,cloud container,pass,,,,Prefill vs decode split after block decode
