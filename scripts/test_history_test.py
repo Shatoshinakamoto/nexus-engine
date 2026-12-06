@@ -188,6 +188,40 @@ class PackAndVerify(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("chain: the manifest of %s changed" % first.name, out)
 
+    def test_chain_correction_needs_exact_hashes_and_git_proof(self) -> None:
+        """A CHAIN-CORRECTIONS.csv entry clears one broken link only with both exact hashes and Git proof."""
+        first, second = self.add(), self.add()
+        recorded = H.sha256_file(str(first / "manifest.json"))
+        (first / "logs" / "run.log").write_text("Ran 99 tests\n")
+        doc = json.loads((first / "manifest.json").read_text())
+        H.write_manifest(str(first), doc["run"], doc["previous"])
+        current = H.sha256_file(str(first / "manifest.json"))
+        commit = "ab" * 20
+
+        def write(rec: str, cur: str, proof: str) -> None:
+            (self.hist / H.CHAIN_CORRECTIONS).write_text(
+                "run_id,previous_run_id,recorded_sha256,current_sha256,proof_commit,date,reason\n"
+                "%s,%s,%s,%s,%s,2026-12-06,test\n" % (second.name, first.name, rec, cur, proof))
+
+        real = H.git_blob_sha256
+        self.addCleanup(setattr, H, "git_blob_sha256", real)
+        # 1. exact hashes, but Git cannot show the old manifest: still a failure
+        write(recorded, current, commit)
+        H.git_blob_sha256 = lambda c, r: None
+        self.assertEqual(self.h("verify", "--no-gitleaks")[0], 1)
+        # 2. Git proves the old manifest: passes, and the correction is printed even with --quiet
+        H.git_blob_sha256 = lambda c, r: recorded if c == commit else None
+        rc, out = self.h("verify", "--no-gitleaks", "--quiet")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("note %s: chain link to %s corrected" % (second.name, first.name), out)
+        # 3. any later change to the earlier manifest breaks it again
+        (first / "logs" / "run.log").write_text("Ran 100 tests\n")
+        H.write_manifest(str(first), doc["run"], doc["previous"])
+        self.assertEqual(self.h("verify", "--no-gitleaks")[0], 1)
+        # 4. a commit field that is not a full hex id (option injection attempt) is refused (CWE-88)
+        write(recorded, H.sha256_file(str(first / "manifest.json")), "--output=/tmp/x")
+        self.assertEqual(self.h("verify", "--no-gitleaks")[0], 1)
+
     def test_verify_finds_changes(self) -> None:
         run = self.add("--input", str(self.proj))
         (run / "logs" / "run.log").write_text("ok 99 tests\n")

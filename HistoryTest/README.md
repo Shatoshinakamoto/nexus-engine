@@ -64,6 +64,14 @@ look like secrets, and runs `gitleaks` when it is installed. Each manifest also 
 together with the checksum of that run's manifest, so rewriting an old run breaks the link kept by the next one. Two
 branches may continue from the same earlier run, as Git commits do.
 
+**Corrected links** (owner-approved 2026-12-06): `HistoryTest/CHAIN-CORRECTIONS.csv` lists chain links that broke
+without any record being falsified, for example when one run id was archived twice on two branches and the merge
+kept one copy. Columns: `run_id`, `previous_run_id`, `recorded_sha256` (the hash the later run recorded),
+`current_sha256` (the hash present now), `proof_commit` (full 40-hex Git commit that still holds the old manifest),
+`date`, `reason`. `verify` accepts a broken link only when both hashes match an entry exactly and `git show` of that
+commit yields a manifest with the recorded hash; it then prints a `note` line (also with `--quiet`) instead of
+`FAIL`. Any other change still fails. Adding an entry needs the owner's approval and a commit that says why.
+
 What this does and does not prove: the checksums and links show accidental or partial changes, and the Git history
 of the repository shows who changed what and when. The records are not signed, so someone with write access to the
 repository could rewrite a run together with every later manifest; compare against an older clone or a release tag
@@ -158,10 +166,14 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 11:24:26 | runtime-ar18-probe | `6e732fd` | pass | [AR-18 probe with global prefill budget 32](runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md) |
+| 2026-12-06 11:19:42 | runtime-gemma4-e2b | `555e0bb` | pass | [Gemma 4 E2B after merging the grouped q/k/v latency change](runs/2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb/RUN.md) |
 | 2026-12-06 11:18:22 | runtime-ar18-probe | `bfe25cd` | pass | [AR-18 probe baseline: stream slowdown during 4 long prefills](runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md) |
+| 2026-12-06 11:18:09 | drive-safeguards | `99639ee` | pass | [DRV-15 follow-up: job server tests no longer depend on 16 GiB free](runs/2026-12-06_111809Z_drive-safeguards_99639ee/RUN.md) |
+| 2026-12-06 11:17:27 | runtime | `555e0bb` | fail | [Regression after native Gemma 4 (no-fail-fast)](runs/2026-12-06_111727Z_runtime_555e0bb/RUN.md) |
 | 2026-12-06 11:17:17 | runtime-ar18-probe | `78be8e0` | invalid | [INVALID (Probe script bug: expected 16 SSE chunks, but the server coalesces tokens into few chunks; no measurement taken.): AR-18 probe baseline: decode gaps during 4 long prefills](runs/2026-12-06_111717Z_runtime-ar18-probe_78be8e0/RUN.md) |
 | 2026-12-06 11:16:31 | runtime-ar03 | `99639ee` | pass | [AR-03 probe: cost of per-token attention allocations](runs/2026-12-06_111631Z_runtime-ar03_99639ee/RUN.md) |
 | 2026-12-06 11:11:47 | runtime-spec-probe | `42d9424` | pass | [AR-10 auto-off: speculation probe re-run](runs/2026-12-06_111147Z_runtime-spec-probe_42d9424/RUN.md) |
+| 2026-12-06 11:11:41 | runtime | `555e0bb` | fail | [Regression after native Gemma 4 E2B/E4B and 26B-A4B MoE](runs/2026-12-06_111141Z_runtime_555e0bb/RUN.md) |
 | 2026-12-06 11:06:49 | runtime-gemma4-moe | `533da8d` | pass | [Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference](runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md) |
 | 2026-12-06 11:02:14 | runtime-spec-probe | `0eb4ba5` | pass | [AR-10 probe: speculation cost when drafts fail](runs/2026-12-06_110214Z_runtime-spec-probe_0eb4ba5/RUN.md) |
 | 2026-12-06 10:55:55 | runtime-confidence | `f7acfe0` | fail | [nexus-runtime + nexus-weightpack test suites after confidence and delta mode](runs/2026-12-06_105555Z_runtime-confidence_f7acfe0/RUN.md) |

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6a5ef471ab5f56b499ea46703bc3d4009db4fa4a84d46a92fca4781cd2f967eb",
+   "size": 1770
+  },
+  "command.txt": {
+   "sha256": "ce3d85b9af2b2acd7b8dbe40ad5435953f7828951ba08dd6330e4111e4450275",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "122f88ae04f86f96cc186a6465899c4d36e7691caac4fd59945d1f4b4b3ea9c3",
+   "size": 231
+  },
+  "logs/output.log": {
+   "sha256": "c76f36e453d7404da5eb42aff79bcf8a4f19c3c5759e0c7d9ed42eceb08aac3a",
+   "size": 155085
+  },
+  "results/summary.txt": {
+   "sha256": "d959c411cd254547b9d7403aa8292e19e8c996818a3acaf0c5fe9dbebdaa05fe",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "452d5ab336ca6c6a89e54f0a4a391fdfa5007aef4b737132998979719abf6c98",
+  "run_id": "2026-12-06_111141Z_runtime_555e0bb"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "555e0bbda8d4ef0d0712a84c17e73f6bab2625be",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T11:17:27Z",
+  "dirty": true,
+  "duration_s": 105.0,
+  "exit_code": 101,
+  "failed": 14,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_111727Z_runtime_555e0bb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1425,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 40
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Regression after native Gemma 4 (no-fail-fast)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

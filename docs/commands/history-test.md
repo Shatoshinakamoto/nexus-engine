@@ -26,7 +26,7 @@ python3 scripts/history_test.py [--dir DIR] verify     [RUN_ID...] [--base REF] 
 | `note` | Appends a dated note or correction to the run's `NOTES.md`. |
 | `invalidate` | Appends a dated reason to the run's `INVALID.md` and shows the run as `invalid` in the index. No recorded file is touched. |
 | `index` | Rebuilds `INDEX.csv` and the README table from the run folders. Use it after a merge conflict in either file. |
-| `verify` | Checks every run (or the given ids): checksums, missing and added files, symlinks, secret patterns in stored files, the link to the run before, and, for a full check, that `INDEX.csv` and the README table match. |
+| `verify` | Checks every run (or the given ids): checksums, missing and added files, symlinks, secret patterns in stored files, the link to the run before (a broken link passes only through a Git-proven entry in `HistoryTest/CHAIN-CORRECTIONS.csv`, printed as a `note` line), and, for a full check, that `INDEX.csv` and the README table match. |
 
 ## Options
 

@@ -1,0 +1,2 @@
+run_id,previous_run_id,recorded_sha256,current_sha256,proof_commit,date,reason
+2026-12-06_085236Z_runtime-latency_66397c0,2026-12-06_080904Z_runtime-latency_fc5528c,7f2d6e8fe12921ab0da0a6f943a823b4f8bab875c5e7133294d98806abc973f9,a759d55c98e41ca2e400e4681c2aa8f0ee8d49feb875d3e1d1f6585e9b18290c,3073ddb377bca7d64ad6de0a8ce9f393269a1525,2026-12-06,"Run id 080904Z was archived twice (cloud summary, PC raw copy) on two branches; the merge kept the PC copy, so 085236Z links to the cloud copy's manifest, kept in Git at the proof commit. Owner approved this correction 2026-12-06."

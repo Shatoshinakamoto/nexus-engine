@@ -2,6 +2,30 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Gemma 4 E2B/E4B and 26B-A4B files checked before they run (NRT-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-129, CWE-190, CWE-664, CWE-694, CWE-754
+- **Severity:** not applicable (new input formats accepted, each with fail-closed checks)
+- **Affected:** `crates/nexus-ollama/src/arch.rs`, `compiler.rs`; `crates/nexus-runtime/src/engine.rs`, `cube.rs`
+- **What changed:** Gemma 4 files with per-layer embeddings, KV-shared layers or a routed expert block, refused by
+  name until now, are accepted. The PLE width is bounded and its tensors' shapes checked at load; the shared-KV layout
+  must point each shared layer at an earlier layer of the same kind with its own K/V; every MoE vector is checked
+  against the hidden size or expert count and every expert's projections are required at load; a fused gate/up slab
+  must split evenly on block boundaries and may not duplicate roles; router choices are checked again before use;
+  batched and sliced paths not built for these layers are switched off or refused.
+- **Why it is secure now:** malformed or half-converted files fail at load with a clear error instead of reading out
+  of bounds or running a wrong graph (NIST SI-10, fail closed).
+- **Verification:** runs `2026-12-06_104651Z`, `104958Z`, `105016Z` (real E2B) and `110649Z` (synthetic 26B-A4B
+  layout), `111942Z` (E2B after the q/k/v merge) and regression `111727Z` under `HistoryTest/runs/`.
+## 2026-12-06 — HistoryTest chain corrections need exact hashes and Git proof
+- **Type:** accepted risk (owner-approved), hardening of the exception path
+- **CVE / CWE / advisory:** none (CWE-88 guarded on the new git call)
+- **Severity:** none; integrity-record process change
+- **Affected:** `scripts/history_test.py` (`verify`), new `HistoryTest/CHAIN-CORRECTIONS.csv`
+- **What changed:** a broken chain link can be accepted through a listed correction. An entry applies to one run and one earlier run, only when the recorded and current manifest hashes both match exactly and Git still holds the old manifest at a full 40-hex commit id (allow-listed before use, no shell). Applied corrections are always printed. First entry: the duplicate 080904Z latency run.
+- **Why it is secure now:** the record stays append-only (no manifest edited); the old record is proven to exist in Git, so the exception cannot hide a falsified run; any further change fails as before (NIST SP 800-53 AU-9, AU-10). Adding an entry is an owner decision made in a reviewed commit.
+- **Verification:** `python3 -I scripts/test_history_test.py` 21 tests OK (new test covers missing proof, valid proof, later change, option-injection commit); `python3 -I scripts/history_test.py verify --no-gitleaks` 1,298 runs, 0 problems, 1 note.
+
 ## 2026-12-06 — Answer confidence telemetry (numbers only)
 - **Type:** hardening review of a new telemetry field
 - **CVE / CWE / advisory:** none; CWE-754, CWE-200 considered

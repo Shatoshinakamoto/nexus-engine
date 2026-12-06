@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release --no-fail-fast -p nexus-runtime -p nexus-ollama
