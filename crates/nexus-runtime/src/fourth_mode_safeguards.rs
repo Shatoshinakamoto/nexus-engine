@@ -438,6 +438,25 @@ impl SafeguardPolicyRegistry {
         self.safeguards.iter().any(|s| s.id == id && s.enabled)
     }
 
+    /// The drive write safeguards (DRV-7, DRV-13) as switched on this page, for every job that writes a model:
+    /// slice fuse, conversion, growth and native merge (DRV-15).
+    ///
+    /// Security: built only from this audited registry, never from a request (CWE-20, NIST CM-6); the floor is
+    /// a fixed [`DRIVE_WRITE_FREE_FLOOR_BYTES`].
+    pub fn drive_write_config(&self) -> nexus_ollama::write_guard::WriteGuardConfig {
+        nexus_ollama::write_guard::WriteGuardConfig {
+            min_free_bytes: self
+                .is_enabled("storage_write_free_floor")
+                .then_some(DRIVE_WRITE_FREE_FLOOR_BYTES),
+            slowdown_pause: self.is_enabled("storage_write_slowdown_pause"),
+            cooldown_ms: 0,
+            auto_throttle: nexus_ollama::auto_throttle::AutoThrottleConfig {
+                enabled: self.is_enabled("storage_auto_throttle"),
+                ..Default::default()
+            },
+        }
+    }
+
     /// Lists all curated preset profiles with user-friendly summaries.
     pub fn available_profiles() -> Vec<SafeguardProfileSummary> {
         vec![
@@ -1204,6 +1223,9 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
     ]
 }
 
+/// Free space every model-writing job leaves on its output drive when `storage_write_free_floor` is on (DRV-7).
+pub const DRIVE_WRITE_FREE_FLOOR_BYTES: u64 = 16 << 30;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1288,6 +1310,25 @@ mod tests {
             reg.is_enabled("storage_read_rate_cap"),
             "strict profile turns every safeguard on"
         );
+    }
+
+    /// DRV-15: every model-writing job builds its write guard from these switches.
+    #[test]
+    fn drive_write_config_follows_the_switches() {
+        let mut reg = SafeguardPolicyRegistry::new();
+        let c = reg.drive_write_config();
+        assert_eq!(c.min_free_bytes, Some(DRIVE_WRITE_FREE_FLOOR_BYTES));
+        assert!(c.slowdown_pause);
+        assert!(!c.auto_throttle.enabled);
+        assert!(c.validate().is_ok());
+        reg.toggle_safeguard("storage_write_free_floor", false, None, None, None).unwrap();
+        reg.toggle_safeguard("storage_write_slowdown_pause", false, None, None, None).unwrap();
+        reg.toggle_safeguard("storage_auto_throttle", true, None, None, None).unwrap();
+        let c = reg.drive_write_config();
+        assert_eq!(c.min_free_bytes, None);
+        assert!(!c.slowdown_pause);
+        assert!(c.auto_throttle.enabled);
+        assert!(c.validate().is_ok());
     }
 
     #[test]

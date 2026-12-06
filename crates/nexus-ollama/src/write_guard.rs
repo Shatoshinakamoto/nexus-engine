@@ -397,6 +397,155 @@ impl WriteGuard {
     }
 }
 
+// -----------------------------------------------------------------------------
+// DRV-15 (2026-12-06): the same guard for conversion and growth writes.
+//
+// Conversion (`.nexus`/`.nxm`), growth and native merge write through several
+// layers of code that do not share an options struct. Rather than thread a new
+// parameter through every one of them, the caller that owns the job enters a
+// scope on its own thread (`enter_scope`); the writers in that call wrap their
+// output file in `GuardedWrite`, which picks the scope's guard up. Outside a
+// scope `GuardedWrite` is a plain pass-through, so every other caller (tests,
+// the CLI without flags) behaves exactly as before.
+// -----------------------------------------------------------------------------
+
+/// Largest piece handed to the drive in one timed write, so the throttle and the slowdown windows stay smooth.
+const GUARDED_CHUNK: usize = 64 << 20;
+
+thread_local! {
+    /// The guard of the job running on this thread, if its caller entered a scope.
+    static AMBIENT: std::cell::RefCell<Option<std::sync::Arc<WriteGuard>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Restores the previous scope of this thread when dropped. Not `Send`, so it is dropped on the thread that
+/// entered it.
+#[must_use = "the scope ends when this value is dropped"]
+pub struct WriteScope {
+    prev: Option<std::sync::Arc<WriteGuard>>,
+    _not_send: std::marker::PhantomData<*const ()>,
+}
+
+impl Drop for WriteScope {
+    fn drop(&mut self) {
+        let prev = self.prev.take();
+        AMBIENT.with(|a| *a.borrow_mut() = prev);
+    }
+}
+
+/// Makes `guard` apply to every [`GuardedWrite`] created on this thread until the returned value is dropped.
+///
+/// Security: the guard only delays writes or stops a run before the disk fills (CWE-400); it never changes the
+/// bytes written, so digests and verification are unaffected (CWE-345).
+pub fn enter_scope(guard: std::sync::Arc<WriteGuard>) -> WriteScope {
+    let prev = AMBIENT.with(|a| a.borrow_mut().replace(guard));
+    WriteScope {
+        prev,
+        _not_send: std::marker::PhantomData,
+    }
+}
+
+/// The guard of the current scope on this thread, if any.
+pub fn current() -> Option<std::sync::Arc<WriteGuard>> {
+    AMBIENT.with(|a| a.borrow().clone())
+}
+
+/// A writer that applies the current scope's [`WriteGuard`] to every write: it waits under the automatic
+/// throttle (DRV-13), times only the write call (DRV-7b), takes a pending cool-down, and re-checks the free-space
+/// floor of `dir` every [`RECHECK_BYTES`] (DRV-7a). Without a guard it passes writes straight through.
+///
+/// Put it *under* a `BufWriter` (`BufWriter::with_capacity(8 << 20, GuardedWrite::new(file, dir))`) so the guard
+/// sees large writes. Waits are bounded (30 s each); callers keep checking their own stop flag between tensors.
+pub struct GuardedWrite<W: std::io::Write> {
+    inner: W,
+    guard: Option<std::sync::Arc<WriteGuard>>,
+    dir: Option<std::path::PathBuf>,
+    since_check: u64,
+}
+
+impl<W: std::io::Write> GuardedWrite<W> {
+    /// Wraps `inner` with the current scope's guard (none outside a scope). `dir` is the output folder used for
+    /// the free-space re-check; `None` skips it.
+    pub fn new(inner: W, dir: Option<&Path>) -> Self {
+        Self::with_guard(inner, current(), dir)
+    }
+
+    /// Wraps `inner` with an explicit guard.
+    pub fn with_guard(inner: W, guard: Option<std::sync::Arc<WriteGuard>>, dir: Option<&Path>) -> Self {
+        Self {
+            inner,
+            guard,
+            dir: dir.map(Path::to_path_buf),
+            since_check: 0,
+        }
+    }
+
+    /// The guard in use, if any.
+    pub fn guard(&self) -> Option<&std::sync::Arc<WriteGuard>> {
+        self.guard.as_ref()
+    }
+
+    /// The wrapped writer.
+    pub fn get_ref(&self) -> &W {
+        &self.inner
+    }
+
+    /// Unwraps the writer.
+    pub fn into_inner(self) -> W {
+        self.inner
+    }
+}
+
+impl<W: std::io::Write> std::io::Write for GuardedWrite<W> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let Some(g) = self.guard.clone() else {
+            return self.inner.write(buf);
+        };
+        for piece in buf.chunks(GUARDED_CHUNK) {
+            let len = piece.len() as u64;
+            // DRV-13: wait under the automatic throttle's current cap (zero when off or not throttling).
+            let wait = g.before_write(len);
+            if !wait.is_zero() {
+                std::thread::sleep(wait);
+                g.paused(wait);
+            }
+            // DRV-7b: only the time inside the write call is the drive's.
+            let t = std::time::Instant::now();
+            self.inner.write_all(piece)?;
+            g.after_write(len, t.elapsed());
+            let pause = g.take_pause();
+            if !pause.is_zero() {
+                std::thread::sleep(pause);
+                g.paused(pause);
+            }
+            // DRV-7a: other programs may fill the drive too. SECURITY: fail closed before the disk is full (CWE-400).
+            self.since_check = self.since_check.saturating_add(len);
+            if self.since_check >= RECHECK_BYTES {
+                self.since_check = 0;
+                if let Some(dir) = &self.dir {
+                    g.check_free(dir, 0)
+                        .map_err(|e| std::io::Error::other(e.to_string()))?;
+                }
+            }
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        let t = std::time::Instant::now();
+        self.inner.flush()?;
+        if let Some(g) = &self.guard {
+            g.after_write(0, t.elapsed());
+        }
+        Ok(())
+    }
+}
+
+/// True when `e` is the guard's free-space stop (its message starts with `disk-floor:`).
+pub fn is_disk_floor(e: &dyn std::fmt::Display) -> bool {
+    e.to_string().contains("disk-floor:")
+}
+
 /// Free bytes available to this (non-root) user on the volume holding `path`; `None` when unknown.
 pub fn free_disk_bytes(path: &Path) -> Option<u64> {
     imp::free_disk_bytes(path)

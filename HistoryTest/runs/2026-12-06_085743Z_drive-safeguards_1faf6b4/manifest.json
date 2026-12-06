@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4624fb7bee5030d11cb1a6c321741a2dbf96d6341d3ca914ca3c2f818d57d97",
+   "size": 1665
+  },
+  "command.txt": {
+   "sha256": "327a02e8237d0c615b13b72a5fcfc1b1645e35c49af9d19d6534e64d1ce4e7dc",
+   "size": 288
+  },
+  "environment.md": {
+   "sha256": "ae1dc3e98924cfaa39b6f9e624d1efe8aba0fcba1891dfe93d5e1161b2185e91",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "8244d2e62591cb456c3a92a80a3d9a99b4d71036099e89014d91e875f39f2ac0",
+   "size": 688
+  },
+  "results/summary.txt": {
+   "sha256": "5e12dd9ba1203749511d2b462fa358514f642b129a03e8001d14359dc15a92d6",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd1114fab69171a5761e8b2b95eda5d1b902846572c5cdd55ccd0cb7b798aa80",
+  "run_id": "2026-12-06_084325Z_drive-safeguards_52e7bed"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1faf6b4750af4fbd604e5c4f3e86dbb084f45313",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T08:57:43Z",
+  "dirty": true,
+  "duration_s": 3.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_085743Z_drive-safeguards_1faf6b4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 138,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-15 write guard for conversion: nexus-ollama lib + convert/compiler integration tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

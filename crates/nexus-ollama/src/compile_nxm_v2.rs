@@ -251,11 +251,20 @@ fn compile_to_nxm_v2(
     // and atomically rename into `output` (UNX-SR-14).
     let tmp = unique_stage_path(output, "out.nxm.tmp");
     let write_res = (|| -> Result<()> {
-        let mut f = fs::OpenOptions::new()
+        let f = fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&tmp)?;
+        // DRV-15: the drive write guard of the current job (floor, slowdown pause, automatic throttle); a plain
+        // pass-through when the caller entered no scope. It never changes the bytes, so the digest check below holds.
+        let dir = tmp.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+        if let Some(g) = crate::write_guard::current() {
+            g.check_free(&dir, file_bytes.len() as u64)?;
+        }
+        let mut f = crate::write_guard::GuardedWrite::new(f, Some(&dir));
         f.write_all(&file_bytes)?;
+        f.flush()?;
+        let f = f.into_inner();
         f.sync_all()?;
         let disk_bytes = fs::read(&tmp)?;
         let on_disk_sha = hex::encode(Sha256::digest(&disk_bytes));

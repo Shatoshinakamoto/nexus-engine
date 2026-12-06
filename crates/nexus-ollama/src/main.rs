@@ -101,6 +101,24 @@ enum Commands {
         /// model accepts images. Ollama models pick up their own projector layer without this flag.
         #[arg(long)]
         mmproj: Option<PathBuf>,
+
+        /// DRV-15: stop before the drive holding the output would keep less than N GiB free (checked at the start,
+        /// before the final copy and every 4 GiB)
+        #[arg(long)]
+        min_free_gib: Option<u64>,
+        /// DRV-15: pause writes for 5 s when the write speed falls under half its early speed (cache full)
+        #[arg(long, default_value_t = false)]
+        write_slowdown_pause: bool,
+        /// DRV-15: automatic throttle for long constant writes (80 % stepping toward 50 % of the learned peak,
+        /// with full-speed bursts)
+        #[arg(long, default_value_t = false)]
+        auto_throttle: bool,
+        /// DRV-15: highest throttled level, percent of the learned peak (10..=95; default 80)
+        #[arg(long)]
+        throttle_high_pct: Option<u8>,
+        /// DRV-15: lowest throttled level, percent of the learned peak (10..=95; default 50)
+        #[arg(long)]
+        throttle_low_pct: Option<u8>,
     },
 
     /// Compile a text model into the native .nxm v2 8-segment container (UNX-CON-13).
@@ -706,7 +724,30 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             group_size,
             verify_digest,
             mmproj,
+            min_free_gib,
+            write_slowdown_pause,
+            auto_throttle,
+            throttle_high_pct,
+            throttle_low_pct,
         } => {
+            // DRV-15 write safeguards: on only when a flag asks for them; the guard is range-checked (CWE-20).
+            let write_cfg = nexus_ollama::write_guard::WriteGuardConfig {
+                min_free_bytes: min_free_gib.map(|g| g.saturating_mul(1 << 30)),
+                slowdown_pause: write_slowdown_pause,
+                cooldown_ms: 0,
+                auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
+            };
+            let write_guard = if write_cfg.min_free_bytes.is_some()
+                || write_cfg.slowdown_pause
+                || write_cfg.auto_throttle.enabled
+            {
+                Some(std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?))
+            } else {
+                None
+            };
+            let _write_scope = write_guard
+                .as_ref()
+                .map(|g| nexus_ollama::write_guard::enter_scope(std::sync::Arc::clone(g)));
             let parsed_policy = QuantPolicy::from_str(&policy)?;
             let parsed_format = OutputContainerFormat::from_str(&format)?;
             let effective_format = parsed_format.resolve_for_output(&output);
@@ -749,7 +790,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     "mean_mse": manifest.conversion_report.mean_mse,
                     "ternary_tensor_count": manifest.conversion_report.ternary_tensor_count,
                     "preserved_tensor_count": manifest.conversion_report.preserved_tensor_count,
-                }
+                },
+                "storage_write": write_guard.as_ref().map(|g| g.report()),
             });
             println!("{}", serde_json::to_string_pretty(&summary)?);
             Ok(())

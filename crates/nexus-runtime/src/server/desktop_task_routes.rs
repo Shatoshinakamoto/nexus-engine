@@ -232,8 +232,6 @@ pub(super) struct SliceRunRequest {
 const DEFAULT_READ_RATE_MIB: u64 = 1024;
 /// Read volume of one run after which `storage_read_volume_budget` records a warning (2 TiB).
 const READ_VOLUME_WARN_BYTES: u64 = 2 << 40;
-/// Free space the fuse leaves on the models drive when `storage_write_free_floor` is on (DRV-7).
-const WRITE_FREE_FLOOR_BYTES: u64 = 16 << 30;
 
 /// Builds the drive-safeguard settings (DRV-1..DRV-4) from the switches on the Safeguards page.
 ///
@@ -396,18 +394,7 @@ pub(super) async fn handle_task_slice_fuse(
         return refuse(StatusCode::CONFLICT, "that output name already exists in the models folder");
     }
     // DRV-7: the write safeguards come only from the runtime's audited registry, never from the request.
-    let write_cfg = {
-        let reg = state.safeguards.read().await;
-        nexus_ollama::write_guard::WriteGuardConfig {
-            min_free_bytes: reg.is_enabled("storage_write_free_floor").then_some(WRITE_FREE_FLOOR_BYTES),
-            slowdown_pause: reg.is_enabled("storage_write_slowdown_pause"),
-            cooldown_ms: 0,
-            auto_throttle: nexus_ollama::auto_throttle::AutoThrottleConfig {
-                enabled: reg.is_enabled("storage_auto_throttle"),
-                ..Default::default()
-            },
-        }
-    };
+    let write_cfg = state.safeguards.read().await.drive_write_config();
     crate::security_events::record(
         crate::security_events::EventKind::ExposureChange,
         "desktop-tasks",

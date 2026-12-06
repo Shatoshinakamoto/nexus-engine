@@ -833,17 +833,26 @@ fn write_gguf(
             .create_new(true)
             .open(&part)
             .map_err(|_| "output could not be created".to_string())?;
-        let mut f = std::io::BufWriter::with_capacity(1 << 20, f);
+        // DRV-15: the drive write guard of the current job (free-space floor, slowdown pause, automatic
+        // throttle) when its caller entered one; a plain pass-through otherwise. It never changes the bytes.
+        let dir = out.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+        if let Some(g) = nexus_ollama::write_guard::current() {
+            g.check_free(&dir, total).map_err(|e| crate::grow_native::guarded_write_err(&e))?;
+        }
+        let mut f = std::io::BufWriter::with_capacity(
+            1 << 20,
+            nexus_ollama::write_guard::GuardedWrite::new(f, Some(&dir)),
+        );
         let mut h = Sha256::new();
         f.write_all(&header)
-            .map_err(|_| "output write failed".to_string())?;
+            .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
         h.update(&header);
         let mut pos = 0u64;
         for (name, ndim, f16, off) in &plan {
             if *off > pos {
                 let pad = vec![0u8; (*off - pos) as usize];
                 f.write_all(&pad)
-                    .map_err(|_| "output write failed".to_string())?;
+                    .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
                 h.update(&pad);
                 pos = *off;
             }
@@ -862,11 +871,11 @@ fn write_gguf(
                 b
             };
             f.write_all(&bytes)
-                .map_err(|_| "output write failed".to_string())?;
+                .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
             h.update(&bytes);
             pos += bytes.len() as u64;
         }
-        f.flush().map_err(|_| "output write failed".to_string())?;
+        f.flush().map_err(|e| crate::grow_native::guarded_write_err(&e))?;
         drop(f);
         std::fs::rename(&part, out).map_err(|_| "output could not be finalised".to_string())?;
         Ok((format!("{:x}", h.finalize()), total))

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "52fda4dc54821ac826ba82ea88ed88da1b4490a5d6530b68f88d575d20287a82",
+   "size": 1724
+  },
+  "command.txt": {
+   "sha256": "73f6f04ecee597e4882dd02109ffca10017771ff26c6423989fce4520b668227",
+   "size": 342
+  },
+  "environment.md": {
+   "sha256": "50ea9517a1f99c0f8ef3ed2f4fcde54bc026844a451d43f92cedaf30f2abd6b1",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "827c25ed733d5726da6a675f85b51c0b40022eb99d7fecaf9f8af8288f2038eb",
+   "size": 733
+  },
+  "results/summary.txt": {
+   "sha256": "b0b194e1b04710939db6085f77e218ac96f4e6711c67d3b81ff4c617d1c62ce3",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "082bffcd34d90316f1e8b0ead43f51e601ad656ba1745c0ca5ea5e91b06811c2",
+  "run_id": "2026-12-06_085743Z_drive-safeguards_1faf6b4"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1faf6b4750af4fbd604e5c4f3e86dbb084f45313",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T08:57:54Z",
+  "dirty": true,
+  "duration_s": 52.4,
+  "exit_code": 0,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_085754Z_drive-safeguards_1faf6b4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 932,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-15 write guard for growth, native merge and convert jobs: nexus-runtime lib + grow/desktop route tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

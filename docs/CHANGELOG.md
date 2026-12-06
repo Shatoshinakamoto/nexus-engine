@@ -7,6 +7,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Drive write safeguards for conversions, growth and merges (DRV-15)
+
+### Added
+- `write_guard::GuardedWrite` and `write_guard::enter_scope`: a job enters its write guard on its worker thread and
+  every writer underneath applies it (free-space floor, slowdown pause, automatic throttle); outside a scope writes
+  pass straight through.
+- `SafeguardPolicyRegistry::drive_write_config()`: one place that turns the three write switches into the guard
+  settings, used by slice fuse, conversion jobs, `/v1/nexus/convert`, native merge and growth jobs.
+- `nexus-ollama compile` flags `--min-free-gib`, `--write-slowdown-pause`, `--auto-throttle`,
+  `--throttle-high-pct`, `--throttle-low-pct`; the JSON summary gains `storage_write`. Command page
+  `docs/commands/nexus-ollama-compile.md`.
+- Native merge and growth job results record `storage_write`.
+
+### Changed
+- `.nexus` conversion checks the floor before it creates its staging file and again before the final copy; the
+  `.nxm` v2, grown and merged GGUF writers check it before writing. Growth and merge keep the floor's message
+  (`disk-floor: ...`) instead of a generic write error.
+
+### Evidence
+- [`2026-12-06_085743Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_085743Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_085754Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_085754Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_090031Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_090337Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_090337Z_drive-safeguards_1faf6b4/RUN.md).
+
 ## 2026-12-06 - Automatic drive throttle with a usage monitor (DRV-13)
 
 ### Added

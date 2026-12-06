@@ -176,6 +176,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/retrieval-settings.md`](./commands/retrieval-settings.md) | `nexus-runtime retrieval-settings`: machine-wide retrieval settings file. |
 | [`docs/features/big-model-slicing.md`](./features/big-model-slicing.md) | Real sliced loading, dynamic slicing and streaming fuse for models larger than RAM (600B-class `.nxm`). |
 | [`docs/commands/nexus-ollama-big-model.md`](./commands/nexus-ollama-big-model.md) | `slice-plan`, `slice-run`, `slice-fuse` and `--root ALIAS=DIR`: every flag, exit codes, examples. |
+| [`docs/commands/nexus-ollama-compile.md`](./commands/nexus-ollama-compile.md) | `compile`: convert to `.nexus`/`.nxm`, every flag including the DRV-15 write safeguards, exit codes, examples. |
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
 | [`docs/features/model-load-singleflight.md`](./features/model-load-singleflight.md) | `AR-01`: one in-flight load per model; concurrent first requests wait for it instead of each loading the model. |
 | [`docs/features/weightpack.md`](./features/weightpack.md) | Opt-in exact (lossless) model-weight codec NXWP: field split + rANS, seekable SHA-256 tiles, measured on real BF16/F16/F32/Q8_0/K-quant models against zlib/xz/zstd and Arena's Python codecs. |

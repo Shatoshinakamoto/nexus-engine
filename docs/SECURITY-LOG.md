@@ -2,6 +2,26 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Conversions, growth and merges stop before the disk fills (DRV-15)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-20, CWE-209, CWE-664
+- **Severity:** none (protects the person's own drive and computer)
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs`, `nexus_format.rs`, `compile_nxm_v2.rs`, `main.rs`;
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `grow_native.rs`, `fuse_native.rs`, `jobs.rs`,
+  `native_work.rs`, `server.rs`, `server/desktop_task_routes.rs`
+- **What changed:** conversions, growth and native merges now apply the free-space floor (16 GiB by default),
+  the write slowdown pause and the optional automatic throttle that fuse already had. A conversion refuses before it
+  creates any file and before the final copy that needs the payload a second time; a refused write leaves no
+  partial or staging file. The settings come only from the audited safeguard registry (or CLI flags), are
+  range-checked, and are scoped to the job's own thread with a value that cannot leave it, so they never leak into
+  another job. Error text stays fixed and path-free. The guard changes timing only, so output digests are unchanged
+  (tested byte-for-byte via payload and output SHA-256).
+- **Why it is secure now:** resource limits fail closed (NIST SP 800-53 SC-5, SC-6), audited configuration (CM-5,
+  AU-2), input validation (SI-10), error handling without internals (SI-11).
+- **Verification:** [`2026-12-06_085743Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_085743Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_090031Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md)
+  (one pre-existing `desktop_tasks_server` failure, same on clean main). No new dependency.
+
 ## 2026-12-06 — Automatic drive throttle is bounded and only lowers a rate (DRV-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20
