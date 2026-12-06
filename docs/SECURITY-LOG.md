@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — In-place attention over compressed KV pages (AR-21b)
+- **Type:** hardening (new opt-in code path)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-787, CWE-20, CWE-369 considered
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** crates/nexus-runtime/src/kv_attention.rs (new), kv_store.rs `decode_head_into`, engine.rs `attn_attend`; `softmax_with_sink` made public in nexus-ternary-kernels
+- **What changed:** a new kernel reads f16/int8 pages without rebuilding them. It checks head geometry, query/output/centre lengths and that every needed page holds a full page in its own format before indexing; it refuses a zero window, bad scale/soft-cap and wrong sinks like the f32 kernel. No `unsafe`.
+- **Why it is secure now:** fail-closed input checks (NIST SI-10); the default f32 path is unchanged.
+- **Verification:** `cargo test -p nexus-runtime --lib kv_` (5 pass, including bit-identity against the old path), integration test passes; real models 6/6 in HistoryTest/runs/2026-12-06_080252Z_runtime-kv-store_65a90e3.
+
 ## 2026-12-06 — Opt-in compressed KV pages (f16, int8 with centered keys)
 - **Type:** hardening (new opt-in component)
 - **CVE / CWE / advisory:** none; CWE-681, CWE-190, CWE-20, CWE-754, CWE-125, CWE-787, CWE-117 considered

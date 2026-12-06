@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Compressed KV pages are read in place (AR-21b)
+
+### Changed
+- With `NEXUS_KV_DTYPE=f16|int8c`, attention now decodes one head row at a time from the compressed pages (`crates/nexus-runtime/src/kv_attention.rs`) instead of rebuilding every page as `f32` each step. Results are bit-identical. Long-prompt decode vs `f32`: Qwen2.5-0.5B 0.97x (f16) / 1.03x (int8c), SmolLM2-135M 0.79x / 0.96x (was 0.89-0.91x and about 0.5x).
+
+### Evidence
+- [real models 6/6](../HistoryTest/runs/2026-12-06_080252Z_runtime-kv-store_65a90e3/RUN.md), [first version](../HistoryTest/runs/2026-12-06_075247Z_runtime-kv-store_4dcae6f/RUN.md).
+
 ## 2026-12-06 - Opt-in compressed KV pages: f16 and int8 with centered keys (RTM-8, AR-21)
 
 ### Added
