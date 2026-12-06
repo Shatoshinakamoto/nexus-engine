@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7f064527edb8dd5a1c119f716859acd78bb20aca14d7346da5f4a750220ab808",
+   "size": 1659
+  },
+  "command.txt": {
+   "sha256": "e12544cefa39ab91cf77e2ff247bcf6c1373edc8a330d77fa91f4c6f6de546e3",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "d5901a2bdb5e719d4d39405d831e553b27aeb250fa19848c328af28c88bc0a6a",
+   "size": 130
+  },
+  "logs/cli-counters.log": {
+   "sha256": "a80f47e878c9ffe7f00e5e7899e9e866e9ee848a72db9269cf6e62df31bdf39a",
+   "size": 424
+  },
+  "results/summary.txt": {
+   "sha256": "954e1e313565896f2dffaa014d747804481afcec255d1e01cf3740d6e3671eee",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcdd40b4078f92d98948491ad602eb2d0268d8de07a52a1996eb6aa1b06a9721",
+  "run_id": "2026-12-06_115205Z_router9_3b5b996"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/nns9-counters-1796588256",
+  "collected_utc": "2026-12-06T20:17:41Z",
+  "commit": "c2bb0e29201e4a5e55791932cbaada06c4136103",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:17:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201741Z_runtime-nns_c2bb0e2",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-9 counters",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime run prints elastic counters (Granite, 2-bit sidecar)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

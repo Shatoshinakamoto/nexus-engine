@@ -1,0 +1,72 @@
+1 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=1 {"prompt_tokens":302,"ttft_ms":888.6939160000001}
+1 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=0 {"prompt_tokens":302,"ttft_ms":1066.0587429999998}
+1 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=1 {"prompt_tokens":1578,"ttft_ms":7042.393395}
+1 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=0 {"prompt_tokens":1578,"ttft_ms":7874.800766}
+1 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=1 {"prompt_tokens":291,"ttft_ms":2608.165918}
+1 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=0 {"prompt_tokens":291,"ttft_ms":2423.394589}
+1 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=1 {"prompt_tokens":1579,"ttft_ms":15488.108812}
+1 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=0 {"prompt_tokens":1579,"ttft_ms":15864.303074000001}
+2 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=1 {"prompt_tokens":302,"ttft_ms":896.793379}
+2 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=0 {"prompt_tokens":302,"ttft_ms":904.04206}
+2 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=1 {"prompt_tokens":1578,"ttft_ms":6654.863314}
+2 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=0 {"prompt_tokens":1578,"ttft_ms":6629.951244}
+2 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=1 {"prompt_tokens":291,"ttft_ms":2606.923868}
+2 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=0 {"prompt_tokens":291,"ttft_ms":2427.006637}
+2 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=1 {"prompt_tokens":1579,"ttft_ms":13950.381345}
+2 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=0 {"prompt_tokens":1579,"ttft_ms":15270.953771}
+3 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=1 {"prompt_tokens":302,"ttft_ms":903.689571}
+3 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=0 {"prompt_tokens":302,"ttft_ms":934.91489}
+3 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=1 {"prompt_tokens":1578,"ttft_ms":7064.43859}
+3 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=0 {"prompt_tokens":1578,"ttft_ms":6926.1222880000005}
+3 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=1 {"prompt_tokens":291,"ttft_ms":2459.264066}
+3 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=0 {"prompt_tokens":291,"ttft_ms":2280.875889}
+3 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=1 {"prompt_tokens":1579,"ttft_ms":15608.500299}
+3 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=0 {"prompt_tokens":1579,"ttft_ms":16720.096607}
+1 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=1 {"prompt_tokens":302,"ttft_ms":1224.823744}
+1 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=0 {"prompt_tokens":302,"ttft_ms":1287.584904}
+1 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=1 {"prompt_tokens":1578,"ttft_ms":7048.015083}
+1 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=0 {"prompt_tokens":1578,"ttft_ms":6744.097775}
+1 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=1 {"prompt_tokens":291,"ttft_ms":2253.734344}
+1 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=0 {"prompt_tokens":291,"ttft_ms":2529.6181239999996}
+1 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=1 {"prompt_tokens":1579,"ttft_ms":15076.307082}
+1 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=0 {"prompt_tokens":1579,"ttft_ms":15236.022086}
+2 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=1 {"prompt_tokens":302,"ttft_ms":920.58893}
+2 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=0 {"prompt_tokens":302,"ttft_ms":995.860818}
+2 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=1 {"prompt_tokens":1578,"ttft_ms":6028.158139}
+2 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=0 {"prompt_tokens":1578,"ttft_ms":6873.370125}
+2 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=1 {"prompt_tokens":291,"ttft_ms":2304.605567}
+2 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=0 {"prompt_tokens":291,"ttft_ms":2364.281688}
+2 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=1 {"prompt_tokens":1579,"ttft_ms":15529.694862}
+2 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=0 {"prompt_tokens":1579,"ttft_ms":15483.878032}
+3 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=1 {"prompt_tokens":302,"ttft_ms":1094.8196050000001}
+3 SmolLM2-135M-Instruct-Q8_0.gguf 256 items=0 {"prompt_tokens":302,"ttft_ms":1104.9948519999998}
+3 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=1 {"prompt_tokens":1578,"ttft_ms":6661.968584}
+3 SmolLM2-135M-Instruct-Q8_0.gguf 1536 items=0 {"prompt_tokens":1578,"ttft_ms":6933.044443}
+3 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=1 {"prompt_tokens":291,"ttft_ms":2294.5898979999997}
+3 qwen2.5-0.5b-instruct-q8_0.gguf 256 items=0 {"prompt_tokens":291,"ttft_ms":2326.505215}
+3 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=1 {"prompt_tokens":1579,"ttft_ms":13909.673699}
+3 qwen2.5-0.5b-instruct-q8_0.gguf 1536 items=0 {"prompt_tokens":1579,"ttft_ms":15601.725546000001}
+1 Smol items=1 layer_profile attention_s=2.97 attention_kernel_s=1.78 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1578,"ttft_ms":6189.057015} 
+1 Smol items=0 layer_profile attention_s=3.67 attention_kernel_s=2.36 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1578,"ttft_ms":6863.437123} 
+1 qwen items=1 layer_profile attention_s=3.61 attention_kernel_s=1.90 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1579,"ttft_ms":14494.734895000001} 
+1 qwen items=0 layer_profile attention_s=3.97 attention_kernel_s=2.23 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1579,"ttft_ms":14411.538704999999} 
+2 Smol items=1 layer_profile attention_s=2.94 attention_kernel_s=1.73 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1578,"ttft_ms":6240.324895} 
+2 Smol items=0 layer_profile attention_s=3.75 attention_kernel_s=2.47 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1578,"ttft_ms":6914.870573} 
+2 qwen items=1 layer_profile attention_s=4.01 attention_kernel_s=2.20 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1579,"ttft_ms":15720.810618} 
+2 qwen items=0 layer_profile attention_s=4.12 attention_kernel_s=2.34 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1579,"ttft_ms":14803.470402} 
+3 Smol items=1 layer_profile attention_s=3.00 attention_kernel_s=1.77 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1578,"ttft_ms":6344.250099} 
+3 Smol items=0 layer_profile attention_s=3.50 attention_kernel_s=2.25 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1578,"ttft_ms":6563.389918000001} 
+3 qwen items=1 layer_profile attention_s=3.66 attention_kernel_s=1.97 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1579,"ttft_ms":14525.787282} 
+3 qwen items=0 layer_profile attention_s=3.99 attention_kernel_s=2.22 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0 {"prompt_tokens":1579,"ttft_ms":14628.009984} 
+== full-Smol-0.json
+{"decode":[{"all":[78.75408172561323],"generated":64,"row":"decode_short","tok_s":78.75408172561323,"token_ids":[198,2020,288,1947,451,6330,42,198,504,6330,314,2437,28,564,357,856,325,540,19484,30,6689,298,647,43601,357,288,42,198,504,2365,6354,16438,2157,6636,1734,418,3163,28,2385,5054,4658,563,265,2597,28,10168,875,28,284,260,28270,282,897,3116,357,14137,1699,260,3082,30,198,198,504,14874]},{"all":[52.79511284019526],"generated":32,"row":"decode_long","tok_s":52.79511284019526,"token_ids":[378,2365,6354,16438,2157,6636,1734,418,3163,28,2385,5649,4658,563,265,2597,28,10168,875,28,284,260,28270,282,897,3116,357,14137,1699,260,3082,30]},{"all":[83.16312681544936],"generated":62,"row":"sampled","tok_s":83.16312681544936,"token_ids":[33,30,198,198,1780,1072,260,8510,1643,563,260,1695,6330,47,198,198,504,2365,6354,16438,6030,6636,1734,418,3163,28,2385,5054,4658,563,265,2597,28,10168,875,28,284,260,28270,282,897,3116,357,14137,1699,260,3082,30,198,198,1780,314,260,1085,2359,282,260,8510,563,260,6330,30]}],"load_ms":33.484866000000004,"model":"SmolLM2-135M-Instruct-Q8_0.gguf","prefill":[{"all":[178.993703],"prompt_tokens":70,"ttft_ms":178.993703},{"all":[1533.6660869999998],"prompt_tokens":534,"ttft_ms":1533.6660869999998},{"all":[6137.531723],"prompt_tokens":1578,"ttft_ms":6137.531723}],"reps":1,"tokenize":{"all":[4.562107],"chars":25040,"ids_fnv1a":"ee24a515e4524b2d","ms":4.562107,"tokens":4641}}
+
+== full-Smol-1.json
+{"decode":[{"all":[76.3857908354661],"generated":64,"row":"decode_short","tok_s":76.3857908354661,"token_ids":[198,2020,288,1947,451,6330,42,198,504,6330,314,2437,28,564,357,856,325,540,19484,30,6689,298,647,43601,357,288,42,198,504,2365,6354,16438,2157,6636,1734,418,3163,28,2385,5054,4658,563,265,2597,28,10168,875,28,284,260,28270,282,897,3116,357,14137,1699,260,3082,30,198,198,504,14874]},{"all":[50.30236287869179],"generated":32,"row":"decode_long","tok_s":50.30236287869179,"token_ids":[378,2365,6354,16438,2157,6636,1734,418,3163,28,2385,5649,4658,563,265,2597,28,10168,875,28,284,260,28270,282,897,3116,357,14137,1699,260,3082,30]},{"all":[73.15315421236673],"generated":62,"row":"sampled","tok_s":73.15315421236673,"token_ids":[33,30,198,198,1780,1072,260,8510,1643,563,260,1695,6330,47,198,198,504,2365,6354,16438,6030,6636,1734,418,3163,28,2385,5054,4658,563,265,2597,28,10168,875,28,284,260,28270,282,897,3116,357,14137,1699,260,3082,30,198,198,1780,314,260,1085,2359,282,260,8510,563,260,6330,30]}],"load_ms":44.912788,"model":"SmolLM2-135M-Instruct-Q8_0.gguf","prefill":[{"all":[193.908799],"prompt_tokens":70,"ttft_ms":193.908799},{"all":[1656.759354],"prompt_tokens":534,"ttft_ms":1656.759354},{"all":[5918.830146],"prompt_tokens":1578,"ttft_ms":5918.830146}],"reps":1,"tokenize":{"all":[6.5164610000000005],"chars":25040,"ids_fnv1a":"ee24a515e4524b2d","ms":6.5164610000000005,"tokens":4641}}
+
+== full-qwen-0.json
+{"decode":[{"all":[19.23070431246673],"generated":64,"row":"decode_short","tok_s":19.23070431246673,"token_ids":[576,3974,13876,38835,7822,374,264,1849,429,7553,4909,5068,553,20956,279,3922,323,47430,821,13,1084,374,264,1849,429,7553,4909,5068,553,20956,279,3922,323,47430,821,13,1084,374,264,1849,429,7553,4909,5068,553,20956,279,3922,323,47430,821,13,1084,374,264,1849,429,7553,4909,5068,553,20956,279,3922]},{"all":[18.228224729585104],"generated":32,"row":"decode_long","tok_s":18.228224729585104,"token_ids":[576,3974,13876,38835,7822,4237,5942,518,3729,11,4378,16585,8388,911,53588,11,48094,11,323,279,39270,315,1449,1681,432,21308,3941,279,3922,13,48696,6629]},{"all":[18.01368038148364],"generated":64,"row":"sampled","tok_s":18.01368038148364,"token_ids":[2379,1083,990,279,3922,304,264,2421,5510,25,807,6629,39270,304,3793,315,5820,817,2086,11,3624,264,2613,1372,315,7388,304,1973,311,3535,1246,4937,279,3922,374,11,323,6629,39270,304,3793,315,882,304,30504,13,2379,1083,990,3922,34383,311,6629,39270,304,3793,315,5820,817,2086,11,882,304,30504]}],"load_ms":146.46242900000001,"model":"qwen2.5-0.5b-instruct-q8_0.gguf","prefill":[{"all":[714.440505],"prompt_tokens":67,"ttft_ms":714.440505},{"all":[4551.38984],"prompt_tokens":515,"ttft_ms":4551.38984},{"all":[15513.622299],"prompt_tokens":1579,"ttft_ms":15513.622299}],"reps":1,"tokenize":{"all":[5.833378],"chars":25040,"ids_fnv1a":"b7ef2ef19cb95f38","ms":5.833378,"tokens":4481}}
+
+== full-qwen-1.json
+{"decode":[{"all":[18.40580986014327],"generated":64,"row":"decode_short","tok_s":18.40580986014327,"token_ids":[576,3974,13876,38835,7822,374,264,1849,429,7553,4909,5068,553,20956,279,3922,323,47430,821,13,1084,374,264,1849,429,7553,4909,5068,553,20956,279,3922,323,47430,821,13,1084,374,264,1849,429,7553,4909,5068,553,20956,279,3922,323,47430,821,13,1084,374,264,1849,429,7553,4909,5068,553,20956,279,3922]},{"all":[16.621970108615724],"generated":32,"row":"decode_long","tok_s":16.621970108615724,"token_ids":[576,3974,13876,38835,7822,4237,5942,518,3729,11,4378,16585,8388,911,53588,11,48094,11,323,279,39270,315,1449,1681,432,21308,3941,279,3922,13,48696,6629]},{"all":[16.626983915093763],"generated":64,"row":"sampled","tok_s":16.626983915093763,"token_ids":[2379,1083,990,279,3922,304,264,2421,5510,25,807,6629,39270,304,3793,315,5820,817,2086,11,3624,264,2613,1372,315,7388,304,1973,311,3535,1246,4937,279,3922,374,11,323,6629,39270,304,3793,315,882,304,30504,13,2379,1083,990,3922,34383,311,6629,39270,304,3793,315,5820,817,2086,11,882,304,30504]}],"load_ms":132.954913,"model":"qwen2.5-0.5b-instruct-q8_0.gguf","prefill":[{"all":[615.373226],"prompt_tokens":67,"ttft_ms":615.373226},{"all":[4244.30784],"prompt_tokens":515,"ttft_ms":4244.30784},{"all":[13570.231494],"prompt_tokens":1579,"ttft_ms":13570.231494}],"reps":1,"tokenize":{"all":[5.2526090000000005],"chars":25040,"ids_fnv1a":"b7ef2ef19cb95f38","ms":5.2526090000000005,"tokens":4481}}
+

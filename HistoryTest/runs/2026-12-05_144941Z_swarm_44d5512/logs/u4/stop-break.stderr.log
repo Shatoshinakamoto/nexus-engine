@@ -1,0 +1,4 @@
+{"event":"listening","lab":true,"relay":{"max_mb_per_splice":1024,"max_splices":1000,"node_kbps":16777,"pin":"e77449185cbfa885ea66477f8b5b1a37c4eafcbf491d2e51ba62a425212b9b2d@127.0.0.1:52828","splices_per_node":8},"rendezvous":null,"stun":["127.0.0.1:52827"]}
+{"answered":0,"dropped_malformed":0,"dropped_not_request":0,"dropped_oversize":0,"dropped_rate_limited":0,"dropped_reserved_source":0,"dropped_table_full":0,"event":"stopped","relay":{"active_splices":0,"bad_requests":0,"bytes_forwarded":0,"cut_byte_cap":0,"listeners":0,"not_found":0,"refused_quota":0,"splices":0}}
+
+[runner] event=break exit=0

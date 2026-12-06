@@ -164,8 +164,10 @@ library; the runtime route uses crates it already had.
   privileged OS interfaces and is planned behind opt-in diagnostics (DRV-8).
 - Memory-mapped per-token reads in the native runtime are not paced yet (see section 2).
 - In conversions and growth the guard's waits (each at most 30 s) are plain sleeps: Cancel is seen between tensors,
-  so it can take up to about 30 s longer to take effect while the guard is pausing. Other writers that do not use
-  `GuardedWrite` yet (LoRA and adapter files, `.nxu` packs, composite blob stores) are not covered.
+  so it can take up to about 30 s longer to take effect while the guard is pausing. Since the second DRV-15 step
+  (2026-12-06) copies into the composite component store (ingest, file sets, unpack, compaction) and `.nxu` update
+  files (sign, pack, unpack tasks) are guarded too. Still not covered: LoRA training checkpoints and small JSON
+  side files (sizes in MB).
 - On macOS, and on Windows for mount folders, network shares and volumes without a drive letter, the drive type
   reads as unknown, so DRV-4 keeps the requested readers there.
 - A Windows volume spanning several disks (Storage Spaces, RAID) reports the seek penalty the volume driver gives,
@@ -209,4 +211,5 @@ DRV-15 (2026-12-06): `tests/convert_write_guard.rs` (4: identical guarded output
 [`2026-12-06_085754Z_drive-safeguards_1faf6b4`](../../HistoryTest/runs/2026-12-06_085754Z_drive-safeguards_1faf6b4/RUN.md) (runtime lib 929 passed) and
 [`2026-12-06_090031Z_drive-safeguards_1faf6b4`](../../HistoryTest/runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md) (grow 10, runtime integration 62, desktop routes 3 passed;
 `desktop_tasks_server` fails the same way on clean main: a pre-existing hard-link check in this container);
+composite store and `.nxu` writers (part 2) in [`2026-12-06_201449Z_drive-safeguards_3146d2b`](../../HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md) (nexus-ollama 121 + 5 + 2 + 4, runtime lib 934, nxu_cli 1, desktop routes 3 passed);
 Windows type-check in [`2026-12-06_090337Z_drive-safeguards_1faf6b4`](../../HistoryTest/runs/2026-12-06_090337Z_drive-safeguards_1faf6b4/RUN.md).

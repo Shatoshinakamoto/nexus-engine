@@ -1,0 +1,3 @@
+{"providers":[{"id":"nexus-runtime","format":"ollama","base_url":"http://127.0.0.1:11436"}],
+ "combos":[{"name":"nexus-only","strategy":"fallback","models":["nexus-runtime/qwen2.5-0.5b-instruct-q8_0"]}],
+ "settings":{"keep_alive":"30m"}}

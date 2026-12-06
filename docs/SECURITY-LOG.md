@@ -10,6 +10,74 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new `unsafe` AVX2 code reads 8 rows or 8 items per step. It runs only behind the existing exact length checks of the entry points (weights, inputs, outputs, block alignment); rows beyond the last full group of 8 go to the old per-row kernel, so no read passes `rows * row_bytes`. The new switch `NEXUS_EXACT_TRANSPOSED_HSUM` is only compared with `0`.
 - **Why it is secure now:** a malformed model still cannot make the kernels read or write outside their slices (ASVS V5.1, NIST SI-10); the output is bit-identical, so answers cannot change silently (NIST SSDF PW.8).
 - **Verification:** `transposed_hsum_is_bit_identical` (row tails, 1-8 items, wide-range inputs) and the suite [`2026-12-06_204815Z_runtime_c2d67a3`](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md); real models [`2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3`](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md).
+## 2026-12-06 — Microphone for Develop dictation (DEV-29)
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-250, CWE-359, CWE-20, CWE-400, CWE-532 controls
+- **Severity:** n/a (new capability, scoped)
+- **Affected:** claude-rust/core/src/voice.rs, voice_bridge.rs, http.rs, bridge.rs, limits.rs; src-tauri/src/window.rs,
+  tauri.conf.json, Info.plist; claude-ui DevelopThreads.tsx, lib/voice.ts
+- **What changed:** the window used to refuse every web permission. It now grants the microphone only when
+  `voice::mic_allowed()` (a 130 s window opened by `voice.arm`) and only to a webview showing the app origin
+  (`is_app_page`); everything else stays denied. The first arm in each app run asks in a native dialog.
+  Permissions-Policy `microphone=(self)` keeps frames out. `voice.transcribe` accepts only RIFF/WAVE PCM16,
+  1-2 channels, 8-48 kHz, 0.2-120 s, at most 4 MiB, and posts it only to the loopback runtime. The activity log
+  records the length in seconds only. The UI stops every microphone track after recording or on leaving the chat.
+- **Accepted risk:** after the first allow in an app run, page script in the app can re-arm the microphone without
+  a new dialog until restart (the app page is already trusted with the bridge; arms are audited). Not tested on a
+  real microphone or on Windows/macOS windows yet (DEV-11).
+- **Why it is secure now:** least privilege by time and origin (NIST AC-6), input validation at the trust boundary
+  (ASVS V5.1), no sensitive data in logs (NIST AU-9).
+- **Verification:** HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574 (240 pass), HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574 (312 pass),
+  HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574 (7/7); `cargo check -p claude-rust` clean; gitleaks on the runs.
+
+## 2026-12-06 — Local connectors: macOS sandbox and Windows Job Object (DEV-36b)
+- **Type:** hardening + accepted risk (narrowed)
+- **CVE / CWE / advisory:** none; CWE-94, CWE-400, CWE-404, CWE-552 controls
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs` (`Isolation::Seatbelt`, `Isolation::WindowsJob`, `SEATBELT_PROFILE`, `win_job`), `local_mcp_bridge.rs`, `claude-ui` LocalConnectors card
+- **What changed:** macOS runs local connectors under Seatbelt (`/usr/bin/sandbox-exec`, fixed path) with deny-by-default rules: reads allowed except the home folder (connector folder, shared folders, toolchain folders and CA files re-allowed), metadata readable, writes only to the connector folder, shared folders and a few devices, network only when allowed. All paths are passed as `-D` parameters, never written into the profile text. Windows puts each connector's process in its own Job Object (kill on close, 64 processes, 4 GiB, die on unhandled exception).
+- **Why it is secure now:** least privilege for local programs on macOS (NIST AC-6, SC-39); on Windows no orphaned process trees and bounded resources (CWE-404, CWE-400).
+- **Accepted risk:** Windows still has no file isolation (the program runs with the person's rights; the UI says so). The child is assigned to its job right after it starts, so a process it starts within the first microseconds could escape the job (TODO(security): CREATE_SUSPENDED start, then a low-integrity or AppContainer token). On macOS `mach-lookup` is allowed broadly (needed for DNS and system services) and `sandbox-exec` is deprecated by Apple. Neither part has run on a Mac or the Windows PC yet; the Windows job code was type-checked for `x86_64-pc-windows-msvc` with windows-sys 0.61.2.
+- **Verification:** see the HistoryTest runs in docs/features/develop-tab.md §8 (Linux tests incl. `seatbelt_profile_takes_paths_only_as_parameters`, Windows `cargo check` of the job module).
+
+## 2026-12-06 — Local connectors run approved programs in a sandbox (DEV-36)
+- **Type:** hardening (new capability with controls) + accepted risk
+- **CVE / CWE / advisory:** none; CWE-78, CWE-250, CWE-400, CWE-427, CWE-451, CWE-526, CWE-552 controls
+- **Severity:** n/a (new feature)
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs`, `local_mcp_bridge.rs`, `bridge.rs`, `connections.rs`, `vault.rs`, `methods.rs`, `limits.rs`; `claude-ui` Connections and Develop
+- **What changed:** NEXUS Desktop can start MCP servers as local programs. Only the person saves a command line, in a native dialog listing every argument, key name, shared folder, the network setting and the isolation; the first start per app run and every tool call ask again. argv only (no shell); shells, privilege raisers, inline code, control/direction characters and loader variables are refused. The environment starts empty. On Linux the program runs in bubblewrap (read-only system, empty home and `/tmp`, writable only its own folder and the shared one, own PID/IPC/UTS/user namespaces, `--die-with-parent`, `--new-session`, network only when allowed). Lines are capped at 4 MiB, requests at 60 s, 4 programs at once, idle stop after 15 minutes, the process group is killed on stop. The audit log keeps id, program name and decision, never arguments, keys or results.
+- **Why it is secure now:** least functionality and explicit approval (NIST CM-7, AC-3, OWASP LLM06), process isolation where the OS offers it (NIST SC-39), resource limits (CWE-400), no secrets in logs (CWE-532).
+- **Accepted risk:** Windows and macOS have no isolation yet: a local connector runs with the person's rights and can read their files. The card and the dialog say so; only the person can add one. Inside bubblewrap the system folders stay readable and, with the network on, the program can reach any address including this computer's services. TODO(security): AppContainer/restricted token on Windows (P2P-AI's vendored Codex sandbox is a candidate), sandbox-exec or a VM on macOS, and a network allow-list.
+- **Verification:** `cargo test -p claude-rust-core` 235 passed (`HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e`); real npm and PyPI servers inside bubblewrap 0.9.0, a probe file in the real home stayed hidden (`HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e`); `npm test` 308 passed (`..._202348Z_claude-ui_e60be9e`); preview click-through 10/10 (`..._202430Z_claude-ui-develop-preview_e60be9e`). Preset versions checked on OSV.dev 2026-12-06: no advisories.
+
+## 2026-12-06 — Licence pools: fail-closed exclusion lists in nexus-proxy and nexus-runtime (LIC-10b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-400, CWE-863
+- **Severity:** not applicable (new opt-in request field; without it nothing changes)
+- **Affected:** `crates/nexus-p2p-profile/src/licence_pool.rs` (new), `crates/nexus-proxy/src/routes/chat.rs`,
+  `crates/nexus-proxy/src/p2p_profile.rs`, `crates/nexus-runtime/src/server.rs`, `crates/nexus-runtime/src/licence_gate.rs`
+- **What changed:** a request may name optional model parts to leave out (`nexus_licence_pool`). One allow-list
+  parser (object with only `exclude`, 1..=64 ids, 128-byte ids from a fixed character set) runs in both services; the
+  proxy refuses the field for Ollama-served models; the runtime runs the request only when every id is an optional
+  component of the composite, and records `licence-pool-refused` otherwise.
+- **Why it is secure now:** a pool the service cannot prove it honours is refused, never ignored (NIST AC-3,
+  CWE-863); input is allow-listed and bounded (CWE-20, CWE-400); refusals are fixed texts (CWE-209); refusals are
+  audited (NIST AU-2). Accepted risk: an older runtime behind a newer proxy would ignore the field; both ship together.
+- **Verification:** `HistoryTest/runs/2026-12-06_201955Z_licence_4233c8d` (live, 8/8), `201958Z` (unit), `202004Z`
+  (full proxy and profile suites), all pass.
+
+## 2026-12-06 — /api/show for direct models and load/unload through /api/generate
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-200, CWE-400, CWE-20
+- **Severity:** not applicable (compatibility fix on existing routes)
+- **Affected:** `crates/nexus-runtime/src/unx_routes.rs` (`direct_show`), `server.rs` (`handle_api_generate`, `keep_alive_is_zero`)
+- **What changed:** `/api/show` describes direct-load models; `/api/generate` with no prompt loads or (with `keep_alive: 0`) unloads.
+- **Why it is secure now:** the model name is matched only against the direct-load listing, which already refuses links
+  outside the models folder, and is never joined into a path (CWE-22); the answer carries the label and header values,
+  never an absolute path (CWE-200, checked by the test); the GGUF header reader bounds every count, and `config.json` /
+  `tokenizer_config.json` are read only below 1 MiB / 8 MiB (CWE-400); `keep_alive` strings are parsed against a short
+  allow-list (CWE-20). Unloading only drops the in-memory engine of a validated name.
+- **Verification:** `cargo test -p nexus-runtime --test ollama_direct_compat` (1 passed) and `server::` unit tests (49 passed); run in `HistoryTest/runs/` linked from `docs/features/direct-model-loading.md`.
 
 ## 2026-12-06 — `.nxu` header cap raised from 64 KiB to 512 KiB (NT-14)
 - **Type:** hardening (limit retuned)
@@ -70,6 +138,19 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the batching scheduler queues token callbacks and can finish a request before the caller's callback asks for a branch (MPX-11). That waiter was never answered and its receiver blocked for ever (a caller thread hang; seen in `tests/mpx_rewind_branch.rs` once LAT-21 made small-model decode faster). Now each scheduler tick waits at most 20 ms for callers inside `wait()` to handle the tokens already sent (lock-step, the serial path's semantics; the same race also made a batched undo land one token late), the scheduler answers branch waiters from the final point, closes any waiter left and marks the mailbox, so a later `request_branch` returns a closed channel at once. Separately, small matvecs are now split over the spin pool; when the pool is busy they run inline (panics still become errors, outputs stay disjoint).
 - **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
 - **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
+
+## 2026-12-06 — Composite store copies and .nxu files stop before the disk fills (DRV-15 part 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-636
+- **Severity:** none (protects the person's own drive)
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs`, `composite_v21.rs`; `crates/nexus-runtime/src/nxu.rs`,
+  `server.rs`, `unx_routes.rs`, `server/desktop_task_routes.rs`
+- **What changed:** blob copies into the composite store, compaction, unpack and `.nxu` writes apply the drive write
+  guard; the free-space floor is checked before the temporary file is created, so a refusal leaves nothing; an
+  invalid guard setting stops the task instead of running unguarded (fail closed). Bytes written are unchanged
+  (tested: the stored blob equals the source).
+- **Why it is secure now:** NIST SP 800-53 SC-5, SC-6 (resource limits), CM-5 (settings only from the audited registry).
+- **Verification:** [`2026-12-06_201449Z_drive-safeguards_3146d2b`](../HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md). No new dependency.
 
 ## 2026-12-06 — Conversions, growth and merges stop before the disk fills (DRV-15)
 - **Type:** hardening

@@ -138,6 +138,31 @@ The user message shows only what you typed; attachments and web sources fold und
   Sentry), marked "also in ...". Browse providers also features 24 more providers from 9router's list
   (`registry/router9-providers.json`), 56 in all.
 
+### Local connectors: npx and uvx servers on this computer (2026-12-06, DEV-36)
+
+Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as programs on the computer
+(`npx -y @modelcontextprotocol/server-filesystem ...`, `uvx mcp-server-fetch`). NEXUS Desktop now does too:
+
+- **Connections › Local connectors** adds one from nine pinned presets (Files, Memory, Sequential thinking,
+  Everything, Playwright browser, Context7 docs, Fetch web pages, Git, Time) or a typed command line. The form shows
+  the exact arguments, lets you share one folder, hand over keys from Settings › Keys as variables (for example
+  `GITHUB_TOKEN`), and switch the network off.
+- **Save** asks in a native dialog that shows every argument, key name, the shared folder, the network setting and
+  the isolation. The first start in each app run asks again (unless you just saved it); **Check tools** starts it and
+  lists its tools. Each tool call asks, like a remote connector's.
+- In a Develop chat the local connector appears in the Connectors menu ("local program; you approve each call").
+- **Isolation.** On Linux with bubblewrap (`/usr/bin/bwrap`) the program sees the system read-only, an empty home
+  folder and a fresh `/tmp`; it can change only its own folder (`<data>/local-connectors/<id>`) and the folder you
+  shared; it gets its own process, IPC and host-name namespaces, the network only when allowed, and it dies with the
+  app. On macOS the program runs under the built-in sandbox (`/usr/bin/sandbox-exec`, Seatbelt): it cannot read
+  your home folder except its own folder, the shared folder and its toolchain folders, can write only to its own
+  folder and the shared folder, and gets the network only when allowed. On Windows each connector gets its own Job
+  Object: the program and everything it starts end together (when stopped, idle or when the app quits), at most 64
+  processes and 4 GiB of memory, but it can still read and change your files; the card and the dialog say so.
+- Programs are started directly, never through a shell. Shells, `sudo` and inline code (`node -e`, `python -c`) are
+  refused, as are variables that change how programs load code (`PATH`, `LD_*`, `DYLD_*`, `NODE_OPTIONS`,
+  `PYTHONPATH`, ...). At most 12 are saved and 4 run at once; idle ones stop after 15 minutes.
+
 ### Claude desktop parity (2026-12-06)
 
 | Claude desktop / Claude Code | Develop |
@@ -159,7 +184,7 @@ The user message shows only what you typed; attachments and web sources fold und
 | Add from GitHub | Yes (DEV-25): link repositories on the project page, pick up to 4 files per message |
 | Models on other services | Yes (DEV-27): models on saved P2P-AI gateways and OpenAI-compatible providers appear in the model picker |
 | Share | Yes as a file (DEV-28): a standalone page with no scripts; no cloud link by design |
-| Voice dictation, read aloud | Not built (DEV-29, see limits) |
+| Voice dictation | **Dictate** button in the Develop composer (DEV-29): speech is turned into text by the local runtime and added to the message box for you to check and send. Read aloud is not built. |
 | Memory across chats | The project board is the memory; no separate personal memory |
 
 ## 2. How it works
@@ -207,6 +232,33 @@ sequenceDiagram
 | Model claims | A model's "done" without passing checks goes to `review` for you to confirm. |
 | Today's focus | Items in `now` first, then the highest-priority queued items, five in total. |
 
+### Dictation (DEV-29)
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant UI as Develop composer
+  participant C as App core (voice.arm / voice.transcribe)
+  participant W as Window (permission handler)
+  participant R as Local runtime /v1/audio/transcriptions
+  P->>UI: Press Dictate
+  UI->>C: voice.arm {on:true}
+  C->>P: Native dialog, once per app run
+  C-->>UI: armed for 130 s
+  UI->>W: getUserMedia (microphone)
+  W-->>UI: allowed only while armed and only for the app page
+  P->>UI: Press Stop dictation (or 120 s limit)
+  UI->>UI: 16 kHz mono PCM16 WAV, mic tracks stopped
+  UI->>C: voice.transcribe {audio: base64 WAV}
+  C->>C: check_wav (format, length, size)
+  C->>R: POST audio/wav (loopback only)
+  R-->>C: {text}
+  C-->>UI: text (added to the message box, never sent)
+```
+
+The recording never leaves the computer: it goes only to the local NEXUS runtime on 127.0.0.1. The runtime needs a
+Whisper model folder installed; without one it answers "no speech backend" and the app says so.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -237,8 +289,15 @@ sequenceDiagram
 | A preset points at a local or poisoned address | Presets are generated with allow-lists (https, plain host, no templates); the shell checks every saved address again; the "more" lists are labelled not vetted | CWE-918, CWE-94 |
 | A local model server address reaches the internet in clear text, or a key crosses the network unencrypted | Kind `local` takes http only when the host is loopback or a private-network IP literal (no host names but `localhost`); a key over http only to loopback; the fetcher checks again and uses a separate client without the system proxy for local hosts, and the https-only client everywhere else | CWE-319, CWE-918, NIST SC-8 |
 | A repository name steers a request or a token to another server | `host/path` names are allow-listed (no `..`, 2 to 6 segments); only gitlab.com, codeberg.org, gitea.com or a saved code-server connection with the same host and port; addresses built from checked parts and checked against that server's API root before sending; each key goes only to its own server | CWE-918, CWE-22, CWE-522 |
+| A model or a hijacked window starts a program | Only the person saves a command line (native dialog with every argument, key, folder, network setting and isolation); first start per app run asks again; every tool call asks; the board and chat blocks cannot reach the `local-connectors` slot | NIST AC-3, CM-7, OWASP LLM06 |
+| A command line hides a shell or extra code | argv only (no shell); shells, privilege raisers and inline code refused; control and direction characters refused so the dialog shows what runs | CWE-78, CWE-250, CWE-451 |
+| A local server reads the person's files or keys | bubblewrap on Linux: system read-only, empty home and `/tmp`, writable only its folder and the shared one; empty environment plus a fixed list and the mapped keys; loader variables refused | CWE-552, CWE-526, CWE-427, NIST SC-39 |
+| A local server floods the app | Lines capped at 4 MiB, 60 s per request (180 s for the first start), 4 running, idle stop after 15 minutes, process group killed on stop | CWE-400 |
 | A shared page runs code | All text escaped; page CSP `default-src 'none'; style-src 'unsafe-inline'` | CWE-79 |
 | Saved panel layout or feedback tampered with | Parsed with allow-lists; unknown values dropped | CWE-20 |
+| A page script turns on the microphone | The window grants the microphone only while `voice.arm` holds a 130 s window, only to the app page; the first arm in each app run asks in a native dialog; Permissions-Policy `microphone=(self)` blocks frames | CWE-250, CWE-359, NIST AC-6 |
+| A crafted recording attacks the speech decoder | `voice.transcribe` accepts only RIFF/WAVE PCM16, 1-2 channels, 8-48 kHz, 0.2-120 s, at most 4 MiB, before anything is sent | CWE-20, CWE-400 |
+| Speech leaks into logs | The activity log records only the length in seconds; no audio and no text are kept | CWE-532 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
 
 This is code written to these controls; it is not an assessment or a compliance claim.
@@ -263,6 +322,11 @@ This is code written to these controls; it is not an assessment or a compliance 
 No new third-party dependencies. Uses the pinned workspace crates `serde 1.0.229`, `serde_json 1.0.154`,
 `regex` (linear time), `tokio 1.54.1` (`process`), `url`, and the React 19.3.1 UI already in `claude-ui`.
 CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05 (`npm ci` output).
+Local connectors (DEV-36) add no crate or npm package to the app. They use the system's bubblewrap when present
+(tested with 0.9.0, LGPL-2.0-or-later, found only at fixed paths). The presets pin
+`@modelcontextprotocol/server-filesystem@2.4.2`, `-memory@2.2.3`, `-sequential-thinking@2.2.1`,
+`-everything@2.4.1`, `@playwright/mcp@0.0.86`, `@upstash/context7-mcp@4.9.6`, `mcp-server-fetch`, `mcp-server-git`
+and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these versions on 2026-12-06.
 
 ## 6. Limitations and known risks
 
@@ -282,8 +346,12 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
 - Chats with a remote model do not stream (the whole reply arrives at once, within 180 s) and cannot be stopped or
   added to mid-answer. **Open in Chat** for such a chat opens it in Chat, which only talks to local models.
 - Page text is taken from HTML by a simple tag stripper; pages that need JavaScript show little text.
-- Voice (DEV-29) is not built: the runtime's transcription route takes multipart uploads the desktop bridge does not
-  carry yet, and microphone access in the desktop window needs its own permission handling and testing on each OS.
+- Dictation (DEV-29) is tested with a fake microphone in Chromium and with a fake runtime in the core tests only;
+  no real microphone or Whisper model has been used yet, and the desktop window has not been tried on Windows or
+  macOS (DEV-11). On Linux the WebKitGTK window does not offer microphone access, so the Dictate button is hidden
+  there. Read aloud is not built.
+- Accepted risk: after you allow the microphone once in an app run, page script in the app can arm it again without
+  a new dialog until the app restarts. Every arm and transcription is written to the activity log.
 - Connectors (DEV-30..32) are checked against fakes and the browser preview only; no real Notion, Slack or GitHub
   sign-in has been run yet. Some vendors only let approved apps register (Slack), and some need a registered OAuth
   app (GitHub: use a key). Connector results are text only; pictures and other media in results are left out.
@@ -295,6 +363,15 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
 - Provider presets come from 9router's list and the community models.dev catalog; an address can change after the
   catalog date. Test a connection before relying on it.
 - On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
+- Local connectors (DEV-36) are isolated from your files on Linux (bubblewrap) and macOS (Seatbelt). On Windows the
+  Job Object only ties the process tree together and caps it; the program runs with your rights and can read your
+  files (accepted risk, see SECURITY-LOG); add only servers you trust. The macOS sandbox and the Windows job are
+  written to the documented APIs and type-checked for Windows, but have not run on a Mac or the Windows PC yet;
+  `sandbox-exec` is marked deprecated by Apple but still ships and is what Codex CLI uses. Inside bubblewrap the
+  system folders stay readable (not your home), and with the network on the program can reach any address,
+  including this computer's services. npx and uvx download the package on the first start (allow the network then;
+  you can switch it off afterwards only if the package stays cached in the connector's own folder). Tested on Linux
+  in the cloud with real npm and PyPI servers; not yet on Windows or macOS.
 
 ## 7. Troubleshooting
 
@@ -318,10 +395,23 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
 | "A local server must be on this computer (127.0.0.1) or a private network address" | Use the server's IP address (not a host name), or https and kind OpenAI-compatible for a server elsewhere. |
 | "A key over plain http may only go to this computer." | Turn on https in the server, or leave the key out. |
 | "Add host under Connections as a GitLab or Gitea/Forgejo server first." | Add the self-hosted server as a Code server under Connections. |
+| "Local connectors start a program directly: no shells, sudo or inline code" | Name the program itself (`npx`, `uvx`, `node server.js`), not `bash -c ...`. |
+| "The local connector stopped: ..." | The text after the colon is the program's own error output; on Linux, a tool it needs may sit in a hidden folder of your home (only PATH folders and uv's tools are shared). |
+| "Four local connectors are running." | Stop one under Connections › Local connectors. |
+| "The key ... is not stored." | Add the key under Settings › Keys with that name, or remove the key row. |
 | "Tool calls stopped" | 4 rounds of tool calls ran for one message; send a message to continue. |
 | A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
 
 ## 8. Test evidence
+
+macOS sandbox and Windows job (DEV-36b): [Rust 236/236](../../HistoryTest/runs/2026-12-06_203047Z_claude-rust_96a6cd6/RUN.md),
+[Windows type check of the job code](../../HistoryTest/runs/2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6/RUN.md),
+[UI 308/308](../../HistoryTest/runs/2026-12-06_203059Z_claude-ui_96a6cd6/RUN.md); not yet run on a Mac or the Windows PC.
+
+Local connectors (DEV-36): [Rust 235/235](../../HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e/RUN.md),
+[real npm and PyPI servers inside bubblewrap](../../HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e/RUN.md),
+[UI 308/308](../../HistoryTest/runs/2026-12-06_202348Z_claude-ui_e60be9e/RUN.md),
+[preview click-through 10/10](../../HistoryTest/runs/2026-12-06_202430Z_claude-ui-develop-preview_e60be9e/RUN.md).
 
 Local servers, GitHub alternatives, more connectors (DEV-33..35): [Rust 226/226](../../HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md),
 [UI 299/299](../../HistoryTest/runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md),
@@ -334,6 +424,10 @@ Providers and connectors (DEV-30..32): [Rust 220/220](../../HistoryTest/runs/202
 Connectors (DEV-25..28): [Rust 212/212](../../HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2/RUN.md),
 [UI 282/282](../../HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md),
 [preview click-through 20/20](../../HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md).
+
+Dictation (DEV-29): [Rust 240/240](../../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md),
+[UI 312/312](../../HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md),
+[preview click-through 7/7](../../HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md).
 
 See the HistoryTest runs linked from the [plan](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) and the
 [CHANGELOG entry of 2026-12-05](../CHANGELOG.md).

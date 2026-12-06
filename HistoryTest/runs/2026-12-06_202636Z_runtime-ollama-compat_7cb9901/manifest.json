@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "356e5c55b036f7e0a0d5c3bad4319f2f0a2aba5f7baac26c65978e469f2a8fe4",
+   "size": 1635
+  },
+  "command.txt": {
+   "sha256": "388d40c4442d30cc12a926cc6c176c675b428eb7289f78d182cde95146825832",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "fdf9c2407cddaefb88dc90e2add7d4f19151fcc960cd90055150d1ea615674e5",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "aa81de17df7f8d7d1a9994fc3a89bdc94df2f1cf005e52019a1e819643fac152",
+   "size": 279
+  },
+  "results/summary.txt": {
+   "sha256": "54dd9af0efb5bd7e7f9249165380914d29aa767e372967a3c576551ac01ef294",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a24848a9aa834fe872c3d98ada829eb48f4223bfa42eb02b034aaf81e1ddd41",
+  "run_id": "2026-12-06_201513Z_router9-runtime_d5dcfb6"
+ },
+ "run": {
+  "area": "runtime-ollama-compat",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7cb990188a76bebee59f3bd595ccec0f1ed82f34",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:26:36Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_202636Z_runtime-ollama-compat_7cb9901",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 50,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Ollama compatibility for direct-load models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

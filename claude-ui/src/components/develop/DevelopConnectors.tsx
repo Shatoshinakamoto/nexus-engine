@@ -50,7 +50,11 @@ export function useConnections(): { enabled: boolean; items: ConnectionInfo[]; r
         for (const m of models) remote.push({ value: remoteModelId(c.id, m), label: `${m} · ${c.name}` });
       }
     }
-    return { ok: true as const, data: { enabled: l.enabled, items: l.items, remote } };
+    // Local connectors (plan DEV-36) join the connector switches as kind "mcp"; their `stdio-` ids route to the
+    // shell's local runner, and baseUrl only names the program for display (it is never contacted).
+    const local = await bridge.localMcp.list();
+    const locals: ConnectionInfo[] = local.ok ? local.items.map((c) => ({ id: c.id, name: c.name, kind: "mcp" as const, baseUrl: `local:${c.argv[0] ?? ""}`, secret: null })) : [];
+    return { ok: true as const, data: { enabled: l.enabled, items: [...l.items, ...locals], remote } };
   }, []);
   const d = r.data;
   return {
@@ -173,7 +177,7 @@ export function ConnectorsMenu(p: ConnectorsMenuProps) {
                 <Icon name="zap" size={15} />
                 <span>
                   <strong>{c.name}</strong>
-                  <span className="muted"> {fail ? `not ready: ${fail.error}` : "connector tools; you approve each call"}</span>
+                  <span className="muted"> {fail ? `not ready: ${fail.error}` : c.id.startsWith("stdio-") ? "local program; you approve each call" : "connector tools; you approve each call"}</span>
                 </span>
                 <Switch label={`Use ${c.name}`} checked={p.mcpOn.includes(c.id)} disabled={!p.conns.enabled} onChange={(v) => p.setMcp(c.id, v)} />
               </div>

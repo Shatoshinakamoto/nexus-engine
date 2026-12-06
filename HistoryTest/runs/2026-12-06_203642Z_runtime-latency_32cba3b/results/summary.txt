@@ -1,0 +1,11 @@
+id: 2026-12-06_203642Z_runtime-latency_32cba3b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1032
+failed: 0
+skipped: 8
+count_unit: tests
+exit_code: 0
+duration_s: 255.9
+commit: 32cba3b1c7d40257656869d0beefdfd934a78a6d
+machine: cloud

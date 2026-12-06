@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ccc5e988670b7c557d7d3394eb352e061a94e7570852b0659d578c08d89ffff3",
+   "size": 1564
+  },
+  "command.txt": {
+   "sha256": "70fca96e8a7d9c9a0442fcbc90b0f0a9e86ce621552cc1d4f5e88271cd04c8c0",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "8c9720f03a7844616ce65f097e91c88372675628bb6f40e030f00d990b4c3c4f",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "880e57881a71f17e5fd7405ccd47bf3d0eb6c6ea1e2532b7d9edc1ab77396f0e",
+   "size": 17157
+  },
+  "results/summary.txt": {
+   "sha256": "1bef17995557fc1a4854f38bd6babeb44bf906fdfbba28d3b0621f77ca4eeec3",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "71675a82d10bc72c256e11d12fad56512ffa5dedf5df8020387716b0d0aa84f3",
+  "run_id": "2026-12-06_203059Z_claude-ui_96a6cd6"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1288574aa2c7df5de1ab58c5152a363208b63c9c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:42:22Z",
+  "dirty": true,
+  "duration_s": 5.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_204222Z_claude-rust_1288574",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 240,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Core tests with dictation (DEV-29): voice bridge, WAV checks, raw HTTP bodies",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

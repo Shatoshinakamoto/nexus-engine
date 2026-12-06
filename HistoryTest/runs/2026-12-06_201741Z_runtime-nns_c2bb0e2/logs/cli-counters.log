@@ -1,0 +1,11 @@
+[nexus-runtime] elastic sidecar: 2560 experts at 2 bits
+**
+    - **Answer:** Paris.
+
+
+[nexus-runtime] prompt_tokens=7 generated_tokens=8 ttft_ms=57821.52 tok/s=0.09 active_ratio=0.921 kv_bytes=229376 ssm_bytes=58540032 simd=avx2
+[nexus-runtime] elastic hot_runs=793 cold_runs=2567 sidecar_runs=2567 copies_built=0 copies_evicted=0 hot_experts=214 released_bytes=6386614272 bits=4
+
+real	1m33.600s
+user	0m21.978s
+sys	0m1.913s

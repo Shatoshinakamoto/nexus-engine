@@ -755,7 +755,7 @@ await check("tauri:// responses carry the strict CSP and the security headers", 
   expect(directives["script-src"]?.[0] === "'self'" && directives["script-src"].slice(1).every((s) => /^'sha256-[A-Za-z0-9+/=]+'$/.test(s)), `script-src: ${directives["script-src"]}`);
   expect(JSON.stringify(directives["connect-src"]) === `["'self'","ipc:"]`, `connect-src (no http://ipc.localhost outside Windows): ${directives["connect-src"]}`);
   expect(h["x-content-type-options"] === "nosniff" && h["cross-origin-opener-policy"] === "same-origin" && h["cross-origin-resource-policy"] === "same-origin", JSON.stringify(h));
-  expect(/camera=\(\)/.test(h["permissions-policy"] ?? "") && /microphone=\(\)/.test(h["permissions-policy"] ?? ""), `Permissions-Policy: ${h["permissions-policy"]}`);
+  expect(/camera=\(\)/.test(h["permissions-policy"] ?? "") && /microphone=\(self\)/.test(h["permissions-policy"] ?? ""), `Permissions-Policy: ${h["permissions-policy"]}`);
   return { connectSrc: directives["connect-src"], scriptHashes: directives["script-src"].length - 1, permissionsPolicy: h["permissions-policy"] };
 });
 

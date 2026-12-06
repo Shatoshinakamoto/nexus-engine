@@ -3284,3 +3284,19 @@ button.unstyled {
   display: block;
   margin-top: 2px;
 }
+
+/* Local connectors card (plan DEV-36): name, command line and state on the left, actions on the right. */
+.local-connector-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.local-connector-row code {
+  overflow-wrap: anywhere;
+}
+.local-connector-row .row {
+  flex-wrap: nowrap;
+}

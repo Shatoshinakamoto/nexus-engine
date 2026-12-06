@@ -621,8 +621,16 @@ impl Bridge {
             "connections.setEnabled" => self.connections_set_enabled(field(&p, "enabled")).await,
             "connections.test" => self.connections_test(field(&p, "id")).await,
             "connections.complete" => self.connections_complete(&p).await,
+            "mcp.tools" if local_target(&p) => self.local_tools(&p).await,
+            "mcp.call" if local_target(&p) => self.local_call(&p).await,
             "mcp.tools" => self.mcp_tools(&p).await,
             "mcp.call" => self.mcp_call(&p).await,
+            "voice.arm" => self.voice_arm(&p).await,
+            "voice.transcribe" => self.voice_transcribe(&p).await,
+            "localMcp.list" => self.local_mcp_list().await,
+            "localMcp.save" => self.local_mcp_save(field(&p, "connector")).await,
+            "localMcp.remove" => self.local_mcp_remove(field(&p, "id")).await,
+            "localMcp.stop" => self.local_mcp_stop(field(&p, "id")).await,
             "mcp.signIn" => self.mcp_sign_in(&p).await,
             "mcp.signOut" => self.mcp_sign_out(&p).await,
 
@@ -1777,6 +1785,21 @@ mod web_bridge;
 // match arms and the Mcp kind to drop it.
 #[path = "mcp_bridge.rs"]
 mod mcp_bridge;
+
+// Local connectors: MCP programs started on this computer over stdio (plan DEV-36); remove with its six match
+// arms, crate::mcp_stdio and the `local-connectors` vault slot to drop it.
+#[path = "local_mcp_bridge.rs"]
+mod local_mcp_bridge;
+
+/// True when an `mcp.*` call names a local connector (`stdio-` id), which crate::mcp_stdio serves.
+fn local_target(p: &Value) -> bool {
+    field(p, "id").and_then(Value::as_str).is_some_and(|i| i.starts_with(crate::mcp_stdio::ID_PREFIX))
+}
+
+// Dictation for Develop (plan DEV-29); remove with its two match arms, crate::voice and the window's microphone
+// rule to drop it.
+#[path = "voice_bridge.rs"]
+mod voice_bridge;
 
 // Chat with models on saved Connections from Develop (plan DEV-27); remove with its match arm to drop it.
 #[path = "remote_chat_bridge.rs"]
@@ -3636,6 +3659,99 @@ mod tests {
     /// GitHub alternatives (2026-12-06): Codeberg and gitlab.com work without a saved connection and take their own
     /// stored key; another host needs a saved gitea/gitlab connection and gets only that connection's key; an
     /// unknown host is refused before any request. Local model servers take http only on this computer or the LAN.
+    /// Dictation (DEV-29): the microphone opens only after the person allowed it once in this run and while a
+    /// recording window is open; only checked WAV recordings go to the local runtime, as raw audio/wav; the log
+    /// keeps neither audio nor text.
+    #[tokio::test]
+    async fn dictation_opens_the_microphone_only_when_allowed_and_sends_checked_wav_to_the_runtime() {
+        let s = setup(
+            "bridge-voice",
+            vec![
+                (200, "application/json", "{\"text\":\" hello from the mic \"}", vec![]),
+                (503, "application/json", "{\"error\":{\"message\":\"no speech backend is installed\"}}", vec![]),
+            ],
+        );
+        let bad = s.ok("voice.transcribe", json!({"audio": "T2dnUw=="})).await;
+        assert_eq!(code(&bad), "E_BAD_REQUEST");
+        assert!(s.http.sent.lock().unwrap().is_empty(), "refused before any request");
+        crate::voice::disarm();
+        s.answers(Some(false));
+        assert_eq!(s.ok("voice.arm", json!({"on": true})).await["declined"], true);
+        assert!(!crate::voice::mic_allowed());
+        s.answers(Some(true));
+        assert_eq!(s.ok("voice.arm", json!({"on": true})).await["armed"], true);
+        assert!(crate::voice::mic_allowed());
+        let asked = s.asked();
+        assert_eq!(s.ok("voice.arm", json!({"on": true})).await["armed"], true);
+        assert_eq!(s.asked(), asked, "allowed once per run");
+        assert_eq!(s.ok("voice.arm", json!({"on": false})).await["armed"], false);
+        assert!(!crate::voice::mic_allowed());
+        use base64::Engine as _;
+        let wav = base64::engine::general_purpose::STANDARD.encode(crate::voice::test_wav(16_000, 1, 1.5));
+        let r = s.ok("voice.transcribe", json!({"audio": wav})).await;
+        assert_eq!(r["text"], "hello from the mic", "{r}");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(sent[0].path, "/v1/audio/transcriptions");
+            assert_eq!(sent[0].port, 21436, "the runtime's port");
+            let (ct, body) = sent[0].raw.as_ref().unwrap();
+            assert_eq!((*ct, &body[0..4]), ("audio/wav", &b"RIFF"[..]));
+        }
+        let r = s.ok("voice.transcribe", json!({"audio": wav})).await;
+        assert!(r["error"].as_str().unwrap().contains("no speech backend"), "{r}");
+        let log: String = s.audit.list(20).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
+        assert!(log.contains("voice.arm") && log.contains("voice.transcribe") && !log.contains("hello from the mic"), "{log}");
+    }
+
+    /// Local connectors (DEV-36): only an allowed command line is saved, nothing starts while Connections are
+    /// off, tools come from a real stdio program (inside bubblewrap when this computer has it), each call asks,
+    /// remote connections cannot take a `stdio-` id, and the log keeps neither arguments nor keys.
+    #[tokio::test]
+    async fn local_connectors_run_only_approved_programs_and_ask_for_each_call() {
+        let Some(py) = ["/usr/bin/python3", "/usr/local/bin/python3"].into_iter().find(|p| std::path::Path::new(p).is_file()) else {
+            eprintln!("skipped: no python3");
+            return;
+        };
+        let s = setup("bridge-local-mcp", vec![]);
+        let tools_dir = s.dir.join("server");
+        std::fs::create_dir_all(&tools_dir).unwrap();
+        let script = tools_dir.join("server.py");
+        std::fs::write(&script, crate::mcp_stdio::TINY_SERVER).unwrap();
+        let folder = tools_dir.to_string_lossy().into_owned();
+        let conn = json!({"id": "stdio-echo", "name": "Echo", "argv": [py, "-I", script.to_string_lossy()], "folders": [folder], "network": false});
+        let bad = json!({"id": "stdio-echo", "name": "Echo", "argv": ["sh", "-c", "python3 server.py"]});
+        assert_eq!(code(&s.ok("localMcp.save", json!({"connector": bad})).await), "E_BAD_REQUEST");
+        assert_eq!(s.asked(), 0, "refused before any dialog");
+        s.answers(Some(false));
+        assert_eq!(s.ok("localMcp.save", json!({"connector": conn})).await["declined"], true);
+        s.answers(Some(true));
+        let saved = s.ok("localMcp.save", json!({"connector": conn})).await;
+        assert_eq!(saved["ok"], true, "{saved}");
+        let listed = s.ok("localMcp.list", Value::Null).await;
+        assert_eq!((listed["items"][0]["running"].as_bool(), listed["enabled"].as_bool()), (Some(false), Some(false)), "{listed}");
+        assert_eq!(code(&s.ok("mcp.tools", json!({"id": "stdio-echo"})).await), "E_PRIVACY_LOCK");
+        s.ok("connections.setEnabled", json!({"enabled": true})).await;
+        let asked = s.asked();
+        let tools = s.ok("mcp.tools", json!({"id": "stdio-echo"})).await;
+        assert_eq!(tools["tools"][0]["name"], "echo", "{tools}");
+        assert_eq!(s.asked(), asked, "saved in this run: no second start dialog");
+        assert_eq!(s.ok("localMcp.list", Value::Null).await["items"][0]["running"], true);
+        s.answers(Some(false));
+        assert_eq!(s.ok("mcp.call", json!({"id": "stdio-echo", "tool": "echo", "arguments": {"text": "arg-77"}})).await["declined"], true);
+        s.answers(Some(true));
+        let r = s.ok("mcp.call", json!({"id": "stdio-echo", "tool": "echo", "arguments": {"text": "arg-77"}})).await;
+        assert_eq!(r["text"], "echo: arg-77", "{r}");
+        let clash = json!({"id": "stdio-echo", "name": "x", "kind": "mcp", "baseUrl": "https://mcp.example.net/mcp"});
+        assert_eq!(code(&s.ok("connections.save", json!({"connection": clash})).await), "E_BAD_REQUEST");
+        assert_eq!(s.ok("localMcp.stop", json!({"id": "stdio-echo"})).await["stopped"], true);
+        assert_eq!(s.ok("localMcp.remove", json!({"id": "stdio-echo"})).await["removed"], true);
+        assert_eq!(s.ok("localMcp.list", Value::Null).await["items"], json!([]));
+        assert_eq!(code(&s.ok("mcp.tools", json!({"id": "stdio-echo"})).await), "E_BAD_REQUEST");
+        let log: String = s.audit.list(40).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
+        assert!(log.contains("localMcp.start") && log.contains("localMcp.save") && log.contains("stdio-echo"), "{log}");
+        assert!(!log.contains("arg-77"), "arguments are never logged (CWE-532)");
+    }
+
     #[tokio::test]
     async fn forge_repositories_and_local_servers_follow_their_own_rules() {
         let s = setup("bridge-forge", vec![]);

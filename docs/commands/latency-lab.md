@@ -31,7 +31,7 @@ LAT_ONLY=served [LAT_SESSIONS=N] cargo run --release -p nexus-runtime --example 
 | `LAT_SESSIONS` | integer, default 4, clamped 1..16 | Concurrent requests for `LAT_ONLY=served`. |
 | `LAT_TOKENS` | integer, default 1536, clamped 16..4096 | Prompt length for `LAT_ONLY=prefill`. |
 | `NEXUS_LAYER_PROFILE` | `1` | Prints `attention_s`, `attention_kernel_s` and the other layer totals to stderr. |
-| `NEXUS_MATVEC_POOL`, `NEXUS_PARALLEL_ATTENTION`, `NEXUS_CPU_KERNELS`, `NEXUS_POOL_SPIN_US`, `NEXUS_MATVEC_SHARDS_PER_THREAD`, `NEXUS_MATVEC_THREADS`, `NEXUS_BATCHED_FORWARD`, `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`, `NEXUS_ATTN_PARALLEL_MIN_WORK`, `NEXUS_GROUP_PROJECTIONS`, `NEXUS_PREFILL_SUBCHUNK`, `NEXUS_SCHED_PACE` | see [latency fast paths](../features/latency-fast-paths.md) and [environment variables](../configuration/environment-variables.md) | Select the paths to compare. `NEXUS_BATCHED_FORWARD=0` with `LAT_ONLY=prefill` measures the token-by-token prefill that hybrid and very large models take. |
+| `NEXUS_MATVEC_POOL`, `NEXUS_PARALLEL_ATTENTION`, `NEXUS_CPU_KERNELS`, `NEXUS_POOL_SPIN_US`, `NEXUS_MATVEC_SHARDS_PER_THREAD`, `NEXUS_MATVEC_THREADS`, `NEXUS_BATCHED_FORWARD`, `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`, `NEXUS_ATTN_PARALLEL_MIN_WORK`, `NEXUS_GROUP_PROJECTIONS`, `NEXUS_PREFILL_ATTN_ITEMS`, `NEXUS_PREFILL_SUBCHUNK`, `NEXUS_SCHED_PACE` | see [latency fast paths](../features/latency-fast-paths.md) and [environment variables](../configuration/environment-variables.md) | Select the paths to compare. `NEXUS_BATCHED_FORWARD=0` with `LAT_ONLY=prefill` measures the token-by-token prefill that hybrid and very large models take. |
 
 None of these is dangerous; the worst effect of a bad value is a slower run.
 

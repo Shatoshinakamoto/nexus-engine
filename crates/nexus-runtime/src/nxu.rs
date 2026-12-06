@@ -1281,17 +1281,23 @@ pub fn read_adapter(path: &Path) -> Result<Vec<AdapterTensor>, String> {
 /// `out` (fails if `out` exists) and the `.part` name removed.
 pub fn write_update_file(out: &Path, bytes: &[u8]) -> Result<(), String> {
     let part = PathBuf::from(format!("{}.part", out.display()));
+    // DRV-15: the job's drive write guard (floor, slowdown pause, throttle), if it entered one; the floor is
+    // checked before the .part file exists so a refusal leaves nothing behind (CWE-400, CWE-459).
+    let dir = out.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+    nexus_ollama::write_guard::check_scope_floor(&dir, bytes.len() as u64)
+        .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
     let res = (|| -> Result<(), String> {
-        let mut f = OpenOptions::new()
+        let f = OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&part)
             .map_err(|_| {
                 "the output could not be created (does a .part file already exist?)".to_string()
             })?;
+        let mut f = nexus_ollama::write_guard::GuardedWrite::new(f, Some(&dir));
         f.write_all(bytes)
-            .map_err(|_| "output write failed".to_string())?;
-        f.flush().map_err(|_| "output write failed".to_string())?;
+            .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
+        f.flush().map_err(|e| crate::grow_native::guarded_write_err(&e))?;
         drop(f);
         // SECURITY: hard_link fails when `out` exists, so an existing file is
         // never replaced and there is no check-then-rename race (CWE-367).
@@ -1945,6 +1951,16 @@ mod tests {
         let k = key("disk");
         let bytes = build_update(&k, &adapter(0.1), &r).unwrap();
         let out = d.join("u.nxu");
+        // DRV-15: under a drive write guard whose floor cannot be met, nothing is written, not even a .part.
+        {
+            use nexus_ollama::write_guard::{enter_scope, WriteGuard, WriteGuardConfig};
+            let g = WriteGuard::new(WriteGuardConfig { min_free_bytes: Some(64 << 40), ..Default::default() }).unwrap();
+            let _scope = enter_scope(std::sync::Arc::new(g));
+            let refused = d.join("refused.nxu");
+            assert!(write_update_file(&refused, &bytes).unwrap_err().starts_with("disk-floor:"));
+            assert!(!refused.exists());
+            assert!(!d.join("refused.nxu.part").exists());
+        }
         write_update_file(&out, &bytes).unwrap();
         assert!(write_update_file(&out, &bytes).is_err(), "never overwrites");
         let read = read_update_file(&out, DEFAULT_MAX_UPDATE_BYTES).unwrap();

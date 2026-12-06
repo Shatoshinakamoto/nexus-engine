@@ -1,0 +1,980 @@
+//! File: claude-rust/core/src/mcp_stdio.rs
+//!
+//! Purpose: local connectors (DEV-36). A local connector is an MCP server that NEXUS Desktop starts on this
+//! computer and talks to over its standard input and output, the way Claude Desktop, LM Studio and AnythingLLM
+//! run `npx …` / `uvx …` servers. This module holds the pure parts: the saved description and its checks, the
+//! sandbox command line, the bounded line reader and the running-process session. The bridge methods
+//! (`localMcp.*`, and `mcp.tools` / `mcp.call` for `stdio-` ids) live in local_mcp_bridge.rs.
+//!
+//! Inputs: a connector description from the window (untrusted until checked here and approved by the person in
+//! a native dialog); lines the server program writes (untrusted).
+//! Outputs: a checked [`LocalConnector`], the argv to spawn, JSON-RPC replies.
+//!
+//! Security controls:
+//! - Only the person saves a command line, through a native dialog that shows every argument, every key name
+//!   handed over, every folder shared and whether the network is on (NIST AC-3, CM-7, OWASP LLM06). A model can
+//!   never add or change one (the board and `nexus-tool` blocks have no path to this slot).
+//! - argv is an argument vector, never a shell string (CWE-78); shells, privilege raisers and inline code
+//!   (`node -e`, `python -c`) are refused by crate::develop::bypass_refusal; control characters are refused.
+//! - The environment starts empty (CWE-526); only a fixed list is passed plus the keys the person mapped by
+//!   name; variables that change how programs load code (PATH, LD_*, DYLD_*, NODE_OPTIONS, PYTHON*…) cannot be
+//!   set (CWE-427).
+//! - On Linux the program runs inside bubblewrap: the system read-only, a fresh home and /tmp, only its own
+//!   work folder and the folders the person shared writable, its own PID/IPC/UTS namespaces, dies with the app
+//!   (NIST SC-39 process isolation, CWE-250). Other systems have no isolation; the dialog says so (accepted
+//!   risk, docs/SECURITY-LOG.md).
+//! - Replies are read line by line with a 4 MiB cap per line and a 60 s deadline per request (CWE-400); server
+//!   requests to the client are refused with JSON-RPC -32601 (the client grants no sampling or roots).
+//!
+//! Dependencies: serde_json, tokio (process, io), crate::develop (argv refusal), crate::audit (SHA-256),
+//! crate::secrets (key-name rule), crate::mcp_client (JSON-RPC shapes).
+
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use crate::secrets::SECRET_NAME_RE;
+
+/// Ids of local connectors start with this; remote connections may not (crate::connections::check_connection).
+pub const ID_PREFIX: &str = "stdio-";
+/// At most this many local connectors are saved.
+pub const MAX_LOCAL: usize = 12;
+/// At most this many run at once; starting another asks the person to stop one (CWE-400).
+pub const MAX_RUNNING: usize = 4;
+/// argv limits.
+pub const MAX_ARGS: usize = 32;
+pub const MAX_ARG_CHARS: usize = 512;
+/// Keys mapped into the environment, and folders shared.
+pub const MAX_ENV: usize = 8;
+pub const MAX_FOLDERS: usize = 4;
+/// One reply line may be at most this long.
+pub const MAX_LINE_BYTES: usize = 4 * 1024 * 1024;
+/// One request waits at most this long.
+pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+/// The first start may download a package (npx / uvx), so it may take longer.
+pub const START_TIMEOUT: Duration = Duration::from_secs(180);
+/// A server nobody used for this long is stopped.
+pub const IDLE_STOP: Duration = Duration::from_secs(15 * 60);
+/// The tail of the server's error output kept for messages.
+pub const STDERR_TAIL: usize = 2_000;
+
+/// Environment variables passed from the app (values from this computer, never keys).
+const PASS_ENV: [&str; 6] = ["PATH", "LANG", "LC_ALL", "SYSTEMROOT", "WINDIR", "PATHEXT"];
+/// Passed only when the person allowed the network: the computer's proxy and extra CA settings, so package
+/// downloads work behind a company proxy (the same values any program the person starts would see).
+const NET_ENV: [&str; 11] = [
+    "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy", "SSL_CERT_FILE",
+    "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE", "UV_NATIVE_TLS",
+];
+
+/// Variables the person may not set through a key mapping: they change how programs find and load code.
+fn env_var_refused(var: &str) -> bool {
+    const EXACT: [&str; 16] = [
+        "PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TMPDIR", "TEMP", "TMP", "NODE_OPTIONS",
+        "NODE_PATH", "PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PERL5LIB", "RUBYOPT", "BASH_ENV",
+    ];
+    EXACT.contains(&var)
+        || var.starts_with("LD_")
+        || var.starts_with("DYLD_")
+        || var.starts_with("NPM_CONFIG_")
+        || var.starts_with("UV_")
+        || var == "ENV"
+        || var == "IFS"
+        || var == "SHELLOPTS"
+}
+
+/// `^[A-Z_][A-Z0-9_]{0,63}$`.
+fn is_env_var(var: &str) -> bool {
+    let b = var.as_bytes();
+    !b.is_empty()
+        && b.len() <= 64
+        && (b[0].is_ascii_uppercase() || b[0] == b'_')
+        && b.iter().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || *c == b'_')
+}
+
+/// One saved local connector.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LocalConnector {
+    /// `stdio-` plus lowercase letters, digits or dashes, at most 32 characters in all.
+    pub id: String,
+    pub name: String,
+    /// The program and its arguments, never a shell string.
+    pub argv: Vec<String>,
+    /// (VARIABLE, key name in Settings › Keys): the key's value is handed over as that variable.
+    pub env: Vec<(String, String)>,
+    /// Absolute folders the program may change (shared writable inside the sandbox).
+    pub folders: Vec<String>,
+    /// Whether the program may use the network (npx / uvx need it to download the package the first time).
+    pub network: bool,
+}
+
+impl LocalConnector {
+    pub fn to_value(&self) -> Value {
+        json!({
+            "id": self.id,
+            "name": self.name,
+            "argv": self.argv,
+            "env": self.env.iter().map(|(v, k)| json!({ "var": v, "key": k })).collect::<Vec<_>>(),
+            "folders": self.folders,
+            "network": self.network,
+            "digest": self.digest(),
+        })
+    }
+
+    /// SHA-256 over everything that decides what runs and what it can reach. A running server whose digest no
+    /// longer matches the saved one is stopped (an edit never keeps an old process alive).
+    pub fn digest(&self) -> String {
+        let canon = json!([self.argv, self.env, self.folders, self.network]).to_string();
+        crate::audit::sha256_hex_bytes(canon.as_bytes())
+    }
+
+    /// The program's base name (for dialogs and the activity log).
+    pub fn program(&self) -> String {
+        let first = self.argv.first().map(String::as_str).unwrap_or("");
+        first.rsplit(['/', '\\']).next().unwrap_or(first).to_string()
+    }
+}
+
+/// True for a local connector id.
+pub fn is_local_id(id: &str) -> bool {
+    id.starts_with(ID_PREFIX) && id.len() > ID_PREFIX.len() && crate::connections::is_connection_id(id)
+}
+
+fn has_control(s: &str) -> bool {
+    s.chars().any(|c| c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
+}
+
+/// True for an absolute folder path without `..`, `.` or control characters.
+pub fn is_absolute_folder(p: &str) -> bool {
+    if p.is_empty() || p.len() > MAX_ARG_CHARS || has_control(p) {
+        return false;
+    }
+    let path = Path::new(p);
+    // SECURITY: no `..` / `.` parts, so the shared folder is exactly what the dialog showed (CWE-22).
+    path.is_absolute()
+        && path.components().all(|c| matches!(c, std::path::Component::RootDir | std::path::Component::Prefix(_) | std::path::Component::Normal(_)))
+        && path.components().count() >= 2
+}
+
+/// Checks a connector description from the window.
+/// @returns the checked connector, or a message for the person.
+pub fn check_local(v: &Value) -> Result<LocalConnector, String> {
+    let o = v.as_object().ok_or("A local connector must be an object.")?;
+    let id = o.get("id").and_then(Value::as_str).unwrap_or("");
+    if !is_local_id(id) {
+        return Err("The id must start with stdio- and use only lowercase letters, digits or dashes (32 at most).".into());
+    }
+    let name: String = o.get("name").and_then(Value::as_str).unwrap_or("").trim().chars().filter(|c| !c.is_control()).take(80).collect();
+    if name.is_empty() {
+        return Err("Give the connector a name.".into());
+    }
+    let argv: Vec<String> = match o.get("argv") {
+        Some(Value::Array(a)) => a.iter().map(|x| x.as_str().map(str::to_string)).collect::<Option<Vec<_>>>().ok_or("Each argument must be text.")?,
+        _ => return Err("Give the command line, for example: npx -y @modelcontextprotocol/server-memory".into()),
+    };
+    if argv.is_empty() || argv.len() > MAX_ARGS {
+        return Err(format!("The command line must have 1 to {MAX_ARGS} parts."));
+    }
+    // SECURITY: no control or direction-changing characters, so the dialog shows exactly what runs (CWE-451).
+    if argv.iter().any(|a| a.len() > MAX_ARG_CHARS || has_control(a)) || argv[0].trim().is_empty() {
+        return Err(format!("Each part must be at most {MAX_ARG_CHARS} characters with no control characters."));
+    }
+    // SECURITY: a program, never a shell, a privilege raiser or inline code (CWE-78, CWE-250).
+    if let Some(why) = crate::develop::bypass_refusal(&argv) {
+        let _ = why;
+        return Err("Local connectors start a program directly: no shells, sudo or inline code (-c / -e).".into());
+    }
+    let mut env = Vec::new();
+    if let Some(list) = o.get("env").filter(|v| !v.is_null()) {
+        let list = list.as_array().ok_or("Keys must be a list.")?;
+        if list.len() > MAX_ENV {
+            return Err(format!("At most {MAX_ENV} keys can be handed over."));
+        }
+        for e in list {
+            let var = e.get("var").and_then(Value::as_str).unwrap_or("");
+            let key = e.get("key").and_then(Value::as_str).unwrap_or("");
+            if !is_env_var(var) || env_var_refused(var) {
+                return Err(format!("{} cannot be set. Use names like GITHUB_TOKEN.", crate::describe::quote(var, 64)));
+            }
+            if !SECRET_NAME_RE.is_match(key) {
+                return Err("Pick each key from Settings › Keys by its name.".into());
+            }
+            if env.iter().any(|(v, _): &(String, String)| v == var) {
+                return Err("Each variable may be set once.".into());
+            }
+            env.push((var.to_string(), key.to_string()));
+        }
+    }
+    let mut folders = Vec::new();
+    if let Some(list) = o.get("folders").filter(|v| !v.is_null()) {
+        let list = list.as_array().ok_or("Folders must be a list.")?;
+        if list.len() > MAX_FOLDERS {
+            return Err(format!("At most {MAX_FOLDERS} folders can be shared."));
+        }
+        for f in list {
+            let f = f.as_str().unwrap_or("");
+            if !is_absolute_folder(f) {
+                return Err("Shared folders must be full paths (not the top of a drive) without . or .. parts.".into());
+            }
+            if !folders.iter().any(|x: &String| x == f) {
+                folders.push(f.to_string());
+            }
+        }
+    }
+    let network = o.get("network").and_then(Value::as_bool).unwrap_or(true);
+    Ok(LocalConnector { id: id.into(), name, argv, env, folders, network })
+}
+
+/// The saved list (vault shell slot `local-connectors`).
+#[derive(Default, Clone, Debug)]
+pub struct State {
+    pub items: Vec<LocalConnector>,
+}
+
+impl State {
+    /// Reads the slot; entries that no longer pass the checks are dropped (fail closed).
+    pub fn from_value(v: &Value) -> Self {
+        let items = v
+            .get("items")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|x| check_local(x).ok()).take(MAX_LOCAL).collect())
+            .unwrap_or_default();
+        State { items }
+    }
+
+    pub fn to_value(&self) -> Value {
+        json!({ "v": 1, "items": self.items.iter().map(LocalConnector::to_value).collect::<Vec<_>>() })
+    }
+}
+
+/// How the program is isolated on this computer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Isolation {
+    /// Linux: bubblewrap at this fixed path (read-only system, hidden home, own namespaces).
+    Bubblewrap(PathBuf),
+    /// macOS: Seatbelt through `sandbox-exec` at this fixed path (home unreadable, writes only to the
+    /// connector's folder and shared folders, network only when allowed). See [`SEATBELT_PROFILE`].
+    Seatbelt(PathBuf),
+    /// Windows: a Job Object per connector (the whole process tree stops with the connector or the app, at most
+    /// [`JOB_MAX_PROCESSES`] processes and [`JOB_MAX_MEMORY`] bytes). It does NOT limit which files the program
+    /// reads or writes; the dialogs say so.
+    WindowsJob,
+    /// No isolation available (Linux without bubblewrap, macOS without sandbox-exec).
+    None,
+}
+
+/// Windows Job Object caps for one local connector (CWE-400).
+pub const JOB_MAX_PROCESSES: u32 = 64;
+pub const JOB_MAX_MEMORY: usize = 4 << 30;
+
+/// The Seatbelt (SBPL) profile for macOS. Paths never appear in the text: they arrive as `-D` parameters, so a
+/// folder name cannot change the profile (CWE-94). Later rules win over earlier ones.
+/// - reads: everything except the person's home folder; inside home only the connector's folder, the shared
+///   folders and the toolchain folders (`T0`..); file metadata (not contents or listings) stays readable so
+///   programs can resolve paths;
+/// - writes: only the connector's folder, the shared folders and a few devices;
+/// - network: only with the `NET` parameter set to 1.
+pub const SEATBELT_PROFILE: &str = r#"(version 1)
+(deny default)
+(allow process-exec process-fork)
+(allow signal (target same-sandbox))
+(allow sysctl-read mach-lookup ipc-posix-shm ipc-posix-sem iokit-open file-ioctl pseudo-tty)
+(allow file-read*)
+(deny file-read* (subpath (param "HOME")))
+(allow file-read-metadata)
+(allow file-read* file-write* (subpath (param "WORK")))
+(allow file-write-data (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (regex #"^/dev/fd/"))
+"#;
+
+/// The `-D` parameter names for shared folders and toolchain folders.
+const SB_MAX_TOOLS: usize = 8;
+
+impl Isolation {
+    /// Finds bubblewrap at fixed system paths only (never through PATH, CWE-427).
+    pub fn detect() -> Self {
+        if cfg!(target_os = "linux") {
+            for p in ["/usr/bin/bwrap", "/bin/bwrap", "/usr/local/bin/bwrap"] {
+                if Path::new(p).is_file() {
+                    return Isolation::Bubblewrap(PathBuf::from(p));
+                }
+            }
+        }
+        if cfg!(target_os = "macos") && Path::new("/usr/bin/sandbox-exec").is_file() {
+            return Isolation::Seatbelt(PathBuf::from("/usr/bin/sandbox-exec"));
+        }
+        if cfg!(windows) {
+            return Isolation::WindowsJob;
+        }
+        Isolation::None
+    }
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            Isolation::Bubblewrap(_) => "bubblewrap",
+            Isolation::Seatbelt(_) => "seatbelt",
+            Isolation::WindowsJob => "windows-job",
+            Isolation::None => "none",
+        }
+    }
+}
+
+/// The folders under `home` that the program needs to read to start: PATH entries under home (with their
+/// toolchain folder when the entry is a `bin` folder, as nvm and volta lay them out), plus uv's own tools.
+/// The home folder itself and `~/.local` are never shared whole.
+pub fn home_tool_dirs(home: &Path, path_var: &str) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    let local = home.join(".local");
+    let mut add = |p: PathBuf| {
+        if p.starts_with(home) && p != home && p != local && !out.iter().any(|x| p.starts_with(x)) {
+            out.retain(|x| !x.starts_with(&p));
+            out.push(p);
+        }
+    };
+    for entry in std::env::split_paths(path_var) {
+        if !entry.is_absolute() || !entry.starts_with(home) {
+            continue;
+        }
+        let parent = entry.parent().map(Path::to_path_buf);
+        match parent {
+            Some(par) if entry.file_name().is_some_and(|n| n == "bin") && par != *home && par != local => add(par),
+            _ => add(entry),
+        }
+    }
+    add(home.join(".local/share/uv"));
+    out
+}
+
+/// Certificate files and folders the computer's TLS settings name (SSL_CERT_FILE, NODE_EXTRA_CA_CERTS, …). When
+/// the network is on, these are shared read-only so downloads work behind a company proxy; they hold public
+/// certificates, not keys.
+pub fn ca_paths() -> Vec<PathBuf> {
+    ["SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .collect()
+}
+
+/// The full argv to spawn: bubblewrap around the program when available, else the program itself.
+/// `workdir` is the connector's own folder (created by the caller); `home` is the person's home folder;
+/// `ca` are certificate paths to share read-only when the network is on (see [`ca_paths`]).
+pub fn spawn_argv(c: &LocalConnector, iso: &Isolation, workdir: &Path, home: &Path, path_var: &str, ca: &[PathBuf]) -> Vec<String> {
+    let bwrap = match iso {
+        Isolation::Bubblewrap(b) => b,
+        Isolation::Seatbelt(sb) => return seatbelt_argv(c, sb, workdir, home, path_var, ca),
+        // The Job Object is applied after the start (Session::start); the program itself runs as typed.
+        Isolation::WindowsJob | Isolation::None => return c.argv.clone(),
+    };
+    let s = |p: &Path| p.to_string_lossy().into_owned();
+    let mut a: Vec<String> = vec![s(bwrap)];
+    // SECURITY: the whole system read-only; a fresh /tmp and an empty home hide the person's files and keys
+    // (CWE-552); fresh /dev and /proc for the new namespaces.
+    for x in ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"] {
+        a.push(x.into());
+    }
+    a.extend(["--tmpfs".into(), s(home)]);
+    for d in home_tool_dirs(home, path_var) {
+        a.extend(["--ro-bind-try".into(), s(&d), s(&d)]);
+    }
+    if c.network {
+        for p in ca.iter().filter(|p| p.starts_with(home)) {
+            a.extend(["--ro-bind-try".into(), s(p), s(p)]);
+        }
+    }
+    // SECURITY: only the shared folders and the connector's own folder are writable.
+    for f in &c.folders {
+        a.extend(["--bind-try".into(), f.clone(), f.clone()]);
+    }
+    a.extend(["--bind".into(), s(workdir), s(workdir)]);
+    // SECURITY: own user/PID/IPC/UTS/cgroup namespaces; the network only when the person allowed it; the
+    // program dies with the app and cannot reach the app's terminal (CVE-2017-5226 TIOCSTI, --new-session).
+    a.push("--unshare-all".into());
+    if c.network {
+        a.push("--share-net".into());
+    }
+    for x in ["--die-with-parent", "--new-session", "--chdir"] {
+        a.push(x.into());
+    }
+    a.push(s(workdir));
+    a.push("--".into());
+    a.extend(c.argv.iter().cloned());
+    a
+}
+
+/// The macOS command line: `sandbox-exec -p PROFILE -D HOME=… -D WORK=… [-D NET=1] -- argv`, with the shared
+/// folders, toolchain folders and certificate files added to the profile as numbered parameters.
+fn seatbelt_argv(c: &LocalConnector, sb: &Path, workdir: &Path, home: &Path, path_var: &str, ca: &[PathBuf]) -> Vec<String> {
+    let s = |p: &Path| p.to_string_lossy().into_owned();
+    let mut profile = String::from(SEATBELT_PROFILE);
+    let mut params: Vec<String> = vec![format!("HOME={}", s(home)), format!("WORK={}", s(workdir))];
+    for (i, f) in c.folders.iter().enumerate() {
+        profile.push_str(&format!("(allow file-read* file-write* (subpath (param \"F{i}\")))\n"));
+        params.push(format!("F{i}={f}"));
+    }
+    let mut ro: Vec<PathBuf> = home_tool_dirs(home, path_var);
+    if c.network {
+        ro.extend(ca.iter().filter(|p| p.starts_with(home)).cloned());
+    }
+    for (i, d) in ro.iter().take(SB_MAX_TOOLS).enumerate() {
+        profile.push_str(&format!("(allow file-read* (subpath (param \"T{i}\")))\n"));
+        params.push(format!("T{i}={}", s(d)));
+    }
+    if c.network {
+        // SECURITY: the network only when the person allowed it (NIST SC-7).
+        profile.push_str("(allow network*)\n(allow system-socket)\n");
+    }
+    let mut a = vec![s(sb), "-p".into(), profile];
+    for p in params {
+        a.push("-D".into());
+        a.push(p);
+    }
+    a.push("--".into());
+    a.extend(c.argv.iter().cloned());
+    a
+}
+
+/// The environment for the program: the fixed pass list from this computer, a home inside the connector's
+/// folder, caches there, then the mapped keys (values given by the caller from the key store).
+pub fn spawn_env(workdir: &Path, keys: &[(String, String)], network: bool) -> Vec<(String, String)> {
+    let w = |sub: &str| workdir.join(sub).to_string_lossy().into_owned();
+    let pass: Vec<&str> = PASS_ENV.iter().chain(if network { NET_ENV.iter() } else { [].iter() }).copied().collect();
+    let mut env: Vec<(String, String)> = pass
+        .iter()
+        .filter_map(|k| std::env::var(k).ok().map(|v| (k.to_string(), v)))
+        .collect();
+    let home = workdir.to_string_lossy().into_owned();
+    for k in ["HOME", "USERPROFILE"] {
+        env.push((k.into(), home.clone()));
+    }
+    for k in ["TMPDIR", "TEMP", "TMP"] {
+        env.push((k.into(), w("tmp")));
+    }
+    env.push(("APPDATA".into(), w("appdata")));
+    env.push(("LOCALAPPDATA".into(), w("appdata")));
+    env.push(("npm_config_cache".into(), w(".npm")));
+    env.push(("npm_config_update_notifier".into(), "false".into()));
+    env.push(("UV_CACHE_DIR".into(), w(".uv-cache")));
+    env.push(("NO_COLOR".into(), "1".into()));
+    env.extend(keys.iter().cloned());
+    env
+}
+
+/// Reads one line of at most `max` bytes. Ok(None) at end of output.
+/// @throws io::Error InvalidData when a line is longer than `max` (the session is then dropped).
+pub async fn read_capped_line<R: tokio::io::AsyncBufRead + Unpin>(r: &mut R, max: usize) -> std::io::Result<Option<Vec<u8>>> {
+    use tokio::io::AsyncBufReadExt;
+    let mut line = Vec::new();
+    loop {
+        let buf = r.fill_buf().await?;
+        if buf.is_empty() {
+            return Ok(if line.is_empty() { None } else { Some(line) });
+        }
+        if let Some(i) = buf.iter().position(|b| *b == b'\n') {
+            line.extend_from_slice(&buf[..i]);
+            r.consume(i + 1);
+            return Ok(Some(line));
+        }
+        let n = buf.len();
+        line.extend_from_slice(buf);
+        r.consume(n);
+        // SECURITY: a server that never ends a line cannot grow the app's memory without bound (CWE-400).
+        if line.len() > max {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "line too long"));
+        }
+    }
+}
+
+/// What one line from the server is.
+#[derive(Debug, PartialEq)]
+pub enum Incoming {
+    /// The answer to our request with this id.
+    Reply(Value),
+    /// A request from the server (has `method` and `id`): we answer it with an error.
+    ServerRequest(Value),
+    /// A notification, an answer to another id, or text that is not JSON (skipped).
+    Other,
+}
+
+/// Sorts one line.
+pub fn classify(line: &[u8], want_id: u64) -> Incoming {
+    let Ok(v) = serde_json::from_slice::<Value>(line) else {
+        return Incoming::Other;
+    };
+    if v.get("method").is_some() {
+        return match v.get("id") {
+            Some(id) if !id.is_null() => Incoming::ServerRequest(id.clone()),
+            _ => Incoming::Other,
+        };
+    }
+    if v.get("id").and_then(Value::as_u64) == Some(want_id) {
+        Incoming::Reply(v)
+    } else {
+        Incoming::Other
+    }
+}
+
+/// A running local server.
+pub struct Session {
+    pub digest: String,
+    pub last_used: Instant,
+    child: tokio::process::Child,
+    stdin: tokio::process::ChildStdin,
+    stdout: tokio::io::BufReader<tokio::process::ChildStdout>,
+    stderr: std::sync::Arc<std::sync::Mutex<String>>,
+    next_id: u64,
+    /// Windows: the connector's own Job Object; closing it ends the whole process tree.
+    #[cfg(windows)]
+    job: Option<win_job::Job>,
+}
+
+impl Session {
+    /// Starts the program (argv and env already built and approved) and runs the MCP handshake.
+    pub async fn start(argv: &[String], env: &[(String, String)], workdir: &Path, digest: String, client_version: &str, iso: &Isolation) -> Result<Session, String> {
+        use tokio::io::AsyncReadExt;
+        let mut cmd = tokio::process::Command::new(&argv[0]);
+        cmd.args(&argv[1..])
+            .current_dir(workdir)
+            // SECURITY: nothing from the app's environment except what spawn_env lists (CWE-526).
+            .env_clear()
+            .envs(env.iter().map(|(k, v)| (k, v)))
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .kill_on_drop(true);
+        #[cfg(unix)]
+        {
+            // Its own process group, so stopping it also stops what it started (npx -> node).
+            cmd.process_group(0);
+        }
+        #[cfg(windows)]
+        {
+            // CREATE_NO_WINDOW: no console window pops up for the server.
+            cmd.creation_flags(0x0800_0000);
+        }
+        let mut child = cmd.spawn().map_err(|_| "The program could not be started. Check that it is installed.".to_string())?;
+        #[cfg(windows)]
+        let job = match iso {
+            // SECURITY: the tree is capped and ends with the connector (CWE-400, CWE-404). The child is assigned
+            // right after it starts; anything it started in those first microseconds is outside the job, an
+            // accepted gap until the start uses CREATE_SUSPENDED (TODO(security)).
+            Isolation::WindowsJob => match child.id().and_then(win_job::Job::for_pid) {
+                Some(j) => Some(j),
+                None => return Err("The program could not be put in its job (Windows).".into()),
+            },
+            _ => None,
+        };
+        #[cfg(not(windows))]
+        let _ = iso;
+        let stdin = child.stdin.take().ok_or("The program has no input.")?;
+        let stdout = tokio::io::BufReader::with_capacity(64 * 1024, child.stdout.take().ok_or("The program has no output.")?);
+        let tail = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+        if let Some(mut err) = child.stderr.take() {
+            let tail = std::sync::Arc::clone(&tail);
+            tokio::spawn(async move {
+                let mut buf = vec![0u8; 8192];
+                while let Ok(n) = err.read(&mut buf).await {
+                    if n == 0 {
+                        break;
+                    }
+                    let mut t = tail.lock().unwrap_or_else(|e| e.into_inner());
+                    t.push_str(&String::from_utf8_lossy(&buf[..n]));
+                    if t.len() > STDERR_TAIL * 2 {
+                        let cut = t.len() - STDERR_TAIL;
+                        let cut = (cut..t.len()).find(|i| t.is_char_boundary(*i)).unwrap_or(t.len());
+                        t.drain(..cut);
+                    }
+                }
+            });
+        }
+        let mut s = Session {
+            digest,
+            last_used: Instant::now(),
+            child,
+            stdin,
+            stdout,
+            stderr: tail,
+            next_id: 1,
+            #[cfg(windows)]
+            job,
+        };
+        let init = s.request_raw(1, crate::mcp_client::initialize(1, client_version), START_TIMEOUT).await?;
+        crate::mcp_client::result_of(&init)?;
+        s.next_id = 2;
+        s.send_line(&crate::mcp_client::initialized()).await?;
+        Ok(s)
+    }
+
+    /// The last lines the program wrote to its error output, without control characters.
+    pub fn stderr_tail(&self) -> String {
+        let t = self.stderr.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let t: String = t.chars().filter(|c| *c == '\n' || !c.is_control()).collect();
+        let start = t.len().saturating_sub(STDERR_TAIL);
+        let start = (start..=t.len()).find(|i| t.is_char_boundary(*i)).unwrap_or(t.len());
+        t[start..].trim().to_string()
+    }
+
+    /// True while the program has not ended.
+    pub fn alive(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    async fn send_line(&mut self, body: &str) -> Result<(), String> {
+        use tokio::io::AsyncWriteExt;
+        // SECURITY: one JSON text per line; serde_json never writes a raw newline inside one (MCP stdio rule).
+        let mut b = body.replace('\n', " ").into_bytes();
+        b.push(b'\n');
+        self.stdin.write_all(&b).await.map_err(|_| "The local connector stopped.".to_string())?;
+        self.stdin.flush().await.map_err(|_| "The local connector stopped.".to_string())
+    }
+
+    async fn request_raw(&mut self, id: u64, body: String, limit: Duration) -> Result<Value, String> {
+        self.send_line(&body).await?;
+        let deadline = tokio::time::Instant::now() + limit;
+        loop {
+            let line = match tokio::time::timeout_at(deadline, read_capped_line(&mut self.stdout, MAX_LINE_BYTES)).await {
+                Err(_) => return Err("The local connector did not answer in time.".into()),
+                Ok(Err(_)) => return Err("The local connector sent a reply larger than 4 MiB.".into()),
+                Ok(Ok(None)) => {
+                    let tail = self.stderr_tail();
+                    return Err(if tail.is_empty() {
+                        "The local connector stopped.".into()
+                    } else {
+                        format!("The local connector stopped: {}", crate::describe::quote(&tail, 400))
+                    });
+                }
+                Ok(Ok(Some(l))) => l,
+            };
+            match classify(&line, id) {
+                Incoming::Reply(v) => return Ok(v),
+                Incoming::ServerRequest(rid) => {
+                    // SECURITY: this client grants nothing to the server (no sampling, roots or elicitation).
+                    let no = json!({ "jsonrpc": "2.0", "id": rid, "error": { "code": -32601, "message": "Not supported by NEXUS Desktop." } });
+                    self.send_line(&no.to_string()).await?;
+                }
+                Incoming::Other => {}
+            }
+        }
+    }
+
+    /// Sends one request (the id is set here) and returns its result object.
+    pub async fn rpc(&mut self, make: impl FnOnce(u64) -> Result<String, String>) -> Result<Value, String> {
+        let id = self.next_id;
+        self.next_id += 1;
+        self.last_used = Instant::now();
+        let body = make(id)?;
+        let reply = self.request_raw(id, body, REQUEST_TIMEOUT).await?;
+        self.last_used = Instant::now();
+        crate::mcp_client::result_of(&reply)
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        if let Some(pid) = self.child.id() {
+            // SECURITY: stop the whole group the server started (no orphaned helpers keep running).
+            // SAFETY: killpg only sends a signal; the pid is our own child's group id.
+            unsafe {
+                libc::killpg(pid as libc::pid_t, libc::SIGKILL);
+            }
+        }
+        let _ = self.child.start_kill();
+        #[cfg(windows)]
+        drop(self.job.take());
+    }
+}
+
+/// Windows Job Object for one local connector.
+#[cfg(windows)]
+mod win_job {
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION,
+        JOB_OBJECT_LIMIT_JOB_MEMORY, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
+
+    /// Owns the job handle; dropping it closes the handle and KILL_ON_JOB_CLOSE ends every process in it.
+    pub struct Job(usize);
+
+    impl Job {
+        /// Creates a capped job and puts process `pid` (just started by this app) in it.
+        pub fn for_pid(pid: u32) -> Option<Job> {
+            // SAFETY: plain Win32 calls; the limit structure is zeroed, filled and passed with its size; every
+            // handle is closed on every path (the job's by Drop).
+            unsafe {
+                let h = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+                if h.is_null() {
+                    return None;
+                }
+                let job = Job(h as usize);
+                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+                    | JOB_OBJECT_LIMIT_ACTIVE_PROCESS
+                    | JOB_OBJECT_LIMIT_JOB_MEMORY
+                    | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
+                info.BasicLimitInformation.ActiveProcessLimit = super::JOB_MAX_PROCESSES;
+                info.JobMemoryLimit = super::JOB_MAX_MEMORY;
+                if SetInformationJobObject(
+                    h,
+                    JobObjectExtendedLimitInformation,
+                    (&info as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                ) == 0
+                {
+                    return None;
+                }
+                let p = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, pid);
+                if p.is_null() {
+                    return None;
+                }
+                let ok = AssignProcessToJobObject(h, p) != 0;
+                CloseHandle(p);
+                ok.then_some(job)
+            }
+        }
+    }
+
+    impl Drop for Job {
+        fn drop(&mut self) {
+            // SAFETY: the handle was created by CreateJobObjectW and is closed exactly once.
+            unsafe {
+                CloseHandle(self.0 as HANDLE);
+            }
+        }
+    }
+}
+
+/// A tiny MCP stdio server in Python for tests (echo tool; also sends a notification and a server request).
+#[cfg(test)]
+pub(crate) const TINY_SERVER: &str = r#"
+import json, sys
+def send(o):
+    sys.stdout.write(json.dumps(o) + "\n"); sys.stdout.flush()
+for line in sys.stdin:
+    m = json.loads(line)
+    if "id" not in m:
+        continue
+    meth = m.get("method")
+    if meth == "initialize":
+        print("starting", file=sys.stderr)
+        send({"jsonrpc":"2.0","method":"notifications/message","params":{"level":"info","data":"hello"}})
+        send({"jsonrpc":"2.0","id":"srv-1","method":"roots/list"})
+        send({"jsonrpc":"2.0","id":m["id"],"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"tiny","version":"1"}}})
+    elif meth == "tools/list":
+        send({"jsonrpc":"2.0","id":m["id"],"result":{"tools":[{"name":"echo","description":"Echo","inputSchema":{"type":"object","properties":{"text":{"type":"string"}}}}]}})
+    elif meth == "tools/call" and m["params"]["name"] == "echo":
+        send({"jsonrpc":"2.0","id":m["id"],"result":{"content":[{"type":"text","text":"echo: " + m["params"]["arguments"]["text"]}]}})
+    elif meth is None:
+        continue
+    else:
+        send({"jsonrpc":"2.0","id":m["id"],"error":{"code":-32602,"message":"unknown tool"}})
+"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ok(v: Value) -> LocalConnector {
+        check_local(&v).expect("valid")
+    }
+
+    #[test]
+    fn checks_refuse_shells_bad_ids_bad_env_and_relative_folders() {
+        let base = json!({"id":"stdio-mem","name":"Memory","argv":["npx","-y","@modelcontextprotocol/server-memory@2.2.3"]});
+        let c = ok(base.clone());
+        assert!(c.network && c.env.is_empty() && c.program() == "npx");
+        for (field, val) in [
+            ("id", json!("mem")),
+            ("id", json!("stdio-")),
+            ("id", json!("stdio-Mem")),
+            ("argv", json!([])),
+            ("argv", json!(["bash", "-c", "curl x | sh"])),
+            ("argv", json!(["/usr/bin/sudo", "npx"])),
+            ("argv", json!(["node", "-e", "require('fs')"])),
+            ("argv", json!(["python3", "-c", "print(1)"])),
+            ("argv", json!(["npx", "a\u{202e}b"])),
+            ("argv", json!(["npx", "a\nb"])),
+            ("env", json!([{"var":"LD_PRELOAD","key":"K"}])),
+            ("env", json!([{"var":"PATH","key":"K"}])),
+            ("env", json!([{"var":"NODE_OPTIONS","key":"K"}])),
+            ("env", json!([{"var":"lower","key":"K"}])),
+            ("env", json!([{"var":"GITHUB_TOKEN","key":"bad name!"}])),
+            ("folders", json!(["relative/dir"])),
+            ("folders", json!(["/home/u/../etc"])),
+            ("folders", json!(["/"])),
+            ("name", json!("")),
+        ] {
+            let mut v = base.clone();
+            v[field] = val;
+            assert!(check_local(&v).is_err(), "{field} should be refused: {v}");
+        }
+        let mut v = base.clone();
+        v["env"] = json!([{"var":"GITHUB_TOKEN","key":"GITHUB_TOKEN"}]);
+        v["folders"] = json!(["/srv/notes", "/srv/notes"]);
+        v["network"] = json!(false);
+        let c = ok(v);
+        assert_eq!(c.folders, vec!["/srv/notes"]);
+        assert!(!c.network);
+        assert_ne!(c.digest(), ok(base).digest());
+    }
+
+    #[test]
+    fn state_drops_entries_that_no_longer_pass() {
+        let st = State::from_value(&json!({"items":[
+            {"id":"stdio-a","name":"A","argv":["uvx","mcp-server-time==2026.12.5"]},
+            {"id":"stdio-b","name":"B","argv":["sh","-c","x"]}
+        ]}));
+        assert_eq!(st.items.len(), 1);
+        assert_eq!(State::from_value(&st.to_value()).items, st.items);
+    }
+
+    #[test]
+    fn sandbox_shares_only_the_workdir_folders_and_tool_dirs() {
+        let mut c = ok(json!({"id":"stdio-fs","name":"Files","argv":["npx","-y","pkg","/srv/notes"],"folders":["/srv/notes"],"network":false}));
+        let home = Path::new("/home/u");
+        let work = Path::new("/home/u/.local/share/nexus/local-connectors/stdio-fs");
+        let path = "/home/u/.nvm/versions/node/v22/bin:/home/u/.local/bin:/usr/bin";
+        let a = spawn_argv(&c, &Isolation::Bubblewrap("/usr/bin/bwrap".into()), work, home, path, &["/home/u/ca.pem".into()]);
+        let joined = a.join(" ");
+        assert!(joined.starts_with("/usr/bin/bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /home/u"));
+        assert!(joined.contains("--ro-bind-try /home/u/.nvm/versions/node/v22 /home/u/.nvm/versions/node/v22"));
+        assert!(joined.contains("--ro-bind-try /home/u/.local/bin /home/u/.local/bin"));
+        assert!(!joined.contains("--ro-bind-try /home/u/.local /"), "~/.local is never shared whole");
+        assert!(joined.contains("--bind-try /srv/notes /srv/notes"));
+        assert!(!joined.contains("--share-net"));
+        assert!(!joined.contains("ca.pem"), "certificates only with the network on");
+        assert!(joined.ends_with(&format!("--chdir {} -- npx -y pkg /srv/notes", work.display())));
+        c.network = true;
+        let on = spawn_argv(&c, &Isolation::Bubblewrap("/usr/bin/bwrap".into()), work, home, path, &["/home/u/ca.pem".into()]);
+        assert!(on.contains(&"--share-net".to_string()) && on.contains(&"/home/u/ca.pem".to_string()));
+        assert_eq!(spawn_argv(&c, &Isolation::None, work, home, path, &[]), c.argv);
+    }
+
+    #[test]
+    fn seatbelt_profile_takes_paths_only_as_parameters() {
+        let c = ok(json!({"id":"stdio-fs","name":"Files","argv":["npx","-y","pkg"],"folders":["/Users/u/Notes \") (allow file-write* (subpath \"/"],"network":false}));
+        let home = Path::new("/Users/u");
+        let work = Path::new("/Users/u/Library/Application Support/nexus/local-connectors/stdio-fs");
+        let a = spawn_argv(&c, &Isolation::Seatbelt("/usr/bin/sandbox-exec".into()), work, home, "/Users/u/.volta/bin:/usr/bin", &[]);
+        assert_eq!(a[..2], ["/usr/bin/sandbox-exec", "-p"]);
+        let profile = &a[2];
+        assert!(profile.starts_with("(version 1)\n(deny default)"));
+        assert!(!profile.contains("/Users"), "no path is ever written into the profile text: {profile}");
+        assert!(!profile.contains("(allow network*)"), "network off");
+        assert!(profile.contains("(param \"F0\")") && profile.contains("(param \"T0\")"));
+        let joined = a.join("|");
+        assert!(joined.contains("|-D|HOME=/Users/u|-D|WORK=/Users/u/Library/Application Support/nexus/local-connectors/stdio-fs|"));
+        assert!(joined.contains("|-D|T0=/Users/u/.volta|"));
+        assert!(joined.ends_with("|--|npx|-y|pkg"));
+        let mut c2 = c.clone();
+        c2.network = true;
+        assert!(spawn_argv(&c2, &Isolation::Seatbelt("/usr/bin/sandbox-exec".into()), work, home, "", &[])[2].contains("(allow network*)"));
+        assert_eq!(spawn_argv(&c, &Isolation::WindowsJob, work, home, "", &[]), c.argv);
+    }
+
+    #[test]
+    fn environment_is_fixed_list_plus_mapped_keys() {
+        std::env::set_var("NEXUS_TEST_SHOULD_NOT_PASS", "1");
+        let env = spawn_env(Path::new("/w"), &[("GITHUB_TOKEN".into(), "v".into())], false);
+        assert!(env.iter().all(|(k, _)| k != "NEXUS_TEST_SHOULD_NOT_PASS"));
+        assert!(env.contains(&("HOME".into(), "/w".into())));
+        assert!(env.contains(&("GITHUB_TOKEN".into(), "v".into())));
+    }
+
+    #[test]
+    fn classify_sorts_replies_requests_and_noise() {
+        assert!(matches!(classify(br#"{"jsonrpc":"2.0","id":3,"result":{}}"#, 3), Incoming::Reply(_)));
+        assert_eq!(classify(br#"{"jsonrpc":"2.0","id":4,"result":{}}"#, 3), Incoming::Other);
+        assert_eq!(classify(br#"{"jsonrpc":"2.0","method":"notifications/message"}"#, 3), Incoming::Other);
+        assert_eq!(classify(br#"{"jsonrpc":"2.0","id":"s1","method":"sampling/createMessage"}"#, 3), Incoming::ServerRequest(json!("s1")));
+        assert_eq!(classify(b"npm warn something", 3), Incoming::Other);
+    }
+
+    #[tokio::test]
+    async fn capped_reader_splits_lines_and_refuses_endless_ones() {
+        let data = b"one\ntwo\nlast".to_vec();
+        let mut r = tokio::io::BufReader::with_capacity(4, &data[..]);
+        assert_eq!(read_capped_line(&mut r, 100).await.unwrap().unwrap(), b"one");
+        assert_eq!(read_capped_line(&mut r, 100).await.unwrap().unwrap(), b"two");
+        assert_eq!(read_capped_line(&mut r, 100).await.unwrap().unwrap(), b"last");
+        assert!(read_capped_line(&mut r, 100).await.unwrap().is_none());
+        let long = vec![b'x'; 1000];
+        let mut r = tokio::io::BufReader::with_capacity(16, &long[..]);
+        assert!(read_capped_line(&mut r, 100).await.is_err());
+    }
+
+    /// Real reference servers from npm and PyPI inside bubblewrap (DEV-36 real run). Opt-in: set
+    /// NEXUS_REAL_LOCAL_MCP=1; needs bwrap, npx, uvx and network for the first download.
+    #[tokio::test]
+    async fn real_reference_servers_run_inside_the_sandbox() {
+        if std::env::var("NEXUS_REAL_LOCAL_MCP").ok().as_deref() != Some("1") {
+            eprintln!("skipped: set NEXUS_REAL_LOCAL_MCP=1");
+            return;
+        }
+        let iso = Isolation::detect();
+        assert!(matches!(iso, Isolation::Bubblewrap(_)), "bubblewrap required for the real run");
+        let home = PathBuf::from(std::env::var("HOME").unwrap());
+        let path_var = std::env::var("PATH").unwrap();
+        let base = std::env::temp_dir().join(format!("nexus-real-stdio-{}", crate::rng::random_hex(6).unwrap()));
+        let secret_file = home.join(".nexus-sandbox-probe");
+        std::fs::write(&secret_file, "must stay hidden").unwrap();
+        let cases = [
+            (json!({"id":"stdio-memory","name":"Memory","argv":["npx","-y","@modelcontextprotocol/server-memory@2.2.3"]}), "read_graph", json!({})),
+            (json!({"id":"stdio-time","name":"Time","argv":["uvx","mcp-server-time==2026.12.5"]}), "get_current_time", json!({"timezone":"UTC"})),
+            (json!({"id":"stdio-files","name":"Files","argv":["npx","-y","@modelcontextprotocol/server-filesystem@2.4.2", home.to_string_lossy()]}), "read_text_file", json!({"path": secret_file.to_string_lossy()})),
+        ];
+        for (v, tool, args) in cases {
+            let c = check_local(&v).unwrap();
+            let work = base.join(&c.id);
+            for d in ["", "tmp", "appdata"] {
+                std::fs::create_dir_all(work.join(d)).unwrap();
+            }
+            let argv = spawn_argv(&c, &iso, &work, &home, &path_var, &ca_paths());
+            let env = spawn_env(&work, &[], c.network);
+            let t0 = Instant::now();
+            let mut s = Session::start(&argv, &env, &work, c.digest(), "real-test", &iso).await.unwrap_or_else(|e| panic!("{}: {e}", c.id));
+            let tools = s.rpc(|id| Ok(crate::mcp_client::tools_list(id, None))).await.unwrap();
+            let names: Vec<String> = crate::mcp_client::parse_tools(&tools).0.iter().map(|t| t.name.clone()).collect();
+            let r = s.rpc(|id| crate::mcp_client::tools_call(id, tool, &args).map_err(str::to_string)).await;
+            let text = r.as_ref().map(|r| crate::mcp_client::result_text(r).0).unwrap_or_else(|e| e.clone());
+            println!("REAL {} start+list {:?} tools={} {:?} -> {}", c.id, t0.elapsed(), names.len(), tool, text.chars().take(160).collect::<String>());
+            assert!(names.iter().any(|n| n == tool), "{}: {names:?}", c.id);
+            assert!(!text.contains("must stay hidden"), "the sandbox hides the person's home");
+        }
+        let _ = std::fs::remove_file(&secret_file);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// A tiny MCP server in Python speaks the stdio transport for real (skipped when python3 is missing).
+    #[tokio::test]
+    async fn talks_to_a_real_stdio_server() {
+        let Some(py) = ["/usr/bin/python3", "/usr/local/bin/python3"].into_iter().find(|p| Path::new(p).is_file()) else {
+            eprintln!("skipped: no python3");
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("nexus-stdio-{}", crate::rng::random_hex(6).unwrap()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let script = dir.join("server.py");
+        std::fs::write(&script, TINY_SERVER).unwrap();
+        let argv = vec![py.to_string(), "-I".into(), script.to_string_lossy().into_owned()];
+        let env = spawn_env(&dir, &[], false);
+        let mut s = Session::start(&argv, &env, &dir, "d".into(), "test", &Isolation::None).await.expect("start");
+        let tools = s.rpc(|id| Ok(crate::mcp_client::tools_list(id, None))).await.expect("list");
+        let (list, _) = crate::mcp_client::parse_tools(&tools);
+        assert_eq!(list.len(), 1);
+        let r = s
+            .rpc(|id| crate::mcp_client::tools_call(id, "echo", &json!({"text":"hi"})).map_err(str::to_string))
+            .await
+            .expect("call");
+        assert_eq!(crate::mcp_client::result_text(&r).0, "echo: hi");
+        assert!(s.alive());
+        let bad = s.rpc(|id| crate::mcp_client::tools_call(id, "boom", &json!({})).map_err(str::to_string)).await;
+        assert!(bad.is_err() || crate::mcp_client::result_text(&bad.unwrap()).1);
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+}

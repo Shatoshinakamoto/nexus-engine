@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3e3ade24b01f5ea111dbaa0eb9010f72103a0e177d508d9dd41cdd58259e890f",
+   "size": 3564
+  },
+  "artifacts/20-swarm-off.png": {
+   "sha256": "2c440588700e6a3594d99feb0cac08849fd4f424be19d848bf6f0083b9d106f6",
+   "size": 133874
+  },
+  "artifacts/21-swarm-on.png": {
+   "sha256": "284fb34fca5c8a57a52bdada4a0fa274f212cea5923fc051fff8b797033ed5e4",
+   "size": 126858
+  },
+  "artifacts/22-swarm-killed.png": {
+   "sha256": "233fb8c46bc1a4ee85f6fedeee4425154d015b91107db3fb92b03ee2d4e3256f",
+   "size": 142497
+  },
+  "command.txt": {
+   "sha256": "85a9846feb4b1cf6eb090dc84c9b11cb12784354258f89bba8715a374a125d10",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "19f019ab92463c062cf99c28e901ccc33ee5900583cf8466447d5c10d30bed36",
+   "size": 260
+  },
+  "logs/driver.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/output.log": {
+   "sha256": "2f24ebd827250f45c7e7b84e35cf2136a0616452c2a3fdac2b5bad09cb3e3e49",
+   "size": 276
+  },
+  "results/results.json": {
+   "sha256": "32f28bcaa1df03b4406da1da0b3434b0814c8255bfbcd2fda5a9f4e8d34f4c4e",
+   "size": 1401
+  },
+  "results/summary.txt": {
+   "sha256": "b400421e2ff63f5467d69481cfbf56cac09374ae8910731b794521ff9b6a3030",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50269d498c4f84e3f577a3a266d320e238b88d81cbbcca7057abb7137c33aa9e",
+  "run_id": "2026-12-06_201929Z_swarm_3f2bc9d"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "claude/project-thread-u4polm",
+  "collected_utc": "",
+  "commit": "71bf439ab7bbf8d07c2b20af0d202095686a07db",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T20:33:25Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_203325Z_swarm_71bf439",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-13 desktop click-through",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC desktop click-through of the Peer swarm screen (SWM-10/SWM-13)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

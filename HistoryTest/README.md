@@ -166,7 +166,33 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 20:48:15 | runtime | `c2d67a3` | fail | [nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels](runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) |
+| 2026-12-06 20:42:50 | claude-ui-develop-preview | `1288574` | pass | [Develop dictation click-through (DEV-29), Chromium fake microphone](runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md) |
+| 2026-12-06 20:42:27 | claude-ui | `1288574` | pass | [UI tests with dictation (DEV-29)](runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md) |
+| 2026-12-06 20:42:22 | claude-rust | `1288574` | pass | [Core tests with dictation (DEV-29): voice bridge, WAV checks, raw HTTP bodies](runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md) |
+| 2026-12-06 20:36:42 | runtime-latency | `32cba3b` | pass | [LAT-11 prefill attention all items: runtime lib + batched suites](runs/2026-12-06_203642Z_runtime-latency_32cba3b/RUN.md) |
+| 2026-12-06 20:36:41 | swarm | `0a2c593` | pass | [Cloud click-through re-run after the kill-switch wait fix (SWM-13)](runs/2026-12-06_203641Z_swarm_0a2c593/RUN.md) |
+| 2026-12-06 20:36:06 | runtime-gemma4-26b-pc | `3146d2b` | pass | [Real Gemma 4 26B-A4B natively on the owner's PC, CPU, with llama.cpp comparison](runs/2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b/RUN.md) |
+| 2026-12-06 20:33:25 | swarm | `71bf439` | pass | [PC desktop click-through of the Peer swarm screen (SWM-10/SWM-13)](runs/2026-12-06_203325Z_swarm_71bf439/RUN.md) |
+| 2026-12-06 20:30:59 | claude-ui | `96a6cd6` | pass | [claude-ui tests after isolation labels (DEV-36b)](runs/2026-12-06_203059Z_claude-ui_96a6cd6/RUN.md) |
+| 2026-12-06 20:30:58 | claude-rust-winjob-check | `96a6cd6` | pass | [Windows type check of the local connector Job Object code (DEV-36b)](runs/2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6/RUN.md) |
+| 2026-12-06 20:30:47 | claude-rust | `96a6cd6` | pass | [claude-rust-core tests after macOS/Windows local connector isolation (DEV-36b)](runs/2026-12-06_203047Z_claude-rust_96a6cd6/RUN.md) |
+| 2026-12-06 20:26:36 | runtime-ollama-compat | `7cb9901` | pass | [Ollama compatibility for direct-load models](runs/2026-12-06_202636Z_runtime-ollama-compat_7cb9901/RUN.md) |
+| 2026-12-06 20:25:40 | claude-ui | `9dd0c17` | pass | [Local connector UI tests after licence label change (DEV-36)](runs/2026-12-06_202540Z_claude-ui_9dd0c17/RUN.md) |
+| 2026-12-06 20:24:30 | claude-ui-develop-preview | `e60be9e` | pass | [Preview click-through: local connectors (DEV-36), results and screenshots](runs/2026-12-06_202430Z_claude-ui-develop-preview_e60be9e/RUN.md) |
+| 2026-12-06 20:24:00 | claude-ui-develop-preview | `e60be9e` | pass | [Preview click-through: local connectors (DEV-36)](runs/2026-12-06_202400Z_claude-ui-develop-preview_e60be9e/RUN.md) |
+| 2026-12-06 20:23:48 | claude-ui | `e60be9e` | pass | [claude-ui tests with local connectors (DEV-36)](runs/2026-12-06_202348Z_claude-ui_e60be9e/RUN.md) |
+| 2026-12-06 20:23:34 | claude-rust-local-mcp-real | `e60be9e` | pass | [Real npm and PyPI MCP servers inside bubblewrap (DEV-36)](runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e/RUN.md) |
+| 2026-12-06 20:23:12 | claude-rust | `e60be9e` | pass | [claude-rust-core tests with local connectors (DEV-36)](runs/2026-12-06_202312Z_claude-rust_e60be9e/RUN.md) |
+| 2026-12-06 20:20:04 | licence | `4233c8d` | pass | [LIC-10b regression: full nexus-proxy and nexus-p2p-profile test suites](runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) |
+| 2026-12-06 20:19:58 | licence | `4233c8d` | pass | [LIC-10b unit: shared licence-pool shape, proxy check, runtime pool check](runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) |
+| 2026-12-06 20:19:55 | licence | `4233c8d` | pass | [LIC-10b live: runtime honours nexus_licence_pool on a real GGUF (8 checks)](runs/2026-12-06_201955Z_licence_4233c8d/RUN.md) |
 | 2026-12-06 20:19:38 | runtime-cpu-kernels | `c2d67a3` | pass | [Transposed 8-way hsum in exact Q8_0 kernels: A/B on real models](runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md) |
+| 2026-12-06 20:19:29 | swarm | `3f2bc9d` | pass | [Cloud real-window click-through of the Peer swarm screen (SWM-10/SWM-13)](runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md) |
+| 2026-12-06 20:17:41 | runtime-nns | `c2bb0e2` | pass | [nexus-runtime run prints elastic counters (Granite, 2-bit sidecar)](runs/2026-12-06_201741Z_runtime-nns_c2bb0e2/RUN.md) |
+| 2026-12-06 20:15:13 | router9-runtime | `d5dcfb6` | pass | [NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)](runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md) |
+| 2026-12-06 20:15:00 | runtime-latency | `92d821f` | pass | [LAT-11 prefill attention all items: interleaved A/B (cloud 4 vCPU)](runs/2026-12-06_201500Z_runtime-latency_92d821f/RUN.md) |
+| 2026-12-06 20:14:49 | drive-safeguards | `3146d2b` | pass | [DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard](runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md) |
+| 2026-12-06 20:12:04 | nt12-secure-agg | `3146d2b` | pass | [NT-12 research: secure aggregation (pairwise masking) cost and robustness cost](runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md) |
 | 2026-12-06 11:52:05 | router9 | `3b5b996` | pass | [nexus-router9 unit tests after GPU pool fit fix](runs/2026-12-06_115205Z_router9_3b5b996/RUN.md) |
 | 2026-12-06 11:30:55 | nxu-header-cap | `ea9dbd0` | pass | [nxu unit tests after raising the header cap to 512 KiB (NT-14)](runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md) |
 | 2026-12-06 11:24:26 | runtime-ar18-probe | `6e732fd` | pass | [AR-18 probe with global prefill budget 32](runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md) |
@@ -307,6 +333,7 @@ runs.
 | 2026-12-05 20:01:29 | runtime-ogec | `e8d0c2b` | pass | [OGEC-13: real SD-Turbo efferent profile written, verified and refused when tampered](runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md) |
 | 2026-12-05 20:00:57 | claude-ui-develop-preview | `b2fd33c` | pass | [Develop chat click-through: context window, environment bar, modes, message actions (DEV-13..DEV-16)](runs/2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c/RUN.md) |
 | 2026-12-05 20:00:45 | claude-ui | `b2fd33c` | pass | [claude-ui tests with Develop context window, Compact and chat modes (DEV-13..DEV-16)](runs/2026-12-05_200045Z_claude-ui_b2fd33c/RUN.md) |
+| 2026-12-05 19:59:48 | swarm | `0b589c4` | pass | [SWM-13 nexus-stuns container image on Windows (rootless Podman machine nexus-a, disk on A:)](runs/2026-12-05_195948Z_swarm_0b589c4/RUN.md) |
 | 2026-12-05 19:57:07 | desktop-ui | `e8d0c2b` | pass | [claude-ui typecheck after the fuse Drive safeguards line](runs/2026-12-05_195707Z_desktop-ui_e8d0c2b/RUN.md) |
 | 2026-12-05 19:56:56 | desktop-ui | `e8d0c2b` | pass | [claude-ui tests and typecheck after the fuse Drive safeguards line](runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md) |
 | 2026-12-05 19:56:43 | drive-safeguards | `e8d0c2b` | pass | [DRV-7 registry switches and fuse route: nexus-runtime safeguards and desktop task route tests](runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) |
@@ -325,6 +352,7 @@ runs.
 | 2026-12-05 15:09:42 | security-scan | `1cea493` | pass | [pip-audit of the hash-locked weight-compiler set (AUD-NEX-03)](runs/2026-12-05_150942Z_security-scan_1cea493/RUN.md) |
 | 2026-12-05 15:08:03 | runtime | `1cea493` | pass | [Supervisor refuses hard-linked programs (AUD-NEX-04)](runs/2026-12-05_150803Z_runtime_1cea493/RUN.md) |
 | 2026-12-05 15:06:44 | runtime-nns-elastic-real | `43c06de` | partial | [Granite 4 Tiny: faster Q2A kernel and opt-in sidecar cold start; nexus-runtime crate tests](runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md) |
+| 2026-12-05 14:49:41 | swarm | `44d5512` | pass | [SWM-13 PC: nexus-stuns Windows clean stop (Ctrl-Break and Ctrl-C)](runs/2026-12-05_144941Z_swarm_44d5512/RUN.md) |
 | 2026-12-05 14:45:53 | swarm | `58953f3` | pass | [SWM-13 part 1 after merging main: nexus-swarm tests, clippy, runtime swarm routes](runs/2026-12-05_144553Z_swarm_58953f3/RUN.md) |
 | 2026-12-05 14:41:01 | runtime-mpx-think-real | `a2d6c5a` | pass | [Think longer (minimum thinking budget) on Qwen3-0.6B, six short counting questions](runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md) |
 | 2026-12-05 14:36:29 | security-scan | `69cf62b` | pass | [Full dependency, secret and hidden-character scan (security audit 2026-12-05)](runs/2026-12-05_143629Z_security-scan_69cf62b/RUN.md) |
@@ -343,6 +371,10 @@ runs.
 | 2026-12-05 14:31:52 | licence | `2d2aace` | pass | [D31 licence detection + pools: nexus-detect lib tests](runs/2026-12-05_143152Z_licence_2d2aace/RUN.md) |
 | 2026-12-05 14:31:45 | swarm | `6d9c684` | pass | [SWM-13 cloud: real Qwen3-0.6B Q8_0 GGUF shared directly and through a NEXUS relay](runs/2026-12-05_143145Z_swarm_6d9c684/RUN.md) |
 | 2026-12-05 14:25:13 | runtime-fit | `66f341b` | pass | [Fit predictor: one bandwidth probe + GGUF header vs real native decode speed, 8 models](runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md) |
+| 2026-12-05 14:17:25 | swarm | `69cf62b` | pass | [SWM-13 PC: nexus-stuns release binary, lab serve on loopback, Ctrl-C stop](runs/2026-12-05_141725Z_swarm_69cf62b/RUN.md) |
+| 2026-12-05 14:16:29 | swarm | `69cf62b` | pass | [SWM-13 PC: real public STUN probe](runs/2026-12-05_141629Z_swarm_69cf62b/RUN.md) |
+| 2026-12-05 14:16:20 | swarm | `69cf62b` | partial | [SWM-13 PC: nexus-runtime swarm_routes (0 tests on Windows)](runs/2026-12-05_141620Z_swarm_69cf62b/RUN.md) |
+| 2026-12-05 14:15:43 | swarm | `69cf62b` | pass | [SWM-13 PC: cargo test -p nexus-swarm (all suites)](runs/2026-12-05_141543Z_swarm_69cf62b/RUN.md) |
 | 2026-12-05 14:10:05 | swarm | `69cf62b` | pass | [SWM-13 cloud half: every nexus-swarm test, clippy, runtime swarm routes on main](runs/2026-12-05_141005Z_swarm_69cf62b/RUN.md) |
 | 2026-12-03 22:42:16 | site | `9020dba` | pass | [site](runs/2026-12-03_224216Z_site_9020dba/RUN.md) |
 | 2026-12-03 22:34:10 | claude-ui-mpx-click | `9020dba` | pass | [Desktop click-through of follow-ups, context updates, queued undo, sentence-end boundary, and Keep going (MPX-5/MPX-6)](runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md) |

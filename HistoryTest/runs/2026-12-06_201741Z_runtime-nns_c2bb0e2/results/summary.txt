@@ -1,0 +1,11 @@
+id: 2026-12-06_201741Z_runtime-nns_c2bb0e2
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c2bb0e29201e4a5e55791932cbaada06c4136103
+machine: cloud

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f2f3df3574f86352975cd2b2bf9666116730fc21ff9f24157944291a2d38be17",
+   "size": 1892
+  },
+  "artifacts/ctrlc_runner.py": {
+   "sha256": "cf1773d7e866727af920a36f98ed017fdf316e94015edfd9baed6dac779cd4fd",
+   "size": 1670
+  },
+  "command.txt": {
+   "sha256": "027e5fd2b332d9fb78a455492558e6e90fbd30e8c44f3a7aa8cb148fd039e393",
+   "size": 404
+  },
+  "environment.md": {
+   "sha256": "dd5efa19b5c7d058f5a8388bdfb8f4759ba7ed7a22a5d63282a094d1df9d2ae5",
+   "size": 247
+  },
+  "logs/output.log": {
+   "sha256": "f97c229b85371aec3b9f3f522d4040fc08783dda56e42ddb99e7e8c1a47fead1",
+   "size": 684
+  },
+  "logs/stuns-build.log": {
+   "sha256": "801724cd24602f462ee33800582df9a2761a97e94246d0e0633014d047772990",
+   "size": 2377
+  },
+  "results/summary.txt": {
+   "sha256": "3bbb9f6435c9249e70c98200902ef2dd220f64d7c261352984ff18009ef14b5f",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5ee9d471a2be7697b1a55fc987b3089f88e5bff2a212634b99218243bbc17f21",
+  "run_id": "2026-12-05_141629Z_swarm_69cf62b"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "69cf62b97e27db2475f83985fb6aa43e739793d4",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:17:25Z",
+  "dirty": false,
+  "duration_s": 5.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_141725Z_swarm_69cf62b",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/stuns-build.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "SWM-13 PC half",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-13 PC: nexus-stuns release binary, lab serve on loopback, Ctrl-C stop",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

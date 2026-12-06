@@ -1,0 +1,9 @@
+PASS handshake lists licence_pool_v1
+PASS A_plain_generate | HTTP 200 | {"done":true,"done_reason":"length","eval_count":8,"model":"stories15m","nexus_telemetry":{"active_param_ratio":1.0,"confidence":{"low_fraction":0.25,"mean_top1":0.7379128336906433,"min_top1":0.158198
+PASS B_pool_on_gguf_refused | HTTP 400 | {"error":{"message":"Security violation: licence pool: this model has no such optional parts to leave out, so it cannot run inside the requested pool","type":"security_error"}}
+PASS C_pool_chat_refused | HTTP 400 | {"error":{"message":"Security violation: licence pool: this model has no such optional parts to leave out, so it cannot run inside the requested pool","type":"security_error"}}
+PASS D_pool_openai_refused | HTTP 400 | {"error":{"message":"Security violation: licence pool: this model has no such optional parts to leave out, so it cannot run inside the requested pool","type":"security_error"}}
+PASS E_empty_list_refused | HTTP 400 | {"error":{"message":"Invalid input: nexus_licence_pool must be {\"exclude\": [1..=64 part ids of 1..=128 characters A-Z a-z 0-9 . _ : / @ + -]}","type":"invalid_request_error"}}
+PASS F_bad_id_refused | HTTP 400 | {"error":{"message":"Invalid input: nexus_licence_pool must be {\"exclude\": [1..=64 part ids of 1..=128 characters A-Z a-z 0-9 . _ : / @ + -]}","type":"invalid_request_error"}}
+PASS G_unknown_key_refused | HTTP 400 | {"error":{"message":"Invalid input: nexus_licence_pool must be {\"exclude\": [1..=64 part ids of 1..=128 characters A-Z a-z 0-9 . _ : / @ + -]}","type":"invalid_request_error"}}
+passed 8 failed 0

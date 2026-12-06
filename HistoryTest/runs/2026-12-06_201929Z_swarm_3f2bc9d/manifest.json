@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "37ba79d8deb09710fd100273164e29b1994625043e215b597fe24eeb1c10620a",
+   "size": 2621
+  },
+  "artifacts/20-swarm-off.png": {
+   "sha256": "93318dbd89d48fb66c35c85060ee7adce750db0a25c36ead9cd05a6a93e5c68c",
+   "size": 183368
+  },
+  "artifacts/21-swarm-on.png": {
+   "sha256": "760c92cc1fe82a9df2ffb8124dd324a02214c14bf5da1772f4fd7de974fe41ce",
+   "size": 165883
+  },
+  "artifacts/22-swarm-killed.png": {
+   "sha256": "799ec358d9ffa7e938f9574962556b6a4f72d7aa14d703163b2d68a042cfb00a",
+   "size": 193660
+  },
+  "command.txt": {
+   "sha256": "b0a1fcbd961efd87189d0a4b75af8ad210adf24ca4af55e2ec56cea4f0c2ee34",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "a552f4de569ffeb5654f9bd080e1a44c1692ff7a40eef64ca7db3b073bae71f2",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5a82c1cf6c18d51fcfbc9399abdf7a8c9c519e517f75e83ce2cdd32ef5b927d0",
+   "size": 272
+  },
+  "results/results.json": {
+   "sha256": "91e9ac90b307016a3de9eeeabeba825ba36f4d5056275e1505a9cd833b1ce06b",
+   "size": 1392
+  },
+  "results/summary.txt": {
+   "sha256": "d31a2f670d1d8b94851ba736459955b496e498aa4337e2b569e9004e7f2ac91d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcdd40b4078f92d98948491ad602eb2d0268d8de07a52a1996eb6aa1b06a9721",
+  "run_id": "2026-12-06_115205Z_router9_3b5b996"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "claude/project-thread-u4polm",
+  "collected_utc": "",
+  "commit": "3f2bc9d8100b2f3603244b42f21e22ef6ac8d77f",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:19:29Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201929Z_swarm_3f2bc9d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-13 desktop click-through",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud real-window click-through of the Peer swarm screen (SWM-10/SWM-13)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -56,6 +56,9 @@ pub struct HttpRequest {
     pub body_max_bytes: usize,
     /// Extra request headers set by the app (never by the window), e.g. the gateway token.
     pub headers: Vec<(String, String)>,
+    /// A non-JSON body with its content type (for example a checked WAV recording for speech-to-text, DEV-29),
+    /// used instead of `body`; capped by `body_max_bytes` like a JSON body.
+    pub raw: Option<(&'static str, Vec<u8>)>,
 }
 
 impl HttpRequest {
@@ -75,6 +78,7 @@ impl HttpRequest {
             max_bytes: MAX_REPLY_BYTES,
             body_max_bytes: MAX_BODY_BYTES,
             headers: vec![],
+            raw: None,
         }
     }
 }
@@ -227,9 +231,16 @@ impl OpenResponse {
 /// @throws BridgeError E_BAD_REQUEST (path), E_TOO_LARGE (body), E_UNAVAILABLE, E_TIMEOUT or E_UPSTREAM.
 pub async fn open_request(req: &HttpRequest) -> Result<OpenResponse, BridgeError> {
     check_target(req.port, &req.path)?;
-    let payload = match &req.body {
-        Some(b) => Some(encode_body(b, req.body_max_bytes)?),
-        None => None,
+    let (payload, content_type) = match (&req.raw, &req.body) {
+        (Some((ct, bytes)), _) => {
+            // SECURITY: the same size cap as a JSON body (CWE-400).
+            if bytes.len() > req.body_max_bytes {
+                return Err(BridgeError::new(ErrorCode::TooLarge, "The request is too large."));
+            }
+            (Some(bytes.clone()), *ct)
+        }
+        (None, Some(b)) => (Some(encode_body(b, req.body_max_bytes)?.into_bytes()), "application/json"),
+        (None, None) => (None, "application/json"),
     };
     let method = Method::from_bytes(req.method.as_bytes()).map_err(|_| BridgeError::internal())?;
     let mut builder = Request::builder()
@@ -241,7 +252,7 @@ pub async fn open_request(req: &HttpRequest) -> Result<OpenResponse, BridgeError
         .header(CONNECTION, "close");
     if let Some(p) = &payload {
         builder = builder
-            .header(CONTENT_TYPE, "application/json")
+            .header(CONTENT_TYPE, content_type)
             .header(CONTENT_LENGTH, p.len());
     }
     for (k, v) in &req.headers {
@@ -574,6 +585,24 @@ mod tests {
                 "Invalid request path."
             );
         }
+    }
+
+    /// Raw bodies (dictation WAV) go out with their own content type and length,
+    /// and are refused before any network use when over `body_max_bytes`.
+    #[tokio::test]
+    async fn sends_raw_bodies_with_their_type_and_caps_them() {
+        let (port, mut seen) = serve(|_| reply("200 OK", "application/json", "{\"text\":\"hi\"}")).await;
+        let mut req = HttpRequest::new(port, "POST", "/v1/audio/transcriptions", None);
+        req.raw = Some(("audio/wav", b"RIFFabcd".to_vec()));
+        let r = request(&req).await.unwrap();
+        assert_eq!(r.status, 200);
+        let head = seen.recv().await.unwrap();
+        assert!(head.contains("content-type: audio/wav"), "{head}");
+        assert!(head.to_ascii_lowercase().contains("content-length: 8"), "{head}");
+        assert!(head.ends_with("RIFFabcd"), "{head}");
+        // SECURITY: the cap is checked before connecting (CWE-400).
+        req.body_max_bytes = 4;
+        assert_eq!(request(&req).await.unwrap_err().code, ErrorCode::TooLarge);
     }
 
     #[tokio::test]
