@@ -196,7 +196,7 @@ audited lockfile. Run `cargo audit` on the PC to confirm.
 
 ## 6. Limitations & known risks
 
-- **NEXUS runtime direct-load models** have no `/api/show` facts yet (context length, tool support, size per layer), so the router plans them with safe defaults and the benchmark cannot tell whether they call tools until it tries.
+- **NEXUS runtime before 7cb9901** had no `/api/show` facts for direct-load models and generated on an empty load request; the router still works with those builds (it falls back to `/api/tags` and sends `num_predict: 0` on load/unload) but plans their models with safe defaults. Newer runtimes answer `/api/show` and load/unload like Ollama.
 - Provider URLs are not restricted to public addresses: a person can point a provider at any host (that is how
   local servers work). Changing the config is person-only (approval dialog, management token).
 - Token counts are estimates (characters / 3.2); a prompt very near the limit can still be refused by Ollama.
