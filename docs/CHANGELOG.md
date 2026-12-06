@@ -72,6 +72,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `docs/commands/nexus-ollama-compile.md`.
 - Native merge and growth job results record `storage_write`.
 
+### Fixed
+- Three runtime job tests (`test_jobs_convert_and_interrupted_snapshot_http`, `..._queue_previews_and_arrays_http`,
+  `..._image_job_progress_and_cancel_http`) failed on machines with under 16 GiB free after DRV-15; they now switch
+  the free-space floor off for their temp output. Production defaults unchanged.
+
 ### Changed
 - `.nexus` conversion checks the floor before it creates its staging file and again before the final copy; the
   `.nxm` v2, grown and merged GGUF writers check it before writing. Growth and merge keep the floor's message
