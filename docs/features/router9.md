@@ -25,6 +25,46 @@ members without the `tools` capability, pictures need `vision`), fallback on an 
 sent to the client, a live status ring with the phase and the reason for each fallback, honest context lengths,
 and tool-call rescue for small local models that write a tool call as JSON text.
 
+### 1a. Warm pool, router model, swarm and the setup benchmark (NEXUS additions, 2026-12-06)
+
+For people with several local models (owner request 2026-12-06): instead of 9router's "load when asked, unload
+later" behaviour, NEXUS can keep a **planned set of models loaded together** and orchestrate them.
+
+- **Warm pool** (`pool.rs`): reads this computer's memory (RAM; graphics memory is a number the person enters
+  because Ollama does not report it), reads each installed model's size, layers and KV width from Ollama, and
+  plans which models fit together with their context windows: as many as the person asks for ("models loaded at
+  once"), or the best number when they leave it at 0. Each model gets a role (`lead` = biggest, `fast` = small
+  helper/router, `code`, `vision`, `worker`). Benchmark results, when present, change which models are picked.
+  Applying a plan turns on the **keeper**, which loads the members with `keep_alive -1`, checks `/api/ps` every
+  `check_s`, reloads a member Ollama dropped, and parks a member dropped 3 times (with a warning that
+  `OLLAMA_MAX_LOADED_MODELS` or memory is too low). While the pool is on, requests to a pool model reuse the
+  window it was loaded with (a different `num_ctx` makes Ollama reload), and a cold local model outside the pool
+  is only used as the last resort (`protect`), so the pool is not pushed out of memory.
+- **Router model for smart switch** (`smart.router_model`): 9router's smart mode asks a hosted "System One"
+  classifier (`oc/jev-1.13-free` by default), which local-only setups cannot use. NEXUS asks any configured model
+  instead, typically a small warm pool model, with the member list (tags, tools, pictures, loaded or not) and the
+  last user message as fenced data, and takes only a member number and a confidence from its JSON answer. Below
+  the combo's threshold, or on timeout (`router_timeout_s`), the built-in rules decide.
+- **Swarm strategy** (`strategy: swarm`): the `lead` member (or the first) answers; the router offers it a
+  `nexus_delegate` tool listing the other members. When the lead calls it, the router runs the sub-tasks on those
+  helpers (in parallel, no tools, task text only), returns their answers to the lead fenced as data, and repeats
+  up to `max_rounds`; then the lead's final answer (text and any client tool calls) goes to the client. With all
+  members in the warm pool nothing loads during a request. If the lead fails, the helpers are tried as plain
+  fallbacks.
+- **Setup benchmark** (`bench.rs`, "Warm pool & benchmark" tab): tests each chosen local model alone on six fixed
+  tasks with checkable answers (exact instruction, arithmetic, reading code, JSON extraction, a real tool call, one
+  fact in ~5k tokens), then loads the planned pool together and has every member answer at once (do they all stay
+  loaded? any reload?), then compares **lead alone / swarm / smallest alone** on two multi-part tasks. Every task
+  says whether the model or setup **could** or **couldn't** complete it, with the reason (wrong number, no tool
+  call, timeout, ...). The report recommends the best single model for agents, the best setup, and a pool the
+  person can apply with one click. Reports are saved in `<config dir>/router9-bench/`.
+- **NEXUS Engine and auto-fill**: the Providers section scans the usual local ports (NEXUS runtime 11436 and proxy
+  11435, Ollama 11434, LM Studio 1234, llama.cpp 8080, vLLM 8000) and offers each running server with its model
+  list; **List models** fills the combo member pickers from any configured provider (Ollama tags or OpenAI /
+  Anthropic `/models` with the key from its variable). The NEXUS runtime is added in Ollama format (it serves the
+  Ollama API), so it gets context sizing, preload, load status and the warm pool too; an OpenAI-format entry
+  (`nexus-runtime-openai`) is in the catalogue as well.
+
 ## 2. How it works
 
 ```mermaid
@@ -69,6 +109,13 @@ Endpoints (prefix `/r9` when nested in `nexus-proxy`):
 | `GET /api/status` | Active and recent requests, phases, attempts, loaded models, counters | management |
 | `GET/PUT/POST /api/config` | Read or replace the config (atomic write) | management |
 | `GET /api/providers` | The provider catalogue ([registry](../files/router9-providers.md)) | management |
+| `GET /api/discover` | Which known local servers (fixed loopback ports) are running, with their models | management |
+| `GET /api/models?provider=<id>` | Model list of one configured provider (auto-fill) | management |
+| `GET /api/pool` | Pool settings, keeper state per member, this computer's memory | management |
+| `POST /api/pool/plan` | Plan a pool: `{target, num_ctx, models, vram_gb}` (loads nothing) | management |
+| `POST /api/pool/apply` | Turn the pool on: `{members, combo}` (desktop: approval dialog) | management |
+| `POST /api/pool/release` | Turn the pool off and unload its models (desktop: approval dialog) | management |
+| `GET /api/bench`, `POST /api/bench/start`, `POST /api/bench/stop` | Setup benchmark progress/report, start (`confirm_gpu: true` required; desktop: approval dialog), stop | management |
 
 Context sizing: `need = estimate(prompt) + max_tokens`; `num_ctx = round_up(max(need, min_num_ctx), 4096)`; if a
 loaded copy already has a larger window it is reused (no reload). If `need` exceeds
@@ -95,12 +142,17 @@ output is untrusted text; status text is shown in the UI.
 | Atomic config writes | Temp file + rename, so a crash never leaves half a config. | CWE-367 (partial) |
 | IDs | Request and tool-call ids from the OS CSPRNG (`getrandom`). | CWE-338 |
 | Excluded providers | OAuth-login, web-cookie and client-impersonation providers from 9router are not ported. | ToS / CWE-287 |
+| Warm pool | Planning loads nothing; applying/releasing is person-only (approval dialog lists every model kept loaded); the keeper loads only planned members, one at a time per server, and parks members Ollama keeps evicting. | NIST AC-6, CWE-400 |
+| Benchmark and the GPU | Needs `confirm_gpu: true` (approval dialog warns the screen may slow down, owner GPU rule 2026-12-01); fixed prompts only; one load at a time; per-task timeouts; Stop; the fake `write_file` tool is never run. | CWE-400, owner GPU rule |
+| Router model | User text is passed as fenced data; only a member number is taken from the answer, so an injected prompt can at most pick another configured member. | OWASP LLM01 |
+| Swarm | Helpers get only the lead's task text and no tools; answers return fenced as data; rounds, helpers per turn, task (32k chars) and answer (12k chars, `worker_max_tokens`) are capped; client tool calls still go to the client. | OWASP LLM01/LLM06, CWE-400 |
+| Discovery | Probes a fixed list of loopback ports; nothing from the request picks the address. | CWE-918 |
 
 ## 4. How to use it
 
 Inside NEXUS Desktop: open **9router** (Engine group). Turn the endpoint on by starting the proxy with
 `NEXUS_ROUTER9=1`; the tab shows Live (requests, phases, loaded models, test prompt), Combos, Providers
-(catalogue of 68), Clients & aliases (setup snippets) and Settings. Saving asks for approval.
+(catalogue of 69, plus a scan for local servers), Clients & aliases (setup snippets) and Settings. Saving asks for approval.
 
 Stand-alone:
 
@@ -153,6 +205,25 @@ audited lockfile. Run `cargo audit` on the PC to confirm.
   calls. Use 7B+ models for agents.
 - OAuth/subscription providers from 9router are intentionally not ported.
 - Real vendor clouds were not exercised; only local Ollama with real Claude Code and Hermes.
+- The planner's memory estimate (weights + f16 KV + 400 MiB) is an estimate; after loading, the keeper shows the
+  size Ollama really reports. Graphics memory is not detected (the person enters it), and Ollama decides placement.
+- Swarm lead turns are collected, not streamed token by token (the client gets status heartbeats meanwhile), and
+  helpers add latency; the benchmark's orchestration comparison shows whether a swarm is worth it on your models.
+- The benchmark's six tasks are a quick screen, not a quality ranking; small models often fail arithmetic and code
+  reading even when they are fine for chat.
+
+Warm pool and swarm from the desktop: **9router › Warm pool & benchmark**: set "Models loaded at once" (0 = auto),
+the context per model and your graphics memory, press **Plan**, then **Keep these loaded + save swarm combo**
+(approval dialog). Start Ollama with the variables the plan shows (for example `OLLAMA_MAX_LOADED_MODELS=3`).
+Point clients at the saved swarm combo (for example `swarm-local`), or use the pool models in any combo.
+**Run benchmark** first to let the results choose the models.
+
+```bash
+# Same from a terminal against the stand-alone router.
+curl -s -X POST http://127.0.0.1:20129/api/pool/plan -H 'content-type: application/json' -d '{"target":3,"num_ctx":16384,"vram_gb":12}'
+curl -s -X POST http://127.0.0.1:20129/api/bench/start -H 'content-type: application/json' -d '{"target":3,"num_ctx":8192,"confirm_gpu":true}'
+curl -s http://127.0.0.1:20129/api/bench
+```
 
 ## 7. Troubleshooting
 
@@ -164,6 +235,10 @@ audited lockfile. Run `cargo audit` on the PC to confirm.
 | Long silence before the first token | Check `/api/status` phase: `loading` (cold model) or `waiting for first token` (prefill of a long prompt on CPU). |
 | Hermes says the context is too small | Set `max_num_ctx` ≥ 65536 and use a model trained for ≥ 64K. |
 | `model not installed` | `ollama pull <model>`; cloud-only Ollama entries (no local weights) are skipped. |
+| Pool member shows `parked` | Ollama unloaded it 3 times: start Ollama with `OLLAMA_MAX_LOADED_MODELS` at least the pool size, or plan fewer models / a smaller context. |
+| Plan says "not even one model fits" | Enter your graphics memory, lower the context per model, or free memory. |
+| Benchmark refuses to start | It needs `confirm_gpu: true` (the desktop sends it after the approval dialog); only one run at a time. |
+| Router model is ignored | Its confidence was below the combo threshold, or it answered too late (`router_timeout_s`); the route text in Live says which. |
 
 ## 8. Test evidence
 

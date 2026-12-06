@@ -1,0 +1,490 @@
+//! File: crates/nexus-router9/src/pool.rs
+//!
+//! Purpose: the warm pool (NEXUS addition to the 9router port). 9router loads a local model when a request needs it
+//! and lets Ollama unload it later, so a combo of local models keeps loading and unloading. The warm pool instead:
+//!  1. probes this machine's memory (`probe_host`),
+//!  2. reads each installed model's facts from Ollama (`card`): size on disk, layers and KV width, capabilities,
+//!  3. plans which models fit together with their context windows (`plan`), as many as the person asks for (or the
+//!     best number when they ask for "auto"), giving each a role (lead / worker / fast / code / vision),
+//!  4. keeps that set loaded (`keeper_tick`, run by a background task in server.rs) and re-warms evicted members.
+//! Inputs: Ollama `/api/tags`, `/api/show`, `/api/ps` answers (local server, semi-trusted), the person's pool settings.
+//! Outputs: plans and keeper status as JSON for the 9router tab.
+//! Security:
+//!  - Planning never loads anything; loading happens only after the person applies a plan (management call with
+//!    the desktop approval dialog) (NIST AC-6, CM-7).
+//!  - Memory is planned with headroom and the keeper never loads models outside the plan, so it cannot fill memory
+//!    or start a load storm: re-warms are rate-limited and a member evicted 3 times is parked for 10 minutes with
+//!    a warning (CWE-400).
+//!  - Host probing reads /proc/meminfo, calls GlobalMemoryStatusEx (Windows) or runs `sysctl -n hw.memsize` with a
+//!    fixed argument list (macOS); nothing from the network reaches a command line (CWE-78).
+//!  - GPU: the router never touches a GPU itself; Ollama decides placement. Graphics memory is a number the person
+//!    gives (Ollama does not report it), so planning does not probe the display GPU (owner GPU safety rule).
+//! Dependencies: serde_json (plan JSON), crate::ollama.
+
+use crate::config::PoolMember;
+use crate::ollama::{self, ModelInfo};
+use serde::Serialize;
+use std::time::{Duration, Instant};
+
+/// Most candidate models the planner looks at (subset search is exponential in this).
+pub const MAX_CANDIDATES: usize = 18;
+/// Fixed runtime overhead Ollama adds per loaded model (compute buffers, runner process), bytes.
+const OVERHEAD_BYTES: u64 = 400 * 1024 * 1024;
+
+/// This machine's memory, as far as the router can see it without touching a GPU.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Host {
+    pub ram_total: u64,
+    pub ram_avail: u64,
+    pub cpus: usize,
+    pub os: &'static str,
+}
+
+/// Reads total and available RAM. Returns zeros when the platform gives nothing (planning then needs vram_gb or
+/// refuses with a clear reason).
+pub fn probe_host() -> Host {
+    let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let (ram_total, ram_avail) = probe_ram().unwrap_or((0, 0));
+    Host { ram_total, ram_avail, cpus, os: std::env::consts::OS }
+}
+
+#[cfg(target_os = "linux")]
+fn probe_ram() -> Option<(u64, u64)> {
+    let t = std::fs::read_to_string("/proc/meminfo").ok()?;
+    parse_meminfo(&t)
+}
+
+/// Parses `/proc/meminfo` text into (total, available) bytes. Pure for tests.
+pub fn parse_meminfo(t: &str) -> Option<(u64, u64)> {
+    let kib = |key: &str| -> Option<u64> {
+        t.lines().find(|l| l.starts_with(key)).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<u64>().ok()).map(|v| v * 1024)
+    };
+    let total = kib("MemTotal:")?;
+    let avail = kib("MemAvailable:").unwrap_or(total);
+    Some((total, avail.min(total)))
+}
+
+#[cfg(windows)]
+#[repr(C)]
+struct MemoryStatusEx {
+    dw_length: u32,
+    dw_memory_load: u32,
+    ull_total_phys: u64,
+    ull_avail_phys: u64,
+    ull_total_page_file: u64,
+    ull_avail_page_file: u64,
+    ull_total_virtual: u64,
+    ull_avail_virtual: u64,
+    ull_avail_extended_virtual: u64,
+}
+
+#[cfg(windows)]
+extern "system" {
+    fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
+}
+
+#[cfg(windows)]
+fn probe_ram() -> Option<(u64, u64)> {
+    let mut st = MemoryStatusEx {
+        dw_length: std::mem::size_of::<MemoryStatusEx>() as u32,
+        dw_memory_load: 0,
+        ull_total_phys: 0,
+        ull_avail_phys: 0,
+        ull_total_page_file: 0,
+        ull_avail_page_file: 0,
+        ull_total_virtual: 0,
+        ull_avail_virtual: 0,
+        ull_avail_extended_virtual: 0,
+    };
+    // SAFETY: `st` is a correctly sized MEMORYSTATUSEX with `dw_length` set, as the API requires; it only writes into it.
+    let ok = unsafe { GlobalMemoryStatusEx(&mut st) };
+    (ok != 0 && st.ull_total_phys > 0).then(|| (st.ull_total_phys, st.ull_avail_phys.min(st.ull_total_phys)))
+}
+
+#[cfg(target_os = "macos")]
+fn probe_ram() -> Option<(u64, u64)> {
+    // SECURITY: fixed program and arguments, no shell (CWE-78).
+    let out = std::process::Command::new("sysctl").args(["-n", "hw.memsize"]).output().ok()?;
+    let total = String::from_utf8_lossy(&out.stdout).trim().parse::<u64>().ok()?;
+    Some((total, total / 2)) // available is not cheap to read here; plan with half as a safe guess
+}
+
+#[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
+fn probe_ram() -> Option<(u64, u64)> {
+    None
+}
+
+/// What the planner knows about one installed local model.
+#[derive(Clone, Debug, Serialize)]
+pub struct Card {
+    /// `provider/model`.
+    pub model: String,
+    pub file_bytes: u64,
+    pub params: Option<u64>,
+    pub family: String,
+    pub caps: Vec<String>,
+    pub ctx_max: Option<u32>,
+    #[serde(skip)]
+    pub info: ModelInfo,
+    /// Tags from the name and capabilities: `code`, `vision`, `reasoning`, `tools`.
+    pub tags: Vec<String>,
+    /// Benchmark pass rate 0..1 when a benchmark has run.
+    pub bench: Option<f64>,
+}
+
+impl Card {
+    pub fn new(model: String, file_bytes: u64, info: ModelInfo) -> Card {
+        let low = model.to_lowercase();
+        let mut tags = Vec::new();
+        if low.contains("coder") || low.contains("code") || low.contains("devstral") || low.contains("starcoder") {
+            tags.push("code".to_string());
+        }
+        for (cap, tag) in [("vision", "vision"), ("thinking", "reasoning"), ("tools", "tools")] {
+            if info.can(cap) {
+                tags.push(tag.to_string());
+            }
+        }
+        Card { model, file_bytes, params: info.params, family: info.family.clone(), caps: info.caps.clone(), ctx_max: info.ctx_max, info, tags, bench: None }
+    }
+
+    /// Billions of parameters (from the count, else guessed from the file size at ~4.5 bits per weight).
+    pub fn params_b(&self) -> f64 {
+        match self.params {
+            Some(p) => p as f64 / 1e9,
+            None => self.file_bytes as f64 * 8.0 / 4.5 / 1e9,
+        }
+    }
+
+    /// Estimated memory with a `num_ctx` window: weights + KV cache (f16) + fixed overhead.
+    pub fn est_bytes(&self, num_ctx: u32) -> u64 {
+        let kv = ollama::kv_bytes(&self.info, num_ctx).unwrap_or_else(|| {
+            // Unknown shape: assume ~0.1 MiB per token per billion parameters (typical GQA models).
+            (self.params_b() * 0.1 * 1024.0 * 1024.0 * num_ctx as f64) as u64
+        });
+        self.file_bytes + kv + OVERHEAD_BYTES
+    }
+
+    /// Value used to compare models: benchmark pass rate when known, else a size-based guess (bigger knows more,
+    /// with diminishing returns).
+    pub fn value(&self) -> f64 {
+        let size = (1.0 + self.params_b()).log2();
+        match self.bench {
+            Some(b) => b * 4.0 + size * 0.5,
+            None => size,
+        }
+    }
+
+    pub fn chat_capable(&self) -> bool {
+        self.caps.is_empty() || self.info.can("completion")
+    }
+}
+
+/// A planned pool member with its estimate.
+#[derive(Clone, Debug, Serialize)]
+pub struct Planned {
+    pub model: String,
+    pub role: String,
+    pub num_ctx: u32,
+    pub est_bytes: u64,
+    pub params_b: f64,
+    pub tags: Vec<String>,
+    /// Comparison value (benchmark pass rate when known, else size).
+    pub value: f64,
+}
+
+/// A plan the person can apply.
+#[derive(Clone, Debug, Serialize)]
+pub struct Plan {
+    pub members: Vec<Planned>,
+    pub total_bytes: u64,
+    pub budget_bytes: u64,
+    /// What the person asked for (0 = auto).
+    pub target: usize,
+    pub achieved: usize,
+    pub why: String,
+    pub warnings: Vec<String>,
+    /// Settings Ollama needs for this many models at once (it cannot be changed through its API).
+    pub ollama_env: Vec<String>,
+}
+
+impl Plan {
+    pub fn to_members(&self) -> Vec<PoolMember> {
+        self.members.iter().map(|m| PoolMember { model: m.model.clone(), role: m.role.clone(), num_ctx: m.num_ctx }).collect()
+    }
+}
+
+/// Memory the pool may use: (available RAM + graphics memory the person gave) minus headroom.
+pub fn budget(host: &Host, vram_gb: f64, headroom_pct: u32) -> u64 {
+    let vram = (vram_gb.max(0.0) * 1024.0 * 1024.0 * 1024.0) as u64;
+    let raw = host.ram_avail.saturating_add(vram);
+    raw - raw / 100 * headroom_pct.min(90) as u64
+}
+
+/// Roles: the most capable model leads (benchmark score when known, else size; a model that can call tools is
+/// preferred because the lead must call the delegate tool), models under ~2.5B are fast helpers, others work.
+fn roles(chosen: &mut [Planned]) {
+    if chosen.is_empty() {
+        return;
+    }
+    let rank = |m: &Planned| m.value + if m.tags.iter().any(|t| t == "tools") { 0.5 } else { 0.0 };
+    chosen.sort_by(|a, b| rank(b).partial_cmp(&rank(a)).unwrap_or(std::cmp::Ordering::Equal));
+    let n = chosen.len();
+    for (i, m) in chosen.iter_mut().enumerate() {
+        m.role = if i == 0 && n > 1 {
+            "lead".into()
+        } else if m.tags.iter().any(|t| t == "vision") {
+            "vision".into()
+        } else if m.tags.iter().any(|t| t == "code") {
+            "code".into()
+        } else if m.params_b <= 2.5 {
+            "fast".into()
+        } else {
+            "worker".into()
+        };
+    }
+    if n == 1 {
+        chosen[0].role = "lead".into();
+    }
+}
+
+/// Score of one candidate set: model value, plus coverage of a lead, a fast helper, tools and specialities.
+fn score(set: &[&Card]) -> f64 {
+    let mut s: f64 = set.iter().map(|c| c.value()).sum();
+    let big = set.iter().map(|c| c.params_b()).fold(0.0, f64::max);
+    s += big.max(0.1).log2().max(0.0) * 0.8; // a stronger lead matters more than one more small model
+    if set.len() > 1 && set.iter().any(|c| c.params_b() <= 2.5) {
+        s += 1.0; // a fast helper/router
+    }
+    if set.iter().any(|c| c.tags.iter().any(|t| t == "tools")) {
+        s += 1.0;
+    }
+    for t in ["code", "vision", "reasoning"] {
+        if set.iter().any(|c| c.tags.iter().any(|x| x == t)) {
+            s += 0.5;
+        }
+    }
+    // Same family + size twice adds little.
+    let mut seen = std::collections::HashSet::new();
+    for c in set {
+        if !seen.insert((c.family.clone(), (c.params_b() * 2.0).round() as i64)) {
+            s -= 1.0;
+        }
+    }
+    s
+}
+
+/// Plans a pool. `target` = how many models the person wants loaded together (0 = choose the best number, up to
+/// 6). `num_ctx` = window per model. Larger sets that do not fit are never proposed.
+pub fn plan(cards: &[Card], target: usize, num_ctx: u32, budget_bytes: u64) -> Plan {
+    let mut cands: Vec<&Card> = cards.iter().filter(|c| c.chat_capable()).collect();
+    // Keep the most valuable candidates when there are many (search is exponential).
+    cands.sort_by(|a, b| b.value().partial_cmp(&a.value()).unwrap_or(std::cmp::Ordering::Equal));
+    cands.truncate(MAX_CANDIDATES);
+    let mut warnings = Vec::new();
+    let ctx_for = |c: &Card| c.ctx_max.map(|m| m.min(num_ctx)).unwrap_or(num_ctx).max(2048);
+    let max_k = if target == 0 { cands.len().min(6) } else { target.min(cands.len()).min(crate::config::MAX_POOL) };
+    let mut best: Option<(f64, Vec<usize>, u64)> = None;
+    let n = cands.len();
+    // Subsets of size 1..=max_k (bitmask search over at most 18 candidates = 262k masks).
+    for mask in 1u32..(1u32 << n) {
+        let k = mask.count_ones() as usize;
+        if k > max_k {
+            continue;
+        }
+        let idx: Vec<usize> = (0..n).filter(|i| mask & (1 << i) != 0).collect();
+        let bytes: u64 = idx.iter().map(|&i| cands[i].est_bytes(ctx_for(cands[i]))).sum();
+        if bytes > budget_bytes {
+            continue;
+        }
+        let set: Vec<&Card> = idx.iter().map(|&i| cands[i]).collect();
+        // With a fixed target, a set of the asked size always beats a smaller one.
+        let size_bonus = if target > 0 { k as f64 * 100.0 } else { 0.0 };
+        let sc = score(&set) + size_bonus;
+        if best.as_ref().is_none_or(|b| sc > b.0) {
+            best = Some((sc, idx, bytes));
+        }
+    }
+    let (members, total) = match best {
+        Some((_, idx, bytes)) => {
+            let mut m: Vec<Planned> = idx
+                .iter()
+                .map(|&i| {
+                    let c = cands[i];
+                    Planned { model: c.model.clone(), role: String::new(), num_ctx: ctx_for(c), est_bytes: c.est_bytes(ctx_for(c)), params_b: (c.params_b() * 100.0).round() / 100.0, tags: c.tags.clone(), value: c.value() }
+                })
+                .collect();
+            roles(&mut m);
+            (m, bytes)
+        }
+        None => (Vec::new(), 0),
+    };
+    let achieved = members.len();
+    if cands.is_empty() {
+        warnings.push("no installed local chat models were found".into());
+    } else if achieved == 0 {
+        warnings.push("not even one model fits the memory budget with this context; lower num_ctx or raise vram_gb".into());
+    } else if target > 0 && achieved < target {
+        warnings.push(format!("only {achieved} of the {target} models you asked for fit in memory together"));
+    }
+    if !members.iter().any(|m| m.tags.iter().any(|t| t == "tools")) && achieved > 0 {
+        warnings.push("no model in the plan reports tool support; agents like Claude Code need it".into());
+    }
+    let why = if achieved == 0 {
+        "nothing fits".into()
+    } else {
+        format!(
+            "{achieved} model(s) using about {:.1} of {:.1} GiB; lead {}",
+            total as f64 / GIB,
+            budget_bytes as f64 / GIB,
+            members.first().map(|m| m.model.as_str()).unwrap_or("-")
+        )
+    };
+    let ollama_env = if achieved > 1 {
+        vec![format!("OLLAMA_MAX_LOADED_MODELS={achieved}"), "OLLAMA_NUM_PARALLEL=1".into()]
+    } else {
+        Vec::new()
+    };
+    Plan { members, total_bytes: total, budget_bytes, target, achieved, why, warnings, ollama_env }
+}
+
+pub const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
+
+/// Keeper state of one pool member.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct MemberState {
+    pub model: String,
+    /// `warm`, `loading`, `cold`, `parked`, `failed`.
+    pub state: String,
+    pub loads: u32,
+    pub evictions: u32,
+    pub last_load_ms: Option<u128>,
+    pub measured_bytes: Option<u64>,
+    pub note: String,
+    #[serde(skip)]
+    pub parked_until: Option<Instant>,
+    #[serde(skip)]
+    pub was_warm: bool,
+}
+
+/// Keeper status for the tab.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct KeeperStatus {
+    pub members: Vec<MemberState>,
+    pub last_check_unix: u64,
+    pub warnings: Vec<String>,
+}
+
+impl KeeperStatus {
+    /// Brings the member list in line with the configured pool (keeps counters of models still in it).
+    pub fn sync(&mut self, members: &[PoolMember]) {
+        let old = std::mem::take(&mut self.members);
+        self.members = members
+            .iter()
+            .map(|m| old.iter().find(|o| o.model == m.model).cloned().unwrap_or(MemberState { model: m.model.clone(), state: "cold".into(), ..Default::default() }))
+            .collect();
+    }
+
+    /// Records one observation of `/api/ps`; returns the members that need a (re)load now.
+    pub fn observe(&mut self, loaded: &[(String, u64)]) -> Vec<String> {
+        let now = Instant::now();
+        let mut need = Vec::new();
+        for m in &mut self.members {
+            let model = m.model.split_once('/').map(|x| x.1).unwrap_or(&m.model).to_string();
+            let hit = loaded.iter().find(|(n, _)| ollama::same_model(n, &model));
+            match hit {
+                Some((_, bytes)) => {
+                    m.state = "warm".into();
+                    m.measured_bytes = Some(*bytes);
+                    m.was_warm = true;
+                    m.note.clear();
+                }
+                None => {
+                    if m.was_warm {
+                        m.evictions += 1;
+                        m.was_warm = false;
+                        m.note = "unloaded by Ollama".into();
+                    }
+                    if m.evictions >= 3 && m.parked_until.is_none() {
+                        m.parked_until = Some(now + Duration::from_secs(600));
+                        m.state = "parked".into();
+                        m.note = "evicted 3 times: Ollama keeps fewer models than the pool (check OLLAMA_MAX_LOADED_MODELS and memory); retry in 10 min".into();
+                    }
+                    match m.parked_until {
+                        Some(t) if now < t => {}
+                        Some(_) => {
+                            m.parked_until = None;
+                            m.evictions = 0;
+                            m.state = "cold".into();
+                            need.push(m.model.clone());
+                        }
+                        None => {
+                            m.state = "cold".into();
+                            need.push(m.model.clone());
+                        }
+                    }
+                }
+            }
+        }
+        self.warnings = self.members.iter().filter(|m| m.state == "parked").map(|m| format!("{}: {}", m.model, m.note)).collect();
+        need
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn card(name: &str, params_b: f64, tools: bool) -> Card {
+        let info = ModelInfo {
+            ctx_max: Some(32768),
+            caps: if tools { vec!["completion".into(), "tools".into()] } else { vec!["completion".into()] },
+            missing: false,
+            params: Some((params_b * 1e9) as u64),
+            layers: Some(28),
+            kv_dim: Some(1024),
+            family: name.split(':').next().unwrap_or("").into(),
+        };
+        Card::new(format!("ollama-local/{name}"), (params_b * 0.6e9) as u64, info)
+    }
+
+    #[test]
+    fn meminfo_parses() {
+        let t = "MemTotal:       16000000 kB\nMemFree:  100 kB\nMemAvailable:   12000000 kB\n";
+        assert_eq!(parse_meminfo(t), Some((16_000_000 * 1024, 12_000_000 * 1024)));
+    }
+
+    #[test]
+    fn plan_fits_target_and_gives_roles() {
+        let cards = vec![card("big:14b", 14.0, true), card("mid:7b", 7.0, true), card("small:1.5b", 1.5, true), card("tiny:0.5b", 0.5, false)];
+        // 8k window: KV = 2*28*8192*1024*2 = 0.94 GB each.
+        let p = plan(&cards, 3, 8192, 30 * 1024 * 1024 * 1024);
+        assert_eq!(p.achieved, 3, "{p:?}");
+        assert_eq!(p.members[0].role, "lead");
+        assert!(p.members[0].model.contains("big"));
+        assert!(p.members.iter().any(|m| m.role == "fast"));
+        assert!(p.total_bytes <= p.budget_bytes);
+        assert_eq!(p.ollama_env[0], "OLLAMA_MAX_LOADED_MODELS=3");
+        // Tight budget: the 14B no longer fits with others; never proposes a set over budget.
+        let p2 = plan(&cards, 3, 8192, 9 * 1024 * 1024 * 1024);
+        assert!(p2.total_bytes <= p2.budget_bytes);
+        assert!(p2.achieved <= 3);
+        // Nothing fits.
+        let p3 = plan(&cards, 2, 8192, 100 * 1024 * 1024);
+        assert_eq!(p3.achieved, 0);
+        assert!(!p3.warnings.is_empty());
+    }
+
+    #[test]
+    fn keeper_parks_after_three_evictions() {
+        let mut k = KeeperStatus::default();
+        k.sync(&[PoolMember { model: "ollama-local/a:1b".into(), role: "fast".into(), num_ctx: 8192 }]);
+        assert_eq!(k.observe(&[]), vec!["ollama-local/a:1b".to_string()]);
+        for _ in 0..3 {
+            assert!(k.observe(&[("a:1b".into(), 10)]).is_empty());
+            k.observe(&[]);
+        }
+        assert_eq!(k.members[0].state, "parked");
+        assert!(k.observe(&[]).is_empty(), "parked members are not reloaded");
+        assert!(!k.warnings.is_empty());
+    }
+}

@@ -38,7 +38,18 @@
   },
   {
    "id": "nexus-runtime",
-   "name": "NEXUS runtime (native)",
+   "name": "NEXUS runtime (native, Ollama-compatible API: context sizing, preload, warm pool)",
+   "format": "ollama",
+   "base_url": "http://127.0.0.1:11436",
+   "key_env": null,
+   "local": true,
+   "website": null,
+   "example_models": [],
+   "source": "NEXUS addition"
+  },
+  {
+   "id": "nexus-runtime-openai",
+   "name": "NEXUS runtime (native, OpenAI-compatible API)",
    "format": "openai",
    "base_url": "http://127.0.0.1:11436/v1",
    "key_env": null,

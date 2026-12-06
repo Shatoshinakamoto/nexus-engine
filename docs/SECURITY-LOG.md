@@ -2,6 +2,26 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — 9router warm pool, router model, swarm and benchmark: person-only loading, fenced model text
+- **Type:** hardening (new opt-in features)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-918, CWE-532, CWE-78 considered; OWASP LLM01, LLM06; owner GPU rule 2026-12-01
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** crates/nexus-router9 (pool.rs, orchestra.rs, bench.rs, server.rs, config.rs, ollama.rs), registry/router9-providers.json,
+  claude-rust/core (r9 pool/bench/discover actions, describe.rs), claude-ui (Router9 view, bridge types, endpoints, mock)
+- **What changed:** planning loads nothing; applying or releasing a pool and starting a benchmark are sensitive bridge
+  actions (native dialog lists every model kept loaded, or warns the screen may slow down because models may use the
+  GPU); the benchmark also requires `confirm_gpu: true`, runs one load at a time with per-task timeouts and Stop, uses
+  fixed prompts and a fake tool that is never executed; the keeper loads only planned members, one at a time, parks
+  members evicted 3 times and pauses during a benchmark; the router model's answer can only select a configured
+  member; swarm helpers receive the task and fenced user text with no tools, their answers return fenced as data, with
+  caps on rounds, helpers, task and answer sizes; discovery probes a fixed list of loopback ports; provider model lists
+  read keys from the configured variable name and never return them; host memory is read without a shell (fixed
+  `sysctl` argument list on macOS), and no GPU is probed (graphics memory is entered by the person).
+- **Accepted risk:** a pool holds memory (and GPU memory through Ollama) until released, by design; model text can still
+  steer a swarm lead within the client's own tool permissions; memory estimates can be off (the keeper shows Ollama's
+  measured sizes).
+- **Why it is secure now:** NIST AC-6, CM-7, SC-7, SI-10; OWASP LLM01/LLM06 mitigations; owner GPU safety rule.
+- **Verification:** EVIDENCE_PLACEHOLDER
 ## 2026-12-06 — 9router routing (`nexus-router9`): opt-in endpoint, key names only, person-only config
 - **Type:** hardening (new opt-in component)
 - **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-862, CWE-798, CWE-532, CWE-117, CWE-400, CWE-770, CWE-918 (partial), CWE-338 considered; OWASP LLM06

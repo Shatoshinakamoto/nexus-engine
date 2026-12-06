@@ -454,6 +454,44 @@ export function createMockBridge(): Bridge {
         return ok({ object: "list", data: [{ id: "local-coding" }, { id: "ollama-local/qwen3:8b" }, { id: "ollama-local/qwen2.5-coder:7b" }, { id: "ollama-local/llama3.2:3b" }] });
       case "r9Test":
         return ok({ choices: [{ message: { role: "assistant", content: "Hello from the demo router!" } }] });
+      // Warm pool, benchmark and auto-fill (shapes follow crates/nexus-router9/src/pool.rs, orchestra.rs, bench.rs).
+      case "r9Discover":
+        return ok({ servers: [
+          { id: "ollama-local", name: "Ollama", format: "ollama", base_url: "http://127.0.0.1:11434", up: true, models: ["qwen3:8b", "qwen2.5-coder:7b", "llama3.2:3b", "qwen3:1.7b"], configured: true },
+          { id: "nexus-runtime", name: "NEXUS runtime (native)", format: "ollama", base_url: "http://127.0.0.1:11436", up: true, models: ["qwen3.5-0.8b"], configured: false },
+          { id: "lm-studio", name: "LM Studio", format: "openai", base_url: "http://127.0.0.1:1234/v1", up: false, models: [], configured: false },
+        ] });
+      case "r9ProviderModels":
+        return ok({ provider: "ollama-local", models: ["ollama-local/qwen3:8b", "ollama-local/qwen2.5-coder:7b", "ollama-local/llama3.2:3b", "ollama-local/qwen3:1.7b"] });
+      case "r9PoolGet":
+        return ok({ pool: { enabled: true, members: [{ model: "ollama-local/qwen3:8b", role: "lead", num_ctx: 16384 }, { model: "ollama-local/qwen3:1.7b", role: "fast", num_ctx: 16384 }], vram_gb: 12, headroom_pct: 15, protect: true },
+          keeper: { members: [{ model: "ollama-local/qwen3:8b", state: "warm", loads: 1, evictions: 0, last_load_ms: 21_400, measured_bytes: 7_900_000_000, note: "" }, { model: "ollama-local/qwen3:1.7b", state: "warm", loads: 1, evictions: 0, last_load_ms: 4_100, measured_bytes: 2_600_000_000, note: "" }], warnings: [] },
+          host: { ram_total: 34_000_000_000, ram_avail: 22_000_000_000, cpus: 16, os: "windows" } });
+      case "r9PoolPlan":
+        return ok({ plan: { members: [
+          { model: "ollama-local/qwen3:8b", role: "lead", num_ctx: 16384, est_bytes: 7_800_000_000, params_b: 8.19, tags: ["reasoning", "tools"] },
+          { model: "ollama-local/qwen2.5-coder:7b", role: "code", num_ctx: 16384, est_bytes: 6_100_000_000, params_b: 7.62, tags: ["code", "tools"] },
+          { model: "ollama-local/qwen3:1.7b", role: "fast", num_ctx: 16384, est_bytes: 2_700_000_000, params_b: 2.03, tags: ["reasoning", "tools"] },
+        ], total_bytes: 16_600_000_000, budget_bytes: 28_900_000_000, target: 3, achieved: 3, why: "3 model(s) using about 15.5 of 26.9 GiB; lead ollama-local/qwen3:8b", warnings: [], ollama_env: ["OLLAMA_MAX_LOADED_MODELS=3", "OLLAMA_NUM_PARALLEL=1"] } });
+      case "r9PoolApply":
+      case "r9PoolRelease":
+      case "r9BenchStart":
+      case "r9BenchStop":
+        return ok({ ok: true });
+      case "r9BenchGet":
+        return ok({ running: false, phase: "done", done: 12, total: 12, log: ["qwen3:1.7b tool: could (real tool call)"], error: null, report: {
+          models: [
+            { model: "ollama-local/qwen3:8b", params_b: 8.19, load_ms: 21_400, passed: 6, of: 6, agent_ready: true, tasks: ["follow", "math", "code", "json", "tool", "long"].map((t) => ({ task: t, what: t, could: true, reason: "correct", ms: 9_000 })) },
+            { model: "ollama-local/qwen3:1.7b", params_b: 2.03, load_ms: 4_100, passed: 4, of: 6, agent_ready: true, tasks: ["follow", "math", "code", "json", "tool", "long"].map((t) => ({ task: t, what: t, could: t !== "code" && t !== "math", reason: t === "code" ? "answered 56, expected 35" : "correct", ms: 3_000 })) },
+          ],
+          pool_test: { ran: true, could: true, verdict: "could keep 2 model(s) loaded and answering at once", concurrent_wall_ms: 6_200, reloads: 0 },
+          orchestration: [
+            { setup: "lead alone (qwen3:8b)", passed: 2, of: 2, total_ms: 61_000, tasks: [] },
+            { setup: "swarm (qwen3:8b + 1 helper(s))", passed: 2, of: 2, total_ms: 74_000, tasks: [] },
+            { setup: "smallest alone (qwen3:1.7b)", passed: 1, of: 2, total_ms: 22_000, tasks: [] },
+          ],
+          recommendation: { agent_model: "ollama-local/qwen3:8b", best_setup: "lead alone (qwen3:8b)", pool: [{ model: "ollama-local/qwen3:8b", role: "lead", num_ctx: 16384 }, { model: "ollama-local/qwen3:1.7b", role: "fast", num_ctx: 16384 }], ollama_env: ["OLLAMA_MAX_LOADED_MODELS=2", "OLLAMA_NUM_PARALLEL=1"] },
+        } });
       case "p2pProfile":
         // The demo proxy runs without the P2P-AI profile, so the handshake is absent, as on a real default proxy.
         return { ok: false, error: "not found", status: 404, code: "E_UPSTREAM" };

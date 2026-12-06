@@ -7,6 +7,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - 9router: warm pool, local router model, swarm, setup benchmark, NEXUS Engine auto-fill
+
+### Added
+- **Warm pool** (`crates/nexus-router9/src/pool.rs`): plans which local models stay loaded together from this computer's memory (RAM + graphics memory the person enters), each model's size, layers and KV width, the number of models asked for (or auto) and the context per model; gives roles (lead, fast, code, vision, worker); a keeper keeps them loaded (`keep_alive -1`), reloads dropped ones and parks models Ollama keeps evicting. Pool models keep their window (no reload); cold models outside the pool are a last resort. [Feature §1a](features/router9.md), [config `pool`](configuration/router9-json.md).
+- **Router model for smart switch** (`smart.router_model`): any model, local included, picks the combo member like 9router's hosted jev/System One router; only a member number is taken from its answer.
+- **Swarm strategy** (`strategy: swarm`): the lead model hands sub-tasks to warm helper models through a router-run `nexus_delegate` tool (helpers get the task and the user's text, no tools); falls back to helpers if the lead fails.
+- **Setup benchmark** (`bench.rs`): each model alone on six checkable tasks, the planned pool loaded and answering at once, lead alone vs swarm vs smallest alone on multi-part tasks; every task reports could / couldn't with the reason; recommends a pool to apply.
+- **NEXUS Engine and auto-fill**: `/api/discover` finds running local servers (NEXUS runtime and proxy, Ollama, LM Studio, llama.cpp, vLLM) with their models; `/api/models?provider=` fills member pickers from any configured provider. Registry: `nexus-runtime` now uses the Ollama format at 11436 (context sizing, preload, pool) and `nexus-runtime-openai` was added (69 providers).
+- Desktop 9router tab: new "Warm pool & benchmark" section, local server scan with one-click add, "List models" per provider, swarm and router-model options on combos. Bridge actions `r9Discover`, `r9ProviderModels`, `r9PoolGet`, `r9PoolPlan`, `r9PoolApply`*, `r9PoolRelease`*, `r9BenchGet`, `r9BenchStart`*, `r9BenchStop` (* approval dialog).
+
+### Fixed
+- Pool loads sent `keep_alive` "-1" as a string, which Ollama refuses ("missing unit"); whole numbers are now sent as numbers.
+- Successful swarm lead and helper turns were counted as fallbacks in the status counters.
+
+### Evidence
+- EVIDENCE_PLACEHOLDER
+
 ## 2026-12-06 - 9router routing in NEXUS (`nexus-router9`), new 9router desktop tab
 
 ### Added
