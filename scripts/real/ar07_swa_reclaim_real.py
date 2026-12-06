@@ -31,7 +31,9 @@ def main() -> int:
         d = json.loads(r.stdout)
         row = {k: d.get(k) for k in ("prompt_tokens", "generated_tokens", "ttft_ms", "total_ms", "kv_cache_bytes")}
         row["reclaim"] = mode
-        row["ids"] = d.get("generated_token_ids")
+        row["ids"] = d.get("token_ids")
+        if not row["ids"]:
+            raise SystemExit("run --json gave no token_ids; refusing a vacuous comparison")
         print(json.dumps(row), flush=True)
         rows[mode] = row
     same = rows["0"]["ids"] == rows["1"]["ids"]
