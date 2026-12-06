@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-latency",
+  "bench_id": "2026-12-06_210000Z_runtime-latency_ffa8190",
+  "branch_or_pr": "",
+  "category": "prefill-latency",
+  "commit": "ffa81903bef5dd1b6ad16cd3de3aabc78b04cc35",
+  "date_utc": "2026-12-06T21:00:00Z",
+  "machine": "cloud container",
+  "made_by": "add",
+  "made_utc": "2026-12-06T21:04:21Z",
+  "source_run": "2026-12-06_210000Z_runtime-latency_ffa8190",
+  "title": "Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

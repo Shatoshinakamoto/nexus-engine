@@ -168,6 +168,7 @@ runs.
 | 2026-12-06 21:02:39 | runtime-ogec | `5ffccd8` | partial | [nexus-runtime full test suite after OGEC-6c (1283 passed, 2 pre-existing failures)](runs/2026-12-06_210239Z_runtime-ogec_5ffccd8/RUN.md) |
 | 2026-12-06 21:01:08 | runtime-ogec | `5ffccd8` | pass | [OGEC-6c over HTTP: VITS speech routes (16 checks), Parler routes unchanged (19 checks), OGEC + speech unit tests](runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md) |
 | 2026-12-06 21:00:46 | runtime-ogec | `5ffccd8` | pass | [OGEC-6c VITS voice: parity with the reference, speed, streaming, Whisper WER vs eSpeak phonemes and vs Parler](runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md) |
+| 2026-12-06 21:00:00 | runtime-latency | `ffa8190` | pass | [Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)](runs/2026-12-06_210000Z_runtime-latency_ffa8190/RUN.md) |
 | 2026-12-06 20:52:42 | runtime-kv-store | `fee0ae5` | pass | [Compressed KV final check (block decode + F16C)](runs/2026-12-06_205242Z_runtime-kv-store_fee0ae5/RUN.md) |
 | 2026-12-06 20:50:13 | runtime-kv-store | `fee0ae5` | pass | [Prefill vs decode split: block decode + F16C](runs/2026-12-06_205013Z_runtime-kv-store_fee0ae5/RUN.md) |
 | 2026-12-06 20:48:15 | runtime | `c2d67a3` | fail | [nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels](runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) |
