@@ -36,6 +36,7 @@ auto-decides with the recommended option; PC runs go on `A:`; GPU work never dis
 | `LAT-DEC3` | Do not touch the Q8_0/F16 matvec kernels here; tell the runtime-methods thread what the profile shows. | Avoid duplicate kernel work (`RTM-5`/`RTM-6`). |
 | `LAT-DEC4` | Do not change the media stream gate's hold-back (`CHECK_EVERY` 160 B, `HOLD_BACK` 96 B) for latency. | It is a safety control (owner's locked child-safety rule); its delay is a few tokens. |
 | `LAT-DEC5` | Release-profile changes (LTO, codegen units) only if measured faster on real models; build time is a cost the owner pays on every PC build. | See `LAT-7`. |
+| `LAT-DEC6` | Two row shards per matvec thread by default (`NEXUS_MATVEC_SHARDS_PER_THREAD=2`); `1` gives the old split. | Exact; +12-14 % sampled and long-context decode on Qwen2.5 0.5B on the owner's PC, neutral on SmolLM2. Auto-decided with the recommended option. |
 
 ## 3. Tasks
 
@@ -53,7 +54,8 @@ auto-decides with the recommended option; PC runs go on `A:`; GPU work never dis
 | `LAT-9` | DeepSeek MLA attention (`mla_attend_token`) split by head like `LAT-1`; MoE expert loop on the spin pool. | Same tokens on DSC-V2-Lite; MoE decode faster. | todo |
 | `LAT-10` | GQA group sharing in attention: score all query heads of one KV head per key row (one load, several dots). | Bit-identical; attention kernel time down at 4k context. | todo |
 | `LAT-11` | Prefill attention parallel across chunk items too (items x heads), so short prompts with few heads still use every core. | Bit-identical; 512-token prefill faster. | todo |
-| `LAT-12` | Owner's Windows PC run on `A:` of `latency_lab` (main vs this work), plus a two-request server check (second request falls back to rayon). | Archived PC run; Windows spin/park behaviour confirmed. | todo |
+| `LAT-12` | Owner's Windows PC run on `A:` of `latency_lab` (main vs this work), plus a two-request server check (second request falls back to rayon). | Archived PC run; Windows spin/park behaviour confirmed. | done (PC 2026-12-06): identical tokens; SmolLM2 decode 1.5-2.2x, prefill 3.7x; Qwen 0.5B decode 1.35-1.73x, prefill 2.3x; dispatch 9.5-42 µs -> 1.5-2.3 µs. Two-request server check still open |
+| `LAT-16` | Source-wide audit list ([LATENCY-IDEAS.md](LATENCY-IDEAS.md), 137 cited ideas, ids `LAT-A*`, `B*`, `C*`, `P*`, `DX*`) and round 1 of exact prototypes measured on the PC. | List published; only changes that measure faster stay on. | round 1 done: `LAT-A1`/`A2` (LM head only where read), `A3` (RoPE table cache), `A8` (pool cache lines), `A9`, `A12` (2 shards per thread), `B7`/`P2` (`TCP_NODELAY`); `A15`, `A31` measured and not adopted |
 | `LAT-13` | Opt-in lossy speed-ups with measured quality: vectorised `exp` in softmax, f16 KV (coordinate with `RTM-8`). | Switches off by default; quality cost shown. | todo |
 | `LAT-14` | Server path: measure time from token to SSE frame (channel, JSON per chunk, gate) and the proxy hop; remove avoidable copies. | Per-hop numbers archived; no regression in gate tests. | todo |
 | `LAT-15` | ARM/NEON twin of `attention_fast.rs`. | Bit-identical on aarch64 CI or an ARM box. | todo |
@@ -74,4 +76,5 @@ auto-decides with the recommended option; PC runs go on `A:`; GPU work never dis
 
 | Date | Rows | What happened | Evidence |
 |---|---|---|---|
+| 2026-12-06 | `LAT-12`, `LAT-16` | Owner's PC (Ryzen 9 5900X, Windows 11): main vs the base before `LAT-1..6` confirms the cloud gains on Windows with identical tokens. Five read-only audits produced the 137-idea list. Round 1: token-path prefill 1.18x / 1.37x (LM head skipped), pool dispatch 1.75 -> 0.95 µs, Qwen 0.5B long-context decode +14 % and sampled +12 % (2 shards per thread); 128-token chunks and 12 threads measured slower or equal and were not adopted. | [ideas and results](LATENCY-IDEAS.md) |
 | 2026-12-06 | `LAT-0`..`LAT-7` | Audit, harness, six exact fast paths on `main` (identical tokens and tokenizer ids). SmolLM2 135M decode 1.6 to 2.3x, prefill up to 2.2x; Qwen2.5 0.5B 1,579-token prefill 26.9 to 17.6 s, long-context decode 1.49x, sampled 1.24x, short decode 1.08x (kernel-bound). Pool dispatch 47 to 95 µs to 1 to 2 µs. Fat LTO: no gain. Suites: 1,303 passed, 2 failed (both failing before this work). After this, `q8_exact_multi` is about 80 % of prefill instructions (handed to `RTM-6`). | [bench](../../HistoryTest/runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md), [full suite](../../HistoryTest/runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md), [lib tests merged](../../HistoryTest/runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md) |

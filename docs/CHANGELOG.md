@@ -7,6 +7,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Latency round 1 from the source-wide audit, and the PC run (LAT-12, LAT-16)
+
+### Added
+- `docs/roadmap/LATENCY-IDEAS.md`: 137 cited latency ideas from five read-only audits of the whole source (runtime hot path; server, tokenizer and gates; kernel and support crates; proxy, router9, swarm, detect; desktop and packages), each with exactness, impact, effort and status.
+- `NexusEngine::forward_token_no_logits` and `NexusEngine::forward_chain_opt` (`want_last`); `NEXUS_MATVEC_SHARDS_PER_THREAD` (1..8).
+- Tests: `crates/nexus-runtime/tests/lat_prefill_logits.rs` (no-logit prefill leaves a bit-identical cache), `rope_table_cache_is_bit_identical_to_cold_computation` in `nexus-ternary-kernels`.
+
+### Changed
+- Prompt tokens whose logits are discarded no longer run the final norm and LM head (`LAT-A1`, `LAT-A2`): token-by-token prefill 1.18x on SmolLM2 135M and 1.37x on Qwen2.5 0.5B on the owner's PC; same tokens.
+- Matvecs are split into 2 row shards per thread by default (`LAT-A12`): Qwen2.5 0.5B long-context decode +14 %, sampled +12 %; same tokens.
+- Spin-pool atomics on separate cache lines (`LAT-A8`): dispatch 1.75 -> 0.95 µs.
+- RoPE angle tables cached per thread (`LAT-A3`); the batched-prefill RAM decision and `NEXUS_EXPERT_PREFETCH` are read once (`LAT-A9`).
+- Runtime, proxy and router9 listeners set `TCP_NODELAY` (`LAT-B7`, `LAT-P2`).
+- `GenSession::current_logits` is only meaningful after prefill completes (intermediate prefill chunks compute no logits).
+
+### Measured, not adopted
+- 128-token prefill chunks (1.00x / 0.98x) and 12 matvec threads on a 12-core CPU (0.78x-0.90x).
+
+### Evidence
+- LAT-12 PC run: identical tokens on SmolLM2 135M and Qwen2.5 0.5B; spin pool vs rayon vs the base before LAT-1..6 (see the HistoryTest runs of this date, area `runtime-latency`, machine `pc`).
+
 ## 2026-12-06 - Opt-in compressed KV pages: f16 and int8 with centered keys (RTM-8, AR-21)
 
 ### Added

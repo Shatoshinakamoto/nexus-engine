@@ -23,6 +23,15 @@ outputs are identical to the previous build (checked on real models, see section
 | `LAT-4` | Batched projections count the whole batch as work, so K/V shard during prefill | `engine.rs` `linear_batch`, `matvec_tensor_batch` | none (row split only) |
 | `LAT-5` | Spinning worker pool; the calling thread takes tasks too | `spin_pool.rs`, `matvec_pool.rs` | `NEXUS_MATVEC_POOL=spin` (default) `\|rayon\|off`; `NEXUS_POOL_SPIN_US` |
 | `LAT-6` | BPE merge keeps pair ranks and refreshes only the two neighbours of a merge | `tokenizer.rs` `bpe_merge_symbols` | none |
+| `LAT-A1`, `LAT-A2` | Prompt tokens whose logits are thrown away skip the final norm and LM head (`forward_token_no_logits`, `forward_chain_opt`); prefill computes logits only for the chunk that ends the prompt | `engine.rs` | none (exact) |
+| `LAT-A3` | RoPE (sin, cos) table per position kept in a 4-entry per-thread cache, so q and k of every layer reuse it | `nexus-ternary-kernels/src/ops.rs` `rope_apply` | none (exact) |
+| `LAT-A8` | Spin-pool atomics on separate 128-byte cache lines (spinners no longer lose their line on every task claim) | `spin_pool.rs` | none (layout only) |
+| `LAT-A9` | Batched-prefill RAM decision and `NEXUS_EXPERT_PREFETCH` read once instead of per token / per layer | `engine.rs` | none |
+| `LAT-A12` | Two row shards per matvec thread, so the pool balances uneven cores | `engine.rs` `matvec_sharded`, `lib.rs` | `NEXUS_MATVEC_SHARDS_PER_THREAD` (default 2; 1 = old split) |
+| `LAT-B7`, `LAT-P2` | `TCP_NODELAY` on the runtime, proxy and router9 listeners | `server.rs`, `nexus-proxy`, `nexus-router9` | none (same bytes) |
+
+The `LAT-A*`/`B*`/`P*` rows come from the source-wide [ideas list](../roadmap/LATENCY-IDEAS.md), which also holds
+their PC measurements.
 
 ## 2. How it works
 
@@ -78,6 +87,9 @@ use and denial of service through hangs.
 | The head-range kernel validates the range and the output length before any access. | CWE-125, CWE-20 |
 | Head ranges and K/V shards write disjoint output slices (`split_at_mut`). | CWE-362 |
 | Defaults change no output; every switch only selects between exact paths. | NIST SA-11 |
+| `forward_token_no_logits` runs the same validation as `forward_token` (token id, position, RoPE limit, state shape) before any weight is read. | CWE-20, CWE-125 |
+| The RoPE cache is per thread (no sharing, no locks), bounded to 4 entries, and keyed by the position and the bit patterns of every spec scalar and factor, so a changed spec can never reuse a stale table. | CWE-362, CWE-400 |
+| `NEXUS_MATVEC_SHARDS_PER_THREAD` is clamped to 1..8; shards still write disjoint output rows. | CWE-400, CWE-362 |
 
 Writing code against these references does not by itself make the system compliant with them; formal compliance
 needs an assessment.
@@ -111,7 +123,10 @@ fallback pool (already in `Cargo.lock` through candle).
   before this change (not slower than before, but not faster either).
 * The exact attention kernel is x86_64 AVX2 only; ARM uses the old loop (NEON path is a backlog item).
 * DeepSeek MLA attention (`mla_attend_token`) is not yet split by head (`LAT-9` in the plan).
-* Verified on the cloud box (Linux, 4 vCPU). A run on the owner's Windows PC is still open (`LAT-12`).
+* Verified on the cloud box (Linux, 4 vCPU) and on the owner's Windows PC (Ryzen 9 5900X, `LAT-12`, 2026-12-06):
+  identical tokens, spin and park behave the same on Windows.
+* `GenSession::current_logits` holds the prompt's logits only once prefill is complete (`LAT-A2`).
+* The RoPE cache keeps at most 4 tables of `rope_dim / 2` (sin, cos) pairs per thread (a few KB).
 
 ## 7. Troubleshooting
 
