@@ -243,6 +243,18 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             EndpointCall::post("/nexus/sessions/fs-root", Value::Object(picked))
         }
         "p2pProfile" => EndpointCall::get("/nexus/p2p/profile"),
+        // 9router port: fixed paths under /r9; the router validates the config body itself.
+        "r9Status" => EndpointCall::get("/r9/api/status"),
+        "r9ConfigGet" => EndpointCall::get("/r9/api/config"),
+        "r9ConfigSet" => EndpointCall::post("/r9/api/config", Value::Object(o)),
+        "r9Providers" => EndpointCall::get("/r9/api/providers"),
+        "r9Models" => EndpointCall::get("/r9/v1/models"),
+        // SECURITY: only model, messages and max_tokens are forwarded; streaming forced off (CWE-915).
+        "r9Test" => {
+            let mut picked = pick_keys(&o, &["model", "messages", "max_tokens"]);
+            picked.insert("stream".into(), Value::Bool(false));
+            EndpointCall::post("/r9/v1/chat/completions", Value::Object(picked))
+        }
         _ => return Err(not_allowed(action)),
     })
 }

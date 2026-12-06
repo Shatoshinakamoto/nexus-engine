@@ -11,6 +11,44 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** default is unchanged (f32); compressed modes fail safe to f32 (NIST SI-10, SI-17).
 - **Verification:** `cargo test -p nexus-runtime kv_store` (3 unit tests) and `compressed_kv_pages_shrink_memory_and_keep_generating` pass; real models 6/6 in HistoryTest/runs/2026-12-06_072854Z_runtime-kv-store_7935d4a.
 
+## 2026-12-06 — Plain http only to local model servers; repository tokens only to their own code host
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-319, CWE-918, CWE-22, CWE-522 considered
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** claude-rust/core/src/connections.rs (kinds local/gitlab/gitea, check_local_url), catalog_search.rs
+  (client_for, local client), forge.rs, github_bridge.rs, bridge.rs (connections.test); claude-ui Connections,
+  Develop repositories card, lib/develop normalizeRepo
+- **What changed:** the one exception to https-only connections: kind `local` may use http, but only to loopback or
+  private-network IP literals, and a key over http only to loopback; the fetcher re-checks every address and uses a
+  no-proxy client only for those hosts. Repositories outside GitHub go only to gitlab.com, codeberg.org, gitea.com
+  or a saved code-server connection (exact host and port), with addresses built from allow-listed parts and checked
+  against that server's API root; each stored key is sent only to its own server.
+- **Accepted risk:** traffic to a local server on the private network over http can be read by others on that
+  network (no key is sent that way). Any program listening on a saved local port receives the chats sent to it.
+- **Why it is secure now:** NIST SC-8, SC-7, AC-4, IA-5; CWE-319, CWE-918.
+- **Verification:** `cargo test -q` in claude-rust/core (213 + 13 passed, incl. the forge/local bridge test and the
+  fetcher client_for test); `npm test` in claude-ui (299 passed); preview click-through 17/17; live checks of the
+  built addresses on Codeberg and gitlab.com. Runs: HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747, 2026-12-06_070950Z_claude-ui_6051747, 2026-12-06_071001Z_claude-ui-develop-preview_6051747.
+
+## 2026-12-06 — 9router routing (`nexus-router9`): opt-in endpoint, key names only, person-only config
+- **Type:** hardening (new opt-in component)
+- **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-862, CWE-798, CWE-532, CWE-117, CWE-400, CWE-770, CWE-918 (partial), CWE-338 considered; OWASP LLM06
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** crates/nexus-router9 (new), crates/nexus-proxy/src/server.rs (`/r9` nest), registry/router9-providers.json,
+  claude-rust/core (r9 actions, describe.rs), claude-ui (Router9 view, bridge types, endpoints, mock)
+- **What changed:** the router is off unless `NEXUS_ROUTER9=1` (404 `router9_off`, bad config fails closed); the binary
+  binds loopback and refuses other addresses without a 16+ character `NEXUS_ROUTER9_KEY` (constant-time compare);
+  management routes refuse non-localhost Origins and need `NEXUS_MANAGEMENT_TOKEN` when set; desktop config saves go
+  through the native approval dialog listing each provider URL as Local or Remote; configs hold only key variable
+  names (keys read at call time, never stored or returned); base URLs http/https without userinfo or placeholders;
+  size caps on config, bodies, stream lines, status ring and sessions; load, first-token and stall timeouts; status
+  text cleaned of control characters; tool-call rescue limited to tools the client offered; CSPRNG ids; OAuth,
+  cookie and impersonation providers not ported.
+- **Accepted risk:** provider URLs may point at any host, including private ones (needed for local servers);
+  only the person can change them. Remote vendors were not exercised (local Ollama only).
+- **Why it is secure now:** NIST CM-7, AC-3, AC-6, SC-7, SC-8, AU-9; ASVS V2/V4/V5; deny by default.
+- **Verification:** cargo test nexus-router9 20/20, clippy clean, nexus-proxy 79/79, claude-rust-core 220, claude-ui
+  292; proxy smoke (off 404, cross-origin 403). Runs: HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0 and -2..-6.
 ## 2026-12-06 — Connector sign-in (OAuth 2.1) and connector tool calls asked every time
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-352, CWE-522, CWE-918, CWE-88, CWE-862, CWE-359, CWE-400, CWE-94 considered; OWASP LLM01/LLM06

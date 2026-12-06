@@ -85,6 +85,13 @@ export const PROXY_ACTIONS = [
   "sessionRootGet",
   "sessionRootSet",
   "p2pProfile",
+  // 9router port (nexus-router9, mounted by nexus-proxy under /r9 when NEXUS_ROUTER9=1): new 9router tab.
+  "r9Status",
+  "r9ConfigGet",
+  "r9ConfigSet",
+  "r9Providers",
+  "r9Models",
+  "r9Test",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -218,6 +225,8 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   "configReset",
   // Gives a session's built-in file tools a folder on disk (backend idea 58), so the person names it first.
   "sessionRootSet",
+  // Replaces the 9router routing config (providers, combos, aliases): which models and clouds get prompts.
+  "r9ConfigSet",
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",
@@ -628,7 +637,7 @@ export interface ConnectionInfo {
   id: string;
   name: string;
   /** Chat services (openai, p2p-ai) or search services for Develop web search (searxng, brave; plan DEV-26). */
-  kind: "openai" | "p2p-ai" | "searxng" | "brave" | "mcp";
+  kind: "openai" | "p2p-ai" | "local" | "searxng" | "brave" | "mcp" | "gitlab" | "gitea";
   baseUrl: string;
   secret: string | null;
 }
@@ -790,7 +799,7 @@ export interface Bridge {
     save(connection: ConnectionInfo): Promise<{ ok: true; connection: ConnectionInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true } | WorkspaceFail>;
     setEnabled(enabled: boolean): Promise<{ ok: true; enabled: boolean } | WorkspaceFail>;
-    test(id: string): Promise<{ ok: true; status: number; models: string[]; results?: number; tools?: number } | (WorkspaceFail & { status?: number })>;
+    test(id: string): Promise<{ ok: true; status: number; models: string[]; results?: number; tools?: number; server?: boolean } | (WorkspaceFail & { status?: number })>;
     /**
      * One chat answer from a model on a saved chat connection (plan DEV-27). The first send to a connection in
      * each run asks in a native dialog; pictures are refused; the key never reaches the window.

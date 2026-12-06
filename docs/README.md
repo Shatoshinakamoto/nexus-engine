@@ -142,6 +142,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/router9.md`](./features/router9.md) | 9router routing ported into NEXUS (`nexus-router9`, Experimental, opt-in `/r9`): combos with fallback, round robin, smart switch, fusion, warm-first; fixes for local Ollama (prompts cut to 2,050 tokens, 60 s load/stop loops, round robin reloads); new desktop 9router tab (2026-12-06). |
 | [`docs/features/develop-tab.md`](./features/develop-tab.md) | NEXUS Desktop Develop tab (Experimental): threads, agents & swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](./roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md). |
 | [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
 | [`docs/features/gpu-safety.md`](./features/gpu-safety.md) | GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path. |
@@ -236,6 +237,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/commands/nexus-router9.md`](./commands/nexus-router9.md) | `nexus-router9`: stand-alone 9router-compatible endpoint (`--host`, `--port`, `--config`, `--print-default-config`). |
 | [`docs/commands/nexus-develop.md`](./commands/nexus-develop.md) | `nexus-develop`: read and change the Develop board from a terminal (`show`, `act`, `actions`) and serve it to MCP clients (`mcp`). |
 | [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
@@ -291,6 +293,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/configuration/router9-json.md`](./configuration/router9-json.md) | `router9.json`: providers, combos, aliases and routing settings for `nexus-router9`, every key and its security impact. |
 | [`docs/configuration/environment-variables.md`](./configuration/environment-variables.md) | Complete reference of system environment variables across Track 1 and Track 2. |
 | [`docs/configuration/mcp-servers.md`](./configuration/mcp-servers.md) | Configuration guide for MCP server registration, allow-lists, rate limits, and side-effect gating. |
 | [`docs/configuration/ci-workflow.md`](./configuration/ci-workflow.md) | `.github/workflows/ci.yml`: the CI jobs, including the `desktop` job that tests NEXUS Desktop and the jobs that still test the deprecated apps, every setting and its security effect. |
@@ -308,6 +311,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/files/router9-providers.md`](./files/router9-providers.md) | `registry/router9-providers.json`: the 68-provider catalogue for the 9router tab, every entry with its reason and source, and what was left out. |
 | [`docs/files/develop-board.md`](./files/develop-board.md) | The Develop board file (`develop/board.json`): location, lock, every field and limit, who may change what. |
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |

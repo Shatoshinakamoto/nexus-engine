@@ -9,6 +9,7 @@
  */
 import { useMemo, useState } from "react";
 import { PROVIDERS_CURATED, PROVIDERS_MORE, type ProviderPreset } from "../lib/providerCatalog";
+import { LOCAL_SERVERS, type LocalServerPreset } from "../lib/localServers";
 import { Badge, Button, Card, Input } from "./ui";
 
 /** Case-insensitive match on name, id or host. */
@@ -18,9 +19,20 @@ export function matchPreset(p: ProviderPreset, q: string): boolean {
   return p.name.toLowerCase().includes(s) || p.id.includes(s) || p.baseUrl.toLowerCase().includes(s);
 }
 
-export function ProviderCatalog({ keyNames, onPick, onClose }: { keyNames: string[]; onPick: (p: ProviderPreset) => void; onClose: () => void }) {
+export function ProviderCatalog({
+  keyNames,
+  onPick,
+  onPickLocal,
+  onClose,
+}: {
+  keyNames: string[];
+  onPick: (p: ProviderPreset) => void;
+  onPickLocal: (p: LocalServerPreset) => void;
+  onClose: () => void;
+}) {
   const [q, setQ] = useState("");
   const [showMore, setShowMore] = useState(false);
+  const local = useMemo(() => LOCAL_SERVERS.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()) || p.id.includes(q.trim().toLowerCase())), [q]);
   const curated = useMemo(() => PROVIDERS_CURATED.filter((p) => matchPreset(p, q)), [q]);
   const more = useMemo(() => (showMore || q.trim() ? PROVIDERS_MORE.filter((p) => matchPreset(p, q)).slice(0, 300) : []), [q, showMore]);
   const row = (p: ProviderPreset) => (
@@ -43,11 +55,30 @@ export function ProviderCatalog({ keyNames, onPick, onClose }: { keyNames: strin
     <Card
       className="provider-catalog"
       title="Browse providers"
-      subtitle={`${PROVIDERS_CURATED.length} well-known providers (every API-key provider 9router lists that speaks the OpenAI API) and ${PROVIDERS_MORE.length} more from the models.dev catalog.`}
+      subtitle={`${LOCAL_SERVERS.length} local servers (LM Studio, llama.cpp, Jan and more), ${PROVIDERS_CURATED.length} well-known providers (every API-key provider 9router lists that speaks the OpenAI API) and ${PROVIDERS_MORE.length} more from the models.dev catalog.`}
       actions={<Button size="sm" variant="ghost" icon="x" label="Close providers" onClick={onClose} />}
     >
       <div className="stack small">
         <Input aria-label="Search providers" placeholder="Search providers (name or address)" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
+        {local.length ? (
+          <>
+            <h4 className="small">On this computer or your network</h4>
+            <ul className="plain-list provider-list" aria-label="Local model servers">
+              {local.map((p) => (
+                <li key={p.id} className="provider-row">
+                  <span>
+                    <strong>{p.name}</strong> <code className="muted small">{p.baseUrl}</code>
+                    {p.note ? <span className="muted small connector-note">{p.note}</span> : null}
+                  </span>
+                  <Button size="sm" onClick={() => onPickLocal(p)} aria-label={`Use ${p.name}`}>
+                    Use
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <h4 className="small">Online providers</h4>
+          </>
+        ) : null}
         <ul className="plain-list provider-list" aria-label="Well-known providers">
           {curated.map(row)}
         </ul>

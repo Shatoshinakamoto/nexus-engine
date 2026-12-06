@@ -159,6 +159,15 @@ runs.
 |---|---|---|---|---|
 | 2026-12-06 07:28:54 | runtime-kv-store | `7935d4a` | pass | [Compressed KV pages (f16 table reads, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md) |
 | 2026-12-06 07:13:23 | runtime-kv-store | `6699f5f` | pass | [Compressed KV pages (f16, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md) |
+| 2026-12-06 07:10:01 | claude-ui-develop-preview | `6051747` | pass | [Local model servers, GitHub alternatives and more connectors click-through](runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md) |
+| 2026-12-06 07:09:50 | claude-ui | `6051747` | pass | [claude-ui tests: local servers, other code hosts, connectors from other apps](runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md) |
+| 2026-12-06 07:09:46 | claude-rust | `6051747` | pass | [claude-rust core tests: local servers, GitLab/Gitea/Forgejo repositories](runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md) |
+| 2026-12-06 07:05:59 | router9 | `311e1e0` | partial | [Hermes Agent 0.19.0 through 9router vs nexus-router9 (local llama3.2 / qwen3)](runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) |
+| 2026-12-06 07:05:59 | router9 | `311e1e0` | pass | [nexus-router9 modes (fusion, smart, warm-first) and /r9 nest in nexus-proxy](runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md) |
+| 2026-12-06 07:05:59 | router9 | `311e1e0` | pass | [Round robin over two local models with one loaded slot: reloads per request](runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md) |
+| 2026-12-06 07:05:59 | router9 | `311e1e0` | pass | [Slow model load (75 s simulated): 9router load/abort loop vs nexus-router9 preload + heartbeats](runs/2026-12-06_070559Z_router9_311e1e0-3/RUN.md) |
+| 2026-12-06 07:05:59 | router9 | `311e1e0` | pass | [Claude Code 2.1.337 through 9router vs nexus-router9 (local qwen3:1.7b)](runs/2026-12-06_070559Z_router9_311e1e0-2/RUN.md) |
+| 2026-12-06 07:05:59 | router9 | `311e1e0` | pass | [nexus-router9 unit + clippy, nexus-proxy, claude-rust-core parity, claude-ui tests](runs/2026-12-06_070559Z_router9_311e1e0/RUN.md) |
 | 2026-12-06 06:53:27 | arena-idea-lab | `bc4458e` | pass | [NX-31: second codec layer (zstd-19 / xz-6) on top of NXWP output](runs/2026-12-06_065327Z_arena-idea-lab_bc4458e/RUN.md) |
 | 2026-12-06 06:52:33 | arena-idea-lab | `bc4458e` | pass | [Arena ideas lab L11: base + delta (task vectors) on SmolLM2-135M base vs Instruct](runs/2026-12-06_065233Z_arena-idea-lab_bc4458e/RUN.md) |
 | 2026-12-06 06:47:25 | arena-idea-lab | `bc4458e` | pass | [Arena ideas lab: 10 small experiments on real Qwen2.5-0.5B activations](runs/2026-12-06_064725Z_arena-idea-lab_bc4458e/RUN.md) |

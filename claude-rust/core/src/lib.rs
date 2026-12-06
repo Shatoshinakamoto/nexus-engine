@@ -63,6 +63,7 @@ pub mod develop;
 pub mod diagnostics;
 pub mod fsutil;
 pub mod github;
+pub mod forge;
 pub mod mcp_client;
 pub mod mcp_oauth;
 pub mod http;

@@ -21,6 +21,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [real models 6/6](../HistoryTest/runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md), [first run before the f16 table](../HistoryTest/runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md).
 
+## 2026-12-06 - 9router routing in NEXUS (`nexus-router9`), new 9router desktop tab
+
+### Added
+- Crate and binary `nexus-router9` (Experimental): 9router-style combos with fallback, round robin, smart switch, fusion and a new warm-first strategy, for OpenAI and Anthropic clients over Ollama, OpenAI-format and Anthropic providers. [Feature](features/router9.md), [command](commands/nexus-router9.md), [config](configuration/router9-json.md).
+- `nexus-proxy` serves it at `/r9` when `NEXUS_ROUTER9=1` (off by default).
+- `registry/router9-providers.json`: 68 API-key providers from 9router plus local servers ([page](files/router9-providers.md)).
+- NEXUS Desktop **9router** tab (Engine group): live requests with phases and fallback reasons, combos, providers catalogue, client setup, settings. The existing Router tab is unchanged. Bridge actions `r9Status`, `r9ConfigGet`, `r9ConfigSet` (approval dialog), `r9Providers`, `r9Models`, `r9Test`.
+
+### Fixed (compared with 9router v0.5.128 on local Ollama)
+- Agent prompts cut to 2,050 tokens: `num_ctx` is now sized per request; too-big prompts move to another member instead of being truncated.
+- Load/stop loops with no status: explicit preload with a 900 s load timeout, `keep_alive` 30 min, one load per server, heartbeats.
+- Round robin reloading a model every request; smart switch needing a cloud model; `/v1/models` reporting 262,144 context for every model.
+
+### Evidence
+- [Unit tests](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0/RUN.md) (router9 20, proxy 79, core 220, UI 292).
+- [Claude Code A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-2/RUN.md): 9router fails (2,050 tokens), NEXUS passes (10,756 tokens).
+- [Slow load A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-3/RUN.md), [round robin A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md), [modes and /r9 nest](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md), [Hermes A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) (partial: 1B models too weak).
+
+## 2026-12-06 - Connections: local model servers, GitHub alternatives, connectors from other apps (DEV-33..DEV-35)
+
+### Added
+- Connection kind `local` for model servers on this computer or the private network, with presets for LM Studio, Ollama, llama.cpp, LocalAI, KoboldCpp, Jan, vLLM, text-generation-webui, GPT4All and AnythingLLM; their models join Develop's model picker.
+- Develop repositories on GitLab (gitlab.com, subgroups), Codeberg, gitea.com and self-hosted GitLab / Gitea / Forgejo (connection kinds `gitlab`, `gitea`), through the same `github.*` methods (`core/src/forge.rs`).
+- 31 more connectors, each answering on 2026-12-06, with "also in Antigravity / LM Studio" labels; 24 more featured providers read from `registry/router9-providers.json` (generator's optional third input).
+
+### Evidence
+- [Rust 226/226](../HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md), [UI 299/299](../HistoryTest/runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md), [preview click-through 17/17](../HistoryTest/runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md).
+
 ## 2026-12-06 - Connections: Claude's default connectors, 9router providers, connector tools in Develop chats (DEV-30..DEV-32)
 
 ### Added

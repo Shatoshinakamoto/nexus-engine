@@ -58,7 +58,21 @@ export function nodeHelperCommands(port: number, tokenFile: string): { token: st
 }
 
 /** Badge text per kind (search kinds feed Develop's web search, plan DEV-26). */
-const KIND_BADGE: Record<ConnectionInfo["kind"], string> = { "p2p-ai": "P2P-AI", openai: "OpenAI-compatible", searxng: "Web search (SearXNG)", brave: "Web search (Brave)", mcp: "Connector (MCP)" };
+const KIND_BADGE: Record<ConnectionInfo["kind"], string> = {
+  "p2p-ai": "P2P-AI",
+  openai: "OpenAI-compatible",
+  local: "Local model server",
+  searxng: "Web search (SearXNG)",
+  brave: "Web search (Brave)",
+  mcp: "Connector (MCP)",
+  gitlab: "Code server (GitLab)",
+  gitea: "Code server (Gitea/Forgejo)",
+};
+
+/** True when the address may be saved for that kind: https always; plain http only for local model servers. */
+export function addressAllowed(kind: ConnectionInfo["kind"], url: string): boolean {
+  return url.startsWith("https://") || (kind === "local" && url.startsWith("http://"));
+}
 
 const EMPTY: ConnectionInfo = { id: "", name: "", kind: "p2p-ai", baseUrl: "https://", secret: null };
 
@@ -115,7 +129,7 @@ export function ConnectionsView() {
     setBusy(null);
     setResults((m) => ({
       ...m,
-      [c.id]: r.ok && typeof r.tools === "number" ? { ok: true, text: `Connector works: ${r.tools} ${r.tools === 1 ? "tool" : "tools"}.` } : !r.ok && r.code === "E_SIGN_IN" ? { ok: false, text: "Needs sign-in: press Sign in." } : r.ok && typeof r.results === "number" ? { ok: true, text: `Search works: ${r.results} results for a test query.` } : r.ok ? { ok: true, text: r.models.length ? `${r.models.length} models: ${r.models.slice(0, 8).join(", ")}${r.models.length > 8 ? ", …" : ""}` : "Answered, with no models." } : { ok: false, text: r.error },
+      [c.id]: r.ok && r.server ? { ok: true, text: "Code server answered." } : r.ok && typeof r.tools === "number" ? { ok: true, text: `Connector works: ${r.tools} ${r.tools === 1 ? "tool" : "tools"}.` } : !r.ok && r.code === "E_SIGN_IN" ? { ok: false, text: "Needs sign-in: press Sign in." } : r.ok && typeof r.results === "number" ? { ok: true, text: `Search works: ${r.results} results for a test query.` } : r.ok ? { ok: true, text: r.models.length ? `${r.models.length} models: ${r.models.slice(0, 8).join(", ")}${r.models.length > 8 ? ", …" : ""}` : "Answered, with no models." } : { ok: false, text: r.error },
     }));
   };
 
@@ -199,7 +213,7 @@ export function ConnectionsView() {
                 {items.map((c) => (
                   <tr key={c.id}>
                     <td>
-                      {c.name} <Badge tone={c.kind === "p2p-ai" ? "accent" : c.kind === "searxng" || c.kind === "brave" ? "info" : "neutral"}>{KIND_BADGE[c.kind]}</Badge>
+                      {c.name} <Badge tone={c.kind === "p2p-ai" || c.kind === "local" ? "accent" : c.kind === "searxng" || c.kind === "brave" ? "info" : "neutral"}>{KIND_BADGE[c.kind]}</Badge>
                     </td>
                     <td>
                       <code>{c.baseUrl}</code>
@@ -237,6 +251,10 @@ export function ConnectionsView() {
       {catalogOpen ? (
         <ProviderCatalog
           keyNames={keys.map((k) => k.name)}
+          onPickLocal={(p) => {
+            setCatalogOpen(false);
+            setDraft({ ...EMPTY, name: p.name.slice(0, 64), kind: "local", baseUrl: p.baseUrl, secret: null });
+          }}
           onClose={() => setCatalogOpen(false)}
           onPick={(p) => {
             setCatalogOpen(false);
@@ -278,13 +296,16 @@ export function ConnectionsView() {
                 options={[
                   { value: "p2p-ai", label: "P2P-AI gateway" },
                   { value: "openai", label: "OpenAI-compatible provider" },
+                  { value: "local", label: "Local model server (LM Studio, llama.cpp, Jan, LocalAI ...)" },
                   { value: "searxng", label: "Web search: SearXNG instance (JSON enabled)" },
                   { value: "brave", label: "Web search: Brave Search API (key required)" },
                   { value: "mcp", label: "Connector: remote MCP server (tools for Develop chats)" },
+                  { value: "gitlab", label: "Code server: self-hosted GitLab (repositories for Develop)" },
+                  { value: "gitea", label: "Code server: self-hosted Gitea or Forgejo (repositories for Develop)" },
                 ]}
               />
             </Field>
-            <Field label="Address" htmlFor="conn-url" hint="https only, for example https://gateway.example.net or https://api.example.com/v1.">
+            <Field label="Address" htmlFor="conn-url" hint={draft.kind === "local" ? "http or https on this computer or your network, for example http://127.0.0.1:1234/v1." : "https only, for example https://gateway.example.net or https://api.example.com/v1."}>
               <Input id="conn-url" value={draft.baseUrl} spellCheck={false} maxLength={512} onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })} />
             </Field>
             <Field label="Key" htmlFor="conn-key" hint="Keys are added under Settings › Keys.">
@@ -297,7 +318,7 @@ export function ConnectionsView() {
             </Field>
           </div>
           <div className="row">
-            <Button variant="primary" icon="check" busy={busy === "save"} disabled={!draft.name.trim() || !draft.baseUrl.startsWith("https://")} onClick={() => void save()}>
+            <Button variant="primary" icon="check" busy={busy === "save"} disabled={!draft.name.trim() || !addressAllowed(draft.kind, draft.baseUrl)} onClick={() => void save()}>
               Save…
             </Button>
             <Button variant="ghost" onClick={() => setDraft(null)}>

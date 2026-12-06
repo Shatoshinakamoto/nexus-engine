@@ -137,6 +137,10 @@ pub trait Fetcher: Send + Sync {
 /// The real client: rustls with the platform verifier, system proxy, https only, no redirects, no cookies.
 pub struct ReqwestFetcher {
     client: reqwest::Client,
+    /// For local model servers only (Connections kind `local`, owner request 2026-12-06): allows plain http, never
+    /// uses the system proxy, never follows redirects. Used only when [`ReqwestFetcher::client_for`] finds a
+    /// loopback or private-network host in the address.
+    local: reqwest::Client,
 }
 
 impl ReqwestFetcher {
@@ -150,7 +154,30 @@ impl ReqwestFetcher {
             .user_agent("NEXUS-Desktop")
             .connect_timeout(Duration::from_millis(CATALOG_TIMEOUT_MS))
             .build()?;
-        Ok(ReqwestFetcher { client })
+        let local = reqwest::Client::builder()
+            // SECURITY: no redirects, so a local server cannot bounce the request (and a key) elsewhere (CWE-601).
+            .redirect(reqwest::redirect::Policy::none())
+            // A local address must not be sent through a proxy (it would leave the machine).
+            .no_proxy()
+            .user_agent("NEXUS-Desktop")
+            .connect_timeout(Duration::from_millis(CATALOG_TIMEOUT_MS))
+            .build()?;
+        Ok(ReqwestFetcher { client, local })
+    }
+
+    /// The client for `url`: the https-only client for https addresses on any host; the local client for
+    /// addresses whose host is loopback or a private-network IP literal (crate::connections::is_local_host);
+    /// None (refused) for plain http anywhere else.
+    /// Security: plain http is never used for a public host, checked here again whatever the caller did (CWE-319).
+    fn client_for(&self, url: &str) -> Option<reqwest::Client> {
+        let u = url::Url::parse(url).ok()?;
+        let local = crate::connections::is_local_host(u.host_str().unwrap_or(""));
+        match u.scheme() {
+            "https" if local => Some(self.local.clone()),
+            "https" => Some(self.client.clone()),
+            "http" if local => Some(self.local.clone()),
+            _ => None,
+        }
     }
 }
 
@@ -163,7 +190,10 @@ impl ReqwestFetcher {
         timeout: Duration,
         max_bytes: usize,
     ) -> BoxFuture<Result<FetchReply, FetchError>> {
-        let client = self.client.clone();
+        // SECURITY: https anywhere; plain http only to this computer or the private network (CWE-319).
+        let Some(client) = self.client_for(&url) else {
+            return Box::pin(async { Err(FetchError::Unreachable) });
+        };
         Box::pin(async move {
             let work = async {
                 let mut req = client
@@ -209,7 +239,10 @@ impl ReqwestFetcher {
         timeout: Duration,
         max_bytes: usize,
     ) -> BoxFuture<Result<FetchReply, FetchError>> {
-        let client = self.client.clone();
+        // SECURITY: https anywhere; plain http only to this computer or the private network (CWE-319).
+        let Some(client) = self.client_for(&url) else {
+            return Box::pin(async { Err(FetchError::Unreachable) });
+        };
         Box::pin(async move {
             let work = async {
                 let mut v = reqwest::header::HeaderValue::from_str(&value).map_err(|_| FetchError::Unreachable)?;
@@ -297,7 +330,10 @@ async fn fetch_public_page(start: String, max_bytes: usize) -> Result<FetchReply
 
 impl Fetcher for ReqwestFetcher {
     fn send(&self, call: HttpCall) -> BoxFuture<Result<HttpAnswer, FetchError>> {
-        let client = self.client.clone();
+        // SECURITY: https anywhere; plain http only to this computer or the private network (CWE-319).
+        let Some(client) = self.client_for(&call.url) else {
+            return Box::pin(async { Err(FetchError::Unreachable) });
+        };
         Box::pin(async move {
             let work = async {
                 let mut req = match call.method {
@@ -338,7 +374,10 @@ impl Fetcher for ReqwestFetcher {
         timeout: Duration,
         max_bytes: usize,
     ) -> BoxFuture<Result<FetchReply, FetchError>> {
-        let client = self.client.clone();
+        // SECURITY: https anywhere; plain http only to this computer or the private network (CWE-319).
+        let Some(client) = self.client_for(&url) else {
+            return Box::pin(async { Err(FetchError::Unreachable) });
+        };
         Box::pin(async move {
             let work = async {
                 let mut req = client
@@ -475,6 +514,19 @@ pub async fn search_catalog(
 
 #[cfg(test)]
 mod tests {
+
+    /// Plain http goes only to this computer or the private network, and never through the https-only client.
+    #[test]
+    fn plain_http_only_reaches_local_addresses() {
+        let f = ReqwestFetcher::new().expect("client");
+        assert!(f.client_for("http://127.0.0.1:1234/v1/models").is_some());
+        assert!(f.client_for("http://192.168.1.5:11434/v1/models").is_some());
+        assert!(f.client_for("https://api.example.com/v1/models").is_some());
+        for bad in ["http://api.example.com/v1/models", "http://8.8.8.8/", "ftp://127.0.0.1/", "not a url"] {
+            assert!(f.client_for(bad).is_none(), "{bad}");
+        }
+    }
+
     use super::*;
     use std::sync::Mutex;
 

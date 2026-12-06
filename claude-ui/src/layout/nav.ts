@@ -33,6 +33,7 @@ export const NAV: NavItem[] = [
   { id: "help", label: "Help", icon: "book", group: "App", description: "Guides, shortcuts and client setup" },
   { id: "settings", label: "Settings", icon: "settings", group: "App", description: "Services, privacy, keys and appearance" },
   { id: "router", label: "Router", icon: "graph", group: "Engine", description: "9router‑style local runtime routing", badge: "Experimental" },
+  { id: "router9", label: "9router", icon: "flow", group: "Engine", description: "9router port: combos, fallback, round robin, smart switch and fusion for Claude Code, Hermes and others", badge: "Experimental" },
   { id: "swarm", label: "Swarm & Graph", icon: "layers", group: "Engine", description: "Visual slicing‑swarm editor", badge: "Experimental" },
   { id: "fourth", label: "Fourth mode", icon: "zap", group: "Engine", description: "Dynamic slicing & auto‑slice control", badge: "Experimental" },
   { id: "ide", label: "IDE / ADE", icon: "terminal", group: "Work", description: "Reserved for the integrated development and agent environment", badge: "Planned" },

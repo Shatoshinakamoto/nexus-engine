@@ -91,7 +91,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 30] = [
+pub const PROXY_ACTIONS: [&str; 36] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -122,6 +122,13 @@ pub const PROXY_ACTIONS: [&str; 30] = [
     "sessionRootGet",
     "sessionRootSet",
     "p2pProfile",
+    // 9router port (nexus-router9 under /r9 in nexus-proxy, opt-in NEXUS_ROUTER9=1): the 9router tab.
+    "r9Status",
+    "r9ConfigGet",
+    "r9ConfigSet",
+    "r9Providers",
+    "r9Models",
+    "r9Test",
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
@@ -235,7 +242,7 @@ pub const RUNTIME_ACTIONS: [&str; 95] = [
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
-pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
+pub const SENSITIVE_PROXY_ACTIONS: [&str; 9] = [
     "statePrune",
     "memoriesDelete",
     "failuresClear",
@@ -244,6 +251,8 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
     "configSet",
     "configReset",
     "sessionRootSet",
+    // Replaces the 9router routing config: which models and clouds receive prompts.
+    "r9ConfigSet",
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.

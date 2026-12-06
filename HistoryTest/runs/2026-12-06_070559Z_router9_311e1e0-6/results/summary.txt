@@ -1,0 +1,11 @@
+id: 2026-12-06_070559Z_router9_311e1e0-6
+verdict: partial
+verdict_reason: NEXUS fixes the truncation and passes with a 3B model; 1B models are too weak for Hermes's tool format.
+passed: 2
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 311e1e0a3b76d2e1bb763c9e80ae38788a4a1dd5
+machine: cloud

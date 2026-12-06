@@ -1,0 +1,38 @@
+# =============================================================================
+# File: crates/nexus-router9/Cargo.toml
+# Purpose: Manifest of the NEXUS 9router port: an opt-in model router with combos
+#          (fallback, round robin, smart switch, fusion, warm first) in front of local
+#          Ollama / OpenAI-compatible / Anthropic-compatible providers, serving the
+#          OpenAI Chat Completions and Anthropic Messages APIs (Claude Code, Hermes).
+# Inputs/Outputs: library (nexus_router9) + binary (nexus-router9).
+# Security Controls:
+#   - NIST SP 800-218 PW.4 / SP 800-161: only dependencies the workspace already pins;
+#     no new third-party crate is pulled in (Cargo.lock unchanged apart from this crate).
+#   - OWASP ASVS L2 V14.2 (dependency management).
+# =============================================================================
+
+[package]
+name = "nexus-router9"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NEXUS port of 9router: combos, fallback, round robin, smart switch and fusion over local and cloud models"
+
+[[bin]]
+name = "nexus-router9"
+path = "src/bin/nexus-router9.rs"
+
+[dependencies]
+# Request/response JSON (OpenAI, Anthropic, Ollama wire formats) and the config file.
+serde.workspace = true
+serde_json.workspace = true
+# Async runtime, HTTP server and client (rustls only, no OpenSSL).
+tokio.workspace = true
+axum.workspace = true
+reqwest.workspace = true
+# Stream plumbing for SSE bodies.
+futures-util = "0.3"
+# Command line flags of the standalone binary.
+clap.workspace = true
+# OS CSPRNG for request and tool-call ids (CWE-330).
+getrandom = "0.2"

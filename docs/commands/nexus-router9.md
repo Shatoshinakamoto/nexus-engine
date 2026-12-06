@@ -1,0 +1,55 @@
+# `nexus-router9` (Experimental)
+
+Stand-alone NEXUS port of 9router: one OpenAI- and Anthropic-compatible endpoint that routes to providers and
+combos with fixes for local Ollama models. Feature page: [router9](../features/router9.md). The same router is
+served inside `nexus-proxy` at `/r9` when `NEXUS_ROUTER9=1`.
+
+## Synopsis
+
+```
+nexus-router9 [--host IP] [--port N] [--config PATH] [--print-default-config]
+```
+
+Privileges: none. Run as a normal user; it needs no root and binds an unprivileged port.
+
+## Options
+
+| Flag | Argument | Default | What it does | Security |
+|---|---|---|---|---|
+| `--host` | IP address | `127.0.0.1` | Address to listen on. Hostnames are refused. | A non-loopback address is refused unless `NEXUS_ROUTER9_KEY` (16+ characters) is set (CWE-306, NIST SC-7). Never expose without the key. |
+| `--port` | 1-65535 | `20129` | Port. 9router uses 20128, so both can run side by side. | — |
+| `--config` | path | `$NEXUS_ROUTER9_CONFIG`, else `~/.nexus/router9.json` | Config file ([reference](../configuration/router9-json.md)). Missing file = defaults; invalid file = exit 2. | The file names key *variables*, never keys. |
+| `--print-default-config` | — | off | Print the default config as JSON and exit. | — |
+| `-h`, `--help` | — | — | Help. | — |
+
+## Environment variables
+
+| Name | Purpose |
+|---|---|
+| `NEXUS_ROUTER9_CONFIG` | Default config path. |
+| `NEXUS_ROUTER9_KEY` | Client key required on `/v1/*` when set (Bearer or `x-api-key`); required for non-loopback binds. Secret: keep in a secrets manager or the OS key store. |
+| `NEXUS_MANAGEMENT_TOKEN` | When set, `/api/status`, `/api/config`, `/api/providers` need it (`x-nexus-management-token` or Bearer). Secret. |
+| Provider `key_env` names (e.g. `GROQ_API_KEY`) | Read at request time for that provider. Secrets; never written to the config. |
+| `NEXUS_ROUTER9` | Read by `nexus-proxy`, not by this binary: `1` serves the router at `/r9`. |
+
+## Exit codes and output
+
+`0` after `--print-default-config`; `1` cannot listen or server stopped; `2` bad `--host`, refused network bind
+or invalid config. Logs go to stderr (one line at start: address and config path; no keys).
+
+## Examples
+
+```bash
+# Basic: defaults (local Ollama at 127.0.0.1:11434), loopback only.
+nexus-router9
+
+# Common: own config, then point Claude Code at it.
+nexus-router9 --config ~/.nexus/router9.json &
+ANTHROPIC_BASE_URL=http://127.0.0.1:20129 ANTHROPIC_AUTH_TOKEN=unused claude
+
+# Advanced: listen on the LAN with a key from the environment (set by your secrets tool, not typed inline).
+NEXUS_ROUTER9_KEY="$(secret-tool lookup service nexus-router9)" nexus-router9 --host 0.0.0.0 --port 20129
+
+# Watch routing live.
+curl -s http://127.0.0.1:20129/api/status
+```
