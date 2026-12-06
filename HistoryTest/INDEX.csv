@@ -1320,3 +1320,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_202348Z_claude-ui_e60be9e,2026-12-06T20:23:48Z,claude-ui,e60be9e,,cloud container,pass,308,0,0,claude-ui tests with local connectors (DEV-36)
 2026-12-06_202400Z_claude-ui-develop-preview_e60be9e,2026-12-06T20:24:00Z,claude-ui-develop-preview,e60be9e,,cloud container,pass,,,,Preview click-through: local connectors (DEV-36)
 2026-12-06_202430Z_claude-ui-develop-preview_e60be9e,2026-12-06T20:24:30Z,claude-ui-develop-preview,e60be9e,,cloud container,pass,10,0,,"Preview click-through: local connectors (DEV-36), results and screenshots"
+2026-12-06_202540Z_claude-ui_9dd0c17,2026-12-06T20:25:40Z,claude-ui,9dd0c17,,cloud container,pass,8,0,0,Local connector UI tests after licence label change (DEV-36)
