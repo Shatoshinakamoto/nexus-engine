@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "265d8e07a45ab096287a5f7983820526aaa8434c01158ebce4bf6ddad6b76c5c",
+   "size": 1507
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "abdfdddd4795b9af7eea36dac7d9d024ba9a03927d31ee5655f5cc8e25186420",
+   "size": 134
+  },
+  "logs/ab.txt": {
+   "sha256": "3efebf9c6cf6f56a0bcd35b7dabb35f9fa9815df3a0f532ee8be17eca4a151f5",
+   "size": 3490
+  },
+  "results/summary.txt": {
+   "sha256": "1333503ebc02c6d9b06f828ced0ecb530d3337a938c3dfe729e8afc27fea3c7b",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6986625b6c532d1216d7e3cdb22a372c10be2e2a12d4c22a2d61a0f1a51a2671",
+  "run_id": "2026-12-06_204815Z_runtime_c2d67a3"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T21:04:21Z",
+  "commit": "ffa81903bef5dd1b6ad16cd3de3aabc78b04cc35",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_210000Z_runtime-latency_ffa8190",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

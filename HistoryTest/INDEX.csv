@@ -1343,3 +1343,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_204227Z_claude-ui_1288574,2026-12-06T20:42:27Z,claude-ui,1288574,,cloud container,pass,312,0,0,UI tests with dictation (DEV-29)
 2026-12-06_204250Z_claude-ui-develop-preview_1288574,2026-12-06T20:42:50Z,claude-ui-develop-preview,1288574,,cloud container,pass,,,,"Develop dictation click-through (DEV-29), Chromium fake microphone"
 2026-12-06_204815Z_runtime_c2d67a3,2026-12-06T20:48:15Z,runtime,c2d67a3,,cloud container,fail,1328,2,9,nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels
+2026-12-06_210000Z_runtime-latency_ffa8190,2026-12-06T21:00:00Z,runtime-latency,ffa8190,,cloud container,pass,0,0,0,Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)

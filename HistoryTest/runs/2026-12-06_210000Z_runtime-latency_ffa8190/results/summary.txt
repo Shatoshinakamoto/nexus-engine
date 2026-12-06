@@ -1,0 +1,11 @@
+id: 2026-12-06_210000Z_runtime-latency_ffa8190
+verdict: pass
+verdict_reason: not recorded
+passed: 0
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ffa81903bef5dd1b6ad16cd3de3aabc78b04cc35
+machine: cloud
