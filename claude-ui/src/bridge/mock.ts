@@ -127,6 +127,16 @@ const demoWorkspace = {
 };
 /** Connections of the demo (no network is used in the browser preview). */
 const demoConnections: { enabled: boolean; items: import("./types").ConnectionInfo[] } = { enabled: false, items: [] };
+/** Demo connectors the person "signed in" to (the preview opens no browser and keeps no token). */
+const demoSignedIn = new Set<string>();
+/** Demo connector tools (the preview contacts no connector). */
+const DEMO_MCP_TOOLS = [
+  { name: "search", description: "Search the service (demo).", inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] }, readOnly: true },
+  { name: "get_item", description: "Read one item by id (demo).", inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] }, readOnly: true },
+  { name: "create_item", description: "Create an item (demo).", inputSchema: { type: "object", properties: { title: { type: "string" } }, required: ["title"] }, readOnly: false },
+];
+/** A demo connector works without sign-in when its address names a public no-login server. */
+const demoNeedsSignIn = (c: import("./types").ConnectionInfo) => !c.secret && !/deepwiki|learn\.microsoft|docs\.mcp\.cloudflare/.test(c.baseUrl);
 const notAttached = () => ({ ok: false as const, error: "That folder is not attached.", code: "E_BAD_REQUEST" as const });
 
 /** The same prefix/suffix line diff the shell uses (claude-rust core/src/workspace.rs line_diff). */
@@ -1451,6 +1461,10 @@ export function createMockBridge(): Bridge {
         if (!c) return delay({ ok: false as const, error: "Unknown connection.", code: "E_BAD_REQUEST" as const });
         // The demo never contacts anything: it answers with a made-up model list.
         if (c.kind === "searxng" || c.kind === "brave") return delay({ ok: true as const, status: 200, models: [], results: 3 }, 400);
+        if (c.kind === "mcp") {
+          if (demoNeedsSignIn(c) && !demoSignedIn.has(c.id)) return delay({ ok: false as const, error: "This connector needs you to sign in (or a valid key).", code: "E_SIGN_IN" as const });
+          return delay({ ok: true as const, status: 200, models: [], tools: DEMO_MCP_TOOLS.length }, 400);
+        }
         return delay({ ok: true as const, status: 200, models: c.kind === "p2p-ai" ? ["llama3.2:3b", "qwen2.5:7b"] : ["gpt-demo-mini"] }, 400);
       },
       async complete(id, model, messages) {
@@ -1460,8 +1474,45 @@ export function createMockBridge(): Bridge {
         // Echo only what the person typed (attachments and web text follow lib/develop ATTACH_MARK).
         const last = (messages[messages.length - 1]?.content ?? "").split("\n\n— Attachments")[0];
         addAudit("connections.complete", `${new URL(c.baseUrl).host} ${model}`, "allowed", "Answered (demo)");
+        // Demo of connector tools: "use a connector …" makes the demo model ask for the first connector's search tool;
+        // the tool results message that follows gets a short summary.
+        const mcpConn = demoConnections.items.find((x) => x.kind === "mcp");
+        if (mcpConn && /use a connector/i.test(last))
+          return delay({ ok: true as const, content: `I'll look that up.\n\n\`\`\`nexus-tool\n${JSON.stringify({ connector: mcpConn.id, tool: "search", arguments: { query: last.slice(0, 80) } })}\n\`\`\``, usage: { promptTokens: 140, completionTokens: 30 } }, 600);
+        if (last === "Tool results") return delay({ ok: true as const, content: `(Demo answer from ${c.name}.) The connector answered; here is what it found.`, usage: { promptTokens: 200, completionTokens: 16 } }, 600);
         // The demo never contacts anything: a made-up answer that names where a real one would come from.
         return delay({ ok: true as const, content: `(Demo answer from ${c.name}, model ${model}.) You said: ${last.slice(0, 200)}`, usage: { promptTokens: 120, completionTokens: 24 } }, 600);
+      },
+    },
+    mcp: {
+      async tools(id) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
+        const c = demoConnections.items.find((x) => x.id === id && x.kind === "mcp");
+        if (!c) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
+        if (demoNeedsSignIn(c) && !demoSignedIn.has(id)) return delay({ ok: false as const, error: "This connector needs you to sign in (or a valid key).", code: "E_SIGN_IN" as const });
+        return delay({ ok: true as const, tools: DEMO_MCP_TOOLS });
+      },
+      async call(id, tool, args) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
+        const c = demoConnections.items.find((x) => x.id === id && x.kind === "mcp");
+        if (!c) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
+        if (!DEMO_MCP_TOOLS.some((t) => t.name === tool)) return delay({ ok: false as const, error: "That is not a tool name this connector offers.", code: "E_BAD_REQUEST" as const });
+        // The real shell asks in a native dialog before every call; the preview stands in for a yes.
+        addAudit("mcp.call", `${new URL(c.baseUrl).host} ${tool}`, "allowed", "Ran (demo)");
+        return delay({ ok: true as const, isError: false, text: `Demo result of ${tool} on ${c.name} for ${JSON.stringify(args).slice(0, 200)} (the browser preview contacts no connector).` }, 400);
+      },
+      async signIn(id) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
+        const c = demoConnections.items.find((x) => x.id === id && x.kind === "mcp");
+        if (!c) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
+        if (!demoNeedsSignIn(c)) return delay({ ok: true as const, note: "This connector works without signing in." });
+        demoSignedIn.add(id);
+        addAudit("mcp.signIn", new URL(c.baseUrl).host, "allowed", "Signed in (demo)");
+        return delay({ ok: true as const }, 600);
+      },
+      async signOut(id) {
+        const removed = demoSignedIn.delete(id);
+        return delay({ ok: true as const, removed });
       },
     },
     github: {

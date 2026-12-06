@@ -832,6 +832,26 @@ pub fn open_in_browser(url: &str) -> std::io::Result<()> {
             "refused link",
         ));
     }
+    launch_browser(url)
+}
+
+/// Opens a connector's OAuth sign-in page (crate::mcp_oauth). Unlike [`open_in_browser`] the host is not on the
+/// fixed allow-list: it is the authorization server the connector named, which the person approved in a native
+/// dialog that showed the host. Precondition: the caller built `url` from checked metadata.
+/// @throws io::Error when the link is not https, has credentials, or no opener can be started.
+pub fn open_sign_in_page(url: &str) -> std::io::Result<()> {
+    // SECURITY: https only, no credentials, cannot be read as an option by the helper (CWE-88, CWE-319).
+    let ok = url::Url::parse(url)
+        .map(|u| u.scheme() == "https" && u.username().is_empty() && u.password().is_none() && u.host_str().is_some())
+        .unwrap_or(false);
+    if !ok || url.starts_with('-') || url.chars().any(char::is_control) {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "refused link"));
+    }
+    launch_browser(url)
+}
+
+/// Starts the system's URL opener with one argument (no shell).
+fn launch_browser(url: &str) -> std::io::Result<()> {
     #[cfg(target_os = "macos")]
     let (program, args): (PathBuf, Vec<&str>) = (PathBuf::from("/usr/bin/open"), vec![url]);
     #[cfg(windows)]

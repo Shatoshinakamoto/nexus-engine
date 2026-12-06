@@ -92,7 +92,7 @@ impl Bridge {
                 json!({ "ok": false, "error": "Connections are off. Switch them on in Connections first.", "code": "E_PRIVACY_LOCK" }),
             );
         }
-        let Some(c) = st.items.into_iter().find(|c| c.id == id && !c.kind.is_search()) else {
+        let Some(c) = st.items.into_iter().find(|c| c.id == id && c.kind.is_chat()) else {
             return Ok(rc_bad("Unknown chat connection."));
         };
         let host = c.host();

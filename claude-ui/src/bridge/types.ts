@@ -288,6 +288,8 @@ export type ErrorCode =
   | "E_KEYCHAIN"
   | "E_VAULT"
   | "E_PRIVACY_LOCK"
+  /** A connector needs the person to sign in (mcp.*; 2026-12-06). */
+  | "E_SIGN_IN"
   | "E_INTERNAL";
 
 /** Result envelope for every proxy/runtime call. `headers` holds only `x-nexus-*` response headers. */
@@ -626,7 +628,7 @@ export interface ConnectionInfo {
   id: string;
   name: string;
   /** Chat services (openai, p2p-ai) or search services for Develop web search (searxng, brave; plan DEV-26). */
-  kind: "openai" | "p2p-ai" | "searxng" | "brave";
+  kind: "openai" | "p2p-ai" | "searxng" | "brave" | "mcp";
   baseUrl: string;
   secret: string | null;
 }
@@ -641,6 +643,15 @@ export interface GithubRepo {
 }
 
 /** One web search result (web.search). */
+/** One tool of a connector (names and descriptions checked by the shell). */
+export interface McpTool {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  /** The server's own claim; never used for permission. */
+  readOnly: boolean;
+}
+
 export interface WebResult {
   title: string;
   url: string;
@@ -779,7 +790,7 @@ export interface Bridge {
     save(connection: ConnectionInfo): Promise<{ ok: true; connection: ConnectionInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true } | WorkspaceFail>;
     setEnabled(enabled: boolean): Promise<{ ok: true; enabled: boolean } | WorkspaceFail>;
-    test(id: string): Promise<{ ok: true; status: number; models: string[]; results?: number } | (WorkspaceFail & { status?: number })>;
+    test(id: string): Promise<{ ok: true; status: number; models: string[]; results?: number; tools?: number } | (WorkspaceFail & { status?: number })>;
     /**
      * One chat answer from a model on a saved chat connection (plan DEV-27). The first send to a connection in
      * each run asks in a native dialog; pictures are refused; the key never reaches the window.
@@ -790,6 +801,16 @@ export interface Bridge {
       messages: { role: "system" | "user" | "assistant"; content: string }[],
       options?: { temperature?: number; top_p?: number },
     ): Promise<{ ok: true; content: string; usage: { promptTokens: number | null; completionTokens: number | null } } | WorkspaceFail>;
+  };
+  /**
+   * Connectors: saved Connections of kind "mcp" (remote MCP servers, 2026-12-06). `call` asks in a native dialog
+   * every time; `signIn` runs OAuth in the system browser and keeps the tokens in the shell's key store.
+   */
+  mcp: {
+    tools(id: string): Promise<{ ok: true; tools: McpTool[] } | WorkspaceFail>;
+    call(id: string, tool: string, args: Record<string, unknown>): Promise<{ ok: true; text: string; isError: boolean } | WorkspaceFail>;
+    signIn(id: string): Promise<{ ok: true; note?: string } | WorkspaceFail>;
+    signOut(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
   };
   /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
   github: {

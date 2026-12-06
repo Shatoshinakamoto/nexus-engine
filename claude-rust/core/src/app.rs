@@ -126,6 +126,8 @@ pub struct AppOptions {
     pub emit: EventFn,
     /// Opens links in the system browser.
     pub open_external: OpenFn,
+    /// Opens a connector's OAuth sign-in page (crate::spawn::open_sign_in_page in the app).
+    pub open_sign_in: OpenFn,
     /// Told about Quick Ask shortcut changes, so the shell can register the new one.
     pub on_shortcut_change: Option<ShortcutFn>,
     /// The folder that `~/` means in model folders.
@@ -163,6 +165,7 @@ impl AppOptions {
             dialog,
             emit,
             open_external: Arc::new(crate::spawn::open_in_browser),
+            open_sign_in: Arc::new(crate::spawn::open_sign_in_page),
             on_shortcut_change: None,
             home: std::env::home_dir().unwrap_or_default(),
             spawner: Arc::new(OsSpawner),
@@ -527,6 +530,7 @@ impl SupervisorHost for AppHost {
 /// What the bridge asks of the shell: links, support bundles and the error log.
 struct AppShell {
     open: OpenFn,
+    open_sign_in: OpenFn,
     errors: ErrorFn,
     info: Value,
     versions: Value,
@@ -541,6 +545,11 @@ impl ShellPort for AppShell {
     fn open_external(&self, url: String) -> BoxFuture<Result<(), String>> {
         let open = Arc::clone(&self.open);
         // The bridge has already checked the link and the rate limit; the opener checks the link again.
+        Box::pin(async move { open(&url).map_err(|e| e.to_string()) })
+    }
+
+    fn open_sign_in(&self, url: String) -> BoxFuture<Result<(), String>> {
+        let open = Arc::clone(&self.open_sign_in);
         Box::pin(async move { open(&url).map_err(|e| e.to_string()) })
     }
 
@@ -769,6 +778,7 @@ impl App {
         let info = app_info(&opts.version, &opts.shell_version, &l);
         let shell = Arc::new(AppShell {
             open: Arc::clone(&opts.open_external),
+            open_sign_in: Arc::clone(&opts.open_sign_in),
             errors: Arc::clone(&errors),
             info: info.clone(),
             versions: opts.versions.clone(),

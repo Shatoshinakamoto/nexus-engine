@@ -63,6 +63,8 @@ pub mod develop;
 pub mod diagnostics;
 pub mod fsutil;
 pub mod github;
+pub mod mcp_client;
+pub mod mcp_oauth;
 pub mod http;
 pub mod keystore;
 pub mod model_intake;

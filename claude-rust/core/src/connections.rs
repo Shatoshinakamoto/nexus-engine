@@ -55,6 +55,9 @@ pub enum Kind {
     Searxng,
     /// The Brave Search API (fixed address crate::web::BRAVE_API; the key is required), plan DEV-26.
     Brave,
+    /// A remote MCP server (connector, streamable HTTP), owner request 2026-12-06: tools for Develop chats
+    /// (crate::mcp_client). Signs in with a stored token or OAuth (crate::mcp_oauth).
+    Mcp,
 }
 
 impl Kind {
@@ -64,7 +67,13 @@ impl Kind {
             Kind::P2pAi => "p2p-ai",
             Kind::Searxng => "searxng",
             Kind::Brave => "brave",
+            Kind::Mcp => "mcp",
         }
+    }
+
+    /// True for the kinds that answer chats (OpenAI-style routes).
+    pub fn is_chat(self) -> bool {
+        matches!(self, Kind::OpenAi | Kind::P2pAi)
     }
 
     /// True for the search kinds (they answer searches, not chat).
@@ -78,6 +87,7 @@ impl Kind {
             "p2p-ai" => Some(Kind::P2pAi),
             "searxng" => Some(Kind::Searxng),
             "brave" => Some(Kind::Brave),
+            "mcp" => Some(Kind::Mcp),
             _ => None,
         }
     }
@@ -240,7 +250,7 @@ pub fn check_connection(v: &Value) -> Result<Connection, String> {
         .get("kind")
         .and_then(Value::as_str)
         .and_then(Kind::parse)
-        .ok_or("The kind must be openai, p2p-ai, searxng or brave.")?;
+        .ok_or("The kind must be openai, p2p-ai, searxng, brave or mcp.")?;
     let base_url = check_base_url(o.get("baseUrl").and_then(Value::as_str).unwrap_or(""))?;
     let secret = match o.get("secret") {
         None | Some(Value::Null) => None,

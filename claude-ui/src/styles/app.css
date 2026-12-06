@@ -3278,3 +3278,9 @@ button.unstyled {
 .provider-row:last-child {
   border-bottom: 0;
 }
+
+/* Browse connectors (Connections page, 2026-12-06): note under each connector name. */
+.connector-note {
+  display: block;
+  margin-top: 2px;
+}
