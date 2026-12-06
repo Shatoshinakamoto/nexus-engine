@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Latency round 2: smaller parallel thresholds, candidate list (LAT-8, LAT-16..LAT-23)
+
+### Changed
+- With the spinning matvec pool, matvecs from 32 Ki weight elements are row-sharded (was 512 Ki); small matvecs run on the calling thread when the pool is busy instead of waking rayon (`LAT-21`). SmolLM2 135M decode 44 to 75 tok/s on the cloud box, Qwen2.5 0.5B unchanged, same tokens. Override: `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`.
+- Attention is split by head from `1<<14` work (was `1<<18`, `LAT-22`). Override: `NEXUS_ATTN_PARALLEL_MIN_WORK`.
+
+### Fixed
+- A branch asked for from a token callback of a batched request could block for ever when the scheduler had already finished the request (`LAT-23`, CWE-833); the scheduler now lets a reading caller catch up (bounded 20 ms), answers from the final point, and closes leftover branch channels.
+
+### Added
+- Opt-in `NEXUS_GROUP_PROJECTIONS=1`: q/k/v and gate/up in one pool dispatch each (`LAT-8`), bit-identity test for all four weight dtypes. Off: no gain measured on 4 vCPU.
+- A/B switches `NEXUS_PREFILL_SUBCHUNK` (`LAT-19`) and `NEXUS_MATVEC_SHARDS_PER_THREAD` (`LAT-20`); defaults unchanged.
+- `latency_lab` `LAT_ONLY=decode` quick mode.
+- [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16`).
+- Owner's Windows PC run of the round-1 fast paths (`LAT-12`): 1.35x to 3.7x, identical tokens.
+
 ## 2026-12-06 - Opt-in compressed KV pages: f16 and int8 with centered keys (RTM-8, AR-21)
 
 ### Added

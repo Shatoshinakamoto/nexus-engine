@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "45ae2c4aad36eae135d4e99e52a7ee498a53ffdf47d6efe6d17d4344db8c598d",
+   "size": 2240
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "41874fd8d132f8876485b6cde73c3682853a9c86be36ab26be1d42f8d3437473",
+   "size": 269
+  },
+  "results/pc-results.md": {
+   "sha256": "b8b114ec45b08566d8254941bec09b8b09327ba36c507bdecb58336a3818e2f9",
+   "size": 2889
+  },
+  "results/summary.txt": {
+   "sha256": "f94e786b53a81662243dec3a9d8142a3f4e93e9a9c824dfeb121994d1f5ab18d",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1dc41bb1dd2e5141f7da1047f66cf0975acce4a7388d168c7a147715a6d7562f",
+  "run_id": "2026-12-06_074617Z_runtime-latency_c6d322a"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T08:30:17Z",
+  "commit": "fc5528c664bb46bd666636cdc36e07423ca83169",
+  "count_unit": "",
+  "date_utc": "2026-12-06T08:09:04Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "fc5528c664bb46bd666636cdc36e07423ca83169",
+  "id": "2026-12-06_080904Z_runtime-latency_fc5528c",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 968,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Find latency improvements across source code",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-12: latency fast paths on the Windows PC (base 6318e3e1 vs fc5528c6, spin vs rayon)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

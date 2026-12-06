@@ -23,6 +23,9 @@ outputs are identical to the previous build (checked on real models, see section
 | `LAT-4` | Batched projections count the whole batch as work, so K/V shard during prefill | `engine.rs` `linear_batch`, `matvec_tensor_batch` | none (row split only) |
 | `LAT-5` | Spinning worker pool; the calling thread takes tasks too | `spin_pool.rs`, `matvec_pool.rs` | `NEXUS_MATVEC_POOL=spin` (default) `\|rayon\|off`; `NEXUS_POOL_SPIN_US` |
 | `LAT-6` | BPE merge keeps pair ranks and refreshes only the two neighbours of a merge | `tokenizer.rs` `bpe_merge_symbols` | none |
+| `LAT-21` | With the spin pool, matvecs from 32 Ki elements are row-sharded (was 512 Ki); when the pool is busy, such small matvecs run inline instead of waking rayon | `lib.rs` `matvec_parallel_min_elems`, `matvec_pool::run_shards_prefer_inline` | `NEXUS_MATVEC_PARALLEL_MIN_ELEMS` |
+| `LAT-22` | Attention head split from `1<<14` work (was `1<<18`) | `engine.rs` `attn_parallel_min_work` | `NEXUS_ATTN_PARALLEL_MIN_WORK` |
+| `LAT-8` (opt-in) | q/k/v and gate/up projections in one pool dispatch each | `engine.rs` `matvec_tensor_group`, `linear_group` | `NEXUS_GROUP_PROJECTIONS=1` |
 
 ## 2. How it works
 
@@ -111,7 +114,8 @@ fallback pool (already in `Cargo.lock` through candle).
   before this change (not slower than before, but not faster either).
 * The exact attention kernel is x86_64 AVX2 only; ARM uses the old loop (NEON path is a backlog item).
 * DeepSeek MLA attention (`mla_attend_token`) is not yet split by head (`LAT-9` in the plan).
-* Verified on the cloud box (Linux, 4 vCPU). A run on the owner's Windows PC is still open (`LAT-12`).
+* Verified on the cloud box (Linux, 4 vCPU) and, for `LAT-1`..`LAT-6`, on the owner's Windows PC (12-core Ryzen, `LAT-12`: 1.35x to 3.7x, identical tokens). `LAT-21`/`LAT-22` are cloud-verified; a PC run is next.
+* `LAT-21` sends more, smaller jobs to the pool; with a busy pool they run on the calling thread (never slower than before this change).
 
 ## 7. Troubleshooting
 
@@ -128,3 +132,6 @@ fallback pool (already in `Cargo.lock` through candle).
 | [`2026-12-06_074610Z_runtime-latency_c6d322a`](../../HistoryTest/runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md) | main vs LAT vs LAT + fat LTO, SmolLM2 135M and Qwen2.5 0.5B, cloud | identical tokens; 1.1x to 2.3x (see plan) |
 | [`2026-12-06_074617Z_runtime-latency_c6d322a`](../../HistoryTest/runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md) | full runtime + kernels suite | 1,303 passed, 2 known pre-existing failures |
 | [`2026-12-06_074531Z_runtime-latency_fc3d187`](../../HistoryTest/runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md) | lib tests on the merged commit | 975 passed |
+| [`2026-12-06_080904Z_runtime-latency_fc5528c`](../../HistoryTest/runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md) | Owner's Windows PC: main vs LAT vs LAT with rayon, both models, pool, lib tests | identical tokens; 1.35x to 3.7x; 968 tests passed |
+| [`2026-12-06_082000Z_runtime-latency_66397c0`](../../HistoryTest/runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md) | Round 2 cloud A/B: thresholds (`LAT-21`/`LAT-22`), grouped projections (`LAT-8`) | SmolLM2 decode 44 to 75 tok/s; grouped no gain; identical tokens |
+| [`2026-12-06_092421Z_runtime-latency_2198145`](../../HistoryTest/runs/2026-12-06_092421Z_runtime-latency_2198145/RUN.md) | full runtime + kernels suite with `LAT-23` | 1,313 passed, 2 known pre-existing failures |
