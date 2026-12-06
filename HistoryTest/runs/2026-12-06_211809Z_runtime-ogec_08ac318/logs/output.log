@@ -1,0 +1,9 @@
+{"summary":"predict","mean_predictable":1.0000}
+{"summary":"proxy","frames":8,"total_s":0.33,"mean_refined_share":0.1250,"keyframes":1,"mean_psnr_vs_target_db":39.03,"worst_psnr_vs_target_db":30.44}
+{"summary":"loop","trail_share":0.00000,"frames":8,"load_s":195.0,"total_s":77.3,"fps":0.1035,"mean_refined_share":0.1250,"keyframes":1,"temporal_psnr_db":99.00,"psnr_vs_source_db":18.21}
+{"summary":"predict","mean_predictable":0.9671}
+{"summary":"proxy","frames":8,"total_s":0.27,"mean_refined_share":0.3828,"keyframes":1,"mean_psnr_vs_target_db":47.80,"worst_psnr_vs_target_db":37.98}
+{"summary":"loop","trail_share":0.04276,"frames":8,"load_s":8.6,"total_s":232.5,"fps":0.0344,"mean_refined_share":0.3828,"keyframes":1,"temporal_psnr_db":29.73,"psnr_vs_source_db":18.31}
+{"summary":"predict","mean_predictable":0.8783}
+{"summary":"proxy","frames":8,"total_s":0.30,"mean_refined_share":0.3438,"keyframes":1,"mean_psnr_vs_target_db":61.98,"worst_psnr_vs_target_db":52.70}
+{"summary":"loop","trail_share":0.04625,"frames":8,"load_s":9.2,"total_s":210.2,"fps":0.0381,"mean_refined_share":0.3438,"keyframes":1,"temporal_psnr_db":19.74,"psnr_vs_source_db":16.56}

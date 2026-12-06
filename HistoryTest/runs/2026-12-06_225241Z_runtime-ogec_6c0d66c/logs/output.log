@@ -1,0 +1,15 @@
+static16 ogec9 {"summary":"proxy","frames":16,"total_s":0.77,"mean_refined_share":0.0625,"keyframes":1,"mean_psnr_vs_target_db":31.03,"worst_psnr_vs_target_db":26.47}
+static16 outlier {"summary":"proxy","frames":16,"total_s":0.66,"mean_refined_share":0.0625,"keyframes":1,"mean_psnr_vs_target_db":31.03,"worst_psnr_vs_target_db":26.47}
+static16 outlier+settle(shipped) {"summary":"proxy","frames":16,"total_s":0.69,"mean_refined_share":0.0625,"keyframes":1,"mean_psnr_vs_target_db":31.03,"worst_psnr_vs_target_db":26.47}
+static16 +memory {"summary":"proxy","frames":16,"total_s":0.69,"mean_refined_share":0.0625,"keyframes":1,"mean_psnr_vs_target_db":31.03,"worst_psnr_vs_target_db":26.47}
+static16 +painted {"summary":"proxy","frames":16,"total_s":0.68,"mean_refined_share":0.0625,"keyframes":1,"mean_psnr_vs_target_db":31.03,"worst_psnr_vs_target_db":26.47}
+pan16 ogec9 {"summary":"proxy","frames":16,"total_s":0.58,"mean_refined_share":0.3477,"keyframes":1,"mean_psnr_vs_target_db":44.10,"worst_psnr_vs_target_db":39.31}
+pan16 outlier {"summary":"proxy","frames":16,"total_s":0.53,"mean_refined_share":0.3477,"keyframes":1,"mean_psnr_vs_target_db":44.10,"worst_psnr_vs_target_db":39.31}
+pan16 outlier+settle(shipped) {"summary":"proxy","frames":16,"total_s":0.56,"mean_refined_share":0.3477,"keyframes":1,"mean_psnr_vs_target_db":44.10,"worst_psnr_vs_target_db":39.31}
+pan16 +memory {"summary":"proxy","frames":16,"total_s":0.67,"mean_refined_share":0.3477,"keyframes":1,"mean_psnr_vs_target_db":44.10,"worst_psnr_vs_target_db":39.31}
+pan16 +painted {"summary":"proxy","frames":16,"total_s":0.57,"mean_refined_share":0.3477,"keyframes":1,"mean_psnr_vs_target_db":43.96,"worst_psnr_vs_target_db":39.22}
+action16 ogec9 {"summary":"proxy","frames":16,"total_s":0.56,"mean_refined_share":0.2969,"keyframes":1,"mean_psnr_vs_target_db":37.55,"worst_psnr_vs_target_db":31.98}
+action16 outlier {"summary":"proxy","frames":16,"total_s":0.57,"mean_refined_share":0.2969,"keyframes":1,"mean_psnr_vs_target_db":52.50,"worst_psnr_vs_target_db":42.41}
+action16 outlier+settle(shipped) {"summary":"proxy","frames":16,"total_s":0.59,"mean_refined_share":0.2969,"keyframes":1,"mean_psnr_vs_target_db":52.62,"worst_psnr_vs_target_db":42.54}
+action16 +memory {"summary":"proxy","frames":16,"total_s":0.60,"mean_refined_share":0.2969,"keyframes":1,"mean_psnr_vs_target_db":52.77,"worst_psnr_vs_target_db":42.54}
+action16 +painted {"summary":"proxy","frames":16,"total_s":0.59,"mean_refined_share":0.2969,"keyframes":1,"mean_psnr_vs_target_db":46.57,"worst_psnr_vs_target_db":38.70}

@@ -107,6 +107,12 @@ flowchart LR
   marks changed patches (`changed_patches`: warp error or content from outside the frame), refines only the aligned
   box around them from the source (`refine_box`, at least `min_box`) and blends it in with soft edges. `refine` is
   any image-to-image closure (SD-Turbo in the harness).
+  `OGEC-9b` adds: an outlier check (a patch with more than `outlier_share` = 1% of pixels off by more than
+  `pixel_threshold` = 40 counts as changed, so thin strips at a moving object's edges are refreshed); a settle pass
+  (`settle_radius` = 2: patches refined beside motion are refined once more in a separate box free of changed
+  patches once the motion has moved on, at most one extra box per frame); and two opt-in options that did not
+  measure better, `memory` (paste back remembered background) and `painted_context` (cut refine boxes from the
+  painting). `ogec_video_loop proxy` checks the loop without a model.
 - `OGEC-13` efferent profile: `ogec_profile::EfferentProfile` (steps, freeze threshold, decode mode and tiles,
   video threshold and box, audio chunk) is encoded as a 32-byte record and stored in a signed `.nxn` file as section
   kind 7 (`nxn::build_efferent` / `parse_efferent`), bound to the component's SHA-256. CLI: `nxn efferent`,
@@ -184,6 +190,11 @@ cargo build --release -p nexus-runtime --example ogec_video_loop
 python3 -I tests/real/runtime/ogec_video_measure.py --bench target/release/examples/ogec_video_loop \
   --sd ~/models/sd-turbo --bg still.jpg --pan wide.jpg --obj object.png --out /tmp/ogec9 --frames 8 --side 512 --min-box 256
 
+# OGEC-9b: loop faults without a model, then the trail score of SD-Turbo outputs
+target/release/examples/ogec_video_loop proxy - clip.rgb 512 512 16 1 0.5 /tmp/out.rgb -- x
+python3 -I tests/real/runtime/ogec_video_trail.py --bg still.jpg --obj object.png --ref bg_paint.rgb --frames 8 \
+  --video loop=/tmp/ogec9/action_loop.mp4
+
 # OGEC-5: 20 barge-in trials (step = shipped cancel, chunk = old behaviour for comparison)
 target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42
 
@@ -217,8 +228,10 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 - A released engine reloads on the next request: 1-12 s on a warm disk in the measurement, longer on a cold one.
   Raise `NEXUS_GEN_IDLE_SECS` (or set it to 0) on machines with spare memory. Text models and the Whisper input
   engines are not managed by this loop.
-- The video loop (`OGEC-9`) is a measured prototype, not a server route: moving objects leave a trail of dragged
-  pixels, and SD-Turbo image-to-image takes about 66 s per 512 px frame on 4 vCPU. Occlusion handling is `OGEC-9b`.
+- The video loop (`OGEC-9`) is a measured prototype, not a server route, and SD-Turbo image-to-image takes about
+  66 s per 512 px frame on 4 vCPU. `OGEC-9b` fixed the loop's own trail (dragged strips at object edges), but with
+  SD-Turbo the area a moving object leaves still looks patchy, because each small refine box is painted in its own
+  style (plan 9.15). Per-frame refinement has no trail but flickers and costs 2.5-3x more.
 - SD-Turbo has no `tiny-preview` decode choice yet (planned with `OGEC-9` / `OGEC-14`).
 - Tiled decoding is slower than a full decode because overlaps are decoded twice.
 - The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.
@@ -271,6 +284,9 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 
 - `OGEC-9` video loop: [`143229Z`](../../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md) (per-frame baseline and first loop), [`151035Z`](../../HistoryTest/runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md), [`152645Z`](../../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md) (shipped loop: still 7.7x,
   pan 2.3x and steadier, moving object 2.6x with a trail). Plan 9.12.
+- `OGEC-9b` trail: proxy matrix [`225241Z`](../../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md) (moving object 37.6 -> 52.6 dB, still and pan
+  unchanged), trail scores [`225301Z`](../../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md) (SD-Turbo 13.8 -> 14.8 dB; per-frame 24.2 dB) and the SD-Turbo runs
+  listed in plan 9.15.
 
 - `OGEC-7` release of idle engines: [`2026-12-01_232648Z_runtime-ogec_36bf007`](../../HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md) (17 of 17; idle 613 MB, loaded up to
   5.8 GB, released back to about 0.67 GB, `/health` under 6 ms) and the first run

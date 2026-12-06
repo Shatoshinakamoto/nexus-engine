@@ -1,0 +1,2 @@
+{"summary":"proxy","frames":8,"total_s":0.36,"mean_refined_share":0.3438,"keyframes":1,"mean_psnr_vs_target_db":44.71,"worst_psnr_vs_target_db":35.56}
+{"summary":"loop","trail_share":0.03099,"frames":8,"load_s":8.7,"total_s":216.6,"fps":0.0369,"mean_refined_share":0.3438,"keyframes":1,"temporal_psnr_db":20.38,"psnr_vs_source_db":16.82}

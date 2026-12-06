@@ -1358,3 +1358,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_210321Z_ar06-ledger_de4fe59,2026-12-06T21:03:21Z,ar06-ledger,de4fe59,,cloud container,pass,,,,AR-06: scheduler page charge vs unique KV pages with a shared prefix
 2026-12-06_210417Z_ar06-ledger_de4fe59,2026-12-06T21:04:17Z,ar06-ledger,de4fe59,,cloud container,pass,,,,AR-06: shared-prefix batch under tight vs loose KV budget
 2026-12-06_210526Z_ar-c4-cost-gate_de4fe59,2026-12-06T21:05:26Z,ar-c4-cost-gate,de4fe59,,cloud container,pass,,,,AR-C4: cloud host disk speed vs NXWP decode (cost gate)
+2026-12-06_211809Z_runtime-ogec_08ac318,2026-12-06T21:18:09Z,runtime-ogec,08ac318,,cloud container,pass,,,,"OGEC-9b loop with outlier check, 3 clips at 512 px (SD-Turbo + proxy)"
+2026-12-06_213029Z_runtime-ogec_08ac318,2026-12-06T21:30:29Z,runtime-ogec,08ac318,,cloud container,pass,,,,"OGEC-9b baseline: OGEC-9 loop (outlier check off), moving-object clip"
+2026-12-06_213417Z_runtime-ogec_08ac318,2026-12-06T21:34:17Z,runtime-ogec,08ac318,,cloud container,pass,,,,"OGEC-9b baseline: per-frame SD-Turbo, moving-object clip"
+2026-12-06_215433Z_runtime-ogec_9c3bf8a,2026-12-06T21:54:33Z,runtime-ogec,9c3bf8a,,cloud container,pass,,,,"OGEC-9b loop with outlier check + settle pass + background memory, 3 clips at 512 px"
+2026-12-06_221734Z_runtime-ogec_bd267c8,2026-12-06T22:17:34Z,runtime-ogec,bd267c8,,cloud container,pass,,,,"OGEC-9b baseline: OGEC-9 loop, moving object, 16 frames"
+2026-12-06_222403Z_runtime-ogec_bd267c8,2026-12-06T22:24:03Z,runtime-ogec,bd267c8,,cloud container,pass,,,,"OGEC-9b loop (outlier + memory + settle), moving object, 16 frames"
+2026-12-06_223926Z_runtime-ogec_12c8ddf,2026-12-06T22:39:26Z,runtime-ogec,12c8ddf,,cloud container,pass,,,,"OGEC-9b loop with painted context, moving object, 16 frames"
+2026-12-06_225241Z_runtime-ogec_6c0d66c,2026-12-06T22:52:41Z,runtime-ogec,6c0d66c,,cloud container,pass,,,,OGEC-9b model-free proxy matrix (3 clips x 5 loop settings)
+2026-12-06_225301Z_runtime-ogec_6c0d66c,2026-12-06T22:53:01Z,runtime-ogec,6c0d66c,,cloud container,pass,,,,OGEC-9b trail score: swept area vs a painting of the background alone

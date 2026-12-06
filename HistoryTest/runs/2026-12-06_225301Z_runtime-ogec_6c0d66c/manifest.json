@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc12049e6baa03d02d4a57195121fd4d93c9f6f68d1402ff513b4dfddfc4542b",
+   "size": 1882
+  },
+  "command.txt": {
+   "sha256": "98f1dc45dfdc47a948a4c989ec8b082a9e0180a72af275686da7544f4561028e",
+   "size": 691
+  },
+  "environment.md": {
+   "sha256": "ad72432dba2ad3791c0abe61bc855b3357ce3958a2dbe655326c1b2e1e450cca",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "58473f98e13fe968b734415dd7d40ead7c7147cd942948087eb4e8d5208785fb",
+   "size": 830
+  },
+  "results/summary.txt": {
+   "sha256": "b7d6479cc5315def3a3dbf3c561e9054c4d05dfd8e177b383b64087d89cbe9d6",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4259e8abc67ffb54537072711e2ea767a695895b165b4740360e6a9f2e6156f2",
+  "run_id": "2026-12-06_225241Z_runtime-ogec_6c0d66c"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6c0d66c06fb5051f73fc746f6cbe776d7f771719",
+  "count_unit": "",
+  "date_utc": "2026-12-06T22:53:01Z",
+  "dirty": true,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_225301Z_runtime-ogec_6c0d66c",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "OGEC-9b video loop trail",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-9b trail score: swept area vs a painting of the background alone",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

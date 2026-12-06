@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-06 - Video loop trail work (OGEC-9b)
+
+### Added
+- `ogec_video`: outlier check (`VideoSpec::outlier_share`, `pixel_threshold`) so thin wrong strips at a moving object's edges are refreshed; settle pass (`settle_radius`, `clean_box`) that refines patches beside motion once more in a box free of changed patches; opt-in `memory` and `painted_context` (off by default: no measured gain). `FrameReport` gains `restored_share` and `settled_share`.
+- `examples/ogec_video_loop.rs`: `proxy` mode (model-free loop check), a trail measure, and `OGEC_VIDEO_OUTLIER` / `OGEC_VIDEO_SETTLE` / `OGEC_VIDEO_MEMORY` / `OGEC_VIDEO_PAINTED`.
+- `tests/real/runtime/ogec_video_trail.py` (trail score against a painting of the background alone), `tests/real/runtime/ogec_video_proxy_matrix.sh`; `ogec_video_measure.py` gains `--clips`, `--outlier`, `--settle`, `--memory`, `--painted` and the `proxy` mode.
+
+### Evidence
+- [`2026-12-06_225241Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md): proxy, moving object 37.6 -> 52.6 dB, still and pan unchanged, same pixels refined.
+- [`2026-12-06_225301Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md): SD-Turbo trail score 13.8 -> 14.8 dB (16 frames); a visible trail remains (plan 9.15).
+
 ## 2026-12-06 - Fast native voice (OGEC-6c)
 
 ### Added

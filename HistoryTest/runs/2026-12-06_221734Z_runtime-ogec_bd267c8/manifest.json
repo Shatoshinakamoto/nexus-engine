@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3cfb9f31a9ed6f87b8ecdbbd9c311c5fea89c51e1898f7998b9f3b17b9099467",
+   "size": 1616
+  },
+  "command.txt": {
+   "sha256": "ca8ed299394e21fc72cee30a21a31f3eaeee476835812e5155363f9d7c859dd3",
+   "size": 462
+  },
+  "environment.md": {
+   "sha256": "3ddf6705896532736aea0846024c04c0702c10a7d3d6b172f572a590c56cdcf4",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "872380a01d7a7743612059d8b4f9902c345a164e1598a3dea28f9f8db157d647",
+   "size": 340
+  },
+  "results/summary.txt": {
+   "sha256": "dc306e3a75b991ac5d7250031334112595224c47ef46722cf84dc0395461e9bf",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5f6c89def4d190c1cd8e4a7440b03adf88d93a8c0067e5f06dc02e003ac32e00",
+  "run_id": "2026-12-06_215433Z_runtime-ogec_9c3bf8a"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bd267c85c89b05ac391dd84aa89f14fd26c9d302",
+  "count_unit": "",
+  "date_utc": "2026-12-06T22:17:34Z",
+  "dirty": false,
+  "duration_s": 388.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_221734Z_runtime-ogec_bd267c8",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "OGEC-9b video loop trail",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-9b baseline: OGEC-9 loop, moving object, 16 frames",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

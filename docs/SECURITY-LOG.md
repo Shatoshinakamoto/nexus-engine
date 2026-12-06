@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — OGEC-9b video loop: new settings stay bounded
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/ogec_video.rs`, `examples/ogec_video_loop.rs`, `tests/real/runtime/ogec_video_*.{py,sh}`
+- **What changed:** new loop settings (outlier share, settle radius, memory, painted context) and a settle pass that makes at most one extra refine call per frame.
+- **Why it is secure now:** `VideoSpec::validate` refuses `outlier_share` outside 0..=1 and `settle_radius` over 8 (CWE-20); the memory and the pending list are bounded by the frame size (one entry per patch, CWE-400); memory shifts skip sources outside the frame instead of indexing them (CWE-125); refine results of the wrong size are still refused (`refine-shape`). Test tools take argument lists only (no shell, CWE-78), check frame data sizes before reshaping and never overwrite files (CWE-73). No pixels or prompts are logged (CWE-532).
+- **Verification:** `cargo test -p nexus-runtime --lib ogec_video` (4 passed, incl. `a_moving_object_leaves_no_trail` and the refusal of an out-of-range `outlier_share`); proxy matrix [`2026-12-06_225241Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md).
+
 ## 2026-12-06 — OGEC-6c native VITS voice and dictionary pronunciation
 - **Type:** hardening (new feature with its controls) + accepted risk
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-119/787, CWE-129, CWE-400, CWE-494, CWE-502, CWE-532, CWE-1333

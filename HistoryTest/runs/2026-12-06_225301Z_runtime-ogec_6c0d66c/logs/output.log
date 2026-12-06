@@ -1,0 +1,9 @@
+16 frames:
+{"video": "ogec9_loop", "swept_psnr_vs_background_db": 13.82, "swept_far_share": 0.3591, "swept_pixels": 61435}
+{"video": "outlier_memory_settle", "swept_psnr_vs_background_db": 14.84, "swept_far_share": 0.2667, "swept_pixels": 61435}
+{"video": "plus_painted_context", "swept_psnr_vs_background_db": 13.08, "swept_far_share": 0.3877, "swept_pixels": 61435}
+8 frames:
+{"video": "ogec9_loop", "swept_psnr_vs_background_db": 14.63, "swept_far_share": 0.2835, "swept_pixels": 28122}
+{"video": "outlier", "swept_psnr_vs_background_db": 14.02, "swept_far_share": 0.29, "swept_pixels": 28122}
+{"video": "outlier_memory_settle", "swept_psnr_vs_background_db": 14.86, "swept_far_share": 0.2551, "swept_pixels": 28122}
+{"video": "perframe", "swept_psnr_vs_background_db": 24.22, "swept_far_share": 0.0189, "swept_pixels": 28122}

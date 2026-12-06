@@ -183,7 +183,7 @@ video and audio fields.
 | `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | done 2026-12-01: release on idle timer or low free memory, status route; section 9.11 |
 | `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
 | `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | partial 2026-12-05: loop built and measured (section 9.12); still clips 7.7x, pan 2.3x and steadier than per-frame; moving objects leave a trail, so `OGEC-9b` (occlusion handling) and the PC run on A: remain |
-| `OGEC-9b` | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:. | `ogec_video.rs` | `OGEC-9` | Moving-object clip steadier than per-frame with no visible trail, archived. | todo |
+| `OGEC-9b` | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:. | `ogec_video.rs` | `OGEC-9` | Moving-object clip steadier than per-frame with no visible trail, archived. | partial 2026-12-06: loop faults fixed and measured without a model (37.6 -> 52.6 dB, section 9.15); with SD-Turbo a trail remains because each small refine box is painted in its own style; settle pass helps a little; PC run on A: and a fix for the model side remain |
 | `OGEC-10` | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA). | `lora_train.rs`, `ogec_connector.rs` | `NRT-9`, `OGEC-1b` | CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse. | research |
 | `OGEC-11` | Research: full-duplex speech model (Moshi / Mimi class) natively. | new engine | `OGEC-5`, `NRT-8` | Native run with measured latency, archived. | research |
 | `OGEC-12` | Research: joint audio-video generation / lip sync (`OGEC-C8`). | PC / GPU only | `OGEC-9` | Sync offset measured on a joint model. | research |
@@ -540,6 +540,53 @@ sentences, Whisper tiny as the judge:
   HTTP run [`210108Z`](../../HistoryTest/runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md): 16/16 VITS checks and the 19 Parler checks pass.
 - Not measured yet: the owner's PC, and Piper vs VITS side by side (both are VITS-class; Piper's ONNX runtime is
   probably faster on the PC).
+
+### 9.15 `OGEC-9b`: the trail behind moving objects (2026-12-06)
+
+Two causes, found with a new model-free check (`ogec_video_loop proxy`: the "model" is a fixed, idempotent per-pixel
+style, so every difference from the style of the source is a loop fault):
+
+1. **Loop fault (fixed).** The edge of a moving object leaves thin strips of wrong pixels. They barely move a 32 px
+   patch's mean error, so the patch was never refreshed and the strip stayed for good. Now a patch with more than
+   1% of pixels off by more than 40 (largest channel) after warping counts as changed (`outlier_share`,
+   `pixel_threshold`).
+2. **Model side (open).** SD-Turbo paints each small refine box (256 px at strength 0.5) in a style of its own and
+   puts traces of the object into the background beside it. Those boxes stay once the object has moved on, so the
+   swept area looks like a patchwork. The loop cannot fix what the model paints.
+
+Proxy, 16 frames, 512 px, min box 256 (mean PSNR vs the ideal, higher = fewer faults; run [`225241Z`](../../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md)):
+
+| Clip | OGEC-9 loop | + outlier check | + settle pass (shipped) | + memory | + painted context |
+|---|---|---|---|---|---|
+| Still with noise | 31.0 | 31.0 | 31.0 | 31.0 | 31.0 |
+| Pan | 44.1 | 44.1 | 44.1 | 44.1 | 44.0 |
+| Moving object | 37.6 | 52.5 | 52.6 | 52.8 | 46.6 |
+
+Pixels refined stay the same (6%, 35%, 30%), so the outlier check costs nothing here.
+
+SD-Turbo, moving object, trail score = PSNR of the last frame in the area the object has left against SD-Turbo's
+painting of the background alone (higher = less trail; run [`225301Z`](../../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md)):
+
+| Clip | OGEC-9 loop | Outlier check | + settle (+ memory) | + painted context | Per-frame |
+|---|---|---|---|---|---|
+| 8 frames | 14.6 dB | 14.0 dB | 14.9 dB | | 24.2 dB |
+| 16 frames | 13.8 dB | | 14.8 dB (far pixels 36% -> 27%) | 13.1 dB | |
+
+- Settle pass (`settle_radius` 2): a patch refined beside the object is refined once more, in its own 256 px box that
+  holds no changed patch, once nothing within 2 patches changes. A small gain; it fires only after the object has
+  moved about 64 px away, so on 8 frames it barely runs. Kept on.
+- Background memory (`memory`): pastes the last painting back when the same background is uncovered again. On these
+  clips the object only uncovers background never seen before (restored about 1% of patches), so no gain. Off by
+  default, opt-in.
+- Painted context (`painted_context`): refine boxes cut from the current painting instead of the raw source. Worse
+  (repainting a painting drifts further from the photo). Off by default, opt-in.
+- Speed: loop 0.035-0.043 fps vs per-frame 0.014 fps on 512 px (2.5-3x), unchanged.
+- Verdict: the loop no longer causes trails; the visible trail with SD-Turbo now comes from painting small boxes
+  separately. Next ideas, to be measured before building: refine the swept area at lower strength, or bigger boxes
+  only where an object has passed. The PC run on A: is still to do.
+- Runs (8 frames): outlier check [`211809Z`](../../HistoryTest/runs/2026-12-06_211809Z_runtime-ogec_08ac318/RUN.md), OGEC-9 baseline [`213029Z`](../../HistoryTest/runs/2026-12-06_213029Z_runtime-ogec_08ac318/RUN.md), per-frame [`213417Z`](../../HistoryTest/runs/2026-12-06_213417Z_runtime-ogec_08ac318/RUN.md),
+  outlier + settle + memory [`215433Z`](../../HistoryTest/runs/2026-12-06_215433Z_runtime-ogec_9c3bf8a/RUN.md). 16 frames: baseline [`221734Z`](../../HistoryTest/runs/2026-12-06_221734Z_runtime-ogec_bd267c8/RUN.md), outlier + settle + memory
+  [`222403Z`](../../HistoryTest/runs/2026-12-06_222403Z_runtime-ogec_bd267c8/RUN.md), plus painted context [`223926Z`](../../HistoryTest/runs/2026-12-06_223926Z_runtime-ogec_12c8ddf/RUN.md).
 
 ---
 
