@@ -84,6 +84,13 @@ impl KvStore {
     }
 }
 
+/// f16 -> f32 for every half bit pattern (256 KiB, built once). A table read is several times faster than the
+/// bit-manipulating conversion on CPUs without a half-precision instruction, and gives identical results.
+fn f16_table() -> &'static [f32] {
+    static T: std::sync::OnceLock<Vec<f32>> = std::sync::OnceLock::new();
+    T.get_or_init(|| (0..=u16::MAX).map(f16_to_f32).collect())
+}
+
 /// Largest finite half-precision value.
 const F16_MAX: f32 = 65504.0;
 
@@ -203,8 +210,9 @@ impl KvPageBuf {
         match self {
             Self::F32(v) => out[..used].copy_from_slice(&v[..used]),
             Self::F16(h) => {
+                let t = f16_table();
                 for (d, &b) in out[..used].iter_mut().zip(&h[..used]) {
-                    *d = f16_to_f32(b);
+                    *d = t[usize::from(b)];
                 }
             }
             Self::I8 { q, scale } => {
