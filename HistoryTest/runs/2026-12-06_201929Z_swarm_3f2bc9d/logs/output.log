@@ -1,0 +1,4 @@
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+ok 2 - Peer swarm: shows the opt-in consent, turns on through the native confirmation, the kill switch turns it off
+ok 3 - every main view opens without page errors
+# 3 passed, 0 failed

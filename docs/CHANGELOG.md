@@ -13,6 +13,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With `NEXUS_NNS_ELASTIC` on, `nexus-runtime run` prints one stderr line of elastic counters (hot, cold and sidecar
   runs, copies, released bytes), so PC timing runs can tell where experts ran from. See `docs/commands/elastic.md`.
 
+
+## 2026-12-06 - Desktop click-through of the Peer swarm screen (SWM-13)
+
+### Added
+- `tauri-native-clickthrough.mjs --only "<prefix>[,…]"` runs only the named checks plus the start and every-view checks (test-only).
+
+### Fixed
+- The Peer swarm check now records the kill-switch state from the `Swarm killed|off` badge (it could record an earlier `Swarm on` text).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d`](../HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md): 3 passed, 0 failed (cloud, real Tauri window, native runtime).
 ## 2026-12-06 - Local connectors: npx and uvx MCP servers on this computer (DEV-36)
 
 ### Added
@@ -45,6 +56,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-06_201955Z_licence_4233c8d`](../HistoryTest/runs/2026-12-06_201955Z_licence_4233c8d/RUN.md) live, 8/8;
   [`201958Z`](../HistoryTest/runs/2026-12-06_201958Z_licence_4233c8d/RUN.md) unit (2 + 1 + 18 passed);
   [`202004Z`](../HistoryTest/runs/2026-12-06_202004Z_licence_4233c8d/RUN.md) full proxy and profile suites.
+
+## 2026-12-06 - Ollama compatibility for direct-load models and load/unload requests
+
+### Fixed
+- `/api/show` answers for models listed for direct loading (GGUF, safetensors, Ollama, LM Studio) instead of 404:
+  architecture, context length, chat template and capabilities (`completion`, plus `tools` when the template mentions
+  tools), read from the file's header. Ollama clients now see them as installed.
+- `/api/generate` accepts a request without `prompt`: an empty prompt loads the model without generating
+  (`done_reason: "load"`), and `keep_alive: 0` with no prompt unloads it (`done_reason: "unload"`), as in Ollama.
+  Before, a missing prompt was refused (422) and an empty one generated 32 tokens. Reported by the 9router port.
+
+### Evidence
+- Test `crates/nexus-runtime/tests/ollama_direct_compat.rs`; run linked in `docs/features/direct-model-loading.md`.
 
 ## 2026-12-06 - NT-12 research: secure aggregation measured
 

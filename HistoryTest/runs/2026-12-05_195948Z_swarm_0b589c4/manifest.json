@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fbb75da45dd877aaaca38c206cf4d8c5448c1f90fd02b40f7923fcec7483c570",
+   "size": 3266
+  },
+  "artifacts/smoke_swm13.py": {
+   "sha256": "ddc88ac4c6115c2d73a6bc35a44addf2dd6fcbaa8ccc4b4d4bf89fe37b5405cc",
+   "size": 9956
+  },
+  "command.txt": {
+   "sha256": "6d0005c9198d7d75c7ae3e206b239000228099b3bae6c37c08e5274d3e25eecc",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "085c71d1774fb633b791eaa0795ebeadb20cb4eeec8a3eda9162e845e8f9b37b",
+   "size": 331
+  },
+  "logs/build-swm13.log": {
+   "sha256": "913bebeffe7f98116bfdc2a11083eb5bd6243ed106bc2bfdd0f8f2a42c332dce",
+   "size": 10196
+  },
+  "logs/output.log": {
+   "sha256": "3af839f3fb64b1849f7c40934b27a97c665741445649acbe4a6312b00d4e886a",
+   "size": 2641
+  },
+  "results/summary.txt": {
+   "sha256": "efbbb4864cd4501afbd62949691cc1d4f4cec2871ccf8954973b44e9bcd1ad13",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b67e0497b708bebfecf4bc30b8004b8ef7401396eb0895dd7837f6e9f9f0c615",
+  "run_id": "2026-12-05_185155Z_swarm_b3c2f9e"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "claude/project-thread-dvqhnl",
+  "collected_utc": "",
+  "commit": "0b589c4f",
+  "count_unit": "",
+  "date_utc": "2026-12-05T19:59:48Z",
+  "dirty": false,
+  "duration_s": 38.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "0b589c4f",
+  "id": "2026-12-05_195948Z_swarm_0b589c4",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 2
+   }
+  },
+  "requested_by": "SWM-13 swarm thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-13 nexus-stuns container image on Windows (rootless Podman machine nexus-a, disk on A:)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

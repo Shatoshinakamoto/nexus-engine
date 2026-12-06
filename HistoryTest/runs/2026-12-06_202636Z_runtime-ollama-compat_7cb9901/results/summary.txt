@@ -1,0 +1,11 @@
+id: 2026-12-06_202636Z_runtime-ollama-compat_7cb9901
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 50
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.1
+commit: 7cb990188a76bebee59f3bd595ccec0f1ed82f34
+machine: cloud
