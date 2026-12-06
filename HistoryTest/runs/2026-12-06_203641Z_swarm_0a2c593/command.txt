@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cat /tmp/swm13ct/tap2.log

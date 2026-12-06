@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-latency",
+  "bench_id": "2026-12-06_201500Z_runtime-latency_92d821f",
+  "branch_or_pr": "",
+  "category": "prefill-latency",
+  "commit": "92d821fdb96a941fdfb7bbe1281179d44dd6f5a1",
+  "date_utc": "2026-12-06T20:15:00Z",
+  "machine": "cloud container",
+  "made_by": "add",
+  "made_utc": "2026-12-06T20:41:56Z",
+  "source_run": "2026-12-06_201500Z_runtime-latency_92d821f",
+  "title": "LAT-11 prefill attention all items: interleaved A/B (cloud 4 vCPU)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

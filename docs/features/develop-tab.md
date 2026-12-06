@@ -154,7 +154,11 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 - **Isolation.** On Linux with bubblewrap (`/usr/bin/bwrap`) the program sees the system read-only, an empty home
   folder and a fresh `/tmp`; it can change only its own folder (`<data>/local-connectors/<id>`) and the folder you
   shared; it gets its own process, IPC and host-name namespaces, the network only when allowed, and it dies with the
-  app. Windows and macOS have no isolation yet; the card and the dialog say so.
+  app. On macOS the program runs under the built-in sandbox (`/usr/bin/sandbox-exec`, Seatbelt): it cannot read
+  your home folder except its own folder, the shared folder and its toolchain folders, can write only to its own
+  folder and the shared folder, and gets the network only when allowed. On Windows each connector gets its own Job
+  Object: the program and everything it starts end together (when stopped, idle or when the app quits), at most 64
+  processes and 4 GiB of memory, but it can still read and change your files; the card and the dialog say so.
 - Programs are started directly, never through a shell. Shells, `sudo` and inline code (`node -e`, `python -c`) are
   refused, as are variables that change how programs load code (`PATH`, `LD_*`, `DYLD_*`, `NODE_OPTIONS`,
   `PYTHONPATH`, ...). At most 12 are saved and 4 run at once; idle ones stop after 15 minutes.
@@ -180,7 +184,7 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 | Add from GitHub | Yes (DEV-25): link repositories on the project page, pick up to 4 files per message |
 | Models on other services | Yes (DEV-27): models on saved P2P-AI gateways and OpenAI-compatible providers appear in the model picker |
 | Share | Yes as a file (DEV-28): a standalone page with no scripts; no cloud link by design |
-| Voice dictation, read aloud | Not built (DEV-29, see limits) |
+| Voice dictation | **Dictate** button in the Develop composer (DEV-29): speech is turned into text by the local runtime and added to the message box for you to check and send. Read aloud is not built. |
 | Memory across chats | The project board is the memory; no separate personal memory |
 
 ## 2. How it works
@@ -228,6 +232,33 @@ sequenceDiagram
 | Model claims | A model's "done" without passing checks goes to `review` for you to confirm. |
 | Today's focus | Items in `now` first, then the highest-priority queued items, five in total. |
 
+### Dictation (DEV-29)
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant UI as Develop composer
+  participant C as App core (voice.arm / voice.transcribe)
+  participant W as Window (permission handler)
+  participant R as Local runtime /v1/audio/transcriptions
+  P->>UI: Press Dictate
+  UI->>C: voice.arm {on:true}
+  C->>P: Native dialog, once per app run
+  C-->>UI: armed for 130 s
+  UI->>W: getUserMedia (microphone)
+  W-->>UI: allowed only while armed and only for the app page
+  P->>UI: Press Stop dictation (or 120 s limit)
+  UI->>UI: 16 kHz mono PCM16 WAV, mic tracks stopped
+  UI->>C: voice.transcribe {audio: base64 WAV}
+  C->>C: check_wav (format, length, size)
+  C->>R: POST audio/wav (loopback only)
+  R-->>C: {text}
+  C-->>UI: text (added to the message box, never sent)
+```
+
+The recording never leaves the computer: it goes only to the local NEXUS runtime on 127.0.0.1. The runtime needs a
+Whisper model folder installed; without one it answers "no speech backend" and the app says so.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -264,6 +295,9 @@ sequenceDiagram
 | A local server floods the app | Lines capped at 4 MiB, 60 s per request (180 s for the first start), 4 running, idle stop after 15 minutes, process group killed on stop | CWE-400 |
 | A shared page runs code | All text escaped; page CSP `default-src 'none'; style-src 'unsafe-inline'` | CWE-79 |
 | Saved panel layout or feedback tampered with | Parsed with allow-lists; unknown values dropped | CWE-20 |
+| A page script turns on the microphone | The window grants the microphone only while `voice.arm` holds a 130 s window, only to the app page; the first arm in each app run asks in a native dialog; Permissions-Policy `microphone=(self)` blocks frames | CWE-250, CWE-359, NIST AC-6 |
+| A crafted recording attacks the speech decoder | `voice.transcribe` accepts only RIFF/WAVE PCM16, 1-2 channels, 8-48 kHz, 0.2-120 s, at most 4 MiB, before anything is sent | CWE-20, CWE-400 |
+| Speech leaks into logs | The activity log records only the length in seconds; no audio and no text are kept | CWE-532 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
 
 This is code written to these controls; it is not an assessment or a compliance claim.
@@ -312,8 +346,12 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - Chats with a remote model do not stream (the whole reply arrives at once, within 180 s) and cannot be stopped or
   added to mid-answer. **Open in Chat** for such a chat opens it in Chat, which only talks to local models.
 - Page text is taken from HTML by a simple tag stripper; pages that need JavaScript show little text.
-- Voice (DEV-29) is not built: the runtime's transcription route takes multipart uploads the desktop bridge does not
-  carry yet, and microphone access in the desktop window needs its own permission handling and testing on each OS.
+- Dictation (DEV-29) is tested with a fake microphone in Chromium and with a fake runtime in the core tests only;
+  no real microphone or Whisper model has been used yet, and the desktop window has not been tried on Windows or
+  macOS (DEV-11). On Linux the WebKitGTK window does not offer microphone access, so the Dictate button is hidden
+  there. Read aloud is not built.
+- Accepted risk: after you allow the microphone once in an app run, page script in the app can arm it again without
+  a new dialog until the app restarts. Every arm and transcription is written to the activity log.
 - Connectors (DEV-30..32) are checked against fakes and the browser preview only; no real Notion, Slack or GitHub
   sign-in has been run yet. Some vendors only let approved apps register (Slack), and some need a registered OAuth
   app (GitHub: use a key). Connector results are text only; pictures and other media in results are left out.
@@ -325,8 +363,11 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - Provider presets come from 9router's list and the community models.dev catalog; an address can change after the
   catalog date. Test a connection before relying on it.
 - On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
-- Local connectors (DEV-36) are isolated only on Linux with bubblewrap. On Windows and macOS they run with your
-  rights and can read your files (accepted risk, see SECURITY-LOG); add only servers you trust. Inside bubblewrap the
+- Local connectors (DEV-36) are isolated from your files on Linux (bubblewrap) and macOS (Seatbelt). On Windows the
+  Job Object only ties the process tree together and caps it; the program runs with your rights and can read your
+  files (accepted risk, see SECURITY-LOG); add only servers you trust. The macOS sandbox and the Windows job are
+  written to the documented APIs and type-checked for Windows, but have not run on a Mac or the Windows PC yet;
+  `sandbox-exec` is marked deprecated by Apple but still ships and is what Codex CLI uses. Inside bubblewrap the
   system folders stay readable (not your home), and with the network on the program can reach any address,
   including this computer's services. npx and uvx download the package on the first start (allow the network then;
   you can switch it off afterwards only if the package stays cached in the connector's own folder). Tested on Linux
@@ -363,6 +404,10 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 
 ## 8. Test evidence
 
+macOS sandbox and Windows job (DEV-36b): [Rust 236/236](../../HistoryTest/runs/2026-12-06_203047Z_claude-rust_96a6cd6/RUN.md),
+[Windows type check of the job code](../../HistoryTest/runs/2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6/RUN.md),
+[UI 308/308](../../HistoryTest/runs/2026-12-06_203059Z_claude-ui_96a6cd6/RUN.md); not yet run on a Mac or the Windows PC.
+
 Local connectors (DEV-36): [Rust 235/235](../../HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e/RUN.md),
 [real npm and PyPI servers inside bubblewrap](../../HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e/RUN.md),
 [UI 308/308](../../HistoryTest/runs/2026-12-06_202348Z_claude-ui_e60be9e/RUN.md),
@@ -379,6 +424,10 @@ Providers and connectors (DEV-30..32): [Rust 220/220](../../HistoryTest/runs/202
 Connectors (DEV-25..28): [Rust 212/212](../../HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2/RUN.md),
 [UI 282/282](../../HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md),
 [preview click-through 20/20](../../HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md).
+
+Dictation (DEV-29): [Rust 240/240](../../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md),
+[UI 312/312](../../HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md),
+[preview click-through 7/7](../../HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md).
 
 See the HistoryTest runs linked from the [plan](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) and the
 [CHANGELOG entry of 2026-12-05](../CHANGELOG.md).

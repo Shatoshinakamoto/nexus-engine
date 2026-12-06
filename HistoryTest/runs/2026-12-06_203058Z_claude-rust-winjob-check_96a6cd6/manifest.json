@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e81fdc9da729ab5decec94b1184fb1986ce9859bd5327cf52b7d1dc4e524de41",
+   "size": 1821
+  },
+  "artifacts/Cargo.toml": {
+   "sha256": "3cc184368ed74ea7ed677a1c7194de76a0bf37ab239cbd970aa988142f060ca4",
+   "size": 257
+  },
+  "artifacts/lib.rs": {
+   "sha256": "5c85c517c3728af31d9b92e56be5f75729ef65afdced1c45f3b5e9a50dca4cf2",
+   "size": 2786
+  },
+  "command.txt": {
+   "sha256": "a5fa3649598cd8bd97f311c1e88cc7e31a490f0c8dc2d2e843dcb2a89ab01ae9",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "1aa42c52a87d2fd69479d3c18dec590e89b8d49af69364ea5d052baec5d13021",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "4135aac1c18428a40395ebda19d44afb10714be25d9741c59f97313f4c3614a9",
+   "size": 169
+  },
+  "results/summary.txt": {
+   "sha256": "0e04caeb807dc919cf8472928907e8dd09a350e41299f4fde1d7973ff0d152db",
+   "size": 304
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a1d87bf4f026264a1c41d44ad5dc9b4cc68fd08e8dd237bd48802bf8e985ece2",
+  "run_id": "2026-12-06_203047Z_claude-rust_96a6cd6"
+ },
+ "run": {
+  "area": "claude-rust-winjob-check",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "96a6cd625abe9b1b7b140c3dc2d237deca8562d6",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:30:58Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows type check of the local connector Job Object code (DEV-36b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

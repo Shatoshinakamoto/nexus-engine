@@ -7,6 +7,49 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Develop dictation (DEV-29)
+
+### Added
+- **Dictate** button in the Develop composer: records the microphone, sends a 16 kHz mono WAV to the local runtime's
+  `/v1/audio/transcriptions` and adds the text to the message box (never sent by itself). Hidden where the window
+  offers no microphone (Linux WebKitGTK).
+- Bridge methods `voice.arm` (opens a 130 s microphone window; native dialog once per app run) and
+  `voice.transcribe` (WAV checks, then raw `audio/wav` POST). Bridge now has 70 methods.
+- `HttpRequest.raw` in the core HTTP client for non-JSON request bodies, capped like JSON bodies.
+- `claude-rust/src-tauri/Info.plist` with the macOS microphone usage text.
+
+### Changed
+- Tauri window grants the microphone to the app page only while dictation is armed; Permissions-Policy is now
+  `microphone=(self)`.
+
+Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md), [UI](../HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md),
+[click-through 7/7](../HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md).
+
+## 2026-12-06 - Prefill attention for all prompt tokens at once (LAT-11)
+
+### Changed
+- Batched prefill appends every prompt token's key/value first, then attends all tokens of the block at once over the worker pool, split by key/value head group with strided tokens. Bit-identical (new test `lat11_prefill_attention.rs`, same tokens on SmolLM2 and Qwen2.5 0.5B). Attention kernel time on a 1,578-token prompt: SmolLM2 2.36 to 1.77 s, Qwen 2.23 to 1.97 s (cloud, 4 vCPU). `NEXUS_PREFILL_ATTN_ITEMS=0` keeps the old path. [Tests](../HistoryTest/runs/2026-12-06_203642Z_runtime-latency_32cba3b/RUN.md).
+
+## 2026-12-06 - `nexus-runtime run` prints elastic precision counters (NNS-9)
+
+### Added
+- With `NEXUS_NNS_ELASTIC` on, `nexus-runtime run` prints one stderr line of elastic counters (hot, cold and sidecar
+  runs, copies, released bytes), so PC timing runs can tell where experts ran from. See `docs/commands/elastic.md`.
+
+
+## 2026-12-06 - Local connectors: macOS sandbox and Windows job (DEV-36b)
+
+### Added
+- macOS: local connectors run under Seatbelt (`sandbox-exec`) with a fixed profile; home unreadable except the
+  connector's folder, shared folder and toolchain folders; writes only there; network only when allowed.
+- Windows: one Job Object per local connector (kill on close, 64 processes, 4 GiB); the card says the program can
+  still read and change files.
+- `localMcp.list` reports `isolation` `seatbelt` or `windows-job` as well.
+
+### Evidence
+- Linux tests and the Windows type check of the job code are in the HistoryTest runs linked from
+  docs/features/develop-tab.md §8. Not yet run on macOS or the Windows PC.
+
 ## 2026-12-06 - Desktop click-through of the Peer swarm screen (SWM-13)
 
 ### Added
@@ -14,9 +57,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - The Peer swarm check now records the kill-switch state from the `Swarm killed|off` badge (it could record an earlier `Swarm on` text).
+- The kill-switch wait now waits for `Swarm killed` (the PC run caught a one-refresh `Swarm off` before the badge settled).
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d`](../HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md): 3 passed, 0 failed (cloud, real Tauri window, native runtime).
+- [`HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439`](../HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439/RUN.md): 3 passed, 0 failed (owner's PC, Windows WebView2 window).
+- [`HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593`](../HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593/RUN.md): 3 passed, 0 failed (cloud re-run after the wait fix).
 ## 2026-12-06 - Local connectors: npx and uvx MCP servers on this computer (DEV-36)
 
 ### Added

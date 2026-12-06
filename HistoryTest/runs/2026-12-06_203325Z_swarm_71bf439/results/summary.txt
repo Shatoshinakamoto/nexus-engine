@@ -1,0 +1,11 @@
+id: 2026-12-06_203325Z_swarm_71bf439
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 0.1
+commit: 71bf439ab7bbf8d07c2b20af0d202095686a07db
+machine: pc

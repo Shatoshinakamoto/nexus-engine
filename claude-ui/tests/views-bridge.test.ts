@@ -357,6 +357,8 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.mcp.call("notion", "search", { query: "x" }),
     bridge.mcp.signIn("notion"),
     bridge.mcp.signOut("notion"),
+    bridge.voice.arm(true),
+    bridge.voice.transcribe("UklGRg=="),
     bridge.localMcp.list(),
     bridge.localMcp.save({ id: "stdio-mem", name: "Memory", argv: ["npx", "-y", "x"], env: [], folders: [], network: true }),
     bridge.localMcp.remove("stdio-mem"),

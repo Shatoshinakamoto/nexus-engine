@@ -2,6 +2,36 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Microphone for Develop dictation (DEV-29)
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-250, CWE-359, CWE-20, CWE-400, CWE-532 controls
+- **Severity:** n/a (new capability, scoped)
+- **Affected:** claude-rust/core/src/voice.rs, voice_bridge.rs, http.rs, bridge.rs, limits.rs; src-tauri/src/window.rs,
+  tauri.conf.json, Info.plist; claude-ui DevelopThreads.tsx, lib/voice.ts
+- **What changed:** the window used to refuse every web permission. It now grants the microphone only when
+  `voice::mic_allowed()` (a 130 s window opened by `voice.arm`) and only to a webview showing the app origin
+  (`is_app_page`); everything else stays denied. The first arm in each app run asks in a native dialog.
+  Permissions-Policy `microphone=(self)` keeps frames out. `voice.transcribe` accepts only RIFF/WAVE PCM16,
+  1-2 channels, 8-48 kHz, 0.2-120 s, at most 4 MiB, and posts it only to the loopback runtime. The activity log
+  records the length in seconds only. The UI stops every microphone track after recording or on leaving the chat.
+- **Accepted risk:** after the first allow in an app run, page script in the app can re-arm the microphone without
+  a new dialog until restart (the app page is already trusted with the bridge; arms are audited). Not tested on a
+  real microphone or on Windows/macOS windows yet (DEV-11).
+- **Why it is secure now:** least privilege by time and origin (NIST AC-6), input validation at the trust boundary
+  (ASVS V5.1), no sensitive data in logs (NIST AU-9).
+- **Verification:** HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574 (240 pass), HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574 (312 pass),
+  HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574 (7/7); `cargo check -p claude-rust` clean; gitleaks on the runs.
+
+## 2026-12-06 — Local connectors: macOS sandbox and Windows Job Object (DEV-36b)
+- **Type:** hardening + accepted risk (narrowed)
+- **CVE / CWE / advisory:** none; CWE-94, CWE-400, CWE-404, CWE-552 controls
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs` (`Isolation::Seatbelt`, `Isolation::WindowsJob`, `SEATBELT_PROFILE`, `win_job`), `local_mcp_bridge.rs`, `claude-ui` LocalConnectors card
+- **What changed:** macOS runs local connectors under Seatbelt (`/usr/bin/sandbox-exec`, fixed path) with deny-by-default rules: reads allowed except the home folder (connector folder, shared folders, toolchain folders and CA files re-allowed), metadata readable, writes only to the connector folder, shared folders and a few devices, network only when allowed. All paths are passed as `-D` parameters, never written into the profile text. Windows puts each connector's process in its own Job Object (kill on close, 64 processes, 4 GiB, die on unhandled exception).
+- **Why it is secure now:** least privilege for local programs on macOS (NIST AC-6, SC-39); on Windows no orphaned process trees and bounded resources (CWE-404, CWE-400).
+- **Accepted risk:** Windows still has no file isolation (the program runs with the person's rights; the UI says so). The child is assigned to its job right after it starts, so a process it starts within the first microseconds could escape the job (TODO(security): CREATE_SUSPENDED start, then a low-integrity or AppContainer token). On macOS `mach-lookup` is allowed broadly (needed for DNS and system services) and `sandbox-exec` is deprecated by Apple. Neither part has run on a Mac or the Windows PC yet; the Windows job code was type-checked for `x86_64-pc-windows-msvc` with windows-sys 0.61.2.
+- **Verification:** see the HistoryTest runs in docs/features/develop-tab.md §8 (Linux tests incl. `seatbelt_profile_takes_paths_only_as_parameters`, Windows `cargo check` of the job module).
+
 ## 2026-12-06 — Local connectors run approved programs in a sandbox (DEV-36)
 - **Type:** hardening (new capability with controls) + accepted risk
 - **CVE / CWE / advisory:** none; CWE-78, CWE-250, CWE-400, CWE-427, CWE-451, CWE-526, CWE-552 controls

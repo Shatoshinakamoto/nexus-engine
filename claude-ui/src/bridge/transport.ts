@@ -127,6 +127,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       signIn: (id) => c("mcp.signIn", { id }),
       signOut: (id) => c("mcp.signOut", { id }),
     },
+    voice: {
+      arm: (on) => c("voice.arm", { on }),
+      transcribe: (audio) => c("voice.transcribe", { audio }),
+    },
     localMcp: {
       list: () => c("localMcp.list"),
       save: (connector) => c("localMcp.save", { connector }),

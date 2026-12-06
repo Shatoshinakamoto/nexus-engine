@@ -625,6 +625,8 @@ impl Bridge {
             "mcp.call" if local_target(&p) => self.local_call(&p).await,
             "mcp.tools" => self.mcp_tools(&p).await,
             "mcp.call" => self.mcp_call(&p).await,
+            "voice.arm" => self.voice_arm(&p).await,
+            "voice.transcribe" => self.voice_transcribe(&p).await,
             "localMcp.list" => self.local_mcp_list().await,
             "localMcp.save" => self.local_mcp_save(field(&p, "connector")).await,
             "localMcp.remove" => self.local_mcp_remove(field(&p, "id")).await,
@@ -1793,6 +1795,11 @@ mod local_mcp_bridge;
 fn local_target(p: &Value) -> bool {
     field(p, "id").and_then(Value::as_str).is_some_and(|i| i.starts_with(crate::mcp_stdio::ID_PREFIX))
 }
+
+// Dictation for Develop (plan DEV-29); remove with its two match arms, crate::voice and the window's microphone
+// rule to drop it.
+#[path = "voice_bridge.rs"]
+mod voice_bridge;
 
 // Chat with models on saved Connections from Develop (plan DEV-27); remove with its match arm to drop it.
 #[path = "remote_chat_bridge.rs"]
@@ -3652,6 +3659,50 @@ mod tests {
     /// GitHub alternatives (2026-12-06): Codeberg and gitlab.com work without a saved connection and take their own
     /// stored key; another host needs a saved gitea/gitlab connection and gets only that connection's key; an
     /// unknown host is refused before any request. Local model servers take http only on this computer or the LAN.
+    /// Dictation (DEV-29): the microphone opens only after the person allowed it once in this run and while a
+    /// recording window is open; only checked WAV recordings go to the local runtime, as raw audio/wav; the log
+    /// keeps neither audio nor text.
+    #[tokio::test]
+    async fn dictation_opens_the_microphone_only_when_allowed_and_sends_checked_wav_to_the_runtime() {
+        let s = setup(
+            "bridge-voice",
+            vec![
+                (200, "application/json", "{\"text\":\" hello from the mic \"}", vec![]),
+                (503, "application/json", "{\"error\":{\"message\":\"no speech backend is installed\"}}", vec![]),
+            ],
+        );
+        let bad = s.ok("voice.transcribe", json!({"audio": "T2dnUw=="})).await;
+        assert_eq!(code(&bad), "E_BAD_REQUEST");
+        assert!(s.http.sent.lock().unwrap().is_empty(), "refused before any request");
+        crate::voice::disarm();
+        s.answers(Some(false));
+        assert_eq!(s.ok("voice.arm", json!({"on": true})).await["declined"], true);
+        assert!(!crate::voice::mic_allowed());
+        s.answers(Some(true));
+        assert_eq!(s.ok("voice.arm", json!({"on": true})).await["armed"], true);
+        assert!(crate::voice::mic_allowed());
+        let asked = s.asked();
+        assert_eq!(s.ok("voice.arm", json!({"on": true})).await["armed"], true);
+        assert_eq!(s.asked(), asked, "allowed once per run");
+        assert_eq!(s.ok("voice.arm", json!({"on": false})).await["armed"], false);
+        assert!(!crate::voice::mic_allowed());
+        use base64::Engine as _;
+        let wav = base64::engine::general_purpose::STANDARD.encode(crate::voice::test_wav(16_000, 1, 1.5));
+        let r = s.ok("voice.transcribe", json!({"audio": wav})).await;
+        assert_eq!(r["text"], "hello from the mic", "{r}");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(sent[0].path, "/v1/audio/transcriptions");
+            assert_eq!(sent[0].port, 21436, "the runtime's port");
+            let (ct, body) = sent[0].raw.as_ref().unwrap();
+            assert_eq!((*ct, &body[0..4]), ("audio/wav", &b"RIFF"[..]));
+        }
+        let r = s.ok("voice.transcribe", json!({"audio": wav})).await;
+        assert!(r["error"].as_str().unwrap().contains("no speech backend"), "{r}");
+        let log: String = s.audit.list(20).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
+        assert!(log.contains("voice.arm") && log.contains("voice.transcribe") && !log.contains("hello from the mic"), "{log}");
+    }
+
     /// Local connectors (DEV-36): only an allowed command line is saved, nothing starts while Connections are
     /// off, tools come from a real stdio program (inside bubblewrap when this computer has it), each call asks,
     /// remote connections cannot take a `stdio-` id, and the log keeps neither arguments nor keys.
