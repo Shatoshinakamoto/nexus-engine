@@ -84,11 +84,19 @@ impl KvStore {
     }
 }
 
-/// f16 -> f32 for every half bit pattern (256 KiB, built once). A table read is several times faster than the
-/// bit-manipulating conversion on CPUs without a half-precision instruction, and gives identical results.
-fn f16_table() -> &'static [f32] {
-    static T: std::sync::OnceLock<Vec<f32>> = std::sync::OnceLock::new();
-    T.get_or_init(|| (0..=u16::MAX).map(f16_to_f32).collect())
+/// Branch-free IEEE half -> f32, exact for every input (zero, subnormal, normal, infinity, NaN payloads).
+///
+/// The exponent/mantissa bits are moved into f32 position and multiplied by 2^112, which rebiases the exponent and
+/// normalises subnormals exactly (a power-of-two scale never rounds). Infinity/NaN (exponent 31) get exponent 255.
+/// No table lookup, so loops over a row auto-vectorise (the table gather was the remaining f16 KV cost).
+/// Checked bit-for-bit against `f16_to_f32` for all 65,536 inputs in the tests.
+#[inline(always)]
+fn half_to_f32(h: u16) -> f32 {
+    let h = u32::from(h);
+    let mag = (h & 0x7fff) << 13;
+    let scaled = (f32::from_bits(mag) * f32::from_bits(0x7780_0000)).to_bits(); // * 2^112
+    let inf_nan = if (h & 0x7c00) == 0x7c00 { 0x7f80_0000 | mag } else { scaled };
+    f32::from_bits(((h & 0x8000) << 16) | inf_nan)
 }
 
 /// Largest finite half-precision value.
@@ -214,9 +222,8 @@ impl KvPageBuf {
         match self {
             Self::F32(v) => out.copy_from_slice(&v[a..a + n]),
             Self::F16(h) => {
-                let t = f16_table();
                 for (d, &b) in out.iter_mut().zip(&h[a..a + n]) {
-                    *d = t[usize::from(b)];
+                    *d = half_to_f32(b);
                 }
             }
             Self::I8 { q, scale } => {
@@ -264,9 +271,8 @@ impl KvPageBuf {
         match self {
             Self::F32(v) => out[..used].copy_from_slice(&v[..used]),
             Self::F16(h) => {
-                let t = f16_table();
                 for (d, &b) in out[..used].iter_mut().zip(&h[..used]) {
-                    *d = t[usize::from(b)];
+                    *d = half_to_f32(b);
                 }
             }
             Self::I8 { q, scale } => {
@@ -290,6 +296,13 @@ impl KvPageBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn half_decode_matches_reference_for_every_bit_pattern() {
+        for h in 0..=u16::MAX {
+            assert_eq!(half_to_f32(h).to_bits(), f16_to_f32(h).to_bits(), "{h:#06x}");
+        }
+    }
 
     #[test]
     fn parse_names() {
