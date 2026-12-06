@@ -179,7 +179,7 @@ video and audio fields.
 | `OGEC-5` | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks. | `speech_vad.rs` (`StreamingVad`), new `ogec_barge.rs`, `ogec_tts.rs` (cancel flag), `ogec_speech.rs` | `OGEC-3`, `OGEC-4` or `OGEC-6` | Speech-start to silence time over 20 trials, archived. | done (2026-12-01, section 9.9); the realtime channel itself (`UNX-D6`) and the desktop UI (`OGEC-14`) are still to come |
 | `OGEC-6` | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed. | `ogec_tts.rs`, `ogec_speech.rs`, `server.rs` / `unx_routes.rs` routes | `OGEC-3` | Word error rate with Whisper tiny, first-audio latency, real-time factor, archived (section 9.5); comparison with Piper on the owner's PC still to do. | done (2026-12-01) |
 | `OGEC-6b` | Speed up native speech: description attention computed once per request; optional Q8_0 decoder layers (output heads f32); smaller codec context for streaming. | `ogec_tts.rs` (`FastDecoder`, `Precision`), `ogec_speech.rs` | `OGEC-6` | Real-time factor, first audio and Whisper WER before/after, archived (section 9.6). | done (2026-12-01); Piper comparison on the owner's PC done (section 9.8) |
-| `OGEC-6c` | Native fast voice: a non-autoregressive VITS / Piper-class model on candle inside NEXUS, so speech is faster than real time on CPU without an external process. | new `ogec_vits.rs` | `OGEC-6` | Real-time factor below 1 on 4 vCPU and Whisper WER no worse than Parler on the 9.5 sentences, archived. | todo |
+| `OGEC-6c` | Native fast voice: a non-autoregressive VITS / Piper-class model on candle inside NEXUS, so speech is faster than real time on CPU without an external process. | new `ogec_vits.rs` | `OGEC-6` | Real-time factor below 1 on 4 vCPU and Whisper WER no worse than Parler on the 9.5 sentences, archived. | done 2026-12-06: VITS (vits-ljs, MIT) + native CMUdict pronunciation; RTF 0.39 whole / 0.50 streamed, first audio 0.35 s, WER 0.03 vs Parler 0.38; default engine of the speech routes (section 9.14) |
 | `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | done 2026-12-01: release on idle timer or low free memory, status route; section 9.11 |
 | `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
 | `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | partial 2026-12-05: loop built and measured (section 9.12); still clips 7.7x, pan 2.3x and steadier than per-frame; moving objects leave a trail, so `OGEC-9b` (occlusion handling) and the PC run on A: remain |
@@ -509,6 +509,37 @@ Runs: per-frame and first loop [`143229Z`](../../HistoryTest/runs/2026-12-05_143
 low-memory fallback, video loop error 12 and a 256 px minimum box. Run [`200129Z`](../../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md): written, verified, and refused
 when written twice, signed by an untrusted key, changed by one byte, or checked against another component. Unit test
 flips every byte of a sample file and expects a refusal each time. Nothing applies the profile automatically yet.
+
+### 9.14 `OGEC-6c`: native fast voice (VITS) with native pronunciation (2026-12-06)
+
+`ogec_vits.rs` runs VITS trained on LJ Speech (`kakao-enterprise/vits-ljs`, MIT, 36 M parameters loaded; the 30 M
+training-only posterior encoder is skipped) on candle: text encoder with relative attention, stochastic duration
+predictor in reverse (rational-quadratic spline flows), four coupling flows, HiFi-GAN decoder. `ogec_g2p.rs` makes
+the eSpeak-style IPA the model was trained on from the CMU Pronouncing Dictionary (BSD-2-Clause), so NEXUS does not
+need eSpeak NG (GPL-3, an external program). Run [`210046Z`](../../HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md), 4 vCPU, 6 fixed
+sentences, Whisper tiny as the judge:
+
+| Engine | Real-time factor | First audio | Whisper WER (mean) |
+|---|---|---|---|
+| VITS, whole clip | 0.39 | (whole clip) | 0.028 |
+| VITS, streamed (first chunk 24 frames, doubling to 256, 13 frames context) | 0.50 | 354 ms | 0.028 |
+| VITS, streamed with eSpeak NG phonemes (upper bound for the front end) | 0.55 | 375 ms | 0.028 |
+| Parler-TTS tiny Q8, streamed (`OGEC-6b`) | 5.75 | 1175 ms | 0.228 (0.378 whole clip) |
+
+- **Parity**: against the Hugging Face implementation with all noise 0, same length, max difference 7e-5, 81 dB SNR.
+- **Decoder speed**: the HiFi-GAN decoder is 98 % of the work. candle's im2col convolution gave RTF 1.27; one
+  matrix product per kernel tap gave 0.75; calling the `gemm` kernel directly with accumulation and in-place
+  activations gave 0.40. PyTorch (oneDNN) does 0.23 on the same machine, so more tuning is possible.
+- **Streaming is exact**: the decoder's receptive field is 13 frames; with that much context on both sides the joined
+  stream is bit-identical to the whole clip (8 frames: 26 dB, 12 frames: 103 dB). Chunks double in size so the
+  context costs about 30 % instead of 80 % with fixed small chunks.
+- **Pronunciation**: the dictionary front end reaches the same WER as eSpeak NG on these sentences. One fix was needed:
+  "there" was read without stress and Whisper heard "below their" for "hello there".
+- **Wiring**: both speech routes choose VITS when it is installed and the request has no voice description; a
+  description (or `engine: parler`) goes to Parler. VITS honours `speed` 0.5..=2, also on `/v1/audio/speech`.
+  HTTP run [`210108Z`](../../HistoryTest/runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md): 16/16 VITS checks and the 19 Parler checks pass.
+- Not measured yet: the owner's PC, and Piper vs VITS side by side (both are VITS-class; Piper's ONNX runtime is
+  probably faster on the PC).
 
 ---
 

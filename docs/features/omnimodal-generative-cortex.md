@@ -23,6 +23,10 @@ This page covers the first two measured pieces:
 - **`OGEC-6`**: a native text-to-speech engine that runs inside NEXUS (`ogec_tts.rs`, Parler-TTS tiny v1,
   Apache-2.0), streamed on `POST /v1/nexus/speech/generate/stream` and used by `POST /v1/audio/speech` when no Piper
   worker is installed, so speech no longer needs an external process.
+- **`OGEC-6c`**: a fast native voice (`ogec_vits.rs`, VITS trained on LJ Speech, MIT) with native English
+  pronunciation (`ogec_g2p.rs`, CMU Pronouncing Dictionary). About 0.4x real time on 4 vCPU, first audio about
+  0.35 s, lower word error rate than Parler; the speech routes use it by default and keep Parler for requests
+  that describe a voice.
 - **`OGEC-5`**: barge-in. A live voice-activity detector (`speech_vad::StreamingVad`) fed in 20 ms pieces, a
   `PlaybackQueue` (`ogec_barge.rs`) whose `barge_in()` drops unplayed audio and raises the engine's cancel flag, and
   a cancel check before every Parler decoder step and codec decode. Over HTTP, closing the stream raises the flag.
@@ -163,6 +167,14 @@ curl -X POST http://127.0.0.1:11436/v1/audio/speech -H 'content-type: applicatio
 cargo build --release -p nexus-runtime --example ogec_tts_stream --example ogec_barge_in
 OGEC_TTS_PRECISION=q8 target/release/examples/ogec_tts_stream ~/models/parler-tts-tiny ~/models/whisper-tiny /tmp/ogec6 42 20:10:3,43:20:3 -- "Hello there."
 
+# OGEC-6c: fast native voice (MIT model + BSD-2-Clause dictionary, no opt-in); used by default when installed
+python3 scripts/real/fetch_models.py fetch vits-ljs --dest ~/models          # place it in <models-dir>/vits-ljs
+curl -N -X POST http://127.0.0.1:11436/v1/nexus/speech/generate/stream -H 'content-type: application/json' \
+  -d '{"input":"The weather is sunny and warm this afternoon.","speed":1.1,"seed":7}'
+#   "engine":"parler" (or a "description") picks Parler; "temperature":0 gives a repeatable flat reading
+cargo build --release -p nexus-runtime --example ogec_vits_stream
+target/release/examples/ogec_vits_stream ~/models/vits-ljs ~/models/whisper-tiny /tmp/ogec6c 42 24:256:13 -- "Hello there."
+
 # OGEC-7: engines load on first use; release after 5 idle minutes, or after 30 s idle when under 2 GB free
 NEXUS_GEN_IDLE_SECS=300 NEXUS_GEN_FREE_FLOOR_MB=2048 target/release/nexus-runtime serve --models-dir ~/models
 curl -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" http://127.0.0.1:11436/v1/nexus/generators
@@ -190,7 +202,10 @@ In code: `decode_tiled(&latents, TileSpec { tile: 32, overlap: 8 }, |t| vae_deco
 
 No new crates. `candle-core`, `candle-nn`, `candle-transformers` 0.11.1 (already pinned; see `docs/SECURITY-LOG.md`).
 Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), `parler-tts/parler-tts-tiny-v1`
-(Apache-2.0), pinned by commit and SHA-256 on 2026-12-01. No live CVE lookup applies to model weights; the Rust crates
+(Apache-2.0), pinned by commit and SHA-256 on 2026-12-01; `kakao-enterprise/vits-ljs` (MIT, revision 3bcb8321) and
+`cmusphinx/cmudict` `cmudict.dict` (BSD-2-Clause, commit 74790861, SHA-256 81917843...) pinned on 2026-12-06. OGEC-6c
+adds `gemm` 0.19.0 as a direct dependency of `nexus-runtime`; it was already in `Cargo.lock` through candle (no new
+crate; status in `docs/SECURITY-LOG.md`). No live CVE lookup applies to model weights; the Rust crates
 are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 
 ## 6. Limitations and known risks
@@ -216,7 +231,12 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   sentences was 0.33, 0.25 and 0.0. The model has no speed control and one voice family; `/v1/audio/speech` on it
   accepts only `voice: default`, `speed: 1.0` and `wav`. On the owner's PC (Ryzen 9 5900X) Piper synthesises
   80-150 times faster than NEXUS Q8 with comparable intelligibility (plan section 9.8), so Piper stays the preferred
-  engine when installed and Parler is the no-install fallback; a native fast voice is planned as `OGEC-6c`.
+  engine when installed and Parler is the no-install fallback; the native fast voice is now `OGEC-6c` (VITS).
+- The VITS voice (`OGEC-6c`) is one fixed female US-English voice (LJ Speech); it takes no voice description and
+  speaks English only. Words missing from the dictionary go through simple spelling rules and can be mispronounced
+  (names, new words); numbers up to 12 digits, a few abbreviations and `& % + @` are spelled out. Its decoder uses
+  `unsafe` calls into the `gemm` kernel; every call is bounds-checked first (`gemm_acc`). Not yet measured on the
+  owner's PC or against Piper side by side.
 - Barge-in assumes the microphone does not hear the speaker (headphones or echo cancellation). The time from the
   voice onset to silence is about 100 ms (the VAD's confirmation); the engine itself stops 0.4-1.0 s later when a
   codec decode is already running. The realtime WebSocket channel is not served yet; clients barge in by closing the
@@ -234,12 +254,18 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 | `latents-shape` | Latents not `(1, 4, h, w)` or a side above 512 cells. |
 | `not-a-parler-folder` / `backend-unavailable` (speech stream 503) | `parler-tts-tiny` is not installed under the models folder. |
 | `input-too-long` / `description-too-long` | The native voice speaks at most 600 characters per request; split longer text. |
-| `speed-unsupported` / `voice-unknown` on `/v1/audio/speech` | The native engine serves voice `default` at speed 1.0 only. |
+| `description-unsupported` | `engine: vits` with a voice description: VITS has one fixed voice. Drop the description or use `engine: parler`. |
+| `speed-unsupported` (stream) / `speed-out-of-range` | Only VITS changes speed (0.5..=2); Parler speaks at 1.0. |
+| `engine-unknown` | `engine` must be `auto`, `vits` or `parler`. |
+| `missing cmudict.dict` / VITS not chosen | The VITS folder needs `cmudict.dict` (fetched with `vits-ljs`); without it the routes fall back to Parler. |
+| `speed-unsupported` / `voice-unknown` on `/v1/audio/speech` | The native engines serve voice `default`; only VITS accepts a speed other than 1.0 (0.5..=2). |
 | `stats-source-invalid` / `unknown stats source` | `StatsSource` outside its limits, or not one of `t<n>`, `d<side>`, `oracle`, `synced`. |
 | SD-Turbo picture differs between versions | Set `NEXUS_SD_DECODE=full` to compare with candle's decoder; the two must give the same PNG (`scripts/real/ogec_sd_decode_check.sh`). |
 | `step-hook-shape` / `profiler-shape` | A hook returned a tensor of another shape, or the size changed between steps. |
 
 ## 8. Test evidence
+
+- `OGEC-6c` fast native voice: measurement [`210046Z`](../../HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md) (parity 81 dB, RTF 0.39 / 0.50 streamed, first audio 354 ms, WER 0.028 vs Parler 0.378) and HTTP [`210108Z`](../../HistoryTest/runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md) (16/16 VITS, 19/19 Parler, 83 unit tests). Plan 9.14.
 
 - `OGEC-13` efferent profile: [`200129Z`](../../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md) (real SD-Turbo profile written and verified; four refusals). Plan 9.13.
 

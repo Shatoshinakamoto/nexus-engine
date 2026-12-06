@@ -1,0 +1,110 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b258f8a245b41bb65ee436fea7d632cf3eedb0468d0481348b62dc2c674464b9",
+   "size": 5312
+  },
+  "artifacts/wav/s0_native-g2p_whole.wav": {
+   "sha256": "5d72f7436f336b3ee5eef8a594228c105a562e2a3e551f10ac995f835f5dc220",
+   "size": 78892
+  },
+  "artifacts/wav/s1_native-g2p_whole.wav": {
+   "sha256": "d0d88dc1560341060642d4cd01c3979ac44ee32ae7fc86c8c8084a10bec8bcfc",
+   "size": 115244
+  },
+  "artifacts/wav/s2_native-g2p_whole.wav": {
+   "sha256": "d720719947f4f91df7c20e6b54e7db754f9b8e5ecf81c828da0de2ce2546f19a",
+   "size": 165932
+  },
+  "artifacts/wav/s3_native-g2p_whole.wav": {
+   "sha256": "0decf888a2b6ee918382ed2b60a25c7bf28a3ff5cc7980bb599dc98953830686",
+   "size": 284716
+  },
+  "artifacts/wav/s4_native-g2p_whole.wav": {
+   "sha256": "d237a1dd2032f16f8d74b29734a3c8600b93cb3df0a77bb2abd3eba27864eeac",
+   "size": 171052
+  },
+  "artifacts/wav/s5_native-g2p_whole.wav": {
+   "sha256": "ea76616752fa864e11f092c85198752467cd4ca940d9d4539349fe5e5c4265cb",
+   "size": 314412
+  },
+  "command.txt": {
+   "sha256": "d305fb047a05c62b334be093cf8ca797f7a0627fc11e5b523712c6552e730a11",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "83e7fff9c17818686c16f07935220017c0f8276419d46f522c2798e4f41b4236",
+   "size": 146
+  },
+  "projects/input/ipa.txt": {
+   "sha256": "7a191efac3e7c5812f93e67b9aec8bed6bd6e19dfe4862e56558cb66217124dd",
+   "size": 632
+  },
+  "projects/input/reference_meta.json": {
+   "sha256": "e70dc920d850e6895ff8a89094a8dced407da945aa5041cd416c1e81bad27873",
+   "size": 268
+  },
+  "projects/input/sentences.txt": {
+   "sha256": "8efad70c67b920e424f78a91190e9bd6c301b297d017f32e5b99a0fea2d806bb",
+   "size": 396
+  },
+  "projects/input/vits_ref.py": {
+   "sha256": "3a401ff72afaff5798ccdbf75d6879789b23931911af378707d494b47b169eea",
+   "size": 1480
+  },
+  "results/results/parity.json": {
+   "sha256": "208ed59f6f5dd71df58c63bc2294f6d3ec2a7003967cf1699193a4d8b02b6a49",
+   "size": 273
+  },
+  "results/results/parler_q8.jsonl": {
+   "sha256": "60ef414afcdc78a74d8ee0f5b42d4e801b0d946b0ed9fc0bdf62e767b798c7d6",
+   "size": 9943
+  },
+  "results/results/vits_espeak.jsonl": {
+   "sha256": "9403c4e3a5a06ec4c86ba9b02bc3904a3c124d273d16d57d9c5fe7f320251afe",
+   "size": 7409
+  },
+  "results/results/vits_native.jsonl": {
+   "sha256": "1f553fbc9e2f3a46dd1ae273a064a962bd0136f4f63b6fa2057ea0c91fe8db0d",
+   "size": 11408
+  },
+  "results/summary.txt": {
+   "sha256": "4e8c73ae42231bea29de1d7c2844380c8ffc3a28bad48b7e79c6e1bdacded9fe",
+   "size": 348
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcdd40b4078f92d98948491ad602eb2d0268d8de07a52a1996eb6aa1b06a9721",
+  "run_id": "2026-12-06_115205Z_router9_3b5b996"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T21:00:46Z",
+  "commit": "5ffccd84",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:00:46Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_210046Z_runtime-ogec_5ffccd8",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "OGEC-6c native fast voice",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-6c VITS voice: parity with the reference, speed, streaming, Whisper WER vs eSpeak phonemes and vs Parler",
+  "verdict": "pass",
+  "verdict_reason": "Both acceptance limits met: RTF 0.39-0.50 < 1, and WER 0.028 <= Parler's 0.378; reference parity 81 dB."
+ },
+ "schema": 1
+}

@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — OGEC-6c native VITS voice and dictionary pronunciation
+- **Type:** hardening (new feature with its controls) + accepted risk
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-119/787, CWE-129, CWE-400, CWE-494, CWE-502, CWE-532, CWE-1333
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/ogec_vits.rs`, `ogec_g2p.rs`, `ogec_speech.rs`, `ogec_lazy.rs`, `server.rs`; `scripts/real/fetch_models.py`, `scripts/real/models.lock.json`
+- **What changed:** a VITS voice and a dictionary-based pronunciation front end run in process; the speech routes take `engine` and `speed`. The model downloader may fetch `extra_files` from `raw.githubusercontent.com` for repositories in `GITHUB_ALLOWED` (only `cmusphinx/cmudict`), at a full commit id with a required SHA-256.
+- **Why it is secure now:** the text still passes the content gate before any audio (OGEC-SR-1); `engine` is an allow-list and `speed` is range-checked; token ids, frames per token, total frames (30 s), file sizes, dictionary size and word length are capped (CWE-400); config.json must match the implemented architecture and token ids must index the embedding table (CWE-20, CWE-129); safetensors only, read into memory (CWE-502); no regular expressions on text (CWE-1333); the text is never logged (CWE-532); the downloaded dictionary is checked against its pinned SHA-256 and fails closed (CWE-494, NIST SI-7); file names come from the lock and stay inside the model folder (CWE-22).
+- **Accepted risk:** the decoder calls `gemm::gemm` through `unsafe` raw pointers for speed (RTF 0.75 -> 0.40). Every call goes through `gemm_acc`, which checks the last index each operand can touch against the slice length before the call and uses a distinct `&mut` destination (no aliasing); unit and parity tests exercise every shape used. `gemm` 0.19.0 was already compiled into the binary through candle-core 0.11.1; adding it as a direct dependency adds no code. RustSec status not re-checked live in this session (`cargo audit` is not installed in the cloud container); run `cargo audit` before release.
+- **Verification:** [`2026-12-06_210046Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md) (parity, speed, WER), [`2026-12-06_210108Z_runtime-ogec_5ffccd8`](../HistoryTest/runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md) (HTTP 16/16 + 19/19 incl. child-safety 403, named 400s, max_seconds cut, disconnect stores nothing; 83 unit tests incl. engine-choice rules, spline bounds, dictionary parsing and hostile text).
+
 ## 2026-12-06 — `.nxu` header cap raised from 64 KiB to 512 KiB (NT-14)
 - **Type:** hardening (limit retuned)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770 controls kept

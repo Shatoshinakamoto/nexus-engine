@@ -1,0 +1,11 @@
+id: 2026-12-06_210046Z_runtime-ogec_5ffccd8
+verdict: pass
+verdict_reason: Both acceptance limits met: RTF 0.39-0.50 < 1, and WER 0.028 <= Parler's 0.378; reference parity 81 dB.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5ffccd84
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-12-06_210108Z_runtime-ogec_5ffccd8
+verdict: pass
+verdict_reason: All checks passed.
+passed: 118
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5ffccd84
+machine: cloud

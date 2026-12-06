@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "62b5f82937c54e208c0f04ff891484ffc4e1c81f0736cfe7651083d1844d327d",
+   "size": 2207
+  },
+  "command.txt": {
+   "sha256": "30ac5e4a1ae34fe22bc1274f4d6b01b3517d4b21a801fe65bb30651f9655dfe3",
+   "size": 53
+  },
+  "environment.md": {
+   "sha256": "126d4f3104804fa21dc1c07c4a916d9da4b0a7a650f2b69cc6abc5235f3402ef",
+   "size": 131
+  },
+  "logs/suite.log": {
+   "sha256": "1ca6d2ca8477631cf7855978f72f0262ea8b5cbf22abe3fe45e13ca12d4a0201",
+   "size": 107886
+  },
+  "results/summary.txt": {
+   "sha256": "46bd37274f7a4c75e1fbcbf652614d534c30bd8806c6b416984a29b37dccdc56",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ced6e096f8d9933e4b0ca323f607a9ff935d4208b886df5e5dcc602b59c0dcf6",
+  "run_id": "2026-12-06_210108Z_runtime-ogec_5ffccd8"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T21:02:39Z",
+  "commit": "5ffccd84",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:02:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_210239Z_runtime-ogec_5ffccd8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1283,
+  "record": "imported",
+  "redactions": {
+   "logs/suite.log": {
+    "secret": 40
+   }
+  },
+  "requested_by": "OGEC-6c native fast voice",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full test suite after OGEC-6c (1283 passed, 2 pre-existing failures)",
+  "verdict": "partial",
+  "verdict_reason": "Partial: the two failures are pre-existing and unrelated; no new failures."
+ },
+ "schema": 1
+}

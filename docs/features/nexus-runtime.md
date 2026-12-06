@@ -381,7 +381,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/audio/contract` | audio contract get |
 | `POST` | `/v1/nexus/audio/generate` | audio generate post |
 | `POST` | `/v1/nexus/audio/generate/stream` | streamed text-to-music, NDJSON chunks with clip-clock timestamps (OGEC-3) |
-| `POST` | `/v1/nexus/speech/generate/stream` | native streamed text-to-speech (Parler-TTS tiny), NDJSON chunks with clip-clock timestamps (OGEC-6); `/v1/audio/speech` uses the same engine when no Piper worker is installed |
+| `POST` | `/v1/nexus/speech/generate/stream` | native streamed text-to-speech: VITS (`vits-ljs`, OGEC-6c) by default, Parler-TTS tiny for voice descriptions or `engine: parler`; NDJSON chunks with clip-clock timestamps (OGEC-6); `/v1/audio/speech` uses the same engines when no Piper worker is installed |
 | `POST` | `/v1/nexus/converter/sandboxed` | v1 nexus converter sandboxed |
 | `POST` | `/v1/nexus/growth/unlearn` | v1 nexus datasets unlearn |
 | `GET` | `/v1/nexus/training/passive` | passive training scheduler, policy limits and models, no paths ([feature](passive-training.md)) |

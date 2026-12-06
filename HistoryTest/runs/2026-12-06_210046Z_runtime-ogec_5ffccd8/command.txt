@@ -1,0 +1,1 @@
+ogec_vits_check; ogec_vits_stream (native, --ipa); OGEC_TTS_PRECISION=q8 ogec_tts_stream
