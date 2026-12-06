@@ -1,0 +1,77 @@
+# Latency plan: measured latency audit across the source code (`LAT`)
+
+Started 2026-12-06 at the owner's request (thread "Find latency improvements across source code"): a deep check of
+the source for latency, using the existing benchmark results as the starting point and well-known, language-specific
+practices (Rust: allocation, SIMD, cache locality, blocking, lock and wake-up costs; TypeScript/React: render work per
+streamed token; Python: test tooling only). It complements, and does not repeat, the
+[runtime methods plan](RUNTIME-METHODS-PLAN.md) (`RTM`), which owns the Q8_0/F16 matvec kernels, kernel modes, the
+width-cost scheduler and the fit predictor. This plan owns everything around those kernels: thread dispatch,
+attention, sampling, tokenisation, batching glue, build settings, the server path and the desktop.
+
+Ids: tasks `LAT-<n>`, desktop tasks `LAT-D<n>`, decisions `LAT-DEC<n>`, rules `LAT-SR-<n>`.
+
+**Owner rules applied:** commit directly to `main`; unstable or lossy code stays opt-in in its own file; the thread
+auto-decides with the recommended option; PC runs go on `A:`; GPU work never disturbs the display (no GPU work here).
+
+---
+
+## 1. Starting point (measured 2026-12-06, cloud box, 4 vCPU, Qwen2.5 0.5B Q8_0, `latency_lab`)
+
+| Fact | Number |
+|---|---|
+| Prefill, 1,579-token prompt (time to first token) | 26.6 s (about 59 prompt tokens/s) |
+| Share of prefill inside the attention block | 13.7 of 26.7 s; the attention kernel alone 10.8 s, on **one** core |
+| Cost of one parallel dispatch on the rayon matvec pool | **47 to 97 µs** (four empty tasks); about 120 to 200 dispatches per token |
+| Greedy decode, short / ~1,579-token context | 17.9 / 12.2 tok/s |
+| Sampled decode (temperature 0.8, top-k 40) | 14.8 tok/s: the sampler cost 11.6 ms per token (full-vocabulary sort) |
+| Tokeniser, 25 KB text (Qwen byte-level BPE) | 7 ms (fine); non-byte-level BPE was quadratic in string copies per segment |
+| Release profile | no `[profile.release]`: thin local LTO, 16 codegen units |
+
+## 2. Decisions
+
+| Id | Decision | Why |
+|---|---|---|
+| `LAT-DEC1` | Exact changes may be on by default once tests show identical tokens on real models; lossy ones (vectorised `exp`, f16 KV, approximate top-k) stay opt-in with their measured cost. | Same rule as `RTM-D2` and `NNS-SR-1`. |
+| `LAT-DEC2` | The spinning pool (`LAT-5`) is the default (`NEXUS_MATVEC_POOL=spin`), with `rayon` and `off` one variable away. | Bit-identical, 2.2x decode on SmolLM2 135M, 1.5x long prefill on Qwen2.5 0.5B, tests pass. Auto-decided with the recommended option (owner preference). |
+| `LAT-DEC3` | Do not touch the Q8_0/F16 matvec kernels here; tell the runtime-methods thread what the profile shows. | Avoid duplicate kernel work (`RTM-5`/`RTM-6`). |
+| `LAT-DEC4` | Do not change the media stream gate's hold-back (`CHECK_EVERY` 160 B, `HOLD_BACK` 96 B) for latency. | It is a safety control (owner's locked child-safety rule); its delay is a few tokens. |
+| `LAT-DEC5` | Release-profile changes (LTO, codegen units) only if measured faster on real models; build time is a cost the owner pays on every PC build. | See `LAT-7`. |
+
+## 3. Tasks
+
+| Id | Task | Acceptance | Status |
+|---|---|---|---|
+| `LAT-0` | This plan, the [`latency_lab`](../commands/latency-lab.md) harness ([fast paths feature page](../features/latency-fast-paths.md)), registered in the master roadmap. | Plan linked from the master roadmap; inventory and check scripts pass. | done |
+| `LAT-1` | Attention split by query head over the worker pool for long spans (`gqa_attention_step_paged_heads`). | Bit-identical (unit test); long-context decode faster. | done (cloud) |
+| `LAT-2` | Sampler top-k by `select_nth_unstable_by`, sort only k. | Same tokens on sampled runs; sampled decode close to greedy. | done (cloud) |
+| `LAT-3` | Exact AVX2 attention kernel (`attention_fast.rs`): page walk without divisions, four keys per step, register-blocked value sum, no FMA. | Bit-identical to the scalar loop on odd head sizes, windows and soft-caps (unit test). | done (cloud) |
+| `LAT-4` | Batched projections count the whole batch as work; rows may shard 16 per thread for 4+ items. | Same tokens; prefill faster. | done (cloud) |
+| `LAT-5` | Spinning worker pool with caller participation (`spin_pool.rs`), default on. | Dispatch cost in µs measured; stress tests (2,000 jobs, parking, panics, nesting, 4 concurrent callers) pass; same tokens. | done (cloud); PC run open (`LAT-12`) |
+| `LAT-6` | BPE merge with cached pair ranks (`bpe_merge_symbols`). | Same symbols as the old loop on random strings with ties and chains (unit test); real-model token ids unchanged. | done (cloud) |
+| `LAT-7` | Release profile: measure `lto = "fat"`, `codegen-units = 1` on real models; adopt only if faster. | Archived A/B run; decision recorded here. | done (cloud): 0.90x to 1.10x, noise; not adopted |
+| `LAT-8` | Fuse sibling projections into one dispatch (Q/K/V, gate/up) and keep per-token buffers in the `InferenceState` (no `vec!` per block, no 600 KB logits copy in greedy sampling). | Same tokens; decode faster on SmolLM2 135M. | todo |
+| `LAT-9` | DeepSeek MLA attention (`mla_attend_token`) split by head like `LAT-1`; MoE expert loop on the spin pool. | Same tokens on DSC-V2-Lite; MoE decode faster. | todo |
+| `LAT-10` | GQA group sharing in attention: score all query heads of one KV head per key row (one load, several dots). | Bit-identical; attention kernel time down at 4k context. | todo |
+| `LAT-11` | Prefill attention parallel across chunk items too (items x heads), so short prompts with few heads still use every core. | Bit-identical; 512-token prefill faster. | todo |
+| `LAT-12` | Owner's Windows PC run on `A:` of `latency_lab` (main vs this work), plus a two-request server check (second request falls back to rayon). | Archived PC run; Windows spin/park behaviour confirmed. | todo |
+| `LAT-13` | Opt-in lossy speed-ups with measured quality: vectorised `exp` in softmax, f16 KV (coordinate with `RTM-8`). | Switches off by default; quality cost shown. | todo |
+| `LAT-14` | Server path: measure time from token to SSE frame (channel, JSON per chunk, gate) and the proxy hop; remove avoidable copies. | Per-hop numbers archived; no regression in gate tests. | todo |
+| `LAT-15` | ARM/NEON twin of `attention_fast.rs`. | Bit-identical on aarch64 CI or an ARM box. | todo |
+| `LAT-D1` | Desktop chat: memoise finished messages (`React.memo` with a turn comparator) and batch streamed tokens per animation frame so a token does not re-render and re-parse Markdown of every turn. | React Profiler numbers before/after on a 50-turn chat; no visual change. | todo |
+| `LAT-D2` | Desktop: replace fixed polling (`useAsync` intervals) with events where the bridge already emits them. | Fewer bridge calls per minute measured; same UI. | todo |
+
+## 4. Rules
+
+| Id | Rule | Standard |
+|---|---|---|
+| `LAT-SR-1` | Every speed change states whether it is exact; exact ones carry a bit-identity test, lossy ones a switch that is off by default. | NIST SA-11, `RTM-SR-4` |
+| `LAT-SR-2` | Any `unsafe` added for speed documents its invariant at each use and has a stress test (concurrency, panics, nesting). | CWE-416, CWE-362, CWE-248 |
+| `LAT-SR-3` | Busy-waiting is always bounded and falls back to parking. | CWE-400, CWE-835 |
+| `LAT-SR-4` | No change weakens a safety gate (media stream gate, licence gate, consent) for latency. | owner rules, `LAT-DEC4` |
+| `LAT-SR-5` | Benchmarks are archived in `HistoryTest/` with the harness and the exact build; no run while a compile is going. | NIST AU-10 |
+
+## 5. Progress log
+
+| Date | Rows | What happened | Evidence |
+|---|---|---|---|
+| 2026-12-06 | `LAT-0`..`LAT-7` | Audit, harness, six exact fast paths on `main` (identical tokens and tokenizer ids). SmolLM2 135M decode 1.6 to 2.3x, prefill up to 2.2x; Qwen2.5 0.5B 1,579-token prefill 26.9 to 17.6 s, long-context decode 1.49x, sampled 1.24x, short decode 1.08x (kernel-bound). Pool dispatch 47 to 95 µs to 1 to 2 µs. Fat LTO: no gain. Suites: 1,303 passed, 2 failed (both failing before this work). After this, `q8_exact_multi` is about 80 % of prefill instructions (handed to `RTM-6`). | [bench](../../HistoryTest/runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md), [full suite](../../HistoryTest/runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md), [lib tests merged](../../HistoryTest/runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md) |

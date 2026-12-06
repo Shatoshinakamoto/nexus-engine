@@ -1,0 +1,146 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a5d0df8d885a4906882775d4ecd20263381cb0439658575bd2b1386b2843d6b5",
+   "size": 4382
+  },
+  "artifacts/cmp.py": {
+   "sha256": "1545e9c0b569156b00d6d3c1019d9eba33526983eeb912c01715aece224890ea",
+   "size": 523
+  },
+  "artifacts/final.sh": {
+   "sha256": "74296f80cc006e6e58d9a831f802cc4bf6f6752d81e2c98834a4aa396b78cc6a",
+   "size": 554
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "45feb04fa4cba6ba8d7fc6f16a2bfea1fb82c64157677952d0466da9a0def207",
+   "size": 347
+  },
+  "logs/logs/final-base-SmolLM2-135M-Instruct-Q8_0.err": {
+   "sha256": "b33f780fb1bed2fec0916eebff4240847400c05367009061895215ea707be066",
+   "size": 141
+  },
+  "logs/logs/final-base-qwen2.5-0.5b-instruct-q8_0.err": {
+   "sha256": "df7664548c5424df5ed5f08d4ea1dd0ddd7c52e9453689c4825cfc84ada1ee47",
+   "size": 141
+  },
+  "logs/logs/final-lto-SmolLM2-135M-Instruct-Q8_0.err": {
+   "sha256": "b33f780fb1bed2fec0916eebff4240847400c05367009061895215ea707be066",
+   "size": 141
+  },
+  "logs/logs/final-lto-qwen2.5-0.5b-instruct-q8_0.err": {
+   "sha256": "df7664548c5424df5ed5f08d4ea1dd0ddd7c52e9453689c4825cfc84ada1ee47",
+   "size": 141
+  },
+  "logs/logs/final-new-SmolLM2-135M-Instruct-Q8_0.err": {
+   "sha256": "b33f780fb1bed2fec0916eebff4240847400c05367009061895215ea707be066",
+   "size": 141
+  },
+  "logs/logs/final-new-qwen2.5-0.5b-instruct-q8_0.err": {
+   "sha256": "df7664548c5424df5ed5f08d4ea1dd0ddd7c52e9453689c4825cfc84ada1ee47",
+   "size": 141
+  },
+  "results/results/base-smol.json": {
+   "sha256": "2e4f1b42989becb146f705378f828b736ad64c26c8872aac2d7220fe8a1cf731",
+   "size": 1598
+  },
+  "results/results/early-base-qwen.json": {
+   "sha256": "ddbd1bcbd7492033da3877f0b5740d6e65f1cc081e2ba3a81813f6dd6ff6697f",
+   "size": 1676
+  },
+  "results/results/early-lat-spin-qwen.json": {
+   "sha256": "b15bb9d9b39c80ef849440af7f97a4fdcbc7d5af8ccd6b3187c867100a562fbd",
+   "size": 1622
+  },
+  "results/results/final-base-SmolLM2-135M-Instruct-Q8_0.json": {
+   "sha256": "cff930da810dff41646c8bb414047213f9a3533c5576719b9424d5a0004af1c0",
+   "size": 1629
+  },
+  "results/results/final-base-pool.json": {
+   "sha256": "943d7545e7cfe918cdcadd4dc6b4cfa5faffe6a4a560b011fa254a910c0306ba",
+   "size": 417
+  },
+  "results/results/final-base-qwen2.5-0.5b-instruct-q8_0.json": {
+   "sha256": "c4030a409fb9ab22c5dd3c95524b2409d6a9e0a58c9c81dc7c56db765b36efa3",
+   "size": 1642
+  },
+  "results/results/final-lto-SmolLM2-135M-Instruct-Q8_0.json": {
+   "sha256": "4c1b2d60ae15f8c80e238e00498cdb91bd005a4fe6c05b035152c985c0fd10e7",
+   "size": 1611
+  },
+  "results/results/final-lto-pool.json": {
+   "sha256": "5dc4ac89ba7a16908a9a3ed543c65a23b9bb2fd3871afcbe82fb262590be8968",
+   "size": 417
+  },
+  "results/results/final-lto-qwen2.5-0.5b-instruct-q8_0.json": {
+   "sha256": "174abb9440f4b436ec39e1393666eafa744fd0af2a4a0333526ca1c42ee577cc",
+   "size": 1649
+  },
+  "results/results/final-new-SmolLM2-135M-Instruct-Q8_0.json": {
+   "sha256": "bdeedb554e94bdbabeb83c4aba18929ae29fe6bdc91af253f084b2c08175fe63",
+   "size": 1620
+  },
+  "results/results/final-new-pool.json": {
+   "sha256": "6595abae216ff32af2aa15742fc47cd17a1f42b34349e70f50b115a3abcda36a",
+   "size": 416
+  },
+  "results/results/final-new-qwen2.5-0.5b-instruct-q8_0.json": {
+   "sha256": "211643f74cc236a24dfae7b8b67a55675f2e784dc73936d7f75980316318cec9",
+   "size": 1661
+  },
+  "results/results/new-rayon-smol.json": {
+   "sha256": "22a3fdb22c633dec3d8931f2472acf59987e14c852af21528529179c6be782b4",
+   "size": 1594
+  },
+  "results/results/new-spin-smol.json": {
+   "sha256": "7698a49fabb91d47bb0796918d5d0fac1b95b35175cdaf07338c08ef3b436f03",
+   "size": 1597
+  },
+  "results/results/summary.txt": {
+   "sha256": "3859d13ba65089d0614ef73053ab3d012e030fb0bb7bd8aaeda29ae213f21ea7",
+   "size": 1078
+  },
+  "results/summary.txt": {
+   "sha256": "75a5eb2943345d64f48478e506baa0ea17a794041033fa5b59dbf9da4f0847f4",
+   "size": 320
+  }
+ },
+ "previous": {
+  "manifest_sha256": "652afb43ff2ea0952e7783006efd8ca09413b356f986d3cd0ea58637b73bbf93",
+  "run_id": "2026-12-06_074531Z_runtime-latency_fc3d187"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T07:46:10Z",
+  "commit": "c6d322a9",
+  "count_unit": "",
+  "date_utc": "2026-12-06T07:46:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_074610Z_runtime-latency_c6d322a",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Find latency improvements across source code",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT latency audit: main vs LAT-1..6 vs fat LTO on SmolLM2 135M and Qwen2.5 0.5B (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "Every row produced the same tokens and the speed-ups repeat across runs."
+ },
+ "schema": 1
+}

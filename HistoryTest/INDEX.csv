@@ -1253,3 +1253,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_070946Z_claude-rust_6051747,2026-12-06T07:09:46Z,claude-rust,6051747,,cloud container,pass,226,0,0,"claude-rust core tests: local servers, GitLab/Gitea/Forgejo repositories"
 2026-12-06_070950Z_claude-ui_6051747,2026-12-06T07:09:50Z,claude-ui,6051747,,cloud container,pass,299,0,0,"claude-ui tests: local servers, other code hosts, connectors from other apps"
 2026-12-06_071001Z_claude-ui-develop-preview_6051747,2026-12-06T07:10:01Z,claude-ui-develop-preview,6051747,,cloud container,pass,,,,"Local model servers, GitHub alternatives and more connectors click-through"
+2026-12-06_074531Z_runtime-latency_fc3d187,2026-12-06T07:45:31Z,runtime-latency,fc3d187,,cloud container,pass,975,0,5,LAT-1..6 unit tests on merged main (runtime + kernels lib)
+2026-12-06_074610Z_runtime-latency_c6d322a,2026-12-06T07:46:10Z,runtime-latency,c6d322a,,cloud container,pass,,,,LAT latency audit: main vs LAT-1..6 vs fat LTO on SmolLM2 135M and Qwen2.5 0.5B (cloud)
+2026-12-06_074617Z_runtime-latency_c6d322a,2026-12-06T07:46:17Z,runtime-latency,c6d322a,,cloud container,partial,1303,2,9,Full nexus-runtime + nexus-ternary-kernels suite with LAT-1..5 (spin pool default)

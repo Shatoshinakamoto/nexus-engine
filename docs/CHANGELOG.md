@@ -7,6 +7,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Latency audit: spinning worker pool, parallel exact attention, top-k sampler, BPE ranks (LAT-0..LAT-7)
+
+### Added
+- `docs/roadmap/LATENCY-PLAN.md` (`LAT-*`): measured latency audit of the source code, decisions, done rows and a ranked backlog (runtime, server, desktop); registered in the master roadmap.
+- `crates/nexus-runtime/src/spin_pool.rs`: spinning worker pool with caller participation behind `matvec_pool::run_shards`; `NEXUS_MATVEC_POOL=spin` (new default) `|rayon|off`, `NEXUS_POOL_SPIN_US`.
+- `crates/nexus-ternary-kernels/src/attention_fast.rs`: exact AVX2 attention step (bit-identical); `gqa_attention_step_paged_heads` (head-range kernel).
+- `crates/nexus-runtime/examples/latency_lab.rs` (test tooling) and `docs/commands/latency-lab.md`; `docs/features/latency-fast-paths.md`.
+- `NEXUS_LAYER_PROFILE=1` also prints `attention_kernel_s`.
+
+### Changed
+- Long attention steps split by query head over the worker pool (`NEXUS_PARALLEL_ATTENTION=0` turns it off).
+- Sampler top-k selects the k best before sorting (no full-vocabulary sort per token); same order and tokens.
+- Batched projections count the whole batch as work, so K/V projections shard during prefill.
+- BPE merge keeps pair ranks and refreshes only the merge's neighbours (no quadratic string copies).
+
+### Decided
+- Fat LTO with one codegen unit measured 0.90x-1.10x (noise): the release profile stays as it is (`LAT-7`).
+
+### Evidence
+- [`2026-12-06_074610Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md) (cloud): identical tokens and tokenizer ids; SmolLM2 135M decode 1.6-2.3x, prefill up to 2.2x; Qwen2.5 0.5B 1,579-token prefill 26.9 -> 17.6 s, long-context decode 1.49x, sampled 1.24x; pool dispatch 47-95 us -> 1-2 us. Benchmark entry in `HistoryTest/benchmarks/2026-12-06_074610Z_runtime-latency_c6d322a/`.
+- [`2026-12-06_074617Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md): full runtime + kernels suite, 1303 passed, 2 known pre-existing failures.
+- [`2026-12-06_074531Z_runtime-latency_fc3d187`](../HistoryTest/runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md): lib tests on the merged commit, 975 passed.
+
 ## 2026-12-06 - 9router routing in NEXUS (`nexus-router9`), new 9router desktop tab
 
 ### Added
