@@ -7,23 +7,25 @@
  *            - a mode bar at the top (like Claude desktop's mode switcher) for the sections Chat · Agents & swarm ·
  *              Brainstorm & Research · Plan · Todos · Goals · Roadmap · Checks · Credits · Routing;
  *            - the project page (composer, prompt cards, chats, Project knowledge), the open chat with its artifacts
- *              panel and "context shrank" notice, and the section boards.
+ *              panel and "context shrank" notice, and the section boards;
+ *            - (2026-12-06) a Claude-style warm dark theme scoped to this page (toggle back to the app theme), a
+ *              collapsible rail, and keyboard shortcuts (Ctrl+K, Ctrl+Shift+O, Ctrl+B, Ctrl+/; Ctrl = Cmd on macOS).
  *          Models drive the board from chat: replies end with ```nexus-develop action blocks (lib/develop.ts) that the
  *          app applies with the model's reduced rights, so the person only has to text the model. The same board is
  *          reachable from a terminal and any MCP client through `nexus-develop` (claude-rust core/src/bin).
  * Inputs: bridge `develop.get` / `develop.act`, `workspace.list` / `workspace.attach`, `connections.list`, chat.
  * Security: every value renders as React text (no HTML; CWE-79). Model-driven changes use `as: "model"` so the
- *          shell applies the model actor's limits (cannot approve/run checks, confirm credits, change routing,
+ *          shell applies the model actor's limits (cannot approve/run checks unless the person opened a Bypass window, confirm credits, change routing,
  *          project instructions or archiving, or force done; NIST AC-6). Commands run only after a native approval
  *          of the exact argv (shell side).
  * Attribution: layout follows Claude desktop (Anthropic) and Antigravity's agent manager (Google); queue follows
  *          FocusQueue. Ideas only; see CREDITS.md.
  */
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { DevBoard, ThreadKind } from "../bridge/develop-types";
 import type { WorkspaceInfo } from "../bridge/types";
-import { Badge, Callout, EmptyState, Page, Skeleton, Tabs } from "../components/ui";
+import { Badge, Button, Callout, Card, EmptyState, Page, Skeleton, Tabs } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { newThreadKind, type DevSection } from "../lib/develop";
 import { toast, useApp } from "../lib/store";
@@ -85,6 +87,14 @@ export function DevelopView() {
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [gateway, setGateway] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState<{ threadId: string; text: string } | null>(null);
+  // Claude-style warm dark theme for this page (owner 2026-12-06); "app" follows the app's own theme instead.
+  const [theme, setThemeState] = useState<"claude" | "app">(() => (localStorage.getItem("nexus.develop.theme") === "app" ? "app" : "claude"));
+  const setTheme = (t: "claude" | "app") => {
+    localStorage.setItem("nexus.develop.theme", t);
+    setThemeState(t);
+  };
+  const [railOpen, setRailOpen] = useState(true);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     const r = await bridge.develop.get();
@@ -154,6 +164,31 @@ export function DevelopView() {
     [act, defaultModel, projectId],
   );
 
+  // Claude-style keyboard shortcuts for the Develop page (only while it is open; plain keys are never taken).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      const k = e.key.toLowerCase();
+      if (k === "k" && !e.shiftKey) {
+        e.preventDefault();
+        setRailOpen(true);
+        setTimeout(() => (document.querySelector<HTMLInputElement>('.dev-rail input[aria-label="Search chats"]'))?.focus(), 0);
+      } else if (k === "o" && e.shiftKey) {
+        e.preventDefault();
+        void startThread(newThreadKind(section), "New chat");
+      } else if (k === "b" && !e.shiftKey) {
+        e.preventDefault();
+        setRailOpen((v) => !v);
+      } else if (k === "/") {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [startThread, section]);
+
   const routingVisible = gateway || (board?.routing.devOrchestrator ?? false);
   const counts = useMemo(() => {
     if (!board) return null;
@@ -214,7 +249,8 @@ export function DevelopView() {
   const inMode = modeTabs.some((t) => t.value === section);
 
   return (
-    <div className="dev-shell">
+    <div className={`dev-shell${theme === "claude" ? " theme-claude" : ""}${railOpen ? "" : " rail-closed"}`}>
+      {railOpen ? (
       <DevelopRail
         board={board}
         projectId={projectId}
@@ -226,7 +262,28 @@ export function DevelopView() {
         newChat={() => void startThread(newThreadKind(section), "New chat")}
         star={(what, id, starred) => void act(what === "project" ? "projectUpdate" : "threadUpdate", { id, starred })}
       />
+      ) : null}
       <main className="dev-stage">
+        <div className="dev-stagebar row small">
+          <Button size="sm" variant="ghost" icon="panel" aria-pressed={railOpen} label={railOpen ? "Hide sidebar (Ctrl+B)" : "Show sidebar (Ctrl+B)"} onClick={() => setRailOpen((v) => !v)} />
+          <span style={{ flex: 1 }} />
+          <Button size="sm" variant="ghost" icon={theme === "claude" ? "sun" : "moon"} label={theme === "claude" ? "Use the app theme on this page" : "Use the Claude-style dark theme"} onClick={() => setTheme(theme === "claude" ? "app" : "claude")} />
+          <Button size="sm" variant="ghost" icon="key" aria-expanded={shortcutsOpen} label="Keyboard shortcuts (Ctrl+/)" onClick={() => setShortcutsOpen((v) => !v)} />
+        </div>
+        {shortcutsOpen ? (
+          <Card className="dev-shortcuts" title="Keyboard shortcuts">
+            <dl className="dev-envlist small">
+              {SHORTCUTS.map(([k, what]) => (
+                <Fragment key={k}>
+                  <dt>
+                    <kbd>{k}</kbd>
+                  </dt>
+                  <dd>{what}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          </Card>
+        ) : null}
         {project && section !== "projects" ? (
           <div className="dev-modebar">
             <span className="dev-modebar-project" title={project.name}>
@@ -274,6 +331,18 @@ export function DevelopView() {
     </div>
   );
 }
+
+/** Shortcuts shown in the Ctrl+/ card (Ctrl is Cmd on macOS). */
+const SHORTCUTS: [string, string][] = [
+  ["Ctrl+K", "Search chats"],
+  ["Ctrl+Shift+O", "New chat"],
+  ["Ctrl+B", "Show or hide the sidebar"],
+  ["Ctrl+Shift+P", "Show or hide the side panels (in a chat)"],
+  ["Ctrl+/", "This list"],
+  ["Enter / Shift+Enter", "Send / new line"],
+  ["Esc", "Stop the reply (in the message box)"],
+  ["/", "Slash commands: /context /compact /clear /mode /model /style /think /panels /export /rename /help"],
+];
 
 /** The IDE / ADE placeholder tab (owner 2026-12-05): a slot for the P2P-AI-IDE once it can be bundled. */
 export function IdePlaceholderView() {

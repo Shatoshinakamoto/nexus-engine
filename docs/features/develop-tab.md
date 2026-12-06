@@ -28,6 +28,24 @@ desktop app (2026-12-05 redesign, owner request):
   and what would be left out. **Compact** has the model summarise the chat and continues from the summary.
 - **Add to the answer**: while a reply is being written, the composer adds your text to it (interrupt now, add as
   context, or after this answer), using NEXUS mid-prompt injection.
+- **Claude-style dark theme** (2026-12-06): the page uses a warm dark palette close to Claude desktop's dark theme
+  (background `#262624`, rail `#1f1e1d`, clay accent). The sun button in the top-right of the page switches it back
+  to the app's own theme; the choice is kept on this computer.
+- **Side panels, several at once** (2026-12-06): the chat header has toggles for **Context window**,
+  **Subthreads**, **Artifacts**, **Progress** (the project's open todos and checks, those linked to this chat first)
+  and **Environment** (model, mode, style, thinking, temperature, Bypass, folders, knowledge, tools). Any number can
+  be open; choose **Stack** (one column) or **Side by side** (one column per panel). `Ctrl+Shift+P` hides or brings
+  them back.
+- **Composer extras** (2026-12-06): **+** attaches pictures (sent as PNG to vision models) and text or code files
+  (sent as fenced data blocks, 64 KiB each, 4 at most; drag and drop works too); **Style** (Normal, Concise,
+  Explanatory, Formal, Learning); **Think** (extended thinking: the model reasons in a folded *Thinking* block);
+  **Stop** (or `Esc`); **slash commands** `/context /compact /clear /mode /model /style /think /panels /export
+  /rename /help`.
+- **Chat actions** (2026-12-06): click the title to rename, export as Markdown, delete (asks once more), thumbs
+  up/down on replies (kept on this computer only).
+- **Bypass permissions** (2026-12-06): the fourth mode. See [Bypass permissions](#bypass-permissions) below.
+- **Shortcuts**: `Ctrl+K` search chats, `Ctrl+Shift+O` new chat, `Ctrl+B` hide the sidebar, `Ctrl+/` list them
+  (`Cmd` on macOS).
 - What came from which app, and why, is in the plan's feature map
   ([`DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) §3a).
 
@@ -46,6 +64,41 @@ You never have to click through it: in any Develop thread, text the model ("add 
 a test check", "move the CLI roadmap item to now", "save what we found as research notes") and the board updates.
 
 A separate **IDE / ADE** tab (marked "Soon") is reserved for the P2P-AI-IDE.
+
+### Bypass permissions
+
+Like Claude Code's *bypass permissions* mode, for the Develop board. Pick **Bypass** in the composer, choose 15, 30
+or 60 minutes and press **Turn on**; NEXUS Desktop then asks once more in its own native dialog. While the window is
+open, models in **this project's** chats may also `checkApprove` and `checkRun` its checks (and scan credits or
+import workflows) without a dialog per command. A red banner shows the time left; **Stop bypass** ends it at once
+(no dialog). When the time is up the chat works as Auto again.
+
+Still refused inside the window: shell interpreters (`bash`, `sh`, `pwsh`, `cmd`, `env`, `xargs`, ...), inline code
+(`python -c`, `node -e`, ...), privilege raising (`sudo`, `su`, `doas`, `runas`, ...), and every person-only action
+(routing, project instructions and knowledge, removing projects, confirming credits, forcing done). Runs keep the
+usual limits: inside the attached folder, reduced environment without keys, time limit, one at a time. Each model
+approval and run is logged with decision `bypass`. The MCP server (`nexus-develop mcp`) never gets these powers.
+
+### Claude desktop parity (2026-12-06)
+
+| Claude desktop / Claude Code | Develop |
+|---|---|
+| Sidebar: New chat, search, projects, starred, recents, collapse | Yes (rail; `Ctrl+B` hides it) |
+| Projects: description, instructions, knowledge, archive | Yes (person-only instructions/knowledge) |
+| Artifacts beside the chat | Yes (Artifacts panel; text only, nothing executed) |
+| Context indicator, `/context`, `/compact` | Yes (ring, Context window panel, Compact) |
+| Permission modes Ask / Plan / Auto / Bypass permissions | Yes (Bypass is time-limited and person-opened) |
+| Several side views at once | Yes (stack or side by side) |
+| Model picker, styles, extended thinking | Yes (thinking is prompt-based; see limits) |
+| Attach pictures and files, drag and drop | Yes (pictures as PNG; text/code files) |
+| Copy, retry, edit and resend, stop, feedback | Yes (feedback stays local) |
+| Rename, delete, export chat | Yes (Markdown export) |
+| Slash commands, keyboard shortcuts | Yes (list above) |
+| Subagents / subthreads | Yes (Subthreads panel, Agents & swarm) |
+| Web search and Research | Not yet: the Research thread kind exists; live web search is DEV-18 |
+| Connectors (MCP) menu | Partly: the board is an MCP server; picking other MCP servers per chat is not built |
+| Voice dictation, screenshots, share links | Not built (no cloud sharing by design) |
+| Memory across chats | The project board is the memory; no separate personal memory |
 
 ## 2. How it works
 
@@ -108,6 +161,9 @@ sequenceDiagram
 | Knowledge entries | https links, or relative paths without `..`; files are still read only from attached folders | CWE-22 |
 | Plan mode's Apply button turns model text into person-level changes | Apply always uses the model actor, so a click never widens what the reply may do; Ask mode ignores blocks | NIST AC-6, OWASP LLM06 |
 | A compaction reply carries board actions | Compaction replies are never parsed for actions; the summary is capped in the system prompt | OWASP LLM01, CWE-400 |
+| Bypass permissions widen what a model may do | Opened only by the person through `bypassSet` plus a native dialog; 15/30/60 minutes, per project; checked again in the shell on every call and under the board lock; shells, inline code and privilege raising still refused (`develop::bypass_refusal`); kill switch without a dialog; each approval/run logged as `bypass`; projectUpdate cannot set it; MCP never gets it | NIST AC-2(2), AC-6, AU-2, CWE-78, CWE-250, CWE-367 |
+| An attached file pretends to be the person | Files are wrapped in a fence longer than any backtick run in the file and labelled as data; names cleaned; 4 files, 64 KiB each | OWASP LLM01, CWE-400 |
+| Saved panel layout or feedback tampered with | Parsed with allow-lists; unknown values dropped | CWE-20 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
 
 This is code written to these controls; it is not an assessment or a compliance claim.
@@ -140,6 +196,11 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
   linked borrowings; copied code without a marker needs DEV-12 (fingerprinting).
 - Token counts are estimates (four characters per token).
 - An approved check runs with your account's rights. Read model-proposed commands before approving.
+- **Bypass permissions (accepted risk):** build tools such as `cargo test` or `npm test` run the project's own
+  scripts, so a model in a Bypass window can run code the project contains. Use it only on code you trust and keep
+  the window short. Commands that are refused (shells, inline code, sudo) can still be approved by you.
+- Extended thinking is an instruction to reason in a `<think>` block, not a model switch; small models may ignore it.
+- Thumbs feedback is stored only in this browser profile; nothing is sent.
 - On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
 
 ## 7. Troubleshooting
@@ -150,6 +211,9 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
 | "Approve this check before it runs." | Press **Review and approve**; a changed command needs a new approval. |
 | "The Develop board is busy" | `nexus-develop` held the lock; try again (a lock older than 30 s is taken over). |
 | "Check … has not passed with its approved command." | Run the check, or use **Mark done anyway**. |
+| "Bypass permissions are off for this project." | The window ended or was stopped; pick Bypass again. |
+| "Shell commands still need your approval, even with Bypass permissions." | Approve that check yourself in Checks. |
+| A file was skipped when attaching | Only pictures and text/code files (`.md`, `.rs`, `.ts`, `.py`, `.json`, ...) attach. |
 | A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
 
 ## 8. Test evidence

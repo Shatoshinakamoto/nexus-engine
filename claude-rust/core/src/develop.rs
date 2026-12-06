@@ -125,6 +125,11 @@ pub struct Project {
     /// Hidden from the rail until the person opens Archived. Person-only.
     #[serde(default)]
     pub archived: bool,
+    /// Bypass permissions (Claude Code style): until this time (ms since the epoch) the model actor may approve and
+    /// run this project's checks without a dialog per command. 0 = off. Set only through the bridge action
+    /// `bypassSet`, which asks the person in a native dialog first; never through projectCreate/projectUpdate.
+    #[serde(default)]
+    pub bypass_until: f64,
     pub created_at: f64,
     pub updated_at: f64,
 }
@@ -1003,6 +1008,7 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
                 knowledge: knowledge_list(p)?.unwrap_or_default(),
                 starred: false,
                 archived: false,
+                bypass_until: 0.0,
                 created_at: now,
                 updated_at: now,
             };
@@ -1059,6 +1065,10 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
             } else {
                 None
             };
+            // SECURITY: bypass is only switched on through the bridge's native dialog (bypassSet), never here.
+            if has(p, "bypassUntil") {
+                return Err(bad("Use Bypass permissions in the chat to change this."));
+            }
             let knowledge = knowledge_list(p)?;
             let starred = flag(p, "starred")?;
             let archived = flag(p, "archived")?;
@@ -1892,7 +1902,7 @@ impl Drop for LockGuard {
     }
 }
 
-fn now_ms() -> f64 {
+pub fn now_ms() -> f64 {
     SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map(|d| d.as_millis() as f64)
@@ -2017,6 +2027,84 @@ pub fn view(b: &Board, project: Option<&str>) -> Value {
 }
 
 /// A short text summary of one project for a model's context (token-thrifty: titles and states only).
+/// Bypass permissions may last 15, 30 or 60 minutes; the person picks one in the chat.
+pub const BYPASS_MINUTES: [u64; 3] = [15, 30, 60];
+
+/// True while the project's Bypass permissions window is open.
+pub fn bypass_active(b: &Board, project_id: &str, now: f64) -> bool {
+    b.projects
+        .iter()
+        .any(|p| p.id == project_id && p.bypass_until > now)
+}
+
+/// Opens (minutes > 0) or closes (minutes == 0) a project's Bypass permissions window.
+///
+/// Called by the bridge only after the person allowed it in a native dialog (closing needs no dialog: the kill
+/// switch must always work). `minutes` must be 0 or one of [`BYPASS_MINUTES`].
+/// @errors unknown project or a length outside the allow-list.
+/// Security: time-limited and logged (NIST AC-2(2) temporary access, AU-2); the model can never call this.
+pub fn set_bypass(b: &mut Board, project_id: &str, minutes: u64, now: f64) -> R<Value> {
+    if minutes != 0 && !BYPASS_MINUTES.contains(&minutes) {
+        return Err(bad("Pick 15, 30 or 60 minutes."));
+    }
+    let until = if minutes == 0 {
+        0.0
+    } else {
+        now + (minutes as f64) * 60_000.0
+    };
+    let pr = find(&mut b.projects, project_id, |x| &x.id, "project")?;
+    pr.bypass_until = until;
+    pr.updated_at = now;
+    let name = pr.name.clone();
+    log(
+        b,
+        Actor::Person,
+        now,
+        if minutes == 0 {
+            format!("Bypass permissions off: {name}")
+        } else {
+            format!("Bypass permissions on for {minutes} min: {name}")
+        },
+    );
+    Ok(json!({ "projectId": project_id, "bypassUntil": until }))
+}
+
+/// Why a check may not be approved under Bypass permissions, or None when it may.
+///
+/// Bypass skips the per-command dialog, so commands that hand control to arbitrary text (shells, script
+/// interpreters with an inline-code flag) or raise privileges still need the person's own approval.
+/// Security: CWE-78 / CWE-250 defence in depth; build tools (cargo, npm, ...) still run project scripts, which is
+/// the accepted risk of this mode (see docs/SECURITY-LOG.md).
+pub fn bypass_refusal(argv: &[String]) -> Option<&'static str> {
+    let first = argv.first()?;
+    let base = first
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(first)
+        .to_ascii_lowercase();
+    let base = base.trim_end_matches(".exe");
+    if matches!(
+        base,
+        "bash" | "sh" | "zsh" | "dash" | "fish" | "pwsh" | "powershell" | "cmd" | "env" | "xargs"
+    ) {
+        return Some("Shell commands still need your approval, even with Bypass permissions.");
+    }
+    if matches!(base, "sudo" | "su" | "doas" | "runas" | "pkexec" | "gsudo") {
+        return Some("Commands that raise privileges are never approved by a model.");
+    }
+    let inline = argv
+        .iter()
+        .skip(1)
+        .any(|a| matches!(a.as_str(), "-c" | "-e" | "--eval" | "-Command" | "/c" | "/C"));
+    if inline
+        && (base.starts_with("python")
+            || matches!(base, "node" | "deno" | "bun" | "perl" | "ruby" | "php"))
+    {
+        return Some("Inline code still needs your approval, even with Bypass permissions.");
+    }
+    None
+}
+
 pub fn summary_for_model(b: &Board, project: &str, max_chars: usize) -> String {
     let mut out = String::new();
     if let Some(pr) = b.projects.iter().find(|p| p.id == project) {
@@ -2028,6 +2116,9 @@ pub fn summary_for_model(b: &Board, project: &str, max_chars: usize) -> String {
         }
         if !pr.knowledge.is_empty() {
             out.push_str(&format!("[knowledge] {}\n", pr.knowledge.join(", ")));
+        }
+        if pr.bypass_until > now_ms() {
+            out.push_str("[bypass permissions on: you may checkApprove and checkRun this project's checks; shells, inline code and sudo still need the person]\n");
         }
     }
     for state in ["now", "review", "blocked", "queued", "triage"] {
@@ -2695,6 +2786,34 @@ mod tests {
 
     /// Claude-projects fields: instructions, knowledge and archiving are the person's; stars and artifacts are
     /// open to both actors; knowledge refuses absolute paths, `..` and non-https links (CWE-22).
+    #[test]
+    fn bypass_window_is_person_only_and_bounded() {
+        let mut b = Board::default();
+        let pj = apply(&mut b, Actor::Person, "projectCreate", &json!({"name": "P"}), 1.0).unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        // Nobody can set it through projectUpdate (only the bridge's dialog path).
+        assert!(apply(&mut b, Actor::Person, "projectUpdate", &json!({"id": pj, "bypassUntil": 9e15}), 2.0).is_err());
+        assert!(apply(&mut b, Actor::Model, "projectUpdate", &json!({"id": pj, "bypassUntil": 9e15}), 2.0).is_err());
+        assert!(!bypass_active(&b, &pj, 3.0));
+        assert!(set_bypass(&mut b, &pj, 45, 3.0).is_err());
+        set_bypass(&mut b, &pj, 15, 3.0).unwrap();
+        assert!(bypass_active(&b, &pj, 3.0 + 14.0 * 60_000.0));
+        assert!(!bypass_active(&b, &pj, 3.0 + 15.0 * 60_000.0 + 1.0));
+        set_bypass(&mut b, &pj, 0, 4.0).unwrap();
+        assert!(!bypass_active(&b, &pj, 5.0));
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(bypass_refusal(&v(&["cargo", "test"])).is_none());
+        assert!(bypass_refusal(&v(&["npm", "test"])).is_none());
+        assert!(bypass_refusal(&v(&["/bin/bash", "-c", "x"])).is_some());
+        assert!(bypass_refusal(&v(&["C:\\Windows\\cmd.exe", "/c", "x"])).is_some());
+        assert!(bypass_refusal(&v(&["sudo", "make"])).is_some());
+        assert!(bypass_refusal(&v(&["python3", "-c", "print(1)"])).is_some());
+        assert!(bypass_refusal(&v(&["python3", "scripts/check.py"])).is_none());
+        assert!(bypass_refusal(&v(&["env", "FOO=1", "ls"])).is_some());
+    }
+
     #[test]
     fn project_knowledge_and_artifacts() {
         let (mut b, pj) = board_with_project();

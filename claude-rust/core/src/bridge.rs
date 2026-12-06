@@ -3281,6 +3281,7 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn develop_checks_need_the_persons_approval_and_an_attached_folder() {
+        let _one = DEVELOP_RUNS.lock().await;
         let s = setup("bridge-develop", vec![]);
         let project = s.dir.join("proj");
         std::fs::create_dir_all(project.join(".github/workflows")).unwrap();
@@ -3335,5 +3336,55 @@ mod tests {
         assert_eq!(scan["scan"]["findings"][0]["url"], "https://github.com/ggml-org/ggml");
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.checkRun"), "the run is in the activity log");
+    }
+    /// The bridge runs one check at a time (a process-wide flag), so the tests that run checks take turns.
+    static DEVELOP_RUNS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+    /// Bypass permissions: only the person opens the window (through a dialog); inside it the model may approve and
+    /// run plain checks, never shells; closing it needs no dialog and restores the refusal.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn develop_bypass_permissions_window() {
+        let _one = DEVELOP_RUNS.lock().await;
+        let s = setup("bridge-develop-bypass", vec![]);
+        let project = s.dir.join("proj");
+        std::fs::create_dir_all(&project).unwrap();
+        let pj = s
+            .ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "P"}}))
+            .await["value"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let add = |name: &str, argv: Value| json!({"action": "checkAdd", "as": "model", "payload": {"projectId": pj, "name": name, "argv": argv}});
+        let cid = s.ok("develop.act", add("true", json!(["true"]))).await["value"]["id"].as_str().unwrap().to_string();
+        let sh = s.ok("develop.act", add("sh", json!(["sh", "-c", "true"]))).await["value"]["id"].as_str().unwrap().to_string();
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        // Off: the model is refused.
+        assert_eq!(code(&s.ok("develop.act", json!({"action": "checkApprove", "as": "model", "payload": {"id": cid}})).await), "E_BAD_REQUEST");
+        // The model can never open the window; bad lengths are refused; a declined dialog keeps it off.
+        assert_eq!(code(&s.ok("develop.act", json!({"action": "bypassSet", "as": "model", "payload": {"projectId": pj, "minutes": 60}})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("develop.act", json!({"action": "bypassSet", "payload": {"projectId": pj, "minutes": 600}})).await), "E_BAD_REQUEST");
+        s.answers(Some(false));
+        assert_eq!(s.ok("develop.act", json!({"action": "bypassSet", "payload": {"projectId": pj, "minutes": 15}})).await["declined"], true);
+        assert_eq!(code(&s.ok("develop.act", json!({"action": "checkApprove", "as": "model", "payload": {"id": cid}})).await), "E_BAD_REQUEST");
+        s.answers(Some(true));
+        assert_eq!(s.ok("develop.act", json!({"action": "bypassSet", "payload": {"projectId": pj, "minutes": 15}})).await["ok"], true);
+        // On: plain checks are approved and run by the model; shells still are not.
+        assert_eq!(s.ok("develop.act", json!({"action": "checkApprove", "as": "model", "payload": {"id": cid}})).await["ok"], true);
+        let run = s.ok("develop.act", json!({"action": "checkRun", "as": "model", "payload": {"id": cid, "workspaceId": ws}})).await;
+        assert_eq!(run["run"]["passed"], true, "{run}");
+        assert_eq!(code(&s.ok("develop.act", json!({"action": "checkApprove", "as": "model", "payload": {"id": sh}})).await), "E_BAD_REQUEST");
+        // Still person-only inside the window.
+        assert_eq!(code(&s.ok("develop.act", json!({"action": "routingSet", "as": "model", "payload": {"mode": "auto"}})).await), "E_BAD_REQUEST");
+        // Kill switch: off without a dialog, and the model is refused again.
+        s.answers(Some(false));
+        assert_eq!(s.ok("develop.act", json!({"action": "bypassSet", "payload": {"projectId": pj, "minutes": 0}})).await["ok"], true);
+        assert_eq!(code(&s.ok("develop.act", json!({"action": "checkRun", "as": "model", "payload": {"id": cid, "workspaceId": ws}})).await), "E_BAD_REQUEST");
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
+        assert!(log.contains("develop.bypassSet") && log.contains("\"bypass\""), "bypass approvals and runs are logged");
     }
 }

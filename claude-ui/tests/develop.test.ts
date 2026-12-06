@@ -262,3 +262,80 @@ describe("context window, compaction and modes", () => {
     assert.equal(describeAction({ action: "itemAdd", payload: { title: "Ship", kind: "goal" } }), "itemAdd: Ship (goal)");
   });
 });
+
+describe("Claude desktop parity: styles, thinking, slash commands, panels, files, Bypass", async () => {
+  const d = await import("../src/lib/develop");
+  const mock = await import("../src/bridge/mockDevelop");
+
+  it("adds the response style and thinking rules to the system prompt", () => {
+    const board = mockDevelopGet();
+    assert.equal(board.ok, true);
+    if (!board.ok) return;
+    const pj = board.board.projects[0].id;
+    const plain = d.chatSystemPrompt("chat", "auto", board.board, pj, "");
+    const styled = d.chatSystemPrompt("chat", "auto", board.board, pj, "", { style: "concise", thinking: true });
+    assert.ok(!plain.prompt.includes("Style:"));
+    assert.ok(styled.prompt.includes("Style: concise"));
+    assert.ok(styled.prompt.includes("<think>"));
+    assert.ok(d.chatSystemPrompt("chat", "bypass", board.board, pj, "").prompt.includes("Bypass permissions"));
+  });
+
+  it("splits a <think> block from the answer", () => {
+    assert.deepEqual(d.splitThinking("<think>a then b</think>\n\nAnswer"), { thinking: "a then b", answer: "Answer" });
+    assert.deepEqual(d.splitThinking("No thinking"), { thinking: "", answer: "No thinking" });
+    assert.equal(d.splitThinking("<think>still going").answer, "");
+  });
+
+  it("parses only known slash commands", () => {
+    assert.deepEqual(d.parseSlash("/mode plan"), { cmd: "/mode", arg: "plan" });
+    assert.deepEqual(d.parseSlash("/compact"), { cmd: "/compact", arg: "" });
+    assert.equal(d.parseSlash("/rm -rf"), null);
+    assert.equal(d.parseSlash("hello /mode"), null);
+  });
+
+  it("keeps several side panels open and drops unknown saved values", () => {
+    assert.deepEqual(d.togglePanel(["context"], "subthreads"), ["context", "subthreads"]);
+    assert.deepEqual(d.togglePanel(["context", "subthreads"], "context"), ["subthreads"]);
+    assert.deepEqual(d.loadPanels(JSON.stringify({ open: ["artifacts", "evil", "context", "context"], layout: "columns" })), { open: ["artifacts", "context"], layout: "columns" });
+    assert.deepEqual(d.loadPanels("not json"), { open: ["context"], layout: "stack" });
+  });
+
+  it("fences attached files so their text cannot close the block", () => {
+    const b = d.fileBlock("../evil`name.md", "a ```` b");
+    assert.ok(b.startsWith("Attached file .._evil_name.md"));
+    assert.ok(b.includes("`````\n"), "fence longer than the file's longest backtick run");
+    assert.ok(d.fileBlock("x.txt", "y".repeat(70_000)).endsWith("(cut at 64 KiB)"));
+  });
+
+  it("allows check actions from a reply only in Bypass, and fills in the folder", () => {
+    const reply = '```nexus-develop\n[{"action":"checkRun","payload":{"id":"ck_1"}}]\n```';
+    assert.equal(d.parseDevelopBlocks(reply).actions.length, 0);
+    const p = d.parseDevelopBlocks(reply, true);
+    assert.equal(p.actions.length, 1);
+    assert.deepEqual(d.withWindowContext(p.actions[0], { workspaceId: "ws_1", projectId: "pj_1" }).payload, { id: "ck_1", workspaceId: "ws_1" });
+    assert.equal(d.bypassLeft({ bypassUntil: 1000 }, 400), 600);
+    assert.equal(d.bypassLeft({ bypassUntil: 0 }, 400), 0);
+  });
+
+  it("mock shell: Bypass is person-only, time-limited and still refuses shells", () => {
+    const g = mockDevelopGet();
+    if (!g.ok) throw new Error("board");
+    const pj = g.board.projects[0].id;
+    const ck = mockDevelopAct("checkAdd", { projectId: pj, name: "t", argv: ["cargo", "test"] }, "model");
+    const sh = mockDevelopAct("checkAdd", { projectId: pj, name: "s", argv: ["bash", "-c", "x"] }, "model");
+    const cid = (ck as { value: { id: string } }).value.id;
+    const sid = (sh as { value: { id: string } }).value.id;
+    assert.equal(mockDevelopAct("checkApprove", { id: cid }, "model").ok, false);
+    assert.equal(mockDevelopAct("bypassSet", { projectId: pj, minutes: 30 }, "model").ok, false);
+    assert.equal(mockDevelopAct("projectUpdate", { id: pj, bypassUntil: 9e15 }).ok, false);
+    assert.equal(mockDevelopAct("bypassSet", { projectId: pj, minutes: 45 }).ok, false);
+    assert.equal(mockDevelopAct("bypassSet", { projectId: pj, minutes: 30 }).ok, true);
+    assert.equal(mockDevelopAct("checkApprove", { id: cid }, "model").ok, true);
+    assert.equal(mockDevelopAct("checkApprove", { id: sid }, "model").ok, false);
+    assert.equal(mockDevelopAct("routingSet", { policy: {} }, "model").ok, false);
+    assert.equal(mockDevelopAct("bypassSet", { projectId: pj, minutes: 0 }).ok, true);
+    assert.equal(mockDevelopAct("checkApprove", { id: cid }, "model").ok, false);
+    assert.equal(mock.bypassRefusal(["python3", "-c", "1"]) !== null, true);
+    assert.equal(mock.bypassRefusal(["npm", "test"]), null);
+  });
+});

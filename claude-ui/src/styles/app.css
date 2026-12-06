@@ -2947,3 +2947,269 @@ button.unstyled {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* ---------- Develop: Claude-style dark theme, side panels, parity features (owner 2026-12-06) ---------- */
+/* Warm dark palette close to Claude desktop's default dark theme, scoped to the Develop page only. The app's own
+   theme setting is untouched; the sun/moon button in the stage bar switches this page back to it. */
+.dev-shell.theme-claude {
+  color-scheme: dark;
+  --bg: #262624;
+  --bg-sunken: #1f1e1d;
+  --surface: #30302e;
+  --surface-2: #2b2b29;
+  --surface-hover: #383835;
+  --surface-active: #41413d;
+  --border: #3d3d38;
+  --border-strong: #52514b;
+  --text: #faf9f5;
+  --text-2: #c2c0b6;
+  --text-3: #9c9a92;
+  --text-on-accent: #ffffff;
+  --accent: #c6613f;
+  --accent-hover: #d97757;
+  --accent-soft: #3d2b24;
+  --accent-text: #e8a084;
+  --ok: #7bc496;
+  --ok-soft: #22322a;
+  --warn: #e4b35e;
+  --warn-soft: #3a3020;
+  --danger: #ef7b6f;
+  --danger-soft: #3f2422;
+  --info: #8fb4e8;
+  --info-soft: #24303f;
+  --code-bg: #1f1e1d;
+  --focus: 0 0 0 3px rgba(217, 119, 87, 0.45);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 6px 20px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: var(--bg);
+  color: var(--text);
+}
+.dev-shell.theme-claude .dev-rail {
+  background: var(--bg-sunken);
+}
+/* Claude's dark user bubble is darker than the page. */
+.dev-shell.theme-claude .dev-turn.user {
+  background: #141413;
+}
+.dev-shell.theme-claude .dev-composer {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-2);
+}
+.dev-shell.rail-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dev-stagebar {
+  margin-bottom: calc(var(--s-2) * -1);
+}
+.dev-shortcuts kbd {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.dev-title-btn {
+  all: unset;
+  cursor: text;
+  border-radius: 4px;
+}
+.dev-title-btn:hover {
+  background: var(--surface-hover);
+}
+.dev-title-btn:focus-visible {
+  box-shadow: var(--focus);
+}
+.dev-chat-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Side panels: any number open at once, stacked in one column or side by side. */
+.dev-chatview.with-panes {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 34%);
+}
+.dev-chatview.with-panes.panes-columns {
+  grid-template-columns: minmax(380px, 1fr) minmax(0, calc(min(300px * var(--panes, 1), 62%)));
+}
+.dev-panel-toggles {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dev-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dev-panel-toggle:hover {
+  background: var(--surface-hover);
+}
+.dev-panel-toggle.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.dev-panes {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  max-height: calc(100vh - 110px);
+  overflow: auto;
+  min-width: 0;
+}
+.dev-panes.layout-columns {
+  display: grid;
+  align-items: start;
+  overflow-x: auto;
+}
+.dev-panes.layout-columns > .dev-panes-bar {
+  grid-column: 1 / -1;
+}
+.dev-panes.layout-columns > .dev-pane {
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+}
+.dev-pane {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+.dev-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.dev-pane-body {
+  padding: 12px 14px;
+  min-width: 0;
+}
+.dev-pane-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.dev-pane-row:hover {
+  background: var(--surface-hover);
+}
+.dev-pane-row.static {
+  cursor: default;
+}
+.dev-pane-row.static:hover {
+  background: transparent;
+}
+.dev-pane-row .dev-tree-title {
+  flex: 1;
+  min-width: 0;
+}
+.dev-envlist {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+.dev-envlist dt {
+  color: var(--text-3);
+}
+.dev-envlist dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Composer extras: attachments, slash commands, Think toggle, Bypass. */
+.dev-attachments {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dev-slash {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  padding: 4px;
+  max-height: 240px;
+  overflow: auto;
+}
+.dev-slash code {
+  min-width: 80px;
+}
+.dev-env-chip.toggle {
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+}
+.dev-env-chip.toggle:hover {
+  background: var(--surface-hover);
+}
+.dev-env-chip.toggle.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.dev-env-style {
+  width: auto;
+}
+.dev-env-mode.danger.on {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.dev-composer.bypass {
+  border-color: var(--danger);
+}
+.dev-bypass-banner {
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  color: var(--text);
+}
+.dev-thinking {
+  border-left: 2px solid var(--border-strong);
+  padding: 2px 0 2px 10px;
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-family: var(--font-sans, inherit);
+}
+.dev-thinking summary {
+  cursor: pointer;
+}
+@media (max-width: 1100px) {
+  .dev-chatview.with-panes,
+  .dev-chatview.with-panes.panes-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dev-panes {
+    position: static;
+    max-height: none;
+  }
+}

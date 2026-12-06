@@ -223,6 +223,18 @@ export function mockDevelopGet(projectId?: string): { ok: true; board: DevBoard 
   };
 }
 
+/** Mirrors core develop::bypass_refusal: what Bypass permissions never approve for a model. */
+export function bypassRefusal(argv: string[]): string | null {
+  const first = argv[0];
+  if (!first) return null;
+  const base = (first.split(/[\\/]/).pop() ?? first).toLowerCase().replace(/\.exe$/, "");
+  if (["bash", "sh", "zsh", "dash", "fish", "pwsh", "powershell", "cmd", "env", "xargs"].includes(base)) return "Shell commands still need your approval, even with Bypass permissions.";
+  if (["sudo", "su", "doas", "runas", "pkexec", "gsudo"].includes(base)) return "Commands that raise privileges are never approved by a model.";
+  const inline = argv.slice(1).some((a) => ["-c", "-e", "--eval", "-Command", "/c", "/C"].includes(a));
+  if (inline && (base.startsWith("python") || ["node", "deno", "bun", "perl", "ruby", "php"].includes(base))) return "Inline code still needs your approval, even with Bypass permissions.";
+  return null;
+}
+
 /** The demo's develop.act (a subset of the shell's rules). */
 export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>, as?: "person" | "model"): DevelopActResult {
   const x = b();
@@ -232,8 +244,18 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     x.rev += 1;
     return { ok: true, value, rev: x.rev };
   };
-  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "checkApprove", "checkRun", "creditScan", "importWorkflows"].includes(action))
-    return fail("Only the person can do that.");
+  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet"].includes(action)) return fail("Only the person can do that.");
+  // Bypass permissions (mirrors develop_bridge.rs): a model may use the window powers only while the project's window is open.
+  if (model && ["checkApprove", "checkRun", "creditScan", "importWorkflows"].includes(action)) {
+    const pid = action === "checkApprove" || action === "checkRun" ? x.checks.find((c) => c.id === p.id)?.projectId : str(p.projectId);
+    const pr = x.projects.find((q) => q.id === pid);
+    if (!pr || (pr.bypassUntil ?? 0) <= t) return fail("Only the person can do that. (Bypass permissions are off for this project.)");
+    if (action === "checkApprove") {
+      const c = x.checks.find((r) => r.id === p.id);
+      const why = c ? bypassRefusal(c.argv) : null;
+      if (why) return fail(why);
+    }
+  }
   switch (action) {
     case "projectCreate": {
       if (model && ("instructions" in p || "knowledge" in p)) return fail("Only the person can set project instructions and knowledge.");
@@ -256,6 +278,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     case "projectUpdate": {
       const pr = x.projects.find((r) => r.id === p.id);
       if (!pr) return fail("No such project.");
+      if ("bypassUntil" in p) return fail("Use Bypass permissions in the chat to change this.");
       if (model && ("instructions" in p || "knowledge" in p || "archived" in p)) return fail("Only the person can change project instructions, knowledge or archiving.");
       if (
         Array.isArray(p.knowledge) &&
@@ -500,6 +523,15 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     case "importWorkflows":
       if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
       return done({ found: 0, added: 0 });
+    case "bypassSet": {
+      // The demo has no native dialog; the desktop app asks first (develop_bridge.rs develop_bypass_set).
+      const pr = x.projects.find((q) => q.id === p.projectId);
+      if (!pr) return fail("Unknown project.");
+      const m = Number(p.minutes);
+      if (![0, 15, 30, 60].includes(m)) return fail("Pick 15, 30 or 60 minutes, or 0 to turn it off.");
+      pr.bypassUntil = m === 0 ? 0 : t + m * 60_000;
+      return done({ projectId: pr.id, bypassUntil: pr.bypassUntil });
+    }
     case "routingSet":
       x.routing = { ...DEFAULT_ROUTING, ...(p.policy as Partial<RoutingPolicy>) };
       return done(x.routing);

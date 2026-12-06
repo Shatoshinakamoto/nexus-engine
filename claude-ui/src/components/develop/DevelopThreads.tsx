@@ -12,6 +12,11 @@
  *          - while a reply streams, the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as
  *            context, or after the answer), and every message has Copy, Retry (last reply) and Edit & resend
  *            (ChatGPT's edit-and-branch, kept linear).
+ *          - (2026-12-06, Claude desktop parity) side panels that can be open together, stacked or side by side
+ *            (DevelopSidePanels: context window, subthreads, artifacts, progress, environment); response styles;
+ *            extended thinking (folded "Thinking" blocks); picture and text-file attachments; slash commands; Stop;
+ *            rename, export as Markdown and delete; thumbs feedback (kept on this computer only); and the fourth
+ *            permission mode, Bypass permissions (time-limited, opened by the person in a native dialog).
  *          In Auto mode each finished reply's ```nexus-develop blocks are applied as the model; in Plan mode they are
  *          listed for the person to apply; in Ask mode they are ignored.
  * Inputs: board threads, conversations in the app store, chat events (lib/chat.ts), proxy model list.
@@ -19,16 +24,38 @@
  *          person presses Apply in Plan mode, so a click never widens what model text may do; NIST AC-6, OWASP
  *          LLM01/LLM06). Compaction replies are never parsed for actions. Text renders through the Markdown
  *          component, which never injects HTML (CWE-79). Temperature and context size come from fixed lists
- *          (CWE-20); added text is capped by lib/chat injectMessage and the shell (CWE-400).
+ *          (CWE-20); added text is capped by lib/chat injectMessage and the shell (CWE-400). Bypass: only the shell
+ *          opens the window (bypassSet, person + native dialog); the extra actions it allows are re-checked by the
+ *          shell on every call, so a stale window in this view cannot widen rights (NIST AC-6, AC-2(2)). Attached
+ *          files are fenced as data (lib/develop fileBlock) and capped (CWE-400); pictures are re-encoded as PNG.
  * Attribution: Claude desktop and Claude Code (context window, /compact, permission modes), Google AI Studio (run
  *          settings), ChatGPT (edit and resend). Ideas only; see CREDITS.md.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { DevelopSidePanels, fmtLeft } from "./DevelopSidePanels";
+import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../../lib/images";
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
 import {
+  bypassLeft,
   CHAT_MODE_HINT,
   CHAT_MODE_LABEL,
+  CHAT_MODES,
+  fileBlock,
+  loadPanels,
+  MAX_TEXT_FILES,
+  parseSlash,
+  RESPONSE_STYLES,
+  SIDE_PANEL_LABEL,
+  SIDE_PANELS,
+  SLASH_COMMANDS,
+  splitThinking,
+  STYLE_LABEL,
+  togglePanel,
+  withWindowContext,
+  type PanelLayout,
+  type ResponseStyle,
+  type SidePanel,
   chatSystemPrompt,
   COMPACT_PROMPT,
   contextBreakdown,
@@ -41,15 +68,15 @@ import {
   type ParsedAction,
   type ThreadFocus,
 } from "../../lib/develop";
-import { activeStream, injectMessage, persist, sendMessage, setConversationModel, type AddKind } from "../../lib/chat";
+import { activeStream, conversationMarkdown, injectMessage, persist, sendMessage, setConversationModel, type AddKind } from "../../lib/chat";
 import { Markdown } from "../../lib/markdown";
 import { getState, navigate, setState, toast, useApp, useAsync, type ChatTurn } from "../../lib/store";
 import { useBridge } from "../../lib/bridge-context";
-import { Badge, Button, Callout, Card, Drawer, EmptyState, Meter, Select, TextArea } from "../ui";
+import { Badge, Button, Callout, Card, EmptyState, Input, Select, TextArea } from "../ui";
 import { Icon } from "../Icon";
 import type { DevPanelProps } from "../../views/Develop";
 import { ensureConversation } from "../../views/developConversation";
-import { ArtifactTile, ArtifactViewer } from "./DevelopHome";
+import { ArtifactTile } from "./DevelopHome";
 import { KIND_LABEL } from "./DevelopRail";
 
 const STATUS_TONE = { active: "ok", waiting: "warn", done: "neutral", archived: "neutral" } as const;
@@ -61,6 +88,37 @@ const CONTEXT_SIZES = [4096, 8192, 16384, 32768, 65536, 131072];
 /** Per-chat UI choices kept for the session (not on the board: they change nothing a model could misuse). */
 const modeOf = new Map<string, ChatMode>();
 const tempOf = new Map<string, number>();
+const styleOf = new Map<string, ResponseStyle>();
+const thinkOf = new Map<string, boolean>();
+
+const PANELS_KEY = "nexus.develop.panels";
+const FEEDBACK_KEY = "nexus.develop.feedback";
+
+/** Thumbs feedback per reply, kept in this browser profile only (never sent anywhere). */
+function loadFeedback(): Record<string, "up" | "down"> {
+  try {
+    const v = JSON.parse(localStorage.getItem(FEEDBACK_KEY) ?? "{}") as Record<string, unknown>;
+    const out: Record<string, "up" | "down"> = {};
+    // SECURITY: keep only well-formed entries (localStorage is untrusted input; CWE-20), at most 500.
+    for (const [k, x] of Object.entries(v).slice(-500)) if (/^[\w-]{1,80}$/.test(k) && (x === "up" || x === "down")) out[k] = x;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Downloads text as a file (export). */
+function download(name: string, text: string, type = "text/markdown"): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** File names that are read as text attachments (anything else must be a picture). */
+const TEXT_FILE = /\.(md|txt|rs|ts|tsx|js|jsx|mjs|py|json|toml|yaml|yml|csv|html|css|sh|ps1|go|java|c|h|cpp|hpp|sql|xml|log)$/i;
 
 function focusOf(kind: ThreadKind): ThreadFocus {
   return kind === "planning" || kind === "brainstorm" || kind === "research" || kind === "credits" ? kind : "chat";
@@ -87,9 +145,28 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [lastApplied, setLastApplied] = useState<{ applied: string[]; skipped: string[] } | null>(null);
   const [proposals, setProposals] = useState<{ turn: string; actions: ParsedAction[] } | null>(null);
   const [openArtifact, setOpenArtifact] = useState<string | null>(null);
-  const [panel, setPanel] = useState(true);
-  const [contextOpen, setContextOpen] = useState(false);
+  const [panels, setPanelsState] = useState<{ open: SidePanel[]; layout: PanelLayout }>(() => loadPanels(localStorage.getItem(PANELS_KEY)));
+  const lastPanels = useRef<SidePanel[]>([]);
+  const setPanels = (next: { open: SidePanel[]; layout: PanelLayout }) => {
+    localStorage.setItem(PANELS_KEY, JSON.stringify(next));
+    setPanelsState(next);
+  };
+  const showPanel = (pnl: SidePanel) => {
+    if (!panels.open.includes(pnl)) setPanels({ ...panels, open: togglePanel(panels.open, pnl) });
+  };
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [style, setStyleState] = useState<ResponseStyle>("normal");
+  const [thinking, setThinkingState] = useState(false);
+  const [images, setImages] = useState<AttachedImage[]>([]);
+  const [files, setFiles] = useState<{ name: string; text: string }[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [bypassAsk, setBypassAsk] = useState(false);
+  const [bypassMinutes, setBypassMinutes] = useState(30);
+  const [feedback, setFeedback] = useState<Record<string, "up" | "down">>(loadFeedback);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [addKind, setAddKind] = useState<AddKind>("now");
   const [editFrom, setEditFrom] = useState<number | null>(null);
   const [mode, setModeState] = useState<ChatMode>(() => (thread ? (modeOf.get(thread.id) ?? "auto") : "auto"));
@@ -103,11 +180,28 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const children = thread ? board.threads.filter((t) => t.parentId === thread.id && t.status !== "archived") : [];
   const streaming = conv?.turns.some((t) => t.streaming) ?? false;
   const canAdd = streaming && !!conv && !!activeStream(conv.id) && !compacting;
+  const bypassMs = bypassLeft(project, now);
+  // A Bypass chat whose window ran out works as Auto until the person turns it on again.
+  const effMode: ChatMode = mode === "bypass" && bypassMs <= 0 ? "auto" : mode;
+
+  // Ticks once a second only while a Bypass window is open (countdown).
+  useEffect(() => {
+    if (!project?.bypassUntil || project.bypassUntil <= Date.now()) return;
+    const h = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(h);
+  }, [project?.bypassUntil]);
 
   useEffect(() => {
     if (!thread) return;
     setModeState(modeOf.get(thread.id) ?? "auto");
     setTempState(tempOf.get(thread.id) ?? defaultTemp);
+    setStyleState(styleOf.get(thread.id) ?? "normal");
+    setThinkingState(thinkOf.get(thread.id) ?? false);
+    setImages([]);
+    setFiles([]);
+    setRenaming(null);
+    setConfirmDelete(false);
+    setBypassAsk(false);
     setProposals(null);
     setLastApplied(null);
     setEditFrom(null);
@@ -120,6 +214,41 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const setTemp = (v: number) => {
     if (thread) tempOf.set(thread.id, v);
     setTempState(v);
+  };
+  const setStyle = (v: ResponseStyle) => {
+    if (thread) styleOf.set(thread.id, v);
+    setStyleState(v);
+  };
+  const setThinking = (v: boolean) => {
+    if (thread) thinkOf.set(thread.id, v);
+    setThinkingState(v);
+  };
+
+  /** Bypass permissions: the shell asks the person in a native dialog before the window opens (bypassSet). */
+  const startBypass = async (minutes: number) => {
+    if (!project) return;
+    const r = await act("bypassSet", { projectId: project.id, minutes });
+    setBypassAsk(false);
+    if (r.ok) {
+      setNow(Date.now());
+      setMode("bypass");
+      toast("info", "Bypass permissions on", `For ${minutes} minutes models in this project may approve and run its checks. Stop bypass ends it at once.`);
+    }
+  };
+  const stopBypass = async () => {
+    if (!project) return;
+    // The kill switch never needs a dialog.
+    await act("bypassSet", { projectId: project.id, minutes: 0 });
+    setNow(Date.now());
+    if (mode === "bypass") setMode("auto");
+  };
+  const pickMode = (m: ChatMode) => {
+    if (m === "bypass" && bypassMs <= 0) {
+      setBypassAsk(true);
+      return;
+    }
+    setBypassAsk(false);
+    setMode(m);
   };
 
   // Models the proxy serves, for the picker (same source as the Chat view).
@@ -135,7 +264,10 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     return [...names].map((n) => ({ value: n, label: n }));
   }, [models.data, currentModel]);
 
-  const sys = useMemo(() => (thread ? chatSystemPrompt(focusOf(thread.kind), mode, board, projectId, thread.summary) : null), [thread, mode, board, projectId]);
+  const sys = useMemo(
+    () => (thread ? chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking }) : null),
+    [thread, effMode, board, projectId, style, thinking],
+  );
   const breakdown = useMemo(() => {
     if (!thread || !sys) return null;
     const lastStats = [...(conv?.turns ?? [])].reverse().find((t) => t.role === "assistant" && t.stats?.promptTokens)?.stats;
@@ -155,8 +287,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const applyActions = async (actions: ParsedAction[], skippedIn: string[] = []) => {
     const applied: string[] = [];
     const skipped = [...skippedIn];
-    for (const a of actions) {
-      // SECURITY: always the model actor, even when the person pressed Apply; the shell re-checks the action.
+    for (const raw of actions) {
+      // Window-power actions need the attached folder and project, which the model cannot know.
+      const a = withWindowContext(raw, { workspaceId: workspaces[0]?.id, projectId });
+      // SECURITY: always the model actor, even when the person pressed Apply; the shell re-checks the action
+      // (and, for checkApprove/checkRun, that the project's Bypass window is open right now).
       const r = await bridge.develop.act(a.action, a.payload, "model");
       if (r.ok) {
         const note = (r.value as { note?: string } | undefined)?.note;
@@ -192,10 +327,10 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
         toast("ok", "Context compacted", "The chat continues from a summary; the full history stays in Chat.");
         return;
       }
-      if (mode === "auto") {
-        const parsed = parseDevelopBlocks(last.content);
+      if (effMode === "auto" || effMode === "bypass") {
+        const parsed = parseDevelopBlocks(last.content, effMode === "bypass");
         await applyActions(parsed.actions, parsed.skipped);
-      } else if (mode === "plan") {
+      } else if (effMode === "plan") {
         const parsed = parseDevelopBlocks(last.content);
         if (parsed.actions.length) setProposals({ turn: last.id, actions: parsed.actions });
       }
@@ -204,7 +339,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       await act("threadUpdate", { id: thread.id, contextTokens: tokens, ...(level === "shrinking" && !thread.shrunkAt ? { shrunk: true } : {}) });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conv, thread, bridge, act, mode]);
+  }, [conv, thread, bridge, act, effMode]);
 
   const send = async (message: string, opts: { compact?: boolean } = {}) => {
     if (!thread || !sys) return;
@@ -221,7 +356,19 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setLastApplied(null);
     setProposals(null);
     if (opts.compact) setCompacting(true);
-    const id = await sendMessage(bridge, convId, message, { systemPrompt: sys.prompt, temperature: temp });
+    // Attachments go with this message only: text files as fenced data blocks, pictures as PNG (vision models).
+    const withFiles = !opts.compact && files.length ? [message, ...files.map((f) => fileBlock(f.name, f.text))].join("\n\n") : message;
+    const imgs = !opts.compact && images.length ? images : [];
+    const note = imgs.length ? `[Attached images: ${imgs.map((x) => x.name).join(", ")}]\n` : "";
+    if (!opts.compact) {
+      setFiles([]);
+      setImages([]);
+    }
+    const id = await sendMessage(bridge, convId, note + withFiles, {
+      systemPrompt: sys.prompt,
+      temperature: temp,
+      ...(imgs.length ? { images: imgs.map((x) => x.png) } : {}),
+    });
     if (!id) {
       if (opts.compact) setCompacting(false);
       toast("danger", "The message was not sent", "Check that the proxy service is running (Home).");
@@ -241,12 +388,120 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     else setText("");
   };
 
+  const stop = () => {
+    const sId = conv ? activeStream(conv.id) : null;
+    if (sId) void bridge.chat.cancel(sId);
+  };
+
+  const exportChat = () => {
+    if (!conv || !thread) return;
+    download(`${thread.title.replace(/[^\w.\- ]/g, "_").slice(0, 80) || "chat"}.md`, conversationMarkdown({ ...conv, title: thread.title }));
+  };
+
+  /** Slash commands (Claude Code style). Returns true when `t` was a command. */
+  const runSlash = (t: string): boolean => {
+    const c = parseSlash(t);
+    if (!c || !thread) return false;
+    setText("");
+    switch (c.cmd) {
+      case "/context":
+        showPanel("context");
+        break;
+      case "/compact":
+        if (!streaming && conv?.turns.length) void send(COMPACT_PROMPT, { compact: true });
+        break;
+      case "/clear": {
+        const fresh = ensureConversation(currentModel);
+        void act("threadUpdate", { id: thread.id, conversationId: fresh, summary: "", contextTokens: 0 });
+        toast("info", "Chat cleared", "It continues in a fresh conversation; the old one stays in Chat.");
+        break;
+      }
+      case "/mode":
+        if ((CHAT_MODES as string[]).includes(c.arg)) pickMode(c.arg as ChatMode);
+        else toast("info", "Modes", CHAT_MODES.join(", "));
+        break;
+      case "/model":
+        if (c.arg && /^[\w.:\-/]{1,120}$/.test(c.arg)) {
+          if (conv) setConversationModel(conv.id, c.arg);
+          void act("threadUpdate", { id: thread.id, model: c.arg });
+        }
+        break;
+      case "/style":
+        if ((RESPONSE_STYLES as string[]).includes(c.arg)) setStyle(c.arg as ResponseStyle);
+        else toast("info", "Styles", RESPONSE_STYLES.join(", "));
+        break;
+      case "/think":
+        setThinking(!thinking);
+        break;
+      case "/panels":
+        setPanels({ ...panels, open: panels.open.length ? [] : ["context", "subthreads"] });
+        break;
+      case "/export":
+        exportChat();
+        break;
+      case "/rename":
+        if (c.arg) void act("threadUpdate", { id: thread.id, title: c.arg.slice(0, 200) });
+        else setRenaming(thread.title);
+        break;
+      default:
+        toast("info", "Commands", SLASH_COMMANDS.map((x) => x.cmd).join(" "));
+    }
+    return true;
+  };
+
   const submit = () => {
     const t = text.trim();
     if (!t) return;
+    if (!canAdd && runSlash(t)) return;
     if (canAdd) void addToAnswer(t);
     else if (!streaming) void send(t);
   };
+
+  /** Reads picked files: pictures become PNG attachments, known text files become fenced blocks. */
+  const attach = (list: File[]) => {
+    const pics = list.filter((f) => f.type.startsWith("image/"));
+    const texts = list.filter((f) => !f.type.startsWith("image/") && TEXT_FILE.test(f.name));
+    const other = list.length - pics.length - texts.length;
+    if (other > 0) toast("info", "Some files were skipped", "Attach pictures or text and code files.");
+    void Promise.allSettled(pics.slice(0, MAX_IMAGES_PER_MESSAGE).map(toPngAttachment)).then((rs) => {
+      const ok = rs.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      for (const r of rs) if (r.status === "rejected") toast("danger", "Picture not attached", r.reason instanceof Error ? r.reason.message : String(r.reason));
+      if (ok.length) setImages((cur) => [...cur, ...ok].slice(0, MAX_IMAGES_PER_MESSAGE));
+    });
+    void Promise.all(
+      texts.slice(0, MAX_TEXT_FILES).map(async (f) => {
+        // SECURITY: read at most 256 KiB of a file (CWE-400); fileBlock cuts it to 64 KiB.
+        const text = await f.slice(0, 256 * 1024).text();
+        return { name: f.name, text };
+      }),
+    ).then((got) => {
+      if (got.length) setFiles((cur) => [...cur, ...got].slice(0, MAX_TEXT_FILES));
+    });
+  };
+
+  const rate = (turnId: string, v: "up" | "down") => {
+    const next = { ...feedback };
+    if (next[turnId] === v) delete next[turnId];
+    else next[turnId] = v;
+    localStorage.setItem(FEEDBACK_KEY, JSON.stringify(next));
+    setFeedback(next);
+  };
+
+  // Ctrl+Shift+P shows or hides the side panels (keeps the last set to bring back).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        if (panels.open.length) {
+          lastPanels.current = panels.open;
+          setPanels({ ...panels, open: [] });
+        } else setPanels({ ...panels, open: lastPanels.current.length ? lastPanels.current : ["context"] });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panels]);
 
   const retry = async () => {
     if (!conv) return;
@@ -288,8 +543,14 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const attached = workspaces.length;
   const knowledgeCount = project?.knowledge?.length ?? 0;
 
+  const slashHints = text.startsWith("/") && !text.includes(" ") && !canAdd ? SLASH_COMMANDS.filter((c) => c.cmd.startsWith(text.trim())) : [];
+  const openArt = (id: string) => {
+    setOpenArtifact(id);
+    showPanel("artifacts");
+  };
+
   return (
-    <div className={`dev-chatview${panel && (artifacts.length || shown) ? " with-panel" : ""}`}>
+    <div className={`dev-chatview${panels.open.length ? ` with-panes panes-${panels.layout}` : ""}`} style={panels.layout === "columns" && panels.open.length > 1 ? { ["--panes" as string]: String(panels.open.length) } : undefined}>
       <section className="dev-chatview-main" aria-label={`Chat: ${thread.title}`}>
         <header className="dev-chat-head">
           <div className="dev-chat-head-title">
@@ -298,18 +559,41 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                 {parent.title}
               </button>
             ) : null}
-            <h2 className="dev-tree-title">{thread.title}</h2>
+            {renaming !== null ? (
+              <form
+                className="row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const v = renaming.trim();
+                  if (v) void act("threadUpdate", { id: thread.id, title: v.slice(0, 200) });
+                  setRenaming(null);
+                }}
+              >
+                <Input aria-label="Chat title" value={renaming} maxLength={200} autoFocus onChange={(e) => setRenaming(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
+                <Button size="sm" type="submit">
+                  Save
+                </Button>
+              </form>
+            ) : (
+              <h2 className="dev-tree-title">
+                <button type="button" className="dev-title-btn" title="Rename" onClick={() => setRenaming(thread.title)}>
+                  {thread.title}
+                </button>
+              </h2>
+            )}
             <span className="row small">
               <Badge tone={STATUS_TONE[thread.status]}>{KIND_LABEL[thread.kind]}</Badge>
               {thread.summary ? <Badge tone="info">Compacted</Badge> : null}
+              {bypassMs > 0 ? <Badge tone="danger">{`Bypass ${fmtLeft(bypassMs)}`}</Badge> : null}
             </span>
           </div>
-          <div className="row">
+          <div className="row dev-chat-tools">
             <Button
               size="sm"
               variant="ghost"
               aria-pressed={thread.starred}
-              label={thread.starred ? "Unstar chat" : "Star chat"}
+              aria-label={thread.starred ? "Unstar chat" : "Star chat"}
+              title={thread.starred ? "Unstar chat" : "Star chat"}
               onClick={() => void act("threadUpdate", { id: thread.id, starred: !thread.starred })}
             >
               {thread.starred ? "★" : "☆"}
@@ -321,13 +605,21 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               aria-label="Chat status"
               value={thread.status}
               onChange={(e) => void act("threadUpdate", { id: thread.id, status: e.target.value })}
-              options={["active", "waiting", "done", "archived"].map((s) => ({ value: s, label: s === "archived" ? "archive" : s }))}
+              options={["active", "waiting", "done", "archived"].map((st) => ({ value: st, label: st === "archived" ? "archive" : st }))}
             />
-            {artifacts.length ? (
-              <Button size="sm" variant="ghost" icon="panel" aria-pressed={panel} onClick={() => setPanel((v) => !v)}>
-                Artifacts ({artifacts.length})
-              </Button>
-            ) : null}
+            <Button size="sm" variant="ghost" icon="download" label="Export as Markdown" disabled={!conv?.turns.length} onClick={exportChat} />
+            {confirmDelete ? (
+              <>
+                <Button size="sm" variant="danger" onClick={() => void act("threadRemove", { id: thread.id })}>
+                  Delete chat
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                  Keep
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" variant="ghost" icon="trash" label="Delete chat" onClick={() => setConfirmDelete(true)} />
+            )}
             {thread.conversationId ? (
               <Button
                 size="sm"
@@ -342,6 +634,20 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             ) : null}
           </div>
         </header>
+        <div className="dev-panel-toggles row small" role="group" aria-label="Side panels">
+          {SIDE_PANELS.map((pnl) => (
+            <button
+              key={pnl}
+              type="button"
+              className={`dev-panel-toggle${panels.open.includes(pnl) ? " on" : ""}`}
+              aria-pressed={panels.open.includes(pnl)}
+              onClick={() => setPanels({ ...panels, open: togglePanel(panels.open, pnl) })}
+            >
+              <Icon name={PANEL_ICON[pnl]} size={13} /> {SIDE_PANEL_LABEL[pnl]}
+              {pnl === "subthreads" && children.length ? ` (${children.length})` : pnl === "artifacts" && artifacts.length ? ` (${artifacts.length})` : pnl === "context" && breakdown ? ` ${pct}%` : ""}
+            </button>
+          ))}
+        </div>
         {breakdown?.level === "shrinking" || thread.shrunkAt ? (
           <Callout tone="warn" title="Context shrank">
             {breakdown && breakdown.dropped > 0
@@ -360,38 +666,49 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             <Markdown text={thread.summary} />
           </details>
         ) : null}
-        {children.length ? (
-          <div className="row small dev-subthreads">
-            <span className="muted">Subthreads:</span>
-            {children.map((c) => (
-              <button key={c.id} type="button" className="linklike" onClick={() => openThread(c.id)}>
-                {c.title}
-              </button>
-            ))}
-          </div>
-        ) : null}
         <div className="dev-chat" aria-live="polite">
           {conv?.turns.length ? (
-            conv.turns.map((t, i) => (
-              <div key={t.id} className={`dev-turn ${t.role}${editFrom !== null && i >= editFrom ? " editing" : ""}`}>
-                <div className="dev-turn-head muted small">
-                  {t.role === "assistant" ? <span>{t.model || "Model"}</span> : <span className="sr-only">You</span>}
-                  {!t.streaming ? (
-                    <span className="dev-turn-actions">
-                      <Button size="sm" variant="ghost" icon="copy" label="Copy" onClick={() => void navigator.clipboard?.writeText(t.content)} />
-                      {t.role === "user" && !streaming ? <Button size="sm" variant="ghost" icon="edit" label="Edit and resend" onClick={() => editTurn(t, i)} /> : null}
-                      {t.role === "assistant" && t.id === lastAssistant?.id && !streaming ? <Button size="sm" variant="ghost" icon="refresh" label="Retry" onClick={() => void retry()} /> : null}
-                    </span>
+            conv.turns.map((t, i) => {
+              const parts = t.role === "assistant" ? splitThinking(t.content) : { thinking: "", answer: t.content };
+              return (
+                <div key={t.id} className={`dev-turn ${t.role}${editFrom !== null && i >= editFrom ? " editing" : ""}`}>
+                  <div className="dev-turn-head muted small">
+                    {t.role === "assistant" ? <span>{t.model || "Model"}</span> : <span className="sr-only">You</span>}
+                    {!t.streaming ? (
+                      <span className="dev-turn-actions">
+                        <Button size="sm" variant="ghost" icon="copy" label="Copy" onClick={() => void navigator.clipboard?.writeText(parts.answer)} />
+                        {t.role === "user" && !streaming ? <Button size="sm" variant="ghost" icon="edit" label="Edit and resend" onClick={() => editTurn(t, i)} /> : null}
+                        {t.role === "assistant" && t.id === lastAssistant?.id && !streaming ? <Button size="sm" variant="ghost" icon="refresh" label="Retry" onClick={() => void retry()} /> : null}
+                        {t.role === "assistant" ? (
+                          <>
+                            <Button size="sm" variant="ghost" aria-pressed={feedback[t.id] === "up"} aria-label="Good response" title="Good response" onClick={() => rate(t.id, "up")}>
+                              👍
+                            </Button>
+                            <Button size="sm" variant="ghost" aria-pressed={feedback[t.id] === "down"} aria-label="Bad response" title="Bad response" onClick={() => rate(t.id, "down")}>
+                              👎
+                            </Button>
+                          </>
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </div>
+                  {parts.thinking ? (
+                    <details className="dev-thinking" open={t.streaming && !parts.answer}>
+                      <summary className="small muted">
+                        <Icon name="sparkles" size={13} /> Thinking
+                      </summary>
+                      <Markdown text={parts.thinking} />
+                    </details>
+                  ) : null}
+                  {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={parts.answer || (t.streaming ? "…" : "")} />}
+                  {t.stats?.completionTokens ? (
+                    <div className="muted small num">
+                      {t.stats.promptTokens ?? "?"} in · {t.stats.completionTokens} out{t.stats.totalMs ? ` · ${(t.stats.totalMs / 1000).toFixed(1)} s` : ""}
+                    </div>
                   ) : null}
                 </div>
-                {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={t.content || (t.streaming ? "…" : "")} />}
-                {t.stats?.completionTokens ? (
-                  <div className="muted small num">
-                    {t.stats.promptTokens ?? "?"} in · {t.stats.completionTokens} out{t.stats.totalMs ? ` · ${(t.stats.totalMs / 1000).toFixed(1)} s` : ""}
-                  </div>
-                ) : null}
-              </div>
-            ))
+              );
+            })
           ) : (
             <div className="dev-prompt-cards" role="list" aria-label="Suggested prompts">
               {cards.map((c) => (
@@ -407,15 +724,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
           {artifacts.length ? (
             <div className="dev-inline-artifacts">
               {artifacts.slice(0, 4).map((n) => (
-                <ArtifactTile
-                  key={n.id}
-                  note={n}
-                  active={n.id === shown?.id && panel}
-                  onOpen={() => {
-                    setOpenArtifact(n.id);
-                    setPanel(true);
-                  }}
-                />
+                <ArtifactTile key={n.id} note={n} active={n.id === shown?.id && panels.open.includes("artifacts")} onOpen={() => openArt(n.id)} />
               ))}
             </div>
           ) : null}
@@ -461,11 +770,56 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             {lastApplied.skipped.length ? <div className="small">Skipped: {lastApplied.skipped.join(" · ")}</div> : null}
           </Callout>
         ) : null}
+        {mode === "bypass" && bypassMs <= 0 ? (
+          <Callout tone="info" title="Bypass permissions ended">
+            This chat works as Auto until you turn Bypass on again.
+          </Callout>
+        ) : null}
+        {bypassMs > 0 ? (
+          <div className="dev-bypass-banner row small" role="status">
+            <Icon name="alert" size={14} />
+            <span>
+              <strong>Bypass permissions on</strong> for this project, {fmtLeft(bypassMs)} left. Models may approve and run its checks without asking; shells, inline code and sudo still ask.
+            </span>
+            <span style={{ flex: 1 }} />
+            <Button size="sm" variant="danger" onClick={() => void stopBypass()}>
+              Stop bypass
+            </Button>
+          </div>
+        ) : null}
+        {bypassAsk ? (
+          <Card className="dev-bypass-ask" title="Turn on Bypass permissions?">
+            <p className="small">
+              For the time you pick, models in this project&apos;s chats may approve and run its checks without asking you for each command. Build tools like cargo or npm run the
+              project&apos;s own scripts, so only do this for code you trust. Shell commands, inline code and anything that raises privileges still ask you. Runs stay inside the attached folder,
+              without your keys, and every run is logged. The app asks you once more in its own dialog.
+            </p>
+            <div className="row">
+              <Select
+                aria-label="Bypass length"
+                value={String(bypassMinutes)}
+                options={[15, 30, 60].map((m) => ({ value: String(m), label: `${m} minutes` }))}
+                onChange={(e) => setBypassMinutes(Number(e.target.value))}
+              />
+              <Button variant="danger" icon="shield" onClick={() => void startBypass(bypassMinutes)}>
+                Turn on
+              </Button>
+              <Button variant="ghost" onClick={() => setBypassAsk(false)}>
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        ) : null}
         <form
-          className={`dev-composer${canAdd ? " adding" : ""}`}
+          className={`dev-composer${canAdd ? " adding" : ""}${effMode === "bypass" ? " bypass" : ""}`}
           onSubmit={(e) => {
             e.preventDefault();
             submit();
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            attach(Array.from(e.dataTransfer.files ?? []));
           }}
         >
           {editFrom !== null ? (
@@ -483,21 +837,72 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               </Button>
             </div>
           ) : null}
+          {images.length || files.length ? (
+            <div className="row small dev-attachments" aria-label="Attachments">
+              {images.map((img, i) => (
+                <span key={`i${i}`} className="dev-env-chip">
+                  <Icon name="eye" size={13} /> {img.name}
+                  <button type="button" className="linklike" aria-label={`Remove ${img.name}`} onClick={() => setImages((cur) => cur.filter((_, j) => j !== i))}>
+                    ×
+                  </button>
+                </span>
+              ))}
+              {files.map((f, i) => (
+                <span key={`f${i}`} className="dev-env-chip">
+                  <Icon name="book" size={13} /> {f.name}
+                  <button type="button" className="linklike" aria-label={`Remove ${f.name}`} onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))}>
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {slashHints.length ? (
+            <ul className="plain-list dev-slash" role="listbox" aria-label="Commands">
+              {slashHints.map((c) => (
+                <li key={c.cmd} role="option" aria-selected={false}>
+                  <button type="button" className="dev-pane-row" onClick={() => setText(c.args ? `${c.cmd} ` : c.cmd)}>
+                    <code>{c.cmd}</code>
+                    {c.args ? <span className="muted small">{c.args}</span> : null}
+                    <span className="muted small">{c.help}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <TextArea
+            ref={composerRef}
             aria-label="Message"
             rows={3}
             value={text}
             maxLength={100000}
             onChange={(e) => setText(e.target.value)}
-            placeholder={canAdd ? "Add to the answer while it is being written…" : "Reply, or tell the model to update goals, todos, the roadmap or an artifact"}
+            placeholder={canAdd ? "Add to the answer while it is being written…" : "Reply, type / for commands, or tell the model to update goals, todos, the roadmap or an artifact"}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 submit();
+              } else if (e.key === "Escape" && streaming) {
+                e.preventDefault();
+                stop();
               }
             }}
           />
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            className="sr-only"
+            aria-label="Attach files"
+            accept="image/*,.md,.txt,.rs,.ts,.tsx,.js,.jsx,.mjs,.py,.json,.toml,.yaml,.yml,.csv,.html,.css,.sh,.ps1,.go,.java,.c,.h,.cpp,.hpp,.sql,.xml,.log"
+            onChange={(e) => {
+              const list = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              attach(list);
+            }}
+          />
           <div className="dev-envbar" role="group" aria-label="Chat environment">
+            <Button size="sm" variant="ghost" icon="plus" label="Attach pictures or files" onClick={() => fileInput.current?.click()} />
             <Select
               aria-label="Model"
               className="dev-env-model"
@@ -509,12 +914,24 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               }}
             />
             <div className="dev-env-modes" role="radiogroup" aria-label="Mode">
-              {(["ask", "plan", "auto"] as ChatMode[]).map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={mode === m} title={CHAT_MODE_HINT[m]} className={`dev-env-mode${mode === m ? " on" : ""}`} onClick={() => setMode(m)}>
+              {CHAT_MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={effMode === m}
+                  title={CHAT_MODE_HINT[m]}
+                  className={`dev-env-mode${effMode === m ? " on" : ""}${m === "bypass" ? " danger" : ""}`}
+                  onClick={() => pickMode(m)}
+                >
                   {CHAT_MODE_LABEL[m]}
                 </button>
               ))}
             </div>
+            <Select aria-label="Style" className="dev-env-style" value={style} options={RESPONSE_STYLES.map((v) => ({ value: v, label: STYLE_LABEL[v] }))} onChange={(e) => setStyle(e.target.value as ResponseStyle)} />
+            <button type="button" className={`dev-env-chip toggle${thinking ? " on" : ""}`} aria-pressed={thinking} title="Extended thinking: the model reasons first, shown folded" onClick={() => setThinking(!thinking)}>
+              <Icon name="sparkles" size={13} /> Think
+            </button>
             <Button size="sm" variant="ghost" icon="settings" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((v) => !v)}>
               {`T ${temp}`}
             </Button>
@@ -530,7 +947,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                 type="button"
                 className={`dev-env-context level-${breakdown.level}`}
                 aria-label={`Context ${pct}% used. Open the context window`}
-                onClick={() => setContextOpen(true)}
+                onClick={() => showPanel("context")}
                 title="Context window"
               >
                 <span className="dev-ring" style={{ ["--p" as string]: `${pct}` }} aria-hidden="true" />
@@ -553,8 +970,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                   Add
                 </Button>
               </>
+            ) : null}
+            {streaming ? (
+              <Button variant="ghost" icon="stop" label="Stop (Esc)" onClick={stop} />
             ) : (
-              <Button type="submit" variant="primary" icon="send" disabled={!text.trim() || streaming} label={editFrom !== null ? "Resend" : "Send"} />
+              <Button type="submit" variant="primary" icon="send" disabled={!text.trim() && !images.length && !files.length} label={editFrom !== null ? "Resend" : "Send"} />
             )}
           </div>
           {settingsOpen ? (
@@ -572,81 +992,48 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                   onChange={(e) => void act("threadUpdate", { id: thread.id, contextLimit: Number(e.target.value) })}
                 />
               </label>
-              <span className="muted small">{CHAT_MODE_HINT[mode]}</span>
+              <span className="muted small">{CHAT_MODE_HINT[effMode]}</span>
             </div>
           ) : null}
         </form>
       </section>
-      {panel && artifacts.length ? (
-        <aside className="dev-chatview-panel" aria-label="Artifacts">
-          <ArtifactViewer note={shown ?? artifacts[0]} onClose={() => setPanel(false)} />
-          {artifacts.length > 1 ? (
-            <div className="stack">
-              {artifacts.map((n) => (
-                <ArtifactTile key={n.id} note={n} active={n.id === (shown ?? artifacts[0]).id} onOpen={() => setOpenArtifact(n.id)} />
-              ))}
-            </div>
-          ) : null}
-        </aside>
-      ) : null}
-      <Drawer open={contextOpen} title="Context window" onClose={() => setContextOpen(false)}>
-        {breakdown ? (
-          <div className="stack">
-            <p className="small">
-              <strong className="num">
-                {fmtK(breakdown.used)} / {fmtK(breakdown.limit)}
-              </strong>{" "}
-              tokens used ({pct}%){breakdown.measured ? ", measured by the runtime for the last request" : ", estimated"}.
-            </p>
-            <div className="dev-ctxbar" role="img" aria-label={`Context: ${breakdown.parts.map((p) => `${p.label} ${p.tokens}`).join(", ")}`}>
-              {breakdown.parts
-                .filter((p) => p.tokens > 0)
-                .map((p) => (
-                  <span key={p.key} className={`dev-ctxbar-part part-${p.key}`} style={{ flexGrow: p.tokens }} title={`${p.label}: ${p.tokens}`} />
-                ))}
-            </div>
-            <ul className="plain-list dev-ctxlist">
-              {breakdown.parts.map((p) => (
-                <li key={p.key} className="row small">
-                  <span className={`dev-ctxdot part-${p.key}`} aria-hidden="true" />
-                  <span style={{ flex: 1 }}>{p.label}</span>
-                  <span className="num">{p.tokens.toLocaleString()}</span>
-                  <span className="muted num" style={{ width: 44, textAlign: "right" }}>
-                    {Math.round((p.tokens / breakdown.limit) * 100)}%
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {breakdown.dropped ? <Callout tone="warn">{`${breakdown.dropped} older message${breakdown.dropped === 1 ? "" : "s"} no longer fit and are left out of the next request.`}</Callout> : null}
-            <Meter value={pct} label="Context used" />
-            <p className="muted small">
-              Compact asks the model for a summary, then continues this chat from it in a fresh conversation. The board, project instructions and knowledge are always sent again, so goals and notes
-              are never lost; the full history stays in Chat.
-            </p>
-            <div className="row">
-              <Button
-                variant="primary"
-                icon="layers"
-                disabled={streaming || compacting || !conv?.turns.length}
-                onClick={() => {
-                  setContextOpen(false);
-                  void send(COMPACT_PROMPT, { compact: true });
-                }}
-              >
-                {compacting ? "Compacting…" : "Compact now"}
-              </Button>
-              <Select
-                aria-label="Context size"
-                value={String(thread.contextLimit || 8192)}
-                options={CONTEXT_SIZES.map((v) => ({ value: String(v), label: `${fmtK(v)} tokens` }))}
-                onChange={(e) => void act("threadUpdate", { id: thread.id, contextLimit: Number(e.target.value) })}
-              />
-            </div>
-          </div>
-        ) : null}
-      </Drawer>
+      <DevelopSidePanels
+        open={panels.open}
+        layout={panels.layout}
+        setLayout={(l) => setPanels({ ...panels, layout: l })}
+        close={(pnl) => setPanels({ ...panels, open: panels.open.filter((x) => x !== pnl) })}
+        board={board}
+        projectId={projectId}
+        thread={thread}
+        breakdown={breakdown}
+        streaming={streaming}
+        compacting={compacting}
+        onCompact={() => void send(COMPACT_PROMPT, { compact: true })}
+        artifacts={artifacts}
+        shownArtifact={shown}
+        openArtifact={openArt}
+        openThread={openThread}
+        startSubthread={() => void startThread("subagent", `Subagent of ${thread.title}`.slice(0, 200), thread.id)}
+        model={currentModel}
+        mode={effMode}
+        style={style}
+        thinking={thinking}
+        temp={temp}
+        workspaces={workspaces}
+        now={now}
+        onStopBypass={() => void stopBypass()}
+      />
     </div>
   );
 }
+
+/** Icons of the side-panel toggles. */
+const PANEL_ICON: Record<SidePanel, "gauge" | "users" | "book" | "layers" | "monitor"> = {
+  context: "gauge",
+  subthreads: "users",
+  artifacts: "book",
+  progress: "layers",
+  environment: "monitor",
+};
 
 export type { DevThread, ThreadKind };

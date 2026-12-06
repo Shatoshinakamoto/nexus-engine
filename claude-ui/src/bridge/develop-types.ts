@@ -34,6 +34,8 @@ export interface DevProject {
   starred: boolean;
   /** Hidden from the rail until Archived is opened (person-only). */
   archived: boolean;
+  /** Bypass permissions window end (ms since the epoch); 0 or missing = off. Set only by `bypassSet` (person, dialog). */
+  bypassUntil?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -194,7 +196,8 @@ export type DevelopAction =
   | "checkApprove"
   | "checkRun"
   | "creditScan"
-  | "importWorkflows";
+  | "importWorkflows"
+  | "bypassSet";
 
 export type DevelopFail = { ok: false; error: string; code?: string; declined?: boolean };
 export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number } } | DevelopFail;
