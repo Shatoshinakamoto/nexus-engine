@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "129edb08fcc4fecddef9b2a74fab00bb1073f7fa47849f8e9c814b1ec1e528ee",
+   "size": 1757
+  },
+  "command.txt": {
+   "sha256": "f1870923362f77838f4f585be7253aac89921a502ce7ce9d4e2aafff05790e9c",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "b76754ffb15c4cff053effa7268379b26769c1ff143c5a9079313d99d360cabf",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "11fac85da17ff0fa33ace3c627512dfede1001027515b48cfd02bd717e7a1c73",
+   "size": 120248
+  },
+  "results/summary.txt": {
+   "sha256": "f5a4ad839e1499fb468f8587bbaac658b95b91ecc6463ef0d27b22a4dc9f68ed",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ebda0fd7250275ffef9df72333cdfc8bfbdbb9a79a1944b3712cfe001a89fa7c",
+  "run_id": "2026-12-06_085236Z_runtime-latency_66397c0"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "219814504b2c3420155c6f722bbc57a269fc0817",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T09:24:21Z",
+  "dirty": true,
+  "duration_s": 356.2,
+  "exit_code": 101,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_092421Z_runtime-latency_2198145",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1313,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 40
+   }
+  },
+  "requested_by": "Find latency improvements across source code",
+  "shortened_logs": [],
+  "skipped": 9,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT round 2 + LAT-23: nexus-runtime + kernels tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

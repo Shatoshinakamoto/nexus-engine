@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1615d538bfb734f3182eebe3de89c7e52ceba463d53209de9318fdf2644faa7b",
+   "size": 1544
+  },
+  "command.txt": {
+   "sha256": "b78bb7e28c95d40a2e626b5bbb4d01aa5f7f93f296912eb792ea49738a46b7a2",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "78b2c622c9557b4fa5e35f16ec6ac8a308c130e4bfed5ea14758c9c5f3009928",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "3f3307598b4732c603ccb1aa7dcc2f38fe8c05549170b4107ae6dbfccb90a95a",
+   "size": 21921
+  },
+  "results/summary.txt": {
+   "sha256": "10e5514de8e403fbaccf7b7fd7fce611dc5dcb63a8c23aec540bf369f2f26bc6",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6ebd0b468e2405242907a1097779eb7b5f33a7344dad90b401e1201e92bd4703",
+  "run_id": "2026-12-06_090337Z_drive-safeguards_1faf6b4"
+ },
+ "run": {
+  "area": "runtime-q4h",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "328ba89598d4df97d497f6c8a9b31b2cb4b71aa6",
+  "count_unit": "",
+  "date_utc": "2026-12-06T10:08:19Z",
+  "dirty": false,
+  "duration_s": 249.8,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_100819Z_runtime-q4h_328ba89",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Q4_0H: kernels, ollama, runtime test suites",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

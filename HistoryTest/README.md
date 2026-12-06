@@ -158,20 +158,36 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 11:06:49 | runtime-gemma4-moe | `533da8d` | pass | [Gemma 4 26B-A4B MoE layout on a synthetic model vs float64 reference](runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md) |
+| 2026-12-06 10:55:55 | runtime-confidence | `f7acfe0` | fail | [nexus-runtime + nexus-weightpack test suites after confidence and delta mode](runs/2026-12-06_105555Z_runtime-confidence_f7acfe0/RUN.md) |
+| 2026-12-06 10:53:34 | runtime-confidence | `788fb13` | pass | [L9 confidence signal on the real engine](runs/2026-12-06_105334Z_runtime-confidence_788fb13/RUN.md) |
 | 2026-12-06 10:50:16 | runtime-gemma4-e2b | `3d6de58` | pass | [runtime-gemma4-e2b](runs/2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58/RUN.md) |
 | 2026-12-06 10:49:58 | runtime-gemma4-e2b | `3d6de58` | pass | [runtime-gemma4-e2b](runs/2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58/RUN.md) |
 | 2026-12-06 10:46:51 | runtime-gemma4-e2b | `3d6de58` | pass | [runtime-gemma4-e2b](runs/2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58/RUN.md) |
+| 2026-12-06 10:44:00 | weightpack-delta | `7cfd133` | pass | [NXWP --base delta: real SmolLM2-135M instruct vs base](runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md) |
+| 2026-12-06 10:41:10 | weightpack-delta | `8a7818b` | pass | [NXWP on a fine-tune: plain vs XOR delta against its base](runs/2026-12-06_104110Z_weightpack-delta_8a7818b/RUN.md) |
+| 2026-12-06 10:29:36 | runtime-latency | `4c7eaf8` | pass | [Re-run of the tests the latency speed-up affected (mpi_inject_http, cube_undo, mpx_rewind_branch) x5](runs/2026-12-06_102936Z_runtime-latency_4c7eaf8/RUN.md) |
+| 2026-12-06 10:25:04 | runtime-q4h | `528e17f` | fail | [Q4_0H vs Q4_0 perplexity on real models](runs/2026-12-06_102504Z_runtime-q4h_528e17f/RUN.md) |
+| 2026-12-06 10:17:50 | runtime-q4h | `328ba89` | fail | [Q4_0H: kernels, ollama, runtime test suites (no-fail-fast)](runs/2026-12-06_101750Z_runtime-q4h_328ba89/RUN.md) |
+| 2026-12-06 10:13:07 | runtime-q4h | `328ba89` | fail | [Q4_0H: kernels, ollama, runtime test suites](runs/2026-12-06_101307Z_runtime-q4h_328ba89/RUN.md) |
+| 2026-12-06 10:08:19 | runtime-q4h | `328ba89` | invalid | [INVALID (Build ran out of disk (linker bus error); no tests ran. Re-run with CARGO_PROFILE_DEV_DEBUG=0 after clearing target/debug.): Q4_0H: kernels, ollama, runtime test suites](runs/2026-12-06_100819Z_runtime-q4h_328ba89/RUN.md) |
+| 2026-12-06 10:04:07 | runtime-latency | `0f03178` | fail | [Latency rounds merged + scheduler pacing (LAT-23): runtime, kernels, proxy, router9 tests](runs/2026-12-06_100407Z_runtime-latency_0f03178/RUN.md) |
+| 2026-12-06 09:40:30 | runtime-latency | `2d67212` | fail | [Latency rounds merged (cloud round 2 + PC round 1): runtime + kernels + proxy + router9 tests](runs/2026-12-06_094030Z_runtime-latency_2d67212/RUN.md) |
+| 2026-12-06 09:24:21 | runtime-latency | `2198145` | fail | [LAT round 2 + LAT-23: nexus-runtime + kernels tests](runs/2026-12-06_092421Z_runtime-latency_2198145/RUN.md) |
+| 2026-12-06 09:20:00 | runtime-latency | `b986b1f` | pass | [LAT-16 round 1: LM-head skip, 2 shards per thread, pool cache lines, RoPE cache vs main fc5528c6 on the owner's PC](runs/2026-12-06_092000Z_runtime-latency_b986b1f/RUN.md) |
 | 2026-12-06 09:03:37 | drive-safeguards | `1faf6b4` | pass | [DRV-15: Windows type-check of write_guard.rs (x86_64-pc-windows-gnu clippy, scratch crate with #(path) includes)](runs/2026-12-06_090337Z_drive-safeguards_1faf6b4/RUN.md) |
 | 2026-12-06 09:00:31 | drive-safeguards | `1faf6b4` | partial | [DRV-15: growth and staging integration tests (no-fail-fast)](runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md) |
 | 2026-12-06 08:57:54 | drive-safeguards | `1faf6b4` | pass | [DRV-15 write guard for growth, native merge and convert jobs: nexus-runtime lib + grow/desktop route tests](runs/2026-12-06_085754Z_drive-safeguards_1faf6b4/RUN.md) |
 | 2026-12-06 08:57:43 | drive-safeguards | `1faf6b4` | pass | [DRV-15 write guard for conversion: nexus-ollama lib + convert/compiler integration tests](runs/2026-12-06_085743Z_drive-safeguards_1faf6b4/RUN.md) |
+| 2026-12-06 08:52:36 | runtime-latency | `66397c0` | fail | [LAT round 2: nexus-runtime + kernels tests after the threshold change](runs/2026-12-06_085236Z_runtime-latency_66397c0/RUN.md) |
 | 2026-12-06 08:43:25 | drive-safeguards | `52e7bed` | pass | [DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard, write_guard, big_model tests (re-run after test fix)](runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md) |
 | 2026-12-06 08:43:15 | desktop-ui | `52e7bed` | pass | [claude-ui typecheck after the auto-throttle summary](runs/2026-12-06_084315Z_desktop-ui_52e7bed/RUN.md) |
 | 2026-12-06 08:43:02 | desktop-ui | `52e7bed` | pass | [claude-ui tests after the auto-throttle summary](runs/2026-12-06_084302Z_desktop-ui_52e7bed/RUN.md) |
 | 2026-12-06 08:42:38 | drive-safeguards | `52e7bed` | pass | [nexus-runtime full lib suite after the storage_auto_throttle switch (20 safeguards)](runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) |
 | 2026-12-06 08:42:30 | drive-safeguards | `52e7bed` | fail | [DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard (median baseline), write_guard, big_model tests](runs/2026-12-06_084230Z_drive-safeguards_52e7bed/RUN.md) |
 | 2026-12-06 08:30:06 | router9 | `d1d10a7` | pass | [nexus-router9 unit tests after the file-cache planner fix](runs/2026-12-06_083006Z_router9_d1d10a7/RUN.md) |
+| 2026-12-06 08:20:00 | runtime-latency | `66397c0` | pass | [LAT round 2: parallel thresholds, shards per thread, grouped projections (cloud A/B)](runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md) |
 | 2026-12-06 08:09:55 | router9 | `b170001` | pass | [nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests](runs/2026-12-06_080955Z_router9_b170001/RUN.md) |
+| 2026-12-06 08:09:04 | runtime-latency | `fc5528c` | pass | [LAT-12: latency_lab on the owner's PC, base 6318e3e1 vs main fc5528c6 (spin pool) vs main with rayon, SmolLM2 135M and Q](runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md) |
 | 2026-12-06 08:02:52 | runtime-kv-store | `65a90e3` | pass | [AR-21b + vectorised int8 decode: real models, tokens/memory/speed](runs/2026-12-06_080252Z_runtime-kv-store_65a90e3/RUN.md) |
 | 2026-12-06 08:00:39 | router9-bench | `b170001` | pass | [Setup benchmark run 2 on 5 local models (could/couldn't per task)](runs/2026-12-06_080039Z_router9-bench_b170001/RUN.md) |
 | 2026-12-06 07:58:00 | router9-swarm | `b170001` | pass | [Live warm pool, swarm combo and router-model requests](runs/2026-12-06_075800Z_router9-swarm_b170001/RUN.md) |

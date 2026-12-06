@@ -1,0 +1,11 @@
+id: 2026-12-06_102936Z_runtime-latency_4c7eaf8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 105
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 10.5
+commit: 4c7eaf8b5caad4a82366f9d487f0cf566d2905f3
+machine: cloud

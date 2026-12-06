@@ -10,6 +10,8 @@ file removes it.
 cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]
 LAT_ONLY=prefill [LAT_TOKENS=N] cargo run --release -p nexus-runtime --example latency_lab -- MODEL
 LAT_ONLY=pool cargo run --release -p nexus-runtime --example latency_lab
+LAT_ONLY=decode cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]
+LAT_ONLY=served [LAT_SESSIONS=N] cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]
 ```
 
 **Privileges:** an ordinary user. It reads one model file and prints JSON; no network, no writes, no GPU.
@@ -25,10 +27,11 @@ LAT_ONLY=pool cargo run --release -p nexus-runtime --example latency_lab
 
 | Variable | Values | Effect |
 |---|---|---|
-| `LAT_ONLY` | unset, `prefill`, `pool` | `prefill`: one prefill and the layer profile only. `pool`: dispatch cost of four empty tasks on the matvec pool, after gaps of 0, 20 and 200 µs. |
+| `LAT_ONLY` | unset, `prefill`, `pool`, `decode`, `served` | `prefill`: one prefill and the layer profile only. `pool`: dispatch cost of four empty tasks on the matvec pool, after gaps of 0, 20 and 200 µs. `decode`: 64-token greedy decode after a short prompt, median of REPS, with an FNV-1a hash of the token ids (quick A/B). `served`: `LAT_SESSIONS` concurrent 64-token requests through the batching scheduler with a reading caller each (`generate_ids_injectable`), wall-clock tok/s. |
+| `LAT_SESSIONS` | integer, default 4, clamped 1..16 | Concurrent requests for `LAT_ONLY=served`. |
 | `LAT_TOKENS` | integer, default 1536, clamped 16..4096 | Prompt length for `LAT_ONLY=prefill`. |
 | `NEXUS_LAYER_PROFILE` | `1` | Prints `attention_s`, `attention_kernel_s` and the other layer totals to stderr. |
-| `NEXUS_MATVEC_POOL`, `NEXUS_PARALLEL_ATTENTION`, `NEXUS_CPU_KERNELS`, `NEXUS_POOL_SPIN_US` | see [latency fast paths](../features/latency-fast-paths.md) | Select the paths to compare. |
+| `NEXUS_MATVEC_POOL`, `NEXUS_PARALLEL_ATTENTION`, `NEXUS_CPU_KERNELS`, `NEXUS_POOL_SPIN_US`, `NEXUS_MATVEC_SHARDS_PER_THREAD`, `NEXUS_MATVEC_THREADS`, `NEXUS_BATCHED_FORWARD`, `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`, `NEXUS_ATTN_PARALLEL_MIN_WORK`, `NEXUS_GROUP_PROJECTIONS`, `NEXUS_PREFILL_SUBCHUNK`, `NEXUS_SCHED_PACE` | see [latency fast paths](../features/latency-fast-paths.md) and [environment variables](../configuration/environment-variables.md) | Select the paths to compare. `NEXUS_BATCHED_FORWARD=0` with `LAT_ONLY=prefill` measures the token-by-token prefill that hybrid and very large models take. |
 
 None of these is dangerous; the worst effect of a bad value is a slower run.
 

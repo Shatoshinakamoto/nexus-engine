@@ -871,6 +871,7 @@ fn test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion() {
 #[test]
 fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
     let before = nexus_runtime::sharded_matvec_count();
+    let mut grouped_dtypes = 0usize;
     let scratch = ScratchDir::new("threaded_matvec");
     let source = scratch.path().join("source.gguf");
     build_synthetic_transformer_gguf(&source).unwrap();
@@ -920,7 +921,46 @@ fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
                 "{policy}: {threads} threads differ from serial"
             );
         }
+        // LAT-8: two projections of the same input in one grouped dispatch equal their serial results.
+        let same_cols: Vec<&str> = file
+            .manifest()
+            .tensors
+            .iter()
+            .filter(|e| e.dtype == dtype && e.shape.len() == 2 && e.shape[1] == cols && e.shape[0] >= 4)
+            .map(|e| e.name.as_str())
+            .take(3)
+            .collect();
+        if same_cols.len() >= 2 {
+            let mut serial_outs = Vec::new();
+            for name in &same_cols {
+                let r = file.manifest().tensors.iter().find(|e| e.name == *name).unwrap().shape[0];
+                let mut o = vec![0.0f32; r];
+                nexus_runtime::matvec_tensor_threads(&file, name, &x, &mut o, 1).unwrap();
+                serial_outs.push(o);
+            }
+            for threads in [2usize, 3, 4] {
+                let mut got: Vec<Vec<f32>> = serial_outs.iter().map(|o| vec![f32::NAN; o.len()]).collect();
+                let mut views: Vec<&mut [f32]> = got.iter_mut().map(|o| o.as_mut_slice()).collect();
+                let ran =
+                    nexus_runtime::matvec_tensor_group_threads(&file, &same_cols, &x, &mut views, threads, 0).unwrap();
+                assert!(ran, "{policy}: grouped path refused");
+                for (g, s) in got.iter().zip(&serial_outs) {
+                    assert_eq!(
+                        g.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                        s.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                        "{policy}: grouped {threads} threads differ from serial"
+                    );
+                }
+            }
+            // A shape mismatch is refused (nothing written), never silently wrong.
+            let mut short = vec![0.0f32; 1];
+            let mut other = vec![0.0f32; serial_outs[1].len()];
+            let mut bad: Vec<&mut [f32]> = vec![short.as_mut_slice(), other.as_mut_slice()];
+            assert!(!nexus_runtime::matvec_tensor_group_threads(&file, &same_cols[..2], &x, &mut bad, 4, 0).unwrap());
+            grouped_dtypes += 1;
+        }
     }
+    assert_eq!(grouped_dtypes, 4, "the grouped path must be exercised for every dtype");
     // 4 dtypes x up to 3 thread counts really took the sharded path (not a silent serial fallback).
     assert!(
         nexus_runtime::sharded_matvec_count() >= before + 4,

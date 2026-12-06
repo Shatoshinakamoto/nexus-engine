@@ -604,7 +604,10 @@ pub async fn run_server(
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
 
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
+    // LAT-P2: TCP_NODELAY on accepted sockets so streamed chunks are not held back by Nagle / delayed ACK.
+    // Same bytes; the bind policy above is unchanged.
     axum::serve(listener, app)
+        .tcp_nodelay(true)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())

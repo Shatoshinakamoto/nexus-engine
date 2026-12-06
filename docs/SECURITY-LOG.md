@@ -2,6 +2,33 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Answer confidence telemetry (numbers only)
+- **Type:** hardening review of a new telemetry field
+- **CVE / CWE / advisory:** none; CWE-754, CWE-200 considered
+- **Severity:** n/a
+- **Affected:** crates/nexus-runtime/src/confidence.rs (new), engine.rs GenSession, server.rs telemetry_json, main.rs bench JSON
+- **What changed:** results carry four numbers summarising top-1 probabilities. Non-finite logits are skipped; no token text or prompt data is added; sampling is untouched.
+- **Why it is secure now:** read-only statistic, fail-safe on bad logits (NIST SI-10); documented that confidence is not correctness.
+- **Verification:** `cargo test -p nexus-runtime --lib confidence` (2 pass); real run HistoryTest/runs/2026-12-06_105334Z_runtime-confidence_788fb13.
+
+## 2026-12-06 — NXWP delta files require the exact base (AR-C6)
+- **Type:** hardening (new opt-in container version)
+- **CVE / CWE / advisory:** none; CWE-354, CWE-20, CWE-190, CWE-125 considered
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** crates/nexus-weightpack (lib.rs, bin), container version 2
+- **What changed:** delta files record the base's length and SHA-256; readers hash the given base and refuse a different one, refuse a delta file without a base and a base for a plain file. Tile and whole-file SHA-256 still cover the restored (original) bytes, so a wrong base can never pass verification. Version-1 tools refuse version-2 files (magic/version check). Base reads are bounded by the tile length; offsets use checked arithmetic.
+- **Why it is secure now:** integrity is end to end on the original bytes (NIST SI-7); fail closed on mismatch.
+- **Verification:** `cargo test -p nexus-weightpack` (13 pass, incl. wrong/missing base); real run HistoryTest/runs/2026-12-06_104400Z_weightpack-delta_7cfd133 (restored SHA-256 equal, refusals ok).
+
+## 2026-12-06 — Batched branch requests can no longer block forever; smaller parallel thresholds (LAT-21, LAT-23)
+- **Type:** patch (availability) + hardening
+- **CVE / CWE / advisory:** none; CWE-833 (deadlock), CWE-400, CWE-248, CWE-362 considered
+- **Severity:** no CVSS (internal defect found by our own suite, not a reported vulnerability); KEV not applicable
+- **Affected:** `crates/nexus-runtime/src/serving.rs` (`RunningRequest::wait`, scheduler retire, `Injector::request_branch`), `matvec_pool.rs` (`run_shards_prefer_inline`), `lib.rs`, `engine.rs` (thresholds, `matvec_tensor_group`)
+- **What changed:** the batching scheduler queues token callbacks and can finish a request before the caller's callback asks for a branch (MPX-11). That waiter was never answered and its receiver blocked for ever (a caller thread hang; seen in `tests/mpx_rewind_branch.rs` once LAT-21 made small-model decode faster). Now each scheduler tick waits at most 20 ms for callers inside `wait()` to handle the tokens already sent (lock-step, the serial path's semantics; the same race also made a batched undo land one token late), the scheduler answers branch waiters from the final point, closes any waiter left and marks the mailbox, so a later `request_branch` returns a closed channel at once. Separately, small matvecs are now split over the spin pool; when the pool is busy they run inline (panics still become errors, outputs stay disjoint).
+- **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
+- **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
+
 ## 2026-12-06 — Conversions, growth and merges stop before the disk fills (DRV-15)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-20, CWE-209, CWE-664

@@ -265,6 +265,26 @@ async fn inject_route_refuses_pictures_it_cannot_use() {
     let s = scratch("img_refuse");
     let base = serve(&s.0).await;
     let client = reqwest::Client::new();
+    // A 1x1 PNG.
+    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
+    // The picture count and the mode are checked before any session lookup, so a well-formed unknown id gets the
+    // 400 refusal, never the 404 (deterministic: no running stream needed).
+    let ghost = format!("{base}/v1/nexus/sessions/0123456789abcdef0123456789abcdef/inject");
+    for (body, want) in [
+        (serde_json::json!({"content": "look", "images": [png, png]}), "at most 1 image"),
+        (serde_json::json!({"content": "look", "as": "text", "images": [png]}), "user_turn"),
+    ] {
+        let r = client.post(&ghost).json(&body).send().await.unwrap();
+        let st = r.status();
+        let t = r.text().await.unwrap();
+        assert_eq!(st, 400, "{t}");
+        assert!(t.contains(want), "{t}");
+    }
+    // The vision check needs the running stream's model. Since the latency work (LAT-21, LAT-A*) the tiny model
+    // writes its whole reply in a few milliseconds, which can be before this request arrives; the route then answers
+    // session_not_found (404) for the ended stream, as `ndjson_contract` already allows. Accept that answer only
+    // when the stream really has ended (final line done=true); any other answer must be the 400 refusal. The
+    // engine-level refusal itself is covered without timing by `mpi_inject_image.rs`.
     let mut resp = client
         .post(format!("{base}/api/chat"))
         .json(&serde_json::json!({
@@ -280,24 +300,27 @@ async fn inject_route_refuses_pictures_it_cannot_use() {
         text.push_str(&String::from_utf8_lossy(&resp.chunk().await.unwrap().expect("first line")));
     }
     let sid = lines(&text)[0]["nexus_session"].as_str().unwrap().to_string();
-    // A 1x1 PNG.
-    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
-    let url = format!("{base}/v1/nexus/sessions/{sid}/inject");
-    for (body, want) in [
-        (serde_json::json!({"content": "look", "images": [png, png]}), "at most 1 image"),
-        (serde_json::json!({"content": "look", "as": "text", "images": [png]}), "user_turn"),
-        (serde_json::json!({"content": "look", "images": [png]}), "no vision encoder"),
-    ] {
-        let r = client.post(&url).json(&body).send().await.unwrap();
-        let st = r.status();
-        let t = r.text().await.unwrap();
+    let r = client
+        .post(format!("{base}/v1/nexus/sessions/{sid}/inject"))
+        .json(&serde_json::json!({"content": "look", "images": [png]}))
+        .send()
+        .await
+        .unwrap();
+    let st = r.status();
+    let t = r.text().await.unwrap();
+    if st == 404 {
+        assert!(t.contains("session_not_found"), "{t}");
+        while let Some(chunk) = resp.chunk().await.unwrap() {
+            text.push_str(&String::from_utf8_lossy(&chunk));
+        }
+        let last = lines(&text).pop().expect("final line");
+        assert_eq!(last["done"], true, "a 404 is only acceptable once the stream has ended");
+    } else {
         assert_eq!(st, 400, "{t}");
-        assert!(t.contains(want), "{t}");
+        assert!(t.contains("no vision encoder"), "{t}");
+        // The long reply is not drained: dropping the response closes the stream and the runtime stops.
+        drop(resp);
     }
-    // The stream must still be open here: under heavy load a 64-token reply ended before the refusals were checked
-    // and the route answered session_not_found (OGEC thread run 2026-12-01_144533Z). The long reply is not drained:
-    // dropping the response closes the stream and the runtime stops generating.
-    drop(resp);
 }
 
 /// MPX-1..3 over HTTP: the inject route validates the new fields before any lookup (allow-listed `as` and `when`,

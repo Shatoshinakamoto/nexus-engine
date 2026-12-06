@@ -1,0 +1,33 @@
+{"model": "qwen2.5-0.5b-instruct", "policy": "f16", "bytes": 992117184, "rows": [{"file": "serving-runtime.md", "ms_per_token": 43.18669377734375, "ppl": 37.90927263858193, "tokens": 512}, {"file": "README.md", "ms_per_token": 41.918896269531245, "ppl": 80.86669697248252, "tokens": 512}, {"file": "weightpack.md", "ms_per_token": 43.0293604453125, "ppl": 45.806601091025335, "tokens": 512}], "mean_ppl": 54.8608569006966, "ms_per_token": 42.7116501640625}
+{"model": "qwen2.5-0.5b-instruct", "policy": "q4_0", "bytes": 477743040, "rows": [{"file": "serving-runtime.md", "ms_per_token": 46.187893960937494, "ppl": 41.401747618790054, "tokens": 512}, {"file": "README.md", "ms_per_token": 45.481887541015624, "ppl": 90.64197579497831, "tokens": 512}, {"file": "weightpack.md", "ms_per_token": 45.913836562499995, "ppl": 53.91986614457839, "tokens": 512}], "mean_ppl": 61.98786318611559, "ms_per_token": 45.86120602148437}
+{"model": "qwen2.5-0.5b-instruct", "policy": "q4_0-hadamard", "bytes": 477743424, "rows": [{"file": "serving-runtime.md", "ms_per_token": 46.66795706640625, "ppl": 42.90775595458938, "tokens": 512}, {"file": "README.md", "ms_per_token": 48.114106798828125, "ppl": 93.56939991061795, "tokens": 512}, {"file": "weightpack.md", "ms_per_token": 47.042538041015625, "ppl": 52.432228114475784, "tokens": 512}], "mean_ppl": 62.969794659894376, "ms_per_token": 47.27486730208333}
+test_hadamard_lowers_perplexity (__main__.make_case.<locals>.Case.test_hadamard_lowers_perplexity) ... FAIL
+test_same_size (__main__.make_case.<locals>.Case.test_same_size) ... ok
+{"model": "smollm2-135m-instruct", "policy": "f16", "bytes": 270280512, "rows": [{"file": "serving-runtime.md", "ms_per_token": 21.479645474609374, "ppl": 62.41356508393117, "tokens": 512}, {"file": "README.md", "ms_per_token": 21.55526906640625, "ppl": 101.04344486799219, "tokens": 512}, {"file": "weightpack.md", "ms_per_token": 21.719246494140624, "ppl": 61.965155907173184, "tokens": 512}], "mean_ppl": 75.14072195303218, "ms_per_token": 21.58472034505208}
+{"model": "smollm2-135m-instruct", "policy": "q4_0", "bytes": 117665856, "rows": [{"file": "serving-runtime.md", "ms_per_token": 22.46666097265625, "ppl": 74.67559603418283, "tokens": 512}, {"file": "README.md", "ms_per_token": 22.619479169921878, "ppl": 128.7974708519836, "tokens": 512}, {"file": "weightpack.md", "ms_per_token": 22.834696923828126, "ppl": 80.89113343351957, "tokens": 512}], "mean_ppl": 94.78806677322866, "ms_per_token": 22.640279022135417}
+{"model": "smollm2-135m-instruct", "policy": "q4_0-hadamard", "bytes": 117666304, "rows": [{"file": "serving-runtime.md", "ms_per_token": 22.382575263671875, "ppl": 79.59480585926201, "tokens": 512}, {"file": "README.md", "ms_per_token": 22.45827346484375, "ppl": 138.34364176437415, "tokens": 512}, {"file": "weightpack.md", "ms_per_token": 22.427458404296875, "ppl": 71.7794331230621, "tokens": 512}], "mean_ppl": 96.57262691556609, "ms_per_token": 22.422769044270833}
+test_hadamard_lowers_perplexity (__main__.make_case.<locals>.Case.test_hadamard_lowers_perplexity) ... FAIL
+test_same_size (__main__.make_case.<locals>.Case.test_same_size) ... ok
+
+======================================================================
+FAIL: test_hadamard_lowers_perplexity (__main__.make_case.<locals>.Case.test_hadamard_lowers_perplexity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_q4h_real.py", line 66, in test_hadamard_lowers_perplexity
+    self.assertLess(self.res["q4_0-hadamard"]["mean_ppl"], self.res["q4_0"]["mean_ppl"])
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 62.969794659894376 not less than 61.98786318611559
+
+======================================================================
+FAIL: test_hadamard_lowers_perplexity (__main__.make_case.<locals>.Case.test_hadamard_lowers_perplexity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_q4h_real.py", line 66, in test_hadamard_lowers_perplexity
+    self.assertLess(self.res["q4_0-hadamard"]["mean_ppl"], self.res["q4_0"]["mean_ppl"])
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 96.57262691556609 not less than 94.78806677322866
+
+----------------------------------------------------------------------
+Ran 4 tests in 396.292s
+
+FAILED (failures=2)

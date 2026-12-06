@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "971868be3c47daaa75d093f43b106b630ef507bfbd189a965db36efed25d8a15",
+   "size": 1453
+  },
+  "command.txt": {
+   "sha256": "b78bb7e28c95d40a2e626b5bbb4d01aa5f7f93f296912eb792ea49738a46b7a2",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "4a3c41759091f4b2194478108f1c4182a31209db23e35829f89ec3e799400641",
+   "size": 233
+  },
+  "logs/output.log": {
+   "sha256": "63d159710af35328d9b1cab1723b5a71019d6e1d39a3d4cd8e3a4d56d824c58c",
+   "size": 10672
+  },
+  "results/summary.txt": {
+   "sha256": "eb41621ac4f5c62438dcd9f8a462a51d3adc3c937170dfe8cecc42cc8fea502e",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2a9c2da64f8a161c82186a30a2e602b69d29ab1a2bf8e34edb6137cf1418de52",
+  "run_id": "2026-12-06_100819Z_runtime-q4h_328ba89"
+ },
+ "run": {
+  "area": "runtime-q4h",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "328ba89598d4df97d497f6c8a9b31b2cb4b71aa6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T10:13:07Z",
+  "dirty": false,
+  "duration_s": 268.7,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_101307Z_runtime-q4h_328ba89",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1153,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Q4_0H: kernels, ollama, runtime test suites",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

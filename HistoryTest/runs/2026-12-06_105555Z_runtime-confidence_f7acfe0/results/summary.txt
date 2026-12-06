@@ -1,0 +1,11 @@
+id: 2026-12-06_105555Z_runtime-confidence_f7acfe0
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 1278
+failed: 2
+skipped: 8
+count_unit: tests
+exit_code: 101
+duration_s: 334.3
+commit: f7acfe0f9345d1e45d353e93a4c0c797ac6c3bcf
+machine: cloud

@@ -239,6 +239,24 @@ fn branch_leaves_the_answer_and_equals_a_separate_run() {
     branch_case(&e);
 }
 
+/// LAT-23: a branch asked for after a batched request ended gets a closed channel at once, never a receiver that
+/// blocks forever (the scheduler only queues token callbacks, so it can finish before the caller asks).
+#[test]
+fn a_branch_asked_after_a_batched_request_ended_does_not_block() {
+    let s = Scratch::new("late-branch");
+    let e = Arc::new(engine(&s.0));
+    e.enable_batching(BatchingConfig { enabled: true, kv_tokens: 256, max_running: 4, ..BatchingConfig::default() })
+        .unwrap();
+    let a = e.prompt_token_ids("w1 x1").unwrap();
+    let inj = e.new_injector();
+    e.generate_ids_injectable(a, &greedy(8), &inj, |_, _| true).unwrap();
+    let rx = inj.request_branch().unwrap();
+    assert!(matches!(
+        rx.recv_timeout(std::time::Duration::from_secs(5)),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+    ));
+}
+
 #[test]
 fn misuse_is_refused() {
     let s = Scratch::new("refuse");

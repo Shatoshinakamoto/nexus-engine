@@ -1,0 +1,19 @@
+{"model": "qwen2.5-0.5b-instruct", "auroc_low_top1": 0.84440813362382, "error_rate": 0.6340508806262231, "file": "serving-runtime.md", "flag_precision": 0.8053892215568862, "flag_recall": 0.8302469135802469, "positions": 511}
+{"model": "qwen2.5-0.5b-instruct", "auroc_low_top1": 0.8293367346938776, "error_rate": 0.6575342465753424, "file": "README.md", "flag_precision": 0.7934782608695652, "flag_recall": 0.8690476190476191, "positions": 511}
+{"model": "qwen2.5-0.5b-instruct", "auroc_low_top1": 0.8555172979176914, "error_rate": 0.6281800391389433, "file": "weightpack.md", "flag_precision": 0.8397435897435898, "flag_recall": 0.8161993769470405, "positions": 511}
+{"model": "qwen2.5-0.5b-instruct", "auroc_low_top1": 0.8413386960953774, "error_rate": 0.639921722113503, "file": "ALL", "flag_precision": 0.8116370808678501, "flag_recall": 0.8389398572884812, "positions": 1533}
+{"model": "qwen2.5-0.5b-instruct", "run_confidence": {"steps": 16, "mean_top1": 0.525973, "min_top1": 0.1755612, "low_fraction": 0.5625}}
+test_auroc_at_least_0_80 (__main__.make_case.<locals>.Case.test_auroc_at_least_0_80) ... ok
+test_run_json_reports_confidence (__main__.make_case.<locals>.Case.test_run_json_reports_confidence) ... ok
+{"model": "smollm2-135m-instruct", "auroc_low_top1": 0.7892151846925202, "error_rate": 0.6594911937377691, "file": "serving-runtime.md", "flag_precision": 0.7886178861788617, "flag_recall": 0.8635014836795252, "positions": 511}
+{"model": "smollm2-135m-instruct", "auroc_low_top1": 0.8278981460799643, "error_rate": 0.7103718199608611, "file": "README.md", "flag_precision": 0.8385416666666666, "flag_recall": 0.8870523415977961, "positions": 511}
+{"model": "smollm2-135m-instruct", "auroc_low_top1": 0.8446088435374149, "error_rate": 0.6575342465753424, "file": "weightpack.md", "flag_precision": 0.8164383561643835, "flag_recall": 0.8869047619047619, "positions": 511}
+{"model": "smollm2-135m-instruct", "auroc_low_top1": 0.8217762171484505, "error_rate": 0.6757990867579908, "file": "ALL", "flag_precision": 0.8148479427549195, "flag_recall": 0.8793436293436293, "positions": 1533}
+{"model": "smollm2-135m-instruct", "run_confidence": {"steps": 16, "mean_top1": 0.5419985, "min_top1": 0.16290297, "low_fraction": 0.5}}
+test_auroc_at_least_0_80 (__main__.make_case.<locals>.Case.test_auroc_at_least_0_80) ... ok
+test_run_json_reports_confidence (__main__.make_case.<locals>.Case.test_run_json_reports_confidence) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 103.336s
+
+OK

@@ -1,0 +1,226 @@
+   Compiling smallvec v1.16.6
+   Compiling stable_deref_trait v1.2.1
+   Compiling serde v1.0.229
+   Compiling slab v0.4.12
+   Compiling windows-sys v0.61.2
+   Compiling serde_json v1.0.154
+   Compiling zeroize v1.9.2
+   Compiling tracing v0.1.44
+   Compiling syn v2.0.119
+   Compiling zerofrom v0.1.8
+   Compiling digest v0.10.7
+   Compiling nexus-proxy v0.1.0 (A:\nexus-tests\lat\work\crates\nexus-proxy)
+   Compiling regex-automata v0.4.19
+   Compiling yoke v0.8.4
+   Compiling futures-util v0.3.34
+   Compiling parking_lot_core v0.9.12
+   Compiling rusqlite v0.43.0
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling anstyle-query v1.1.5
+   Compiling anstyle-wincon v3.0.11
+   Compiling parking_lot v0.12.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling rustls-pki-types v1.16.0
+   Compiling axum-core v0.4.5
+   Compiling sha2 v0.10.9
+   Compiling regex v1.13.2
+   Compiling axum-macros v0.4.2
+   Compiling thiserror-impl v1.0.69
+   Compiling icu_collections v2.4.0
+   Compiling tokio v1.54.1
+   Compiling icu_locale_core v2.4.0
+   Compiling rustls-webpki v0.103.17
+   Compiling webpki-roots v1.0.12
+   Compiling anstream v1.0.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling clap_builder v4.6.7
+   Compiling rustls v0.23.46
+   Compiling icu_provider v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling clap v4.6.8
+   Compiling hyper v1.12.0
+   Compiling tower v0.5.3
+   Compiling tokio-util v0.7.20
+   Compiling tokio-rustls v0.26.6
+   Compiling idna_adapter v1.2.2
+   Compiling hyper-util v0.1.21
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling hyper-rustls v0.27.10
+   Compiling thiserror v1.0.69
+   Compiling axum v0.7.9
+   Compiling nexus-store v0.1.0 (A:\nexus-tests\lat\work\crates\nexus-store)
+   Compiling nexus-airlock v0.1.0 (A:\nexus-tests\lat\work\crates\nexus-airlock)
+   Compiling tower-http v0.6.11
+   Compiling nexus-packer v0.1.0 (A:\nexus-tests\lat\work\crates\nexus-packer)
+   Compiling reqwest v0.12.28
+   Compiling nexus-router9 v0.1.0 (A:\nexus-tests\lat\work\crates\nexus-router9)
+   Compiling nexus-p2p-profile v0.1.0 (A:\nexus-tests\lat\work\crates\nexus-p2p-profile)
+    Finished `release` profile [optimized] target(s) in 4m 45s
+     Running unittests src\lib.rs (A:\nexus-tests\lat\tgt-work\release\deps\nexus_proxy-2b234d0369046c09.exe)
+
+running 72 tests
+test events::tests::labels_lose_control_characters_and_are_capped ... ok
+test events::tests::slots_are_capped ... ok
+test events::tests::events_reach_a_subscriber_in_order_and_carry_no_content ... ok
+test offline::tests::offline_on_allows_only_loopback ... ok
+test routes::authors::tests::labels_and_rate_limit ... ok
+test offline::tests::allow_lan_p2p_is_carried_but_not_yet_enforced_here ... ok
+test offline::tests::loopback_detection_is_strict ... ok
+test ledger::tests::totals_add_up_per_session_and_model ... ok
+test routes::chat::tests::compact_field_is_checked_and_refused_for_ollama ... ok
+test offline::tests::offline_off_allows_everything ... ok
+test offline::tests::refusal_message_never_echoes_the_path_or_query ... ok
+test executor::filesystem_sandbox_tests::math_calculator_enforces_precedence_parentheses_and_rejects_invalid_inputs ... ok
+test ledger::tests::counts_saturate ... ok
+test ledger::tests::full_map_drops_the_oldest_entry ... ok
+test events::tests::take_below_stops_at_the_cap_even_when_raced ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_rejects_absolute_paths_outside_root ... ok
+test routes::chat::tests::linger_fields_are_checked_and_refused_for_ollama ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_stays_inside_configured_root ... ok
+test routes::chat::tests::think_budget_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::synthetic_signals_are_not_sent_as_system_instructions ... ok
+test routes::chat::tests::upstream_preserves_budgeted_chat_roles_and_separates_context ... ok
+test routes::health::tests::health_reports_version_and_nothing_else ... ok
+test routes::inject::tests::ids_are_allow_listed_and_random ... ok
+test routes::inject::tests::restart_tool_result_becomes_a_tool_message ... ok
+test routes::chat::tests::packer_preview_is_read_only_and_returns_six_sections ... ok
+test routes::chat::tests::openai_live_forwards_and_emits_telemetry_headers ... ok
+test executor::tuning_honored_tests::execute_tool_pipeline_honors_cache_failure_guard_and_airlock_tuning ... ok
+test routes::tools::approval_tests::approval_ids_are_exact ... ok
+test routes::chat::tests::vision_airlock_deduplicates_repeated_images_and_emits_headers ... ok
+test server::gateway_registry_tests::rejects_ambiguous_and_invalid_policy_ids ... ok
+test server::gateway_registry_tests::requires_exact_complete_unique_registry_and_policy ... ok
+test routes::chat::tests::live_api_chat_fails_closed_and_defers_vision_cache_until_success ... ok
+test session_roots::tests::roots_must_be_existing_folders_inside_an_allowed_parent ... ok
+test session_roots::tests::session_ids_are_checked ... ok
+test routes::chat::tests::inject_flag_needs_a_live_stream ... ok
+test tests::test_canonical_json_args_hash_is_order_independent ... ok
+test routes::embed::tests::mock_embeddings_are_explicitly_labeled ... ok
+test tests::test_default_proxy_config_is_loopback_bound ... ok
+test routes::embed::tests::empty_embedding_batch_is_rejected_in_both_modes ... ok
+test routes::chat::tests::chat_goes_to_the_runtime_for_its_models_and_to_ollama_for_the_rest ... ok
+test tests::test_readonly_cache_ttl_and_version_invalidation ... ok
+test tests::test_readonly_cache_default_ttl_and_capacity ... ok
+test routes::chat::tests::ollama_mock_labels_json_and_streaming ... ok
+test tests::test_verifier_side_effect_permissions ... ok
+test routes::tags::tests::mock_catalog_is_labeled ... ok
+test upstream::tests::catalog_keeps_only_valid_names_and_marks_the_runtime ... ok
+test upstream::tests::merge_puts_runtime_first_and_drops_ollama_duplicates ... ok
+test routes::chat::tests::openai_mock_labels_json_and_streaming ... ok
+test verifier::schema_upgrade_tests::enforces_pattern_boolean_schema_combinators_and_collection_bounds ... ok
+test routes::tools::approval_tests::held_calls_wait_for_approval_and_run_with_the_id ... ok
+test server::router_inspector_tests::inspector_maintenance_cors_and_compat_routes_work_end_to_end ... ok
+test tests::test_failure_memory_blocks_exact_and_allows_changed_args ... ok
+test tests::test_verifier_provenance_check_on_completed_subgoal ... ok
+test tests::tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution ... ok
+test tests::test_declarative_workflow_execution ... ok
+test verifier::provenance_tests::test_verify_task_update_enforces_session_provenance_and_allows_memory ... ok
+test tests::test_verifier_schema_validation ... ok
+test session_roots::tests::the_file_tools_read_inside_the_session_folder_only ... ok
+test routes::chat::tests::inject_restart_mode_reprompts_ollama_with_the_partial_answer_and_the_new_turn ... ok
+test routes::chat::tests::inject_restart_mode_attaches_follow_ups_and_context_updates ... ok
+test routes::chat::tests::rewind_and_branch_are_relayed_for_native_streams ... ok
+test routes::chat::tests::authors_inject_labelled_turns_and_are_revocable ... ok
+test routes::chat::tests::inject_before_the_runtime_session_line_waits_and_is_relayed ... ok
+test routes::chat::tests::native_inject_forwards_boundary_when ... ok
+test routes::chat::tests::inject_native_mode_relays_to_the_runtime_and_hides_its_session_id ... ok
+test routes::tags::tests::runtime_models_are_listed_and_survive_an_ollama_outage ... ok
+test routes::embed::tests::live_embedding_passthrough_and_failures_are_never_mock_vectors ... ok
+test routes::tags::tests::live_catalog_passthrough_and_fail_closed ... ok
+test routes::chat::tests::inject_stream_outlives_the_whole_request_upstream_timeout ... ok
+test routes::chat::tests::params_are_relayed_for_native_streams_only ... ok
+test routes::chat::tests::undo_is_relayed_for_native_streams_only ... ok
+test routes::chat::tests::openai_live_fails_closed_for_json_and_streaming ... ok
+
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.27s
+
+     Running unittests src\main.rs (A:\nexus-tests\lat\tgt-work\release\deps\nexus_proxy-7acfaf861f64ac46.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\events_tokens_tuning.rs (A:\nexus-tests\lat\tgt-work\release\deps\events_tokens_tuning-cc44d9ed156ceeaa.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\graceful_shutdown.rs (A:\nexus-tests\lat\tgt-work\release\deps\graceful_shutdown-4bf5ae2049b2fed1.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p2p_profile.rs (A:\nexus-tests\lat\tgt-work\release\deps\p2p_profile-bf0b8e6465f7c608.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p2p_sandbox_stage_and_tools.rs (A:\nexus-tests\lat\tgt-work\release\deps\p2p_sandbox_stage_and_tools-4e1a8af704e2b468.exe)
+
+running 1 test
+test nx_p3_p4_p6_live_proxy_and_upstream_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests\windows_version_resource.rs (A:\nexus-tests\lat\tgt-work\release\deps\windows_version_resource-c116ae2be068856f.exe)
+
+running 3 tests
+test only_plain_versions_that_fit_a_versioninfo_field_are_accepted ... ok
+test the_resource_names_the_product_version_and_file ... ok
+test strings_cannot_end_their_literal_or_add_lines ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (A:\nexus-tests\lat\tgt-work\release\deps\nexus_router9-ec5762283aff059d.exe)
+
+running 20 tests
+test config::tests::default_is_valid_and_local ... ok
+test config::tests::refuses_key_in_key_env_and_bad_urls ... ok
+test ollama::tests::names_match_latest ... ok
+test ollama::tests::ctx_plan_grows_for_agents_and_reuses_loaded ... ok
+test config::tests::duplicate_and_size_checks ... ok
+test server::tests::origins ... ok
+test config::tests::members_plain_or_tagged_and_aliases ... ok
+test strategy::tests::tools_and_vision_auto_switch ... ok
+test strategy::tests::round_robin_rotates_and_warm_only_stops_thrash ... ok
+test server::tests::resolve_paths ... ok
+test strategy::tests::smart_picks_by_tags_and_sticks_per_session ... ok
+test translate::tests::heartbeat_cannot_inject_sse_fields ... ok
+test status::tests::lifecycle_and_log_injection ... ok
+test strategy::tests::needs_reads_last_user_turn_only ... ok
+test translate::tests::anthropic_encoder_emits_valid_sequence ... ok
+test translate::tests::ollama_stream_parses_tools_and_done ... ok
+test server::tests::registry_is_valid_json_without_secrets ... ok
+test translate::tests::openai_chunks_accumulate_tool_args ... ok
+test translate::tests::rescue_only_offered_tools_with_object_args ... ok
+test translate::tests::anthropic_request_maps_tools_results_and_images ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\nexus-router9.rs (A:\nexus-tests\lat\tgt-work\release\deps\nexus_router9-f9ec13863cda90a5.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_proxy
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_router9
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

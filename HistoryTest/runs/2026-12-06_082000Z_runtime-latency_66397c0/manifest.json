@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c015353d285088e258f54efcde10f19d705940d54fb8d67e96d0b7d278af3536",
+   "size": 2696
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "66c938ec6554a8c6dafb5a4102efc1763e98e0104c679dd8e000e7b36239d011",
+   "size": 134
+  },
+  "results/SUMMARY.md": {
+   "sha256": "845cb80c5b16ab21a162ac86dd67989371f21ceb74698954a5e8b5827276efe9",
+   "size": 2845
+  },
+  "results/ab2.sh": {
+   "sha256": "6fea97f1ff0032c8a2e9d43accbb79a2b1251a7d83de54eb0221a3f2e3a8b93f",
+   "size": 895
+  },
+  "results/ab2.txt": {
+   "sha256": "69fdc9b41cbc8f65f8241dd0a6e043b7e0f963a72f702fdd23081a5589433dc9",
+   "size": 22510
+  },
+  "results/ab3.sh": {
+   "sha256": "c2c6e05e95971697316bc989802091f64f8201e8989ca4124240a663fa6d97b8",
+   "size": 456
+  },
+  "results/ab3.txt": {
+   "sha256": "6c59265fde977fecfa53e6a59aa74825657ab07f746e52abc542a878a91a7277",
+   "size": 2978
+  },
+  "results/summary.txt": {
+   "sha256": "980f08fe0e0eabb11e0d21d1a51c3de4ff7e4bdf71297e879187cb3dfe3e3314",
+   "size": 292
+  },
+  "results/sweep_min.sh": {
+   "sha256": "e7e251f559ae068bda9e9695af899d46900d06255f1508fca0d9b63f6e912d47",
+   "size": 472
+  },
+  "results/sweep_min.txt": {
+   "sha256": "8047d25343b37729a315cf0a218340718518fe0e0f8a495160d43407265857d3",
+   "size": 4533
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ebda0fd7250275ffef9df72333cdfc8bfbdbb9a79a1944b3712cfe001a89fa7c",
+  "run_id": "2026-12-06_085236Z_runtime-latency_66397c0"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T09:24:50Z",
+  "commit": "66397c06eceed981f793406b574fab2975902d99",
+  "count_unit": "",
+  "date_utc": "2026-12-06T08:20:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_082000Z_runtime-latency_66397c0",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Find latency improvements across source code",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT round 2: parallel thresholds, shards per thread, grouped projections (cloud A/B)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

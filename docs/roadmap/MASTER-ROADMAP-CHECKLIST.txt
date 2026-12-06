@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-331 reachable local Markdown documents traced recursively from
+334 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18108. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18117. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 596.
+      field: only 3 item(s) are marked independently verified, not 603.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -122,6 +122,7 @@ docs/commands/nexus-fit.md | checkbox-only | total=0 | source-claimed complete=0
 docs/commands/nexus-gpu-bench.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ir.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ollama-big-model.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-ollama-compile.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-proxy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-router9.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-stuns.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -293,6 +294,7 @@ docs/research/arena-ideas-catalog.md | checkbox-only | total=0 | source-claimed 
 docs/research/arena-suggestions-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/ggml-ternary-bridge-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/go-no-go-by-component-kind.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/latency-candidates.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-asr-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-dit-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-ffn-tiling-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -304,7 +306,8 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=23 | needs review=24 | independently verified=0 | not independently verified=47
-docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=7 | needs review=11 | independently verified=0 | not independently verified=18
+docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=27 | source-claimed complete=14 | needs review=13 | independently verified=0 | not independently verified=27
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=12 | needs review=2 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
@@ -759,7 +762,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=329 | source-claimed complete=134 | needs review=195 | independently verified=0 | not independently verified=329 =====
+===== Feature-plan task rows | total=338 | source-claimed complete=141 | needs review=197 | independently verified=0 | not independently verified=338 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -881,41 +884,59 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CLI-10 | Docs and HistoryTest runs for each CLI piece.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:103 | source-unchecked | independently-verified=no | status=not started
 [x] LAT-0 | This plan, the [`latency_lab`](../commands/latency-lab.md) harness ([fast paths feature page](../features/latency-fast-paths.md)), registered in the master roadmap.
-    source=docs/roadmap/LATENCY-PLAN.md:44 | source-claims-done | independently-verified=no | status=done
+    source=docs/roadmap/LATENCY-PLAN.md:45 | source-claims-done | independently-verified=no | status=done
 [x] LAT-1 | Attention split by query head over the worker pool for long spans (`gqa_attention_step_paged_heads`).
-    source=docs/roadmap/LATENCY-PLAN.md:45 | source-claims-done | independently-verified=no | status=done (cloud)
-[x] LAT-2 | Sampler top-k by `select_nth_unstable_by`, sort only k.
     source=docs/roadmap/LATENCY-PLAN.md:46 | source-claims-done | independently-verified=no | status=done (cloud)
-[x] LAT-3 | Exact AVX2 attention kernel (`attention_fast.rs`): page walk without divisions, four keys per step, register-blocked value sum, no FMA.
+[x] LAT-2 | Sampler top-k by `select_nth_unstable_by`, sort only k.
     source=docs/roadmap/LATENCY-PLAN.md:47 | source-claims-done | independently-verified=no | status=done (cloud)
-[x] LAT-4 | Batched projections count the whole batch as work; rows may shard 16 per thread for 4+ items.
+[x] LAT-3 | Exact AVX2 attention kernel (`attention_fast.rs`): page walk without divisions, four keys per step, register-blocked value sum, no FMA.
     source=docs/roadmap/LATENCY-PLAN.md:48 | source-claims-done | independently-verified=no | status=done (cloud)
-[ ] LAT-5 | Spinning worker pool with caller participation (`spin_pool.rs`), default on.
-    source=docs/roadmap/LATENCY-PLAN.md:49 | source-partial | independently-verified=no | status=done (cloud); PC run open (`LAT-12`)
+[x] LAT-4 | Batched projections count the whole batch as work; rows may shard 16 per thread for 4+ items.
+    source=docs/roadmap/LATENCY-PLAN.md:49 | source-claims-done | independently-verified=no | status=done (cloud)
+[x] LAT-5 | Spinning worker pool with caller participation (`spin_pool.rs`), default on.
+    source=docs/roadmap/LATENCY-PLAN.md:50 | source-claims-done | independently-verified=no | status=done (cloud + PC)
 [x] LAT-6 | BPE merge with cached pair ranks (`bpe_merge_symbols`).
-    source=docs/roadmap/LATENCY-PLAN.md:50 | source-claims-done | independently-verified=no | status=done (cloud)
+    source=docs/roadmap/LATENCY-PLAN.md:51 | source-claims-done | independently-verified=no | status=done (cloud)
 [x] LAT-7 | Release profile: measure `lto = "fat"`, `codegen-units = 1` on real models; adopt only if faster.
-    source=docs/roadmap/LATENCY-PLAN.md:51 | source-claims-done | independently-verified=no | status=done (cloud): 0.90x to 1.10x, noise; not adopted
+    source=docs/roadmap/LATENCY-PLAN.md:52 | source-claims-done | independently-verified=no | status=done (cloud): 0.90x to 1.10x, noise; not adopted
 [ ] LAT-8 | Fuse sibling projections into one dispatch (Q/K/V, gate/up) and keep per-token buffers in the `InferenceState` (no `vec!` per block, no 600 KB logits copy in greedy sampling).
-    source=docs/roadmap/LATENCY-PLAN.md:52 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/LATENCY-PLAN.md:53 | source-partial | independently-verified=no | status=partly: grouped dispatch built (`matvec_tensor_group`, bit-identity test) but opt-in `NEXUS_GROUP_PROJECTIONS=1`: no gain on 4 vCPU; PC check open; buffers todo
 [ ] LAT-9 | DeepSeek MLA attention (`mla_attend_token`) split by head like `LAT-1`; MoE expert loop on the spin pool.
-    source=docs/roadmap/LATENCY-PLAN.md:53 | source-unchecked | independently-verified=no | status=todo
-[ ] LAT-10 | GQA group sharing in attention: score all query heads of one KV head per key row (one load, several dots).
     source=docs/roadmap/LATENCY-PLAN.md:54 | source-unchecked | independently-verified=no | status=todo
-[ ] LAT-11 | Prefill attention parallel across chunk items too (items x heads), so short prompts with few heads still use every core.
+[ ] LAT-10 | GQA group sharing in attention: score all query heads of one KV head per key row (one load, several dots).
     source=docs/roadmap/LATENCY-PLAN.md:55 | source-unchecked | independently-verified=no | status=todo
-[ ] LAT-12 | Owner's Windows PC run on `A:` of `latency_lab` (main vs this work), plus a two-request server check (second request falls back to rayon).
+[ ] LAT-11 | Prefill attention parallel across chunk items too (items x heads), so short prompts with few heads still use every core.
     source=docs/roadmap/LATENCY-PLAN.md:56 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-12 | Owner's Windows PC run on `A:` of `latency_lab` (main vs this work), plus a two-request server check (second request falls back to rayon).
+    source=docs/roadmap/LATENCY-PLAN.md:57 | source-partial | independently-verified=no | status=done (PC 2026-12-06): identical tokens; SmolLM2 decode 1.5-2.2x, prefill 3.7x; Qwen 0.5B decode 1.35-1.73x, prefill 2.3x; dispatch 9.5-42 µs -> 1.5-2.3 µs. Two-
+[ ] LAT-16 | Source-wide audit list ([LATENCY-IDEAS.md](LATENCY-IDEAS.md), 137 cited ideas, ids `LAT-A*`, `B*`, `C*`, `P*`, `DX*`) and round 1 of exact prototypes measured on the PC.
+    source=docs/roadmap/LATENCY-PLAN.md:58 | source-partial | independently-verified=no | status=round 1 done: `LAT-A1`/`A2` (LM head only where read), `A3` (RoPE table cache), `A8` (pool cache lines), `A9`, `A12` (2 shards per thread), `B7`/`P2` (`TCP_NODE
 [ ] LAT-13 | Opt-in lossy speed-ups with measured quality: vectorised `exp` in softmax, f16 KV (coordinate with `RTM-8`).
-    source=docs/roadmap/LATENCY-PLAN.md:57 | source-unchecked | independently-verified=no | status=todo
-[ ] LAT-14 | Server path: measure time from token to SSE frame (channel, JSON per chunk, gate) and the proxy hop; remove avoidable copies.
-    source=docs/roadmap/LATENCY-PLAN.md:58 | source-unchecked | independently-verified=no | status=todo
-[ ] LAT-15 | ARM/NEON twin of `attention_fast.rs`.
     source=docs/roadmap/LATENCY-PLAN.md:59 | source-unchecked | independently-verified=no | status=todo
-[ ] LAT-D1 | Desktop chat: memoise finished messages (`React.memo` with a turn comparator) and batch streamed tokens per animation frame so a token does not re-render and re-parse Markdown of every turn.
+[ ] LAT-14 | Server path: measure time from token to SSE frame (channel, JSON per chunk, gate) and the proxy hop; remove avoidable copies.
     source=docs/roadmap/LATENCY-PLAN.md:60 | source-unchecked | independently-verified=no | status=todo
-[ ] LAT-D2 | Desktop: replace fixed polling (`useAsync` intervals) with events where the bridge already emits them.
+[ ] LAT-15 | ARM/NEON twin of `attention_fast.rs`.
     source=docs/roadmap/LATENCY-PLAN.md:61 | source-unchecked | independently-verified=no | status=todo
+[x] LAT-16b | Cloud-side round-2 candidate list (complements `LAT-16`): [latency-candidates.md](../research/latency-candidates.md) (`LC-01`..`LC-74`), each with kind, estimate and measured status.
+    source=docs/roadmap/LATENCY-PLAN.md:62 | source-claims-done | independently-verified=no | status=done (list); items in progress
+[ ] LAT-17 | Media stream gate release cadence (`CHECK_EVERY` 160 bytes, hold-back 96). Releasing every 32 bytes would smooth streaming with the same guarantee, but it shortens the average look-ahead, so it is a safety-gate change.
+    source=docs/roadmap/LATENCY-PLAN.md:63 | source-unmarked | independently-verified=no | status=deferred (owner)
+[ ] LAT-18 | Merge the PC audit ([LATENCY-IDEAS.md](LATENCY-IDEAS.md), `LAT-16`) and its round 1 with the cloud round 2; measure `LAT-21`/`LAT-22` on the PC.
+    source=docs/roadmap/LATENCY-PLAN.md:64 | source-unmarked | independently-verified=no | status=merged; PC A/B of `LAT-21`/`LAT-22` open
+[x] LAT-19 | `NEXUS_PREFILL_SUBCHUNK` (8..128, default 64) to A/B the batched prefill chunk size.
+    source=docs/roadmap/LATENCY-PLAN.md:65 | source-claims-done | independently-verified=no | status=done (switch); default unchanged
+[x] LAT-20 | `NEXUS_MATVEC_SHARDS_PER_THREAD`: more row shards than threads for load balance (same knob as `LAT-A12`).
+    source=docs/roadmap/LATENCY-PLAN.md:66 | source-claims-done | independently-verified=no | status=done: no gain on 4 vCPU, but 1.14x long decode on the 12-core PC, so default 2 (`LAT-A12`)
+[x] LAT-21 | With the spin pool, matvecs from 32 Ki elements are row-sharded (was 512 Ki; `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`), and such small matvecs run inline instead of on rayon when the pool is busy (`run_shards_prefer_inline`).
+    source=docs/roadmap/LATENCY-PLAN.md:67 | source-claims-done | independently-verified=no | status=done (cloud): SmolLM2 44 to 75 tok/s, Qwen equal
+[x] LAT-22 | Attention head split from `1<<14` work (was `1<<18`; `NEXUS_ATTN_PARALLEL_MIN_WORK`).
+    source=docs/roadmap/LATENCY-PLAN.md:68 | source-claims-done | independently-verified=no | status=done (cloud)
+[x] LAT-23 | Batching scheduler stays in step with a caller inside `wait()` (bounded 20 ms per tick), answers branch waiters at the end and closes leftovers, so injections, undo and branches from a token callback act right after that token (found because faster decode let the scheduler run ahead: `mpx_rewind_branch` hung, `cube_undo` batched test failed 3 of 10).
+    source=docs/roadmap/LATENCY-PLAN.md:69 | source-claims-done | independently-verified=no | status=done (cloud)
+[ ] LAT-D1 | Desktop chat: memoise finished messages (`React.memo` with a turn comparator) and batch streamed tokens per animation frame so a token does not re-render and re-parse Markdown of every turn.
+    source=docs/roadmap/LATENCY-PLAN.md:70 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-D2 | Desktop: replace fixed polling (`useAsync` intervals) with events where the bridge already emits them.
+    source=docs/roadmap/LATENCY-PLAN.md:71 | source-unchecked | independently-verified=no | status=todo
 [x] MPX-0 | This plan: design space, tradeoffs, decisions, linked from the master roadmap.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:110 | source-claims-done | independently-verified=no | status=done (#458)
 [x] MPX-1 | Queue until finish, then attach (V3): `when: "after_answer"` in the engine (serial and batching paths), HTTP routes, undo, replay after preemption.
@@ -1311,9 +1332,9 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DRV-14 | Resource guard on the same monitor (owner request 2026-12-06): RAM, CPU and later GPU (behind the GPU safety rules) as sources with the same rolling window and events, so other guards read one monitor instead of measuring for themselves
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:59 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] DRV-15 | Throttle and floor for conversions and growth (`.nxm` convert, grow, re-quantise), the rest of DRV-7 and DRV-13
-    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:60 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:60 | source-partial | independently-verified=no | status=`[~]` 2026-12-06: conversion (`.nexus` staging and final copy, `.nxm` v2), growth and native merge write through `GuardedWrite` with the job's guard from the th
 [ ] DRV-16 | Explain the slices that read differently in one sweep on the owner's PC (2026-12-05): file, reader or RAM
-    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:61 | source-partial | independently-verified=no | status=`[~]` check running on the PC
+    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:61 | source-partial | independently-verified=no | status=`[~]` 2026-12-06 PC check (results in `A:\nexus-tests\drv12\verify`, VERDICT.md; not yet archived here): each of the 5 slices hashes the same 10 of 10 times wit
 [ ] DIAG-1 | Local diagnostics store and switch: a Settings toggle (off by default) and a `diagnostics` safeguard-style switch; when on, the runtime keeps a bounded local log of run facts (model hash, quantisation, threads, tokens in/out, TTFT, decode tok/s, peak RAM, bytes read and written, storage report)
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:79 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] DIAG-2 | Sensors, each its own opt-in: CPU package energy (Linux RAPL `powercap`, Windows energy counters where exposed), drive temperature and SMART (`DRV-8`), GPU power only through the GPU safety rules and only on a yes

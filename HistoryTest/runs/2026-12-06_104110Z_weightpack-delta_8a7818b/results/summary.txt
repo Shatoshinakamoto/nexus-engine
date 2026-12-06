@@ -1,0 +1,11 @@
+id: 2026-12-06_104110Z_weightpack-delta_8a7818b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 15.4
+commit: 8a7818bffdf5425e62ec47ecc5f779ccc6ff11b4
+machine: cloud

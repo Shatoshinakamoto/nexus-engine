@@ -118,6 +118,8 @@ pub mod mid_prompt;
 /// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
 pub mod kv_store;
 pub mod kv_attention;
+// L9 answer confidence (top-1 probability); delete this line, the file and two engine.rs calls to remove.
+pub mod confidence;
 pub mod linger;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;
@@ -218,7 +220,7 @@ pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
 pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats, SliceWork};
 pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
-    matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
+    matvec_tensor_group_threads, matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
     ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
     SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS, MAX_MIN_THINK_TOKENS, MAX_THINK_EXTENSIONS, THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
     MAX_PROMPT_BYTES, compaction_marker, CompactReport, COMPACT_MARGIN, MAX_COMPACTIONS, MIN_COMPACT_TAIL,
@@ -296,6 +298,8 @@ pub const MATVEC_MAX_THREADS: usize = 16;
 pub const MAX_BATCH_ITEMS: usize = 128;
 /// Matrices smaller than this many elements stay serial: thread start-up would cost more than it saves.
 pub const MATVEC_PARALLEL_MIN_ELEMS: usize = 512 * 1024;
+/// LAT-21: the serial threshold when the spinning matvec pool is on (dispatch costs microseconds, not ~50-100 us).
+pub const MATVEC_PARALLEL_MIN_ELEMS_SPIN: usize = 32 * 1024;
 
 thread_local! {
     /// Set on a worker thread that is itself one of several parallel workers (batched MoE experts), so its matvecs
@@ -325,6 +329,33 @@ impl Drop for SerialMatvecGuard {
     }
 }
 
+/// LAT-21: element count from which a matvec is row-sharded, `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`
+/// (4096..=67108864; default [`MATVEC_PARALLEL_MIN_ELEMS_SPIN`] with the spinning pool, else
+/// [`MATVEC_PARALLEL_MIN_ELEMS`]). Read once; an invalid value keeps the default.
+///
+/// Security: bounded range (`CWE-400`); only decides serial vs sharded and never changes the numbers computed.
+pub fn matvec_parallel_min_elems() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("NEXUS_MATVEC_PARALLEL_MIN_ELEMS")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            // SECURITY: clamp keeps the threshold in a sane range (CWE-400, CWE-20).
+            .map_or_else(
+                || {
+                    // LAT-21: with the spinning pool a dispatch costs a few microseconds, so much smaller matrices
+                    // are worth splitting (SmolLM2 135M decode 48.6 -> 82 tok/s, same tokens). Rayon/off keep 512 Ki.
+                    if crate::matvec_pool::pool_kind() == crate::matvec_pool::PoolKind::Spin {
+                        MATVEC_PARALLEL_MIN_ELEMS_SPIN
+                    } else {
+                        MATVEC_PARALLEL_MIN_ELEMS
+                    }
+                },
+                |n| n.clamp(4096, 1 << 26),
+            )
+    })
+}
+
 /// Row-shard thread count for one matvec: `NEXUS_MATVEC_THREADS` (1..=16), else the CPU count capped at 8.
 /// `1` disables sharding. Read once per process; an invalid value falls back to the default (fail safe).
 ///
@@ -344,5 +375,30 @@ pub fn matvec_threads() -> usize {
             .and_then(|v| v.trim().parse::<usize>().ok())
             .filter(|n| (1..=MATVEC_MAX_THREADS).contains(n))
             .unwrap_or(default)
+    })
+}
+
+/// Most row shards per matvec thread (`CWE-400`).
+pub const MATVEC_MAX_SHARDS_PER_THREAD: usize = 8;
+
+/// Default of [`matvec_shards_per_thread`]. Measured on the owner's PC (2026-12-06, Ryzen 9 5900X, 8 matvec threads,
+/// three rotated rounds): Qwen2.5 0.5B long-context decode 43.3 -> 49.2 tok/s and sampled 48.4 -> 54.0 with 2 shards
+/// per thread; SmolLM2 135M unchanged within noise; 4 was no better than 2.
+pub const DEFAULT_MATVEC_SHARDS_PER_THREAD: usize = 2;
+
+/// LAT-A12: row shards per matvec thread, `NEXUS_MATVEC_SHARDS_PER_THREAD` (1..=8), default
+/// [`DEFAULT_MATVEC_SHARDS_PER_THREAD`]; `1` is the split used before LAT-A12. More, smaller shards let the pool's
+/// dynamic task claiming balance cores that finish at different speeds. Every value computes each row with the same
+/// kernel, so results are identical. Read once per process.
+///
+/// Security: bounded by [`MATVEC_MAX_SHARDS_PER_THREAD`] (`CWE-400`); an invalid value falls back to the default.
+pub fn matvec_shards_per_thread() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("NEXUS_MATVEC_SHARDS_PER_THREAD")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            .filter(|n| (1..=MATVEC_MAX_SHARDS_PER_THREAD).contains(n))
+            .unwrap_or(DEFAULT_MATVEC_SHARDS_PER_THREAD)
     })
 }
