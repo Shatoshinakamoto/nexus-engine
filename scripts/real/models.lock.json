@@ -1097,6 +1097,20 @@
           "git_blob": "d24c9208b10e63d317589bc8d6fc34967c3068d3"
         }
       ]
+    },
+    "gemma-4-e2b-it-gguf": {
+      "repo": "ggml-org/gemma-4-E2B-it-GGUF",
+      "revision": "2a8538c2e2d4687953a86c422c7c623cfd022880",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Gemma 4 E2B instruct (gemma4 family with per-layer embeddings and KV-shared layers) as GGUF Q4_0; 2.65 GiB",
+      "files": [
+        {
+          "path": "gemma-4-E2B-it-Q4_0.gguf",
+          "size": 2841481184,
+          "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52"
+        }
+      ]
     }
   }
 }

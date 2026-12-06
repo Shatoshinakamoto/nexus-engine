@@ -553,6 +553,10 @@ pub struct InferenceState {
     /// NRT-5: while a picture block is fed, its first cache position and the `[t, h, w]` rotary position of each of
     /// its tokens.
     pub(crate) mrope_block: Option<(usize, Vec<[usize; 3]>)>,
+    /// NRT-3 Gemma 4 PLE: the per-layer inputs (`layers x ple_dim`) of the token at the given cache position, built
+    /// by [`NexusEngine::prepare_ple`] before its layers run. Layers check the position, so a stale vector is never
+    /// used for another token (fail closed).
+    pub(crate) ple: Option<(usize, Vec<f32>)>,
 }
 
 impl InferenceState {
@@ -622,6 +626,7 @@ impl InferenceState {
         self.cpu_matvecs = 0;
         self.rope_shift = 0;
         self.mrope_block = None;
+        self.ple = None;
     }
 }
 
@@ -1156,6 +1161,71 @@ impl NexusEngine {
             None
         };
 
+        // NRT-3 Gemma 4 E2B/E4B: per-layer embeddings and KV-shared layers.
+        // SECURITY: every shape is checked here, before any token is run, so the per-token code can index the
+        // per-layer slices without overflow (CWE-125, CWE-20, NIST SI-10).
+        let n_layers = file.manifest().layers.len();
+        if let Some(p) = variant.ple_dim {
+            let lp = p.checked_mul(n_layers).filter(|&x| p > 0 && p <= 4096 && x > 0);
+            let lp = lp.ok_or_else(|| RuntimeError::Format("invalid per-layer embedding width".into()))?;
+            let shape = |name: &str| file.tensor_entry(name).map(|e| e.shape.clone());
+            let want = |name: &str, dims: &[usize]| -> Result<()> {
+                if shape(name).as_deref() == Some(dims) {
+                    Ok(())
+                } else {
+                    Err(RuntimeError::Format(format!("per-layer embedding tensor '{name}' is missing or has the wrong shape")))
+                }
+            };
+            want("per_layer_token_embd.weight", &[arch.vocab_size, lp])
+                .or_else(|_| {
+                    // The table may hold fewer rows than the padded vocabulary; never more.
+                    match shape("per_layer_token_embd.weight") {
+                        Some(d) if d.len() == 2 && d[1] == lp && d[0] > 0 && d[0] <= arch.vocab_size => Ok(()),
+                        _ => Err(RuntimeError::Format("per-layer embedding table has the wrong shape".into())),
+                    }
+                })?;
+            want("per_layer_model_proj.weight", &[lp, arch.hidden_size])?;
+            want("per_layer_proj_norm.weight", &[p])?;
+            norm_cache.insert(
+                "per_layer_proj_norm.weight".to_string(),
+                file.read_tensor_f32("per_layer_proj_norm.weight")?,
+            );
+            for layer in &file.manifest().layers {
+                let role = |r: &str| layer.tensors.get(r).map(|n| n.as_str());
+                let ok = role("ple_gate").and_then(shape).as_deref() == Some(&[p, arch.hidden_size][..])
+                    && role("ple_proj").and_then(shape).as_deref() == Some(&[arch.hidden_size, p][..])
+                    && role("ple_post_norm").and_then(shape).as_deref() == Some(&[arch.hidden_size][..]);
+                if !ok {
+                    return Err(RuntimeError::Format(format!(
+                        "layer {} lacks its per-layer embedding tensors or they have the wrong shape",
+                        layer.index
+                    )));
+                }
+            }
+        }
+        if let Some(first) = variant.kv_shared_from {
+            if first < 2 || first >= n_layers {
+                return Err(RuntimeError::Format("invalid first KV-shared layer".into()));
+            }
+            for (pos, layer) in file.manifest().layers.iter().enumerate() {
+                let own = layer.tensors.contains_key("k_proj");
+                // SECURITY: a shared layer must not carry K/V (they would be ignored) and must read a layer of its
+                // own kind that keeps a cache; anything else is refused (CWE-754).
+                let src_ok = match variant.kv_source_layer(layer.index) {
+                    Some(src) if src == layer.index => own,
+                    Some(src) => {
+                        !own && src < pos
+                            && file.manifest().layers[src].tensors.contains_key("k_proj")
+                            && variant.is_sliding_layer(src) == variant.is_sliding_layer(layer.index)
+                    }
+                    None => false,
+                };
+                if layer.index != pos || !src_ok {
+                    return Err(RuntimeError::Format(format!("layer {} has an invalid shared-KV layout", layer.index)));
+                }
+            }
+        }
+
         let mut ssm_weights = HashMap::new();
         let mut mamba2_weights = HashMap::new();
         let mut gdn_weights = HashMap::new();
@@ -1179,6 +1249,7 @@ impl NexusEngine {
                 "attn_sinks",
                 "router_bias",
                 "out_scale",
+                "ple_post_norm",
                 "q_a_norm",
                 "kv_a_norm",
                 "expert_select_bias",
@@ -1846,6 +1917,13 @@ impl NexusEngine {
 
         for (layer_pos, layer) in self.file.manifest().layers.iter().enumerate() {
             match layer.kind {
+                // NRT-3 Gemma 4: a KV-shared layer reads another layer's cache and keeps none of its own.
+                LayerKind::AttentionMlp | LayerKind::AttentionMoe
+                    if arch.variant.kv_source_layer(layer.index) != Some(layer.index) =>
+                {
+                    kv_caches.push(None);
+                    ssm_states.push(None);
+                }
                 LayerKind::AttentionMlp | LayerKind::AttentionMoe => {
                     let (_, layer_kv, layer_hd) = self.attn_geometry(layer);
                     // MLA caches one compressed latent plus one shared rotary key per token (NRT-3).
@@ -1938,6 +2016,7 @@ impl NexusEngine {
             adapter: None,
             rope_shift: 0,
             mrope_block: None,
+            ple: None,
         })
     }
 
@@ -1982,6 +2061,8 @@ impl NexusEngine {
         // 1. Embedding lookup (zero-copy single-row extraction from `token_embd.weight`); Gemma multiplies the
         //    embedding by sqrt(hidden_size) (MA-23). `token_embedding` re-checks the id bound (CWE-125).
         let mut hidden = self.token_embedding(token_id)?;
+        // NRT-3 Gemma 4 E2B/E4B: the token's per-layer inputs, from its id and its scaled embedding.
+        self.prepare_ple(token_id, pos, &hidden, state)?;
 
         // 2. Every layer of the heterogeneous graph, through the same layer-range entry point the Rubik's Cube
         //    slice lattice uses (RCR-1), so a whole pass and a pass cut into slices run identical arithmetic.
@@ -2135,6 +2216,10 @@ impl NexusEngine {
                         layer_profile::add(&layer_profile::DENSE_NS, t0);
                     }
                 }
+            }
+            // NRT-3 Gemma 4 E2B/E4B: the per-layer embedding is added after the FFN, before the output scale.
+            if layer.tensors.contains_key("ple_gate") {
+                self.apply_ple(layer, layer_pos, pos, hidden, state)?;
             }
             // Gemma 4 layer output scale: one scalar times the whole residual stream.
             if let Some(name) = layer.tensors.get("out_scale") {
@@ -2846,6 +2931,10 @@ impl NexusEngine {
                     break;
                 }
             };
+            if let Err(e) = self.prepare_ple(t, p, &h, state) {
+                result = Err(e);
+                break;
+            }
             if let Err(e) = self.forward_token_layers(p, state, &mut h, 0..exit) {
                 result = Err(e);
                 break;
@@ -2906,6 +2995,86 @@ impl NexusEngine {
         Ok(logits)
     }
 
+    /// Builds the Gemma 4 per-layer inputs of one token (NRT-3; Hugging Face `get_per_layer_inputs` +
+    /// `project_per_layer_inputs`, llama.cpp `build_inp_per_layer` + `project_per_layer_inputs`) and stores them in
+    /// `state` for position `pos`. Does nothing for a model without per-layer embeddings.
+    ///
+    /// For layer `l`: `ple_l = (RMSNorm(P_l * hidden / sqrt(H)) * w + E[token]_l * sqrt(P)) / sqrt(2)`, where `hidden` is
+    /// the scaled token embedding, `P_l` the layer's rows of `per_layer_model_proj`, `w` `per_layer_proj_norm` and
+    /// `E` `per_layer_token_embd`.
+    ///
+    /// # Security
+    /// The token id is bounds-checked against the table (CWE-125); all shapes were checked at load.
+    pub(crate) fn prepare_ple(&self, token_id: u32, pos: usize, hidden: &[f32], state: &mut InferenceState) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let Some(p) = arch.variant.ple_dim else {
+            return Ok(());
+        };
+        let n_layers = self.file.manifest().layers.len();
+        let lp = p * n_layers; // checked at load
+        if hidden.len() != arch.hidden_size {
+            return Err(RuntimeError::InvalidInput("residual length does not match hidden_size".into()));
+        }
+        let mut table = vec![0.0f32; lp];
+        embed_lookup_named(&self.file, "per_layer_token_embd.weight", token_id, &mut table)?;
+        let mut proj = vec![0.0f32; lp];
+        self.linear("per_layer_model_proj.weight", hidden, &mut proj, state)?;
+        let norm_w = self.get_norm("per_layer_proj_norm.weight")?;
+        let proj_scale = 1.0 / (arch.hidden_size as f32).sqrt();
+        let table_scale = (p as f32).sqrt();
+        let half = std::f32::consts::FRAC_1_SQRT_2;
+        let mut normed = vec![0.0f32; p];
+        for l in 0..n_layers {
+            let chunk = &mut proj[l * p..(l + 1) * p];
+            chunk.iter_mut().for_each(|x| *x *= proj_scale);
+            rmsnorm(chunk, norm_w, arch.rms_norm_eps, &mut normed)?;
+            for (j, out) in chunk.iter_mut().enumerate() {
+                *out = (normed[j] + table[l * p + j] * table_scale) * half;
+            }
+        }
+        state.ple = Some((pos, proj));
+        Ok(())
+    }
+
+    /// Adds layer `layer_pos`'s per-layer embedding to the residual stream (NRT-3 Gemma 4 E2B/E4B):
+    /// `hidden += RMSNorm(W_proj (gelu_tanh(W_gate hidden) * ple_l))`.
+    ///
+    /// # Security
+    /// Fails closed when the stored per-layer inputs belong to another position or have the wrong length, so a
+    /// stale vector is never applied (CWE-754, CWE-125).
+    fn apply_ple(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        pos: usize,
+        hidden: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let p = arch
+            .variant
+            .ple_dim
+            .ok_or_else(|| RuntimeError::Format("per-layer embedding tensors in a model without PLE".into()))?;
+        let slice = match &state.ple {
+            Some((at, v)) if *at == pos && v.len() >= (layer_pos + 1) * p => v[layer_pos * p..(layer_pos + 1) * p].to_vec(),
+            _ => {
+                return Err(RuntimeError::InvalidInput(
+                    "per-layer embedding inputs were not prepared for this token".into(),
+                ))
+            }
+        };
+        let mut g = vec![0.0f32; p];
+        self.linear(require_role(layer, "ple_gate")?, hidden, &mut g, state)?;
+        let mut gated = vec![0.0f32; p];
+        geglu_elementwise(&g, &slice, &mut gated)?;
+        let mut out = vec![0.0f32; arch.hidden_size];
+        self.linear(require_role(layer, "ple_proj")?, &gated, &mut out, state)?;
+        let mut normed = vec![0.0f32; arch.hidden_size];
+        rmsnorm(&out, self.get_norm(require_role(layer, "ple_post_norm")?)?, arch.rms_norm_eps, &mut normed)?;
+        hidden.iter_mut().zip(&normed).for_each(|(h, x)| *h += x);
+        Ok(())
+    }
+
     /// The scaled input embedding of one token id, exactly as `forward_token` builds it (tests and image prompts).
     pub fn token_embedding(&self, token_id: u32) -> Result<Vec<f32>> {
         let arch = &self.file.manifest().architecture;
@@ -2947,7 +3116,11 @@ impl NexusEngine {
         // expert routing and activation) and MLA attention (NRT-4).
         // NRT-4: MLA attention (DeepSeek) batches too: projections shared, each token then appended and attended
         // in order (`mla_project` + `mla_attend_token`).
+        // NRT-3: Gemma 4 per-layer embeddings and KV-shared layers run on the token path only.
+        let v = &self.file.manifest().architecture.variant;
         self.gpu_q8.is_none()
+            && v.ple_dim.is_none()
+            && v.kv_shared_from.is_none()
             && self.file.manifest().layers.iter().all(|l| {
                 // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`).
                 matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe)
@@ -3580,6 +3753,11 @@ impl NexusEngine {
         let arch = &self.file.manifest().architecture;
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let mut v = v;
+        // NRT-3 Gemma 4 KV-shared layer: only the query is normed and rotated; nothing is appended.
+        let shared = arch.variant.kv_source_layer(layer.index) != Some(layer.index);
+        if shared && !(k.is_empty() && v.is_empty()) {
+            return Err(RuntimeError::Format(format!("KV-shared layer {} was given keys or values", layer.index)));
+        }
         // Qwen2/Qwen2.5-style attention adds a learned bias to the Q/K/V projections. Without it the
         // model produces fluent-looking garbage, so a bias present in the file is always applied and a
         // bias of the wrong length is refused (fail closed, CWE-20).
@@ -3605,11 +3783,11 @@ impl NexusEngine {
         if let Some(name) = layer.tensors.get("q_norm") {
             normalize_attention_heads(&mut q, head_dim, self.get_norm(name)?, arch.rms_norm_eps)?;
         }
-        if let Some(name) = layer.tensors.get("k_norm") {
+        if let Some(name) = layer.tensors.get("k_norm").filter(|_| !shared) {
             normalize_attention_heads(&mut k, head_dim, self.get_norm(name)?, arch.rms_norm_eps)?;
         }
         // Gemma 4: V is RMS-normalised per head with no weight.
-        if arch.variant.v_norm {
+        if arch.variant.v_norm && !shared {
             let ones = vec![1.0f32; head_dim];
             normalize_attention_heads(&mut v, head_dim, &ones, arch.rms_norm_eps)?;
         }
@@ -3651,9 +3829,14 @@ impl NexusEngine {
                 _ => {
                     let rp = state.rope_pos(pos)?;
                     rope_apply(&mut q, n_q, rp, &spec)?;
-                    rope_apply(&mut k, n_kv, rp, &spec)?;
+                    if !shared {
+                        rope_apply(&mut k, n_kv, rp, &spec)?;
+                    }
                 }
             }
+        }
+        if shared {
+            return Ok(q);
         }
 
         let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
@@ -3678,7 +3861,13 @@ impl NexusEngine {
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
         let sliding = variant.is_sliding_layer(layer.index);
-        let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
+        // NRT-3 Gemma 4: a KV-shared layer reads its source layer's cache (checked at load to exist, come earlier
+        // and be of the same kind); every other layer reads its own.
+        let cache_pos = variant
+            .kv_source_layer(layer.index)
+            .filter(|&src| src <= layer_pos)
+            .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", layer.index)))?;
+        let kv_cache = state.kv_caches.get_mut(cache_pos).and_then(|c| c.as_mut()).ok_or_else(|| {
             RuntimeError::Format(format!(
                 "missing KV cache for attention layer {}",
                 layer.index
@@ -3813,15 +4002,21 @@ impl NexusEngine {
             self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
             None
         };
-        self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
-        match layer.tensors.get("v_proj") {
-            Some(name) => self.linear(name, norm_buf, &mut v, state)?,
-            // Gemma 4 global layers have no V projection: V is the raw K projection (before the K norm and RoPE).
-            None if arch.family == "gemma4" => v.copy_from_slice(&k),
-            None => return Err(RuntimeError::Format(format!(
-                "layer {} missing required tensor role 'v_proj'",
-                layer.index
-            ))),
+        // NRT-3 Gemma 4: a KV-shared layer projects only its query; it attends over its source layer's cache.
+        if arch.variant.kv_source_layer(layer.index) != Some(layer.index) {
+            k.clear();
+            v.clear();
+        } else {
+            self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
+            match layer.tensors.get("v_proj") {
+                Some(name) => self.linear(name, norm_buf, &mut v, state)?,
+                // Gemma 4 global layers have no V projection: V is the raw K projection (before the K norm and RoPE).
+                None if arch.family == "gemma4" => v.copy_from_slice(&k),
+                None => return Err(RuntimeError::Format(format!(
+                    "layer {} missing required tensor role 'v_proj'",
+                    layer.index
+                ))),
+            }
         }
 
         let mut attn_out = self.attn_post_qkv(layer, layer_pos, pos, q, k, v, state)?;
@@ -7349,12 +7544,21 @@ fn matvec_batch_serial_fallback(
 /// # Security
 /// Strictly bounds-checks `token_id < vocab_size` and byte slice ranges (`CWE-125`, `CWE-190`).
 pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()> {
-    let entry = nf.tensor_entry("token_embd.weight").ok_or_else(|| {
-        RuntimeError::Format("missing required tensor 'token_embd.weight'".into())
+    embed_lookup_named(nf, "token_embd.weight", token_id, out)
+}
+
+/// Row `token_id` of the embedding-like table `name` (`[rows, cols]`), dequantised into `out` (`cols` long). Used for
+/// `token_embd.weight` and the Gemma 4 per-layer table (NRT-3).
+///
+/// # Security
+/// Row and length are bounds-checked before any byte is read (CWE-125, CWE-787).
+pub fn embed_lookup_named(nf: &NexusFile, name: &str, token_id: u32, out: &mut [f32]) -> Result<()> {
+    let entry = nf.tensor_entry(name).ok_or_else(|| {
+        RuntimeError::Format(format!("missing required tensor '{name}'"))
     })?;
     if entry.shape.len() != 2 {
         return Err(RuntimeError::Format(format!(
-            "token_embd.weight must be 2D, got {:?}",
+            "{name} must be 2D, got {:?}",
             entry.shape
         )));
     }
@@ -7970,6 +8174,7 @@ mod mrope_tests {
             adapter: None,
             rope_shift: -5,
             mrope_block: Some((10, vec![[10, 10, 10], [10, 10, 11]])),
+            ple: None,
         };
         assert_eq!(st.rope_pos(12).unwrap(), 7);
         assert!(st.rope_pos(4).is_err());
