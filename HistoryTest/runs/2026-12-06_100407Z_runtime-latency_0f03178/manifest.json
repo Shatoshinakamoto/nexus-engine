@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5981da233a47e85b7fa4f8e192f7793dcdcc1568222ff7606f6385f065f49fd1",
+   "size": 1867
+  },
+  "command.txt": {
+   "sha256": "4f5ade0b2107d5e0daae45c1156b67f30fce2d29354b66855b00abd6d56b5137",
+   "size": 173
+  },
+  "environment.md": {
+   "sha256": "17fe50db326bfa8f773fa745c627747b83e033a8dea1ee60c53639e11cfc9a9b",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "73c2437d0ab65bdc764a5f6e082ba832a2c8267b71fd824f299af474a20b2b8f",
+   "size": 132466
+  },
+  "results/summary.txt": {
+   "sha256": "f5514a18abb3f2a8b4e47226f879b8817847ea933cbb3d632e2972aa8e96dea7",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bb8a8b5bbd32ee8ee08b60cbef9acfdcfb515c8e4356e5760678effa09d70f35",
+  "run_id": "2026-12-06_094030Z_runtime-latency_2d67212"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0f0317829f0c15cac07346e2ea2615a77991980a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T10:04:07Z",
+  "dirty": true,
+  "duration_s": 483.5,
+  "exit_code": 101,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_100407Z_runtime-latency_0f03178",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1428,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 40
+   }
+  },
+  "requested_by": "Find latency improvements across source code",
+  "shortened_logs": [],
+  "skipped": 9,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Latency rounds merged + scheduler pacing (LAT-23): runtime, kernels, proxy, router9 tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

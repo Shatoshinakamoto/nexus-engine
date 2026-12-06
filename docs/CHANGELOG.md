@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Attention is split by head from `1<<14` work (was `1<<18`, `LAT-22`). Override: `NEXUS_ATTN_PARALLEL_MIN_WORK`.
 
 ### Fixed
-- A branch asked for from a token callback of a batched request could block for ever when the scheduler had already finished the request (`LAT-23`, CWE-833); the scheduler now lets a reading caller catch up (bounded 20 ms), answers from the final point, and closes leftover branch channels.
+- Batched requests: the scheduler could run ahead of the caller's token callbacks, so an injection or undo asked for from the callback of token n landed later, and a branch request could block for ever (`LAT-23`, CWE-833). Each tick now waits (bounded 20 ms) for callers inside `wait()` to handle the tokens already sent; leftover branch channels are closed at the end. Served throughput unchanged; `NEXUS_SCHED_PACE=0` is a diagnostic switch. `latency_lab` gains `LAT_ONLY=decode` and `LAT_ONLY=served`.
 
 ### Added
 - Opt-in `NEXUS_GROUP_PROJECTIONS=1`: q/k/v and gate/up in one pool dispatch each (`LAT-8`), bit-identity test for all four weight dtypes. Off: no gain measured on 4 vCPU.
