@@ -17,12 +17,12 @@
  * Attribution: Claude desktop connectors menu and "Add from GitHub" (Anthropic). Ideas only; see CREDITS.md.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ConnectionInfo } from "../../bridge/types";
 import type { DevProject } from "../../bridge/develop-types";
 import { useBridge } from "../../lib/bridge-context";
 import { navigate, toast, useAsync } from "../../lib/store";
-import { remoteModelId } from "../../lib/develop";
+import { remoteModelId, type ConnectorTools } from "../../lib/develop";
 import { Badge, Button, Callout, Card, Input, Switch } from "../ui";
 import { Icon } from "../Icon";
 
@@ -63,6 +63,52 @@ export function useConnections(): { enabled: boolean; items: ConnectionInfo[]; r
   };
 }
 
+/** Tools per connector, asked once per session (tools/list contacts the service); cleared by a failed call. */
+const toolCache = new Map<string, ConnectorTools["tools"]>();
+
+/**
+ * The tools of the connectors switched on for a chat. Connectors that fail to list (for example, not signed in)
+ * are left out and named in `failed`, so the chat can say why.
+ */
+export function useConnectorTools(conns: ReturnType<typeof useConnections>, on: string[]): { connectors: ConnectorTools[]; failed: { name: string; error: string }[] } {
+  const bridge = useBridge();
+  const [state, setState] = useState<{ connectors: ConnectorTools[]; failed: { name: string; error: string }[] }>({ connectors: [], failed: [] });
+  const key = on.join(",");
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const connectors: ConnectorTools[] = [];
+      const failed: { name: string; error: string }[] = [];
+      if (conns.enabled) {
+        for (const c of conns.items.filter((x) => x.kind === "mcp" && on.includes(x.id))) {
+          let tools = toolCache.get(c.id);
+          if (!tools) {
+            const r = await bridge.mcp.tools(c.id);
+            if (!r.ok) {
+              failed.push({ name: c.name, error: r.error });
+              continue;
+            }
+            tools = r.tools.map((t) => ({ name: t.name, description: t.description, readOnly: t.readOnly }));
+            toolCache.set(c.id, tools);
+          }
+          connectors.push({ id: c.id, name: c.name, tools });
+        }
+      }
+      if (live) setState({ connectors, failed });
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, conns.enabled, conns.items]);
+  return state;
+}
+
+/** Forgets a connector's cached tools (after a sign-in change or a failed call). */
+export function forgetConnectorTools(id: string): void {
+  toolCache.delete(id);
+}
+
 export interface ConnectorsMenuProps {
   web: boolean;
   research: boolean;
@@ -71,6 +117,11 @@ export interface ConnectorsMenuProps {
   openGithub: () => void;
   repos: string[];
   conns: ReturnType<typeof useConnections>;
+  /** Connector ids switched on for this chat, and the switch. */
+  mcpOn: string[];
+  setMcp: (id: string, on: boolean) => void;
+  /** Connectors that could not list their tools. */
+  mcpFailed: { name: string; error: string }[];
   onClose: () => void;
 }
 
@@ -114,6 +165,21 @@ export function ConnectorsMenu(p: ConnectorsMenuProps) {
             Add files
           </Button>
         </div>
+        {p.conns.items
+          .filter((c) => c.kind === "mcp")
+          .map((c) => {
+            const fail = p.mcpFailed.find((f) => f.name === c.name);
+            return (
+              <div className="dev-connector-row" key={c.id}>
+                <Icon name="zap" size={15} />
+                <span>
+                  <strong>{c.name}</strong>
+                  <span className="muted"> {fail ? `not ready: ${fail.error}` : "connector tools; you approve each call"}</span>
+                </span>
+                <Switch label={`Use ${c.name}`} checked={p.mcpOn.includes(c.id)} disabled={!p.conns.enabled} onChange={(v) => p.setMcp(c.id, v)} />
+              </div>
+            );
+          })}
         <div className="dev-connector-row">
           <Icon name="layers" size={15} />
           <span>

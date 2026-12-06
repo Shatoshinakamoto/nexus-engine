@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7e9e25cb788a68145b66870f3d815394c994a5e82019f4f60ae8cb49a3966d1b",
+   "size": 1840
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "78b4eeeaf880f25c4980db50b6e78c05d79b6ffc29e8d9f353571d0f7bcdd432",
+   "size": 6925
+  },
+  "command.txt": {
+   "sha256": "9007a1939e13b56b5f94a9c71f7e3018f70887db507cd972b3a980da8b66c4bc",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "0e142c358a4f6194f74d6f5bbaafab80005d9114feffb5c14e59e7c84a474e5c",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "262b1f61bbe3f67319916c6b9584d336e78e00fe57c451861b1ce9f07238af80",
+   "size": 20
+  },
+  "results/results.json": {
+   "sha256": "711645b375f12617910052b7f3326991521c47f15df33d78d0e1e03892f4865f",
+   "size": 1277
+  },
+  "results/summary.txt": {
+   "sha256": "e39b2f71e7cb47f7ec106302a310153ada9e0cc714f2408867c0c54d1ed84b3e",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "44bfb8c3ccc2ac15b24a101c05c4b239c2f14bcc2524a62d43ecf5104f5af80d",
+  "run_id": "2026-12-06_062718Z_claude-ui_4473ee7"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4473ee7703803a6db9cc4dfa62e0f9c899873d73",
+  "count_unit": "",
+  "date_utc": "2026-12-06T06:27:35Z",
+  "dirty": false,
+  "duration_s": 18.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_062735Z_claude-ui-develop-preview_4473ee7",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Connections presets and Develop connector tools click-through",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

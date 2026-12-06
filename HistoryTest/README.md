@@ -159,6 +159,9 @@ runs.
 |---|---|---|---|---|
 | 2026-12-06 06:29:46 | weightpack | `a55595d` | pass | [nexus-weightpack unit tests + clippy after dedup and repetition probe](runs/2026-12-06_062946Z_weightpack_a55595d/RUN.md) |
 | 2026-12-06 06:29:09 | weightpack-baselines | `a55595d` | pass | [Compression controls and arena head-to-head on real weights](runs/2026-12-06_062909Z_weightpack-baselines_a55595d/RUN.md) |
+| 2026-12-06 06:27:35 | claude-ui-develop-preview | `4473ee7` | pass | [Connections presets and Develop connector tools click-through](runs/2026-12-06_062735Z_claude-ui-develop-preview_4473ee7/RUN.md) |
+| 2026-12-06 06:27:18 | claude-ui | `4473ee7` | pass | [claude-ui tests with provider and connector catalogs](runs/2026-12-06_062718Z_claude-ui_4473ee7/RUN.md) |
+| 2026-12-06 06:27:14 | claude-rust | `4473ee7` | pass | [claude-rust core tests with MCP connectors](runs/2026-12-06_062714Z_claude-rust_4473ee7/RUN.md) |
 | 2026-12-06 06:23:45 | weightpack-bench | `a55595d` | pass | [NXWP real-weight benchmark after repetition probe: 8 files, fast + archival, 1/4 threads, disk round trip](runs/2026-12-06_062345Z_weightpack-bench_a55595d/RUN.md) |
 | 2026-12-06 06:16:39 | weightpack-bench | `9d847ad` | pass | [NXWP real-weight benchmark: 8 files, fast + archival, 1/4 threads, disk round trip](runs/2026-12-06_061639Z_weightpack-bench_9d847ad/RUN.md) |
 | 2026-12-06 06:11:14 | runtime | `5e1e03d` | pass | [Re-run of mpi_inject_http after a load-related failure in the full suite](runs/2026-12-06_061114Z_runtime_5e1e03d/RUN.md) |

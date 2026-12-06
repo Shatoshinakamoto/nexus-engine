@@ -34,7 +34,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DevelopSidePanels, fmtLeft } from "./DevelopSidePanels";
-import { ConnectorsMenu, GithubPicker, useConnections } from "./DevelopConnectors";
+import { ConnectorsMenu, forgetConnectorTools, GithubPicker, useConnections, useConnectorTools } from "./DevelopConnectors";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../../lib/images";
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
 import {
@@ -70,6 +70,10 @@ import {
   describeAction,
   estimateTokens,
   parseDevelopBlocks,
+  parseToolBlocks,
+  toolResultBlock,
+  toolsPrompt,
+  MAX_TOOL_ROUNDS,
   projectArtifacts,
   PROMPT_CARDS,
   type ChatMode,
@@ -100,6 +104,8 @@ const styleOf = new Map<string, ResponseStyle>();
 const thinkOf = new Map<string, boolean>();
 const webOf = new Map<string, boolean>();
 const researchOf = new Map<string, boolean>();
+/** Connector ids switched on per chat (session only; each tool call is still asked in the shell). */
+const mcpOf = new Map<string, string[]>();
 /** Pages Research reads after a search (each capped by the shell and again by webBlock). */
 const RESEARCH_PAGES = 3;
 
@@ -175,6 +181,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [githubOpen, setGithubOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const conns = useConnections();
+  const [mcpOn, setMcpOnState] = useState<string[]>([]);
+  const ctools = useConnectorTools(conns, mcpOn);
+  const [toolRunning, setToolRunning] = useState<string | null>(null);
+  /** Rounds of tool results sent since the person's last message (capped at MAX_TOOL_ROUNDS). */
+  const toolRounds = useRef(0);
   const [images, setImages] = useState<AttachedImage[]>([]);
   const [files, setFiles] = useState<{ name: string; text: string }[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -217,6 +228,8 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setThinkingState(thinkOf.get(thread.id) ?? false);
     setWebState(webOf.get(thread.id) ?? false);
     setResearchState(researchOf.get(thread.id) ?? false);
+    setMcpOnState(mcpOf.get(thread.id) ?? []);
+    toolRounds.current = 0;
     setConnectorsOpen(false);
     setGithubOpen(false);
     setImages([]);
@@ -242,6 +255,12 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       webOf.set(thread.id, true);
       setWebState(true);
     }
+  };
+
+  const setMcp = (id: string, on: boolean) => {
+    const next = on ? [...new Set([...mcpOn, id])] : mcpOn.filter((x) => x !== id);
+    if (thread) mcpOf.set(thread.id, next);
+    setMcpOnState(next);
   };
 
   const setMode = (m: ChatMode) => {
@@ -305,8 +324,8 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const remote = parseRemoteModel(currentModel);
 
   const sys = useMemo(
-    () => (thread ? chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research }) : null),
-    [thread, effMode, board, projectId, style, thinking, research],
+    () => (thread ? chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors) }) : null),
+    [thread, effMode, board, projectId, style, thinking, research, ctools.connectors],
   );
   const breakdown = useMemo(() => {
     if (!thread || !sys) return null;
@@ -377,18 +396,61 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       const tokens = estimateTokens(conv.turns.map((t) => t.content).join("\n"));
       const level = breakdown?.level;
       await act("threadUpdate", { id: thread.id, contextTokens: tokens, ...(level === "shrinking" && !thread.shrunkAt ? { shrunk: true } : {}) });
+      if (!last.error && ctools.connectors.length) await runTools(last.content);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conv, thread, bridge, act, effMode]);
 
-  const send = async (message: string, opts: { compact?: boolean } = {}) => {
+  /**
+   * Runs the tool calls a reply asked for, one by one. SECURITY: only switched-on connectors and listed tools are
+   * accepted (parseToolBlocks), the shell asks the person before every call (native dialog), and results go back
+   * fenced as untrusted data (toolResultBlock). At most MAX_TOOL_ROUNDS rounds per person message, so a model cannot
+   * loop on tools (CWE-400).
+   */
+  const runTools = async (reply: string) => {
+    const tp = parseToolBlocks(reply, ctools.connectors);
+    if (!tp.calls.length && !tp.skipped.length) return;
+    if (toolRounds.current >= MAX_TOOL_ROUNDS) {
+      toast("info", "Tool calls stopped", `At most ${MAX_TOOL_ROUNDS} rounds of tool calls run per message. Send a message to continue.`);
+      return;
+    }
+    toolRounds.current += 1;
+    const blocks: string[] = [];
+    let declined = 0;
+    for (const c of tp.calls) {
+      const conn = ctools.connectors.find((x) => x.id === c.connector);
+      const name = conn?.name ?? c.connector;
+      setToolRunning(`${name}: ${c.tool}`);
+      try {
+        const r = await bridge.mcp.call(c.connector, c.tool, c.arguments);
+        if (r.ok) blocks.push(toolResultBlock(name, c.tool, r.text, r.isError));
+        else if (r.declined) {
+          declined += 1;
+          blocks.push(`${c.tool} on ${name} did not run: the person declined it.`);
+        } else {
+          if (r.code === "E_SIGN_IN") forgetConnectorTools(c.connector);
+          blocks.push(`${c.tool} on ${name} did not run: ${r.error.replace(/\s+/g, " ").slice(0, 300)}`);
+        }
+      } finally {
+        setToolRunning(null);
+      }
+    }
+    for (const sk of tp.skipped) blocks.push(`Skipped: ${sk}`);
+    // When the person declined every call, stop here rather than asking the model again.
+    if (tp.calls.length && declined === tp.calls.length && !tp.skipped.length) return;
+    if (blocks.length) await send("Tool results", { toolResults: blocks });
+  };
+
+  const send = async (message: string, opts: { compact?: boolean; toolResults?: string[] } = {}) => {
     if (!thread || !sys) return;
+    // A message the person sends starts a new budget of tool rounds.
+    if (!opts.toolResults) toolRounds.current = 0;
     let convId = thread.conversationId;
     if (!convId || !getState().conversations.some((c) => c.id === convId)) {
       convId = ensureConversation(currentModel);
       await act("threadUpdate", { id: thread.id, conversationId: convId });
     }
-    if (editFrom !== null && !opts.compact) {
+    if (editFrom !== null && !opts.compact && !opts.toolResults) {
       truncateTurns(convId, editFrom);
       setEditFrom(null);
     }
@@ -396,21 +458,21 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setLastApplied(null);
     setProposals(null);
     if (opts.compact) setCompacting(true);
-    const imgs = !opts.compact && images.length ? images : [];
+    const imgs = !opts.compact && !opts.toolResults && images.length ? images : [];
     if (remote && imgs.length) {
       // SECURITY: pictures never leave the machine through a connection (the shell refuses them too).
       toast("info", "Pictures stay on this computer", "Pick a local vision model to send pictures.");
       if (opts.compact) setCompacting(false);
       return;
     }
-    const sentFiles = opts.compact ? [] : files;
-    if (!opts.compact) {
+    const sentFiles = opts.compact || opts.toolResults ? [] : files;
+    if (!opts.compact && !opts.toolResults) {
       setFiles([]);
       setImages([]);
     }
     // Web search (and Research's page reads) through the shell: only when the person turned it on for this chat.
     let webText = "";
-    if (!opts.compact && web && conns.enabled && conns.hasSearch) {
+    if (!opts.compact && !opts.toolResults && web && conns.enabled && conns.hasSearch) {
       setSearching(true);
       try {
         const q = message.replace(/\s+/g, " ").trim().slice(0, 400);
@@ -433,7 +495,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     }
     // Attachments go with this message only, after a marker so the chat can fold them: text files and web text as
     // fenced data blocks, pictures as PNG (local vision models only).
-    const extra = [...sentFiles.map((f) => fileBlock(f.name, f.text)), ...(webText ? [webText] : [])];
+    const extra = [...sentFiles.map((f) => fileBlock(f.name, f.text)), ...(webText ? [webText] : []), ...(opts.toolResults ?? [])];
     const note = imgs.length ? `[Attached images: ${imgs.map((x) => x.name).join(", ")}]\n` : "";
     const full = note + (extra.length ? message + ATTACH_MARK + extra.join("\n\n") : message);
     if (remote) {
@@ -951,6 +1013,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               setResearch={setResearch}
               repos={project?.repos ?? []}
               conns={conns}
+              mcpOn={mcpOn}
+              setMcp={setMcp}
+              mcpFailed={ctools.failed}
               openGithub={() => {
                 setConnectorsOpen(false);
                 setGithubOpen(true);
@@ -1068,6 +1133,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               <button type="button" className="dev-env-chip toggle on" aria-pressed="true" title={research ? "Research: searches and reads the top pages. Click to turn off." : "Web search is on for this chat. Click to turn off."} onClick={() => setWeb(false)}>
                 <Icon name={research ? "search" : "globe"} size={13} /> {searching ? "Searching…" : research ? "Research" : "Web"}
               </button>
+            ) : null}
+            {ctools.connectors.length || toolRunning ? (
+              <span className="dev-env-chip" title="Connector tools are on for this chat; you approve each call">
+                <Icon name="zap" size={13} /> {toolRunning ? `Running ${toolRunning}…` : `${ctools.connectors.length} connector${ctools.connectors.length === 1 ? "" : "s"}`}
+              </span>
             ) : null}
             {remote ? (
               <span className="dev-env-chip" title="This model runs on a saved connection: messages leave this computer (you are asked once per connection per run)">

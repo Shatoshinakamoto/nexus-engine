@@ -3258,3 +3258,29 @@ button.unstyled {
     max-height: none;
   }
 }
+
+/* Connections › Browse providers (2026-12-06). */
+.provider-list {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 2px 10px;
+}
+.provider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.provider-row:last-child {
+  border-bottom: 0;
+}
+
+/* Browse connectors (Connections page, 2026-12-06): note under each connector name. */
+.connector-note {
+  display: block;
+  margin-top: 2px;
+}

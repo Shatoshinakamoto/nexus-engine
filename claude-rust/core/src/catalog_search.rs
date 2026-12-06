@@ -43,6 +43,27 @@ pub struct FetchReply {
     pub text: String,
 }
 
+/// One general HTTP exchange for the MCP client and its OAuth sign-in (crate::mcp_bridge).
+pub struct HttpCall {
+    /// "GET" or "POST".
+    pub method: &'static str,
+    pub url: String,
+    /// Request headers; `authorization` values are marked sensitive by the client.
+    pub headers: Vec<(&'static str, String)>,
+    pub body: Option<String>,
+    pub timeout: Duration,
+    pub max_bytes: usize,
+}
+
+/// The parts of an answer the MCP client reads.
+pub struct HttpAnswer {
+    pub status: u16,
+    pub content_type: String,
+    pub session_id: Option<String>,
+    pub www_authenticate: Option<String>,
+    pub text: String,
+}
+
 /// The HTTP client for catalog requests (reqwest in the app, a fake in tests).
 pub trait Fetcher: Send + Sync {
     /// GET `url` with `accept: application/json`, no redirects, no credentials; reads at most `max_bytes`.
@@ -89,6 +110,13 @@ pub trait Fetcher: Send + Sync {
         _timeout: Duration,
         _max_bytes: usize,
     ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        Box::pin(async { Err(FetchError::Unreachable) })
+    }
+
+    /// One general exchange (MCP connectors, owner request 2026-12-06): https only, no redirects, capped. The
+    /// default refuses. Security: callers pass only a connector's confirmed address or endpoints from its checked
+    /// OAuth metadata (crate::mcp_oauth::check_endpoint).
+    fn send(&self, _call: HttpCall) -> BoxFuture<Result<HttpAnswer, FetchError>> {
         Box::pin(async { Err(FetchError::Unreachable) })
     }
 
@@ -268,6 +296,40 @@ async fn fetch_public_page(start: String, max_bytes: usize) -> Result<FetchReply
 }
 
 impl Fetcher for ReqwestFetcher {
+    fn send(&self, call: HttpCall) -> BoxFuture<Result<HttpAnswer, FetchError>> {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let work = async {
+                let mut req = match call.method {
+                    "GET" => client.get(&call.url),
+                    "POST" => client.post(&call.url),
+                    _ => return Err(FetchError::Unreachable),
+                };
+                for (name, value) in call.headers {
+                    let mut v = reqwest::header::HeaderValue::from_str(&value).map_err(|_| FetchError::Unreachable)?;
+                    if name.eq_ignore_ascii_case("authorization") {
+                        // SECURITY: tokens stay out of debug output (CWE-532).
+                        v.set_sensitive(true);
+                    }
+                    req = req.header(name, v);
+                }
+                if let Some(b) = call.body {
+                    req = req.body(b);
+                }
+                let res = req.send().await.map_err(|_| FetchError::Unreachable)?;
+                let h = |n: reqwest::header::HeaderName| {
+                    res.headers().get(n).and_then(|v| v.to_str().ok()).map(|v| v.chars().take(2048).collect::<String>())
+                };
+                let content_type = h(reqwest::header::CONTENT_TYPE).unwrap_or_default();
+                let session_id = h(reqwest::header::HeaderName::from_static("mcp-session-id"));
+                let www_authenticate = h(reqwest::header::WWW_AUTHENTICATE);
+                let r = read_capped(res, call.max_bytes).await?;
+                Ok(HttpAnswer { status: r.status, content_type, session_id, www_authenticate, text: r.text })
+            };
+            tokio::time::timeout(call.timeout, work).await.unwrap_or(Err(FetchError::Timeout))
+        })
+    }
+
     fn post_json(
         &self,
         url: String,

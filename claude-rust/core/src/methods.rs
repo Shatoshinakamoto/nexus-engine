@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 60] = [
+pub const BRIDGE_METHODS: [&str; 64] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -68,6 +68,10 @@ pub const BRIDGE_METHODS: [&str; 60] = [
     "connections.test",
     // Chat through a saved connection from Develop (plan DEV-27, 2026-12-06): asks once per connection per run.
     "connections.complete",
+    "mcp.tools",
+    "mcp.call",
+    "mcp.signIn",
+    "mcp.signOut",
     // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
     "models.pick",
     "develop.get",
