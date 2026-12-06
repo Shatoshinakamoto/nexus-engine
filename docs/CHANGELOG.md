@@ -39,9 +39,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - The Peer swarm check now records the kill-switch state from the `Swarm killed|off` badge (it could record an earlier `Swarm on` text).
+- The kill-switch wait now waits for `Swarm killed` (the PC run caught a one-refresh `Swarm off` before the badge settled).
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d`](../HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md): 3 passed, 0 failed (cloud, real Tauri window, native runtime).
+- [`HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439`](../HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439/RUN.md): 3 passed, 0 failed (owner's PC, Windows WebView2 window).
+- [`HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593`](../HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593/RUN.md): 3 passed, 0 failed (cloud re-run after the wait fix).
 ## 2026-12-06 - Local connectors: npx and uvx MCP servers on this computer (DEV-36)
 
 ### Added

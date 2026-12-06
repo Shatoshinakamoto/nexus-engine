@@ -807,8 +807,10 @@ await check("Peer swarm: shows the opt-in consent, turns on through the native c
   const killed = await waitFor(async () => {
     await wd.click(`//button[normalize-space()='Refresh']`).catch(() => {});
     const t = await bodyText();
-    return /Swarm (killed|off)/.test(t) ? t : null;
-  }, 60_000, "the kill switch did not stop the swarm");
+    // SWM-13 (PC run 2026-12-06): "Swarm off" can show for one refresh before the badge settles on "Swarm killed",
+    // so wait for the kill switch's own state rather than accepting either word.
+    return /Swarm killed/.test(t) ? t : null;
+  }, 60_000, "the kill switch did not report Swarm killed");
   await wd.screenshot("22-swarm-killed.png");
   const settingsAns = await call("runtime.call", { action: "swarmSettingsGet", body: {} });
   const settings = settingsAns.value?.data ?? settingsAns.value;
