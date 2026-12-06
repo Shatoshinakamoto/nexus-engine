@@ -183,6 +183,8 @@ fn dequantize_ggml_type(dt: &NexusTensorDtype) -> GgmlType {
         NexusTensorDtype::F16 => GgmlType::F16,
         NexusTensorDtype::Q8_0 => GgmlType::Q8_0,
         NexusTensorDtype::Q4_0 => GgmlType::Q4_0,
+        // Q4_0H is handled before this (it needs the row rotation undone); never reached for it.
+        NexusTensorDtype::Q4_0Hadamard => GgmlType::Q4_0,
         NexusTensorDtype::Ternary2BitGrouped => GgmlType::Q8_0,
     }
 }
@@ -375,6 +377,11 @@ fn build_seg2_slots(
         // readers can inspect/load every tensor directly today.
         let f16_bytes: Vec<u8> = match entry.dtype {
             NexusTensorDtype::F16 => payload.to_vec(),
+            // Q4_0H: undo the row rotation so the companion holds original-basis weights.
+            NexusTensorDtype::Q4_0Hadamard => crate::nexus_format::dequantize_q4_0h(payload, &entry.shape)?
+                .into_iter()
+                .flat_map(|v| f32_to_f16(v).to_le_bytes())
+                .collect(),
             NexusTensorDtype::Ternary2BitGrouped => {
                 let scales_len = entry.scales_byte_len.unwrap_or(0) as usize;
                 if scales_len > payload.len() {

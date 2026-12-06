@@ -720,7 +720,8 @@ pub fn matvec_tensor_active_blocks(
         NexusTensorDtype::Q4_0 => cols / GATE_BLOCK * 18,
         NexusTensorDtype::F16 => cols * 2,
         NexusTensorDtype::F32 => cols * 4,
-        NexusTensorDtype::Ternary2BitGrouped => return Ok(false),
+        // Q4_0H rows live in the rotated basis, where the input's active blocks do not apply: run dense.
+        NexusTensorDtype::Ternary2BitGrouped | NexusTensorDtype::Q4_0Hadamard => return Ok(false),
     };
     let data = nf.tensor_bytes(entry)?;
     let need = rows
@@ -746,7 +747,7 @@ pub fn matvec_tensor_active_blocks(
                 })?;
                 matvec_f32_active_blocks(n, cols, w, x, active, chunk)
             }
-            NexusTensorDtype::Ternary2BitGrouped => unreachable!("handled above"),
+            NexusTensorDtype::Ternary2BitGrouped | NexusTensorDtype::Q4_0Hadamard => unreachable!("handled above"),
         };
         res.map_err(|e| RuntimeError::Format(format!("gated matvec '{tensor_name}': {e}")))
     };

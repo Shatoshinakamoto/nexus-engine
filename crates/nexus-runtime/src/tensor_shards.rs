@@ -65,7 +65,7 @@ pub fn plan_tensor_shards(
         NexusTensorDtype::F32 => RowEncoding::F32,
         NexusTensorDtype::F16 => RowEncoding::F16,
         NexusTensorDtype::Q8_0 => RowEncoding::Q8,
-        NexusTensorDtype::Q4_0 => RowEncoding::Q4,
+        NexusTensorDtype::Q4_0 | NexusTensorDtype::Q4_0Hadamard => RowEncoding::Q4,
         NexusTensorDtype::Ternary2BitGrouped => RowEncoding::Ternary {
             group_size: entry.group_size.unwrap_or(0),
             scales_bytes: usize::try_from(entry.scales_byte_len.unwrap_or(0)).map_err(|_| {
@@ -291,6 +291,10 @@ fn routed_impl(
             NexusTensorDtype::F16 => matvec_f16(count, cols, data, x, output)?,
             NexusTensorDtype::Q8_0 => matvec_q8_0(count, cols, data, x, output)?,
             NexusTensorDtype::Q4_0 => matvec_q4_0(count, cols, data, x, output)?,
+            // SECURITY: input rotated with a length check (CWE-125); see engine::rotate_q4_0h_input.
+            NexusTensorDtype::Q4_0Hadamard => {
+                matvec_q4_0(count, cols, data, &crate::engine::rotate_q4_0h_input(x)?, output)?
+            }
             NexusTensorDtype::Ternary2BitGrouped => {
                 if shard.scales.is_none() {
                     return Err(RuntimeError::Format("missing ternary scales".into()));

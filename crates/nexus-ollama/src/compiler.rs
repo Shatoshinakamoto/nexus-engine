@@ -52,6 +52,10 @@ pub enum QuantPolicy {
     Q8_0,
     /// Packs eligible tensors into GGML `Q4_0` (compact 4-bit).
     Q4_0,
+    /// Opt-in: like [`Self::Q4_0`], but tensors whose columns are a multiple of 64 are stored as `Q4_0H` (rows
+    /// rotated by a fixed sign diagonal and a 64-point Hadamard before rounding; arena lab L6, lower error at the
+    /// same size). Others fall back to plain `Q4_0` / `F16`.
+    Q4_0Hadamard,
     /// Preserves all tensors in IEEE 754 `F16` (1D norms/biases in `F32`).
     F16,
 }
@@ -65,9 +69,10 @@ impl FromStr for QuantPolicy {
             "ternary-all" | "ternary_all" => Ok(Self::TernaryAll),
             "q8_0" | "q8-0" => Ok(Self::Q8_0),
             "q4_0" | "q4-0" => Ok(Self::Q4_0),
+            "q4_0-hadamard" | "q4_0h" | "q4-0-hadamard" => Ok(Self::Q4_0Hadamard),
             "f16" => Ok(Self::F16),
             other => fmt_err(format!(
-                "unknown quant policy '{other}' (expected: ternary-hybrid, ternary-all, q8_0, q4_0, f16)"
+                "unknown quant policy '{other}' (expected: ternary-hybrid, ternary-all, q8_0, q4_0, q4_0-hadamard, f16)"
             )),
         }
     }
@@ -80,6 +85,7 @@ impl fmt::Display for QuantPolicy {
             Self::TernaryAll => write!(f, "ternary-all"),
             Self::Q8_0 => write!(f, "q8_0"),
             Self::Q4_0 => write!(f, "q4_0"),
+            Self::Q4_0Hadamard => write!(f, "q4_0-hadamard"),
             Self::F16 => write!(f, "f16"),
         }
     }
@@ -1252,6 +1258,17 @@ pub fn encode_tensor(
                 NexusTensorDtype::F16
             }
         }
+        QuantPolicy::Q4_0Hadamard => {
+            if is_2d && !sensitive && shape[1] % nexus_ternary_kernels::hadamard::BLOCK == 0 {
+                NexusTensorDtype::Q4_0Hadamard
+            } else if is_2d && !sensitive && shape[1] & 31 == 0 {
+                NexusTensorDtype::Q4_0
+            } else if keep_f32 {
+                NexusTensorDtype::F32
+            } else {
+                NexusTensorDtype::F16
+            }
+        }
         QuantPolicy::F16 => {
             if keep_f32 {
                 NexusTensorDtype::F32
@@ -1298,6 +1315,24 @@ pub fn encode_tensor(
             let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
             Ok(EncodedTensor {
                 dtype: NexusTensorDtype::Q4_0,
+                bytes,
+                group_size: None,
+                scales_byte_len: None,
+                cosine_similarity,
+                mse,
+            })
+        }
+        NexusTensorDtype::Q4_0Hadamard => {
+            // SECURITY: the rotation checks the shape (columns a multiple of 64, CWE-125) before touching data.
+            let mut rotated = weights_f32.to_vec();
+            nexus_ternary_kernels::hadamard::rotate_rows(&mut rotated, shape[1], false)
+                .map_err(|e| Error::Format(format!("Q4_0H rotation of '{canon_name}': {e}")))?;
+            let bytes = quantize_q4_0(&rotated)?;
+            // Fidelity is measured in the original basis, so it is comparable with plain Q4_0.
+            let recon = crate::nexus_format::dequantize_q4_0h(&bytes, shape)?;
+            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
+            Ok(EncodedTensor {
+                dtype: NexusTensorDtype::Q4_0Hadamard,
                 bytes,
                 group_size: None,
                 scales_byte_len: None,
