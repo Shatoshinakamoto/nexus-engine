@@ -58,8 +58,22 @@ pub const MAX_CHAT_IMAGES: usize = 8;
 /// Most audio clips one chat request may carry (`CWE-400`; each costs up to four encoder windows, NRT-8).
 pub const MAX_CHAT_AUDIO: usize = 4;
 
-/// Prompt tokens per batched prefill pass inside `GenSession::prefill`.
+/// Prompt tokens per batched prefill pass inside `GenSession::prefill`. LAT-A15 measured 128 against 64 on the
+/// owner's PC (2026-12-06, SmolLM2 135M and Qwen2.5 0.5B, 1,536-token prompts): no gain (1.00x and 0.98x), so 64 stays.
 const PREFILL_SUBCHUNK: usize = 64;
+
+/// LAT-19: prompt tokens per batched prefill pass, `NEXUS_PREFILL_SUBCHUNK` (8..=128, default 64). Chunking never
+/// changes results (batched forward is bit-identical to token-by-token); it only trades cache use for fewer passes.
+fn prefill_subchunk() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("NEXUS_PREFILL_SUBCHUNK")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            // SECURITY: bounded batch (CWE-400); at most MAX_BATCH_ITEMS items per pass.
+            .map_or(PREFILL_SUBCHUNK, |n| n.clamp(8, crate::MAX_BATCH_ITEMS))
+    })
+}
 
 /// NRT-4: most threads [`NexusEngine::prefetch_tensors`] uses to page weights in (reads in flight, `CWE-400`).
 const PREFETCH_THREADS: usize = 32;
@@ -115,14 +129,36 @@ pub mod layer_profile {
 }
 
 /// LAT-1: attention work (attended tokens x query width) below which one step stays on the calling thread.
-/// About 300 tokens of context for a 14-head, 64-wide model; below it the pool wake-up costs more than it saves.
-const ATTN_PARALLEL_MIN_WORK: usize = 1 << 18;
+/// LAT-22: lowered from 1<<18 to 1<<14 (about 18 tokens of context for a 14-head, 64-wide model) once the spinning
+/// pool made a dispatch cost microseconds; measured faster long-context decode and prefill, same tokens.
+const ATTN_PARALLEL_MIN_WORK: usize = 1 << 14;
+
+/// LAT-22: `NEXUS_ATTN_PARALLEL_MIN_WORK` overrides [`ATTN_PARALLEL_MIN_WORK`] (4096..=1<<24). Read once.
+///
+/// Security: bounded (`CWE-400`); only decides whether the bit-identical head split runs.
+fn attn_parallel_min_work() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("NEXUS_ATTN_PARALLEL_MIN_WORK")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            // SECURITY: clamp to a sane range (CWE-400, CWE-20).
+            .map_or(ATTN_PARALLEL_MIN_WORK, |n| n.clamp(4096, 1 << 24))
+    })
+}
 
 /// LAT-1: `NEXUS_PARALLEL_ATTENTION=0` keeps attention on one thread (A/B measurements); on by default because the
 /// split is bit-identical. Read once per process.
 pub fn parallel_attention_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(), Ok("0") | Ok("off")))
+}
+
+/// LAT-8: `NEXUS_GROUP_PROJECTIONS=1` runs q/k/v and gate/up as one pool dispatch each. Off by default: on the
+/// 4-vCPU cloud box it measured no gain (same tokens); it stays opt-in until a many-core run shows one. Read once.
+pub fn group_projections_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| matches!(std::env::var("NEXUS_GROUP_PROJECTIONS").as_deref(), Ok("1") | Ok("on")))
 }
 
 /// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
@@ -798,6 +834,10 @@ pub struct NexusEngine {
     reuse_audio: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
     /// Exact reuse cache of `embed_text` results (NNS-4), keyed by SHA-256 of the prompt text.
     reuse_texts: crate::reuse_cache::ExactCache<(Vec<f32>, usize, bool)>,
+    /// LAT-A9: [`Self::batched_prefill_fits_ram`], decided once (it summed every manifest tensor on each forward
+    /// call, which is once per decode step and ~44k tensors on the 671B). The manifest and RAM size never change
+    /// for a loaded engine, so the cached answer is the same answer.
+    batched_fit: std::sync::OnceLock<bool>,
 }
 
 /// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
@@ -1266,6 +1306,7 @@ impl NexusEngine {
                 crate::reuse_cache::MAX_ENTRIES,
                 crate::reuse_cache::enabled_from_env(),
             ),
+            batched_fit: std::sync::OnceLock::new(),
         })
     }
 
@@ -1305,6 +1346,33 @@ impl NexusEngine {
         matvec_tensor(&self.file, name, x, out)?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
         self.apply_adapter(name, x, out, state.adapter.as_ref())
+    }
+
+    /// LAT-8: several projections of the same input (`q/k/v`, `gate/up`) in one pool dispatch when they all run on
+    /// the CPU ([`matvec_tensor_group`]); otherwise one [`Self::linear`] each. Adapters are applied per projection
+    /// afterwards, exactly as `linear` does, so results are bit-identical either way.
+    ///
+    /// # Errors
+    /// A missing tensor or a shape mismatch, as for `linear`.
+    fn linear_group(
+        &self,
+        names: &[&str],
+        x: &[f32],
+        outs: &mut [&mut [f32]],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let on_gpu = self.gpu_q8.as_ref().is_some_and(|g| names.iter().any(|n| g.matches(n)));
+        if group_projections_enabled() && !on_gpu && matvec_tensor_group(&self.file, names, x, outs)? {
+            for (name, out) in names.iter().zip(outs.iter_mut()) {
+                state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
+                self.apply_adapter(name, x, out, state.adapter.as_ref())?;
+            }
+            return Ok(());
+        }
+        for (name, out) in names.iter().zip(outs.iter_mut()) {
+            self.linear(name, x, out, state)?;
+        }
+        Ok(())
     }
 
     /// `out = W[name] * x` for a sparse `x` whose non-zero entries are listed in `idx` (NNS-1b), using a cached
@@ -1353,7 +1421,7 @@ impl NexusEngine {
                 }
             }
         };
-        let threads = if im.in_dim * im.out_dim >= crate::MATVEC_PARALLEL_MIN_ELEMS {
+        let threads = if im.in_dim * im.out_dim >= crate::matvec_parallel_min_elems() {
             crate::matvec_threads()
         } else {
             1
@@ -1955,10 +2023,38 @@ impl NexusEngine {
         pos: usize,
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
+        let hidden = self.forward_token_hidden(token_id, pos, state)?;
+        // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
+        let logits = self.logits_from_hidden(&hidden, state)?;
+        state.tokens_processed += 1;
+        Ok(logits)
+    }
+
+    /// LAT-A1: exactly [`Self::forward_token`] without the final norm and LM head, for a prompt token whose logits
+    /// would be discarded. The KV cache / recurrent state it leaves behind is bit-identical to `forward_token`'s,
+    /// because both run [`Self::forward_token_hidden`]; the LM head reads that state and never writes it.
+    ///
+    /// # Security
+    /// Same validation as `forward_token` (token id, position, RoPE limit, state shape; `CWE-20`, `CWE-125`,
+    /// `CWE-400`), done by the shared helper before any weight is read.
+    pub fn forward_token_no_logits(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<()> {
+        self.forward_token_hidden(token_id, pos, state)?;
+        state.tokens_processed += 1;
+        Ok(())
+    }
+
+    /// Validation, embedding and every layer of one token: the shared front of [`Self::forward_token`] and
+    /// [`Self::forward_token_no_logits`]. Returns the final residual stream (before the output norm).
+    ///
+    /// # Security
+    /// Bounds-checks `token_id < vocab_size`, `pos < max_seq_len`, the RoPE limit and the state's layer count
+    /// before any weight is read (`CWE-125`, `CWE-400`, `CWE-20`).
+    fn forward_token_hidden(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<Vec<f32>> {
         let manifest = self.file.manifest();
         let arch = &manifest.architecture;
         let vocab_size = arch.vocab_size;
 
+        // SECURITY: id and position bounds before any table lookup (CWE-125, CWE-400).
         if (token_id as usize) >= vocab_size {
             return Err(RuntimeError::InvalidInput(format!(
                 "token_id {token_id} out of range for vocab_size {vocab_size}"
@@ -1986,11 +2082,7 @@ impl NexusEngine {
         // 2. Every layer of the heterogeneous graph, through the same layer-range entry point the Rubik's Cube
         //    slice lattice uses (RCR-1), so a whole pass and a pass cut into slices run identical arithmetic.
         self.forward_token_layers(pos, state, &mut hidden, 0..manifest.layers.len())?;
-
-        // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
-        let logits = self.logits_from_hidden(&hidden, state)?;
-        state.tokens_processed += 1;
-        Ok(logits)
+        Ok(hidden)
     }
 
     /// Runs ONE token's residual stream through layers `layers` (a contiguous range of `manifest.layers`) and
@@ -2164,6 +2256,28 @@ impl NexusEngine {
         state: &mut InferenceState,
         all_logits: bool,
     ) -> Result<Vec<Vec<f32>>> {
+        self.forward_chain_opt(tokens, start_pos, state, all_logits, true)
+    }
+
+    /// LAT-A1/LAT-A2: [`Self::forward_chain`] that may also skip the last token's logits (`want_last = false`), for
+    /// prompt chunks whose logits are thrown away (every prefill sub-chunk except the one that ends the prompt).
+    /// Tokens that need no logits only fill the KV cache / recurrent state: no final norm, no LM head. The layer
+    /// arithmetic is the same code either way, so the cache, and every later logit, is bit-identical; only the
+    /// discarded logit vectors are no longer computed.
+    ///
+    /// Returns one logit vector per token when `all_logits`, else the last token's when `want_last`, else none.
+    ///
+    /// # Security
+    /// Same bounds as [`Self::forward_chain`] (`CWE-400`); inputs are validated by `forward_batch` /
+    /// `forward_token_no_logits` before any weight is read (`CWE-20`, `CWE-125`).
+    pub fn forward_chain_opt(
+        &self,
+        tokens: &[u32],
+        start_pos: usize,
+        state: &mut InferenceState,
+        all_logits: bool,
+        want_last: bool,
+    ) -> Result<Vec<Vec<f32>>> {
         let mut out: Vec<Vec<f32>> = Vec::with_capacity(if all_logits { tokens.len() } else { 1 });
         let batched = batched_forward_enabled() && self.batched_forward_supported() && self.batched_prefill_fits_ram();
         let mut done = 0usize;
@@ -2178,17 +2292,21 @@ impl NexusEngine {
                     state: 0,
                     token: tokens[i],
                     pos: start_pos + i,
-                    want_logits: all_logits || i + 1 == tokens.len(),
+                    want_logits: all_logits || (want_last && i + 1 == tokens.len()),
                 })
                 .collect();
             let res = if batched {
                 self.forward_batch(&mut [&mut *state], &items)?
-            } else {
+            } else if items[0].want_logits {
                 vec![Some(self.forward_token(
                     items[0].token,
                     items[0].pos,
                     state,
                 )?)]
+            } else {
+                // LAT-A1: a prompt token whose logits nobody reads skips the final norm and the LM head.
+                self.forward_token_no_logits(items[0].token, items[0].pos, state)?;
+                vec![None]
             };
             out.extend(res.into_iter().flatten());
             done = end;
@@ -2932,13 +3050,16 @@ impl NexusEngine {
     /// token unless `NEXUS_BATCHED_FORWARD=1|on|true` asks for the batched pass. Results are identical either way;
     /// this only picks the faster order. Models that fit in RAM are unaffected.
     fn batched_prefill_fits_ram(&self) -> bool {
-        if matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("1") | Ok("on") | Ok("true")) {
-            return true;
-        }
-        let ram = self.hardware.total_ram_bytes;
-        // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
-        let model: u64 = self.file.manifest().tensors.iter().fold(0u64, |a, t| a.saturating_add(t.byte_len));
-        ram == 0 || model <= ram / 2
+        // LAT-A9: decided once per engine (environment, RAM and manifest are fixed once loaded).
+        *self.batched_fit.get_or_init(|| {
+            if matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("1") | Ok("on") | Ok("true")) {
+                return true;
+            }
+            let ram = self.hardware.total_ram_bytes;
+            // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
+            let model: u64 = self.file.manifest().tensors.iter().fold(0u64, |a, t| a.saturating_add(t.byte_len));
+            ram == 0 || model <= ram / 2
+        })
     }
 
     pub fn batched_forward_supported(&self) -> bool {
@@ -2972,7 +3093,7 @@ impl NexusEngine {
         // LAT-4: the work is the whole batch (items x rows x cols), not one item, so small projections such as K and
         // V (128 x 896 on Qwen2.5 0.5B) shard over the pool during prefill instead of running on one thread.
         let big = xs.first().is_some_and(|x| {
-            x.len().saturating_mul(rows).saturating_mul(xs.len()) >= crate::MATVEC_PARALLEL_MIN_ELEMS
+            x.len().saturating_mul(rows).saturating_mul(xs.len()) >= crate::matvec_parallel_min_elems()
         });
         matvec_tensor_batch(
             &self.file,
@@ -3043,8 +3164,13 @@ impl NexusEngine {
         if !self.batched_forward_supported() || items.len() == 1 {
             let mut out = Vec::with_capacity(items.len());
             for it in items {
-                let logits = self.forward_token(it.token, it.pos, states[it.state])?;
-                out.push(it.want_logits.then_some(logits));
+                // LAT-A1: items that want no logits skip the LM head (same KV / state, see forward_token_no_logits).
+                if it.want_logits {
+                    out.push(Some(self.forward_token(it.token, it.pos, states[it.state])?));
+                } else {
+                    self.forward_token_no_logits(it.token, it.pos, states[it.state])?;
+                    out.push(None);
+                }
             }
             return Ok(out);
         }
@@ -3731,7 +3857,7 @@ impl NexusEngine {
         let seq_len = kv_cache.seq_len;
         let span = opts.window.map_or(seq_len, |w| seq_len.min(w));
         let threads = crate::matvec_threads().min(n_q);
-        if threads > 1 && parallel_attention_enabled() && span * q_dim >= ATTN_PARALLEL_MIN_WORK {
+        if threads > 1 && parallel_attention_enabled() && span * q_dim >= attn_parallel_min_work() {
             let per = n_q.div_ceil(threads);
             let mut items = Vec::with_capacity(threads);
             let mut rest: &mut [f32] = &mut attn_out;
@@ -3809,12 +3935,21 @@ impl NexusEngine {
                 g[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[head_dim..]);
             }
             Some(g)
+        } else if let Some(v_name) = layer.tensors.get("v_proj") {
+            // LAT-8: q, k and v share the normalised input: one pool dispatch for all three.
+            let names = [require_role(layer, "q_proj")?, require_role(layer, "k_proj")?, v_name.as_str()];
+            self.linear_group(&names, norm_buf, &mut [&mut q[..], &mut k[..], &mut v[..]], state)?;
+            None
         } else {
             self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
             None
         };
-        self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
+        let grouped_kv = gate.is_none() && layer.tensors.contains_key("v_proj");
+        if !grouped_kv {
+            self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
+        }
         match layer.tensors.get("v_proj") {
+            Some(_) if grouped_kv => {}
             Some(name) => self.linear(name, norm_buf, &mut v, state)?,
             // Gemma 4 global layers have no V projection: V is the raw K projection (before the K norm and RoPE).
             None if arch.family == "gemma4" => v.copy_from_slice(&k),
@@ -4144,7 +4279,7 @@ impl NexusEngine {
         let geo = MlaHeadGeometry { dn, dr, dv, r };
         let mut attn_out = vec![0.0f32; n_h * dv];
         let work = n_h * seq * (r + dr);
-        let threads = if work >= crate::MATVEC_PARALLEL_MIN_ELEMS {
+        let threads = if work >= crate::matvec_parallel_min_elems() {
             crate::matvec_threads().clamp(1, n_h)
         } else {
             1
@@ -4194,7 +4329,9 @@ impl NexusEngine {
     /// 346 s without, and token-by-token with prefetch produced no token in 1500 s. The extra readers compete with the
     /// demand page faults instead of hiding them. It stays available as an opt-in for other disks.
     fn prefetch_on(&self) -> bool {
-        matches!(std::env::var("NEXUS_EXPERT_PREFETCH").as_deref(), Ok("1") | Ok("on") | Ok("true"))
+        // LAT-A9: read once per process; this is asked for every layer of every token.
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ON.get_or_init(|| matches!(std::env::var("NEXUS_EXPERT_PREFETCH").as_deref(), Ok("1") | Ok("on") | Ok("true")))
     }
 
     /// NRT-4: pages the named weight tensors in with many reads in flight at once, before they are used.
@@ -4336,8 +4473,8 @@ impl NexusEngine {
             self.linear_input_major(gate_name, &xs, &idx, &mut gate, state)?;
             self.linear_input_major(up_name, &xs, &idx, &mut up, state)?;
         } else {
-            self.linear(gate_name, norm_buf, &mut gate, state)?;
-            self.linear(up_name, norm_buf, &mut up, state)?;
+            // LAT-8: gate and up share the normalised input: one pool dispatch for both.
+            self.linear_group(&[gate_name, up_name], norm_buf, &mut [&mut gate[..], &mut up[..]], state)?;
         }
         // Biased dense MLPs (Granite Code): each bias is added right after its projection, before the activation.
         // SECURITY: add_bias checks each length against the projection width (CWE-787).
@@ -4368,7 +4505,7 @@ impl NexusEngine {
             // Zeroing first keeps every fallback (GPU offload, ternary kernel, adapter) on the same input.
             crate::neuro_gate::zero_inactive(&mut swiglu, &active);
             let on_gpu = self.gpu_q8.as_ref().is_some_and(|g| g.matches(down_name));
-            let threads = if swiglu.len() * proj_buf.len() >= crate::MATVEC_PARALLEL_MIN_ELEMS {
+            let threads = if swiglu.len() * proj_buf.len() >= crate::matvec_parallel_min_elems() {
                 crate::matvec_threads()
             } else {
                 1
@@ -4451,7 +4588,7 @@ impl NexusEngine {
             idx = crate::neuro_predictor::select_top(&scores, keep);
             gv = vec![0.0f32; idx.len()];
             let threads =
-                if idx.len() * hidden >= crate::MATVEC_PARALLEL_MIN_ELEMS { crate::matvec_threads() } else { 1 };
+                if idx.len() * hidden >= crate::matvec_parallel_min_elems() { crate::matvec_threads() } else { 1 };
             crate::neuro_predictor::rows_q8_0(self.file.tensor_bytes(ge)?, inter, hidden, &idx, x, &mut gv, threads)?;
             state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
         } else {
@@ -4472,7 +4609,7 @@ impl NexusEngine {
             idx = crate::neuro_predictor::select_top(&scores, keep);
             gv = idx.iter().map(|&i| full[i as usize]).collect();
         }
-        let threads = if idx.len() * hidden >= crate::MATVEC_PARALLEL_MIN_ELEMS { crate::matvec_threads() } else { 1 };
+        let threads = if idx.len() * hidden >= crate::matvec_parallel_min_elems() { crate::matvec_threads() } else { 1 };
         let mut uv = vec![0.0f32; idx.len()];
         crate::neuro_predictor::rows_q8_0(self.file.tensor_bytes(ue)?, inter, hidden, &idx, x, &mut uv, threads)?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
@@ -5985,14 +6122,23 @@ impl<'e> GenSession<'e> {
                 .filter(|&st| st > self.prefill_pos)
                 .min()
                 .unwrap_or(usize::MAX);
-            let stop = end.min(self.prefill_pos + PREFILL_SUBCHUNK).min(next_span);
+            let stop = end.min(self.prefill_pos + prefill_subchunk()).min(next_span);
             let toks = self.prompt_ids[self.prefill_pos..stop].to_vec();
-            let mut logits =
-                self.engine
-                    .forward_chain(&toks, self.prefill_pos, &mut self.state, false)?;
-            self.last_logits = logits
-                .pop()
-                .ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
+            // LAT-A2: only the chunk that ends the prompt needs logits; earlier chunks (and a chunk that stops at an
+            // image span, which sets `last_logits` itself) skip the LM head. Same KV cache, same final logits.
+            let ends_prompt = stop == self.prompt_ids.len();
+            let mut logits = self.engine.forward_chain_opt(
+                &toks,
+                self.prefill_pos,
+                &mut self.state,
+                false,
+                ends_prompt,
+            )?;
+            if ends_prompt {
+                self.last_logits = logits
+                    .pop()
+                    .ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
+            }
             self.prefill_pos = stop;
         }
         if !self.needs_prefill() && !self.prefix_offered {
@@ -6682,7 +6828,8 @@ impl<'e> GenSession<'e> {
     }
 
     /// The logits the next token will be sampled from (after prefill: those after the last prompt position). Read-only;
-    /// used by reference checks (NRT-5).
+    /// used by reference checks (NRT-5). Only meaningful once prefill is complete: since LAT-A2 the chunks before the
+    /// last one compute no logits.
     pub fn current_logits(&self) -> &[f32] {
         &self.last_logits
     }
@@ -6970,7 +7117,7 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
     // Small matrices stay serial (thread start-up would cost more than it saves); big ones are row-sharded.
     let big = nf
         .tensor_entry(tensor_name)
-        .map(|e| e.shape.iter().product::<usize>() >= crate::MATVEC_PARALLEL_MIN_ELEMS)
+        .map(|e| e.shape.iter().product::<usize>() >= crate::matvec_parallel_min_elems())
         .unwrap_or(false);
     matvec_tensor_threads(
         nf,
@@ -7104,8 +7251,74 @@ fn matvec_sharded(
     out: &mut [f32],
     threads: usize,
 ) -> Result<Option<()>> {
+    // LAT-A12 / LAT-20: more shards than threads lets the pool's dynamic task claiming even out cores that finish at
+    // different times; rows only move between threads, so results are unchanged (`NEXUS_MATVEC_SHARDS_PER_THREAD`,
+    // default 2 from the PC measurement).
+    let shards = (threads * crate::matvec_shards_per_thread()).min(rows).min(crate::sharding::MAX_TENSOR_SHARDS);
+    let Some(items) = shard_items(nf, entry, rows, cols, out, shards)? else {
+        return Ok(None);
+    };
+    // LAT-21: matrices below the old serial threshold are only split because the spinning pool dispatches in a few
+    // microseconds; if it is busy they run inline rather than paying a rayon wake-up.
+    let small = rows.saturating_mul(cols) < crate::MATVEC_PARALLEL_MIN_ELEMS;
+    let kernel = |item: ShardItem<'_>| run_shard_item(item, x);
+    if small {
+        crate::matvec_pool::run_shards_prefer_inline(items, kernel)?;
+    } else {
+        crate::matvec_pool::run_shards(items, kernel)?;
+    }
+    SHARDED_MATVECS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    Ok(Some(()))
+}
+
+/// One row shard of one weight tensor: the shard's rows (raw bytes, plus scales for ternary) and the disjoint slice
+/// of the output those rows write.
+struct ShardItem<'a> {
+    dtype: NexusTensorDtype,
+    rows: usize,
+    cols: usize,
+    group_size: usize,
+    data: &'a [u8],
+    scales: &'a [u8],
+    out: &'a mut [f32],
+}
+
+/// Runs one shard with the same per-row kernel as the serial path (so results are bit-identical).
+///
+/// # Errors
+/// A kernel length check failing, or an F32 shard that is not 4-byte aligned.
+fn run_shard_item(item: ShardItem<'_>, x: &[f32]) -> Result<()> {
+    let ShardItem { dtype, rows, cols, group_size, data, scales, out } = item;
+    match dtype {
+        NexusTensorDtype::Ternary2BitGrouped => matmul_packed_bytes(rows, cols, group_size, scales, data, x, out)?,
+        NexusTensorDtype::F32 => {
+            let w = bytemuck::try_cast_slice::<u8, f32>(data)
+                .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
+            matvec_f32(rows, cols, w, x, out)?
+        }
+        NexusTensorDtype::F16 => matvec_f16(rows, cols, data, x, out)?,
+        NexusTensorDtype::Q8_0 => matvec_q8_0(rows, cols, data, x, out)?,
+        NexusTensorDtype::Q4_0 => matvec_q4_0(rows, cols, data, x, out)?,
+    }
+    Ok(())
+}
+
+/// Splits `entry` (`rows x cols`) into `shards` contiguous row shards over its verified bytes, each with its own
+/// disjoint slice of `out`. `Ok(None)` when the layout cannot be sharded safely (unaligned F32 or a refused plan):
+/// the caller then runs serially.
+///
+/// # Security
+/// Plan lengths are verified against the real tensor bytes before any slicing (`CWE-125`, `CWE-190`); the shard
+/// count is bounded by the caller and by `plan_row_shards` (`CWE-400`); output slices are disjoint (`CWE-362`).
+fn shard_items<'a>(
+    nf: &'a NexusFile,
+    entry: &nexus_ollama::NexusTensorEntry,
+    rows: usize,
+    cols: usize,
+    out: &'a mut [f32],
+    shards: usize,
+) -> Result<Option<Vec<ShardItem<'a>>>> {
     use crate::sharding::{plan_row_shards, RowEncoding};
-    let shards = threads.min(rows);
     let (encoding, data, scales, group_size): (RowEncoding, &[u8], &[u8], usize) = match entry.dtype
     {
         NexusTensorDtype::Ternary2BitGrouped => {
@@ -7157,24 +7370,77 @@ fn matvec_sharded(
         };
         let d = &data[d_range];
         let sc = s_range.map(|r| &scales[r]).unwrap_or(&[][..]);
-        items.push((n, d, sc, chunk));
+        items.push(ShardItem { dtype, rows: n, cols, group_size, data: d, scales: sc, out: chunk });
     }
-    crate::matvec_pool::run_shards(items, |(sub_rows, d, sc, chunk)| -> Result<()> {
-        match dtype {
-            NexusTensorDtype::Ternary2BitGrouped => matmul_packed_bytes(sub_rows, cols, group_size, sc, d, x, chunk)?,
-            NexusTensorDtype::F32 => {
-                let w = bytemuck::try_cast_slice::<u8, f32>(d)
-                    .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
-                matvec_f32(sub_rows, cols, w, x, chunk)?
-            }
-            NexusTensorDtype::F16 => matvec_f16(sub_rows, cols, d, x, chunk)?,
-            NexusTensorDtype::Q8_0 => matvec_q8_0(sub_rows, cols, d, x, chunk)?,
-            NexusTensorDtype::Q4_0 => matvec_q4_0(sub_rows, cols, d, x, chunk)?,
+    Ok(Some(items))
+}
+
+/// LAT-8: several matvecs that share one input (q/k/v, or gate/up) in ONE pool dispatch: each tensor is split into
+/// row shards in proportion to its size and all shards go to the pool together, so the layer pays one fork/join
+/// instead of one per projection. Every row still runs the serial path's kernel, so results are bit-identical.
+/// Returns `Ok(false)` (nothing written) when the group cannot run this way (a tensor is missing, not 2-D, has a
+/// shape that does not match, or cannot be sharded); the caller then runs the projections one by one.
+///
+/// # Security
+/// Shapes are checked against `x` and each output before slicing (`CWE-125`); the total shard count is bounded by
+/// `MAX_TENSOR_SHARDS` per tensor and by the thread count (`CWE-400`); outputs are disjoint (`CWE-362`).
+pub(crate) fn matvec_tensor_group(nf: &NexusFile, names: &[&str], x: &[f32], outs: &mut [&mut [f32]]) -> Result<bool> {
+    if !crate::matvec_pool::pool_enabled() {
+        return Ok(false);
+    }
+    matvec_tensor_group_threads(nf, names, x, outs, crate::matvec_threads(), crate::matvec_parallel_min_elems())
+}
+
+/// [`matvec_tensor_group`] with an explicit thread count and size threshold (tests use `min_elems = 0` so tiny
+/// fixtures take the grouped path). Not a stable API.
+///
+/// # Security
+/// `threads` is clamped to [`crate::MATVEC_MAX_THREADS`] (`CWE-400`); see [`matvec_tensor_group`].
+#[doc(hidden)]
+pub fn matvec_tensor_group_threads(
+    nf: &NexusFile,
+    names: &[&str],
+    x: &[f32],
+    outs: &mut [&mut [f32]],
+    threads: usize,
+    min_elems: usize,
+) -> Result<bool> {
+    let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS);
+    if threads < 2 || names.len() != outs.len() || names.len() < 2 {
+        return Ok(false);
+    }
+    let mut entries = Vec::with_capacity(names.len());
+    let mut total = 0usize;
+    for (name, out) in names.iter().zip(outs.iter()) {
+        let Some(entry) = nf.tensor_entry(name) else { return Ok(false) };
+        if entry.shape.len() != 2 || entry.shape[1] != x.len() || entry.shape[0] != out.len() {
+            return Ok(false);
         }
-        Ok(())
-    })?;
-    SHARDED_MATVECS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    Ok(Some(()))
+        total = total.saturating_add(entry.shape[0].saturating_mul(entry.shape[1]));
+        entries.push(entry);
+    }
+    if total < min_elems {
+        return Ok(false);
+    }
+    let mut items = Vec::new();
+    for (entry, out) in entries.iter().zip(outs.iter_mut()) {
+        let (rows, cols) = (entry.shape[0], entry.shape[1]);
+        // Shards in proportion to this tensor's share of the work (at least one, at most one per thread).
+        let share = (rows.saturating_mul(cols).saturating_mul(threads)).div_ceil(total.max(1));
+        let shards = share.clamp(1, threads).min(rows).min(crate::sharding::MAX_TENSOR_SHARDS);
+        match shard_items(nf, entry, rows, cols, &mut **out, shards)? {
+            Some(mut v) => items.append(&mut v),
+            None => return Ok(false),
+        }
+    }
+    let kernel = |item: ShardItem<'_>| run_shard_item(item, x);
+    if total < crate::MATVEC_PARALLEL_MIN_ELEMS {
+        crate::matvec_pool::run_shards_prefer_inline(items, kernel)?;
+    } else {
+        crate::matvec_pool::run_shards(items, kernel)?;
+    }
+    SHARDED_MATVECS.fetch_add(names.len() as u64, std::sync::atomic::Ordering::Relaxed);
+    Ok(true)
 }
 
 /// Weight-sharing batched matvec: `outs[i] = W * xs[i]` for every input, reading each block of weight rows from

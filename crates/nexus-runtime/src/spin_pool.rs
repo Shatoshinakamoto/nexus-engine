@@ -50,18 +50,32 @@ struct Job<'a> {
     tasks: usize,
 }
 
-/// State shared by the caller and the workers.
+/// LAT-A8: one value on its own cache-line pair (128 bytes covers the adjacent-line prefetcher on x86 and the
+/// 128-byte lines of Apple and some ARM cores). Idle workers spin reading `generation`; every task claim and finish
+/// writes `next` and `done`. On one shared line each of those writes would pull the line away from every spinning
+/// core; padded, the spinners keep their copy. Layout only: no ordering or protocol change.
+#[repr(align(128))]
+struct Padded<T>(T);
+
+impl<T> std::ops::Deref for Padded<T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
+/// State shared by the caller and the workers. The hot atomics sit on separate cache lines (LAT-A8).
 struct Shared {
-    /// Bumped once per job; workers compare it with the last generation they saw.
-    generation: AtomicU64,
+    /// Bumped once per job; workers compare it with the last generation they saw (read by every spinning worker).
+    generation: Padded<AtomicU64>,
     /// The current job, or null. Points into the caller's stack frame; see the busy protocol in `dispatch`.
-    job: AtomicPtr<Job<'static>>,
-    /// Next unclaimed task index of the current job.
-    next: AtomicUsize,
-    /// Tasks of the current job that have finished (successfully or not).
-    done: AtomicUsize,
+    job: Padded<AtomicPtr<Job<'static>>>,
+    /// Next unclaimed task index of the current job (written once per task claim).
+    next: Padded<AtomicUsize>,
+    /// Tasks of the current job that have finished, successfully or not (written once per task; the caller spins on it).
+    done: Padded<AtomicUsize>,
     /// Workers currently between "about to read `job`" and "finished with it".
-    busy: AtomicUsize,
+    busy: Padded<AtomicUsize>,
     /// Workers parked on `wake`.
     sleepers: AtomicUsize,
     lock: Mutex<()>,
@@ -88,11 +102,11 @@ fn pool(threads: usize) -> Option<&'static Pool> {
         // SECURITY: bounded worker count (CWE-400).
         let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS);
         let shared: &'static Shared = Box::leak(Box::new(Shared {
-            generation: AtomicU64::new(0),
-            job: AtomicPtr::new(std::ptr::null_mut()),
-            next: AtomicUsize::new(0),
-            done: AtomicUsize::new(0),
-            busy: AtomicUsize::new(0),
+            generation: Padded(AtomicU64::new(0)),
+            job: Padded(AtomicPtr::new(std::ptr::null_mut())),
+            next: Padded(AtomicUsize::new(0)),
+            done: Padded(AtomicUsize::new(0)),
+            busy: Padded(AtomicUsize::new(0)),
             sleepers: AtomicUsize::new(0),
             lock: Mutex::new(()),
             wake: Condvar::new(),

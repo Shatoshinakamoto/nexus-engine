@@ -1264,18 +1264,26 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_075800Z_router9-swarm_b170001,2026-12-06T07:58:00Z,router9-swarm,b170001,,cloud container,pass,,,,"Live warm pool, swarm combo and router-model requests"
 2026-12-06_080039Z_router9-bench_b170001,2026-12-06T08:00:39Z,router9-bench,b170001,,cloud container,pass,,,,Setup benchmark run 2 on 5 local models (could/couldn't per task)
 2026-12-06_080252Z_runtime-kv-store_65a90e3,2026-12-06T08:02:52Z,runtime-kv-store,65a90e3,,cloud container,pass,6,0,0,"AR-21b + vectorised int8 decode: real models, tokens/memory/speed"
+2026-12-06_080904Z_runtime-latency_fc5528c,2026-12-06T08:09:04Z,runtime-latency,fc5528c,claude/project-thread-dv1a3z,user PC (Windows),pass,968,0,5,"LAT-12: latency_lab on the owner's PC, base 6318e3e1 vs main fc5528c6 (spin pool) vs main with rayon, SmolLM2 135M and Q"
 2026-12-06_080955Z_router9_b170001,2026-12-06T08:09:55Z,router9,b170001,,cloud container,pass,620,0,1,"nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests"
+2026-12-06_082000Z_runtime-latency_66397c0,2026-12-06T08:20:00Z,runtime-latency,66397c0,,cloud container,pass,,,,"LAT round 2: parallel thresholds, shards per thread, grouped projections (cloud A/B)"
 2026-12-06_083006Z_router9_d1d10a7,2026-12-06T08:30:06Z,router9,d1d10a7,,cloud container,pass,554,0,,nexus-router9 unit tests after the file-cache planner fix
 2026-12-06_084230Z_drive-safeguards_52e7bed,2026-12-06T08:42:30Z,drive-safeguards,52e7bed,,cloud container,fail,42,1,0,"DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard (median baseline), write_guard, big_model tests"
 2026-12-06_084238Z_drive-safeguards_52e7bed,2026-12-06T08:42:38Z,drive-safeguards,52e7bed,,cloud container,pass,928,0,4,nexus-runtime full lib suite after the storage_auto_throttle switch (20 safeguards)
 2026-12-06_084302Z_desktop-ui_52e7bed,2026-12-06T08:43:02Z,desktop-ui,52e7bed,,cloud container,pass,299,0,1,claude-ui tests after the auto-throttle summary
 2026-12-06_084315Z_desktop-ui_52e7bed,2026-12-06T08:43:15Z,desktop-ui,52e7bed,,cloud container,pass,,,,claude-ui typecheck after the auto-throttle summary
 2026-12-06_084325Z_drive-safeguards_52e7bed,2026-12-06T08:43:25Z,drive-safeguards,52e7bed,,cloud container,pass,43,0,0,"DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard, write_guard, big_model tests (re-run after test fix)"
+2026-12-06_085236Z_runtime-latency_66397c0,2026-12-06T08:52:36Z,runtime-latency,66397c0,,cloud container,fail,1307,2,9,LAT round 2: nexus-runtime + kernels tests after the threshold change
 2026-12-06_085743Z_drive-safeguards_1faf6b4,2026-12-06T08:57:43Z,drive-safeguards,1faf6b4,,cloud container,pass,138,0,0,DRV-15 write guard for conversion: nexus-ollama lib + convert/compiler integration tests
 2026-12-06_085754Z_drive-safeguards_1faf6b4,2026-12-06T08:57:54Z,drive-safeguards,1faf6b4,,cloud container,pass,932,1,4,"DRV-15 write guard for growth, native merge and convert jobs: nexus-runtime lib + grow/desktop route tests"
 2026-12-06_090031Z_drive-safeguards_1faf6b4,2026-12-06T09:00:31Z,drive-safeguards,1faf6b4,,cloud container,partial,75,1,3,DRV-15: growth and staging integration tests (no-fail-fast)
 2026-12-06_090337Z_drive-safeguards_1faf6b4,2026-12-06T09:03:37Z,drive-safeguards,1faf6b4,,cloud container,pass,,,,"DRV-15: Windows type-check of write_guard.rs (x86_64-pc-windows-gnu clippy, scratch crate with #[path] includes)"
+2026-12-06_092000Z_runtime-latency_b986b1f,2026-12-06T09:20:00Z,runtime-latency,b986b1f,claude/project-thread-dv1a3z,user PC (Windows),pass,1380,4,9,"LAT-16 round 1: LM-head skip, 2 shards per thread, pool cache lines, RoPE cache vs main fc5528c6 on the owner's PC"
+2026-12-06_092421Z_runtime-latency_2198145,2026-12-06T09:24:21Z,runtime-latency,2198145,,cloud container,fail,1313,2,9,LAT round 2 + LAT-23: nexus-runtime + kernels tests
+2026-12-06_094030Z_runtime-latency_2d67212,2026-12-06T09:40:30Z,runtime-latency,2d67212,,cloud container,fail,1428,3,9,Latency rounds merged (cloud round 2 + PC round 1): runtime + kernels + proxy + router9 tests
+2026-12-06_100407Z_runtime-latency_0f03178,2026-12-06T10:04:07Z,runtime-latency,0f03178,,cloud container,fail,1428,3,9,"Latency rounds merged + scheduler pacing (LAT-23): runtime, kernels, proxy, router9 tests"
 2026-12-06_100819Z_runtime-q4h_328ba89,2026-12-06T10:08:19Z,runtime-q4h,328ba89,,cloud container,invalid,,,,"INVALID (Build ran out of disk (linker bus error); no tests ran. Re-run with CARGO_PROFILE_DEV_DEBUG=0 after clearing target/debug.): Q4_0H: kernels, ollama, runtime test suites"
 2026-12-06_101307Z_runtime-q4h_328ba89,2026-12-06T10:13:07Z,runtime-q4h,328ba89,,cloud container,fail,1153,1,5,"Q4_0H: kernels, ollama, runtime test suites"
 2026-12-06_101750Z_runtime-q4h_328ba89,2026-12-06T10:17:50Z,runtime-q4h,328ba89,,cloud container,fail,1488,2,9,"Q4_0H: kernels, ollama, runtime test suites (no-fail-fast)"
 2026-12-06_102504Z_runtime-q4h_528e17f,2026-12-06T10:25:04Z,runtime-q4h,528e17f,,cloud container,fail,2,2,0,Q4_0H vs Q4_0 perplexity on real models
+2026-12-06_102936Z_runtime-latency_4c7eaf8,2026-12-06T10:29:36Z,runtime-latency,4c7eaf8,,cloud container,pass,105,0,5,"Re-run of the tests the latency speed-up affected (mpi_inject_http, cube_undo, mpx_rewind_branch) x5"

@@ -1,0 +1,6 @@
+{"from_worker":false,"gap_us":0,"pool_dispatch_us":1.0245000000000033}
+{"from_worker":false,"gap_us":20,"pool_dispatch_us":0.9605499999999974}
+{"from_worker":false,"gap_us":200,"pool_dispatch_us":0.9908999999999997}
+{"from_worker":true,"gap_us":0,"pool_dispatch_us":1.0837999999999952}
+{"from_worker":true,"gap_us":20,"pool_dispatch_us":0.7954000000000038}
+{"from_worker":true,"gap_us":200,"pool_dispatch_us":0.897200000000002}

@@ -1,0 +1,63 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-latency",
+  "bench_id": "2026-12-06_082000Z_runtime-latency_66397c0",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "66397c06eceed981f793406b574fab2975902d99",
+  "date_utc": "2026-12-06T08:20:00Z",
+  "machine": "cloud container",
+  "made_by": "add",
+  "made_utc": "2026-12-06T09:25:02Z",
+  "source_run": "2026-12-06_082000Z_runtime-latency_66397c0",
+  "title": "LAT round 2: parallel thresholds, shards per thread, grouped projections (cloud A/B)",
+  "verdict": "pass"
+ },
+ "headline": "up to 75.2 tok/s",
+ "metrics": [
+  {
+   "context": "cloud, 5 interleaved",
+   "name": "SmolLM2 grouped projections off/on",
+   "source": "metrics file",
+   "unit": "tok/s (off; on 87.8)",
+   "value": 87.9
+  },
+  {
+   "context": "cloud",
+   "name": "Qwen2.5 0.5B decode_short, threshold 32Ki",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 17.5
+  },
+  {
+   "context": "cloud",
+   "name": "Qwen2.5 0.5B decode_short, threshold 512Ki",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 17.5
+  },
+  {
+   "context": "cloud 4 vCPU, median of 4 interleaved",
+   "name": "SmolLM2 135M decode_short, threshold 32Ki (LAT-21)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 75.2
+  },
+  {
+   "context": "cloud 4 vCPU, median of 4 interleaved",
+   "name": "SmolLM2 135M decode_short, threshold 512Ki",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 44.0
+  },
+  {
+   "context": "Matvec threshold 32 Ki: SmolLM2 decode 44.0 -> 75.2 tok/s (4 interleaved rounds; 48.6 -> 82.2 in the 5-round sweep), Qwen 17.5 both. 512-token prefill unchanged. Attention 1<<14 vs 1<<18: SmolLM2 long decode 49.5 vs 43,...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 75.2
+  }
+ ],
+ "schema": 1
+}

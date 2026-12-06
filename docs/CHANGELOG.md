@@ -18,6 +18,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [engine perplexity run (fail)](../HistoryTest/runs/2026-12-06_102504Z_runtime-q4h_528e17f/RUN.md), [test suites with Q4_0H](../HistoryTest/runs/2026-12-06_101750Z_runtime-q4h_328ba89/RUN.md).
 
+## 2026-12-06 - Latency round 2: smaller parallel thresholds, candidate list (LAT-8, LAT-16..LAT-23)
+
+### Changed
+- With the spinning matvec pool, matvecs from 32 Ki weight elements are row-sharded (was 512 Ki); small matvecs run on the calling thread when the pool is busy instead of waking rayon (`LAT-21`). SmolLM2 135M decode 44 to 75 tok/s on the cloud box, Qwen2.5 0.5B unchanged, same tokens. Override: `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`.
+- Attention is split by head from `1<<14` work (was `1<<18`, `LAT-22`). Override: `NEXUS_ATTN_PARALLEL_MIN_WORK`.
+
+### Fixed
+- Batched requests: the scheduler could run ahead of the caller's token callbacks, so an injection or undo asked for from the callback of token n landed later, and a branch request could block for ever (`LAT-23`, CWE-833). Each tick now waits (bounded 20 ms) for callers inside `wait()` to handle the tokens already sent; leftover branch channels are closed at the end. Served throughput unchanged; `NEXUS_SCHED_PACE=0` is a diagnostic switch. `latency_lab` gains `LAT_ONLY=decode` and `LAT_ONLY=served`.
+
+### Added
+- Opt-in `NEXUS_GROUP_PROJECTIONS=1`: q/k/v and gate/up in one pool dispatch each (`LAT-8`), bit-identity test for all four weight dtypes. Off: no gain measured on 4 vCPU.
+- A/B switch `NEXUS_PREFILL_SUBCHUNK` (`LAT-19`, default unchanged). `NEXUS_MATVEC_SHARDS_PER_THREAD` is the same knob as `LAT-A12` (default 2, from the PC measurement).
+- `latency_lab` `LAT_ONLY=decode` quick mode.
+- [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
+
 ## 2026-12-06 - Drive write safeguards for conversions, growth and merges (DRV-15)
 
 ### Added
@@ -95,6 +110,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
+## 2026-12-06 - Latency round 1 from the source-wide audit, and the PC run (LAT-12, LAT-16)
+
+### Added
+- `docs/roadmap/LATENCY-IDEAS.md`: 137 cited latency ideas from five read-only audits of the whole source (runtime hot path; server, tokenizer and gates; kernel and support crates; proxy, router9, swarm, detect; desktop and packages), each with exactness, impact, effort and status.
+- `NexusEngine::forward_token_no_logits` and `NexusEngine::forward_chain_opt` (`want_last`); `NEXUS_MATVEC_SHARDS_PER_THREAD` (1..8).
+- Tests: `crates/nexus-runtime/tests/lat_prefill_logits.rs` (no-logit prefill leaves a bit-identical cache), `rope_table_cache_is_bit_identical_to_cold_computation` in `nexus-ternary-kernels`.
+
+### Changed
+- Prompt tokens whose logits are discarded no longer run the final norm and LM head (`LAT-A1`, `LAT-A2`): token-by-token prefill 1.18x on SmolLM2 135M and 1.37x on Qwen2.5 0.5B on the owner's PC; same tokens.
+- Matvecs are split into 2 row shards per thread by default (`LAT-A12`): Qwen2.5 0.5B long-context decode +14 %, sampled +12 %; same tokens.
+- Spin-pool atomics on separate cache lines (`LAT-A8`): dispatch 1.75 -> 0.95 µs.
+- RoPE angle tables cached per thread (`LAT-A3`); the batched-prefill RAM decision and `NEXUS_EXPERT_PREFETCH` are read once (`LAT-A9`).
+- Runtime, proxy and router9 listeners set `TCP_NODELAY` (`LAT-B7`, `LAT-P2`).
+- `GenSession::current_logits` is only meaningful after prefill completes (intermediate prefill chunks compute no logits).
+
+### Measured, not adopted
+- 128-token prefill chunks (1.00x / 0.98x) and 12 matvec threads on a 12-core CPU (0.78x-0.90x).
+
+### Evidence
+- [LAT-12 PC run](../HistoryTest/runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md): identical tokens on SmolLM2 135M and Qwen2.5 0.5B; spin pool vs rayon vs the base before LAT-1..6.
+- [Round 1 A/B and test suites](../HistoryTest/runs/2026-12-06_092000Z_runtime-latency_b986b1f/RUN.md): 1,284 + 96 passed; the 4 failures are pre-existing on `main` or flaky on this PC.
+
 ## 2026-12-06 - Opt-in compressed KV pages: f16 and int8 with centered keys (RTM-8, AR-21)
 
 ### Added

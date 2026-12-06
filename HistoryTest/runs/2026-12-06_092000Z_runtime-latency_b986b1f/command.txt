@@ -1,0 +1,1 @@
+lat_ab.ps1; lat_spt.ps1; cargo test --release --no-fail-fast -p nexus-runtime -p nexus-ternary-kernels; cargo test --release -p nexus-proxy -p nexus-router9; baseline check of the 4 failing tests on fc5528c6

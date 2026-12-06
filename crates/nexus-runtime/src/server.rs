@@ -2379,7 +2379,10 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         .map_err(RuntimeError::InvalidInput)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
+    // LAT-B7: TCP_NODELAY on accepted sockets, so each small SSE / NDJSON token frame is sent at once instead of
+    // waiting on Nagle plus the peer's delayed ACK. Same bytes; no security effect (bind policy unchanged above).
     axum::serve(listener, router)
+        .tcp_nodelay(true)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())

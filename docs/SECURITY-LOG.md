@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Batched branch requests can no longer block forever; smaller parallel thresholds (LAT-21, LAT-23)
+- **Type:** patch (availability) + hardening
+- **CVE / CWE / advisory:** none; CWE-833 (deadlock), CWE-400, CWE-248, CWE-362 considered
+- **Severity:** no CVSS (internal defect found by our own suite, not a reported vulnerability); KEV not applicable
+- **Affected:** `crates/nexus-runtime/src/serving.rs` (`RunningRequest::wait`, scheduler retire, `Injector::request_branch`), `matvec_pool.rs` (`run_shards_prefer_inline`), `lib.rs`, `engine.rs` (thresholds, `matvec_tensor_group`)
+- **What changed:** the batching scheduler queues token callbacks and can finish a request before the caller's callback asks for a branch (MPX-11). That waiter was never answered and its receiver blocked for ever (a caller thread hang; seen in `tests/mpx_rewind_branch.rs` once LAT-21 made small-model decode faster). Now each scheduler tick waits at most 20 ms for callers inside `wait()` to handle the tokens already sent (lock-step, the serial path's semantics; the same race also made a batched undo land one token late), the scheduler answers branch waiters from the final point, closes any waiter left and marks the mailbox, so a later `request_branch` returns a closed channel at once. Separately, small matvecs are now split over the spin pool; when the pool is busy they run inline (panics still become errors, outputs stay disjoint).
+- **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
+- **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
+
 ## 2026-12-06 — Conversions, growth and merges stop before the disk fills (DRV-15)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-20, CWE-209, CWE-664
