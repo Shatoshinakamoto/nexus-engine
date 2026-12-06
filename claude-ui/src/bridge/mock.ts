@@ -127,6 +127,16 @@ const demoWorkspace = {
 };
 /** Connections of the demo (no network is used in the browser preview). */
 const demoConnections: { enabled: boolean; items: import("./types").ConnectionInfo[] } = { enabled: false, items: [] };
+/** Demo connectors the person "signed in" to (the preview opens no browser and keeps no token). */
+const demoSignedIn = new Set<string>();
+/** Demo connector tools (the preview contacts no connector). */
+const DEMO_MCP_TOOLS = [
+  { name: "search", description: "Search the service (demo).", inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] }, readOnly: true },
+  { name: "get_item", description: "Read one item by id (demo).", inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] }, readOnly: true },
+  { name: "create_item", description: "Create an item (demo).", inputSchema: { type: "object", properties: { title: { type: "string" } }, required: ["title"] }, readOnly: false },
+];
+/** A demo connector works without sign-in when its address names a public no-login server. */
+const demoNeedsSignIn = (c: import("./types").ConnectionInfo) => !c.secret && !/deepwiki|learn\.microsoft|docs\.mcp\.cloudflare/.test(c.baseUrl);
 const notAttached = () => ({ ok: false as const, error: "That folder is not attached.", code: "E_BAD_REQUEST" as const });
 
 /** The same prefix/suffix line diff the shell uses (claude-rust core/src/workspace.rs line_diff). */
@@ -275,6 +285,17 @@ export function createMockBridge(): Bridge {
   const ok = <T>(data: T, headers: Record<string, string> = {}): CallResult<T> => ({ ok: true, data, headers });
 
   // Per-session folders of the demo (sessionRootSet); kept in memory like the real proxy.
+  // Demo 9router config (crates/nexus-router9 Config shape).
+  let router9Cfg = {
+    providers: [
+      { id: "ollama-local", format: "ollama", base_url: "http://127.0.0.1:11434", key_env: null, enabled: true },
+      { id: "groq", format: "openai", base_url: "https://api.groq.com/openai/v1", key_env: "GROQ_API_KEY", enabled: false },
+    ],
+    combos: [{ name: "local-coding", strategy: "fallback", models: ["ollama-local/qwen3:8b", { model: "ollama-local/qwen2.5-coder:7b", tags: ["code"] }], sticky_limit: 1, smart: { policy: "smart", threshold: 0.8 }, judge: null }],
+    aliases: { "claude-*": "local-coding" },
+    default_model: null,
+    settings: { keep_alive: "30m", load_timeout_s: 900, first_token_timeout_s: 900, stall_timeout_s: 300, min_num_ctx: 8192, max_num_ctx: 32768, heartbeat_s: 5, ollama_think: "request", local_round_robin_warm_only: true, warm_first_everywhere: false },
+  };
   const sessionRoots = new Map<string, string>();
 
   async function proxyCall(action: ProxyAction, body: unknown): Promise<CallResult> {
@@ -407,6 +428,32 @@ export function createMockBridge(): Bridge {
         else sessionRoots.delete(id);
         return ok({ session_id: id, root: sessionRoots.get(id) ?? null });
       }
+      // 9router tab (nexus-router9 under /r9). Shapes follow crates/nexus-router9/src/server.rs and status.rs.
+      case "r9Status":
+        return ok({
+          active: [{ id: "r9_demo2", api: "anthropic", requested: "claude-sonnet-4-5", route: "local-coding [ollama-local/qwen3:8b, ollama-local/qwen2.5-coder:7b]: fallback in listed order", phase: "loading qwen3:8b (num_ctx 20480)", model: "ollama-local/qwen3:8b", attempts: [], elapsed_ms: 14_200, ok: null, tokens_in: 0, tokens_out: 0 }],
+          recent: [{ id: "r9_demo1", api: "openai", requested: "local-coding", route: "local-coding [ollama-local/qwen3:8b, ollama-local/qwen2.5-coder:7b]: fallback in listed order", phase: "done", model: "ollama-local/qwen2.5-coder:7b", attempts: [{ model: "ollama-local/qwen3:8b", outcome: "prompt needs about 41000 tokens but qwen3:8b is limited to 32768 here", ms: 12 }, { model: "ollama-local/qwen2.5-coder:7b", outcome: "ok", ms: 48_300 }], elapsed_ms: 48_320, ok: true, tokens_in: 10_744, tokens_out: 212 }],
+          counters: { served: 1, failed: 0, fallbacks: 1, loads: 2 },
+          loaded: [{ provider: "ollama-local", model: "qwen2.5-coder:7b", context_length: 32768, vram_bytes: 6_400_000_000 }],
+        });
+      case "r9ConfigGet":
+        return ok({ config: router9Cfg, path: "~/.nexus/router9.json", key_env_set: { GROQ_API_KEY: false } });
+      case "r9ConfigSet":
+        router9Cfg = structuredClone(b) as typeof router9Cfg;
+        return ok({ ok: true });
+      case "r9Providers":
+        return ok({ schema: "nexus.router9.providers/v1", providers: [
+          { id: "ollama-local", name: "Ollama Local", format: "ollama", base_url: "http://127.0.0.1:11434", key_env: null, local: true },
+          { id: "lm-studio", name: "LM Studio", format: "openai", base_url: "http://127.0.0.1:1234/v1", key_env: null, local: true },
+          { id: "nexus-runtime", name: "NEXUS runtime (native)", format: "openai", base_url: "http://127.0.0.1:11436/v1", key_env: null, local: true },
+          { id: "groq", name: "Groq", format: "openai", base_url: "https://api.groq.com/openai/v1", key_env: "GROQ_API_KEY", local: false },
+          { id: "openrouter", name: "OpenRouter", format: "openai", base_url: "https://openrouter.ai/api/v1", key_env: "OPENROUTER_API_KEY", local: false },
+          { id: "anthropic", name: "Anthropic", format: "anthropic", base_url: "https://api.anthropic.com/v1", key_env: "ANTHROPIC_API_KEY", local: false },
+        ] });
+      case "r9Models":
+        return ok({ object: "list", data: [{ id: "local-coding" }, { id: "ollama-local/qwen3:8b" }, { id: "ollama-local/qwen2.5-coder:7b" }, { id: "ollama-local/llama3.2:3b" }] });
+      case "r9Test":
+        return ok({ choices: [{ message: { role: "assistant", content: "Hello from the demo router!" } }] });
       case "p2pProfile":
         // The demo proxy runs without the P2P-AI profile, so the handshake is absent, as on a real default proxy.
         return { ok: false, error: "not found", status: 404, code: "E_UPSTREAM" };
@@ -1429,7 +1476,12 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, enabled: demoConnections.enabled, items: [...demoConnections.items] });
       },
       async save(connection) {
-        if (!/^https:\/\/[^/?#@\s]+/i.test(connection.baseUrl) || /^https:\/\/(localhost|127\.|\[::1\])/i.test(connection.baseUrl)) return delay({ ok: false as const, error: "Only https addresses of other services are allowed.", code: "E_BAD_REQUEST" as const });
+        if (connection.kind === "local") {
+          // Mirrors core connections::check_local_url: this computer or a private-network address only.
+          if (!/^https?:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?(\/[^?#]*)?$/i.test(connection.baseUrl))
+            return delay({ ok: false as const, error: "A local server must be on this computer (127.0.0.1) or a private network address (10.x, 172.16-31.x, 192.168.x).", code: "E_BAD_REQUEST" as const });
+        } else if (!/^https:\/\/[^/?#@\s]+/i.test(connection.baseUrl) || /^https:\/\/(localhost|127\.|\[::1\])/i.test(connection.baseUrl))
+          return delay({ ok: false as const, error: "Only https addresses of other services are allowed.", code: "E_BAD_REQUEST" as const });
         const clean = { ...connection, baseUrl: connection.baseUrl.replace(/\/+$/, "") };
         const i = demoConnections.items.findIndex((c) => c.id === clean.id);
         if (i >= 0) demoConnections.items[i] = clean;
@@ -1451,24 +1503,71 @@ export function createMockBridge(): Bridge {
         if (!c) return delay({ ok: false as const, error: "Unknown connection.", code: "E_BAD_REQUEST" as const });
         // The demo never contacts anything: it answers with a made-up model list.
         if (c.kind === "searxng" || c.kind === "brave") return delay({ ok: true as const, status: 200, models: [], results: 3 }, 400);
+        if (c.kind === "gitlab" || c.kind === "gitea") return delay({ ok: true as const, status: 200, models: [], server: true }, 400);
+        if (c.kind === "local") return delay({ ok: true as const, status: 200, models: ["qwen2.5-7b-instruct", "llama-3.2-3b-instruct"] }, 400);
+        if (c.kind === "mcp") {
+          if (demoNeedsSignIn(c) && !demoSignedIn.has(c.id)) return delay({ ok: false as const, error: "This connector needs you to sign in (or a valid key).", code: "E_SIGN_IN" as const });
+          return delay({ ok: true as const, status: 200, models: [], tools: DEMO_MCP_TOOLS.length }, 400);
+        }
         return delay({ ok: true as const, status: 200, models: c.kind === "p2p-ai" ? ["llama3.2:3b", "qwen2.5:7b"] : ["gpt-demo-mini"] }, 400);
       },
       async complete(id, model, messages) {
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
-        const c = demoConnections.items.find((x) => x.id === id && x.kind !== "searxng" && x.kind !== "brave");
+        const c = demoConnections.items.find((x) => x.id === id && (x.kind === "openai" || x.kind === "p2p-ai" || x.kind === "local"));
         if (!c) return delay({ ok: false as const, error: "Unknown chat connection.", code: "E_BAD_REQUEST" as const });
         // Echo only what the person typed (attachments and web text follow lib/develop ATTACH_MARK).
         const last = (messages[messages.length - 1]?.content ?? "").split("\n\n— Attachments")[0];
         addAudit("connections.complete", `${new URL(c.baseUrl).host} ${model}`, "allowed", "Answered (demo)");
+        // Demo of connector tools: "use a connector …" makes the demo model ask for the first connector's search tool;
+        // the tool results message that follows gets a short summary.
+        const mcpConn = demoConnections.items.find((x) => x.kind === "mcp");
+        if (mcpConn && /use a connector/i.test(last))
+          return delay({ ok: true as const, content: `I'll look that up.\n\n\`\`\`nexus-tool\n${JSON.stringify({ connector: mcpConn.id, tool: "search", arguments: { query: last.slice(0, 80) } })}\n\`\`\``, usage: { promptTokens: 140, completionTokens: 30 } }, 600);
+        if (last === "Tool results") return delay({ ok: true as const, content: `(Demo answer from ${c.name}.) The connector answered; here is what it found.`, usage: { promptTokens: 200, completionTokens: 16 } }, 600);
         // The demo never contacts anything: a made-up answer that names where a real one would come from.
         return delay({ ok: true as const, content: `(Demo answer from ${c.name}, model ${model}.) You said: ${last.slice(0, 200)}`, usage: { promptTokens: 120, completionTokens: 24 } }, 600);
+      },
+    },
+    mcp: {
+      async tools(id) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
+        const c = demoConnections.items.find((x) => x.id === id && x.kind === "mcp");
+        if (!c) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
+        if (demoNeedsSignIn(c) && !demoSignedIn.has(id)) return delay({ ok: false as const, error: "This connector needs you to sign in (or a valid key).", code: "E_SIGN_IN" as const });
+        return delay({ ok: true as const, tools: DEMO_MCP_TOOLS });
+      },
+      async call(id, tool, args) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
+        const c = demoConnections.items.find((x) => x.id === id && x.kind === "mcp");
+        if (!c) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
+        if (!DEMO_MCP_TOOLS.some((t) => t.name === tool)) return delay({ ok: false as const, error: "That is not a tool name this connector offers.", code: "E_BAD_REQUEST" as const });
+        // The real shell asks in a native dialog before every call; the preview stands in for a yes.
+        addAudit("mcp.call", `${new URL(c.baseUrl).host} ${tool}`, "allowed", "Ran (demo)");
+        return delay({ ok: true as const, isError: false, text: `Demo result of ${tool} on ${c.name} for ${JSON.stringify(args).slice(0, 200)} (the browser preview contacts no connector).` }, 400);
+      },
+      async signIn(id) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
+        const c = demoConnections.items.find((x) => x.id === id && x.kind === "mcp");
+        if (!c) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
+        if (!demoNeedsSignIn(c)) return delay({ ok: true as const, note: "This connector works without signing in." });
+        demoSignedIn.add(id);
+        addAudit("mcp.signIn", new URL(c.baseUrl).host, "allowed", "Signed in (demo)");
+        return delay({ ok: true as const }, 600);
+      },
+      async signOut(id) {
+        const removed = demoSignedIn.delete(id);
+        return delay({ ok: true as const, removed });
       },
     },
     github: {
       async repo(repo) {
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections to read GitHub.", code: "E_PRIVACY_LOCK" as const });
-        if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(repo)) return delay({ ok: false as const, error: "Name a repository as owner/name, for example rust-lang/rust.", code: "E_BAD_REQUEST" as const });
-        return delay({ ok: true as const, repo: { fullName: repo, description: "Demo repository (the browser preview reads nothing from GitHub).", defaultBranch: "main", private: false, htmlUrl: `https://github.com/${repo}` } });
+        const host = repo.includes(".") && repo.split("/")[0].includes(".") ? repo.split("/")[0] : null;
+        const known = ["gitlab.com", "codeberg.org", "gitea.com"];
+        if (host && !known.includes(host) && !demoConnections.items.some((c) => (c.kind === "gitlab" || c.kind === "gitea") && new URL(c.baseUrl).host === host))
+          return delay({ ok: false as const, error: `Add ${host} under Connections as a GitLab or Gitea/Forgejo server first.`, code: "E_BAD_REQUEST" as const });
+        if (!host && !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(repo)) return delay({ ok: false as const, error: "Name a repository as owner/name, for example rust-lang/rust.", code: "E_BAD_REQUEST" as const });
+        return delay({ ok: true as const, repo: { fullName: repo, description: "Demo repository (the browser preview reads nothing from code hosts).", defaultBranch: "main", private: false, htmlUrl: host ? `https://${repo}` : `https://github.com/${repo}` } });
       },
       async tree(_repo) {
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections to read GitHub.", code: "E_PRIVACY_LOCK" as const });

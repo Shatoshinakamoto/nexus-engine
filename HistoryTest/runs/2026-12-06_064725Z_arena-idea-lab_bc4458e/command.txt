@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/home/user/venv-bench/bin/python scripts/real/arena_idea_lab.py --model /home/user/realmodels/qwen2.5-0.5b-instruct --text /tmp/inv/prose.txt /tmp/inv/decoder.py /tmp/inv/gpl2.txt --tokens 1024

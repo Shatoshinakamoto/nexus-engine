@@ -1,0 +1,73 @@
+{
+  "results": [
+    {
+      "check": "provider search finds Groq",
+      "ok": true
+    },
+    {
+      "check": "Groq fills the form",
+      "ok": true
+    },
+    {
+      "check": "Claude's defaults listed first",
+      "ok": true
+    },
+    {
+      "check": "Google Drive shown without a public address",
+      "ok": true
+    },
+    {
+      "check": "more connectors listed",
+      "ok": true
+    },
+    {
+      "check": "Notion fills an MCP draft",
+      "ok": true
+    },
+    {
+      "check": "two connections saved",
+      "ok": true
+    },
+    {
+      "check": "test asks for sign-in",
+      "ok": true
+    },
+    {
+      "check": "signed in",
+      "ok": true
+    },
+    {
+      "check": "test counts tools",
+      "ok": true
+    },
+    {
+      "check": "menu lists the connector",
+      "ok": true
+    },
+    {
+      "check": "connector chip in the environment bar",
+      "ok": true
+    },
+    {
+      "check": "tool results sent as a message",
+      "ok": true
+    },
+    {
+      "check": "tool results folded",
+      "ok": true
+    },
+    {
+      "check": "result fenced as data",
+      "ok": true
+    },
+    {
+      "check": "model answered after the tool",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

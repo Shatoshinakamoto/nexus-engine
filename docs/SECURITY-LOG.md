@@ -2,6 +2,101 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Plain http only to local model servers; repository tokens only to their own code host
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-319, CWE-918, CWE-22, CWE-522 considered
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** claude-rust/core/src/connections.rs (kinds local/gitlab/gitea, check_local_url), catalog_search.rs
+  (client_for, local client), forge.rs, github_bridge.rs, bridge.rs (connections.test); claude-ui Connections,
+  Develop repositories card, lib/develop normalizeRepo
+- **What changed:** the one exception to https-only connections: kind `local` may use http, but only to loopback or
+  private-network IP literals, and a key over http only to loopback; the fetcher re-checks every address and uses a
+  no-proxy client only for those hosts. Repositories outside GitHub go only to gitlab.com, codeberg.org, gitea.com
+  or a saved code-server connection (exact host and port), with addresses built from allow-listed parts and checked
+  against that server's API root; each stored key is sent only to its own server.
+- **Accepted risk:** traffic to a local server on the private network over http can be read by others on that
+  network (no key is sent that way). Any program listening on a saved local port receives the chats sent to it.
+- **Why it is secure now:** NIST SC-8, SC-7, AC-4, IA-5; CWE-319, CWE-918.
+- **Verification:** `cargo test -q` in claude-rust/core (213 + 13 passed, incl. the forge/local bridge test and the
+  fetcher client_for test); `npm test` in claude-ui (299 passed); preview click-through 17/17; live checks of the
+  built addresses on Codeberg and gitlab.com. Runs: HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747, 2026-12-06_070950Z_claude-ui_6051747, 2026-12-06_071001Z_claude-ui-develop-preview_6051747.
+
+## 2026-12-06 — 9router routing (`nexus-router9`): opt-in endpoint, key names only, person-only config
+- **Type:** hardening (new opt-in component)
+- **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-862, CWE-798, CWE-532, CWE-117, CWE-400, CWE-770, CWE-918 (partial), CWE-338 considered; OWASP LLM06
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** crates/nexus-router9 (new), crates/nexus-proxy/src/server.rs (`/r9` nest), registry/router9-providers.json,
+  claude-rust/core (r9 actions, describe.rs), claude-ui (Router9 view, bridge types, endpoints, mock)
+- **What changed:** the router is off unless `NEXUS_ROUTER9=1` (404 `router9_off`, bad config fails closed); the binary
+  binds loopback and refuses other addresses without a 16+ character `NEXUS_ROUTER9_KEY` (constant-time compare);
+  management routes refuse non-localhost Origins and need `NEXUS_MANAGEMENT_TOKEN` when set; desktop config saves go
+  through the native approval dialog listing each provider URL as Local or Remote; configs hold only key variable
+  names (keys read at call time, never stored or returned); base URLs http/https without userinfo or placeholders;
+  size caps on config, bodies, stream lines, status ring and sessions; load, first-token and stall timeouts; status
+  text cleaned of control characters; tool-call rescue limited to tools the client offered; CSPRNG ids; OAuth,
+  cookie and impersonation providers not ported.
+- **Accepted risk:** provider URLs may point at any host, including private ones (needed for local servers);
+  only the person can change them. Remote vendors were not exercised (local Ollama only).
+- **Why it is secure now:** NIST CM-7, AC-3, AC-6, SC-7, SC-8, AU-9; ASVS V2/V4/V5; deny by default.
+- **Verification:** cargo test nexus-router9 20/20, clippy clean, nexus-proxy 79/79, claude-rust-core 220, claude-ui
+  292; proxy smoke (off 404, cross-origin 403). Runs: HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0 and -2..-6.
+## 2026-12-06 — Connector sign-in (OAuth 2.1) and connector tool calls asked every time
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-352, CWE-522, CWE-918, CWE-88, CWE-862, CWE-359, CWE-400, CWE-94 considered; OWASP LLM01/LLM06
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** claude-rust/core/src/mcp_client.rs, mcp_oauth.rs, mcp_bridge.rs, catalog_search.rs (send), spawn.rs
+  (open_sign_in_page), connections.rs, limits.rs; claude-ui Connections, ConnectorCatalog, ProviderCatalog, Develop
+  chat (lib/develop.ts tool parsing and fencing); scripts/gen-provider-catalog.py
+- **What changed:** remote MCP connectors behind the Connections switch. Sign-in follows OAuth 2.1 (PKCE S256
+  required, constant-time `state`, RFC 8707 `resource` bound to the connector, RFC 8252 loopback redirect on
+  127.0.0.1 with a loopback-only, GET /callback-only, time-limited listener); every sign-in endpoint must be https
+  and public; tokens live in the key store and are refreshed there. The sign-in opener accepts https only and runs
+  after a native dialog. Each `mcp.call` asks the person in a native dialog with the arguments; audit keeps host and
+  tool only. Chats accept only switched-on connectors and listed tools, 3 calls a reply, 4 rounds a message;
+  results and tool descriptions are fenced or flattened and labelled as data. Provider and connector presets are
+  generated or written with allow-lists and re-checked by the shell.
+- **Accepted risk:** a connector sees what a chat sends it and its results may carry prompt injection; fencing
+  lowers but does not remove that, so the person's approval of each call is the main control. The opener is an
+  exception to the fixed host allow-list (it opens the authorization server the connector names). Real sign-ins with
+  vendors are not tested yet (fakes and preview only).
+- **Why it is secure now:** NIST AC-6, AU-2, IA-5, SC-7, SC-8; OWASP ASVS V3/V51 (OAuth), A10:2021; RFC 9700.
+- **Verification:** `cargo test -q` in claude-rust/core (207 + 13 passed, incl. the OAuth sign-in and asks-each-call
+  bridge test); `npm test` in claude-ui (293 passed, incl. connector-tools and provider-catalog); preview
+  click-through 17/17. Runs: HistoryTest/runs/2026-12-06_062714Z_claude-rust_4473ee7, 2026-12-06_062718Z_claude-ui_4473ee7, 2026-12-06_062735Z_claude-ui-develop-preview_4473ee7.
+## 2026-12-06 — Model-load singleflight, late prefix lookup and the opt-in NXWP weight codec (arena suggestions)
+- **Type:** hardening (singleflight) + new opt-in component with bounded parsers (NXWP)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-22 (singleflight); CWE-20, CWE-125, CWE-190, CWE-354,
+  CWE-409, CWE-787, CWE-789, CWE-73 (NXWP)
+- **Severity:** no CVSS (no known vulnerability fixed); KEV not applicable
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`get_or_load_engine`, `LoadTurn`), `crates/nexus-runtime/src/engine.rs`
+  (`GenSession::prefill`, `PrefixCache::late_lookup`), new crate `crates/nexus-weightpack` (lib + CLI)
+- **What changed:** (1) Concurrent first requests for one model now share one load (one load turn per validated
+  model name; names checked before a turn is taken; turn map cleaned on every exit path). Before, a burst could
+  transiently hold several copies of a large model. (2) A cold session may take a prefix-cache hit once, just before
+  its first prompt token, under the same gates as the normal lookup (no SSM, adapter, pictures or injection; nothing
+  processed). Pages are cloned page lists with copy-on-write, as before. (3) NXWP: every length/offset/count in an
+  untrusted `.nxwp` is validated (contiguous tiles, tile <= 16 MiB, count <= 2^24, declared size <= `--max-output`,
+  default 1 TiB); rANS tables must sum exactly to 2^12 with strictly increasing symbols; decoders reject truncation,
+  trailing bytes, wrong final states and out-of-range nibble/2-bit symbols; DEFLATE output limited to the tile size;
+  each tile's SHA-256 is checked before its bytes are returned and the whole-file SHA-256 at the end; outputs are
+  written to `<dst>.partial` with `create_new` and published only after all checks. No `unsafe`, no network.
+  (4) Duplicate-tile references (`ref`) must point to a strictly earlier, non-reference tile of the same length, and
+  the decoded target is checked against the reference tile's own SHA-256 (no loops or chains, CWE-835/CWE-130).
+  The repeated-block probe does bounded work (at most one hash insert per 128 bytes).
+- **Accepted risk:** SHA-256 in the container detects corruption, not authorship; operators must keep the hub digest
+  or a signature and use `verify --expect-sha256`. The prefix cache's existing timing side channel (CWE-208) is
+  unchanged and still opt-in. A cancelled request that owned a load turn discards its load; the next waiter reloads
+  (sequential, never concurrent; `AR-01b`).
+- **Why it is secure now:** bounded resource use (NIST SC-6, SI-10), integrity verification (NIST SI-7), fail closed
+  (ASVS V5.1, V7.4); only workspace-pinned crates (`sha2`, `miniz_oxide`) are used (NIST SP 800-161).
+- **Verification:** `cargo test -p nexus-weightpack` (12 tests incl. a forged self-reference, all 65,536 BF16/F16 words, corruption sweep),
+  `tests/load_singleflight.rs`, `late_prefix_lookup_attaches_pages_filled_after_session_creation`, full nexus-runtime
+  suite; runs `HistoryTest/runs/2026-12-06_055632Z_weightpack_5e1e03d`, `2026-12-06_055636Z_runtime_5e1e03d`,
+  `2026-12-06_061114Z_runtime_5e1e03d`, `2026-12-06_062946Z_weightpack_a55595d`, benchmark
+  `2026-12-06_062345Z_weightpack-bench_a55595d` (all 8 real files byte-exact). Dependencies `sha2` 0.10.9 and
+  `miniz_oxide` 0.9.1: OSV.dev query 2026-12-06, no advisories. gitleaks is not installed here; the recorder's
+  built-in secret scan (`history_test.py verify`) reported 0 problems.
+
 ## 2026-12-06 — Develop web page reads are SSRF-checked; GitHub and remote chats stay behind the Connections switch
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-918, CWE-22, CWE-359, CWE-522, CWE-79, CWE-400 considered; OWASP LLM01

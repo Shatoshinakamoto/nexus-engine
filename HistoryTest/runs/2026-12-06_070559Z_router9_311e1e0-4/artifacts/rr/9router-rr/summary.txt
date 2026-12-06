@@ -1,0 +1,8 @@
+requests=6 seconds=11
+qwen3:0.6b length None
+qwen2.5:0.5b stop None
+qwen3:0.6b length None
+qwen2.5:0.5b stop None
+qwen3:0.6b length None
+qwen2.5:0.5b stop None
+9router loads=6

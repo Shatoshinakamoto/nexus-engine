@@ -17,18 +17,17 @@
  * Attribution: Claude desktop connectors menu and "Add from GitHub" (Anthropic). Ideas only; see CREDITS.md.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ConnectionInfo } from "../../bridge/types";
 import type { DevProject } from "../../bridge/develop-types";
 import { useBridge } from "../../lib/bridge-context";
 import { navigate, toast, useAsync } from "../../lib/store";
-import { remoteModelId } from "../../lib/develop";
+import { normalizeRepo, remoteModelId, repoHostLabel, type ConnectorTools } from "../../lib/develop";
 import { Badge, Button, Callout, Card, Input, Switch } from "../ui";
 import { Icon } from "../Icon";
 
 /** Most files added from GitHub to one message, and most bytes of one file. */
 export const MAX_GITHUB_FILES = 4;
-const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 
 /** Models per connection, asked once per session (connections.test contacts the service). */
 const modelCache = new Map<string, string[]>();
@@ -41,7 +40,7 @@ export function useConnections(): { enabled: boolean; items: ConnectionInfo[]; r
     if (!l.ok) return { ok: false as const, error: l.error };
     const remote: { value: string; label: string }[] = [];
     if (l.enabled) {
-      for (const c of l.items.filter((x) => x.kind === "openai" || x.kind === "p2p-ai")) {
+      for (const c of l.items.filter((x) => x.kind === "openai" || x.kind === "p2p-ai" || x.kind === "local")) {
         let models = modelCache.get(c.id);
         if (!models) {
           const t = await bridge.connections.test(c.id);
@@ -63,6 +62,52 @@ export function useConnections(): { enabled: boolean; items: ConnectionInfo[]; r
   };
 }
 
+/** Tools per connector, asked once per session (tools/list contacts the service); cleared by a failed call. */
+const toolCache = new Map<string, ConnectorTools["tools"]>();
+
+/**
+ * The tools of the connectors switched on for a chat. Connectors that fail to list (for example, not signed in)
+ * are left out and named in `failed`, so the chat can say why.
+ */
+export function useConnectorTools(conns: ReturnType<typeof useConnections>, on: string[]): { connectors: ConnectorTools[]; failed: { name: string; error: string }[] } {
+  const bridge = useBridge();
+  const [state, setState] = useState<{ connectors: ConnectorTools[]; failed: { name: string; error: string }[] }>({ connectors: [], failed: [] });
+  const key = on.join(",");
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const connectors: ConnectorTools[] = [];
+      const failed: { name: string; error: string }[] = [];
+      if (conns.enabled) {
+        for (const c of conns.items.filter((x) => x.kind === "mcp" && on.includes(x.id))) {
+          let tools = toolCache.get(c.id);
+          if (!tools) {
+            const r = await bridge.mcp.tools(c.id);
+            if (!r.ok) {
+              failed.push({ name: c.name, error: r.error });
+              continue;
+            }
+            tools = r.tools.map((t) => ({ name: t.name, description: t.description, readOnly: t.readOnly }));
+            toolCache.set(c.id, tools);
+          }
+          connectors.push({ id: c.id, name: c.name, tools });
+        }
+      }
+      if (live) setState({ connectors, failed });
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, conns.enabled, conns.items]);
+  return state;
+}
+
+/** Forgets a connector's cached tools (after a sign-in change or a failed call). */
+export function forgetConnectorTools(id: string): void {
+  toolCache.delete(id);
+}
+
 export interface ConnectorsMenuProps {
   web: boolean;
   research: boolean;
@@ -71,12 +116,17 @@ export interface ConnectorsMenuProps {
   openGithub: () => void;
   repos: string[];
   conns: ReturnType<typeof useConnections>;
+  /** Connector ids switched on for this chat, and the switch. */
+  mcpOn: string[];
+  setMcp: (id: string, on: boolean) => void;
+  /** Connectors that could not list their tools. */
+  mcpFailed: { name: string; error: string }[];
   onClose: () => void;
 }
 
 /** The composer's connectors menu (Claude desktop's "Search and tools"). */
 export function ConnectorsMenu(p: ConnectorsMenuProps) {
-  const chatConns = p.conns.items.filter((c) => c.kind === "openai" || c.kind === "p2p-ai");
+  const chatConns = p.conns.items.filter((c) => c.kind === "openai" || c.kind === "p2p-ai" || c.kind === "local");
   return (
     <Card className="dev-connectors" title="Connectors" actions={<Button size="sm" variant="ghost" icon="x" label="Close connectors" onClick={p.onClose} />}>
       <div className="stack small">
@@ -107,13 +157,28 @@ export function ConnectorsMenu(p: ConnectorsMenuProps) {
         <div className="dev-connector-row">
           <Icon name="book" size={15} />
           <span>
-            <strong>GitHub</strong>
+            <strong>Repositories</strong>
             <span className="muted"> {p.repos.length ? `${p.repos.length} linked repositor${p.repos.length === 1 ? "y" : "ies"}` : "link repositories on the project page"}</span>
           </span>
           <Button size="sm" disabled={!p.repos.length || !p.conns.enabled} onClick={p.openGithub}>
             Add files
           </Button>
         </div>
+        {p.conns.items
+          .filter((c) => c.kind === "mcp")
+          .map((c) => {
+            const fail = p.mcpFailed.find((f) => f.name === c.name);
+            return (
+              <div className="dev-connector-row" key={c.id}>
+                <Icon name="zap" size={15} />
+                <span>
+                  <strong>{c.name}</strong>
+                  <span className="muted"> {fail ? `not ready: ${fail.error}` : "connector tools; you approve each call"}</span>
+                </span>
+                <Switch label={`Use ${c.name}`} checked={p.mcpOn.includes(c.id)} disabled={!p.conns.enabled} onChange={(v) => p.setMcp(c.id, v)} />
+              </div>
+            );
+          })}
         <div className="dev-connector-row">
           <Icon name="layers" size={15} />
           <span>
@@ -147,9 +212,9 @@ export function GithubRepos({ project, act }: { project: DevProject; act: (a: "p
   const [err, setErr] = useState("");
   const repos = project.repos ?? [];
   const add = async () => {
-    const r = name.trim().replace(/^https:\/\/github\.com\//i, "").replace(/\.git$/, "").replace(/\/+$/, "");
-    if (!REPO_RE.test(r)) {
-      setErr("Name a repository as owner/name, for example rust-lang/rust.");
+    const r = normalizeRepo(name);
+    if (!r) {
+      setErr("Name a repository as owner/name, for example rust-lang/rust (GitHub), or host/owner/name, for example codeberg.org/forgejo/forgejo.");
       return;
     }
     // Check it exists (and that the token reaches it when private) before linking.
@@ -163,7 +228,7 @@ export function GithubRepos({ project, act }: { project: DevProject; act: (a: "p
     if (ok.ok) setName("");
   };
   return (
-    <Card title="GitHub" subtitle="Repositories this project's chats can read files from.">
+    <Card title="Repositories" subtitle="GitHub, GitLab, Codeberg, Gitea and Forgejo repositories this project's chats can read files from.">
       <div className="stack">
         {repos.length ? (
           <ul className="plain-list">
@@ -171,6 +236,7 @@ export function GithubRepos({ project, act }: { project: DevProject; act: (a: "p
               <li key={r} className="row small dev-knowledge-row">
                 <Icon name="book" size={14} />
                 <code>{r}</code>
+                <Badge tone="neutral">{repoHostLabel(r)}</Badge>
                 <Button size="sm" variant="ghost" icon="x" label={`Unlink ${r}`} onClick={() => void act("projectUpdate", { id: project.id, repos: repos.filter((x) => x !== r) })} />
               </li>
             ))}
@@ -185,13 +251,15 @@ export function GithubRepos({ project, act }: { project: DevProject; act: (a: "p
             if (name.trim()) void add();
           }}
         >
-          <Input aria-label="Link a GitHub repository" value={name} maxLength={200} placeholder="owner/name" onChange={(e) => setName(e.target.value)} />
+          <Input aria-label="Link a GitHub repository" value={name} maxLength={200} placeholder="owner/name or codeberg.org/owner/name" onChange={(e) => setName(e.target.value)} />
           <Button size="sm" type="submit" icon="plus" disabled={!name.trim()}>
             Link
           </Button>
         </form>
         {err ? <p className="small danger-text">{err}</p> : null}
-        <p className="muted small">Public repositories work as they are. For private ones add a read-only token as the key GITHUB_TOKEN under Settings › Keys. Needs Connections on.</p>
+        <p className="muted small">
+          Public repositories work as they are. For private ones add a read-only token under Settings › Keys: GITHUB_TOKEN, GITLAB_TOKEN, CODEBERG_TOKEN or GITEA_TOKEN. A self-hosted GitLab, Gitea or Forgejo is added under Connections as a code server first. Needs Connections on.
+        </p>
       </div>
     </Card>
   );
@@ -226,7 +294,7 @@ export function GithubPicker({ repos, onAdd, onClose }: { repos: string[]; onAdd
     onClose();
   };
   return (
-    <Card className="dev-github-picker" title="Add files from GitHub" actions={<Button size="sm" variant="ghost" icon="x" label="Close GitHub" onClick={onClose} />}>
+    <Card className="dev-github-picker" title="Add files from a repository" actions={<Button size="sm" variant="ghost" icon="x" label="Close GitHub" onClick={onClose} />}>
       <div className="stack small">
         <div className="row">
           {repos.length > 1 ? (

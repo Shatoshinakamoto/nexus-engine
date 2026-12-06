@@ -1,0 +1,138 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c9dc7bfd65cfbea58ab8dc8380f5cde4b630c3d25403e403356cd86be2632b4d",
+   "size": 3322
+  },
+  "artifacts/cc/9router-cc-full/claude.err": {
+   "sha256": "792627e58245398b3d1fd00aa1e0736b188104e9ba1b20404b07b11540ed7709",
+   "size": 69
+  },
+  "artifacts/cc/9router-cc-full/claude.json": {
+   "sha256": "b0726219af302bd1df55d4845fbf89de142ba1660d59ceca7528bbcc123b7596",
+   "size": 3121
+  },
+  "artifacts/cc/9router-cc-full/summary.txt": {
+   "sha256": "196c585cb1a7fc6169a5cd64478fc0b657f606cec23fee3b9b06b35ea94e25da",
+   "size": 37
+  },
+  "artifacts/cc/9router-cc-full/tap.jsonl": {
+   "sha256": "b8d8927bbad55071fafb5ad4573939fdd0a6c604cfc460a5a61d86010f6b99af",
+   "size": 858
+  },
+  "artifacts/cc/9router-cc/claude.err": {
+   "sha256": "5d7d3a2b8cf6bf7a15c3457d47f79d4cd3293ace5de9bb1f7e5a17a19d19890c",
+   "size": 226
+  },
+  "artifacts/cc/9router-cc/claude.json": {
+   "sha256": "d25a9e06da7190447e6ebb4206e4f8ce0814e46b57c5c509f98894e6a55bb315",
+   "size": 1874
+  },
+  "artifacts/cc/9router-cc/summary.txt": {
+   "sha256": "6873059c3cf15f51085b6e47188f93b0e67f7c717f7bc4f7886fe36b28094f61",
+   "size": 48
+  },
+  "artifacts/cc/9router-cc/tap.jsonl": {
+   "sha256": "399ed0d56b10c15ebc82ee5ff738741def418757d45d64adca8e9663a0c84b4e",
+   "size": 1734
+  },
+  "artifacts/cc/9router-cc/work/hello.txt": {
+   "sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+   "size": 2
+  },
+  "artifacts/cc/nexus-cc-full/claude.err": {
+   "sha256": "792627e58245398b3d1fd00aa1e0736b188104e9ba1b20404b07b11540ed7709",
+   "size": 69
+  },
+  "artifacts/cc/nexus-cc-full/claude.json": {
+   "sha256": "3818304b3b147501969c1d62e8dc102d03294bab9fd26f0f8f5c63965d2460bf",
+   "size": 1770
+  },
+  "artifacts/cc/nexus-cc-full/summary.txt": {
+   "sha256": "70731bd95783f77a60a7a50024a459dfaa3a382b5e571522d900e3e1456650b6",
+   "size": 48
+  },
+  "artifacts/cc/nexus-cc-full/tap.jsonl": {
+   "sha256": "3b66672b4604d690b5ba9d3bdaede35fe6a45a5dcc28f562e9d3ea6f527ca9f5",
+   "size": 5508
+  },
+  "artifacts/cc/nexus-cc-full/work/hello.txt": {
+   "sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+   "size": 2
+  },
+  "artifacts/tools/cc_run.sh": {
+   "sha256": "b4fa6cd99a4e014ac99fbb8b68fdf3aefb992deb7755c9e7f3b8270c16e7503f",
+   "size": 1630
+  },
+  "artifacts/tools/dump_reg.mjs": {
+   "sha256": "1982433f45a2098a8e8de3461a94c0976190d508e4dc51c6daad97fd129378d1",
+   "size": 845
+  },
+  "artifacts/tools/hermes_run.sh": {
+   "sha256": "b47430610d915b23d13b15b4a27c3d3ced69cf42dd8fbf54836b581afca9708a",
+   "size": 1493
+  },
+  "artifacts/tools/nexus-router9-test-config.json": {
+   "sha256": "3005bf84ec33c4c7e782025bd8fade697180b7c9674cc5a2a0696f45fd136315",
+   "size": 2456
+  },
+  "artifacts/tools/rr_run.sh": {
+   "sha256": "f43619086fce420ec408b8828d01d4bf26e46d43353bc7dc70856bc0069e4168",
+   "size": 1326
+  },
+  "artifacts/tools/tap.py": {
+   "sha256": "1f4cf2be139f1585d193e5dca191d2007f86ca01ccf3f30069bcb1baf84f369f",
+   "size": 3421
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "937922076739e4fc7a9b19460f2193519afcc6757216470199fad83022f107f5",
+   "size": 237
+  },
+  "results/summary.txt": {
+   "sha256": "836006a5896a1da30c9d4635321e0b69b693cabf155f2665129153e07a99e2ba",
+   "size": 347
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c5f741d2d843edf615e241f11cb9912e3652cf375614652d14c5d85f5167ebdc",
+  "run_id": "2026-12-06_070559Z_router9_311e1e0"
+ },
+ "run": {
+  "area": "router9",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T07:05:59Z",
+  "commit": "311e1e0a3b76d2e1bb763c9e80ae38788a4a1dd5",
+  "count_unit": "",
+  "date_utc": "2026-12-06T07:05:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_070559Z_router9_311e1e0-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {
+   "artifacts/tools/hermes_run.sh": {
+    "secret": 1
+   }
+  },
+  "requested_by": "port-9router-routing",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Claude Code 2.1.337 through 9router vs nexus-router9 (local qwen3:1.7b)",
+  "verdict": "pass",
+  "verdict_reason": "NEXUS passes the case 9router fails; 9router's failure reproduced with the root cause measured."
+ },
+ "schema": 1
+}

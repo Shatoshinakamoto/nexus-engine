@@ -1,0 +1,121 @@
+[06:11:36] 🐛 [DBG:STREAM] chunk #620 | size=136B | gap=71ms | total=86817B
+[06:11:37] 🐛 [DBG:STREAM] upstream EOF | chunks=630 | bytes=88325 | dur=43140ms
+[06:11:37] 🐛 [DBG:SSE] flush | provider=ollama-local | model=qwen3:0.6b | recvLines=630 | emitted=636 | events=[none]
+[06:11:37] 🟡 📊 DONE 49949ms · TTFT 6815ms · IN 2050 (CACHE ↻1) · OUT 634
+[06:11:37] 🐛 [DBG:STREAM] complete | chunks=630 | bytes=88325 | dur=43144ms
+ POST /v1/messages?beta=true 200 in 51s (next.js: 499ms, proxy.ts: 5ms, application-code: 50s)
+[06:11:50] ℹ️  [CHAT] Combo "local-fb" with 2 models (strategy: fallback, sticky: 1)
+[06:11:50] ℹ️  [COMBO] Trying model 1/2: ollama-local/qwen3:0.6b
+[06:11:50] 🟠 ▶ POST local-fb → ollama-local/qwen3:0.6b · FMT: openai→ollama · STREAM · 1 MSG · ACC:Ollama Local
+[06:11:50] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=95B | connectTimeout=60000ms
+[06:12:50] 🐛 [DBG:FETCH] OLLAMA-LOCAL ✖ Error: Upstream did not send response headers within 60000 ms (connect timeout)
+[06:12:53] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=95B | connectTimeout=60000ms
+[06:13:53] 🐛 [DBG:FETCH] OLLAMA-LOCAL ✖ Error: Upstream did not send response headers within 60000 ms (connect timeout)
+[06:13:56] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=95B | connectTimeout=60000ms
+[06:14:56] 🐛 [DBG:FETCH] OLLAMA-LOCAL ✖ Error: Upstream did not send response headers within 60000 ms (connect timeout)
+[06:14:59] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=95B | connectTimeout=60000ms
+[06:15:59] 🐛 [DBG:FETCH] OLLAMA-LOCAL ✖ Error: Upstream did not send response headers within 60000 ms (connect timeout)
+[06:15:59] 🟠 ✗ ERROR 502 · ollama-local/qwen3:0.6b · 249026ms
+    [502]: Upstream did not send response headers within 60000 ms
+    Error: Upstream did not send response headers within 60000 ms
+    at Timeout.eval [as _onTimeout] (webpack-internal:///(rsc)/./open-sse/executors/base.js:156:35)
+    at listOnTimeout (node:internal/timers:585:17)
+    at process.processTimers (node:internal/timers:521:7)
+    at /tmp/upstream/9router/node_modules/undici/index.js:157:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async fetchWithTlsFallback (webpack-internal:///(rsc)/./open-sse/utils/proxyFetch.js:367:16)
+    at async OllamaLocalExecutor.execute (webpack-internal:///(rsc)/./open-sse/executors/base.js:170:34)
+    at async OllamaLocalExecutor.execute (webpack-internal:///(rsc)/./open-sse/executors/default.js:135:24)
+    at async handleChatCore (webpack-internal:///(rsc)/./open-sse/handlers/chatCore.js:462:24)
+    at async handleSingleModelChat (webpack-internal:///(rsc)/./src/sse/handlers/chat.js:322:24)
+    at async handleComboChat (webpack-internal:///(rsc)/./open-sse/services/combo.js:468:28)
+    at async POST (webpack-internal:///(rsc)/./src/app/api/v1/chat/completions/route.js:36:12)
+    at async AppRouteRouteModule.renderToResponse (/tmp/upstream/9router/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:5:30789)
+    at async AppRouteRouteModule.executeRequest (/tmp/upstream/9router/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:5:35964)
+    at async responseGenerator (webpack-internal:///(rsc)/./node_modules/next/dist/build/webpack/loaders/next-app-loader/index.js?name=app%2Fapi%2Fv1%2Fchat%2Fcompletions%2Froute&page=%2Fapi%2Fv1%2Fchat%2Fcompletions%2Froute&appPaths=&allNormalizedAppPaths=&pagePath=private-next-app-dir%2Fapi%2Fv1%2Fchat%2Fcompletions%2Froute.js&appDir=%2Ftmp%2Fupstream%2F9router%2Fsrc%2Fapp&pageExtensions=tsx&pageExtensions=ts&pageExtensions=jsx&pageExtensions=js&rootDir=%2Ftmp%2Fupstream%2F9router&isDev=true&tsconfigPath=&basePath=&assetPrefix=&nextConfigOutput=standalone&preferredRegion=&middlewareConfig=e30%3D&isGlobalNotFoundEnabled=&explicitParallelRouteChildren=true&strictRouteMatching=true&isFinalRouteMatcher=!:238:50)
+    at async AppRouteRouteModule.handleResponse (/tmp/upstream/9router/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:1:278213)
+    at async handleResponse (webpack-internal:///(rsc)/./node_modules/next/dist/build/webpack/loaders/next-app-loader/index.js?name=app%2Fapi%2Fv1%2Fchat%2Fcompletions%2Froute&page=%2Fapi%2Fv1%2Fchat%2Fcompletions%2Froute&appPaths=&allNormalizedAppPaths=&pagePath=private-next-app-dir%2Fapi%2Fv1%2Fchat%2Fcompletions%2Froute.js&appDir=%2Ftmp%2Fupstream%2F9router%2Fsrc%2Fapp&pageExtensions=tsx&pageExtensions=ts&pageExtensions=jsx&pageExtensions=js&rootDir=%2Ftmp%2Fupstream%2F9router&isDev=true&tsconfigPath=&basePath=&assetPrefix=&nextConfigOutput=standalone&preferredRegion=&middlewareConfig=e30%3D&isGlobalNotFoundEnabled=&explicitParallelRouteChildren=true&strictRouteMatching=true&isFinalRouteMatcher=!:311:32)
+    at async handleRequest (webpack-internal:///(rsc)/./node_modules/next/dist/build/webpack/loaders/next-app-loader/index.js?name=app%2Fapi%2Fv1%2Fchat%2Fcompletions%2Froute&page=%2Fapi%2Fv1%2Fchat%2Fcompletions%2Froute&appPaths=&allNormalizedAppPaths=&pagePath=private-next-app-dir%2Fapi%2Fv1%2Fchat%2Fcompletions%2Froute.js&appDir=%2Ftmp%2Fupstream%2F9router%2Fsrc%2Fapp&pageExtensions=tsx&pageExtensions=ts&pageExtensions=jsx&pageExtensions=js&rootDir=%2Ftmp%2Fupstream%2F9router&isDev=true&tsconfigPath=&basePath=&assetPrefix=&nextConfigOutput=standalone&preferredRegion=&middlewareConfig=e30%3D&isGlobalNotFoundEnabled=&explicitParallelRouteChildren=true&strictRouteMatching=true&isFinalRouteMatcher=!:455:5)
+    at async DevServer.renderToResponseWithComponentsImpl (/tmp/upstream/9router/node_modules/next/dist/server/base-server.js:1778:9)
+    at async DevServer.renderPageComponent (/tmp/upstream/9router/node_modules/next/dist/server/base-server.js:1837:24)
+    at async DevServer.renderToResponseImpl (/tmp/upstream/9router/node_modules/next/dist/server/base-server.js:1880:36)
+    at async DevServer.pipeImpl (/tmp/upstream/9router/node_modules/next/dist/server/base-server.js:1314:25)
+    at async NextNodeServer.handleCatchallRenderRequest (/tmp/upstream/9router/node_modules/next/dist/server/next-server.js:363:17)
+    at async DevServer.handleRequestImpl (/tmp/upstream/9router/node_modules/next/dist/server/base-server.js:1036:17)
+    at async /tmp/upstream/9router/node_modules/next/dist/server/dev/next-dev-server.js:392:20
+    at async Span.traceAsyncFn (/tmp/upstream/9router/node_modules/next/dist/trace/trace.js:168:20)
+    at async DevServer.handleRequest (/tmp/upstream/9router/node_modules/next/dist/server/dev/next-dev-server.js:388:24)
+    at async invokeRender (/tmp/upstream/9router/node_modules/next/dist/server/lib/router-server.js:379:21)
+    at async handleRequest (/tmp/upstream/9router/node_modules/next/dist/server/lib/router-server.js:588:24)
+    at async requestHandlerInner (/tmp/upstream/9router/node_modules/next/dist/server/lib/router-server.js:660:13)
+    at async requestHandlerImpl (/tmp/upstream/9router/node_modules/next/dist/server/lib/router-server.js:693:20)
+    at async Server.requestListener (/tmp/upstream/9router/node_modules/next/dist/server/lib/start-server.js:219:13)
+[06:15:59] ⚠️  [AUTH] Ollama Local locked modelLock_qwen3:0.6b for 30s [502]
+❌ ollama-local [502]: [502]: Upstream did not send response headers within 60000 ms
+[06:15:59] ⚠️  [FALLBACK] ⇄ ACC:Ollama Local UNAVAILABLE (502) → NEXT ACCOUNT
+[06:15:59] ⚠️  [AUTH] ollama-local | all 1 accounts locked for qwen3:0.6b (reset after 30s) | lastError=[502]: Upstream did not send response headers with
+[06:15:59] ⚠️  [CHAT] [ollama-local/qwen3:0.6b] [502]: Upstream did not send response headers within 60000 ms (reset after 30s)
+[06:15:59] ⚠️  [COMBO] Model ollama-local/qwen3:0.6b failed, trying next {"status":503}
+[06:15:59] ℹ️  [COMBO] Trying model 2/2: ollama-local/qwen2.5:0.5b
+[06:15:59] 🟠 ▶ POST local-fb → ollama-local/qwen2.5:0.5b · FMT: openai→ollama · STREAM · 1 MSG · ACC:Ollama Local
+[06:15:59] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=97B | connectTimeout=60000ms
+[06:16:59] 🐛 [DBG:FETCH] OLLAMA-LOCAL ✖ Error: Upstream did not send response headers within 60000 ms (connect timeout)
+[06:17:02] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=97B | connectTimeout=60000ms
+[06:18:02] 🐛 [DBG:FETCH] OLLAMA-LOCAL ✖ Error: Upstream did not send response headers within 60000 ms (connect timeout)
+[06:18:05] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=97B | connectTimeout=60000ms
+ POST /v1/chat/completions 200 in 6.7min (next.js: 44ms, proxy.ts: 4ms, application-code: 6.7min)
+[06:18:49] 🐛 [DBG:FETCH] OLLAMA-LOCAL ✖ TypeError: fetch failed
+[06:18:52] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=97B | connectTimeout=60000ms
+[06:18:53] 🐛 [DBG:FETCH] OLLAMA-LOCAL ← 200 | ttft=1219ms | ct=application/x-ndjson | cl=?
+[06:18:53] 🐛 [DBG:STREAM] pipe start | stallTimeout=360000ms
+[06:18:53] 🐛 [DBG:STREAM] chunk #1 | size=133B | gap=3ms | total=133B
+[06:18:53] ℹ️  [COMBO] Model ollama-local/qwen2.5:0.5b succeeded
+[06:18:53] 🐛 [DBG:STREAM] chunk #2 | size=129B | gap=26ms | total=262B
+[06:18:53] 🐛 [DBG:STREAM] chunk #3 | size=130B | gap=31ms | total=392B
+[06:18:54] ℹ️  [CHAT] Combo "local-rr" with 2 models (strategy: round-robin, sticky: 1)
+[06:18:54] ℹ️  [COMBO] Trying model 1/2: ollama-local/qwen3:0.6b
+[06:18:54] 🟠 ▶ POST local-rr → ollama-local/qwen3:0.6b · FMT: openai→ollama · JSON · 1 MSG · ACC:Ollama Local
+[06:18:54] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=114B | connectTimeout=60000ms
+[06:18:55] 🐛 [DBG:FETCH] OLLAMA-LOCAL ← 200 | ttft=1876ms | ct=application/json; charset=utf-8 | cl=?
+[06:18:55] 🟠 📊 DONE 1887ms · IN 12 · OUT 20
+[06:18:55] ℹ️  [COMBO] Model ollama-local/qwen3:0.6b succeeded
+ POST /v1/chat/completions 200 in 1903ms (next.js: 1.9ms, proxy.ts: 3ms, application-code: 1898ms)
+[06:18:55] ℹ️  [CHAT] Combo "local-rr" with 2 models (strategy: round-robin, sticky: 1)
+[06:18:55] ℹ️  [COMBO] Trying model 1/2: ollama-local/qwen2.5:0.5b
+[06:18:55] 🟠 ▶ POST local-rr → ollama-local/qwen2.5:0.5b · FMT: openai→ollama · JSON · 1 MSG · ACC:Ollama Local
+[06:18:55] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=116B | connectTimeout=60000ms
+[06:18:57] 🐛 [DBG:FETCH] OLLAMA-LOCAL ← 200 | ttft=1162ms | ct=application/json; charset=utf-8 | cl=?
+[06:18:57] 🟠 📊 DONE 1167ms · IN 31 · OUT 10
+[06:18:57] ℹ️  [COMBO] Model ollama-local/qwen2.5:0.5b succeeded
+ POST /v1/chat/completions 200 in 1184ms (next.js: 1.7ms, proxy.ts: 8ms, application-code: 1174ms)
+[06:18:57] ℹ️  [CHAT] Combo "local-rr" with 2 models (strategy: round-robin, sticky: 1)
+[06:18:57] ℹ️  [COMBO] Trying model 1/2: ollama-local/qwen3:0.6b
+[06:18:57] 🟠 ▶ POST local-rr → ollama-local/qwen3:0.6b · FMT: openai→ollama · JSON · 1 MSG · ACC:Ollama Local
+[06:18:57] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=114B | connectTimeout=60000ms
+[06:18:59] 🐛 [DBG:FETCH] OLLAMA-LOCAL ← 200 | ttft=1829ms | ct=application/json; charset=utf-8 | cl=?
+[06:18:59] 🟠 📊 DONE 1834ms · IN 12 · OUT 20
+[06:18:59] ℹ️  [COMBO] Model ollama-local/qwen3:0.6b succeeded
+ POST /v1/chat/completions 200 in 1857ms (next.js: 1.6ms, proxy.ts: 10ms, application-code: 1845ms)
+[06:18:59] ℹ️  [CHAT] Combo "local-rr" with 2 models (strategy: round-robin, sticky: 1)
+[06:18:59] ℹ️  [COMBO] Trying model 1/2: ollama-local/qwen2.5:0.5b
+[06:18:59] 🟠 ▶ POST local-rr → ollama-local/qwen2.5:0.5b · FMT: openai→ollama · JSON · 1 MSG · ACC:Ollama Local
+[06:18:59] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=116B | connectTimeout=60000ms
+[06:19:00] 🐛 [DBG:FETCH] OLLAMA-LOCAL ← 200 | ttft=1103ms | ct=application/json; charset=utf-8 | cl=?
+[06:19:00] 🟠 📊 DONE 1109ms · IN 31 · OUT 10
+[06:19:00] ℹ️  [COMBO] Model ollama-local/qwen2.5:0.5b succeeded
+ POST /v1/chat/completions 200 in 1138ms (next.js: 1.7ms, proxy.ts: 12ms, application-code: 1125ms)
+[06:19:00] ℹ️  [CHAT] Combo "local-rr" with 2 models (strategy: round-robin, sticky: 1)
+[06:19:00] ℹ️  [COMBO] Trying model 1/2: ollama-local/qwen3:0.6b
+[06:19:00] 🟠 ▶ POST local-rr → ollama-local/qwen3:0.6b · FMT: openai→ollama · JSON · 1 MSG · ACC:Ollama Local
+[06:19:00] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=114B | connectTimeout=60000ms
+[06:19:01] 🐛 [DBG:FETCH] OLLAMA-LOCAL ← 200 | ttft=1457ms | ct=application/json; charset=utf-8 | cl=?
+[06:19:01] 🟠 📊 DONE 1460ms · IN 12 · OUT 20
+[06:19:01] ℹ️  [COMBO] Model ollama-local/qwen3:0.6b succeeded
+ POST /v1/chat/completions 200 in 1481ms (next.js: 6ms, proxy.ts: 5ms, application-code: 1470ms)
+[06:19:01] ℹ️  [CHAT] Combo "local-rr" with 2 models (strategy: round-robin, sticky: 1)
+[06:19:01] ℹ️  [COMBO] Trying model 1/2: ollama-local/qwen2.5:0.5b
+[06:19:01] 🟠 ▶ POST local-rr → ollama-local/qwen2.5:0.5b · FMT: openai→ollama · JSON · 1 MSG · ACC:Ollama Local
+[06:19:01] 🐛 [DBG:FETCH] OLLAMA-LOCAL → http://127.0.0.1:11500/api/chat | body=116B | connectTimeout=60000ms
+[06:19:02] 🐛 [DBG:FETCH] OLLAMA-LOCAL ← 200 | ttft=1073ms | ct=application/json; charset=utf-8 | cl=?
+[06:19:02] 🟠 📊 DONE 1077ms · IN 31 · OUT 10
+[06:19:02] ℹ️  [COMBO] Model ollama-local/qwen2.5:0.5b succeeded

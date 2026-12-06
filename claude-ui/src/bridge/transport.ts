@@ -121,6 +121,12 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       tree: (repo, ref) => c("github.tree", ref ? { repo, ref } : { repo }),
       file: (repo, path, ref) => c("github.file", ref ? { repo, path, ref } : { repo, path }),
     },
+    mcp: {
+      tools: (id) => c("mcp.tools", { id }),
+      call: (id, tool, args) => c("mcp.call", { id, tool, arguments: args }),
+      signIn: (id) => c("mcp.signIn", { id }),
+      signOut: (id) => c("mcp.signOut", { id }),
+    },
     web: {
       search: (query, connectionId) => c("web.search", connectionId ? { query, connectionId } : { query }),
       fetch: (url) => c("web.fetch", { url }),

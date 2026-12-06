@@ -1,0 +1,140 @@
+{
+ "providers": [
+  {
+   "id": "ollama-local",
+   "format": "ollama",
+   "base_url": "http://127.0.0.1:11500",
+   "key_env": null,
+   "enabled": true
+  }
+ ],
+ "combos": [
+  {
+   "name": "local-fb",
+   "strategy": "fallback",
+   "models": [
+    "ollama-local/qwen3:0.6b",
+    "ollama-local/qwen2.5:0.5b"
+   ],
+   "sticky_limit": 1,
+   "smart": {
+    "policy": "smart",
+    "threshold": 0.8
+   },
+   "judge": null
+  },
+  {
+   "name": "local-rr",
+   "strategy": "round-robin",
+   "models": [
+    "ollama-local/qwen3:0.6b",
+    "ollama-local/qwen2.5:0.5b"
+   ],
+   "sticky_limit": 1,
+   "smart": {
+    "policy": "smart",
+    "threshold": 0.8
+   },
+   "judge": null
+  },
+  {
+   "name": "local-smart",
+   "strategy": "smart",
+   "models": [
+    {
+     "model": "ollama-local/qwen2.5:0.5b",
+     "tags": [
+      "chat",
+      "fast"
+     ]
+    },
+    {
+     "model": "ollama-local/qwen3:0.6b",
+     "tags": [
+      "code",
+      "reasoning"
+     ]
+    }
+   ],
+   "sticky_limit": 1,
+   "smart": {
+    "policy": "smart",
+    "threshold": 0.8
+   },
+   "judge": null
+  },
+  {
+   "name": "local-fusion",
+   "strategy": "fusion",
+   "models": [
+    "ollama-local/qwen2.5:0.5b",
+    "ollama-local/qwen3:0.6b"
+   ],
+   "sticky_limit": 1,
+   "smart": {
+    "policy": "smart",
+    "threshold": 0.8
+   },
+   "judge": "ollama-local/qwen3:0.6b"
+  },
+  {
+   "name": "local-warm",
+   "strategy": "warm-first",
+   "models": [
+    "ollama-local/qwen3:0.6b",
+    "ollama-local/qwen2.5:0.5b"
+   ],
+   "sticky_limit": 1,
+   "smart": {
+    "policy": "smart",
+    "threshold": 0.8
+   },
+   "judge": null
+  },
+  {
+   "name": "cc",
+   "strategy": "fallback",
+   "models": [
+    "ollama-local/qwen3:1.7b",
+    "ollama-local/qwen3:0.6b"
+   ],
+   "sticky_limit": 1,
+   "smart": {
+    "policy": "smart",
+    "threshold": 0.8
+   },
+   "judge": null
+  },
+  {
+   "name": "hermes",
+   "strategy": "fallback",
+   "models": [
+    "ollama-local/llama3.2:3b",
+    "ollama-local/llama3.2:1b"
+   ],
+   "sticky_limit": 1,
+   "smart": {
+    "policy": "smart",
+    "threshold": 0.8
+   },
+   "judge": null
+  }
+ ],
+ "aliases": {
+  "claude-*": "local-fb"
+ },
+ "default_model": null,
+ "settings": {
+  "keep_alive": "30m",
+  "load_timeout_s": 900,
+  "first_token_timeout_s": 900,
+  "stall_timeout_s": 300,
+  "min_num_ctx": 8192,
+  "max_num_ctx": 65536,
+  "heartbeat_s": 5,
+  "ollama_think": "off",
+  "local_round_robin_warm_only": true,
+  "warm_first_everywhere": false,
+  "rescue_text_tool_calls": true
+ }
+}

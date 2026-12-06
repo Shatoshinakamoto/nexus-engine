@@ -3770,6 +3770,7 @@ dependencies = [
  "nexus-airlock",
  "nexus-p2p-profile",
  "nexus-packer",
+ "nexus-router9",
  "nexus-store",
  "regex",
  "reqwest",
@@ -3777,6 +3778,20 @@ dependencies = [
  "serde_json",
  "sha2",
  "thiserror 1.0.69",
+ "tokio",
+]
+
+[[package]]
+name = "nexus-router9"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "clap",
+ "futures-util",
+ "getrandom 0.2.17",
+ "reqwest",
+ "serde",
+ "serde_json",
  "tokio",
 ]
 
@@ -3859,6 +3874,14 @@ dependencies = [
  "serde_json",
  "thiserror 1.0.69",
  "wgpu 0.20.1",
+]
+
+[[package]]
+name = "nexus-weightpack"
+version = "0.1.0"
+dependencies = [
+ "miniz_oxide",
+ "sha2",
 ]
 
 [[package]]

@@ -6079,6 +6079,49 @@ mod serving_session {
         assert_eq!(eng.prefix_cache_stats().entries, 0);
     }
 
+    /// AR-02 (arena-nexus-engine chapter 53, patch B): two cold sessions are created before either prefills. The
+    /// first fills the prefix cache; the second, on its first prefill, must pick up those pages (late hit) and still
+    /// produce exactly the cold-run tokens. A session with processed state never takes a late hit.
+    #[test]
+    fn late_prefix_lookup_attaches_pages_filled_after_session_creation() {
+        let scratch = ScratchDir::new("prefix_late");
+        let eng = engine(&scratch);
+        let cold = engine(&ScratchDir::new("prefix_late_cold"));
+        let base: Vec<u32> = (0..70).map(|i| 4 + (i * 5 % 13)).collect();
+        let mut a = base.clone();
+        a.extend([5, 6]);
+        let mut b = base.clone();
+        b.extend([9, 8, 7]);
+        eng.enable_prefix_cache(2, 4096);
+        let want_b = run(&cold, &b, 12, SpecOptions::off());
+        let params = GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() };
+        // Both sessions start cold: nothing is cached yet.
+        let mut sa = eng.begin_session(a.clone(), &params, SpecOptions::off()).unwrap();
+        let mut sb = eng.begin_session(b.clone(), &params, SpecOptions::off()).unwrap();
+        assert_eq!(eng.prefix_cache_stats().hits, 0);
+        let mut cb = |_: u32, _: &str| true;
+        sa.prefill(usize::MAX).unwrap();
+        while !sa.is_done() {
+            sa.step(&mut cb).unwrap();
+        }
+        sa.finish(&mut cb);
+        // `a` is now cached; `b` shares 70 tokens = 4 whole pages (64) with it.
+        sb.prefill(usize::MAX).unwrap();
+        while !sb.is_done() {
+            sb.step(&mut cb).unwrap();
+        }
+        let got_b = sb.finish(&mut cb);
+        let st = eng.prefix_cache_stats();
+        assert_eq!(got_b.token_ids, want_b.token_ids, "late hit must not change the output");
+        assert_eq!((st.late_hits, st.hits, st.reused_tokens), (1, 1, 64), "{st:?}");
+        // A session that already ran part of its prompt is never given a late hit.
+        let mut sc = eng.begin_session(vec![3; 40], &params, SpecOptions::off()).unwrap();
+        sc.prefill(8).unwrap();
+        let before = eng.prefix_cache_stats().late_hits;
+        sc.prefill(usize::MAX).unwrap();
+        assert_eq!(eng.prefix_cache_stats().late_hits, before);
+    }
+
     #[allow(clippy::duplicated_attributes)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     #[allow(clippy::useless_attribute)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// SECURITY: the batched pass must be bit-identical to the serial one (no divergence an attacker could use to

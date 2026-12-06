@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95661b28dc2fe890f4d6b36031e65380d5e78b5011d5cb5424737cb5170b02a8",
+   "size": 2104
+  },
+  "artifacts/rr/9router-rr/answers.txt": {
+   "sha256": "99f65601191fa7336ad5028ff3a1ca36777d322d254699770c84ff8fd0b0da9f",
+   "size": 138
+  },
+  "artifacts/rr/9router-rr/summary.txt": {
+   "sha256": "88770b151a2fb7dd7f14a99f4ba6600c42acb1fb7d42ffd4b242685a02aed6ce",
+   "size": 176
+  },
+  "artifacts/rr/nexus-rr/answers.txt": {
+   "sha256": "e2ab8b6f4ca727368b32b224c121eca88bf9658be88465238687d259f99f739f",
+   "size": 116
+  },
+  "artifacts/rr/nexus-rr/summary.txt": {
+   "sha256": "d3f442a53d041734578be61a36dd36cac00586a262877ae7a81b78dd790f7e24",
+   "size": 151
+  },
+  "artifacts/tools/cc_run.sh": {
+   "sha256": "b4fa6cd99a4e014ac99fbb8b68fdf3aefb992deb7755c9e7f3b8270c16e7503f",
+   "size": 1630
+  },
+  "artifacts/tools/dump_reg.mjs": {
+   "sha256": "1982433f45a2098a8e8de3461a94c0976190d508e4dc51c6daad97fd129378d1",
+   "size": 845
+  },
+  "artifacts/tools/hermes_run.sh": {
+   "sha256": "b47430610d915b23d13b15b4a27c3d3ced69cf42dd8fbf54836b581afca9708a",
+   "size": 1493
+  },
+  "artifacts/tools/nexus-router9-test-config.json": {
+   "sha256": "3005bf84ec33c4c7e782025bd8fade697180b7c9674cc5a2a0696f45fd136315",
+   "size": 2456
+  },
+  "artifacts/tools/rr_run.sh": {
+   "sha256": "f43619086fce420ec408b8828d01d4bf26e46d43353bc7dc70856bc0069e4168",
+   "size": 1326
+  },
+  "artifacts/tools/tap.py": {
+   "sha256": "1f4cf2be139f1585d193e5dca191d2007f86ca01ccf3f30069bcb1baf84f369f",
+   "size": 3421
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "26f8952caff7fb0e461e2df1dbf063165b9c7b6e3addc6ecc9760127e2aa9cf4",
+   "size": 186
+  },
+  "results/summary.txt": {
+   "sha256": "0761f6073fe3751a3f813c2ea75414d514d7fc3ee65bc1173a5c0e8f493b1821",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fe3445f496efdc7f6130715fec3aa38d6dce6ae1fb70535c5c1554f00e596142",
+  "run_id": "2026-12-06_070559Z_router9_311e1e0-3"
+ },
+ "run": {
+  "area": "router9",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T07:05:59Z",
+  "commit": "311e1e0a3b76d2e1bb763c9e80ae38788a4a1dd5",
+  "count_unit": "",
+  "date_utc": "2026-12-06T07:05:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_070559Z_router9_311e1e0-4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {
+   "artifacts/tools/hermes_run.sh": {
+    "secret": 1
+   }
+  },
+  "requested_by": "port-9router-routing",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Round robin over two local models with one loaded slot: reloads per request",
+  "verdict": "pass",
+  "verdict_reason": "Thrash reproduced for 9router, absent in NEXUS."
+ },
+ "schema": 1
+}

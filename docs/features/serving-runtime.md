@@ -319,7 +319,15 @@ cache (an `Arc` clone per page, no copy). `begin_session` finds the entry with t
 prefilling after it. Appending to a shared page copies it first (copy-on-write), so no session can change another's
 cache. Only attention-only models take part (an SSM state cannot be shared page-wise). Works in the serial path, in
 the batching scheduler and after a preemption restart. Counters: `/api/ps` -> `nexus_serving.prefix_cache`
-(`entries`, `cached_tokens`, `hits`, `misses`, `reused_tokens`).
+(`entries`, `cached_tokens`, `hits`, `misses`, `reused_tokens`, `late_hits`).
+
+**Late lookup (`AR-02`, 2026-12-06, from Arena's `arena-nexus-engine` chapter 53 patch B).** When two requests with
+the same long prompt start together, both miss the cache at creation. A session that missed now checks the cache once
+more just before it runs its first prompt token; if the other request has finished and offered the prefix by then,
+the session attaches those pages and skips that work. Only an untouched session qualifies (nothing processed, no
+pictures, no injected tokens, no session adapter, attention-only model), so the attached KV is exactly what it would
+have computed. A late hit counts in `hits`, `reused_tokens` and `late_hits`; the earlier miss is not counted twice.
+It does not wait for an in-flight prefix (arena patch D); that stays open as `AR-20`.
 
 ### How it is secure
 Bounded by entry count and total tokens with LRU eviction (CWE-400). Reuse is exact: causal attention makes a token's
@@ -345,7 +353,9 @@ cache, serial and with batching on.
 
 ### Test evidence
 `serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs` (pages shared, copy-on-write keeps cached pages
-intact, bounds) and `tests/real/runtime/test_prefix_sharing_real.py`.
+intact, bounds), `serving_session::late_prefix_lookup_attaches_pages_filled_after_session_creation` (two cold
+sessions, the second takes a 64-token late hit and its tokens equal a cold run) and
+`tests/real/runtime/test_prefix_sharing_real.py`.
 
 Runs: [`2026-11-28_170033Z_runtime-prefix-sharing_f411114`](../../HistoryTest/runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) (cargo 680 passed, 0 failed, 5 skipped), [`2026-11-28_170253Z_runtime-prefix-sharing-real_f411114`](../../HistoryTest/runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) (real prefix sharing plus serving, batching, supervisor and batched-forward suites, 18 passed).
 

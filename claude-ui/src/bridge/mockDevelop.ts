@@ -8,6 +8,7 @@
  * Dependencies: bridge/develop-types.
  */
 
+import { normalizeRepo } from "../lib/develop";
 import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, NoteFormat, RoutingPolicy } from "./develop-types";
 
 const NOTE_FORMATS: readonly NoteFormat[] = ["markdown", "code", "text", "json", "mermaid", "csv"];
@@ -282,9 +283,9 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
       if ("bypassUntil" in p) return fail("Use Bypass permissions in the chat to change this.");
       if (model && ("instructions" in p || "knowledge" in p || "repos" in p || "archived" in p))
         return fail("Only the person can change project instructions, knowledge, repositories or archiving.");
-      // SECURITY: same owner/name allow-list as the shell's github::check_repo (CWE-20).
-      if (Array.isArray(p.repos) && (p.repos as unknown[]).some((r) => typeof r !== "string" || !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(r) || r.endsWith("/.") || r.endsWith("/..")))
-        return fail("Repositories must look like owner/name.");
+      // SECURITY: same allow-list as the shell's forge::check_any_repo: GitHub owner/name or host/path (CWE-20).
+      if (Array.isArray(p.repos) && (p.repos as unknown[]).some((r) => typeof r !== "string" || normalizeRepo(r) !== r))
+        return fail("Repositories must look like owner/name or host/owner/name.");
       if (
         Array.isArray(p.knowledge) &&
         (p.knowledge as unknown[]).some((k) => typeof k !== "string" || (!k.startsWith("https://") && (k.includes("://") || k.startsWith("/") || k.split(/[\\/]/).includes(".."))))

@@ -50,6 +50,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/MCP-GATEWAY.md`](./MCP-GATEWAY.md) | Operator deployment guide for the authenticated MCP Gateway, policy configuration, and current verification boundary. |
 | [`docs/roadmap/SWEEP-MODES-ROADMAP.md`](./roadmap/SWEEP-MODES-ROADMAP.md) | Sweep modes and selective retrieval roadmap/TODO (`SWP-*`): data-slice modes, three-level retrieval config, research and weight-slice items, benchmarks. |
 | [`docs/research/selective-retrieval-plan.md`](./research/selective-retrieval-plan.md) | Cited forward plan for smarter selective retrieval: BM25, HyDE, ColBERT, Mamba, RAPTOR, Quest, Self-RAG, CALM, LayerSkip, MoE offloading; experiments EXP-SWP-01..06. |
+| [`docs/research/arena-ideas-catalog.md`](./research/arena-ideas-catalog.md) | Catalogue (2026-12-06) of every idea in all 181 Arena `arena-nexus-engine` Markdown files, including the BioLLM brainstorm: done / concrete / possible / speculative / rejected, with small real-model lab tests (L1-L11) that promoted or closed the uncertain ones. |
+| [`docs/research/arena-suggestions-audit.md`](./research/arena-suggestions-audit.md) | Audit (2026-12-06) of every suggestion in Arena's `arena-nexus-engine` research (roadmap NX-01..14, chapters 37 and 42-53, compression chapters 11-41) against main: done / partial / gap / not adopted, with `AR-` ids for the remaining work. |
 | [`docs/research/runtime-methods-brainstorm.md`](./research/runtime-methods-brainstorm.md) | Measured brainstorm (2026-12-05): kernel-bound CPU decode (`eta` about 0.21), width cost, assembly-line and thermodynamic framing, Gaussian/Fibonacci/Pythagorean jobs, shared-prefix attention, 1-bit deltas, mid-prompt repair flows, predict-then-confirm Auto. Plan: [`roadmap/RUNTIME-METHODS-PLAN.md`](./roadmap/RUNTIME-METHODS-PLAN.md) (`RTM-0`..`RTM-19`). |
 | [`docs/roadmap/NEURO-SYNAPTIC-PLAN.md`](./roadmap/NEURO-SYNAPTIC-PLAN.md) | Nexus Neuro-Synaptic Runtime and `.nxn` container: what each mechanism means, applicability per model architecture (diffusers included) and per file format, where it would be implemented, corrected `.nxn` layout, decisions `NNS-D1`..`D4`, tasks `NNS-0`..`NNS-13`, first real measurement. |
 | [`docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`](./roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md) | Omnimodal Generative Efferent Cortex (`OGEC-*`): each spec mechanism in engineering terms with published work, spec claims to measure (`OGEC-C*`), applicability per architecture and format, goals, decisions, tasks `OGEC-0`..`OGEC-14`, measured results. |
@@ -75,6 +77,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/roadmap/PEER-SWARM-PLAN.md`](./roadmap/PEER-SWARM-PLAN.md) | Automatic peering and model slice swarms (`SWM-0`..`SWM-19`, 2026-12-01): NEXUS-owned STUN client/server, rendezvous and relays kept separate from P2P-AI, opt-in auto-join of model swarms, verified slice exchange, coverage of every runtime (native engines, direct loading, Rubik's Cube, NNSR and `.nxn`, OGEC, `.nxu` and swarmed sliced training), decisions and security rules. |
 | [`docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md`](./roadmap/MULTI-DEVICE-COMPUTE-PLAN.md) | Multi-GPU, GPU farms, multi-socket CPUs and large RAM (`MDC-0`..`MDC-19`, 2026-12-02): what exists today, the `wgpu` assessment (version pin, what it cannot reach), Rust GPU options (CubeCL for CUDA/ROCm/Vulkan/Metal, `cudarc`, candle features), decisions, security rules, tasks and benchmarks. |
 | [`docs/features/gpu-backends.md`](./features/gpu-backends.md) | Selectable GPU backends (`MDC-19`, 2026-12-02): the existing wgpu WGSL kernel stays default; CubeCL over wgpu 30, CUDA and ROCm HIP are optional features under the GPU safety rules. |
+| [`docs/commands/gen-provider-catalog.md`](./commands/gen-provider-catalog.md) | `scripts/gen-provider-catalog.py`: regenerates the Connections provider presets from 9router's list and the models.dev catalog. |
 | [`docs/commands/nexus-gpu-bench.md`](./commands/nexus-gpu-bench.md) | `nexus-gpu-bench`: list GPUs per backend; with `--yes-use-gpu`, compare backends for parity and speed. |
 | [`docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md`](./roadmap/ALTERNATIVE-RUNTIMES-PLAN.md) | Alternative language runtimes beside the Rust engine (`ALR-0`..`ALR-12`, 2026-12-02, **deferred by the owner** in favour of Rust options): engine protocol, Python and ONNX Runtime engines, C ABI kernel plugins, cross-engine benchmarks; the Rust desktop app stays. |
 | [`docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md`](./roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md) | Drive health, benchmark archive and opt-in diagnostics (`DRV-*`, `BENCH-*`, `DIAG-*`, 2026-12-02): drive safeguards built and planned, the benchmark archive, the opt-in diagnostics store and endpoint plan with its privacy rules. |
@@ -139,6 +142,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/router9.md`](./features/router9.md) | 9router routing ported into NEXUS (`nexus-router9`, Experimental, opt-in `/r9`): combos with fallback, round robin, smart switch, fusion, warm-first; fixes for local Ollama (prompts cut to 2,050 tokens, 60 s load/stop loops, round robin reloads); new desktop 9router tab (2026-12-06). |
 | [`docs/features/develop-tab.md`](./features/develop-tab.md) | NEXUS Desktop Develop tab (Experimental): threads, agents & swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](./roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md). |
 | [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
 | [`docs/features/gpu-safety.md`](./features/gpu-safety.md) | GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path. |
@@ -172,6 +176,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/big-model-slicing.md`](./features/big-model-slicing.md) | Real sliced loading, dynamic slicing and streaming fuse for models larger than RAM (600B-class `.nxm`). |
 | [`docs/commands/nexus-ollama-big-model.md`](./commands/nexus-ollama-big-model.md) | `slice-plan`, `slice-run`, `slice-fuse` and `--root ALIAS=DIR`: every flag, exit codes, examples. |
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
+| [`docs/features/model-load-singleflight.md`](./features/model-load-singleflight.md) | `AR-01`: one in-flight load per model; concurrent first requests wait for it instead of each loading the model. |
+| [`docs/features/weightpack.md`](./features/weightpack.md) | Opt-in exact (lossless) model-weight codec NXWP: field split + rANS, seekable SHA-256 tiles, measured on real BF16/F16/F32/Q8_0/K-quant models against zlib/xz/zstd and Arena's Python codecs. |
 | [`docs/features/serving-runtime.md`](./features/serving-runtime.md) | Sharded matvec, paged KV, batching, speculative decoding and supervisor on the served path. |
 | [`docs/features/nexus-runtime.md`](./features/nexus-runtime.md) | Native `.nexus` autoregressive runtime and API implementation/verification status (`F-23`). |
 | [`docs/features/nexus-cogentic.md`](./features/nexus-cogentic.md) | Cogentic-style proof-discovery harness (`CG-01`, arXiv:2609.40324): orchestration kernel, adversarial dual verification, verified ledger with receipts (`POST /v1/nexus/cogentic`). |
@@ -230,6 +236,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/commands/nexus-router9.md`](./commands/nexus-router9.md) | `nexus-router9`: stand-alone 9router-compatible endpoint (`--host`, `--port`, `--config`, `--print-default-config`). |
 | [`docs/commands/nexus-develop.md`](./commands/nexus-develop.md) | `nexus-develop`: read and change the Develop board from a terminal (`show`, `act`, `actions`) and serve it to MCP clients (`mcp`). |
 | [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
@@ -247,6 +254,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/passive.md`](./commands/passive.md) | `nexus-runtime passive status / enable / disable / run-once / tune`: passive training of chosen models. |
 | [`docs/commands/licence-detect.md`](./commands/licence-detect.md) | `nexus-runtime licence-detect`: one registry licence id (or unknown) for a model file, folder, `.nxm` or project, with evidence. |
 | [`docs/commands/licence-pool.md`](./commands/licence-pool.md) | `nexus-runtime licence-pool`: which `.nxm` components a licence set lets the runtime load. |
+| [`docs/commands/nexus-weightpack.md`](./commands/nexus-weightpack.md) | `nexus-weightpack` (opt-in): pack / unpack / verify / range / bench for `.nxwp` exact weight files. |
 | [`docs/commands/nexus-fit.md`](./commands/nexus-fit.md) | `nexus-fit` (experimental): predict model fit and decode speed from a bandwidth probe and GGUF headers. |
 | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
@@ -284,6 +292,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/configuration/router9-json.md`](./configuration/router9-json.md) | `router9.json`: providers, combos, aliases and routing settings for `nexus-router9`, every key and its security impact. |
 | [`docs/configuration/environment-variables.md`](./configuration/environment-variables.md) | Complete reference of system environment variables across Track 1 and Track 2. |
 | [`docs/configuration/mcp-servers.md`](./configuration/mcp-servers.md) | Configuration guide for MCP server registration, allow-lists, rate limits, and side-effect gating. |
 | [`docs/configuration/ci-workflow.md`](./configuration/ci-workflow.md) | `.github/workflows/ci.yml`: the CI jobs, including the `desktop` job that tests NEXUS Desktop and the jobs that still test the deprecated apps, every setting and its security effect. |
@@ -301,6 +310,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/files/router9-providers.md`](./files/router9-providers.md) | `registry/router9-providers.json`: the 68-provider catalogue for the 9router tab, every entry with its reason and source, and what was left out. |
 | [`docs/files/develop-board.md`](./files/develop-board.md) | The Develop board file (`develop/board.json`): location, lock, every field and limit, who may change what. |
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |

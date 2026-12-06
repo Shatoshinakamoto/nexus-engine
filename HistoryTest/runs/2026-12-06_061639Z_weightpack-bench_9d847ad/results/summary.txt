@@ -1,0 +1,11 @@
+id: 2026-12-06_061639Z_weightpack-bench_9d847ad
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 331.9
+commit: 9d847ade1237cd156a011517762c05446f626495
+machine: cloud

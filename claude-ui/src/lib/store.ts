@@ -27,6 +27,7 @@ export type ViewId =
   | "help"
   | "settings"
   | "router"
+  | "router9"
   | "swarm"
   | "fourth"
   | "research"

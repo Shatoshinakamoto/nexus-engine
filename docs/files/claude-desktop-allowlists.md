@@ -184,7 +184,7 @@ plan P26), then `models.pick` (2026-11-30, Model Workshop intake), so there are 
 | `workspace.files`, `workspace.read`, `workspace.search` | List (at most 5,000 files, 12 folders deep, links not followed), read (UTF-8 text without NUL, at most 1 MiB) and search (plain text, case-insensitive, at most 200 hits and 64 MiB read) inside an attached folder. Paths are relative, without `..`, `.`, empty parts or a drive, and the canonical file must stay inside the folder; names that usually hold keys are never opened (section 11a) (CWE-22, CWE-59, CWE-200, CWE-400, CWE-1333). Added 2026-11-24, desktop phase 7. | 4 KiB |
 | `workspace.diff` | The line change between a file in an attached folder and new text, with the file's current SHA-256. Reads only. | 2 MiB + 8 KiB |
 | `connections.list` | The switch and the saved connections (id, name, kind, address, key name; never a key). Added 2026-11-24, desktop phase 8. | 4 KiB |
-| `connections.save` | Add or edit one connection. Checked by the shell (section 11b); a new connection, a new address or a different key asks in a native dialog that names the host and the key (CWE-522, CWE-862); at most 16. Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `connections.save` | Add or edit one connection. Checked by the shell (section 11b); a new connection, a new address or a different key asks in a native dialog that names the host and the key (CWE-522, CWE-862); at most 16 (64 since 2026-12-06). Added 2026-11-24, desktop phase 8. | 4 KiB |
 | `connections.remove` | Remove one connection by id; recorded in Activity. Added 2026-11-24, desktop phase 8. | 4 KiB |
 | `connections.setEnabled` | The Connections switch (off by default). Switching on asks in a native dialog listing the saved hosts; switching off does not ask and is recorded. Added 2026-11-24, desktop phase 8. | 4 KiB |
 | `connections.test` | Ask one connection's `/v1/models` with its key: refused with E_PRIVACY_LOCK while the switch is off; https only, no redirects, certificate checks on, 10 s, 1 MiB; only allow-listed model ids come back; recorded with the host (CWE-918, CWE-295, CWE-400, NIST AU-2). Added 2026-11-24, desktop phase 8. | 4 KiB |
@@ -195,6 +195,10 @@ plan P26), then `models.pick` (2026-11-30, Model Workshop intake), so there are 
 | `github.file` | One text file (path allow-listed, no `..`; at most 512 KiB; binary refused); recorded with repo and path. Added 2026-12-06, DEV-25. | 4 KiB |
 | `web.search` | Search with the first (or the named) SearXNG or Brave Search connection; query at most 400 characters, at most 10 results; recorded with the host only (no query). Added 2026-12-06, Develop DEV-26. | 4 KiB |
 | `web.fetch` | Read one public https page as text: see section 11d. Added 2026-12-06, DEV-26. | 4 KiB |
+| `mcp.tools` | List a connector's tools (saved Connection of kind `mcp`; behind the Connections switch; key or OAuth tokens from the key store; at most 5 pages, 200 tools, names allow-listed, descriptions cut to 1,000 characters, schemas to 8 KiB). Added 2026-12-06, Develop DEV-31. | 4 KiB |
+| `mcp.call` | Run one connector tool: asks in a native dialog every time showing connector, tool and arguments; arguments at most 64 KiB; text result at most 64 KiB (media left out); 60 s; audit keeps host and tool only. Added 2026-12-06, DEV-31. | 128 KiB |
+| `mcp.signIn` | OAuth 2.1 sign-in for a connector: section 11e. Added 2026-12-06, DEV-31. | 4 KiB |
+| `mcp.signOut` | Forget a connector's OAuth tokens and session; recorded in Activity. Added 2026-12-06, DEV-31. | 4 KiB |
 
 Caps are in `method_payload_bytes` and `DEFAULT_PAYLOAD_BYTES` in `claude-rust/core/src/limits.rs` (the removed
 Electron shell kept them in `src/main/limits.ts`; the caps of methods added after it was removed are listed in
@@ -331,6 +335,16 @@ need review by the code owner and a row here with the date and the reason.
 A host name that resolves to a private or loopback address is not detected (DNS is not checked before the request),
 so only add services you trust. Loosening a rule needs review by the app's maintainers.
 
+Added 2026-12-06 (Develop DEV-33, owner request): kind `local` uses `check_local_url` instead: http or https; the
+host must be `localhost`, `127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` or `fc00::/7`
+(IP literals only, so DNS cannot redirect it); no credentials, query or fragment; a key over plain http only to
+loopback. The shared fetcher picks its client per request (`ReqwestFetcher::client_for`): plain http only for those
+hosts, through a client that never uses the system proxy; https elsewhere through the https-only client. Kinds
+`gitlab` and `gitea` (self-hosted code servers, DEV-34) use the normal https rules.
+
+Added 2026-12-06 (Develop DEV-30): kind `mcp` (a remote MCP server; the same address rules). Request addresses are
+joined like the OpenAI SDKs (`api_url`): an address with a path gets `/<route>`, a bare host gets `/v1/<route>`.
+
 Added 2026-12-06 (Develop DEV-26): kinds `searxng` (any https address, JSON search output must be on) and `brave`
 (address must be `https://api.search.brave.com` and a key must be picked).
 
@@ -349,3 +363,37 @@ Research).
 | 2 MiB read cap, text types only (`text/*`, XHTML, JSON, XML), 60,000 characters of text kept | CWE-400. |
 
 Loosening a rule needs review by the app's maintainers.
+
+### 11e. Connector sign-in (`mcp.signIn`)
+
+`mcp_oauth.rs` and `mcp_bridge.rs` in [`claude-rust/core/src/`](../../claude-rust/core/src/), added 2026-12-06 by
+the Develop thread (owner request: Claude's default connectors and more).
+
+| Rule | Why |
+|---|---|
+| Metadata from the connector's `WWW-Authenticate` `resource_metadata` or its well-known paths (RFC 9728), then the authorization server's (RFC 8414); `S256` must be listed | No sign-in without PKCE (RFC 9700, CWE-352). |
+| Every metadata, registration, authorization and token endpoint: https, no credentials or fragment, not `localhost`, IP literals only when public | Sign-in steps cannot be pointed at this computer or the local network (CWE-918). |
+| The protected resource named by the metadata must match the connector address; the token request carries `resource` (RFC 8707) | Tokens are bound to that connector and not reused elsewhere (CWE-522). |
+| Dynamic client registration (RFC 7591) as a public client; redirect `http://127.0.0.1:<random port>/callback` (RFC 8252) | No client secret to keep; nothing listens beyond loopback. |
+| A native dialog ("Sign in to …?") before the browser opens; the opener takes https only, no leading `-`, no control characters | The person decides; the opener cannot be turned into a program launch (CWE-88). |
+| Callback listener: loopback peers only, `GET /callback` only, 8 KiB request head, at most 32 connections, 5 minutes; `state` compared in constant time; the reply page has a CSP and no script | Stray or forged callbacks are refused (CWE-352, CWE-400, CWE-208). |
+| Tokens stored in the key store as `mcp-oauth.<connection id>`, refreshed 60 s before expiry; Sign out removes them | Tokens stay with other keys and never reach the page (NIST IA-5, CWE-312). |
+
+The opener is the one exception to section 1's host allow-list: it opens the address the connector's own
+authorization server names, after the person allowed the dialog that names that host. Loosening any rule needs
+review by the app's maintainers.
+
+### 11f. Code hosts other than GitHub (`github.*` with `host/path`)
+
+`forge.rs` and the forge part of `github_bridge.rs` in [`claude-rust/core/src/`](../../claude-rust/core/src/),
+added 2026-12-06 by the Develop thread (owner request: open source GitHub alternatives).
+
+| Entry | API | Stored key | Why it is there |
+|---|---|---|---|
+| `gitlab.com` | GitLab REST v4 (`/api/v4`) | `GITLAB_TOKEN` | Largest public GitLab; owner request 2026-12-06. |
+| `codeberg.org` | Forgejo / Gitea REST v1 (`/api/v1`) | `CODEBERG_TOKEN` | Main public Forgejo host; owner request 2026-12-06. |
+| `gitea.com` | Gitea REST v1 | `GITEA_TOKEN` | Gitea's own public host; owner request 2026-12-06. |
+| A saved Connection of kind `gitlab` or `gitea` | as its kind | the connection's own key | Self-hosted servers; matched by exact host and port. |
+
+Any other host is refused before a request is made. Adding a public host here needs a code change and review; a
+self-hosted server is added by the person under Connections (the save asks in a native dialog).

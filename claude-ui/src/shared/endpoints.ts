@@ -138,6 +138,14 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   // SECURITY: only the two documented keys are forwarded (CWE-915); the proxy checks the folder itself.
   sessionRootSet: (b) => ({ method: "POST", path: "/nexus/sessions/fs-root", body: pick(obj(b), ["session_id", "root"]) }),
   p2pProfile: () => ({ method: "GET", path: "/nexus/p2p/profile" }),
+  // 9router port: fixed paths under /r9; the router validates the config body itself (allow-list, sizes, URLs).
+  r9Status: () => ({ method: "GET", path: "/r9/api/status" }),
+  r9ConfigGet: () => ({ method: "GET", path: "/r9/api/config" }),
+  r9ConfigSet: (b) => ({ method: "POST", path: "/r9/api/config", body: obj(b) }),
+  r9Providers: () => ({ method: "GET", path: "/r9/api/providers" }),
+  r9Models: () => ({ method: "GET", path: "/r9/v1/models" }),
+  // SECURITY: only model, messages and max_tokens are forwarded and streaming is forced off (CWE-915).
+  r9Test: (b) => ({ method: "POST", path: "/r9/v1/chat/completions", body: { ...pick(obj(b), ["model", "messages", "max_tokens"]), stream: false } }),
 };
 
 export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {

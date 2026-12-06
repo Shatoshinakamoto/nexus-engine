@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 60] = [
+pub const BRIDGE_METHODS: [&str; 64] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -68,6 +68,10 @@ pub const BRIDGE_METHODS: [&str; 60] = [
     "connections.test",
     // Chat through a saved connection from Develop (plan DEV-27, 2026-12-06): asks once per connection per run.
     "connections.complete",
+    "mcp.tools",
+    "mcp.call",
+    "mcp.signIn",
+    "mcp.signOut",
     // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
     "models.pick",
     "develop.get",
@@ -87,7 +91,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 30] = [
+pub const PROXY_ACTIONS: [&str; 36] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -118,6 +122,13 @@ pub const PROXY_ACTIONS: [&str; 30] = [
     "sessionRootGet",
     "sessionRootSet",
     "p2pProfile",
+    // 9router port (nexus-router9 under /r9 in nexus-proxy, opt-in NEXUS_ROUTER9=1): the 9router tab.
+    "r9Status",
+    "r9ConfigGet",
+    "r9ConfigSet",
+    "r9Providers",
+    "r9Models",
+    "r9Test",
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
@@ -231,7 +242,7 @@ pub const RUNTIME_ACTIONS: [&str; 95] = [
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
-pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
+pub const SENSITIVE_PROXY_ACTIONS: [&str; 9] = [
     "statePrune",
     "memoriesDelete",
     "failuresClear",
@@ -240,6 +251,8 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
     "configSet",
     "configReset",
     "sessionRootSet",
+    // Replaces the 9router routing config: which models and clouds receive prompts.
+    "r9ConfigSet",
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
