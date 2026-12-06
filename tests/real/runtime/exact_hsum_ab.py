@@ -103,9 +103,6 @@ def main() -> int:
             f"[{k}] decode {row[f'decode_tps_{k}']} tok/s" + (f" prefill {row.get(f'prefill_ms_{k}')} ms" if ttfts[k] else "")
             for k in settings) + f"  same={same}", flush=True)
         rows.append(row)
-        print(f"{m.name:<40} decode {row['decode_tps_off']} -> {row['decode_tps_on']} tok/s  "
-              f"prefill({row['long_prompt_tokens']} tok) {row['prefill_ms_off']} -> {row['prefill_ms_on']} ms  "
-              f"same={same}", flush=True)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps({"settings": settings, "tokens": a.tokens, "reps": a.reps, "long_words": a.long_words,
                                  "models": rows, "failures": failures}, indent=2))
