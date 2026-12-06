@@ -6,20 +6,25 @@
 //!
 //! Synopsis:
 //! ```text
-//! nexus-weightpack pack   <src> <dst.nxwp> [--tile BYTES] [--threads N] [--min-gain PCT] [--no-self-check]
-//! nexus-weightpack unpack <src.nxwp> <dst> [--max-output BYTES] [--threads N]
-//! nexus-weightpack verify <src.nxwp> [--expect-sha256 HEX] [--max-output BYTES] [--threads N]
-//! nexus-weightpack range  <src.nxwp> <offset> <length> <dst>
+//! nexus-weightpack pack   <src> <dst.nxwp> [--base FILE] [--tile BYTES] [--threads N] [--min-gain PCT] [--no-self-check]
+//! nexus-weightpack unpack <src.nxwp> <dst> [--base FILE] [--max-output BYTES] [--threads N]
+//! nexus-weightpack verify <src.nxwp> [--base FILE] [--expect-sha256 HEX] [--max-output BYTES] [--threads N]
+//! nexus-weightpack range  <src.nxwp> <offset> <length> <dst> [--base FILE]
 //! nexus-weightpack bench  <src> [--threads N] [--tile BYTES] [--min-gain PCT] [--repeat N]
 //! ```
 //! Output: one JSON object on stdout (no file contents, no absolute paths, CWE-200). Exit 0 ok, 1 failure,
 //! 2 usage error.
 //!
+//! `--base FILE` (AR-C6): pack a fine-tune as a delta against its base model; restoring needs the same base,
+//! checked by length and SHA-256 recorded in the container.
+//!
 //! Security controls: inputs are paths the operator typed; outputs are created with `create_new` into a
 //! `.partial` sibling and renamed only after every hash check passes, and never over an existing file (CWE-73,
 //! CWE-367 best effort); decoded size capped by `--max-output` (default 1 TiB, CWE-400); no shell, no network.
 
-use nexus_weightpack::{pack, unpack, Codec, PackOptions, Reader, Stats, DEFAULT_TILE};
+use nexus_weightpack::{
+    pack, pack_delta, unpack, unpack_with_base, Codec, PackOptions, ReadSeek, Reader, Stats, DEFAULT_TILE,
+};
 use sha2::{Digest, Sha256};
 use std::fs::{File, OpenOptions};
 use std::io::{BufReader, BufWriter, Write};
@@ -43,7 +48,19 @@ struct Flags {
     expect: Option<String>,
     repeat: usize,
     min_gain: u32,
+    base: Option<PathBuf>,
     pos: Vec<String>,
+}
+
+/// Opens the `--base` file, if one was given (buffered).
+fn open_base(f: &Flags) -> Result<Option<Box<dyn ReadSeek>>, String> {
+    match &f.base {
+        Some(p) => {
+            let file = File::open(p).map_err(|e| format!("base: {e}"))?;
+            Ok(Some(Box::new(BufReader::with_capacity(4 << 20, file))))
+        }
+        None => Ok(None),
+    }
 }
 
 fn parse(args: &[String]) -> Flags {
@@ -57,6 +74,7 @@ fn parse(args: &[String]) -> Flags {
         expect: None,
         repeat: 3,
         min_gain: nexus_weightpack::rans::MIN_GAIN_PCT,
+        base: None,
         pos: Vec::new(),
     };
     let mut i = 0;
@@ -95,6 +113,10 @@ fn parse(args: &[String]) -> Flags {
                 i += 1;
                 // SECURITY: range-checked (CWE-20); above 50% rANS would almost never be used.
                 f.min_gain = (num(args.get(i)) as u32).min(50);
+            }
+            "--base" => {
+                i += 1;
+                f.base = Some(PathBuf::from(args.get(i).cloned().unwrap_or_else(|| usage())));
             }
             "--no-self-check" => f.self_check = false,
             s if s.starts_with("--") => usage(),
@@ -192,12 +214,16 @@ fn run() -> Result<(), String> {
                 self_check: f.self_check,
                 min_gain_pct: f.min_gain,
             };
-            let r = pack(
-                BufReader::with_capacity(4 << 20, File::open(src).map_err(|e| e.to_string())?),
-                len,
-                BufWriter::with_capacity(4 << 20, out),
-                &opts,
-            );
+            let input = BufReader::with_capacity(4 << 20, File::open(src).map_err(|e| e.to_string())?);
+            let output = BufWriter::with_capacity(4 << 20, out);
+            let r = match open_base(&f) {
+                Ok(Some(mut b)) => pack_delta(input, len, b.as_mut(), output, &opts),
+                Ok(None) => pack(input, len, output, &opts),
+                Err(e) => {
+                    let _ = std::fs::remove_file(&tmp);
+                    return Err(e);
+                }
+            };
             let st = match r {
                 Ok(s) => s,
                 Err(e) => {
@@ -228,7 +254,7 @@ fn run() -> Result<(), String> {
                 let tmp = partial(dst);
                 let out =
                     BufWriter::with_capacity(4 << 20, create_new(&tmp).map_err(|e| e.to_string())?);
-                match unpack(input, out, f.max_output, f.threads) {
+                match unpack_with_base(input, out, f.max_output, f.threads, open_base(&f)?) {
                     Ok(s) => {
                         publish(&tmp, dst)?;
                         (s, None)
@@ -250,7 +276,7 @@ fn run() -> Result<(), String> {
                         Ok(())
                     }
                 }
-                let s = unpack(input, H(&mut sink), f.max_output, f.threads)
+                let s = unpack_with_base(input, H(&mut sink), f.max_output, f.threads, open_base(&f)?)
                     .map_err(|e| e.to_string())?;
                 (s, Some(hex(&sink.finalize())))
             };
@@ -276,6 +302,9 @@ fn run() -> Result<(), String> {
             let dst = Path::new(dst);
             let mut r = Reader::open(File::open(src).map_err(|e| e.to_string())?, f.max_output)
                 .map_err(|e| e.to_string())?;
+            if let Some(b) = open_base(&f)? {
+                r.attach_base(b).map_err(|e| e.to_string())?;
+            }
             let t = Instant::now();
             let bytes = r.read_range(off, len).map_err(|e| e.to_string())?;
             let mut o = create_new(dst).map_err(|e| format!("create: {e}"))?;

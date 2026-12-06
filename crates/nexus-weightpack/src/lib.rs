@@ -43,6 +43,55 @@ pub const DEFAULT_TILE: usize = 1 << 20;
 pub const MAX_TILE: usize = 16 << 20;
 const MAX_TILES: u64 = 1 << 24;
 const HEADER_LEN: u64 = 4 + 1 + 4;
+/// Container version of a delta file (AR-C6): tiles store `original XOR base`; the header adds the base's length
+/// and SHA-256. Version-1 readers refuse it (magic/version check), so an old tool never restores wrong bytes.
+pub const VERSION_DELTA: u8 = 2;
+/// Extra header bytes of a delta file: base length (u64) + base SHA-256.
+const DELTA_EXTRA: u64 = 8 + 32;
+
+/// Any seekable byte source (a file, or a cursor in tests).
+pub trait ReadSeek: Read + Seek {}
+impl<T: Read + Seek> ReadSeek for T {}
+
+/// The base file a delta container was packed against.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BaseRef {
+    pub len: u64,
+    pub sha256: [u8; 32],
+}
+
+/// SHA-256 and length of a whole seekable source (streamed in 4 MiB pieces).
+fn hash_source(src: &mut dyn ReadSeek) -> Result<BaseRef, Error> {
+    let len = src.seek(SeekFrom::End(0))?;
+    src.seek(SeekFrom::Start(0))?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 4 << 20];
+    let mut left = len;
+    while left > 0 {
+        let n = (left as usize).min(buf.len());
+        src.read_exact(&mut buf[..n])?;
+        h.update(&buf[..n]);
+        left -= n as u64;
+    }
+    Ok(BaseRef { len, sha256: h.finalize().into() })
+}
+
+/// XORs `buf` (original offset `off`) with the base bytes at the same offset; bytes past the base's end are kept.
+///
+/// Security: reads at most `buf.len()` bytes, offsets checked (CWE-190).
+fn xor_with_base(base: &mut dyn ReadSeek, base_len: u64, off: u64, buf: &mut [u8]) -> Result<(), Error> {
+    if off >= base_len {
+        return Ok(());
+    }
+    let n = ((base_len - off).min(buf.len() as u64)) as usize;
+    let mut b = vec![0u8; n];
+    base.seek(SeekFrom::Start(off))?;
+    base.read_exact(&mut b)?;
+    for (x, y) in buf[..n].iter_mut().zip(&b) {
+        *x ^= y;
+    }
+    Ok(())
+}
 const FOOTER_LEN: u64 = 8 + 4 + 8 + 32 + 4;
 const INDEX_ENTRY: usize = 8 + 4 + 8 + 4 + 1 + 32;
 
@@ -808,10 +857,37 @@ fn par_map<T: Sync, R: Send>(items: &[T], threads: usize, f: impl Fn(&T) -> R + 
 /// # Errors
 /// I/O errors, a source that changes length while read, or a self-check mismatch (`Error::Integrity`).
 pub fn pack<R: Read + Seek, W: Write>(
+    src: R,
+    src_len: u64,
+    dst: W,
+    opts: &PackOptions,
+) -> Result<Stats, Error> {
+    pack_inner(src, src_len, dst, opts, None)
+}
+
+/// Packs `src` as a delta against `base` (AR-C6): every tile stores `src XOR base` at the same offsets, which
+/// is much more compressible when `src` is a fine-tune of `base` (measured: SmolLM2-135M instruct vs base,
+/// 0.664 -> 0.525 of the original, run 2026-12-06_104110Z). Tile and whole-file SHA-256 still cover the
+/// ORIGINAL bytes, and the header records the base's length and SHA-256, so restoring needs the exact base.
+///
+/// # Errors
+/// As [`pack`], plus I/O errors reading the base.
+pub fn pack_delta<R: Read + Seek, W: Write>(
+    src: R,
+    src_len: u64,
+    base: &mut dyn ReadSeek,
+    dst: W,
+    opts: &PackOptions,
+) -> Result<Stats, Error> {
+    pack_inner(src, src_len, dst, opts, Some(base))
+}
+
+fn pack_inner<R: Read + Seek, W: Write>(
     mut src: R,
     src_len: u64,
     mut dst: W,
     opts: &PackOptions,
+    mut base: Option<&mut dyn ReadSeek>,
 ) -> Result<Stats, Error> {
     if opts.tile == 0 || opts.tile > MAX_TILE {
         return Err(Error::Limit("tile size must be 1..=16 MiB"));
@@ -832,10 +908,20 @@ pub fn pack<R: Read + Seek, W: Write>(
         typed_regions: regions.len(),
         ..Default::default()
     };
+    // A delta file records its base so a reader can refuse the wrong one (fail closed).
+    let base_ref = match base.as_deref_mut() {
+        Some(b) => Some(hash_source(b)?),
+        None => None,
+    };
     dst.write_all(MAGIC)?;
-    dst.write_all(&[VERSION])?;
+    dst.write_all(&[if base_ref.is_some() { VERSION_DELTA } else { VERSION }])?;
     dst.write_all(&(opts.tile as u32).to_le_bytes())?;
     let mut comp_pos = HEADER_LEN;
+    if let Some(r) = base_ref {
+        dst.write_all(&r.len.to_le_bytes())?;
+        dst.write_all(&r.sha256)?;
+        comp_pos += DELTA_EXTRA;
+    }
     let mut whole = Sha256::new();
     let mut index: Vec<TileEntry> = Vec::with_capacity(plan.len());
     let mut seen: std::collections::HashMap<(u32, [u8; 32]), u32> =
@@ -848,18 +934,28 @@ pub fn pack<R: Read + Seek, W: Write>(
             let mut b = vec![0u8; t.len];
             src.read_exact(&mut b)?;
             whole.update(&b);
-            bufs.push((b, t.kind));
+            // Delta mode: hash the original here, then store `original XOR base`.
+            let orig_sha = match (base.as_deref_mut(), base_ref) {
+                (Some(bs), Some(r)) => {
+                    let h: [u8; 32] = Sha256::digest(&b).into();
+                    xor_with_base(bs, r.len, t.off, &mut b)?;
+                    Some(h)
+                }
+                _ => None,
+            };
+            bufs.push((b, t.kind, orig_sha));
         }
-        let encoded = par_map(&bufs, opts.threads, |(b, k)| {
+        let encoded = par_map(&bufs, opts.threads, |(b, k, orig_sha)| {
             let (codec, payload) = encode_tile_with(b, *k, opts.min_gain_pct);
             let ok = !opts.self_check
                 || decode_tile(codec, &payload, b.len())
                     .map(|d| &d == b)
                     .unwrap_or(false);
-            let sha: [u8; 32] = Sha256::digest(b).into();
-            (codec, payload, sha, ok)
+            // `key` hashes the stored bytes (dedup); the entry keeps the ORIGINAL bytes' hash.
+            let key: [u8; 32] = Sha256::digest(b).into();
+            (codec, payload, orig_sha.unwrap_or(key), key, ok)
         });
-        for (t, (codec, payload, sha, ok)) in group.iter().zip(encoded) {
+        for (t, (codec, payload, sha, key_sha, ok)) in group.iter().zip(encoded) {
             if !ok {
                 return Err(Error::Integrity(
                     "self-check: a tile did not decode to its source",
@@ -868,7 +964,7 @@ pub fn pack<R: Read + Seek, W: Write>(
             // Dedup (AR-C5): a tile whose length and SHA-256 match an earlier stored tile becomes a 4-byte
             // reference. SECURITY: SHA-256 is collision resistant (NIST SC-13), and readers re-verify the
             // decoded target against this tile's own hash, so a forged reference fails closed.
-            let key = (t.len as u32, sha);
+            let key = (t.len as u32, key_sha);
             let (codec, payload) = match seen.get(&key) {
                 Some(&target) => (Codec::Ref, target.to_le_bytes().to_vec()),
                 None => {
@@ -927,6 +1023,11 @@ pub struct Reader<R: Read + Seek> {
     pub original_len: u64,
     /// Declared original SHA-256.
     pub original_sha256: [u8; 32],
+    /// Base of a delta file (version 2), `None` for a plain file.
+    pub base: Option<BaseRef>,
+    /// The attached, verified base source (see [`Reader::attach_base`]).
+    base_src: Option<Box<dyn ReadSeek>>,
+    header_len: u64,
 }
 
 impl<R: Read + Seek> Reader<R> {
@@ -941,13 +1042,26 @@ impl<R: Read + Seek> Reader<R> {
         src.seek(SeekFrom::Start(0))?;
         let mut h = [0u8; HEADER_LEN as usize];
         src.read_exact(&mut h)?;
-        if &h[0..4] != MAGIC || h[4] != VERSION {
+        if &h[0..4] != MAGIC || (h[4] != VERSION && h[4] != VERSION_DELTA) {
             return Err(Error::Format("magic/version"));
         }
         let tile = u32::from_le_bytes([h[5], h[6], h[7], h[8]]) as usize;
         if tile == 0 || tile > MAX_TILE {
             return Err(Error::Format("tile size"));
         }
+        let (base, header_len) = if h[4] == VERSION_DELTA {
+            if file_len < HEADER_LEN + DELTA_EXTRA + FOOTER_LEN {
+                return Err(Error::Format("too short"));
+            }
+            let mut x = [0u8; DELTA_EXTRA as usize];
+            src.read_exact(&mut x)?;
+            let mut sha256 = [0u8; 32];
+            sha256.copy_from_slice(&x[8..40]);
+            let len = u64::from_le_bytes(x[0..8].try_into().expect("8 bytes"));
+            (Some(BaseRef { len, sha256 }), HEADER_LEN + DELTA_EXTRA)
+        } else {
+            (None, HEADER_LEN)
+        };
         src.seek(SeekFrom::Start(file_len - FOOTER_LEN))?;
         let mut f = [0u8; FOOTER_LEN as usize];
         src.read_exact(&mut f)?;
@@ -968,14 +1082,14 @@ impl<R: Read + Seek> Reader<R> {
         let idx_len = count
             .checked_mul(INDEX_ENTRY as u64)
             .ok_or(Error::Format("index size"))?;
-        if index_off < HEADER_LEN || index_off.checked_add(idx_len) != Some(file_len - FOOTER_LEN) {
+        if index_off < header_len || index_off.checked_add(idx_len) != Some(file_len - FOOTER_LEN) {
             return Err(Error::Format("index position"));
         }
         src.seek(SeekFrom::Start(index_off))?;
         let mut raw = vec![0u8; idx_len as usize];
         src.read_exact(&mut raw)?;
         let mut index = Vec::with_capacity(count as usize);
-        let (mut expect_orig, mut expect_comp) = (0u64, HEADER_LEN);
+        let (mut expect_orig, mut expect_comp) = (0u64, header_len);
         for e in raw.chunks_exact(INDEX_ENTRY) {
             let t = TileEntry {
                 orig_off: u64::from_le_bytes(e[0..8].try_into().expect("8")),
@@ -1009,13 +1123,43 @@ impl<R: Read + Seek> Reader<R> {
             index,
             original_len,
             original_sha256,
+            base,
+            base_src: None,
+            header_len,
         })
+    }
+
+    /// Attaches the base a delta file needs. The base's length and SHA-256 must equal the header's
+    /// (SECURITY: the wrong base is refused up front instead of producing wrong bytes, NIST SI-7).
+    ///
+    /// # Errors
+    /// Not a delta file, or a base that does not match.
+    pub fn attach_base(&mut self, mut base: Box<dyn ReadSeek>) -> Result<(), Error> {
+        let want = self.base.ok_or(Error::Format("not a delta file; no base needed"))?;
+        if hash_source(base.as_mut())? != want {
+            return Err(Error::Integrity("base file does not match the one this delta was packed against"));
+        }
+        self.base_src = Some(base);
+        Ok(())
+    }
+
+    /// Base bytes XORed into tile `t` (delta files), or `None` for a plain file.
+    fn base_bytes(&mut self, t: &TileEntry) -> Result<Option<Vec<u8>>, Error> {
+        let Some(r) = self.base else { return Ok(None) };
+        let bs = self
+            .base_src
+            .as_mut()
+            .ok_or(Error::Format("delta file: attach the base first (--base)"))?;
+        let mut b = vec![0u8; t.orig_len as usize];
+        xor_with_base(bs.as_mut(), r.len, t.orig_off, &mut b)?;
+        Ok(Some(b))
     }
 
     /// Decodes tile `i` and verifies its SHA-256 before returning it.
     pub fn read_tile(&mut self, i: usize) -> Result<Vec<u8>, Error> {
         let (t, buf) = resolve_payload(&mut self.src, &self.index, i)?;
-        verify_tile(&t, &buf)
+        let base = self.base_bytes(&t)?;
+        verify_tile_with(&t, &buf, base.as_deref())
     }
 
     /// Exact bytes `[offset, offset + len)` of the original, decoding only the tiles that overlap it.
@@ -1086,8 +1230,15 @@ fn ref_target(index: &[TileEntry], i: usize, payload: &[u8]) -> Result<usize, Er
     Ok(target)
 }
 
-fn verify_tile(t: &TileEntry, payload: &[u8]) -> Result<Vec<u8>, Error> {
-    let d = decode_tile(t.codec, payload, t.orig_len as usize)?;
+/// Decodes a tile, XORs the base bytes back in (delta files), then checks the ORIGINAL bytes' SHA-256.
+fn verify_tile_with(t: &TileEntry, payload: &[u8], base: Option<&[u8]>) -> Result<Vec<u8>, Error> {
+    let mut d = decode_tile(t.codec, payload, t.orig_len as usize)?;
+    if let Some(b) = base {
+        // SECURITY: `b` was read for exactly this tile (same length), so the XOR stays in bounds (CWE-125).
+        for (x, y) in d.iter_mut().zip(b) {
+            *x ^= y;
+        }
+    }
     let got: [u8; 32] = Sha256::digest(&d).into();
     if got != t.sha256 {
         return Err(Error::Integrity("tile SHA-256 mismatch"));
@@ -1099,11 +1250,31 @@ fn verify_tile(t: &TileEntry, payload: &[u8]) -> Result<Vec<u8>, Error> {
 /// and the whole-file SHA-256 at the end. The caller must publish `dst` only after `Ok` (no partial output).
 pub fn unpack<R: Read + Seek, W: Write>(
     src: R,
-    mut dst: W,
+    dst: W,
     max_output: u64,
     threads: usize,
 ) -> Result<Stats, Error> {
+    unpack_with_base(src, dst, max_output, threads, None)
+}
+
+/// [`unpack`] for a delta file: `base` must be the exact file it was packed against (checked first).
+/// A plain file with a base, or a delta file without one, is refused.
+///
+/// # Errors
+/// As [`unpack`], plus a missing or wrong base.
+pub fn unpack_with_base<R: Read + Seek, W: Write>(
+    src: R,
+    mut dst: W,
+    max_output: u64,
+    threads: usize,
+    base: Option<Box<dyn ReadSeek>>,
+) -> Result<Stats, Error> {
     let mut rd = Reader::open(src, max_output)?;
+    match base {
+        Some(b) => rd.attach_base(b)?,
+        None if rd.base.is_some() => return Err(Error::Format("delta file: attach the base first (--base)")),
+        None => {}
+    }
     let mut whole = Sha256::new();
     let mut stats = Stats {
         original_bytes: rd.original_len,
@@ -1112,7 +1283,7 @@ pub fn unpack<R: Read + Seek, W: Write>(
     };
     let batch = (threads.max(1) * 8).max(8);
     let index = rd.index.clone();
-    rd.src.seek(SeekFrom::Start(HEADER_LEN))?;
+    rd.src.seek(SeekFrom::Start(rd.header_len))?;
     for group in index.chunks(batch) {
         let mut bufs = Vec::with_capacity(group.len());
         for t in group {
@@ -1124,14 +1295,16 @@ pub fn unpack<R: Read + Seek, W: Write>(
                 let i = index.partition_point(|x| x.orig_off < t.orig_off);
                 let (e, tb) = resolve_payload(&mut rd.src, &index, i)?;
                 rd.src.seek(SeekFrom::Start(here))?;
-                bufs.push((e, tb, t.codec, b.len()));
+                let bb = rd.base_bytes(t)?;
+                bufs.push((e, tb, t.codec, b.len(), bb));
             } else {
                 let n = b.len();
-                bufs.push((t.clone(), b, t.codec, n));
+                let bb = rd.base_bytes(t)?;
+                bufs.push((t.clone(), b, t.codec, n, bb));
             }
         }
-        let decoded = par_map(&bufs, threads, |(t, b, _, _)| verify_tile(t, b));
-        for ((_, _, codec, stored), d) in bufs.iter().zip(decoded) {
+        let decoded = par_map(&bufs, threads, |(t, b, _, _, bb)| verify_tile_with(t, b, bb.as_deref()));
+        for ((_, _, codec, stored, _), d) in bufs.iter().zip(decoded) {
             let d = d?;
             whole.update(&d);
             dst.write_all(&d)?;
@@ -1387,5 +1560,52 @@ mod tests {
         assert_eq!(decode_tile(c, &p, f.len()).unwrap(), f);
         // Trained-looking data does not trigger the probe.
         assert!(repeat_fraction_pct(&gaussian_bf16(65_536, 5)) < REPEAT_PROBE_PCT);
+    }
+
+    /// AR-C6: a fine-tune packed against its base restores bit-exactly, is smaller than packing it alone, and
+    /// refuses a missing or different base.
+    #[test]
+    fn delta_against_base_roundtrips_is_smaller_and_needs_the_right_base() {
+        let base = gaussian_bf16(600_000, 7);
+        // "Fine-tune": flip a few low mantissa bits of most words, keep a repeated tile for the Ref path,
+        // and append bytes past the base's end.
+        let mut tuned = base.clone();
+        for (i, b) in tuned.iter_mut().enumerate().step_by(2) {
+            if i % 6 == 0 {
+                *b ^= 0x03;
+            }
+        }
+        let tile = 64 << 10;
+        let first: Vec<u8> = tuned[..tile].to_vec();
+        tuned[tile..2 * tile].copy_from_slice(&first);
+        tuned.extend_from_slice(&[9u8; 5000]);
+        let opts = PackOptions { tile, threads: 2, ..Default::default() };
+        let mut plain = Vec::new();
+        pack(Cursor::new(&tuned), tuned.len() as u64, &mut plain, &opts).unwrap();
+        let mut delta = Vec::new();
+        let mut b = Cursor::new(base.clone());
+        let st = pack_delta(Cursor::new(&tuned), tuned.len() as u64, &mut b, &mut delta, &opts).unwrap();
+        assert!(delta.len() < plain.len() * 6 / 10, "delta {} vs plain {}", delta.len(), plain.len());
+        assert_eq!(delta[4], VERSION_DELTA);
+        assert!(st.per_codec[Codec::Ref as usize].2 >= 1, "dedup still works in delta mode");
+        // Restores exactly with the base.
+        let mut back = Vec::new();
+        unpack_with_base(Cursor::new(&delta), &mut back, u64::MAX, 2, Some(Box::new(Cursor::new(base.clone()))))
+            .unwrap();
+        assert_eq!(back, tuned);
+        // Range read across the end of the base.
+        let mut r = Reader::open(Cursor::new(&delta), u64::MAX).unwrap();
+        assert!(r.read_range(0, 10).is_err(), "no base attached yet");
+        r.attach_base(Box::new(Cursor::new(base.clone()))).unwrap();
+        let off = base.len() as u64 - 100;
+        assert_eq!(r.read_range(off, 300).unwrap(), tuned[off as usize..off as usize + 300]);
+        // Missing base, wrong base, base on a plain file: all refused.
+        assert!(unpack(Cursor::new(&delta), Vec::new(), u64::MAX, 2).is_err());
+        let mut wrong = base.clone();
+        wrong[123] ^= 1;
+        assert!(unpack_with_base(Cursor::new(&delta), Vec::new(), u64::MAX, 2, Some(Box::new(Cursor::new(wrong))))
+            .is_err());
+        assert!(unpack_with_base(Cursor::new(&plain), Vec::new(), u64::MAX, 2, Some(Box::new(Cursor::new(base))))
+            .is_err());
     }
 }
