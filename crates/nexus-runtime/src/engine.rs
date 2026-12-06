@@ -137,6 +137,9 @@ pub struct PrefixCacheStats {
     pub hits: u64,
     pub misses: u64,
     pub reused_tokens: u64,
+    /// AR-02 (arena ch.53 patch B): hits found by the late lookup, i.e. a cold session whose prefix another
+    /// request finished caching after this session was created but before it ran its first prefill chunk.
+    pub late_hits: u64,
 }
 
 /// Cache of prompt-prefix KV pages (prefix sharing). Off unless `NEXUS_PREFIX_CACHE=<entries>` (1..=64) or
@@ -151,6 +154,7 @@ pub(crate) struct PrefixCache {
     hits: u64,
     misses: u64,
     reused_tokens: u64,
+    late_hits: u64,
     /// MPX-10: finished sessions kept for a short time under a random id (cleared with the prefix cache, since
     /// both hold KV computed with the current weights).
     pub(crate) linger: crate::linger::LingerStore,
@@ -271,7 +275,20 @@ impl PrefixCache {
             hits: self.hits,
             misses: self.misses,
             reused_tokens: self.reused_tokens,
+            late_hits: self.late_hits,
         }
+    }
+
+    /// AR-02 late lookup: like [`Self::lookup`] but a miss is not counted again (the session's first lookup at
+    /// creation already counted it); a hit is counted in `hits`, `reused_tokens` and `late_hits`.
+    fn late_lookup(&mut self, prompt: &[u32]) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        let misses = self.misses;
+        let r = self.lookup(prompt);
+        self.misses = misses;
+        if r.is_some() {
+            self.late_hits += 1;
+        }
+        r
     }
 }
 
@@ -4900,7 +4917,8 @@ impl NexusEngine {
         // Prefix sharing: reuse whole KV pages of an earlier prompt that starts the same way (attention-only models;
         // an SSM state cannot be shared page-wise).
         let mut prefill_start = 0usize;
-        if use_prefix_cache && state.ssm_states.iter().all(Option::is_none) {
+        let late_prefix_eligible = use_prefix_cache && state.ssm_states.iter().all(Option::is_none);
+        if late_prefix_eligible {
             let hit = self
                 .prefix_cache
                 .lock()
@@ -4966,6 +4984,7 @@ impl NexusEngine {
             early_exit,
             spec_report: SpecReport::default(),
             prefix_offered: false,
+            late_prefix: late_prefix_eligible && prefill_start == 0,
             image_spans: Vec::new(),
             pending_inject: Vec::new(),
             pending_inject_images: Vec::new(),
@@ -5511,6 +5530,8 @@ pub struct GenSession<'e> {
     /// Image soft-token runs of the prompt, fed as embeddings during prefill (NRT-1).
     image_spans: Vec<ImageSpan>,
     prefix_offered: bool,
+    /// AR-02: this cold session may recheck the prefix cache once, just before its first prefill chunk.
+    late_prefix: bool,
     /// Tokens injected mid-generation and not yet run through the model (RCR-4 Safe Mutation Window mailbox).
     pending_inject: Vec<u32>,
     /// MPI-3: picture soft-token runs inside `pending_inject` (`start` relative to that buffer), fed as embeddings
@@ -5715,6 +5736,35 @@ impl<'e> GenSession<'e> {
     /// Feeds up to `max_tokens` prompt tokens through the model (chunked prefill: a scheduler passes a small
     /// chunk so running decodes are not stalled behind a long prompt). Returns `true` when prefill is complete.
     pub fn prefill(&mut self, max_tokens: usize) -> Result<bool> {
+        // AR-02 late lookup (arena-nexus-engine chapter 53, patch B): a session that missed the prefix cache when
+        // it was created rechecks it once before running any prompt token, because another request may have
+        // finished the same prefix in the meantime (two cold requests started together). Only an untouched session
+        // qualifies: nothing processed, no pictures, no injection, no adapter -- the same gates as the lookup at
+        // creation, so the KV attached is exactly what this session would have computed.
+        // SECURITY: never replaces non-empty state; pages are copied (truncated clones), not shared mutably (CWE-362).
+        if std::mem::take(&mut self.late_prefix)
+            && self.prefill_pos == 0
+            && self.state.tokens_processed == 0
+            && self.image_spans.is_empty()
+            && self.pending_inject.is_empty()
+            && self.injected == 0
+            && self.state.adapter.is_none()
+            && self.history.len() == self.prompt_ids.len()
+        {
+            let hit = self
+                .engine
+                .prefix_cache
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .late_lookup(&self.prompt_ids);
+            if let Some((kv, k)) = hit {
+                if kv.len() == self.state.kv_caches.len() {
+                    self.state.kv_caches = kv;
+                    self.state.tokens_processed = k;
+                    self.prefill_pos = k;
+                }
+            }
+        }
         let end = self
             .prefill_pos
             .saturating_add(max_tokens)

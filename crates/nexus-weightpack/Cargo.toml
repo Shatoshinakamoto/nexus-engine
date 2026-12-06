@@ -1,0 +1,30 @@
+# =============================================================================
+# File: crates/nexus-weightpack/Cargo.toml
+# Purpose: Manifest of the OPT-IN exact (lossless) model-weight codec "NXWP"
+#          (arena-nexus-engine suggestion AR-C1..C4, see
+#          docs/research/arena-suggestions-audit.md). Nothing else in the workspace
+#          depends on this crate: delete the folder and its workspace line to remove it.
+# Security Controls: NIST SP 800-218 PW.4 / NIST SP 800-161: only crates the
+#          workspace already pins (sha2, miniz_oxide); no network, no code execution
+#          from model files, bounded parsers (CWE-20, CWE-400, CWE-787).
+# Attribution: field-split + rANS design follows arena-nexus-engine chapters 38-41
+#          (Arena, arena.ai) and Fabian Giesen's public-domain rANS description.
+# =============================================================================
+
+[package]
+name = "nexus-weightpack"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Exact, seekable, tile-hashed lossless codec for model weight files (opt-in research codec)"
+
+[dependencies]
+# FIPS 180-4 SHA-256 for per-tile and whole-file integrity (NIST SP 800-131A approved).
+sha2.workspace = true
+# DEFLATE candidate for untyped regions (headers, tokenizer blobs). Pinned =0.9.1 in the workspace.
+miniz_oxide.workspace = true
+
+[[bin]]
+name = "nexus-weightpack"
+path = "src/bin/nexus-weightpack.rs"

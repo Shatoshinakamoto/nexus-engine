@@ -26,6 +26,8 @@ members = [
     "crates/nexus-detect",
     "crates/nexus-swarm",
     "crates/nexus-gpu-backends",
+    # Opt-in exact model-weight codec (arena-nexus-engine compression suggestions, 2026-12-06).
+    "crates/nexus-weightpack",
 ]
 
 [workspace.package]

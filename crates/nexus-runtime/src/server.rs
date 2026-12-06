@@ -172,12 +172,53 @@ mod desktop_routes;
 // music and speech streams as polled tasks.
 mod desktop_task_routes;
 
+/// AR-01: one model's load turn. Holding it means "I am the only request loading this model right now".
+///
+/// Dropping it (normal return, error or a cancelled request) releases the turn first, then removes the map entry
+/// when nobody else is waiting, so the map never grows with names that are no longer loading (CWE-400).
+/// Limitation (documented in docs/features/model-load-singleflight.md): if the request that owns the turn is
+/// cancelled mid-load, its result is discarded and the next waiter loads again -- one after the other, never at
+/// the same time.
+struct LoadTurn<'a> {
+    map: &'a std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    key: String,
+    flight: Arc<tokio::sync::Mutex<()>>,
+    guard: Option<tokio::sync::OwnedMutexGuard<()>>,
+}
+
+impl<'a> LoadTurn<'a> {
+    async fn take(
+        map: &'a std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+        key: &str,
+        flight: Arc<tokio::sync::Mutex<()>>,
+    ) -> LoadTurn<'a> {
+        let guard = Arc::clone(&flight).lock_owned().await;
+        LoadTurn { map, key: key.to_string(), flight, guard: Some(guard) }
+    }
+}
+
+impl Drop for LoadTurn<'_> {
+    fn drop(&mut self) {
+        drop(self.guard.take());
+        let mut m = self.map.lock().unwrap_or_else(|p| p.into_inner());
+        // Only the map and this turn hold the Arc: nobody else is waiting for this model, so forget the entry.
+        if Arc::strong_count(&self.flight) == 2 && m.get(&self.key).is_some_and(|f| Arc::ptr_eq(f, &self.flight)) {
+            m.remove(&self.key);
+        }
+    }
+}
+
 /// Shared runtime state held by the Axum router.
 pub struct RuntimeAppState {
     pub models_dir: PathBuf,
     pub ram_budget_mb: Option<u64>,
     pub hardware: HardwareProfile,
     pub(crate) engines: RwLock<HashMap<String, Arc<NexusEngine>>>,
+    /// AR-01 (arena-nexus-engine NX-01, 2026-12-06): one in-flight load per model name, so concurrent first
+    /// requests wait for a single load instead of each reading/transcoding the model (duplicate peak memory).
+    pub(crate) load_flights: std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    /// AR-01 counters: loads actually started, and requests that waited for another request's load.
+    pub(crate) load_flight_counts: (std::sync::atomic::AtomicU64, std::sync::atomic::AtomicU64),
     pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
@@ -436,6 +477,8 @@ impl RuntimeAppState {
             ram_budget_mb,
             hardware,
             engines: RwLock::new(HashMap::new()),
+            load_flights: std::sync::Mutex::new(HashMap::new()),
+            load_flight_counts: (std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)),
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             inject_sessions: crate::inject_routes::InjectRegistry::default(),
@@ -586,7 +629,36 @@ impl RuntimeAppState {
                 return Ok(Arc::clone(eng));
             }
         }
+        // AR-01 singleflight (arena-nexus-engine NX-01 / chapter 37 P0): take this model's load turn. The first
+        // caller loads; concurrent callers wait here and then find the engine in the cache. No global lock is held
+        // across I/O, and different models still load in parallel.
+        // SECURITY: bounds duplicate concurrent loads of one model (CWE-400 memory exhaustion, CWE-362 race).
+        let flight = {
+            let mut m = self.load_flights.lock().unwrap_or_else(|p| p.into_inner());
+            Arc::clone(m.entry(clean.clone()).or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))))
+        };
+        let _turn = LoadTurn::take(&self.load_flights, &clean, flight).await;
+        {
+            let guard = self.engines.read().await;
+            if let Some(eng) = guard.get(&clean) {
+                self.load_flight_counts.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                return Ok(Arc::clone(eng));
+            }
+        }
+        self.load_flight_counts.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.load_engine_uncached(model_name, clean).await
+    }
 
+    /// AR-01: `(loads started, requests that reused another request's load)` since start (tests, diagnostics).
+    pub fn load_flight_stats(&self) -> (u64, u64) {
+        (
+            self.load_flight_counts.0.load(std::sync::atomic::Ordering::Relaxed),
+            self.load_flight_counts.1.load(std::sync::atomic::Ordering::Relaxed),
+        )
+    }
+
+    /// The load itself (cache miss path of [`Self::get_or_load_engine`]); the caller holds this model's load turn.
+    async fn load_engine_uncached(&self, model_name: &str, clean: String) -> Result<Arc<NexusEngine>> {
         let budget = self.ram_budget_mb;
         // NT-05: the `.nexus` file a model loaded from, for applying its enabled adapter generation.
         let mut generation_base: Option<PathBuf> = None;
