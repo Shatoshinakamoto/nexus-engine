@@ -27,7 +27,7 @@ use crate::stream::OutputBuffer;
 use crate::tokenizer::{ChatMessageInput, RuntimeTokenizer};
 use nexus_ollama::{LayerDescriptor, LayerKind, NexusFile, NexusManifest, NexusTensorDtype};
 use nexus_ternary_kernels::{
-    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, matmul_packed_bytes, matvec_f16,
+    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, gqa_attention_step_paged_heads, matmul_packed_bytes, matvec_f16,
     matvec_f32, matvec_q4_0, matvec_q8_0, moe_topk_select, rmsnorm, rope_apply, ssm_step, mamba2_step, Mamba2Weights,
     swiglu_elementwise, AttentionOptions, RopeSpec, SsmLayerState, SsmWeights, TernaryValue,
 };
@@ -76,6 +76,8 @@ pub mod layer_profile {
     pub(crate) static MOE_NS: AtomicU64 = AtomicU64::new(0);
     pub(crate) static DENSE_NS: AtomicU64 = AtomicU64::new(0);
     pub(crate) static EXPERT_PASSES: AtomicU64 = AtomicU64::new(0);
+    /// LAT: time inside the attention score/softmax/value kernel alone (part of `ATTN_NS`).
+    pub(crate) static ATTN_KERNEL_NS: AtomicU64 = AtomicU64::new(0);
 
     /// Whether profiling is on (read once).
     pub fn enabled() -> bool {
@@ -100,8 +102,9 @@ pub mod layer_profile {
         enabled().then(|| {
             let s = |c: &AtomicU64| c.load(Ordering::Relaxed) as f64 / 1e9;
             format!(
-                "layer_profile attention_s={:.2} moe_block_s={:.2} routed_experts_s={:.2} dense_ffn_s={:.2} expert_passes={}",
+                "layer_profile attention_s={:.2} attention_kernel_s={:.2} moe_block_s={:.2} routed_experts_s={:.2} dense_ffn_s={:.2} expert_passes={}",
                 s(&ATTN_NS),
+                s(&ATTN_KERNEL_NS),
                 s(&MOE_NS),
                 s(&EXPERT_NS),
                 s(&DENSE_NS),
@@ -109,6 +112,17 @@ pub mod layer_profile {
             )
         })
     }
+}
+
+/// LAT-1: attention work (attended tokens x query width) below which one step stays on the calling thread.
+/// About 300 tokens of context for a 14-head, 64-wide model; below it the pool wake-up costs more than it saves.
+const ATTN_PARALLEL_MIN_WORK: usize = 1 << 18;
+
+/// LAT-1: `NEXUS_PARALLEL_ATTENTION=0` keeps attention on one thread (A/B measurements); on by default because the
+/// split is bit-identical. Read once per process.
+pub fn parallel_attention_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(), Ok("0") | Ok("off")))
 }
 
 /// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
@@ -302,23 +316,48 @@ pub const KV_PAGE_TOKENS: usize = 16;
 /// [`KvLayerCache::truncate`] without recomputing, and memory is claimed page by page.
 #[derive(Debug, Clone)]
 pub struct KvLayerCache {
-    k_pages: Vec<std::sync::Arc<Vec<f32>>>,
-    v_pages: Vec<std::sync::Arc<Vec<f32>>>,
+    k_pages: Vec<std::sync::Arc<crate::kv_store::KvPageBuf>>,
+    v_pages: Vec<std::sync::Arc<crate::kv_store::KvPageBuf>>,
     /// Current cached token count.
     pub seq_len: usize,
     /// Stride per token (`num_kv_heads * head_dim`).
     pub kv_stride: usize,
+    /// Page format (opt-in compression, see [`crate::kv_store`]); `F32` is the exact default.
+    store: crate::kv_store::KvStore,
+    /// Values per int8 scale (the head size); equals `kv_stride` for the f32/f16 formats.
+    group: usize,
+    /// int8c: mean key of page 0, subtracted before quantizing pages 1.. and added back on read.
+    centre: Option<std::sync::Arc<Vec<f32>>>,
 }
 
 impl KvLayerCache {
     /// Creates an empty KV cache for a layer with `kv_stride = num_kv_heads * head_dim`.
     pub fn new(kv_stride: usize) -> Self {
+        Self::with_store(kv_stride, kv_stride, crate::kv_store::KvStore::F32)
+    }
+
+    /// Creates an empty cache with page format `store`; `group` is the head size (one int8 scale per token and
+    /// head). A `group` that does not divide `kv_stride` falls back to one scale per token (`group = kv_stride`).
+    pub fn with_store(kv_stride: usize, group: usize, store: crate::kv_store::KvStore) -> Self {
+        let group = if group > 0 && kv_stride % group == 0 {
+            group
+        } else {
+            kv_stride
+        };
         Self {
             k_pages: Vec::new(),
             v_pages: Vec::new(),
             seq_len: 0,
             kv_stride,
+            store,
+            group,
+            centre: None,
         }
+    }
+
+    /// The page format of this cache.
+    pub fn store(&self) -> crate::kv_store::KvStore {
+        self.store
     }
 
     /// Appends one token's `(k_vec, v_vec)` slices, claiming a new page when the last one is full.
@@ -331,21 +370,50 @@ impl KvLayerCache {
                 v_vec.len()
             )));
         }
+        use crate::kv_store::{KvPageBuf, KvStore};
         let slot = self.seq_len % KV_PAGE_TOKENS;
         if slot == 0 && self.k_pages.len() * KV_PAGE_TOKENS == self.seq_len {
-            let n = KV_PAGE_TOKENS * self.kv_stride;
-            self.k_pages.push(std::sync::Arc::new(vec![0.0f32; n]));
-            self.v_pages.push(std::sync::Arc::new(vec![0.0f32; n]));
+            // int8c keeps page 0 exact: its mean becomes the key centre for every later page.
+            let fmt = if self.store == KvStore::Int8Centered && self.k_pages.is_empty() {
+                KvStore::F32
+            } else {
+                self.store
+            };
+            let (stride, group) = (self.kv_stride, self.group);
+            self.k_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
+            self.v_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
         }
         let page = self.seq_len / KV_PAGE_TOKENS;
-        let off = slot * self.kv_stride;
+        let (stride, group) = (self.kv_stride, self.group);
+        let centre = self.centre.clone();
         // Copy-on-write: a page shared with the prefix cache or another session is copied before it is changed, so
         // sharing can never leak one sequence's tokens into another's cache.
-        std::sync::Arc::make_mut(&mut self.k_pages[page])[off..off + self.kv_stride]
-            .copy_from_slice(k_vec);
-        std::sync::Arc::make_mut(&mut self.v_pages[page])[off..off + self.kv_stride]
-            .copy_from_slice(v_vec);
+        std::sync::Arc::make_mut(&mut self.k_pages[page]).write_row(
+            slot,
+            stride,
+            group,
+            k_vec,
+            centre.as_deref().map(|c| c.as_slice()),
+        );
+        std::sync::Arc::make_mut(&mut self.v_pages[page]).write_row(slot, stride, group, v_vec, None);
         self.seq_len += 1;
+        if self.store == KvStore::Int8Centered && self.seq_len == KV_PAGE_TOKENS && self.centre.is_none() {
+            if let Some(p0) = self.k_pages[0].as_f32() {
+                let mut c = vec![0f32; stride];
+                for t in 0..KV_PAGE_TOKENS {
+                    for (ci, &x) in c.iter_mut().zip(&p0[t * stride..(t + 1) * stride]) {
+                        *ci += x;
+                    }
+                }
+                for ci in &mut c {
+                    *ci /= KV_PAGE_TOKENS as f32;
+                }
+                // SECURITY: a non-finite centre (overflowed activations) is not used; pages then quantize uncentred.
+                if c.iter().all(|x| x.is_finite()) {
+                    self.centre = Some(std::sync::Arc::new(c));
+                }
+            }
+        }
         Ok(())
     }
 
@@ -359,14 +427,49 @@ impl KvLayerCache {
         self.k_pages.truncate(pages);
         self.v_pages.truncate(pages);
         self.seq_len = new_len;
+        // Page 0 is being rewritten: the centre is recomputed when it fills again (later pages were dropped).
+        if new_len < KV_PAGE_TOKENS {
+            self.centre = None;
+        }
     }
 
-    /// Page slices in block-table order, for the attention kernel.
-    fn page_slices(&self) -> (Vec<&[f32]>, Vec<&[f32]>) {
-        (
-            self.k_pages.iter().map(|p| p.as_slice()).collect(),
-            self.v_pages.iter().map(|p| p.as_slice()).collect(),
-        )
+    /// Pages in block-table order as `f32`, for the attention kernel: `f32` pages are borrowed (zero copy, the
+    /// default path), compressed pages are rebuilt (see [`crate::kv_store`]).
+    fn page_views(&self) -> (Vec<std::borrow::Cow<'_, [f32]>>, Vec<std::borrow::Cow<'_, [f32]>>) {
+        use std::borrow::Cow;
+        let centre = self.centre.as_deref().map(|c| c.as_slice());
+        fn view<'a>(
+            pages: &'a [std::sync::Arc<crate::kv_store::KvPageBuf>],
+            c: Option<&[f32]>,
+            seq_len: usize,
+            stride: usize,
+            group: usize,
+        ) -> Vec<Cow<'a, [f32]>> {
+            pages
+                .iter()
+                .enumerate()
+                .map(|(i, p)| match p.as_f32() {
+                    Some(s) => Cow::Borrowed(s),
+                    None => {
+                        let tokens = seq_len.saturating_sub(i * KV_PAGE_TOKENS);
+                        let mut out = Vec::new();
+                        p.dequant_into(tokens, stride, group, c, &mut out);
+                        Cow::Owned(out)
+                    }
+                })
+                .collect()
+        }
+        let (n, st, g) = (self.seq_len, self.kv_stride, self.group);
+        (view(&self.k_pages, centre, n, st, g), view(&self.v_pages, None, n, st, g))
+    }
+
+    /// Bytes the pages actually hold in their stored format (compressed pages count their real size).
+    pub fn stored_bytes(&self) -> usize {
+        self.k_pages
+            .iter()
+            .chain(self.v_pages.iter())
+            .map(|p| p.bytes())
+            .sum()
     }
 
     /// Number of pages this cache shares with another holder (prefix cache or another session).
@@ -384,12 +487,17 @@ impl KvLayerCache {
 
     /// Bytes of K and V actually holding tokens (`seq_len`-based, matches the pre-paging figure).
     pub fn memory_bytes(&self) -> usize {
-        self.seq_len * self.kv_stride * 2 * std::mem::size_of::<f32>()
+        if self.store == crate::kv_store::KvStore::F32 {
+            self.seq_len * self.kv_stride * 2 * std::mem::size_of::<f32>()
+        } else {
+            // Compressed formats: the stored page bytes (includes tail-page slack).
+            self.stored_bytes()
+        }
     }
 
     /// Bytes allocated in pages (>= [`Self::memory_bytes`]; the difference is the tail-page slack).
     pub fn allocated_bytes(&self) -> usize {
-        self.k_pages.len() * KV_PAGE_TOKENS * self.kv_stride * 2 * std::mem::size_of::<f32>()
+        self.stored_bytes()
     }
 
     /// Clears all cached keys and values and frees the pages.
@@ -397,9 +505,10 @@ impl KvLayerCache {
         self.k_pages.clear();
         self.v_pages.clear();
         self.seq_len = 0;
+        self.centre = None;
     }
 
-    /// Copy of token `t`'s key row (test and diagnostics helper).
+    /// Token `t`'s key row (test and diagnostics helper). `None` past the end or for a compressed page.
     pub fn key_row(&self, t: usize) -> Option<&[f32]> {
         if t >= self.seq_len {
             return None;
@@ -407,6 +516,7 @@ impl KvLayerCache {
         let off = (t % KV_PAGE_TOKENS) * self.kv_stride;
         self.k_pages
             .get(t / KV_PAGE_TOKENS)
+            .and_then(|p| p.as_f32())
             .map(|p| &p[off..off + self.kv_stride])
     }
 }
@@ -633,6 +743,8 @@ pub struct NexusEngine {
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
     prefix_cache: std::sync::Mutex<PrefixCache>,
+    /// KV page format for new sessions (`crate::kv_store::KvStore` as u8); from `NEXUS_KV_DTYPE`, default f32.
+    kv_store: std::sync::atomic::AtomicU8,
     /// RCR-5 part 2: verified adapters a request can name (`nexus_adapter`); bounded.
     pub(crate) adapter_library: std::sync::Mutex<crate::adapter_library::AdapterLibrary>,
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
@@ -1114,6 +1226,7 @@ impl NexusEngine {
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
+            kv_store: std::sync::atomic::AtomicU8::new(crate::kv_store::KvStore::from_env().as_u8()),
             adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
             audio: std::sync::OnceLock::new(),
@@ -1748,7 +1861,13 @@ impl NexusEngine {
                             "attention layer present but num_kv_heads * head_dim == 0".into(),
                         ));
                     }
-                    kv_caches.push(Some(KvLayerCache::new(kv_stride)));
+                    // Opt-in compressed KV pages (NEXUS_KV_DTYPE / set_kv_store); MLA latents stay f32.
+                    let store = if arch.variant.mla.is_some() {
+                        crate::kv_store::KvStore::F32
+                    } else {
+                        self.kv_store()
+                    };
+                    kv_caches.push(Some(KvLayerCache::with_store(kv_stride, layer_hd, store)));
                     ssm_states.push(None);
                 }
                 LayerKind::MambaSsm => {
@@ -2850,9 +2969,11 @@ impl NexusEngine {
         }
         let rows = self.tensor_out_rows(name)?;
         let mut outs: Vec<Vec<f32>> = (0..xs.len()).map(|_| vec![0.0f32; rows]).collect();
-        let big = xs
-            .first()
-            .is_some_and(|x| x.len().saturating_mul(rows) >= crate::MATVEC_PARALLEL_MIN_ELEMS);
+        // LAT-4: the work is the whole batch (items x rows x cols), not one item, so small projections such as K and
+        // V (128 x 896 on Qwen2.5 0.5B) shard over the pool during prefill instead of running on one thread.
+        let big = xs.first().is_some_and(|x| {
+            x.len().saturating_mul(rows).saturating_mul(xs.len()) >= crate::MATVEC_PARALLEL_MIN_ELEMS
+        });
         matvec_tensor_batch(
             &self.file,
             name,
@@ -3565,7 +3686,9 @@ impl NexusEngine {
         })?;
         let mut attn_out = vec![0.0f32; q_dim];
         // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
-        let (kp, vp) = kv_cache.page_slices();
+        let (kc, vc) = kv_cache.page_views();
+        let kp: Vec<&[f32]> = kc.iter().map(|c| c.as_ref()).collect();
+        let vp: Vec<&[f32]> = vc.iter().map(|c| c.as_ref()).collect();
         let opts = AttentionOptions {
             window: if sliding {
                 variant.sliding_window
@@ -3579,18 +3702,48 @@ impl NexusEngine {
                 None => None,
             },
         };
-        gqa_attention_step_paged_ext(
-            q,
-            &kp,
-            &vp,
-            KV_PAGE_TOKENS,
-            kv_cache.seq_len,
-            n_q,
-            n_kv,
-            head_dim,
-            opts,
-            &mut attn_out,
-        )?;
+        // LAT-1 (latency plan): long attention spans are split by query head over the matvec pool. Each head runs
+        // the same arithmetic as the one-thread kernel, so the output is bit-identical; short spans stay on this
+        // thread because waking workers would cost more than the work.
+        let t_kernel = layer_profile::start();
+        let seq_len = kv_cache.seq_len;
+        let span = opts.window.map_or(seq_len, |w| seq_len.min(w));
+        let threads = crate::matvec_threads().min(n_q);
+        if threads > 1 && parallel_attention_enabled() && span * q_dim >= ATTN_PARALLEL_MIN_WORK {
+            let per = n_q.div_ceil(threads);
+            let mut items = Vec::with_capacity(threads);
+            let mut rest: &mut [f32] = &mut attn_out;
+            let mut h0 = 0;
+            while h0 < n_q {
+                let h1 = (h0 + per).min(n_q);
+                // SECURITY: disjoint output slices per head range, so workers never alias (CWE-362).
+                let (chunk, tail) = rest.split_at_mut((h1 - h0) * head_dim);
+                rest = tail;
+                items.push((h0..h1, chunk));
+                h0 = h1;
+            }
+            let (kp, vp) = (&kp, &vp);
+            crate::matvec_pool::run_shards(items, |(heads, chunk)| {
+                gqa_attention_step_paged_heads(
+                    q, kp, vp, KV_PAGE_TOKENS, seq_len, n_q, n_kv, head_dim, opts, heads, chunk,
+                )
+                .map_err(RuntimeError::from)
+            })?;
+        } else {
+            gqa_attention_step_paged_ext(
+                q,
+                &kp,
+                &vp,
+                KV_PAGE_TOKENS,
+                seq_len,
+                n_q,
+                n_kv,
+                head_dim,
+                opts,
+                &mut attn_out,
+            )?;
+        }
+        layer_profile::add(&layer_profile::ATTN_KERNEL_NS, t_kernel);
 
         Ok(attn_out)
     }
@@ -3962,7 +4115,9 @@ impl NexusEngine {
                 layer.index
             ))
         })?;
-        let (pages, _) = kv_cache.page_slices();
+        // MLA caches are always created as f32 (`new_state`), so these views borrow without copying.
+        let (page_cows, _) = kv_cache.page_views();
+        let pages: Vec<&[f32]> = page_cows.iter().map(|c| c.as_ref()).collect();
         let seq = kv_cache.seq_len;
         let geo = MlaHeadGeometry { dn, dr, dv, r };
         let mut attn_out = vec![0.0f32; n_h * dv];
@@ -4845,6 +5000,17 @@ impl NexusEngine {
         self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).linger.stats()
     }
 
+    /// KV page format used by sessions created from now on (see [`crate::kv_store`]).
+    pub fn kv_store(&self) -> crate::kv_store::KvStore {
+        crate::kv_store::KvStore::from_u8(self.kv_store.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    /// Selects the KV page format for new sessions (opt-in compression; existing sessions keep theirs).
+    pub fn set_kv_store(&self, store: crate::kv_store::KvStore) {
+        self.kv_store
+            .store(store.as_u8(), std::sync::atomic::Ordering::Relaxed);
+    }
+
     /// Prefix cache counters.
     pub fn prefix_cache_stats(&self) -> PrefixCacheStats {
         self.prefix_cache
@@ -5689,6 +5855,16 @@ impl<'e> GenSession<'e> {
     /// True while prompt tokens remain to be prefilled.
     pub fn needs_prefill(&self) -> bool {
         self.prefill_pos < self.prompt_ids.len()
+    }
+
+    /// Bytes the KV pages of this session hold in their stored format, summed over all attention layers.
+    pub fn kv_stored_bytes(&self) -> usize {
+        self.state
+            .kv_caches
+            .iter()
+            .flatten()
+            .map(KvLayerCache::stored_bytes)
+            .sum()
     }
 
     /// KV pages of this session shared with the prefix cache (first attention layer).
@@ -7060,9 +7236,12 @@ pub fn matvec_tensor_batch(
     }
     // Rows per cache chunk: about 256 KiB of weights, at least 4 rows.
     let chunk_rows = (256 * 1024 / data_stride.max(1)).clamp(4, 1024);
+    // LAT-4: with several items each row carries several items of work, so a thread may own as few as 16 rows
+    // (row ranges only change which thread runs a row, never the row's arithmetic: results are unchanged).
+    let min_rows = if xs.len() >= 4 { 16 } else { chunk_rows };
     let threads = threads
         .clamp(1, crate::MATVEC_MAX_THREADS)
-        .min(rows.div_ceil(chunk_rows).max(1));
+        .min(rows.div_ceil(min_rows).max(1));
     let rows_per_thread = rows.div_ceil(threads);
 
     // Split every output into one slice per thread.

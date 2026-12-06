@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node /tmp/devshots6/shoot.mjs /tmp/devshots6/run3

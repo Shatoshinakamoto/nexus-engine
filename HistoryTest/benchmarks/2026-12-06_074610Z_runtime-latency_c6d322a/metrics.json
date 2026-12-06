@@ -1,0 +1,511 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-latency",
+  "bench_id": "2026-12-06_074610Z_runtime-latency_c6d322a",
+  "branch_or_pr": "",
+  "category": "prefill-latency",
+  "commit": "c6d322a9",
+  "date_utc": "2026-12-06T07:46:10Z",
+  "machine": "cloud container",
+  "made_by": "add",
+  "made_utc": "2026-12-06T07:46:24Z",
+  "source_run": "2026-12-06_074610Z_runtime-latency_c6d322a",
+  "title": "LAT latency audit: main vs LAT-1..6 vs fat LTO on SmolLM2 135M and Qwen2.5 0.5B (cloud)",
+  "verdict": "pass"
+ },
+ "headline": "up to 55 tok/s",
+ "metrics": [
+  {
+   "context": "time to first token, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 prefill 1579 tok (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 17825.75
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 prefill 515 tok (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 5503.542
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 prefill 67 tok (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 675.626
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 sampled (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 16.598
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 decode_long (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 17.296
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 decode_short (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 17.386
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 prefill 1579 tok (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 17633.99
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 prefill 515 tok (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 5387.311
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 prefill 67 tok (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 670.315
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 sampled (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 16.944
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 decode_long (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 16.907
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 decode_short (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 17.751
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 prefill 1579 tok (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 26918.436
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 prefill 515 tok (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 6320.842
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 prefill 67 tok (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 825.943
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 sampled (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 13.652
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 decode_long (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 11.372
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "Qwen2.5 0.5B Q8_0 decode_short (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 16.414
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "SmolLM2 135M Q8_0 prefill 1578 tok (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 8412.342
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "SmolLM2 135M Q8_0 prefill 534 tok (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 2329.05
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "SmolLM2 135M Q8_0 prefill 70 tok (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 232.761
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "SmolLM2 135M Q8_0 sampled (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 53.807
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "SmolLM2 135M Q8_0 decode_long (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 36.785
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "SmolLM2 135M Q8_0 decode_short (LAT + fat LTO)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 60.311
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "SmolLM2 135M Q8_0 prefill 1578 tok (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 8462.928
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "SmolLM2 135M Q8_0 prefill 534 tok (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 2388.163
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "SmolLM2 135M Q8_0 prefill 70 tok (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 227.43
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "SmolLM2 135M Q8_0 sampled (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 59.79
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "SmolLM2 135M Q8_0 decode_long (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 39.999
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "SmolLM2 135M Q8_0 decode_short (LAT c6d322a9)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 55.022
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "SmolLM2 135M Q8_0 prefill 1578 tok (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 18357.746
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "SmolLM2 135M Q8_0 prefill 534 tok (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 3670.096
+  },
+  {
+   "context": "time to first token, median of 3",
+   "name": "SmolLM2 135M Q8_0 prefill 70 tok (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "ms",
+   "value": 392.217
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "SmolLM2 135M Q8_0 sampled (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 28.756
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "SmolLM2 135M Q8_0 decode_long (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 17.318
+  },
+  {
+   "context": "cloud 4 vCPU, median of 3",
+   "name": "SmolLM2 135M Q8_0 decode_short (main 6318e3e1)",
+   "source": "metrics file",
+   "unit": "tok/s",
+   "value": 34.741
+  },
+  {
+   "context": "...every row and identical tokenizer id hashes (main vs LAT vs LTO). SmolLM2 135M: decode short 34.7->55.0 tok/s (1.58x), long-context 17.3->40.0 (2.31x), sampled 28.8->59.8 (2.08x), prefill 1,578 tokens 18.4->8.5 s (2.17x...",
+   "name": "tokens_per_s",
+   "source": "RUN.md",
+   "unit": "tok/s",
+   "value": 55.0
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/base-smol.json",
+   "unit": "",
+   "value": 388.737953
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/base-smol.json",
+   "unit": "",
+   "value": 3611.740558
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/base-smol.json",
+   "unit": "",
+   "value": 18619.164013999998
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/early-base-qwen.json",
+   "unit": "",
+   "value": 688.733825
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/early-base-qwen.json",
+   "unit": "",
+   "value": 6182.331300000001
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/early-base-qwen.json",
+   "unit": "",
+   "value": 26556.116011000002
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/early-lat-spin-qwen.json",
+   "unit": "",
+   "value": 632.905611
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/early-lat-spin-qwen.json",
+   "unit": "",
+   "value": 5171.387582
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/early-lat-spin-qwen.json",
+   "unit": "",
+   "value": 17092.747102
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-base-SmolLM2-135M-Instruct-Q8_0.json",
+   "unit": "",
+   "value": 392.217475
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-base-SmolLM2-135M-Instruct-Q8_0.json",
+   "unit": "",
+   "value": 3670.096214
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-base-SmolLM2-135M-Instruct-Q8_0.json",
+   "unit": "",
+   "value": 18357.746206000003
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-base-qwen2.5-0.5b-instruct-q8_0.json",
+   "unit": "",
+   "value": 825.943274
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-base-qwen2.5-0.5b-instruct-q8_0.json",
+   "unit": "",
+   "value": 6320.842036
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-base-qwen2.5-0.5b-instruct-q8_0.json",
+   "unit": "",
+   "value": 26918.436262
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-lto-SmolLM2-135M-Instruct-Q8_0.json",
+   "unit": "",
+   "value": 232.760555
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-lto-SmolLM2-135M-Instruct-Q8_0.json",
+   "unit": "",
+   "value": 2329.04958
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-lto-SmolLM2-135M-Instruct-Q8_0.json",
+   "unit": "",
+   "value": 8412.342348
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-lto-qwen2.5-0.5b-instruct-q8_0.json",
+   "unit": "",
+   "value": 675.62566
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-lto-qwen2.5-0.5b-instruct-q8_0.json",
+   "unit": "",
+   "value": 5503.542289
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-lto-qwen2.5-0.5b-instruct-q8_0.json",
+   "unit": "",
+   "value": 17825.750147000002
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-new-SmolLM2-135M-Instruct-Q8_0.json",
+   "unit": "",
+   "value": 227.430461
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-new-SmolLM2-135M-Instruct-Q8_0.json",
+   "unit": "",
+   "value": 2388.163381
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-new-SmolLM2-135M-Instruct-Q8_0.json",
+   "unit": "",
+   "value": 8462.928318999999
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-new-qwen2.5-0.5b-instruct-q8_0.json",
+   "unit": "",
+   "value": 670.314949
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-new-qwen2.5-0.5b-instruct-q8_0.json",
+   "unit": "",
+   "value": 5387.310886
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/final-new-qwen2.5-0.5b-instruct-q8_0.json",
+   "unit": "",
+   "value": 17633.989733
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/new-rayon-smol.json",
+   "unit": "",
+   "value": 259.603529
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/new-rayon-smol.json",
+   "unit": "",
+   "value": 2810.2007900000003
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/new-rayon-smol.json",
+   "unit": "",
+   "value": 12361.57552
+  },
+  {
+   "context": "prefill[0].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/new-spin-smol.json",
+   "unit": "",
+   "value": 219.10637799999998
+  },
+  {
+   "context": "prefill[1].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/new-spin-smol.json",
+   "unit": "",
+   "value": 2255.493522
+  },
+  {
+   "context": "prefill[2].ttft_ms",
+   "name": "ttft_ms",
+   "source": "results/results/new-spin-smol.json",
+   "unit": "",
+   "value": 7578.065699
+  }
+ ],
+ "schema": 1
+}

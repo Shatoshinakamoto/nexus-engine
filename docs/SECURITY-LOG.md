@@ -22,6 +22,43 @@ This log records every security control, hardening change, vulnerability check, 
   measured sizes).
 - **Why it is secure now:** NIST AC-6, CM-7, SC-7, SI-10; OWASP LLM01/LLM06 mitigations; owner GPU safety rule.
 - **Verification:** Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
+## 2026-12-06 — Opt-in compressed KV pages (f16, int8 with centered keys)
+- **Type:** hardening (new opt-in component)
+- **CVE / CWE / advisory:** none; CWE-681, CWE-190, CWE-20, CWE-754, CWE-125, CWE-787, CWE-117 considered
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** crates/nexus-runtime/src/kv_store.rs (new), engine.rs KV cache
+- **What changed:** KV pages can be stored as f16 or int8. Values outside the f16 range or non-finite keep the page in f32 (CWE-681). Row writes and reads are bounds-checked against page stride and token count (CWE-125/787); scales are computed with checked division and finite guards (CWE-190/754). The centre is only set from finite page-0 keys. An unknown `NEXUS_KV_DTYPE` value falls back to f32 and is logged with a fixed message that does not echo the value (CWE-117). MLA layers always stay f32.
+- **Why it is secure now:** default is unchanged (f32); compressed modes fail safe to f32 (NIST SI-10, SI-17).
+- **Verification:** `cargo test -p nexus-runtime kv_store` (3 unit tests) and `compressed_kv_pages_shrink_memory_and_keep_generating` pass; real models 6/6 in HistoryTest/runs/2026-12-06_072854Z_runtime-kv-store_7935d4a.
+
+## 2026-12-06 — Spinning worker pool and AVX2 attention: unsafe code bounded and tested (LAT-3, LAT-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-416, CWE-362, CWE-248, CWE-400, CWE-835, CWE-125, CWE-787
+- **Severity:** n/a (new code, no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/spin_pool.rs`, `matvec_pool.rs`, `engine.rs` (`attn_attend`); `crates/nexus-ternary-kernels/src/attention_fast.rs`, `ops.rs`
+- **What changed:** a new worker pool shares a lifetime-erased pointer to the caller's job with persistent workers; an AVX2 attention kernel reads KV pages with raw loads.
+- **Why it is secure now:** workers announce `busy` before reading the job pointer and the caller clears it and waits for `busy == 0` before returning (sequentially consistent), so the job never outlives its frame (CWE-416); one caller at a time, busy or nested calls fall back to rayon (no deadlock); task panics are caught and the done count always advances (CWE-248, CWE-835); spinning is bounded (`NEXUS_POOL_SPIN_US` clamped to 20 ms) then workers park (CWE-400); worker count bounded by `MATVEC_MAX_THREADS`; AVX2 runs only after a runtime feature check and every row it reads is a checked slice of validated pages (CWE-125, CWE-787); outputs are disjoint `split_at_mut` slices (CWE-362). Defaults change no output (NIST SA-11).
+- **Verification:** `spin_pool` stress tests (2,000 jobs with parking, panics, nesting, four concurrent callers), `attention_fast` bit-identity test, full suites; runs [`2026-12-06_074531Z_runtime-latency_fc3d187`](../HistoryTest/runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md), [`2026-12-06_074617Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md), [`2026-12-06_074610Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md).
+
+## 2026-12-06 — Plain http only to local model servers; repository tokens only to their own code host
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-319, CWE-918, CWE-22, CWE-522 considered
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** claude-rust/core/src/connections.rs (kinds local/gitlab/gitea, check_local_url), catalog_search.rs
+  (client_for, local client), forge.rs, github_bridge.rs, bridge.rs (connections.test); claude-ui Connections,
+  Develop repositories card, lib/develop normalizeRepo
+- **What changed:** the one exception to https-only connections: kind `local` may use http, but only to loopback or
+  private-network IP literals, and a key over http only to loopback; the fetcher re-checks every address and uses a
+  no-proxy client only for those hosts. Repositories outside GitHub go only to gitlab.com, codeberg.org, gitea.com
+  or a saved code-server connection (exact host and port), with addresses built from allow-listed parts and checked
+  against that server's API root; each stored key is sent only to its own server.
+- **Accepted risk:** traffic to a local server on the private network over http can be read by others on that
+  network (no key is sent that way). Any program listening on a saved local port receives the chats sent to it.
+- **Why it is secure now:** NIST SC-8, SC-7, AC-4, IA-5; CWE-319, CWE-918.
+- **Verification:** `cargo test -q` in claude-rust/core (213 + 13 passed, incl. the forge/local bridge test and the
+  fetcher client_for test); `npm test` in claude-ui (299 passed); preview click-through 17/17; live checks of the
+  built addresses on Codeberg and gitlab.com. Runs: HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747, 2026-12-06_070950Z_claude-ui_6051747, 2026-12-06_071001Z_claude-ui-develop-preview_6051747.
+
 ## 2026-12-06 — 9router routing (`nexus-router9`): opt-in endpoint, key names only, person-only config
 - **Type:** hardening (new opt-in component)
 - **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-862, CWE-798, CWE-532, CWE-117, CWE-400, CWE-770, CWE-918 (partial), CWE-338 considered; OWASP LLM06

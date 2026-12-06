@@ -3,7 +3,7 @@
  * Purpose: One-click presets for Connections (owner request 2026-12-06): the API-key providers 9router lists plus
  *          the OpenAI-compatible providers in the models.dev catalog. A preset only fills the Add form; the person
  *          still saves it (native dialog naming the host) and adds the key under Settings › Keys.
- * Inputs: none at run time (static data). Generated 2026-12-06 from models.dev api.json.
+ * Inputs: none at run time (static data). Generated 2026-12-06 from models.dev api.json and registry/router9-providers.json.
  * Security: data only. Every address is https with a plain host name (checked by the generator and again by the shell's
  *           check_base_url, CWE-918); names are allow-listed characters; nothing here is a secret. Being listed is
  *           not a recommendation: the "more" list is community-maintained and unvetted.
@@ -55,6 +55,30 @@ export const PROVIDERS_CURATED: ProviderPreset[] = [
   {"id": "helicone", "name": "Helicone", "baseUrl": "https://ai-gateway.helicone.ai/v1", "keyName": "HELICONE_API_KEY", "docs": "https://helicone.ai/models"},
   {"id": "opencode", "name": "OpenCode Zen", "baseUrl": "https://opencode.ai/inference/openai/v1", "keyName": "OPENCODE_API_KEY", "docs": "https://opencode.ai/v2/docs/console/models/"},
   {"id": "github-copilot", "name": "GitHub Copilot", "baseUrl": "https://api.githubcopilot.com", "keyName": "COPILOT_GITHUB_TOKEN", "docs": "https://docs.github.com/en/copilot"},
+  {"id": "alitp-intl", "name": "Alibaba Token Plan", "baseUrl": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1", "keyName": "ALITP_INTL_API_KEY", "docs": "https://www.alibabacloud.com/campaign/ai-landing-page-token"},
+  {"id": "api-airforce", "name": "API.airforce", "baseUrl": "https://api.airforce/v1", "keyName": "API_AIRFORCE_API_KEY", "docs": "https://api.airforce"},
+  {"id": "atria", "name": "Atria Dawn", "baseUrl": "https://api.atria-asi.ai/v1", "keyName": "ATRIA_API_KEY", "docs": "https://atria-asi.ai"},
+  {"id": "bai", "name": "B.AI", "baseUrl": "https://api.b.ai/v1", "keyName": "BAI_API_KEY", "docs": "https://b.ai"},
+  {"id": "baidu", "name": "Baidu Qianfan", "baseUrl": "https://qianfan.baidubce.com/v2", "keyName": "BAIDU_API_KEY", "docs": "https://cloud.baidu.com/product/qianfan.html"},
+  {"id": "bazaarlink", "name": "Bazaarlink", "baseUrl": "https://bazaarlink.ai/api/v1", "keyName": "BAZAARLINK_API_KEY", "docs": "https://bazaarlink.ai"},
+  {"id": "blackbox", "name": "Blackbox AI", "baseUrl": "https://api.blackbox.ai/v1", "keyName": "BLACKBOX_API_KEY", "docs": "https://blackbox.ai"},
+  {"id": "bluesminds", "name": "BluesMinds", "baseUrl": "https://api.bluesminds.com/v1", "keyName": "BLUESMINDS_API_KEY", "docs": "https://bluesminds.com"},
+  {"id": "byteplus-9r", "name": "BytePlus ModelArk", "baseUrl": "https://ark.ap-southeast.bytepluses.com/api/coding/v3", "keyName": "BYTEPLUS_API_KEY", "docs": "https://console.byteplus.com/ark"},
+  {"id": "cohere-9r", "name": "Cohere", "baseUrl": "https://api.cohere.ai/v1", "keyName": "COHERE_API_KEY", "docs": "https://cohere.com"},
+  {"id": "dahl", "name": "Dahl Inference", "baseUrl": "https://inference.dahl.global/v1", "keyName": "DAHL_API_KEY", "docs": "https://dahl.global"},
+  {"id": "deeprelay", "name": "DeepRelay", "baseUrl": "https://api.deeprelay.ai/v1", "keyName": "DEEPRELAY_API_KEY", "docs": "https://deeprelay.ai"},
+  {"id": "featherless", "name": "Featherless", "baseUrl": "https://api.featherless.ai/v1", "keyName": "FEATHERLESS_API_KEY", "docs": "https://featherless.ai"},
+  {"id": "hyperbolic", "name": "Hyperbolic", "baseUrl": "https://api.hyperbolic.xyz/v1", "keyName": "HYPERBOLIC_API_KEY", "docs": "https://hyperbolic.xyz"},
+  {"id": "llm7", "name": "LLM7", "baseUrl": "https://api.llm7.io/v1", "keyName": "LLM7_API_KEY", "docs": "https://llm7.io"},
+  {"id": "nebius-9r", "name": "Nebius AI", "baseUrl": "https://api.studio.nebius.ai/v1", "keyName": "NEBIUS_API_KEY", "docs": "https://nebius.com"},
+  {"id": "nous", "name": "Nous Research", "baseUrl": "https://inference-api.nousresearch.com/v1", "keyName": "NOUS_API_KEY", "docs": "https://nousresearch.com"},
+  {"id": "opencode-zen", "name": "OpenCode Zen", "baseUrl": "https://opencode.ai/zen/v1", "keyName": "OPENCODE_ZEN_API_KEY", "docs": "https://opencode.ai/auth"},
+  {"id": "opendesign-go", "name": "OpenDesign Go", "baseUrl": "https://amr-link.open-design.ai/v1", "keyName": "OPENDESIGN_GO_API_KEY", "docs": "https://go.open-design.ai"},
+  {"id": "perplexity", "name": "Perplexity", "baseUrl": "https://api.perplexity.ai", "keyName": "PERPLEXITY_API_KEY", "docs": "https://www.perplexity.ai"},
+  {"id": "sensenova-intl", "name": "SenseNova (Intl)", "baseUrl": "https://token.sensenova.ai/v1", "keyName": "SENSENOVA_INTL_API_KEY", "docs": "https://platform.sensenova.ai"},
+  {"id": "tencent", "name": "Tencent Hunyuan", "baseUrl": "https://api.hunyuan.cloud.tencent.com/v1", "keyName": "TENCENT_API_KEY", "docs": "https://cloud.tencent.com/product/hunyuan"},
+  {"id": "venice", "name": "Venice AI", "baseUrl": "https://api.venice.ai/api/v1", "keyName": "VENICE_API_KEY", "docs": "https://venice.ai"},
+  {"id": "vercel-ai-gateway", "name": "Vercel AI Gateway", "baseUrl": "https://ai-gateway.vercel.sh/v1", "keyName": "VERCEL_AI_GATEWAY_API_KEY", "docs": "https://vercel.com/ai-gateway"},
 ];
 
 /** More OpenAI-compatible providers from the models.dev catalog (community-maintained, not vetted). */

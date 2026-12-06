@@ -23,6 +23,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
+## 2026-12-06 - Opt-in compressed KV pages: f16 and int8 with centered keys (RTM-8, AR-21)
+
+### Added
+- `NEXUS_KV_DTYPE=f32|f16|int8c` and `NexusEngine::set_kv_store` choose how KV-cache pages are stored ([feature page](features/kv-store.md)). Default stays `f32`.
+- `f16`: half the KV memory; same greedy tokens as f32 on all 12 real prompts (Qwen2.5-0.5B, SmolLM2-135M). Values above the f16 range keep the page in f32.
+- `int8c`: about 28% of f32 KV memory; page 0 stays exact, later keys are stored as int8 of (key minus the page-0 mean key) with one scale per token and head. Same tokens on long prompts; short prompts can drift after a few dozen tokens.
+- `crates/nexus-runtime/src/kv_store.rs`, in-engine test `compressed_kv_pages_shrink_memory_and_keep_generating`, real-model test `tests/real/runtime/test_kv_store_real.py`.
+
+### Known cost
+- Compressed pages are widened to f32 before attention, so decode runs at 0.89-0.91x of f32 on Qwen 0.5B and about 0.5x on SmolLM2. A kernel that reads f16/int8 pages directly is next (AR-21b).
+
+### Evidence
+- [real models 6/6](../HistoryTest/runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md), [first run before the f16 table](../HistoryTest/runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md).
+
+## 2026-12-06 - Latency audit: spinning worker pool, parallel exact attention, top-k sampler, BPE ranks (LAT-0..LAT-7)
+
+### Added
+- `docs/roadmap/LATENCY-PLAN.md` (`LAT-*`): measured latency audit of the source code, decisions, done rows and a ranked backlog (runtime, server, desktop); registered in the master roadmap.
+- `crates/nexus-runtime/src/spin_pool.rs`: spinning worker pool with caller participation behind `matvec_pool::run_shards`; `NEXUS_MATVEC_POOL=spin` (new default) `|rayon|off`, `NEXUS_POOL_SPIN_US`.
+- `crates/nexus-ternary-kernels/src/attention_fast.rs`: exact AVX2 attention step (bit-identical); `gqa_attention_step_paged_heads` (head-range kernel).
+- `crates/nexus-runtime/examples/latency_lab.rs` (test tooling) and `docs/commands/latency-lab.md`; `docs/features/latency-fast-paths.md`.
+- `NEXUS_LAYER_PROFILE=1` also prints `attention_kernel_s`.
+
+### Changed
+- Long attention steps split by query head over the worker pool (`NEXUS_PARALLEL_ATTENTION=0` turns it off).
+- Sampler top-k selects the k best before sorting (no full-vocabulary sort per token); same order and tokens.
+- Batched projections count the whole batch as work, so K/V projections shard during prefill.
+- BPE merge keeps pair ranks and refreshes only the merge's neighbours (no quadratic string copies).
+
+### Decided
+- Fat LTO with one codegen unit measured 0.90x-1.10x (noise): the release profile stays as it is (`LAT-7`).
+
+### Evidence
+- [`2026-12-06_074610Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md) (cloud): identical tokens and tokenizer ids; SmolLM2 135M decode 1.6-2.3x, prefill up to 2.2x; Qwen2.5 0.5B 1,579-token prefill 26.9 -> 17.6 s, long-context decode 1.49x, sampled 1.24x; pool dispatch 47-95 us -> 1-2 us. Benchmark entry in `HistoryTest/benchmarks/2026-12-06_074610Z_runtime-latency_c6d322a/`.
+- [`2026-12-06_074617Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md): full runtime + kernels suite, 1303 passed, 2 known pre-existing failures.
+- [`2026-12-06_074531Z_runtime-latency_fc3d187`](../HistoryTest/runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md): lib tests on the merged commit, 975 passed.
 
 ## 2026-12-06 - 9router routing in NEXUS (`nexus-router9`), new 9router desktop tab
 
@@ -41,6 +77,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [Unit tests](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0/RUN.md) (router9 20, proxy 79, core 220, UI 292).
 - [Claude Code A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-2/RUN.md): 9router fails (2,050 tokens), NEXUS passes (10,756 tokens).
 - [Slow load A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-3/RUN.md), [round robin A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md), [modes and /r9 nest](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md), [Hermes A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) (partial: 1B models too weak).
+
+## 2026-12-06 - Connections: local model servers, GitHub alternatives, connectors from other apps (DEV-33..DEV-35)
+
+### Added
+- Connection kind `local` for model servers on this computer or the private network, with presets for LM Studio, Ollama, llama.cpp, LocalAI, KoboldCpp, Jan, vLLM, text-generation-webui, GPT4All and AnythingLLM; their models join Develop's model picker.
+- Develop repositories on GitLab (gitlab.com, subgroups), Codeberg, gitea.com and self-hosted GitLab / Gitea / Forgejo (connection kinds `gitlab`, `gitea`), through the same `github.*` methods (`core/src/forge.rs`).
+- 31 more connectors, each answering on 2026-12-06, with "also in Antigravity / LM Studio" labels; 24 more featured providers read from `registry/router9-providers.json` (generator's optional third input).
+
+### Evidence
+- [Rust 226/226](../HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md), [UI 299/299](../HistoryTest/runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md), [preview click-through 17/17](../HistoryTest/runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md).
 
 ## 2026-12-06 - Connections: Claude's default connectors, 9router providers, connector tools in Develop chats (DEV-30..DEV-32)
 

@@ -26,25 +26,45 @@ use crate::{Result, RuntimeError};
 /// Environment variable: `0` / `off` turns the pool off (scoped threads per matvec, the old path).
 pub const ENV_MATVEC_POOL: &str = "NEXUS_MATVEC_POOL";
 
-/// Whether the pool is on: on unless `NEXUS_MATVEC_POOL` is `0` or `off` (read once). Any other value keeps the
-/// default with one warning (fail safe, CWE-20); the setting never changes results, only how threads are started.
-pub fn pool_enabled() -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| match std::env::var(ENV_MATVEC_POOL) {
-        Err(_) => true,
+/// Which pool runs the shards (`NEXUS_MATVEC_POOL`, read once).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PoolKind {
+    /// LAT-5 spinning pool with the caller taking part (`spin_pool.rs`); falls back to `Rayon` when busy or nested.
+    Spin,
+    /// The NNS-10 rayon pool (parks between jobs).
+    Rayon,
+    /// Fresh scoped threads per job (the original path).
+    Off,
+}
+
+/// The pool kind from `NEXUS_MATVEC_POOL`: `spin`, `rayon` (also `1`/`on`), or `off` (also `0`). Unknown values keep
+/// the default with one warning (fail safe, CWE-20). The setting never changes results, only how threads start.
+pub fn pool_kind() -> PoolKind {
+    static KIND: OnceLock<PoolKind> = OnceLock::new();
+    *KIND.get_or_init(|| match std::env::var(ENV_MATVEC_POOL) {
+        Err(_) => DEFAULT_POOL,
         Ok(v) => match v.trim().to_ascii_lowercase().as_str() {
-            "" | "1" | "on" => true,
-            "0" | "off" => false,
+            "" => DEFAULT_POOL,
+            "spin" => PoolKind::Spin,
+            "1" | "on" | "rayon" => PoolKind::Rayon,
+            "0" | "off" => PoolKind::Off,
             _ => {
-                eprintln!("[nexus-runtime] {ENV_MATVEC_POOL}: expected on or off; the pool stays on");
-                true
+                eprintln!("[nexus-runtime] {ENV_MATVEC_POOL}: expected spin, rayon or off; using the default");
+                DEFAULT_POOL
             }
         },
     })
 }
 
-/// The process-wide matvec pool, sized to [`crate::matvec_threads`] (at most `MATVEC_MAX_THREADS`). `None` when it
-/// could not be built; callers then use scoped threads.
+/// The pool used when `NEXUS_MATVEC_POOL` is not set: the spinning pool (LAT-5, measured 2.2x decode on SmolLM2
+/// 135M and 1.5x long prefill on Qwen2.5 0.5B with identical tokens). `NEXUS_MATVEC_POOL=rayon` restores NNS-10.
+pub const DEFAULT_POOL: PoolKind = PoolKind::Spin;
+
+/// Whether a persistent pool is on (`spin` or `rayon`); kept for existing callers.
+pub fn pool_enabled() -> bool {
+    pool_kind() != PoolKind::Off
+}
+
 fn pool() -> Option<&'static rayon::ThreadPool> {
     static POOL: OnceLock<Option<rayon::ThreadPool>> = OnceLock::new();
     POOL.get_or_init(|| {
@@ -70,7 +90,53 @@ fn pool() -> Option<&'static rayon::ThreadPool> {
 ///
 /// # Errors
 /// The first error any item returned, or the panic error.
+/// LAT experiment: runs `f` on a pool worker so that pool dispatches made inside it are issued from a worker.
+pub fn install_for_lab<R: Send>(f: impl FnOnce() -> R + Send) -> R {
+    match pool() {
+        Some(p) => p.install(f),
+        None => f(),
+    }
+}
+
 pub fn run_shards<T, F>(items: Vec<T>, job: F) -> Result<()>
+where
+    T: Send,
+    F: Fn(T) -> Result<()> + Sync,
+{
+    let panic_err = || RuntimeError::Format("matvec shard thread panicked".into());
+    // LAT-5: the spinning pool first when selected; `None` (busy with another caller, nested, or not startable)
+    // falls through to the rayon pool below with the items untouched.
+    if pool_kind() == PoolKind::Spin && items.len() > 1 {
+        let n = items.len();
+        let slots: Vec<std::sync::Mutex<Option<T>>> = items.into_iter().map(|t| std::sync::Mutex::new(Some(t))).collect();
+        let results: Vec<std::sync::Mutex<Option<Result<()>>>> = (0..n).map(|_| std::sync::Mutex::new(None)).collect();
+        let run = |i: usize| {
+            let item = slots[i].lock().ok().and_then(|mut g| g.take());
+            if let Some(item) = item {
+                let r = catch_unwind(AssertUnwindSafe(|| job(item))).unwrap_or_else(|_| Err(panic_err()));
+                if let Ok(mut g) = results[i].lock() {
+                    *g = Some(r);
+                }
+            }
+        };
+        if crate::spin_pool::dispatch(crate::matvec_threads(), n, &run).is_some() {
+            return results
+                .into_iter()
+                .map(|m| m.into_inner().ok().flatten().unwrap_or_else(|| Err(panic_err())))
+                .collect();
+        }
+        // Not run on the spin pool: every item is still in its slot.
+        let items: Vec<T> = slots.into_iter().filter_map(|m| m.into_inner().ok().flatten()).collect();
+        if items.len() != n {
+            return Err(panic_err());
+        }
+        return run_shards_rayon(items, job);
+    }
+    run_shards_rayon(items, job)
+}
+
+/// The NNS-10 path: the rayon pool, or scoped threads when the pool is off.
+fn run_shards_rayon<T, F>(items: Vec<T>, job: F) -> Result<()>
 where
     T: Send,
     F: Fn(T) -> Result<()> + Sync,

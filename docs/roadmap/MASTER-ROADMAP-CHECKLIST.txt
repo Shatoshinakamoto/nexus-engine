@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-316 reachable local Markdown documents traced recursively from
+331 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18070. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18104. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 574.
+      field: only 3 item(s) are marked independently verified, not 596.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -107,10 +107,12 @@ docs/commands/fetch-models.md | checkbox-only | total=0 | source-claimed complet
 docs/commands/fetch-wikitext-eval.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/fido-signing-key.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/gen-container-token.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/gen-provider-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/generations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/grow.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/history-test.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/latency-lab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/licence-detect.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/licence-pool.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -121,8 +123,10 @@ docs/commands/nexus-gpu-bench.md | checkbox-only | total=0 | source-claimed comp
 docs/commands/nexus-ir.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ollama-big-model.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-proxy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-router9.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-stuns.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ternary.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-weightpack.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nxn.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/ogec-sd-decode-check.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/p2p-runtime-parity-gate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -157,6 +161,7 @@ docs/configuration/mcp-servers.md | checkbox-only | total=0 | source-claimed com
 docs/configuration/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/passive-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/retrieval-settings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/configuration/router9-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/swarm-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/cross-project-index.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/adapter-generations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -179,14 +184,18 @@ docs/features/fit-predictor.md | checkbox-only | total=0 | source-claimed comple
 docs/features/gpu-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/kv-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/latency-fast-paths.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/licence-detection-and-pools.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mcp-gateway.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-extensions.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-injection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/model-growth.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/model-load-singleflight.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-audio-input.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-deepseek.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-embeddings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/native-lfm2.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-multistep-diffusion.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-production-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-qwen35.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -219,6 +228,7 @@ docs/features/peer-swarm.md | checkbox-only | total=0 | source-claimed complete=
 docs/features/public-website.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/real-media-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/robust-aggregation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/router9.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/rubiks-cube-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/serving-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/signpath-signing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -226,6 +236,7 @@ docs/features/sweep-modes.md | checkbox-only | total=0 | source-claimed complete
 docs/features/unified-container-loader.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unx-composite-and-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unx-tag-routes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/weightpack.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/adapter-generations-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/claude-desktop-allowlists.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/claude-desktop-data-folder.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -241,6 +252,7 @@ docs/files/nxn-format.md | checkbox-only | total=0 | source-claimed complete=0 |
 docs/files/nxu-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nxz-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/registry-manifest.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/router9-providers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/signpath-artifact-configuration.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/site-publication-rules.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/sqlite-schema.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -277,6 +289,8 @@ docs/reports/20261120-tool-path-evidence-addendum.md | checkbox-only | total=0 |
 docs/reports/20261120-validation-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261121-050658-validation-followup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261201-rubiks-cube-benchmarks.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/arena-ideas-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/arena-suggestions-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/ggml-ternary-bridge-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/go-no-go-by-component-kind.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-asr-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -289,7 +303,8 @@ docs/research/runtime-methods-brainstorm.md | checkbox-only | total=0 | source-c
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
-docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=31 | source-claimed complete=9 | needs review=22 | independently verified=0 | not independently verified=31
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=23 | needs review=24 | independently verified=0 | not independently verified=47
+docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=7 | needs review=11 | independently verified=0 | not independently verified=18
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=12 | needs review=2 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=10 | needs review=3 | independently verified=0 | not independently verified=13
@@ -302,7 +317,7 @@ docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=9 | needs review=10 | independently verified=0 | not independently verified=19
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
-docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=2 | needs review=18 | independently verified=0 | not independently verified=20
+docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=26 | source-claimed complete=7 | needs review=19 | independently verified=0 | not independently verified=26
 docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=21 | needs review=24 | independently verified=0 | not independently verified=45
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
@@ -744,7 +759,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=291 | source-claimed complete=112 | needs review=179 | independently verified=0 | not independently verified=291 =====
+===== Feature-plan task rows | total=325 | source-claimed complete=134 | needs review=191 | independently verified=0 | not independently verified=325 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -808,31 +823,99 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DEV-17 | Compare two models side by side on one prompt (Google AI Studio compare mode, Arena), with the receipts, and "use this one" for the chat.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:74 | source-unchecked | independently-verified=no | status=not started
 [ ] DEV-18 | Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:75 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:75 | source-unchecked | independently-verified=no | status=Research done as DEV-26; Think as a prompt (DEV-23); runtime thinking budget not wired
 [ ] DEV-19 | Task cards with diffs (Codex): a chat working on an item shows the files it changed as a diff with Keep / Undo, and runs the item's checks before it may move to done.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:76 | source-unchecked | independently-verified=no | status=not started
 [ ] DEV-20 | Reach the board from other channels (OpenClaw-style personal assistant): optional, off by default, through the MCP server (`nexus-develop mcp`) so any channel bot is the model actor with the same limits.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:77 | source-unchecked | independently-verified=no | status=not started
-[x] CLI-1 | `nexus-develop`: the board from a terminal (first CLI piece).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:78 | source-claims-done | independently-verified=no | status=done
-[ ] CLI-2 | `nexus` agent loop: read/edit/search files, run approved commands, plan with the Develop board, on local NEXUS runtime or Ollama models through the proxy; permission modes (ask, auto-edit, plan-only) like Claude Code and Kimi Code.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:79 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-3 | Sandboxed command runs in the CLI with the ported Codex sandbox (`sandbox_windows.rs`, Linux namespaces / seccomp, macOS seatbelt).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:80 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-4 | Mid-prompt injection from the terminal (type while the model answers: interrupt, add context, after this answer).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:81 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-5 | `nexus image` (SD-Turbo / SD 2.1 native), `nexus music` (MusicGen), `nexus voice` (Parler-TTS, Voxtral), `nexus video` (when the runtime has a video backend); outputs signed with media provenance.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:82 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-6 | MCP client in the CLI (uses the gateway's ToolCards, token-thrifty tool routing).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:83 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-7 | Auto setup: benchmark the machine once, pick the model and settings ("run with Auto"), reuse the desktop's auto-tune.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:84 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-8 | Sessions, resume, `/compact` with board summaries, cost and token receipts like the desktop's.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:85 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-9 | Packaging: one signed binary per OS with the desktop installers; `nexus` on PATH.
+[x] DEV-21 | Claude-style warm dark theme for the Develop page (scoped variables, toggle back to the app theme), collapsible rail, keyboard shortcuts (Ctrl+K, Ctrl+Shift+O, Ctrl+B, Ctrl+/, Ctrl+Shift+P). Owner request 2026-12-06.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:78 | source-claims-done | independently-verified=no | status=done (preview)
+[x] DEV-22 | Side panels, several at once (Context window, Subthreads, Artifacts, Progress, Environment), stacked or side by side; replaces the context drawer and the single artifacts pane. Owner request 2026-12-06.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:79 | source-claims-done | independently-verified=no | status=done (preview)
+[x] DEV-23 | Claude desktop composer and chat parity: response styles, extended thinking (folded), picture and text-file attachments (drag and drop), slash commands, Stop, rename, export as Markdown, delete, thumbs feedback.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:80 | source-claims-done | independently-verified=no | status=done (preview)
+[x] DEV-24 | Bypass permissions mode (Claude Code style): person opens a 15/30/60-minute window per project through `bypassSet` + native dialog; model may approve and run checks; shells, inline code and sudo still refused; kill switch; audited.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:81 | source-claims-done | independently-verified=no | status=done; real-window check in DEV-11
+[x] DEV-25 | Add from GitHub: person links repositories on the project page (board field `repos`, person-only); the composer picks up to 4 files from a repository tree (`github.repo/tree/file`, fixed host `api.github.com`, optional key `GITHUB_TOKEN`). Owner request 2026-12-06.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:82 | source-claims-done | independently-verified=no | status=done (preview); real-app check in DEV-11
+[x] DEV-26 | Web search and Research through the person's SearXNG or Brave Search connection (`web.search`), Research reads the top 3 pages (`web.fetch`, SSRF-checked, pinned DNS); results fenced as untrusted data with [n] citations. Covers DEV-18's Research half. Owner request 2026-12-06.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:83 | source-claims-done | independently-verified=no | status=done (preview); real search in DEV-11
+[x] DEV-27 | Models on saved Connections in Develop's model picker (`connections.complete`, OpenAI-compatible, non-streaming, asks once per connection per run, pictures refused). Owner request 2026-12-06.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:84 | source-claims-done | independently-verified=no | status=done (preview)
+[x] DEV-28 | Connectors menu in the composer (Web search, Research, GitHub, board, Connections) and Share as a standalone no-script HTML page.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:85 | source-claims-done | independently-verified=no | status=done (preview)
+[ ] DEV-29 | Voice: dictation through the runtime's `/v1/audio/transcriptions` (needs multipart through the bridge and microphone permission handling per OS) and read aloud through `/v1/audio/speech`.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:86 | source-unchecked | independently-verified=no | status=not started
+[x] DEV-30 | Provider and connector presets on Connections: Browse providers (9router's API-key providers + models.dev, OpenAI-compatible) and Browse connectors (Claude's default connectors first, vendors' remote MCP servers from the MCP Registry); connection kind `mcp`; up to 64 connections. Owner request 2026-12-06.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:87 | source-claims-done | independently-verified=no | status=done (preview)
+[x] DEV-31 | Connector sign-in and tools in the shell: `mcp.tools/call/signIn/signOut`, streamable HTTP, OAuth 2.1 with PKCE + DCR + loopback redirect, every call asked in a native dialog.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:88 | source-claims-done | independently-verified=no | status=done (fakes); real vendor sign-in in DEV-11
+[x] DEV-32 | Connector tools in Develop chats: per-chat switches in the Connectors menu, `nexus-tool` blocks (3 a reply, 4 rounds a message), fenced results.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:89 | source-claims-done | independently-verified=no | status=done (preview)
+[x] DEV-33 | Local model servers (kind `local`): LM Studio, Ollama, llama.cpp, LocalAI, KoboldCpp, Jan, vLLM, text-generation-webui, GPT4All, AnythingLLM presets; http only to loopback/private addresses. Owner request 2026-12-06.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:90 | source-claims-done | independently-verified=no | status=done (preview); real LM Studio on the PC in DEV-11
+[x] DEV-34 | GitHub alternatives for Develop repositories: GitLab, Codeberg, gitea.com, self-hosted GitLab/Gitea/Forgejo (`forge.rs`).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:91 | source-claims-done | independently-verified=no | status=done
+[x] DEV-35 | Connectors other apps offer (Antigravity, LM Studio, ...): 31 more vendor servers probed live; 9router registry feeds Browse providers.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:92 | source-claims-done | independently-verified=no | status=done (preview)
+[ ] DEV-36 | Local (stdio) MCP servers like Antigravity, LM Studio and AnythingLLM run (`npx …` commands): needs a per-command approval bound to argv + a process sandbox.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:93 | source-unchecked | independently-verified=no | status=not started
+[x] CLI-1 | `nexus-develop`: the board from a terminal (first CLI piece).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:94 | source-claims-done | independently-verified=no | status=done
+[ ] CLI-2 | `nexus` agent loop: read/edit/search files, run approved commands, plan with the Develop board, on local NEXUS runtime or Ollama models through the proxy; permission modes (ask, auto-edit, plan-only) like Claude Code and Kimi Code.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:95 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-3 | Sandboxed command runs in the CLI with the ported Codex sandbox (`sandbox_windows.rs`, Linux namespaces / seccomp, macOS seatbelt).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:96 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-4 | Mid-prompt injection from the terminal (type while the model answers: interrupt, add context, after this answer).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:97 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-5 | `nexus image` (SD-Turbo / SD 2.1 native), `nexus music` (MusicGen), `nexus voice` (Parler-TTS, Voxtral), `nexus video` (when the runtime has a video backend); outputs signed with media provenance.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:98 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-6 | MCP client in the CLI (uses the gateway's ToolCards, token-thrifty tool routing).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:99 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-7 | Auto setup: benchmark the machine once, pick the model and settings ("run with Auto"), reuse the desktop's auto-tune.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:100 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-8 | Sessions, resume, `/compact` with board summaries, cost and token receipts like the desktop's.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:101 | source-unchecked | independently-verified=no | status=not started
+[ ] CLI-9 | Packaging: one signed binary per OS with the desktop installers; `nexus` on PATH.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:102 | source-unchecked | independently-verified=no | status=not started
 [ ] CLI-10 | Docs and HistoryTest runs for each CLI piece.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:87 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:103 | source-unchecked | independently-verified=no | status=not started
+[x] LAT-0 | This plan, the [`latency_lab`](../commands/latency-lab.md) harness ([fast paths feature page](../features/latency-fast-paths.md)), registered in the master roadmap.
+    source=docs/roadmap/LATENCY-PLAN.md:44 | source-claims-done | independently-verified=no | status=done
+[x] LAT-1 | Attention split by query head over the worker pool for long spans (`gqa_attention_step_paged_heads`).
+    source=docs/roadmap/LATENCY-PLAN.md:45 | source-claims-done | independently-verified=no | status=done (cloud)
+[x] LAT-2 | Sampler top-k by `select_nth_unstable_by`, sort only k.
+    source=docs/roadmap/LATENCY-PLAN.md:46 | source-claims-done | independently-verified=no | status=done (cloud)
+[x] LAT-3 | Exact AVX2 attention kernel (`attention_fast.rs`): page walk without divisions, four keys per step, register-blocked value sum, no FMA.
+    source=docs/roadmap/LATENCY-PLAN.md:47 | source-claims-done | independently-verified=no | status=done (cloud)
+[x] LAT-4 | Batched projections count the whole batch as work; rows may shard 16 per thread for 4+ items.
+    source=docs/roadmap/LATENCY-PLAN.md:48 | source-claims-done | independently-verified=no | status=done (cloud)
+[ ] LAT-5 | Spinning worker pool with caller participation (`spin_pool.rs`), default on.
+    source=docs/roadmap/LATENCY-PLAN.md:49 | source-partial | independently-verified=no | status=done (cloud); PC run open (`LAT-12`)
+[x] LAT-6 | BPE merge with cached pair ranks (`bpe_merge_symbols`).
+    source=docs/roadmap/LATENCY-PLAN.md:50 | source-claims-done | independently-verified=no | status=done (cloud)
+[x] LAT-7 | Release profile: measure `lto = "fat"`, `codegen-units = 1` on real models; adopt only if faster.
+    source=docs/roadmap/LATENCY-PLAN.md:51 | source-claims-done | independently-verified=no | status=done (cloud): 0.90x to 1.10x, noise; not adopted
+[ ] LAT-8 | Fuse sibling projections into one dispatch (Q/K/V, gate/up) and keep per-token buffers in the `InferenceState` (no `vec!` per block, no 600 KB logits copy in greedy sampling).
+    source=docs/roadmap/LATENCY-PLAN.md:52 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-9 | DeepSeek MLA attention (`mla_attend_token`) split by head like `LAT-1`; MoE expert loop on the spin pool.
+    source=docs/roadmap/LATENCY-PLAN.md:53 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-10 | GQA group sharing in attention: score all query heads of one KV head per key row (one load, several dots).
+    source=docs/roadmap/LATENCY-PLAN.md:54 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-11 | Prefill attention parallel across chunk items too (items x heads), so short prompts with few heads still use every core.
+    source=docs/roadmap/LATENCY-PLAN.md:55 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-12 | Owner's Windows PC run on `A:` of `latency_lab` (main vs this work), plus a two-request server check (second request falls back to rayon).
+    source=docs/roadmap/LATENCY-PLAN.md:56 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-13 | Opt-in lossy speed-ups with measured quality: vectorised `exp` in softmax, f16 KV (coordinate with `RTM-8`).
+    source=docs/roadmap/LATENCY-PLAN.md:57 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-14 | Server path: measure time from token to SSE frame (channel, JSON per chunk, gate) and the proxy hop; remove avoidable copies.
+    source=docs/roadmap/LATENCY-PLAN.md:58 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-15 | ARM/NEON twin of `attention_fast.rs`.
+    source=docs/roadmap/LATENCY-PLAN.md:59 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-D1 | Desktop chat: memoise finished messages (`React.memo` with a turn comparator) and batch streamed tokens per animation frame so a token does not re-render and re-parse Markdown of every turn.
+    source=docs/roadmap/LATENCY-PLAN.md:60 | source-unchecked | independently-verified=no | status=todo
+[ ] LAT-D2 | Desktop: replace fixed polling (`useAsync` intervals) with events where the bridge already emits them.
+    source=docs/roadmap/LATENCY-PLAN.md:61 | source-unchecked | independently-verified=no | status=todo
 [x] MPX-0 | This plan: design space, tradeoffs, decisions, linked from the master roadmap.
     source=docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md:110 | source-claims-done | independently-verified=no | status=done (#458)
 [x] MPX-1 | Queue until finish, then attach (V3): `when: "after_answer"` in the engine (serial and batching paths), HTTP routes, undo, replay after preemption.
@@ -1161,8 +1244,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:52 | source-partial | independently-verified=no | status=partial (2026-12-05): batched Q8_0 kernel decodes each block once for up to 8 items (bit-identical per mode); Qwen2.5 0.5B batch of 8 now 1.63x one step (was 2.
 [x] RTM-7 | F16 on CPU: fix the F16 kernel (F16C conversion, vector accumulation) or transcode F16 to Q8_0 at load behind a switch.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:53 | source-claims-done | independently-verified=no | status=done (2026-12-05, cloud): F16C kernel, bit-identical; SmolLM2 135M F16 7.5 -> 30.6 tok/s, now faster than its Q8_0 twin (28.1).
-[ ] RTM-8 | KV cache dtype: f16 (exact enough for default after tests) and Q8_0 (opt-in), page-compatible with prefix sharing, fork and rollback.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:54 | source-unchecked | independently-verified=no | status=todo
+[x] RTM-8 | KV cache dtype: f16 (exact enough for default after tests) and Q8_0 (opt-in), page-compatible with prefix sharing, fork and rollback.
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:54 | source-claims-done | independently-verified=no | status=**done (opt-in)** 2026-12-06: `NEXUS_KV_DTYPE=f16` same greedy tokens on 12 prompts, KV 50%; default stays f32 until a direct-read kernel (AR-21b) removes the 0
 [ ] RTM-9 | Multi-model residency manager: one page budget across loaded models via `memory_arbiter`; hot set pinned, cold weights mapped; fit arithmetic from `RTM-2` decides what can co-reside.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:55 | source-unchecked | independently-verified=no | status=todo
 [ ] RTM-10 | Shared-prefix attention (Hydragen-style): sessions forked from one prefix compute prefix attention once per step (stacked queries) and merge with their suffix by log-sum-exp.

@@ -1514,7 +1514,12 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, enabled: demoConnections.enabled, items: [...demoConnections.items] });
       },
       async save(connection) {
-        if (!/^https:\/\/[^/?#@\s]+/i.test(connection.baseUrl) || /^https:\/\/(localhost|127\.|\[::1\])/i.test(connection.baseUrl)) return delay({ ok: false as const, error: "Only https addresses of other services are allowed.", code: "E_BAD_REQUEST" as const });
+        if (connection.kind === "local") {
+          // Mirrors core connections::check_local_url: this computer or a private-network address only.
+          if (!/^https?:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?(\/[^?#]*)?$/i.test(connection.baseUrl))
+            return delay({ ok: false as const, error: "A local server must be on this computer (127.0.0.1) or a private network address (10.x, 172.16-31.x, 192.168.x).", code: "E_BAD_REQUEST" as const });
+        } else if (!/^https:\/\/[^/?#@\s]+/i.test(connection.baseUrl) || /^https:\/\/(localhost|127\.|\[::1\])/i.test(connection.baseUrl))
+          return delay({ ok: false as const, error: "Only https addresses of other services are allowed.", code: "E_BAD_REQUEST" as const });
         const clean = { ...connection, baseUrl: connection.baseUrl.replace(/\/+$/, "") };
         const i = demoConnections.items.findIndex((c) => c.id === clean.id);
         if (i >= 0) demoConnections.items[i] = clean;
@@ -1536,6 +1541,8 @@ export function createMockBridge(): Bridge {
         if (!c) return delay({ ok: false as const, error: "Unknown connection.", code: "E_BAD_REQUEST" as const });
         // The demo never contacts anything: it answers with a made-up model list.
         if (c.kind === "searxng" || c.kind === "brave") return delay({ ok: true as const, status: 200, models: [], results: 3 }, 400);
+        if (c.kind === "gitlab" || c.kind === "gitea") return delay({ ok: true as const, status: 200, models: [], server: true }, 400);
+        if (c.kind === "local") return delay({ ok: true as const, status: 200, models: ["qwen2.5-7b-instruct", "llama-3.2-3b-instruct"] }, 400);
         if (c.kind === "mcp") {
           if (demoNeedsSignIn(c) && !demoSignedIn.has(c.id)) return delay({ ok: false as const, error: "This connector needs you to sign in (or a valid key).", code: "E_SIGN_IN" as const });
           return delay({ ok: true as const, status: 200, models: [], tools: DEMO_MCP_TOOLS.length }, 400);
@@ -1544,7 +1551,7 @@ export function createMockBridge(): Bridge {
       },
       async complete(id, model, messages) {
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
-        const c = demoConnections.items.find((x) => x.id === id && x.kind !== "searxng" && x.kind !== "brave");
+        const c = demoConnections.items.find((x) => x.id === id && (x.kind === "openai" || x.kind === "p2p-ai" || x.kind === "local"));
         if (!c) return delay({ ok: false as const, error: "Unknown chat connection.", code: "E_BAD_REQUEST" as const });
         // Echo only what the person typed (attachments and web text follow lib/develop ATTACH_MARK).
         const last = (messages[messages.length - 1]?.content ?? "").split("\n\n— Attachments")[0];
@@ -1593,8 +1600,12 @@ export function createMockBridge(): Bridge {
     github: {
       async repo(repo) {
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections to read GitHub.", code: "E_PRIVACY_LOCK" as const });
-        if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(repo)) return delay({ ok: false as const, error: "Name a repository as owner/name, for example rust-lang/rust.", code: "E_BAD_REQUEST" as const });
-        return delay({ ok: true as const, repo: { fullName: repo, description: "Demo repository (the browser preview reads nothing from GitHub).", defaultBranch: "main", private: false, htmlUrl: `https://github.com/${repo}` } });
+        const host = repo.includes(".") && repo.split("/")[0].includes(".") ? repo.split("/")[0] : null;
+        const known = ["gitlab.com", "codeberg.org", "gitea.com"];
+        if (host && !known.includes(host) && !demoConnections.items.some((c) => (c.kind === "gitlab" || c.kind === "gitea") && new URL(c.baseUrl).host === host))
+          return delay({ ok: false as const, error: `Add ${host} under Connections as a GitLab or Gitea/Forgejo server first.`, code: "E_BAD_REQUEST" as const });
+        if (!host && !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(repo)) return delay({ ok: false as const, error: "Name a repository as owner/name, for example rust-lang/rust.", code: "E_BAD_REQUEST" as const });
+        return delay({ ok: true as const, repo: { fullName: repo, description: "Demo repository (the browser preview reads nothing from code hosts).", defaultBranch: "main", private: false, htmlUrl: host ? `https://${repo}` : `https://github.com/${repo}` } });
       },
       async tree(_repo) {
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections to read GitHub.", code: "E_PRIVACY_LOCK" as const });

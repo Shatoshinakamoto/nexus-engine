@@ -116,6 +116,7 @@ pub mod merge_native;
 pub mod metadata_hygiene;
 pub mod mid_prompt;
 /// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
+pub mod kv_store;
 pub mod linger;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;
@@ -126,6 +127,8 @@ pub mod neuro_gate;
 pub mod neuro_predictor;
 pub mod neuro_step_cache;
 pub mod matvec_pool;
+/// LAT-5: spinning worker pool behind `NEXUS_MATVEC_POOL=spin` (remove this line and its use in `matvec_pool.rs`).
+mod spin_pool;
 pub mod neuro_elastic;
 pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;

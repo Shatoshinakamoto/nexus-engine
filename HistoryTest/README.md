@@ -160,7 +160,15 @@ runs.
 | 2026-12-06 08:09:55 | router9 | `b170001` | pass | [nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests](runs/2026-12-06_080955Z_router9_b170001/RUN.md) |
 | 2026-12-06 08:00:39 | router9-bench | `b170001` | pass | [Setup benchmark run 2 on 5 local models (could/couldn't per task)](runs/2026-12-06_080039Z_router9-bench_b170001/RUN.md) |
 | 2026-12-06 07:58:00 | router9-swarm | `b170001` | pass | [Live warm pool, swarm combo and router-model requests](runs/2026-12-06_075800Z_router9-swarm_b170001/RUN.md) |
+| 2026-12-06 07:46:17 | runtime-latency | `c6d322a` | partial | [Full nexus-runtime + nexus-ternary-kernels suite with LAT-1..5 (spin pool default)](runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md) |
+| 2026-12-06 07:46:10 | runtime-latency | `c6d322a` | pass | [LAT latency audit: main vs LAT-1..6 vs fat LTO on SmolLM2 135M and Qwen2.5 0.5B (cloud)](runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md) |
+| 2026-12-06 07:45:31 | runtime-latency | `fc3d187` | pass | [LAT-1..6 unit tests on merged main (runtime + kernels lib)](runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md) |
 | 2026-12-06 07:39:20 | router9-bench | `b170001` | fail | [Setup benchmark run 1 (pre-fix build): found keep_alive and swarm-lead bugs](runs/2026-12-06_073920Z_router9-bench_b170001/RUN.md) |
+| 2026-12-06 07:28:54 | runtime-kv-store | `7935d4a` | pass | [Compressed KV pages (f16 table reads, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md) |
+| 2026-12-06 07:13:23 | runtime-kv-store | `6699f5f` | pass | [Compressed KV pages (f16, int8c) on real Qwen2.5-0.5B and SmolLM2-135M](runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md) |
+| 2026-12-06 07:10:01 | claude-ui-develop-preview | `6051747` | pass | [Local model servers, GitHub alternatives and more connectors click-through](runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md) |
+| 2026-12-06 07:09:50 | claude-ui | `6051747` | pass | [claude-ui tests: local servers, other code hosts, connectors from other apps](runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md) |
+| 2026-12-06 07:09:46 | claude-rust | `6051747` | pass | [claude-rust core tests: local servers, GitLab/Gitea/Forgejo repositories](runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md) |
 | 2026-12-06 07:05:59 | router9 | `311e1e0` | partial | [Hermes Agent 0.19.0 through 9router vs nexus-router9 (local llama3.2 / qwen3)](runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) |
 | 2026-12-06 07:05:59 | router9 | `311e1e0` | pass | [nexus-router9 modes (fusion, smart, warm-first) and /r9 nest in nexus-proxy](runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md) |
 | 2026-12-06 07:05:59 | router9 | `311e1e0` | pass | [Round robin over two local models with one loaded slot: reloads per request](runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md) |

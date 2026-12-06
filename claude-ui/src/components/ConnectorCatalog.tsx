@@ -35,6 +35,7 @@ export function ConnectorCatalog({ keyNames, onPick, onClose }: { keyNames: stri
             <Badge tone="ok">{`${c.keyName} stored`}</Badge>
           </>
         ) : null}
+        {c.alsoIn?.length ? <span className="muted small">{` · also in ${c.alsoIn.join(", ")}`}</span> : null}
         {c.note ? <span className="muted small connector-note">{c.note}</span> : null}
       </span>
       <Button size="sm" disabled={!c.url} onClick={() => onPick(c)} aria-label={`Use ${c.name}`}>

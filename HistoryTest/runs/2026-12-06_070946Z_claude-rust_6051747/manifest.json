@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "535b24d597a0d61358fef8fa152213115b906b6968008b4c76339f967b4f36ae",
+   "size": 1591
+  },
+  "command.txt": {
+   "sha256": "7bc8e9bb2ce8a7f891d0ac655a98eba61bfa33226e578486615ae9161c722f60",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "b6aac5eea94f18d2cef4aafd52f9ff911d519deae5be8f3291931bc0e795b4b2",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "60d2071e6d9aac2933b547fd312864c8ed288f8871e488030eb16844c205d242",
+   "size": 701
+  },
+  "results/summary.txt": {
+   "sha256": "39b9b86e75fa411525335741f8c23ae0cc683165b935bb9583465a1f3a054b96",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bedab9426e2a313d9eb426cc13c42e894012cbb2bd5f3ac2eb8a857fefa607fd",
+  "run_id": "2026-12-06_070559Z_router9_311e1e0-6"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6051747cc8a8e3679bfac1ae67ea4404afb12af3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T07:09:46Z",
+  "dirty": false,
+  "duration_s": 4.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_070946Z_claude-rust_6051747",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 226,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core tests: local servers, GitLab/Gitea/Forgejo repositories",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

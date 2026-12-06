@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7f0c0e2cfdee268bb34e9e1e8ea97b5bfade724a6722578cc726ab8768e039b1",
+   "size": 1711
+  },
+  "command.txt": {
+   "sha256": "22e794b0db99f9ef2800cff186bef2aff4ecc354a7b1616d44d8a82e3dd48e16",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "8268a2735cd71175c778fcb331821c219292c5339860d2f5c71fe5764040c5df",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "8a024519d22ec8c5b317a247aeddd46ae3f358ec669287cc9e8c74229e6765a3",
+   "size": 6001
+  },
+  "results/summary.txt": {
+   "sha256": "3b2cdaa5e0b6b89e9fd325263f285672fc260c4b6ab53d8196db96b35f957551",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a87b33e09cc93e85cb8e509dabf1bf2da17eace6bae1190b4c2706497cda064b",
+  "run_id": "2026-12-06_071323Z_runtime-kv-store_6699f5f"
+ },
+ "run": {
+  "area": "runtime-kv-store",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7935d4a065e147e0b96d71b74ba4873b5b7d6e9d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T07:28:54Z",
+  "dirty": true,
+  "duration_s": 417.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_072854Z_runtime-kv-store_7935d4a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compressed KV pages (f16 table reads, int8c) on real Qwen2.5-0.5B and SmolLM2-135M",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

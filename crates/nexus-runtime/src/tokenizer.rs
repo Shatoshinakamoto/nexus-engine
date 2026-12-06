@@ -793,38 +793,55 @@ impl RuntimeTokenizer {
         }
     }
 
-    fn encode_bpe_symbols(&self, text: String, gpt2_bytes: bool, out: &mut Vec<u32>) {
-        // GPT-2 BPE vocabularies represent each UTF-8 byte with a reversible
-        // Unicode symbol (for example, space is Ġ and newline is Ċ). Other BPE
-        // vocabularies merge their literal Unicode characters.
+    /// Applies the BPE merge table to `text` (one symbol per character to start) and returns the final symbols.
+    fn bpe_merge_symbols(&self, text: &str) -> Vec<String> {
         let mut symbols: Vec<String> = text.chars().map(|c| c.to_string()).collect();
 
+        // LAT-6 (latency plan): keep each adjacent pair's merge rank in `ranks` and refresh only the two neighbours
+        // of a merge, instead of re-looking-up (and cloning both strings of) every pair after every merge. The old
+        // loop was quadratic in string clones for a long segment (Gemma 4 lines, non-byte-level BPE whole texts).
+        // The choice is unchanged: the lowest rank wins and the leftmost pair wins a tie (strict `<` scan from the
+        // left), and `usize::MAX` means "no merge" exactly as before.
+        let rank = |a: &str, b: &str| -> usize {
+            // SECURITY: bounded by the merge table already loaded; lookups allocate two short strings (CWE-400).
+            self.merge_ranks.get(&(a.to_string(), b.to_string())).copied().unwrap_or(usize::MAX)
+        };
+        let mut ranks: Vec<usize> = symbols.windows(2).map(|w| rank(&w[0], &w[1])).collect();
         loop {
             if symbols.len() < 2 {
                 break;
             }
             let mut best_rank = usize::MAX;
             let mut best_idx = None;
-            for i in 0..(symbols.len() - 1) {
-                if let Some(&rank) = self
-                    .merge_ranks
-                    .get(&(symbols[i].clone(), symbols[i + 1].clone()))
-                {
-                    if rank < best_rank {
-                        best_rank = rank;
-                        best_idx = Some(i);
-                    }
+            for (i, &r) in ranks.iter().enumerate() {
+                if r < best_rank {
+                    best_rank = r;
+                    best_idx = Some(i);
                 }
             }
             match best_idx {
                 Some(idx) => {
-                    let merged = format!("{}{}", symbols[idx], symbols[idx + 1]);
-                    symbols[idx] = merged;
-                    symbols.remove(idx + 1);
+                    let right = symbols.remove(idx + 1);
+                    symbols[idx].push_str(&right);
+                    ranks.remove(idx);
+                    if idx > 0 {
+                        ranks[idx - 1] = rank(&symbols[idx - 1], &symbols[idx]);
+                    }
+                    if idx < ranks.len() {
+                        ranks[idx] = rank(&symbols[idx], &symbols[idx + 1]);
+                    }
                 }
                 None => break,
             }
         }
+        symbols
+    }
+
+    fn encode_bpe_symbols(&self, text: String, gpt2_bytes: bool, out: &mut Vec<u32>) {
+        // GPT-2 BPE vocabularies represent each UTF-8 byte with a reversible
+        // Unicode symbol (for example, space is Ġ and newline is Ċ). Other BPE
+        // vocabularies merge their literal Unicode characters.
+        let symbols = self.bpe_merge_symbols(&text);
 
         for sym in symbols {
             if let Some(&id) = self
@@ -2724,6 +2741,58 @@ mod tests {
             pieces,
             vec!["Hello", " WORLDwide", " ", "2", "0", "2", "5", " is", ":", " ok", "/\n", "And", " ", " so"]
         );
+    }
+
+    /// LAT-6: the incremental-rank BPE merge picks exactly the pairs the old full-rescan loop picked (lowest rank,
+    /// leftmost on ties), including repeated symbols, chains and ties, on random strings over a small alphabet.
+    #[test]
+    fn bpe_incremental_ranks_equal_full_rescan() {
+        let mut tok = qwen_coder_tokenizer();
+        let merges = [("a", "a"), ("b", "a"), ("aa", "a"), ("a", "b"), ("ab", "aa"), ("c", "c"), ("cc", "c"), ("b", "b")];
+        for (rank, (a, b)) in merges.iter().enumerate() {
+            tok.merge_ranks.insert((a.to_string(), b.to_string()), rank % 5);
+        }
+        let naive = |text: &str| -> Vec<String> {
+            let mut symbols: Vec<String> = text.chars().map(|c| c.to_string()).collect();
+            loop {
+                if symbols.len() < 2 {
+                    break;
+                }
+                let mut best_rank = usize::MAX;
+                let mut best_idx = None;
+                for i in 0..(symbols.len() - 1) {
+                    if let Some(&rank) = tok.merge_ranks.get(&(symbols[i].clone(), symbols[i + 1].clone())) {
+                        if rank < best_rank {
+                            best_rank = rank;
+                            best_idx = Some(i);
+                        }
+                    }
+                }
+                match best_idx {
+                    Some(idx) => {
+                        let merged = format!("{}{}", symbols[idx], symbols[idx + 1]);
+                        symbols[idx] = merged;
+                        symbols.remove(idx + 1);
+                    }
+                    None => break,
+                }
+            }
+            symbols
+        };
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        for len in 0..60usize {
+            let text: String = (0..len)
+                .map(|_| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    ['a', 'b', 'c'][(seed % 3) as usize]
+                })
+                .collect();
+            let fast = tok.bpe_merge_symbols(&text);
+            let slow = naive(&text);
+            assert_eq!(fast, slow, "text {text:?}");
+        }
     }
 
     #[test]

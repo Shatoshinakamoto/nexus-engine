@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env CARGO_TARGET_DIR=/home/user/tgt-new cargo test --release -p nexus-runtime -p nexus-ternary-kernels --lib

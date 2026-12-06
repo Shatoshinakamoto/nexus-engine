@@ -1,0 +1,73 @@
+{
+  "results": [
+    {
+      "check": "local servers listed first",
+      "ok": true
+    },
+    {
+      "check": "AnythingLLM listed",
+      "ok": true
+    },
+    {
+      "check": "9router registry providers featured",
+      "ok": true
+    },
+    {
+      "check": "LM Studio fills a local draft",
+      "ok": true
+    },
+    {
+      "check": "local server lists its models",
+      "ok": true
+    },
+    {
+      "check": "public http refused for a local server",
+      "ok": true
+    },
+    {
+      "check": "code server answers",
+      "ok": true
+    },
+    {
+      "check": "Neon offered, marked as also in Antigravity",
+      "ok": true
+    },
+    {
+      "check": "55+ connectors",
+      "ok": true
+    },
+    {
+      "check": "Codeberg repository linked with its host",
+      "ok": true
+    },
+    {
+      "check": "GitLab repository linked",
+      "ok": true
+    },
+    {
+      "check": "self-hosted Gitea repository linked through its connection",
+      "ok": true
+    },
+    {
+      "check": "unknown host asks for a connection",
+      "ok": true
+    },
+    {
+      "check": "traversal refused",
+      "ok": true
+    },
+    {
+      "check": "local server models in the model picker",
+      "ok": true
+    },
+    {
+      "check": "file picker opens for a non-GitHub repository",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}
