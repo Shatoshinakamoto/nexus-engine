@@ -1330,3 +1330,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_202430Z_claude-ui-develop-preview_e60be9e,2026-12-06T20:24:30Z,claude-ui-develop-preview,e60be9e,,cloud container,pass,10,0,,"Preview click-through: local connectors (DEV-36), results and screenshots"
 2026-12-06_202540Z_claude-ui_9dd0c17,2026-12-06T20:25:40Z,claude-ui,9dd0c17,,cloud container,pass,8,0,0,Local connector UI tests after licence label change (DEV-36)
 2026-12-06_202636Z_runtime-ollama-compat_7cb9901,2026-12-06T20:26:36Z,runtime-ollama-compat,7cb9901,,cloud container,pass,50,0,0,Ollama compatibility for direct-load models
+2026-12-06_203047Z_claude-rust_96a6cd6,2026-12-06T20:30:47Z,claude-rust,96a6cd6,,cloud container,pass,236,0,0,claude-rust-core tests after macOS/Windows local connector isolation (DEV-36b)
+2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6,2026-12-06T20:30:58Z,claude-rust-winjob-check,96a6cd6,,cloud container,pass,,,,Windows type check of the local connector Job Object code (DEV-36b)
+2026-12-06_203059Z_claude-ui_96a6cd6,2026-12-06T20:30:59Z,claude-ui,96a6cd6,,cloud container,pass,308,0,0,claude-ui tests after isolation labels (DEV-36b)

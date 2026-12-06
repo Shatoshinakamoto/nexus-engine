@@ -53,6 +53,11 @@ fn isolation_line(iso: &ms::Isolation, c: &ms::LocalConnector) -> String {
             "Isolation: bubblewrap. It sees the system read-only and an empty home; it can change only its own folder{}.",
             if c.folders.is_empty() { String::new() } else { " and the shared folders".into() }
         ),
+        ms::Isolation::Seatbelt(_) => format!(
+            "Isolation: macOS sandbox. It cannot read your home folder; it can change only its own folder{}.",
+            if c.folders.is_empty() { String::new() } else { " and the shared folders".into() }
+        ),
+        ms::Isolation::WindowsJob => "Isolation: limited on Windows. The program and everything it starts stop with the connector, with process and memory caps, but it can read and change your files like any program you start yourself.".into(),
         ms::Isolation::None => "Isolation: none on this computer. The program can read and change your files like any program you start yourself.".into(),
     }
 }
@@ -290,7 +295,7 @@ impl Bridge {
         let argv = ms::spawn_argv(c, &iso, &workdir, &self.deps.home, &path_var, &ms::ca_paths());
         let env = ms::spawn_env(&workdir, &keys, c.network);
         let version = self.deps.info.get("version").and_then(Value::as_str).unwrap_or("0").to_string();
-        let started = ms::Session::start(&argv, &env, &workdir, digest, &version).await;
+        let started = ms::Session::start(&argv, &env, &workdir, digest, &version, &iso).await;
         self.audit(NewAuditEntry {
             action: "localMcp.start".into(),
             target: utf16_prefix(&format!("{} {} ({})", c.id, c.program(), iso.label()), 200),
