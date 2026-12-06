@@ -146,7 +146,7 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 ## 8. Test evidence
 
 - Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (14 tests, 3 for split sets), `direct_load::tests`,
-  `ollama_direct_compat.rs` (`/api/show` for a direct model, load / unload through `/api/generate`; 2026-12-06),
+  `ollama_direct_compat.rs` (`/api/show` for a direct model, load / unload through `/api/generate`; 2026-12-06, run [`2026-12-06_202636Z`](../../HistoryTest/runs/2026-12-06_202636Z_runtime-ollama-compat_7cb9901/RUN.md)),
   `claude-ui/tests/direct-load.test.ts`, Rust shell parity fixtures.
 - Real runs (native, in-process, no Ollama / llama.cpp): Qwen 2.5 0.5B Q4_K_M and Q8_0 from an Ollama store,
   SmolLM2 135M Instruct BF16 safetensors, a plain Q8_0 GGUF matching the converted `.nexus` greedy output, and the

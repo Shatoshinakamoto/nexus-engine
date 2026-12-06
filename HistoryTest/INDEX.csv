@@ -1311,3 +1311,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_115205Z_router9_3b5b996,2026-12-06T11:52:05Z,router9,3b5b996,,cloud container,pass,556,0,,nexus-router9 unit tests after GPU pool fit fix
 2026-12-06_201204Z_nt12-secure-agg_3146d2b,2026-12-06T20:12:04Z,nt12-secure-agg,3146d2b,main,cloud container,pass,,,,NT-12 research: secure aggregation (pairwise masking) cost and robustness cost
 2026-12-06_201513Z_router9-runtime_d5dcfb6,2026-12-06T20:15:13Z,router9-runtime,d5dcfb6,,cloud container,pass,,,,"NEXUS runtime as a 9router provider (live, Qwen2.5 0.5B GGUF)"
+2026-12-06_202636Z_runtime-ollama-compat_7cb9901,2026-12-06T20:26:36Z,runtime-ollama-compat,7cb9901,,cloud container,pass,50,0,0,Ollama compatibility for direct-load models
