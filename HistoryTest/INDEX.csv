@@ -1278,3 +1278,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_100819Z_runtime-q4h_328ba89,2026-12-06T10:08:19Z,runtime-q4h,328ba89,,cloud container,invalid,,,,"INVALID (Build ran out of disk (linker bus error); no tests ran. Re-run with CARGO_PROFILE_DEV_DEBUG=0 after clearing target/debug.): Q4_0H: kernels, ollama, runtime test suites"
 2026-12-06_101307Z_runtime-q4h_328ba89,2026-12-06T10:13:07Z,runtime-q4h,328ba89,,cloud container,fail,1153,1,5,"Q4_0H: kernels, ollama, runtime test suites"
 2026-12-06_101750Z_runtime-q4h_328ba89,2026-12-06T10:17:50Z,runtime-q4h,328ba89,,cloud container,fail,1488,2,9,"Q4_0H: kernels, ollama, runtime test suites (no-fail-fast)"
+2026-12-06_102504Z_runtime-q4h_528e17f,2026-12-06T10:25:04Z,runtime-q4h,528e17f,,cloud container,fail,2,2,0,Q4_0H vs Q4_0 perplexity on real models

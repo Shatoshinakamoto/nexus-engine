@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "89d9055436460a6367fb6df997f7d416d2a281adb9dbf3b735382517517a89ee",
+   "size": 1471
+  },
+  "command.txt": {
+   "sha256": "352f76a1a4ee07d2457a28124667b727fca366bcf472bbbdbd39198aeae694d3",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "4be47ebc11e36bf13db30ebc6b0320e5ec74f9b77619aa819c21ae7dd8c3ee55",
+   "size": 254
+  },
+  "logs/output.log": {
+   "sha256": "fe743e58f94bad5b71618e6731889dac50c49dfd32ab3a0359618521cb29dd15",
+   "size": 4547
+  },
+  "results/summary.txt": {
+   "sha256": "d81ecf5a7695bc10aaec594f763020cca14549deedbd7105ff50d9f9bfb84983",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07e545f14f27af6f4de5862ca3b2f7cda1d1175b1662961d0c8a91851fddf959",
+  "run_id": "2026-12-06_101750Z_runtime-q4h_328ba89"
+ },
+ "run": {
+  "area": "runtime-q4h",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "528e17f9ad357402dc02d405a83ca2d7abe98dcb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T10:25:04Z",
+  "dirty": false,
+  "duration_s": 396.4,
+  "exit_code": 1,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_102504Z_runtime-q4h_528e17f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Q4_0H vs Q4_0 perplexity on real models",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

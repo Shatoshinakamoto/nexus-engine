@@ -144,27 +144,6 @@ impl NexusHeader {
     }
 }
 
-/// Rebuilds original-basis `f32` weights from a [`NexusTensorDtype::Q4_0Hadamard`] payload: Q4_0 dequantize, then
-/// undo the row rotation.
-///
-/// # Errors
-/// Not 2-D, columns not a multiple of 64, or a short payload.
-///
-/// # Security
-/// Shape and payload length are checked by the Q4_0 dequantizer and the rotation (CWE-125, CWE-190).
-pub fn dequantize_q4_0h(raw: &[u8], shape: &[usize]) -> Result<Vec<f32>> {
-    let [rows, cols] = shape else {
-        return fmt_err(format!("Q4_0H tensor must be 2D, got {shape:?}"));
-    };
-    let n = rows
-        .checked_mul(*cols)
-        .ok_or_else(|| Error::Format("Q4_0H element count overflows".into()))?;
-    let mut w = dequantize(GgmlType::Q4_0, raw, n)?;
-    nexus_ternary_kernels::hadamard::rotate_rows(&mut w, *cols, true)
-        .map_err(|e| Error::Format(format!("Q4_0H rotation: {e}")))?;
-    Ok(w)
-}
-
 /// Supported tensor binary encodings inside `.nexus` v1 payloads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NexusTensorDtype {
@@ -176,13 +155,6 @@ pub enum NexusTensorDtype {
     Q8_0,
     /// GGML Q4_0 (32 weights per 18-byte block: f16 scale + 16 nibble bytes).
     Q4_0,
-    /// GGML Q4_0 blocks of `W * D * H64` (opt-in policy `q4_0-hadamard`, arena lab L6): the stored rows are rotated
-    /// by a per-tensor random sign diagonal `D` and a block-diagonal orthonormal 64-point Hadamard `H64` along the
-    /// input dimension, which spreads outliers before 4-bit rounding. Readers must apply the same rotation to the
-    /// input vector (see `nexus_ternary_kernels::hadamard`). A reader that does not know this dtype refuses the
-    /// manifest, so an old engine never misreads rotated weights.
-    #[serde(rename = "Q4_0H")]
-    Q4_0Hadamard,
     /// NEXUS 1.58-bit grouped ternary: `[scales_le_f32 || row_aligned_2bit_packed]`.
     Ternary2BitGrouped,
 }
@@ -195,7 +167,6 @@ impl NexusTensorDtype {
             Self::F16 => "F16",
             Self::Q8_0 => "Q8_0",
             Self::Q4_0 => "Q4_0",
-            Self::Q4_0Hadamard => "Q4_0H",
             Self::Ternary2BitGrouped => "Ternary2BitGrouped",
         }
     }
@@ -1325,7 +1296,6 @@ impl NexusFile {
             NexusTensorDtype::F16 => dequantize(GgmlType::F16, raw, num_elems),
             NexusTensorDtype::Q8_0 => dequantize(GgmlType::Q8_0, raw, num_elems),
             NexusTensorDtype::Q4_0 => dequantize(GgmlType::Q4_0, raw, num_elems),
-            NexusTensorDtype::Q4_0Hadamard => dequantize_q4_0h(raw, &entry.shape),
             NexusTensorDtype::Ternary2BitGrouped => {
                 if entry.shape.len() != 2 {
                     return fmt_err(format!(

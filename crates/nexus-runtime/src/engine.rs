@@ -6960,35 +6960,6 @@ fn normalize_attention_heads(
     Ok(())
 }
 
-/// Rotates a matvec input for a `Q4_0H` tensor: returns `R^T x` (sign diagonal, then 64-point Hadamard per block).
-///
-/// # Errors
-/// `x.len()` not a multiple of 64 (the converter only writes `Q4_0H` for such widths).
-///
-/// # Security
-/// Length checked inside the rotation (CWE-125); allocates one vector of `x.len()` (bounded by the tensor shape).
-pub(crate) fn rotate_q4_0h_input(x: &[f32]) -> Result<Vec<f32>> {
-    let mut v = x.to_vec();
-    nexus_ternary_kernels::hadamard::rotate_in_place(&mut v, &q4_0h_signs(x.len()))
-        .map_err(|e| RuntimeError::Format(format!("Q4_0H input rotation: {e}")))?;
-    Ok(v)
-}
-
-/// Cached sign vectors per width (a model has only a few distinct input widths).
-fn q4_0h_signs(cols: usize) -> std::sync::Arc<Vec<f32>> {
-    use std::sync::{Arc, Mutex, OnceLock};
-    static CACHE: OnceLock<Mutex<HashMap<usize, Arc<Vec<f32>>>>> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut g = cache.lock().unwrap_or_else(|e| e.into_inner());
-    // SECURITY: bounded: one entry per distinct tensor width of loaded models (CWE-400).
-    if g.len() > 64 {
-        g.clear();
-    }
-    g.entry(cols)
-        .or_insert_with(|| Arc::new(nexus_ternary_kernels::hadamard::signs(cols)))
-        .clone()
-}
-
 /// Zero-copy matrix-vector product `out = W * x` dispatching across all 5 `.nexus`
 /// tensor dtypes directly against `memmap2` slices.
 ///
@@ -7041,15 +7012,6 @@ pub fn matvec_tensor_threads(
         )));
     }
 
-    // Q4_0H (opt-in, arena lab L6): the stored rows are W*R, so the input is rotated by R^T once here and every
-    // kernel below runs plain Q4_0 on it. SECURITY: the rotation checks the length (CWE-125).
-    let rotated;
-    let x = if entry.dtype == NexusTensorDtype::Q4_0Hadamard {
-        rotated = rotate_q4_0h_input(x)?;
-        rotated.as_slice()
-    } else {
-        x
-    };
     // SECURITY: shard plan validated by `plan_row_shards` (checked lengths, bounded count, CWE-190/400);
     // each shard writes a disjoint `out` row range, so threads never alias (CWE-362).
     if threads > 1 && rows >= 2 * threads {
@@ -7116,7 +7078,7 @@ fn matvec_serial_rows(
         NexusTensorDtype::Q8_0 => {
             matvec_q8_0(rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
-        NexusTensorDtype::Q4_0 | NexusTensorDtype::Q4_0Hadamard => {
+        NexusTensorDtype::Q4_0 => {
             matvec_q4_0(rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
     }
@@ -7161,7 +7123,7 @@ fn matvec_sharded(
         NexusTensorDtype::F32 => (RowEncoding::F32, nf.tensor_bytes(entry)?, &[][..], 0),
         NexusTensorDtype::F16 => (RowEncoding::F16, nf.tensor_bytes(entry)?, &[][..], 0),
         NexusTensorDtype::Q8_0 => (RowEncoding::Q8, nf.tensor_bytes(entry)?, &[][..], 0),
-        NexusTensorDtype::Q4_0 | NexusTensorDtype::Q4_0Hadamard => (RowEncoding::Q4, nf.tensor_bytes(entry)?, &[][..], 0),
+        NexusTensorDtype::Q4_0 => (RowEncoding::Q4, nf.tensor_bytes(entry)?, &[][..], 0),
     };
     // plan_row_shards counts ternary tensor bytes as scales followed by codes.
     let tensor_bytes = data.len() + scales.len();
@@ -7207,7 +7169,7 @@ fn matvec_sharded(
             }
             NexusTensorDtype::F16 => matvec_f16(sub_rows, cols, d, x, chunk)?,
             NexusTensorDtype::Q8_0 => matvec_q8_0(sub_rows, cols, d, x, chunk)?,
-            NexusTensorDtype::Q4_0 | NexusTensorDtype::Q4_0Hadamard => matvec_q4_0(sub_rows, cols, d, x, chunk)?,
+            NexusTensorDtype::Q4_0 => matvec_q4_0(sub_rows, cols, d, x, chunk)?,
         }
         Ok(())
     })?;
@@ -7255,16 +7217,6 @@ pub fn matvec_tensor_batch(
             )));
         }
     }
-    // Q4_0H: rotate every input once (see `matvec_tensor_threads`).
-    let rotated: Vec<Vec<f32>>;
-    let rotated_refs: Vec<&[f32]>;
-    let xs: &[&[f32]] = if entry.dtype == NexusTensorDtype::Q4_0Hadamard {
-        rotated = xs.iter().map(|x| rotate_q4_0h_input(x)).collect::<Result<_>>()?;
-        rotated_refs = rotated.iter().map(|v| v.as_slice()).collect();
-        &rotated_refs
-    } else {
-        xs
-    };
     let dtype = entry.dtype;
     // Per-row byte strides (scales stride only for ternary).
     let (data, scales, group_size): (&[u8], &[u8], usize) = match dtype {
@@ -7284,7 +7236,7 @@ pub fn matvec_tensor_batch(
             }
             cols / 32 * 34
         }
-        NexusTensorDtype::Q4_0 | NexusTensorDtype::Q4_0Hadamard => {
+        NexusTensorDtype::Q4_0 => {
             if cols % 32 != 0 {
                 return matvec_batch_serial_fallback(nf, tensor_name, xs, outs);
             }
@@ -7370,7 +7322,7 @@ pub fn matvec_tensor_batch(
                     }
                     NexusTensorDtype::F16 => matvec_f16(n, cols, d, x, dst)?,
                     NexusTensorDtype::Q8_0 => matvec_q8_0(n, cols, d, x, dst)?,
-                    NexusTensorDtype::Q4_0 | NexusTensorDtype::Q4_0Hadamard => matvec_q4_0(n, cols, d, x, dst)?,
+                    NexusTensorDtype::Q4_0 => matvec_q4_0(n, cols, d, x, dst)?,
                 }
             }
             r += n;
@@ -7497,20 +7449,6 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
                     out[b * 32 + j + 16] = ((byte >> 4) as i32 - 8) as f32 * d;
                 }
             }
-        }
-        NexusTensorDtype::Q4_0Hadamard => {
-            // Rare (embeddings are not rotated by the converter), but decoded correctly: Q4_0 row, then undo R.
-            let raw = nf.tensor_bytes(entry)?;
-            let row_bytes = (cols / 32) * 18;
-            let start = row
-                .checked_mul(row_bytes)
-                .ok_or_else(|| RuntimeError::Format("Q4_0H embed offset overflow".into()))?;
-            let slice = raw
-                .get(start..start + row_bytes)
-                .ok_or_else(|| RuntimeError::Format("Q4_0H embedding row out of bounds".into()))?;
-            let w = nexus_ollama::nexus_format::dequantize_q4_0h(slice, &[1, cols])
-                .map_err(|e| RuntimeError::Format(format!("Q4_0H embedding row: {e}")))?;
-            out.copy_from_slice(&w);
         }
         NexusTensorDtype::Ternary2BitGrouped => {
             let (scales_bytes, packed, group_size) = nf.tensor_ternary_slices(entry)?;

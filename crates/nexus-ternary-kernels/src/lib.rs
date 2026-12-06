@@ -27,8 +27,6 @@ pub mod fast_kernels;
 pub mod gpu_q8;
 pub mod gpu_safety;
 pub mod grouped;
-// Q4_0H input rotation (arena lab L6, opt-in policy q4_0-hadamard).
-pub mod hadamard;
 pub mod ops;
 pub mod simd;
 pub mod ssm;

@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-12-06 - Tried and reverted: Hadamard rotation before 4-bit (Q4_0H)
+
+### Removed
+- The opt-in `q4_0-hadamard` converter policy and `Q4_0H` tensor format (added and removed the same day). On the real engine it made perplexity 1.6% (Qwen2.5-0.5B) and 1.9% (SmolLM2-135M) worse than plain Q4_0, although weight error fell about 10%. The arena lab's gain came from a weaker 4-bit baseline. The owner's rule is to build only what benchmarks well, so the code was reverted (history keeps it, commit 328ba895).
+
+### Added
+- `crates/nexus-runtime/examples/quant_ppl.rs`: engine perplexity of a `.nexus` file on text files, for comparing quantization policies.
+
+### Evidence
+- [engine perplexity run (fail)](../HistoryTest/runs/2026-12-06_102504Z_runtime-q4h_528e17f/RUN.md), [test suites with Q4_0H](../HistoryTest/runs/2026-12-06_101750Z_runtime-q4h_328ba89/RUN.md).
+
 ## 2026-12-06 - Drive write safeguards for conversions, growth and merges (DRV-15)
 
 ### Added

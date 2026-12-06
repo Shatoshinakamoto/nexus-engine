@@ -844,7 +844,6 @@ fn test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion() {
         QuantPolicy::TernaryAll,
         QuantPolicy::Q8_0,
         QuantPolicy::Q4_0,
-        QuantPolicy::Q4_0Hadamard,
         QuantPolicy::F16,
     ] {
         let out = scratch.path().join(format!("tf_{policy}.nexus"));
@@ -7047,47 +7046,4 @@ mod serving_supervisor {
             axum::http::StatusCode::FORBIDDEN
         );
     }
-}
-
-/// Q4_0H (opt-in `q4_0-hadamard`, arena lab L6): the engine's matvec on rotated rows must equal the plain product of
-/// the decoded original-basis weights with the unrotated input, serial, row-sharded and batched alike.
-#[test]
-fn q4_0_hadamard_matvec_equals_decoded_weights() {
-    let scratch = ScratchDir::new("q4_0h");
-    let source = scratch.path().join("source.gguf");
-    build_synthetic_transformer_gguf(&source).unwrap();
-    let path = scratch.path().join("q4h.nexus");
-    compile_gguf(
-        &source,
-        &path,
-        &CompileOptions { policy: QuantPolicy::Q4_0Hadamard, group_size: 32, verify_digest: false },
-    )
-    .unwrap();
-    let file = NexusFile::open(&path).unwrap();
-    let rotated: Vec<_> = file
-        .manifest()
-        .tensors
-        .iter()
-        .filter(|e| e.dtype == NexusTensorDtype::Q4_0Hadamard)
-        .cloned()
-        .collect();
-    assert!(!rotated.is_empty(), "fixture must contain a Q4_0H matrix (columns a multiple of 64)");
-    for entry in rotated {
-        let (rows, cols) = (entry.shape[0], entry.shape[1]);
-        let w = file.read_tensor_f32_entry(&entry).unwrap();
-        let x: Vec<f32> = (0..cols).map(|i| ((i * 7 % 13) as f32 - 6.0) / 9.0).collect();
-        let want: Vec<f32> = w.chunks(cols).map(|r| r.iter().zip(&x).map(|(a, b)| a * b).sum()).collect();
-        let scale = want.iter().fold(1.0f32, |m, v| m.max(v.abs()));
-        for threads in [1usize, 2] {
-            let mut got = vec![f32::NAN; rows];
-            nexus_runtime::matvec_tensor_threads(&file, &entry.name, &x, &mut got, threads).unwrap();
-            for (g, e) in got.iter().zip(&want) {
-                assert!((g - e).abs() <= 1e-3 * scale, "{}: {g} vs {e} ({threads} threads)", entry.name);
-            }
-        }
-    }
-    // The model still generates finite logits end to end.
-    let eng = NexusEngine::load(&path, Some(256)).unwrap();
-    let mut st = eng.new_state().unwrap();
-    assert!(eng.forward_token(4, 0, &mut st).unwrap().iter().all(|v| v.is_finite()));
 }
