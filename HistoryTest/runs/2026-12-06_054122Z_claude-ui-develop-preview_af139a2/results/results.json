@@ -1,0 +1,85 @@
+{
+  "results": [
+    {
+      "check": "two connections saved",
+      "ok": true
+    },
+    {
+      "check": "repository linked on the project page",
+      "ok": true
+    },
+    {
+      "check": "bad repository name refused",
+      "ok": true
+    },
+    {
+      "check": "connectors menu open",
+      "ok": true
+    },
+    {
+      "check": "menu lists remote models",
+      "ok": true
+    },
+    {
+      "check": "Research turns web search on too",
+      "ok": true
+    },
+    {
+      "check": "GitHub picker lists files",
+      "ok": true
+    },
+    {
+      "check": "filter narrows files",
+      "ok": true
+    },
+    {
+      "check": "GitHub file attached",
+      "ok": true
+    },
+    {
+      "check": "Research chip in the environment bar",
+      "ok": true
+    },
+    {
+      "check": "remote chip shown",
+      "ok": true
+    },
+    {
+      "check": "remote reply arrived",
+      "ok": true
+    },
+    {
+      "check": "typed text shown without the attachments",
+      "ok": true
+    },
+    {
+      "check": "attachments folded",
+      "ok": true
+    },
+    {
+      "check": "web sources fenced as untrusted",
+      "ok": true
+    },
+    {
+      "check": "research read page text",
+      "ok": true
+    },
+    {
+      "check": "github file in the message",
+      "ok": true
+    },
+    {
+      "check": "shared page has a no-script CSP",
+      "ok": true
+    },
+    {
+      "check": "shared page leaves attachments out",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

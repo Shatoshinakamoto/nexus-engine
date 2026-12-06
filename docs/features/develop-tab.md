@@ -79,6 +79,28 @@ Still refused inside the window: shell interpreters (`bash`, `sh`, `pwsh`, `cmd`
 usual limits: inside the attached folder, reduced environment without keys, time limit, one at a time. Each model
 approval and run is logged with decision `bypass`. The MCP server (`nexus-develop mcp`) never gets these powers.
 
+### Connectors: GitHub, web search, Research, other services, Share
+
+All of these use **Connections** (sidebar), which is off by default. Switch it on there first.
+
+- **GitHub** (like Claude's "Add from GitHub"). On the project page, type `owner/name` (or paste the github.com
+  address) under **GitHub** and press **Link**; the app checks the repository exists. In a chat, open **Connectors**
+  (the lightning button next to **+**), press **Add files**, filter, tick up to 4 files and press **Add**. They go
+  with the next message as fenced data. Public repositories need nothing; for private ones add a read-only
+  fine-grained token as the key `GITHUB_TOKEN` under **Settings › Keys**. Only you can link repositories.
+- **Web search.** Under Connections add a search service: a **SearXNG** instance with JSON output turned on, or
+  **Brave Search** (address prefilled; add your key under Settings › Keys and pick it). Then turn **Web search** on
+  in the Connectors menu. Each message you send is searched first, and the results go with it, numbered, so the model
+  cites [1], [2]. A **Web** chip in the environment bar shows it is on; click it to turn it off.
+- **Research.** Also reads the top 3 result pages (text only) and tells the model to answer as a short cited report.
+- **Models on other services.** Each P2P-AI gateway or OpenAI-compatible provider under Connections adds its models
+  to the model picker as `model · connection name`. The first message to a connection in each app run asks you in a
+  native dialog. A **remote** chip shows the chat leaves this computer. Pictures never go to a connection.
+- **Share.** The **Share** button in the chat header saves the chat as one HTML page (no scripts, no remote loads,
+  attachments and web text left out) that you can send to anyone.
+
+The user message shows only what you typed; attachments and web sources fold under **Attachments and web sources**.
+
 ### Claude desktop parity (2026-12-06)
 
 | Claude desktop / Claude Code | Develop |
@@ -95,9 +117,12 @@ approval and run is logged with decision `bypass`. The MCP server (`nexus-develo
 | Rename, delete, export chat | Yes (Markdown export) |
 | Slash commands, keyboard shortcuts | Yes (list above) |
 | Subagents / subthreads | Yes (Subthreads panel, Agents & swarm) |
-| Web search and Research | Not yet: the Research thread kind exists; live web search is DEV-18 |
-| Connectors (MCP) menu | Partly: the board is an MCP server; picking other MCP servers per chat is not built |
-| Voice dictation, screenshots, share links | Not built (no cloud sharing by design) |
+| Web search and Research | Yes (DEV-26): through your own SearXNG or Brave Search connection; Research also reads the top 3 pages |
+| Connectors menu | Yes (DEV-28): Web search, Research, GitHub, Develop board, Connections. Picking other MCP servers per chat is not built |
+| Add from GitHub | Yes (DEV-25): link repositories on the project page, pick up to 4 files per message |
+| Models on other services | Yes (DEV-27): models on saved P2P-AI gateways and OpenAI-compatible providers appear in the model picker |
+| Share | Yes as a file (DEV-28): a standalone page with no scripts; no cloud link by design |
+| Voice dictation, read aloud | Not built (DEV-29, see limits) |
 | Memory across chats | The project board is the memory; no separate personal memory |
 
 ## 2. How it works
@@ -163,6 +188,12 @@ sequenceDiagram
 | A compaction reply carries board actions | Compaction replies are never parsed for actions; the summary is capped in the system prompt | OWASP LLM01, CWE-400 |
 | Bypass permissions widen what a model may do | Opened only by the person through `bypassSet` plus a native dialog; 15/30/60 minutes, per project; checked again in the shell on every call and under the board lock; shells, inline code and privilege raising still refused (`develop::bypass_refusal`); kill switch without a dialog; each approval/run logged as `bypass`; projectUpdate cannot set it; MCP never gets it | NIST AC-2(2), AC-6, AU-2, CWE-78, CWE-250, CWE-367 |
 | An attached file pretends to be the person | Files are wrapped in a fence longer than any backtick run in the file and labelled as data; names cleaned; 4 files, 64 KiB each | OWASP LLM01, CWE-400 |
+| Web pages or search results carry instructions (indirect prompt injection) | Results and page text are fenced (fence longer than any backtick run), labelled untrusted, titles kept on one line, capped (6,000 chars a page, 20,000 in all); they go only into the person's own message, never the board | OWASP LLM01, CWE-400 |
+| Web page reads reach the local network (SSRF) | `web.fetch`: https on port 443, domain names only (no IP literals, `localhost`, `.local`, `.internal`), no credentials in the address; DNS resolved once and **every** address must be public (private, loopback, link-local, CGNAT, ULA, mapped/NAT64 refused); the connection is pinned to those addresses; at most 3 redirects, each checked the same way; 2 MiB cap; text types only | CWE-918, OWASP A10:2021, NIST SC-7 |
+| Searches or chats leak to a service the person did not choose | Everything goes through the Connections switch (off by default); search only goes to saved SearXNG/Brave connections; chat to a connection asks once per connection per run in a native dialog; queries and messages are not logged (audit keeps host, model and decision only) | NIST AC-4, SC-7, AU-2, CWE-359 |
+| GitHub token misuse or a different host | Requests are built only for `https://api.github.com/repos/…` and re-checked before sending; owner/name, ref and path are allow-listed (no `..`); the token is read from the key store and sent only there; no redirects; 5,000 tree entries, 512 KiB a file, binary files refused | CWE-918, CWE-22, CWE-522, NIST IA-5 |
+| A model links repositories to read later | `repos` is person-only in the shell, like instructions and knowledge | NIST AC-6, OWASP LLM01 |
+| A shared page runs code | All text escaped; page CSP `default-src 'none'; style-src 'unsafe-inline'` | CWE-79 |
 | Saved panel layout or feedback tampered with | Parsed with allow-lists; unknown values dropped | CWE-20 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
 
@@ -201,6 +232,14 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
   the window short. Commands that are refused (shells, inline code, sudo) can still be approved by you.
 - Extended thinking is an instruction to reason in a `<think>` block, not a model switch; small models may ignore it.
 - Thumbs feedback is stored only in this browser profile; nothing is sent.
+- Web search, GitHub and remote models send data to those services when you use them: the message text as the
+  search query, the chat history to the chat connection. Use services you trust. Search runs once per message on the
+  message text as typed (no query rewriting yet).
+- Chats with a remote model do not stream (the whole reply arrives at once, within 180 s) and cannot be stopped or
+  added to mid-answer. **Open in Chat** for such a chat opens it in Chat, which only talks to local models.
+- Page text is taken from HTML by a simple tag stripper; pages that need JavaScript show little text.
+- Voice (DEV-29) is not built: the runtime's transcription route takes multipart uploads the desktop bridge does not
+  carry yet, and microphone access in the desktop window needs its own permission handling and testing on each OS.
 - On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
 
 ## 7. Troubleshooting
@@ -214,9 +253,18 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
 | "Bypass permissions are off for this project." | The window ended or was stopped; pick Bypass again. |
 | "Shell commands still need your approval, even with Bypass permissions." | Approve that check yourself in Checks. |
 | A file was skipped when attaching | Only pictures and text/code files (`.md`, `.rs`, `.ts`, `.py`, `.json`, ...) attach. |
+| "Connections are off" | Switch Connections on (sidebar › Connections). |
+| "Add a search service under Connections first" | Add a SearXNG (JSON enabled) or Brave Search connection. |
+| "GitHub did not find that repository" | Check the name; for a private repository add `GITHUB_TOKEN` under Settings › Keys. |
+| "Only public https pages can be read" | Research skips pages on local or private addresses by design. |
+| "Not sent: you declined sending this chat to the connection." | Pick a local model, or send again and allow it. |
 | A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
 
 ## 8. Test evidence
+
+Connectors (DEV-25..28): [Rust 212/212](../../HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2/RUN.md),
+[UI 282/282](../../HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md),
+[preview click-through 20/20](../../HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md).
 
 See the HistoryTest runs linked from the [plan](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) and the
 [CHANGELOG entry of 2026-12-05](../CHANGELOG.md).

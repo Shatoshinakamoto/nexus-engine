@@ -1,0 +1,11 @@
+id: 2026-12-06_053943Z_claude-rust_af139a2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 212
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.2
+commit: af139a255cb9456c691bbbf594e97bfbaba36082
+machine: cloud

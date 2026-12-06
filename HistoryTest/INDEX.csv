@@ -1227,3 +1227,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_051734Z_claude-rust_c32c92e,2026-12-06T05:17:34Z,claude-rust,c32c92e,,cloud container,pass,202,0,0,claude-rust core tests after Bypass permissions (DEV-24)
 2026-12-06_051752Z_claude-ui_c32c92e,2026-12-06T05:17:52Z,claude-ui,c32c92e,,cloud container,pass,275,0,0,claude-ui unit tests after Develop Claude parity (DEV-21..24)
 2026-12-06_051803Z_claude-ui-develop-preview_c32c92e,2026-12-06T05:18:03Z,claude-ui-develop-preview,c32c92e,,cloud container,pass,,,,"Develop page click-through in the browser preview: theme, side panels, slash commands, Bypass, attachments"
+2026-12-06_053943Z_claude-rust_af139a2,2026-12-06T05:39:43Z,claude-rust,af139a2,,cloud container,pass,212,0,0,claude-rust core tests after Develop connectors (DEV-25..28)
+2026-12-06_053959Z_claude-ui_af139a2,2026-12-06T05:39:59Z,claude-ui,af139a2,,cloud container,pass,282,0,0,claude-ui tests after Develop connectors (DEV-25..28)
+2026-12-06_054122Z_claude-ui-develop-preview_af139a2,2026-12-06T05:41:22Z,claude-ui-develop-preview,af139a2,,cloud container,pass,,,,Develop connectors click-through in the browser preview (DEV-25..28)
+2026-12-06_054136Z_claude-ui-develop-preview_af139a2,2026-12-06T05:41:36Z,claude-ui-develop-preview,af139a2,,cloud container,pass,,,,Develop parity click-through regression after connectors

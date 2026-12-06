@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4d461871d0c3063f1f2add6d15c87e11758bd27b14876c9299ebdaaae3a065a",
+   "size": 1634
+  },
+  "command.txt": {
+   "sha256": "7bc8e9bb2ce8a7f891d0ac655a98eba61bfa33226e578486615ae9161c722f60",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "3df2cad55016ed3027a05484b93274717742eacad9c2b1b1ff925ce08f835c2a",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "96972f1b157003848a3a8ca7f7de4df876ea9a420fe1ff9b218fbf17bc83e1fa",
+   "size": 687
+  },
+  "results/summary.txt": {
+   "sha256": "73e870e6695da3cfee81bdaaeaebf82fa41ad97a892fc670d7ef66f830d6389c",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e08d915a0e4d6f76ec26e37c7711041ce939a18f02b71b31325f4856981f8233",
+  "run_id": "2026-12-06_051803Z_claude-ui-develop-preview_c32c92e"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "af139a255cb9456c691bbbf594e97bfbaba36082",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T05:39:43Z",
+  "dirty": true,
+  "duration_s": 4.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_053943Z_claude-rust_af139a2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 212,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core tests after Develop connectors (DEV-25..28)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

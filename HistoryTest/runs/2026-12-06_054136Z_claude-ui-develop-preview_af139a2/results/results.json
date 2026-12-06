@@ -1,0 +1,105 @@
+{
+  "results": [
+    {
+      "check": "Claude dark theme on by default",
+      "ok": true
+    },
+    {
+      "check": "theme background is warm dark #262624",
+      "ok": true
+    },
+    {
+      "check": "panel toggles",
+      "ok": true
+    },
+    {
+      "check": "four panels open at once (context, subthreads, artifacts, progress)",
+      "ok": true
+    },
+    {
+      "check": "subthreads panel lists the subagent",
+      "ok": true
+    },
+    {
+      "check": "side by side layout",
+      "ok": true
+    },
+    {
+      "check": "slash command list",
+      "ok": true
+    },
+    {
+      "check": "/mode plan switched the mode",
+      "ok": true
+    },
+    {
+      "check": "bypass asks first",
+      "ok": true
+    },
+    {
+      "check": "bypass banner with countdown",
+      "ok": true
+    },
+    {
+      "check": "bypass mode checked",
+      "ok": true
+    },
+    {
+      "check": "environment panel shows bypass on",
+      "ok": true
+    },
+    {
+      "check": "stop bypass removes the banner",
+      "ok": true
+    },
+    {
+      "check": "think toggle",
+      "ok": true
+    },
+    {
+      "check": "file chip",
+      "ok": true
+    },
+    {
+      "check": "reply arrived",
+      "ok": true
+    },
+    {
+      "check": "thumbs feedback",
+      "ok": true
+    },
+    {
+      "check": "user turn carries the fenced file",
+      "ok": true
+    },
+    {
+      "check": "rename",
+      "ok": true
+    },
+    {
+      "check": "export button",
+      "ok": true
+    },
+    {
+      "check": "Ctrl+B hides the rail",
+      "ok": true
+    },
+    {
+      "check": "Ctrl+/ shortcuts card",
+      "ok": true
+    },
+    {
+      "check": "Ctrl+Shift+P hides panels",
+      "ok": true
+    },
+    {
+      "check": "app theme toggle",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

@@ -17,6 +17,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-06_044324Z`](../HistoryTest/runs/2026-12-06_044324Z_runtime-qwen35-35b-trace_3ec160b/RUN.md) (owner's PC, CPU): the stray `.cw` before `</think>` also appears in llama.cpp on the same Q4_K_M file and wins by 3.07 logits; it is the model/quant, not NEXUS. One prompt matches llama.cpp token for token; the others first differ at near-ties.
 - [`2026-12-06_044151Z`](../HistoryTest/runs/2026-12-06_044151Z_runtime-qwen35-trace_740fae3/RUN.md): 0.8B smoke run of the trace test.
 
+## 2026-12-06 - Develop: GitHub repositories, web search and Research, models on Connections, connectors menu, share (DEV-25..DEV-28)
+
+### Added
+- GitHub: `claude-rust/core/src/github.rs` + `github_bridge.rs`, bridge methods `github.repo`, `github.tree`,
+  `github.file` (fixed host `https://api.github.com`, optional key `GITHUB_TOKEN`, 5,000 entries / 512 KiB a file /
+  8 MiB a reply, binary refused). Board project field `repos` (person-only). Project page **GitHub** card and the
+  composer's **Add files** picker (up to 4 files a message).
+- Web search and Research: `web.rs` + `web_bridge.rs`, bridge methods `web.search` (first SearXNG or Brave
+  connection) and `web.fetch` (public https pages only, pinned DNS, 3 redirects, 2 MiB, text only). Connection kinds
+  `searxng` and `brave`; **Test** on a search connection runs a search. Composer **Web** / **Research** toggles;
+  results fenced as untrusted data with [n] citations; Research reads the top 3 pages and adds a report instruction.
+- Models on Connections: `remote_chat_bridge.rs`, bridge method `connections.complete` (OpenAI-compatible,
+  non-streaming, asks once per connection per app run, pictures refused, 180 s, 4 MiB). Their models appear in
+  Develop's model picker as `conn:<id>/<model>`; `lib/chat.ts sendRemote`.
+- Composer **Connectors** menu (Web search, Research, GitHub, Develop board, Connections); **Share** saves a
+  standalone no-script HTML page; user turns fold attachments and web sources.
+
+### Changed
+- Bridge methods 54 -> 60 (`methods.rs`, `methods.ts`, parity fixtures regenerated); `connections.complete` has its
+  own payload cap. Fetcher trait gains `get_header`, `post_json`, `fetch_page`.
+- Connections page lists the two search kinds.
+
+### Not done
+- Voice (DEV-29): needs multipart through the bridge and microphone permission handling per OS.
+
+### Test evidence
+- [HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2](../HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2/RUN.md) (212/212)
+- [HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2](../HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md) (282/282)
+- [HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2](../HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md) (20/20 connectors click-through)
+- [HistoryTest/runs/2026-12-06_054136Z_claude-ui-develop-preview_af139a2](../HistoryTest/runs/2026-12-06_054136Z_claude-ui-develop-preview_af139a2/RUN.md) (25/25 parity regression)
+
 ## 2026-12-06 - Develop: Claude-style dark theme, side panels, desktop parity and Bypass permissions (DEV-21..DEV-24)
 
 ### Added

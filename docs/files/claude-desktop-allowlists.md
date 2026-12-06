@@ -189,6 +189,12 @@ plan P26), then `models.pick` (2026-11-30, Model Workshop intake), so there are 
 | `connections.setEnabled` | The Connections switch (off by default). Switching on asks in a native dialog listing the saved hosts; switching off does not ask and is recorded. Added 2026-11-24, desktop phase 8. | 4 KiB |
 | `connections.test` | Ask one connection's `/v1/models` with its key: refused with E_PRIVACY_LOCK while the switch is off; https only, no redirects, certificate checks on, 10 s, 1 MiB; only allow-listed model ids come back; recorded with the host (CWE-918, CWE-295, CWE-400, NIST AU-2). Added 2026-11-24, desktop phase 8. | 4 KiB |
 | `workspace.apply` | Save new text to a file in an attached folder after a native confirmation that names the file and shows the change; the decision is bound to the new text's SHA-256. The save is refused when the file no longer has the SHA-256 the person reviewed (before and again right before writing), a link at the target is never written through, and the file is written to a temporary file in the same folder and renamed over the target (CWE-347, CWE-367, CWE-59). Added 2026-11-24, desktop phase 7. | 2 MiB + 8 KiB |
+| `connections.complete` | Send a Develop chat (text only, OpenAI-compatible `/v1/chat/completions`) to one saved P2P-AI or OpenAI-compatible connection: refused while the switch is off; asks in a native dialog once per connection per app run; pictures refused; messages checked like chat requests; https, no redirects, 180 s, 4 MiB reply; recorded with host and model only (CWE-359, CWE-918, NIST AC-4, AU-2). Added 2026-12-06, Develop DEV-27. | `MAX_IPC_PAYLOAD_BYTES` |
+| `github.repo` | One repository's name, description, default branch and visibility from `https://api.github.com/repos/<owner>/<name>` (fixed host, re-checked before sending; owner/name allow-listed; optional key `GITHUB_TOKEN`; behind the Connections switch). Added 2026-12-06, Develop DEV-25. | 4 KiB |
+| `github.tree` | The file list of a branch or commit (at most 5,000 entries; ref allow-listed; an empty ref means the default branch). Added 2026-12-06, DEV-25. | 4 KiB |
+| `github.file` | One text file (path allow-listed, no `..`; at most 512 KiB; binary refused); recorded with repo and path. Added 2026-12-06, DEV-25. | 4 KiB |
+| `web.search` | Search with the first (or the named) SearXNG or Brave Search connection; query at most 400 characters, at most 10 results; recorded with the host only (no query). Added 2026-12-06, Develop DEV-26. | 4 KiB |
+| `web.fetch` | Read one public https page as text: see section 11d. Added 2026-12-06, DEV-26. | 4 KiB |
 
 Caps are in `method_payload_bytes` and `DEFAULT_PAYLOAD_BYTES` in `claude-rust/core/src/limits.rs` (the removed
 Electron shell kept them in `src/main/limits.ts`; the caps of methods added after it was removed are listed in
@@ -324,3 +330,22 @@ need review by the code owner and a row here with the date and the reason.
 
 A host name that resolves to a private or loopback address is not detected (DNS is not checked before the request),
 so only add services you trust. Loosening a rule needs review by the app's maintainers.
+
+Added 2026-12-06 (Develop DEV-26): kinds `searxng` (any https address, JSON search output must be on) and `brave`
+(address must be `https://api.search.brave.com` and a key must be picked).
+
+### 11d. Web page reads (`web.fetch`)
+
+`check_page_url` and `is_public_ip` in [`claude-rust/core/src/web.rs`](../../claude-rust/core/src/web.rs) and
+`fetch_public_page` in `catalog_search.rs`, added 2026-12-06 by the Develop thread (owner request for web search and
+Research).
+
+| Rule | Why |
+|---|---|
+| `https`, port 443, no user name or password | No clear text, no odd ports, no credentials in addresses (CWE-319, CWE-522). |
+| Domain names only: no IP literals, no `localhost`, `*.local`, `*.internal`, `*.localhost` | Obvious local targets refused before any lookup (CWE-918). |
+| DNS resolved once; every address must be public (refused: private, loopback, link-local, CGNAT `100.64/10`, multicast, broadcast, documentation, `fc00::/7`, `fe80::/10`, IPv4-mapped and NAT64 `64:ff9b::/96`) and the connection is pinned to those addresses | Stops SSRF to the local network and DNS rebinding between check and connect (CWE-918, CWE-367). |
+| At most 3 redirects, each checked the same way | A public page cannot bounce the request inward. |
+| 2 MiB read cap, text types only (`text/*`, XHTML, JSON, XML), 60,000 characters of text kept | CWE-400. |
+
+Loosening a rule needs review by the app's maintainers.

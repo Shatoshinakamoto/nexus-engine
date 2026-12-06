@@ -2,6 +2,35 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — Develop web page reads are SSRF-checked; GitHub and remote chats stay behind the Connections switch
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-918, CWE-22, CWE-359, CWE-522, CWE-79, CWE-400 considered; OWASP LLM01
+- **Severity:** no CVSS (new feature controls); KEV not applicable
+- **Affected:** claude-rust/core/src/web.rs, web_bridge.rs, github.rs, github_bridge.rs, remote_chat_bridge.rs,
+  catalog_search.rs (fetcher), connections.rs, develop.rs; claude-ui Develop chat, lib/develop.ts, lib/chat.ts
+- **What changed:** `web.fetch` accepts only https on port 443 with a domain name (no IP literals, localhost,
+  `.local`, `.internal`, credentials); it resolves DNS once, refuses the page unless every address is public
+  (private, loopback, link-local, CGNAT, multicast, ULA, IPv4-mapped and NAT64 ranges refused), pins the connection
+  to those addresses, follows at most 3 redirects with the same check each time, reads at most 2 MiB of text types.
+  Search goes only to saved SearXNG/Brave connections. GitHub requests are built only for
+  `https://api.github.com/repos/…` and re-checked before sending, names/refs/paths allow-listed, no redirects; the
+  optional `GITHUB_TOKEN` is read from the key store and sent only there. `connections.complete` asks in a native
+  dialog once per connection per app run, refuses pictures, and logs host, model and decision only (no text).
+  Everything is behind the Connections switch (off by default). Web text is fenced and labelled untrusted in the
+  person's message, never applied to the board; repos are person-only. Share pages escape all text and carry
+  `default-src 'none'`.
+- **Accepted risk:** using these features sends data out by design: the typed message as a search query, chat
+  history to the chosen connection, repository names to GitHub. Search results and pages may carry prompt
+  injection; fencing lowers but does not remove that risk, so model replies after web search still go through the
+  normal model-actor limits. DNS rebinding between check and connect is closed by pinning; a hostile public server
+  can still serve misleading text.
+- **Why it is secure now:** NIST SC-7 (boundary protection), AC-4 (information flow), AC-6, AU-2; OWASP A10:2021 SSRF,
+  ASVS V12.6 / V5.2.6; CWE-918.
+- **Verification:** `cargo test -q` in claude-rust/core (212 passed, incl. bridge tests for the fixed GitHub host,
+  page-address refusals and redirects, asks-once chat); `npm test` in claude-ui (282 passed, incl. fencing and share
+  escaping); preview click-through 20/20. Runs: HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2,
+  2026-12-06_053959Z_claude-ui_af139a2, 2026-12-06_054122Z_claude-ui-develop-preview_af139a2.
+
 ## 2026-12-06 — Develop Bypass permissions: time-limited, person-opened, still refuses shells (accepted risk)
 - **Type:** accepted risk + hardening
 - **CVE / CWE / advisory:** none; CWE-78, CWE-250, CWE-367, CWE-862 considered
