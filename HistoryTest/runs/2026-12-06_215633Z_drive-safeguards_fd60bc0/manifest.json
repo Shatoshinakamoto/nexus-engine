@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5b8eea57308b8a5bde921466dec3d53251bd7ab798854c04e3aafefd255d5132",
+   "size": 1536
+  },
+  "command.txt": {
+   "sha256": "eec069463791ed5dfcb8b8b70c6d001f86ebafa8817e9bb7073af7c3bfd38765",
+   "size": 243
+  },
+  "environment.md": {
+   "sha256": "40b3e1821ff82de075510cc8161270c8648350d9d04f4d5ce46cd1fdf250f334",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "837aaa1e321f7f552af7e5d4097b98de5df05a346ed9cdbd2664e33b459fa6a6",
+   "size": 194
+  },
+  "results/summary.txt": {
+   "sha256": "d28a8604c6d4a61d3148b4e1f87d446f625e63a76542e50789362e2f111d159b",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3fc9af718bcfb0b13491cea5819f8e92f6a94edd6745e223a8e36717a1b7494",
+  "run_id": "2026-12-06_213732Z_ar07-swa-reclaim_248e015"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fd60bc06c5d46b7d71c0bd43ff1db84ca65a4774",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T21:56:33Z",
+  "dirty": true,
+  "duration_s": 9.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_215633Z_drive-safeguards_fd60bc0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-16: slice-run workers use their own file handles",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
