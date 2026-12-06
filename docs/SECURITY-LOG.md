@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-06 — `update verify` checks updates against a `.nexus` base
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity), CWE-20
+- **Severity:** n/a (closes a gap: updates for `.nexus` models could only be verified inside the trainer and the server, not by the standalone CLI)
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`update verify`)
+- **What changed:** a `.nexus` base is opened with `NexusFile::open` (bounded loader), hashed with `file_sha256`, and passed to the same `nxu::verify` as before. A `--arch` that differs from the file's family is refused `wrong_base` instead of being ignored (fail closed).
+- **Why it is secure now:** every verifier check (signature, base hash, shapes, norm cap) now runs for `.nexus` bases from the CLI too (NIST SI-7, ASVS V10).
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_native --test nxu_cli`, 9 passed, run [`HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0`](../HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0/RUN.md).
+
 ## 2026-12-06 — Sliding-window KV page freeing fails closed (AR-07)
 - **Type:** hardening (new opt-in feature reviewed)
 - **CVE / CWE / advisory:** none; CWE-125, NIST SI-10, CM-6 controls

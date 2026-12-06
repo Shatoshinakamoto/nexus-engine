@@ -4,7 +4,7 @@ Feature page: [`features/nxu-updates.md`](../features/nxu-updates.md). Format: [
 
 ```text
 nexus-runtime update sign    --adapter A.safetensors --base B.safetensors --out X.nxu --arch FAMILY --alpha N [options]
-nexus-runtime update verify  X.nxu --base B.safetensors [--arch FAMILY] [--max-rel-norm R] [--max-mib N]
+nexus-runtime update verify  X.nxu --base B.safetensors|B.nexus [--arch FAMILY] [--max-rel-norm R] [--max-mib N]
 nexus-runtime update inspect X.nxu [--max-mib N]
 nexus-runtime update aggregate --inbox DIR --base B.safetensors --arch FAMILY --out Y.nxu [options]
 nexus-runtime update pack   X.nxu --out X.nxz [--stride 1|2|4] [--against PREV.nxu] [--max-mib N]
@@ -48,8 +48,8 @@ Runs every verifier check. Use this before using an update from anyone.
 | Option | Type | Default | Allowed | What it does |
 |---|---|---|---|---|
 | `FILE` | path | required | regular file, no symlink | The untrusted update. |
-| `--base` | path | required | single-file `.safetensors` | The base you trust. |
-| `--arch` | string | none | family id | Also require this family. |
+| `--base` | path | required | single-file `.safetensors`, or `.nexus` (since 2026-12-06) | The base you trust. A `.nexus` base is hashed and read through the runtime's own bounded loader. |
+| `--arch` | string | none | family id | Also require this family. With a `.nexus` base it must equal the family the file records, or the update is refused `wrong_base`. |
 | `--max-rel-norm` | number | 0.05 | above 0, at most 1 | Cap of the relative change per target. Raising it weakens the poisoning bound. |
 | `--max-mib` | integer | 256 | 1 to 4096 | Largest file read (checked before reading). |
 

@@ -1,0 +1,26 @@
+NT-14 run 2 (PC, A: drive), report as sent back by the PC session (user/machine names left out).
+Windows 11 Pro 10.0.26300; rustc 1.99.1 (58cf8f9c3 2026-10-13)
+Commit eb52584dc98d9f13e88e657004814e1b89739081 (contains a1c90299: MAX_HEADER_BYTES = 512 KiB)
+Build: cargo build --release -p nexus-runtime, CARGO_TARGET_DIR=A:\nexus-tests\nt14\target, exit 0, 2m 08s
+Model: A:\nexus-tests\nt14\model\deepseek-v3-671b.nexus, 380,296,096,384 bytes,
+  SHA-256 9E81FAE9AC27E802BFDBA98092FB287BC4FCE914F68D6993DE351584D9932C1E (Get-FileHash, 422 s); manifest base.sha256 matches
+Key: existing A:\nexus-tests\nt14\key.pk8 reused (83 bytes). Data: rows.jsonl (199 bytes, 2 rows, same as run 1)
+
+Command:
+nexus-runtime.exe train-lora A:\nexus-tests\nt14\model\deepseek-v3-671b.nexus --data A:\nexus-tests\nt14\rows.jsonl --out A:\nexus-tests\nt14\nt14.nxu --key A:\nexus-tests\nt14\key.pk8 --steps 1 --batch 1 --rank 8 --lr 5e-4 --sweep --max-resident-mb 40000 --export-dtype bf16
+Watchdog: 80 GB private, 16 GB free on A:, 10 min swap limit; TEMP/TMP on A:
+
+Start 2026-12-06T20:56:46Z, end 21:51:31Z, wall 3285 s, exit 0
+[nexus-runtime] train-lora: base needs about 66322 MiB resident, 5760 MiB per swept layer + head; mode Swept
+[nexus-runtime] train-lora: 2 examples, 0 held out, 63175168 trainable parameters, eval loss before None
+[nexus-runtime] step 1 loss 3.0759 (2446.4 s)
+{"alpha":16.0,"auto_tune":null,"bytes":126479536,"dp":null,"eval_loss_after":null,"eval_loss_before":null,"export_dtype":"bf16","first_loss":3.075852632522583,"last_loss":3.075852632522583,"lr":0.0005,"max_rel_norm":0.009627738264742027,"mode":"swept","peak_heap_mb":0,"peak_rss_mb":null,"rank":8,"resident_estimate_mb":66322,"seconds":2479.8965419,"steps":1,"swept_estimate_mb":5760,"targets":488,"update_id":"07df5f647b161f49cd2430ea9403741cb01254421f689dea0123d66b35844f31"}
+Peak private 25.41 GB, peak working set 77.40 GB, peak commit 61.73 GB of 95.9 GB RAM; lowest A: free 855.0 GB
+
+update inspect nt14.nxu: exit 0. kind lora_delta, parent null, arch deepseek2, params 671026419200, base sha256 matches,
+  key_id fc796ca8f1402cad, body_sha256 a160b175c171db9438582420d3350651056b40ca6345d5a011c35566832013e6,
+  validity 7 days, stats rows 1 steps 1 clip 0 dp null; 488 targets: q_a, q_b, kv_a_proj_with_mqa, kv_b, o_proj, dense mlp + moe.shared gate/up/down
+nt14.nxu 126,479,536 bytes (BF16, rank 8)
+update pack (shuffle_deflate, stride 2): exit 0, 29.8 s, nt14.nxz 46,227,871 bytes, ratio 2.736
+update verify nt14.nxu --base deepseek-v3-671b.nexus: exit 1, {"ok":false,"refusal":"base_unreadable"} -- standalone verify reads only a .safetensors base (gap, not a fault of the update)
+Cleanup: worktree and tmp removed; owner working tree untouched; no GPU, no UAC/firewall prompts.

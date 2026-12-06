@@ -1351,6 +1351,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_204815Z_runtime_c2d67a3,2026-12-06T20:48:15Z,runtime,c2d67a3,,cloud container,fail,1328,2,9,nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels
 2026-12-06_205013Z_runtime-kv-store_fee0ae5,2026-12-06T20:50:13Z,runtime-kv-store,fee0ae5,,cloud container,pass,,,,Prefill vs decode split: block decode + F16C
 2026-12-06_205242Z_runtime-kv-store_fee0ae5,2026-12-06T20:52:42Z,runtime-kv-store,fee0ae5,,cloud container,pass,6,0,0,Compressed KV final check (block decode + F16C)
+2026-12-06_205646Z_nt14-671b-train_eb52584,2026-12-06T20:56:46Z,nt14-671b-train,eb52584,main,user PC (Windows),partial,3,1,,"NT-14: full-roles LoRA adapter on DeepSeek-V3 671B, native, PC CPU (run 2 after header cap fix)"
 2026-12-06_210000Z_runtime-latency_ffa8190,2026-12-06T21:00:00Z,runtime-latency,ffa8190,,cloud container,pass,0,0,0,Combined LAT-11 + transposed hsum vs both off (cloud 4 vCPU)
 2026-12-06_210000Z_runtime-latency_ffa8190-2,2026-12-06T21:00:00Z,runtime-latency,ffa8190,,user PC (Windows),partial,1047,0,7,"PC latency round 3: LAT-11 and transposed hsum A/B, tests"
 2026-12-06_210046Z_runtime-ogec_5ffccd8,2026-12-06T21:00:46Z,runtime-ogec,5ffccd8,,cloud container,pass,,,,"OGEC-6c VITS voice: parity with the reference, speed, streaming, Whisper WER vs eSpeak phonemes and vs Parler"
@@ -1362,3 +1363,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_212659Z_ar07-swa-reclaim_c845322,2026-12-06T21:26:59Z,ar07-swa-reclaim,c845322,,cloud container,pass,1017,0,7,"AR-07 reclaim: bit identity and fail-closed tests, plus regression suites with reclaim on"
 2026-12-06_212944Z_ar07-swa-reclaim_adc4d12,2026-12-06T21:29:44Z,ar07-swa-reclaim,adc4d12,,cloud container,invalid,,,,"INVALID (The script read generated_token_ids, which run --json does not emit (it is token_ids), so same_tokens compared None with None. The KV byte figures are valid; the token comparison is not.): AR"
 2026-12-06_213732Z_ar07-swa-reclaim_248e015,2026-12-06T21:37:32Z,ar07-swa-reclaim,248e015,,cloud container,pass,,,,"AR-07 on real Gemma 4 E2B: KV memory and tokens, reclaim off vs on (fixed token check)"
+2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0,2026-12-06T21:59:30Z,nxu-verify-nexus-base,fd60bc0,main,cloud container,pass,9,0,0,update verify accepts a .nexus base (NT-14 follow-up) + lora_native and nxu regression

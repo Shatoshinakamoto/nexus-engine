@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-06 - NT-14 real 671B adapter measured; `update verify` takes a `.nexus` base
+
+### Added
+- `nexus-runtime update verify --base` accepts a `.nexus` file (read with the runtime's bounded loader); `--arch` must match the file's family or the update is refused `wrong_base`. Test `update_verify_cli_accepts_a_nexus_base` in `tests/lora_native.rs`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-06_205646Z_nt14-671b-train_eb52584`](../HistoryTest/runs/2026-12-06_205646Z_nt14-671b-train_eb52584/RUN.md) (PC, partial: training, inspect and pack passed; standalone verify then lacked `.nexus` support): 488 targets, `.nxu` 126,479,536 B, `.nxz` 46,227,871 B, step 2,446 s, peak private 25.4 GB.
+- [`HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0`](../HistoryTest/runs/2026-12-06_215930Z_nxu-verify-nexus-base_fd60bc0/RUN.md) (cloud): lora_native 8 passed, nxu_cli 1 passed.
+- Roadmap NT-14 is now `[x]`.
+
 ## 2026-12-06 - Fast native voice (OGEC-6c)
 
 ### Added
