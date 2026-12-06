@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "92b4c2060b62bf6cd7949372e927f7a01e271c75e888726ba2eb8cbe16accdb7",
+   "size": 1794
+  },
+  "command.txt": {
+   "sha256": "8aeeb57a54df3515823164acd7d708be5d7a0f9f20af378685cc39daf07984ad",
+   "size": 415
+  },
+  "environment.md": {
+   "sha256": "46dfa363c7c884b00612157a1d0fbd72eb09e1b4674e5c658e57cf1b86c774c5",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "ddc29f6f33dec446ae17ad0c505fe27ddf4e268fbb3286614dc02eddc12fd41b",
+   "size": 1337
+  },
+  "results/summary.txt": {
+   "sha256": "a77ada271bde04fcbfcdb48d21d6a53f65944136c4d6b1e6c23034dc3a3226ee",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcdd40b4078f92d98948491ad602eb2d0268d8de07a52a1996eb6aa1b06a9721",
+  "run_id": "2026-12-06_115205Z_router9_3b5b996"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3146d2b21e7b38449020f6596e5e9ef4cae7e840",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:14:49Z",
+  "dirty": true,
+  "duration_s": 67.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201449Z_drive-safeguards_3146d2b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1070,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-15 part 2: composite store copies, compaction and .nxu writes under the drive write guard",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

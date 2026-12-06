@@ -5330,7 +5330,13 @@ async fn handle_composites_operate(
         }
         "compact" => {
             let path = resolve(&req.model)?;
-            let opened = cv21::compact_composite(&path, &store)?;
+            // DRV-15: compaction copies blobs; it gets the drive write safeguards from the Safeguards page.
+            let write_cfg = state.safeguards.read().await.drive_write_config();
+            let opened = {
+                let guard = Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?);
+                let _scope = nexus_ollama::write_guard::enter_scope(guard);
+                cv21::compact_composite(&path, &store)?
+            };
             Ok(Json(serde_json::json!({
                 "op": "compact",
                 "generation": opened.locator.generation,

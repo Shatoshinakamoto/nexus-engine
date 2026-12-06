@@ -115,6 +115,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `latency_lab` `LAT_ONLY=decode` quick mode.
 - [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
 
+## 2026-12-06 - Drive write safeguards for composite stores and .nxu files (DRV-15 part 2)
+
+### Added
+- `write_guard::check_scope_floor` and `guarded_file`/`finish_guarded` for guarded file copies.
+- Composite component store copies (ingest, file sets, unpack, compaction) and `.nxu` update files write through
+  the job's drive write guard; the compact actions and the `.nxu` sign, pack and unpack tasks enter the guard from
+  the Safeguards page. The floor is checked before any temporary file exists.
+
+### Evidence
+- [`2026-12-06_201449Z_drive-safeguards_3146d2b`](../HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md).
+
 ## 2026-12-06 - Drive write safeguards for conversions, growth and merges (DRV-15)
 
 ### Added

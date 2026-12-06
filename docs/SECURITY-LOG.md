@@ -62,6 +62,19 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
 - **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
 
+## 2026-12-06 — Composite store copies and .nxu files stop before the disk fills (DRV-15 part 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-636
+- **Severity:** none (protects the person's own drive)
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs`, `composite_v21.rs`; `crates/nexus-runtime/src/nxu.rs`,
+  `server.rs`, `unx_routes.rs`, `server/desktop_task_routes.rs`
+- **What changed:** blob copies into the composite store, compaction, unpack and `.nxu` writes apply the drive write
+  guard; the free-space floor is checked before the temporary file is created, so a refusal leaves nothing; an
+  invalid guard setting stops the task instead of running unguarded (fail closed). Bytes written are unchanged
+  (tested: the stored blob equals the source).
+- **Why it is secure now:** NIST SP 800-53 SC-5, SC-6 (resource limits), CM-5 (settings only from the audited registry).
+- **Verification:** [`2026-12-06_201449Z_drive-safeguards_3146d2b`](../HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md). No new dependency.
+
 ## 2026-12-06 — Conversions, growth and merges stop before the disk fills (DRV-15)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-20, CWE-209, CWE-664
