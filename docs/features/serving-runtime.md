@@ -169,6 +169,7 @@ budget).
 | `NEXUS_BATCH_MAX_QUEUED` | 128 | waiting requests before new ones are refused (1..=1024) |
 | `NEXUS_BATCH_KV_TOKENS` | 65536 | total KV budget in tokens, rounded to 16-token pages (64..=4194304) |
 | `NEXUS_BATCH_PREFILL_CHUNK` | 32 | prompt tokens prefilled per request per tick (1..=4096) |
+| `NEXUS_BATCH_PREFILL_BUDGET` | 0 (off) | AR-18, opt-in: prompt tokens prefilled per tick across ALL requests, first come first served (0..=65536; 0 = only the per-request chunk). Measured with 4 long prompts arriving while one answer streams (Qwen2.5-0.5B, 4 vCPU), budget 32: the streaming answer took 41 s instead of 71 s, its longest stall fell from 51 s to 15 s, and the 4 prompts finished one after another (19/37/53/68 s, mean 44 s) instead of all at 67 s ([before](../../HistoryTest/runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md), [after](../../HistoryTest/runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md)). Outputs unchanged (test `global_prefill_budget_keeps_outputs`). Security: bounds work per tick (CWE-400). |
 
 Invalid values keep the defaults. `GET /api/ps` shows per model `nexus_serving`: `batching` counters (`admitted`,
 `preempted`, `finished`, `refused`, `peak_running`; `null` when off), `sharded_matvecs`, `matvec_threads`.

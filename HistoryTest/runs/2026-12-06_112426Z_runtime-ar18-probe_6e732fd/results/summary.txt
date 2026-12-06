@@ -1,0 +1,11 @@
+id: 2026-12-06_112426Z_runtime-ar18-probe_6e732fd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 90.3
+commit: 6e732fd24cc34f846a560068f33b5d85947ab0aa
+machine: cloud

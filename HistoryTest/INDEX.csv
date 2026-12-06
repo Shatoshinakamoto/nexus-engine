@@ -1300,3 +1300,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_111631Z_runtime-ar03_99639ee,2026-12-06T11:16:31Z,runtime-ar03,99639ee,,cloud container,pass,,,,AR-03 probe: cost of per-token attention allocations
 2026-12-06_111717Z_runtime-ar18-probe_78be8e0,2026-12-06T11:17:17Z,runtime-ar18-probe,78be8e0,,cloud container,invalid,,,,"INVALID (Probe script bug: expected 16 SSE chunks, but the server coalesces tokens into few chunks; no measurement taken.): AR-18 probe baseline: decode gaps during 4 long prefills"
 2026-12-06_111822Z_runtime-ar18-probe_bfe25cd,2026-12-06T11:18:22Z,runtime-ar18-probe,bfe25cd,,cloud container,pass,,,,AR-18 probe baseline: stream slowdown during 4 long prefills
+2026-12-06_112426Z_runtime-ar18-probe_6e732fd,2026-12-06T11:24:26Z,runtime-ar18-probe,6e732fd,,cloud container,pass,,,,AR-18 probe with global prefill budget 32
