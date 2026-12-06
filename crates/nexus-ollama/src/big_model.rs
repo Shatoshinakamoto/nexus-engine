@@ -759,6 +759,9 @@ pub struct RunOptions {
     pub pressure_wait: Duration,
     /// Optional stop and progress hooks (the desktop's task runner, 2026-12-01).
     pub control: RunControl,
+    /// Optional drive safeguards (read-rate cap, slowdown cool-down, read-volume budget, one reader on an
+    /// HDD; `crate::storage_guard`, DRV-1..DRV-4). `None` reads as fast as the drive allows.
+    pub storage: Option<std::sync::Arc<crate::storage_guard::StorageGuard>>,
 }
 
 /// Stop and progress hooks shared by [`run_slices`] and [`fuse_shard_sets`].
@@ -850,6 +853,9 @@ pub struct RunReport {
     pub determinism_matched: usize,
     pub determinism_mismatched: usize,
     pub dynamic_events: Vec<DynamicEvent>,
+    /// What the drive safeguards measured and did (absent when none were configured).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage: Option<crate::storage_guard::StorageReport>,
     pub slices: Vec<SliceResult>,
 }
 
@@ -971,6 +977,12 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         .max_slice_bytes
         .unwrap_or(budget / (opts.workers as u64 + 1))
         .clamp(MIN_SLICE_BYTES, budget);
+    // DRV-4: one ordered reader on a rotational drive when the safeguard asks for it.
+    let workers = opts
+        .storage
+        .as_ref()
+        .map(|g| g.workers_for(opts.workers))
+        .unwrap_or(opts.workers);
     let plan = plan_slices(set, max_slice)?;
     let files: Vec<File> = set
         .paths
@@ -1002,7 +1014,7 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         let failure = Mutex::new(None::<String>);
         let ts = Instant::now();
         std::thread::scope(|sc| {
-            for w in 0..opts.workers {
+            for w in 0..workers {
                 let (queue, results, seq, failure, gate, cv, events, min_avail, files, shrunk) = (
                     &queue, &results, &seq, &failure, &gate, &cv, &events, &min_avail, &files,
                     &shrunk,
@@ -1130,9 +1142,21 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
                         // ---- load, hash, decode ----
                         let outcome = (|| -> Result<SliceResult> {
                             buf.clear();
+                            // SECURITY (CWE-400): the guard's wait is bounded and slept in short steps that
+                            // honour the stop flag, so a safeguard can slow a run but never hang it.
+                            let waited = match &opts.storage {
+                                Some(g) => crate::storage_guard::sleep_unless_stopped(
+                                    g.before_read(slice.bytes),
+                                    || opts.control.stopped(),
+                                ),
+                                None => Duration::ZERO,
+                            };
                             let r0 = Instant::now();
                             for p in &slice.parts {
                                 read_part(&files[p.shard], p, &mut buf)?;
+                            }
+                            if let Some(g) = &opts.storage {
+                                g.after_read(slice.bytes, waited);
                             }
                             let read_ms = r0.elapsed().as_secs_f64() * 1e3;
                             let digest = hex::encode(Sha256::digest(&buf));
@@ -1234,7 +1258,7 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         budget_bytes: budget,
         max_slice_bytes: max_slice,
         planned_slices: plan.slices.len(),
-        workers: opts.workers,
+        workers,
         peak_inflight_bytes: peak,
         process_private_peak: end_mem.process_private_peak,
         min_avail_phys: min_avail.into_inner().unwrap_or(0),
@@ -1243,6 +1267,7 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         determinism_matched: matched,
         determinism_mismatched: mismatched,
         dynamic_events: events.into_inner().unwrap_or_default(),
+        storage: opts.storage.as_ref().map(|g| g.report()),
         slices: all_results,
     })
 }
@@ -1278,6 +1303,8 @@ pub struct FuseOptions {
     pub resume: bool,
     /// Optional stop and progress hooks (counts tensors).
     pub control: RunControl,
+    /// Write-side drive safeguards (DRV-7): free-space floor and write slowdown pause. `None` = off.
+    pub write_guard: Option<std::sync::Arc<crate::write_guard::WriteGuard>>,
 }
 
 /// Fidelity of one fused tensor.
@@ -1315,6 +1342,9 @@ pub struct FuseReport {
     /// Shards kept from an earlier run by `resume` (their tensors are not in `per_tensor`).
     pub resumed_shards: usize,
     pub per_tensor: Vec<FusedTensor>,
+    /// What the write safeguards measured and did (absent when they were off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage_write: Option<crate::write_guard::WriteReport>,
 }
 
 /// Where B's values for one tensor come from.
@@ -1659,6 +1689,11 @@ pub fn fuse_shard_sets(
             }
             std::fs::remove_file(&path)?;
         }
+        // DRV-7: stop before a shard that would leave less than the floor free (fail closed before the disk
+        // fills; `resume` continues once space is freed).
+        if let Some(g) = &opts.write_guard {
+            g.check_free(out_dir, expected_len)?;
+        }
         // SECURITY: create_new refuses to replace any existing file (CWE-73).
         let file = OpenOptions::new()
             .write(true)
@@ -1667,11 +1702,28 @@ pub fn fuse_shard_sets(
         let mut w = BufWriter::with_capacity(8 << 20, file);
         let mut hasher = Sha256::new();
         let mut written = 0u64;
+        let wg = opts.write_guard.as_deref();
         let emit = |w: &mut BufWriter<File>, bytes: &[u8], hasher: &mut Sha256| -> Result<()> {
+            // DRV-13: wait under the automatic throttle's cap first, in short steps that honour Cancel.
+            if let Some(g) = wg {
+                let wait = g.before_write(bytes.len() as u64);
+                if !wait.is_zero() {
+                    let slept = crate::storage_guard::sleep_unless_stopped(wait, || {
+                        opts.control.stopped()
+                    });
+                    g.paused(slept);
+                }
+            }
+            // Only the time inside the write call is the drive's (DRV-7 measures it, not compute time).
+            let t = Instant::now();
             w.write_all(bytes)?;
+            if let Some(g) = wg {
+                g.after_write(bytes.len() as u64, t.elapsed());
+            }
             hasher.update(bytes);
             Ok(())
         };
+        let mut last_free_check = 0u64;
         emit(&mut w, &header, &mut hasher)?;
         written += header.len() as u64;
         let data_start = written;
@@ -1879,9 +1931,28 @@ pub fn fuse_shard_sets(
             if !acc.finite {
                 return fmt_err(format!("'{}' fused to non-finite values", ti.name));
             }
+            if let Some(g) = wg {
+                // A pending write cool-down, slept in short steps that honour Cancel (CWE-400).
+                let pause = g.take_pause();
+                if !pause.is_zero() {
+                    let slept = crate::storage_guard::sleep_unless_stopped(pause, || {
+                        opts.control.stopped()
+                    });
+                    g.paused(slept);
+                }
+                // Other programs may fill the drive too: re-check what is left against the floor.
+                if written - last_free_check >= crate::write_guard::RECHECK_BYTES {
+                    last_free_check = written;
+                    g.check_free(out_dir, expected_len.saturating_sub(written))?;
+                }
+            }
             opts.control.tick();
         }
+        let t_flush = Instant::now();
         w.flush()?;
+        if let Some(g) = wg {
+            g.after_write(0, t_flush.elapsed());
+        }
         drop(w);
         let digest = hex::encode(hasher.finalize());
         {
@@ -1923,6 +1994,7 @@ pub fn fuse_shard_sets(
         adapted_tensors: adapted,
         resumed_shards: resumed,
         per_tensor,
+        storage_write: opts.write_guard.as_ref().map(|g| g.report()),
     })
 }
 
@@ -2010,6 +2082,7 @@ mod tests {
                 limit_slices: None,
                 pressure_wait: Duration::from_secs(1),
                 control: Default::default(),
+                storage: None,
             },
         )
         .unwrap();
@@ -2047,6 +2120,7 @@ mod tests {
                         stop: Some(Arc::new(AtomicBool::new(stop))),
                         done: Some(Arc::clone(done)),
                     },
+                    storage: None,
                 },
             )
         };
@@ -2063,6 +2137,7 @@ mod tests {
             limit_tensors: None,
             resume: false,
             control: RunControl { stop: Some(Arc::new(AtomicBool::new(true))), done: None },
+            write_guard: None,
         };
         let err = fuse_shard_sets(&set, &set, &d.join("out"), &stopped).unwrap_err().to_string();
         assert!(err.contains("cancelled"), "{err}");
@@ -2088,6 +2163,7 @@ mod tests {
                 limit_slices: Some(1),
                 pressure_wait: Duration::from_millis(300),
                 control: Default::default(),
+                storage: None,
             },
         )
         .unwrap_err()
@@ -2118,6 +2194,7 @@ mod tests {
                     limit_tensors: None,
                     resume: false,
                     control: Default::default(),
+                    write_guard: None,
                 },
             )
             .unwrap();
@@ -2142,10 +2219,48 @@ mod tests {
                     limit_tensors: None,
                     resume: false,
                     control: Default::default(),
+                    write_guard: None,
                 }
             )
             .is_err());
         }
+    }
+
+    #[test]
+    fn fuse_write_guard_reports_and_stops_at_the_floor() {
+        use crate::write_guard::{WriteGuard, WriteGuardConfig};
+        let d = tmp("fusewg");
+        let g = build_synthetic_packed_moe_gguf(&d.join("m.gguf")).unwrap();
+        let a = ShardSet::open(&g).unwrap();
+        let opts = |floor: u64| FuseOptions {
+            method: FuseMethod::Linear { t: 0.5 },
+            out_type: GgmlType::Q8_0,
+            workers: 1,
+            chunk_elements: 4096,
+            limit_tensors: None,
+            resume: false,
+            control: Default::default(),
+            write_guard: Some(std::sync::Arc::new(
+                WriteGuard::new(WriteGuardConfig {
+                    min_free_bytes: Some(floor),
+                    slowdown_pause: true,
+                    cooldown_ms: 0,
+                    ..Default::default()
+                })
+                .unwrap(),
+            )),
+        };
+        // A small floor: the fuse completes and the report says what was written and checked.
+        let rep = fuse_shard_sets(&a, &a, &d.join("ok"), &opts(1 << 20)).unwrap();
+        let w = rep.storage_write.expect("write report");
+        assert!(w.free_checks >= 1, "{w:?}");
+        assert_eq!(w.bytes_written, rep.output_files.iter().map(|f| f.1).sum::<u64>());
+        // A floor no drive can keep: refused before any shard is written.
+        let err = fuse_shard_sets(&a, &a, &d.join("full"), &opts(64 << 40))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("disk-floor"), "{err}");
+        assert!(!d.join("full").join("fused.gguf").exists());
     }
 
     #[test]
@@ -2294,6 +2409,7 @@ mod tests {
                 limit_tensors: None,
                 resume: false,
                 control: Default::default(),
+                write_guard: None,
             },
         )
         .unwrap();
@@ -2314,6 +2430,7 @@ mod tests {
             limit_tensors: None,
             resume,
             control: Default::default(),
+            write_guard: None,
         };
         let out = d.join("out");
         fuse_shard_sets(&a, &a, &out, &opts(false)).unwrap();

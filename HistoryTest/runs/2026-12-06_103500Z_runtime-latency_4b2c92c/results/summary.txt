@@ -1,0 +1,11 @@
+id: 2026-12-06_103500Z_runtime-latency_4b2c92c
+verdict: pass
+verdict_reason: not recorded
+passed: 1036
+failed: 0
+skipped: 8
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4b2c92cfc4bcba213e0f09fd03c00b602465910c
+machine: pc

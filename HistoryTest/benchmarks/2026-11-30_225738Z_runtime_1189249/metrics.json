@@ -1,0 +1,175 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime",
+  "bench_id": "2026-11-30_225738Z_runtime_1189249",
+  "branch_or_pr": "claude/project-thread-zg5fjf",
+  "category": "disk-throughput",
+  "commit": "1189249919077939616febd4a18964429e675e71",
+  "date_utc": "2026-11-30T22:57:38Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-11-30_225738Z_runtime_1189249",
+  "title": "Direct model loading, real models: Qwen 2.5 0.5B Q4_K_M and Q8_0 (Ollama store), SmolLM2 135M BF16 safetensors, plain GG",
+  "verdict": "pass"
+ },
+ "headline": "up to 12.7 tok/s",
+ "metrics": [
+  {
+   "context": "[nexus-runtime] prompt_tokens=41 generated_tokens=1 ttft_ms=830.08 tok/s=1.11 active_ratio=1.000 kv_bytes=1032192 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 830.08
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=41 generated_tokens=1 ttft_ms=830.08 tok/s=1.11 active_ratio=1.000 kv_bytes=1032192 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 1.11
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=45 generated_tokens=3 ttft_ms=834.37 tok/s=2.83 active_ratio=1.000 kv_bytes=1179648 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 834.37
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=45 generated_tokens=3 ttft_ms=834.37 tok/s=2.83 active_ratio=1.000 kv_bytes=1179648 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 2.83
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=41 generated_tokens=2 ttft_ms=798.07 tok/s=2.12 active_ratio=1.000 kv_bytes=1056768 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 798.07
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=41 generated_tokens=2 ttft_ms=798.07 tok/s=2.12 active_ratio=1.000 kv_bytes=1056768 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 2.12
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=41 generated_tokens=1 ttft_ms=793.09 tok/s=1.15 active_ratio=1.000 kv_bytes=1032192 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 793.09
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=41 generated_tokens=1 ttft_ms=793.09 tok/s=1.15 active_ratio=1.000 kv_bytes=1032192 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 1.15
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=45 generated_tokens=3 ttft_ms=910.36 tok/s=2.65 active_ratio=1.000 kv_bytes=1179648 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 910.36
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=45 generated_tokens=3 ttft_ms=910.36 tok/s=2.65 active_ratio=1.000 kv_bytes=1179648 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 2.65
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=41 generated_tokens=2 ttft_ms=764.30 tok/s=2.22 active_ratio=1.000 kv_bytes=1056768 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 764.3
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=41 generated_tokens=2 ttft_ms=764.30 tok/s=2.22 active_ratio=1.000 kv_bytes=1056768 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 2.22
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=42 generated_tokens=7 ttft_ms=475.57 tok/s=9.39 active_ratio=1.000 kv_bytes=2257920 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 475.57
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=42 generated_tokens=7 ttft_ms=475.57 tok/s=9.39 active_ratio=1.000 kv_bytes=2257920 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 9.39
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=46 generated_tokens=12 ttft_ms=455.86 tok/s=12.67 active_ratio=1.000 kv_bytes=2672640 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 455.86
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=46 generated_tokens=12 ttft_ms=455.86 tok/s=12.67 active_ratio=1.000 kv_bytes=2672640 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 12.67
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=42 generated_tokens=10 ttft_ms=433.13 tok/s=11.74 active_ratio=1.000 kv_bytes=2396160 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 433.13
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=42 generated_tokens=10 ttft_ms=433.13 tok/s=11.74 active_ratio=1.000 kv_bytes=2396160 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 11.74
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=5 generated_tokens=8 ttft_ms=159.18 tok/s=10.61 active_ratio=1.000 kv_bytes=294912 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 159.18
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=5 generated_tokens=8 ttft_ms=159.18 tok/s=10.61 active_ratio=1.000 kv_bytes=294912 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 10.61
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=5 generated_tokens=8 ttft_ms=174.39 tok/s=11.43 active_ratio=1.000 kv_bytes=294912 ssm_bytes=0 simd=avx2",
+   "name": "ttft_ms",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 174.39
+  },
+  {
+   "context": "[nexus-runtime] prompt_tokens=5 generated_tokens=8 ttft_ms=174.39 tok/s=11.43 active_ratio=1.000 kv_bytes=294912 ssm_bytes=0 simd=avx2",
+   "name": "tok_per_s",
+   "source": "logs/output.log",
+   "unit": "",
+   "value": 11.43
+  }
+ ],
+ "schema": 1
+}

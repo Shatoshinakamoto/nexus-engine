@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "143ea64036267f589621d1ddc5bfdd54f8c10ed043677487029365a3c5acdf1f",
+   "size": 1624
+  },
+  "command.txt": {
+   "sha256": "e5445ee052da6354832f797923918fc86c41e8448bf68397011015c5ec5bd38c",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "5e84d3d7ce9c08f9bb43f932d92bfa6feeac0e787e94a8b124bf193ccbf14c36",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "cd7deab9fa6b1fed431952ac9d07b79368fb1e1f7d46aaea5f5a4082795aadff",
+   "size": 790
+  },
+  "results/summary.txt": {
+   "sha256": "13bb35f5aa66f0f109c15800359e82f0b2d804da955faf5d1746f21e467a1ac7",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8e8ac47433b59b6c4b0457ddb3dbedf124d8596f13ffbc4b526110b5371ce185",
+  "run_id": "2026-12-05_205120Z_proxy-mpx-linger_a280f4d"
+ },
+ "run": {
+  "area": "runtime-mpx-rewind-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c2ff94f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T21:11:08Z",
+  "dirty": false,
+  "duration_s": 78.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_211108Z_runtime-mpx-rewind-real_4c2ff94",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-11 rewind and branch on real Qwen 2.5 0.5B",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

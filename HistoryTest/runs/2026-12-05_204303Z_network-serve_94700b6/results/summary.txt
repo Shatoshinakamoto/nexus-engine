@@ -1,0 +1,11 @@
+id: 2026-12-05_204303Z_network-serve_94700b6
+verdict: pass
+verdict_reason: NT-08/NT-10 cloud + PC dual run (the cloud box has no LAN address; see run 2026-12-05_202802Z)
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 411.0
+commit: 94700b64aa922e41edad766566769daf0bd2c2ae
+machine: pc

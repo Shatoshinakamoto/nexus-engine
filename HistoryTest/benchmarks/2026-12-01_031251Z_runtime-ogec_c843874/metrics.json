@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-ogec",
+  "bench_id": "2026-12-01_031251Z_runtime-ogec_c843874",
+  "branch_or_pr": "",
+  "category": "media-speed",
+  "commit": "c8438748955aae5abad8cfac617f83f8a1349720",
+  "date_utc": "2026-12-01T03:12:51Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_031251Z_runtime-ogec_c843874",
+  "title": "OGEC-4 MusicGen streaming: first-audio latency and stream fidelity, real musicgen-small, CPU",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "be000ba07676f4906dae13379c63dd1f17a60c44908799888428a4d105fa1ee3",
+   "size": 1655
+  },
+  "command.txt": {
+   "sha256": "99310ccb2951ad29422cab74d2da214dbbb0efe59a75bbf86650735770cabbf2",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "05f5c252cd2c99ed57e63c1ad0a8cd586642894596fbcccc5d32482319b9a956",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "29a8897aa0f9715adfdebd19603a98f49929b8d19323097c8cef962ff04208f1",
+   "size": 725
+  },
+  "results/summary.txt": {
+   "sha256": "ea7f1ab25b7b1772d226e1f8e8f4d4de296f4f7bded32a040f186d3504ddbbf8",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6874c8544c3fa1bcbeb6b08a958204cb30bf3bf399b8c5b806f4af43644fe5f3",
+  "run_id": "2026-12-05_202829Z_runtime-mpx-params-lib_e6545e3"
+ },
+ "run": {
+  "area": "runtime-mpx-linger-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a280f4d92d877d20d236e009ea5196ab3c78ac88",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:48:40Z",
+  "dirty": false,
+  "duration_s": 37.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_204840Z_runtime-mpx-linger-real_a280f4d",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-10 hot session on Qwen 2.5 0.5B Instruct Q4_K_M",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

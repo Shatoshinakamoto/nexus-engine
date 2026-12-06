@@ -83,7 +83,19 @@ where
             // Undo returned the session to a finished answer (an undone follow-up): decide again at the top.
             continue;
         }
+        // MPX-11: branch requests get this exact point before anything else changes it.
+        injector.serve_branches(&session);
         for q in injector.take_ready_queued() {
+            if q.rewind {
+                // MPX-11: the answer starts over for the new prompt; the client drops what it received (rollback
+                // to 0) and earlier undo points no longer apply.
+                q.apply(&mut session)?;
+                session.prefill(usize::MAX)?;
+                emitted = 0;
+                points.clear();
+                injector.record_rewind();
+                continue;
+            }
             let cp = session.checkpoint();
             // SECURITY: the session re-checks range, mailbox size, picture spans and context length (CWE-20, CWE-400).
             q.apply(&mut session)?;
@@ -96,6 +108,14 @@ where
         }
         if session.is_done() {
             continue;
+        }
+        // MPX-13: on request only, a nearly full context window is compacted (head + marker + tail) and the answer
+        // goes on; earlier undo points no longer apply to the shorter context.
+        if session.wants_compaction() {
+            let r = session.compact()?;
+            session.prefill(usize::MAX)?;
+            points.clear();
+            injector.record_compaction(emitted, r);
         }
         session.step(&mut |t: u32, piece: &str| {
             emitted += 1;
@@ -131,6 +151,8 @@ impl NexusEngine {
                 .wait(on_token);
         }
         let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
+        // MPX-10: a resumed session must start from the lingering KV before the prompt is prefilled.
+        injector.prepare_session(&mut session)?;
         session.prefill(usize::MAX)?;
         drive(session, injector, on_token)
     }

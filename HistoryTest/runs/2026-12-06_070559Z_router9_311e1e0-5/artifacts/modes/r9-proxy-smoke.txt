@@ -1,0 +1,5 @@
+OFF: {"code":"router9_off","error":"9router endpoint is off; start the proxy with NEXUS_ROUTER9=1"}
+ON: {"ok":true,"service":"nexus-router9"}
+MODELS: {"data":[{"context_length":40960,"id":"local-fb","members":["ollama-local/qwen3:0.6b","ollama-local/qwen2.5:0.5b"],"object":"model","owned_by":"combo","strategy":"fallback"},{"context_length":40960,"id":"local-rr","members":["ollama-local/qwen3:0.6b","ollama-local/qwen2.5:0.5b"],"object":"model","ow
+XORIGIN: {"error":{"code":403,"message":"cross-origin management call refused","type":"router_error"}}
+CHAT: {"choices":[{"finish_reason":"stop","index":0,"message":{"content":"OK","role":"assistant"}}],"created":1796540704,"id":"chatcmpl-2263affff18a720582e34dca","model":"ollama-local/llama3.2:3b","object":"chat.completion","usage":{"completion_tokens":2,"prompt_tokens":29,"total_tokens":31}}

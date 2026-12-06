@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "520630a5568eaa67172e40254eb026d75ebe8eb3254a7b97c8086dd5d53788e2",
+   "size": 3561
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7f9f88ad25d487204cb65f17defed48cf4757459c0423e662871e911e90ee271",
+   "size": 134
+  },
+  "logs/test-r9.txt": {
+   "sha256": "c260687f1e8c43eeb32e534cd81719f81c143074402d858f25312d9a32bc88ee",
+   "size": 272
+  },
+  "results/results/bench-pc-summary.json": {
+   "sha256": "7c19c1cd3d0f742a82cf6ec981ba56c2c44f75808300867c5e6697498ceb8e5d",
+   "size": 3183
+  },
+  "results/results/plan-after.json": {
+   "sha256": "5ed26059372f1643608c1c2dd76726c6c0d4865af3081de21c77eea7934c2d65",
+   "size": 1030
+  },
+  "results/summary.txt": {
+   "sha256": "9086b6fc1844225f12fcb67b3cbec54ce7d4f6f09a2418a881a300d7683014da",
+   "size": 419
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6953a047414a3bda0d9b812b450d00399d1153938856a49bf351d59240262f",
+  "run_id": "2026-12-06_113055Z_nxu-header-cap_ea9dbd0"
+ },
+ "run": {
+  "area": "router9-bench",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T11:52:04Z",
+  "commit": "8b94fd52e088830765a7dcc64c08c3b8fe8e1e57",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:23:00Z",
+  "dirty": false,
+  "duration_s": 1200.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_112300Z_router9-bench_8b94fd5",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Improve 9router local models",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC GPU benchmark on 8 local Ollama models (7900 XT 20 GB, 96 GB RAM)",
+  "verdict": "partial",
+  "verdict_reason": "Benchmark ran end to end and every task has a verdict, but the warm pool did not stay loaded on this GPU: partial. Fix committed; PC rerun pending."
+ },
+ "schema": 1
+}

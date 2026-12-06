@@ -1,0 +1,11 @@
+id: 2026-12-06_064725Z_arena-idea-lab_bc4458e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 234.4
+commit: bc4458e6ccbe9445e251978ae5a1308350bb4dbb
+machine: cloud

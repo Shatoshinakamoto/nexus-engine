@@ -1,0 +1,12 @@
+
+running 1 test
+MPX-AUTHORS listed as chat
+[nexus-runtime] loaded 'chat.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+MPX-AUTHORS ana inject {"as":"user_turn","author":"Ana","extend_tokens":0,"queued_tokens":25,"when":"after_answer"}
+MPX-AUTHORS feed inject {"as":"context","author":"notes","extend_tokens":0,"queued_tokens":49,"when":"now"}
+MPX-AUTHORS model=/home/user/mpimodels/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf
+MPX-AUTHORS answer="Sure, here are the numbers from one to ten as words:\n\n1. One\n2. Two\n3. Three\n4. Four\n5. Five\n6. Six\n7. Seven\n8. Eight\n9. Nine\n10. TenParis"
+MPX-AUTHORS applied=[0,53] follow_ups_applied=[53] dropped=0
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.53s
+

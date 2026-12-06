@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release -q -p nexus-runtime --test mpx_rewind_branch_real -- --nocapture

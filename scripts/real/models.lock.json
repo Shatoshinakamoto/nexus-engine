@@ -1059,6 +1059,73 @@
           "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
         }
       ]
+    },
+    "all-minilm-l6-v2-gguf": {
+      "repo": "second-state/All-MiniLM-L6-v2-Embedding-GGUF",
+      "revision": "544f204f2eaa2d71361ffc74d6df7170285b286a",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "the embedding model above as llama.cpp 'bert' GGUF F16 / Q8_0 (plain BERT: learned positions, Q/K/V biases, GELU) for the native encoder (NRT-2b)",
+      "files": [
+        {
+          "path": "all-MiniLM-L6-v2-ggml-model-f16.gguf",
+          "size": 45949216,
+          "sha256": "797b70c4edf85907fe0a49eb85811256f65fa0f7bf52166b147fd16be2be4662"
+        },
+        {
+          "path": "all-MiniLM-L6-v2-Q8_0.gguf",
+          "size": 25008064,
+          "sha256": "263215c3cadd6e16740741a7624ab4cbb6c8e777688bd5331ecfbf5681c2f8ed"
+        }
+      ]
+    },
+    "lfm2-350m-gguf": {
+      "repo": "LiquidAI/LFM2-350M-GGUF",
+      "revision": "8fdc9d526b7ed346b19257551b05816c7912ecc2",
+      "licence": "lfm1.0",
+      "licence_note": "",
+      "role": "LFM2-350M (Liquid AI hybrid: gated short-conv blocks + GQA attention) as GGUF Q8_0 for the native short-conv graph (NRT-3); fetched only with --accept-licence lfm2-350m-gguf (owner decision 2026-12-05)",
+      "files": [
+        {
+          "path": "LFM2-350M-Q8_0.gguf",
+          "size": 379214784,
+          "sha256": "b7bfeab6495a1ae3ae78811c1297df9f301b35261ff9580d42fb30dc4dc9034b"
+        },
+        {
+          "path": "LICENSE",
+          "size": 10596,
+          "git_blob": "d24c9208b10e63d317589bc8d6fc34967c3068d3"
+        }
+      ]
+    },
+    "gemma-4-e2b-it-gguf": {
+      "repo": "ggml-org/gemma-4-E2B-it-GGUF",
+      "revision": "2a8538c2e2d4687953a86c422c7c623cfd022880",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Gemma 4 E2B instruct (gemma4 family with per-layer embeddings and KV-shared layers) as GGUF Q4_0; 2.65 GiB",
+      "files": [
+        {
+          "path": "gemma-4-E2B-it-Q4_0.gguf",
+          "size": 2841481184,
+          "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52"
+        }
+      ]
+    },
+    "gemma-4-26b-a4b-it-gguf": {
+      "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+      "revision": "c099eb48e663fd284577b04978a94ffccb261841",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Gemma 4 26B-A4B instruct (gemma4 MoE: 128 experts, 8 used, fused gate/up slabs) as GGUF UD-Q4_K_M; 15.8 GiB, --allow-large only",
+      "files": [
+        {
+          "path": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+          "size": 16947541728,
+          "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f"
+        }
+      ],
+      "large": true
     }
   }
 }

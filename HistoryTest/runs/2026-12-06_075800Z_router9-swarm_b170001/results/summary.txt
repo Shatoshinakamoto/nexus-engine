@@ -1,0 +1,11 @@
+id: 2026-12-06_075800Z_router9-swarm_b170001
+verdict: pass
+verdict_reason: Pool, swarm and router model worked end to end against real models.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b170001f901724216928ba900a9269d18e48cc72
+machine: cloud

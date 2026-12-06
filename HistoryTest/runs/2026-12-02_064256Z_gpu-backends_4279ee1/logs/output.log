@@ -1,0 +1,53 @@
+test q8::tests::attention_reference_is_a_convex_mix_of_values ... ok
+test q8::tests::shape_checks_refuse_bad_input ... ok
+test q8::tests::packed_layout_reproduces_the_cpu_reference ... ok
+test q8::tests::packed_quants_decode_to_the_original_bytes ... ok
+test tests::backend_names_round_trip_and_unknown_is_refused ... ok
+test tests::not_compiled_backend_is_an_error_not_a_fallback ... ok
+test tests::wgpu_is_always_compiled_and_is_the_default ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test q8::tests::shape_checks_refuse_bad_input ... ok
+test q8::tests::attention_reference_is_a_convex_mix_of_values ... ok
+test q8::tests::packed_quants_decode_to_the_original_bytes ... ok
+test q8::tests::packed_layout_reproduces_the_cpu_reference ... ok
+test tests::not_compiled_backend_is_an_error_not_a_fallback ... ok
+test tests::backend_names_round_trip_and_unknown_is_refused ... ok
+test tests::wgpu_is_always_compiled_and_is_the_default ... ok
+test worker::tests::slow_job_times_out_and_worker_is_abandoned ... ok
+test worker::tests::init_error_and_panic_become_errors ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+0
+{
+  "backends": [
+    {
+      "backend": "wgpu",
+      "compiled_in": true,
+      "devices": []
+    },
+    {
+      "backend": "cubecl-wgpu",
+      "compiled_in": true,
+      "devices": []
+    },
+    {
+      "backend": "cubecl-cuda",
+      "compiled_in": true,
+      "devices": []
+    },
+    {
+      "backend": "cubecl-hip",
+      "compiled_in": true,
+      "devices": []
+    }
+  ]
+}
+refusing: this command runs work on a GPU. Add --yes-use-gpu to confirm.
+usage:
+  nexus-gpu-bench list
+  nexus-gpu-bench run --yes-use-gpu [--backend wgpu,cubecl-wgpu,...] [--device N | --device-name TEXT]
+                      [--preset small|standard] [--iterations 1..200] [--allow-software]
+consent-refusal-exit=3

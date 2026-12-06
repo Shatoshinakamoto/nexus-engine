@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b6f890103a501c9ccb982e24c683f553a3b5edce0ef117985fd1d6787c4474f9",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "31e2f51ce97f31f7dc855b00720eebfe1b2e2e98c3ac24ee5093b1fbfebafd10",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "c4594ba9faad3f1887d918f555fa286266aa2f79dc11ba283da018f6ba57e9a7",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "9c3664bda633d9de615b43789c3c59ec0769eae209a0584e0f841937426c8e91",
+   "size": 2882
+  },
+  "results/summary.txt": {
+   "sha256": "feb2198019ce491fac8ff7165fdbcb931b1a733aa88bf13dd59c2bdb67755beb",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c8144c385b67794ae337eda1c7a02c1e1ce308dcfc42f75730c73bf1128e6d73",
+  "run_id": "2026-12-05_204918Z_runtime-mpx-linger_a280f4d"
+ },
+ "run": {
+  "area": "runtime-mpx-linger-lib",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a280f4d92d877d20d236e009ea5196ab3c78ac88",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:49:41Z",
+  "dirty": false,
+  "duration_s": 98.1,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_204941Z_runtime-mpx-linger-lib_a280f4d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 917,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime library tests after MPX-10",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

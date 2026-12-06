@@ -1,0 +1,11 @@
+id: 2026-12-06_110649Z_runtime-gemma4-moe_533da8d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.3
+commit: 533da8dd8da1e8e3f9d796ae11087001a16601a4
+machine: cloud

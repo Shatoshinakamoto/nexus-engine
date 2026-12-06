@@ -1,0 +1,11 @@
+id: 2026-12-05_201659Z_licence_a6f8a7c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: a6f8a7ce005f6e71931ef023573b5d9e177a31d7
+machine: cloud

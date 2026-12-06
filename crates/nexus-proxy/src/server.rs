@@ -484,6 +484,65 @@ pub fn build_router(state: AppState) -> Router {
         // no body, so the default body limit applies).
         .route("/api/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
         .route("/v1/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
+        // MPX-12: authors and context feeds (owner adds / lists / revokes; authors inject with their own ids).
+        .route(
+            "/api/nexus/sessions/:id/authors",
+            post(crate::routes::authors::add_author_handler).get(crate::routes::authors::list_authors_handler),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/authors",
+            post(crate::routes::authors::add_author_handler).get(crate::routes::authors::list_authors_handler),
+        )
+        .route(
+            "/api/nexus/sessions/:id/authors/:author",
+            axum::routing::delete(crate::routes::authors::revoke_author_handler),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/authors/:author",
+            axum::routing::delete(crate::routes::authors::revoke_author_handler),
+        )
+        .route(
+            "/api/nexus/authors/:author/inject",
+            post(crate::routes::authors::author_inject_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::MAX_INJECT_BYTES + 4 * 1024)),
+        )
+        .route(
+            "/v1/nexus/authors/:author/inject",
+            post(crate::routes::authors::author_inject_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::MAX_INJECT_BYTES + 4 * 1024)),
+        )
+        // MPX-11: rewind (edited prompt) and branch of a running native stream (capped bodies).
+        .route(
+            "/api/nexus/sessions/:id/rewind",
+            post(crate::routes::inject::rewind_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::REWIND_MAX_BODY_BYTES)),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/rewind",
+            post(crate::routes::inject::rewind_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::REWIND_MAX_BODY_BYTES)),
+        )
+        .route(
+            "/api/nexus/sessions/:id/branch",
+            post(crate::routes::inject::branch_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES)),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/branch",
+            post(crate::routes::inject::branch_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES)),
+        )
+        // MPX-9: live sampling-parameter updates for a running native stream (small, capped body).
+        .route(
+            "/api/nexus/sessions/:id/params",
+            post(crate::routes::inject::params_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::PARAMS_MAX_BODY_BYTES)),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/params",
+            post(crate::routes::inject::params_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::PARAMS_MAX_BODY_BYTES)),
+        )
         .route("/api/generate", post(api_generate_handler))
         .route(
             "/v1/chat/completions",
@@ -503,9 +562,33 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/pull", post(crate::p2p_profile::api_pull_handler))
         .fallback(not_found_handler)
         .with_state(state)
+        // Opt-in 9router port (crates/nexus-router9) under /r9, only when NEXUS_ROUTER9=1 (owner rule: unstable code
+        // stays opt-in). It keeps its own state and config file; the gates and CORS layers below apply to it too.
+        .nest_service("/r9", router9_service())
         // SECURITY: the profile's gate (token, allow-listed routes, fresh sessions, limits); a no-op when it is off.
         .layer(middleware::from_fn(crate::p2p_profile::profile_middleware))
         .layer(middleware::from_fn(localhost_cors_middleware))
+}
+
+/// The nested 9router service: the real router when `NEXUS_ROUTER9=1`, else a 404 explaining how to turn it on.
+/// SECURITY: off by default (deny by default, NIST CM-7 least functionality); a bad config file keeps it off
+/// with the reason in the 404 body instead of starting with half a config (fail closed).
+fn router9_service() -> Router {
+    let off = |why: String| {
+        Router::new().fallback(move || {
+            let why = why.clone();
+            async move { (StatusCode::NOT_FOUND, Json(json!({"error": why, "code": "router9_off"}))) }
+        })
+    };
+    if std::env::var("NEXUS_ROUTER9").map(|v| v == "1").unwrap_or(false) {
+        let path = nexus_router9::default_config_path();
+        match nexus_router9::load_config(&path) {
+            Ok(cfg) => nexus_router9::build_router(nexus_router9::AppState::new(cfg, Some(path))),
+            Err(e) => off(format!("9router config not loaded: {e}")),
+        }
+    } else {
+        off("9router endpoint is off; start the proxy with NEXUS_ROUTER9=1".into())
+    }
 }
 
 /// Starts the reverse proxy HTTP server on the configured host and port.
@@ -521,7 +604,10 @@ pub async fn run_server(
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
 
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
+    // LAT-P2: TCP_NODELAY on accepted sockets so streamed chunks are not held back by Nagle / delayed ACK.
+    // Same bytes; the bind policy above is unchanged.
     axum::serve(listener, app)
+        .tcp_nodelay(true)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())

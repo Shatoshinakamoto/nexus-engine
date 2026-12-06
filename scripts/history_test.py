@@ -35,7 +35,9 @@ Security controls:
   commits do). `verify` detects changed, missing and added files and broken links. The archive is append-only: a
   wrong run is marked with INVALID.md, never edited or deleted; `verify --base <git ref>` fails when an existing
   run was changed. Checksums show accidental or partial changes; the Git history shows who changed what and when.
-  The records are not signed.
+  The records are not signed. A link that broke without falsification (one run id archived twice and merged)
+  is accepted only through an entry in HistoryTest/CHAIN-CORRECTIONS.csv proven against Git (owner-approved
+  2026-12-06); verify always prints such corrections.
 - INDEX.csv cells are guarded against spreadsheet formula injection (CWE-1236).
 Dependencies: Python standard library only (3.9+). No third-party packages, so there is nothing to check for CVEs.
 
@@ -69,7 +71,7 @@ SCHEMA = 1
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_DIR = os.path.join(ROOT, "HistoryTest")
 
-KINDS = ("unit", "integration", "e2e", "eval", "scan", "build", "manual", "other")
+KINDS = ("unit", "integration", "e2e", "eval", "bench", "scan", "build", "manual", "other")
 MACHINES = {"cloud": "cloud container", "pc": "user PC (Windows)", "ci": "CI runner", "other": "other"}
 VERDICTS = ("pass", "fail", "partial", "invalid")
 INDEX_COLUMNS = ("run_id", "date_utc", "area", "commit", "branch_or_pr", "machine", "verdict", "passed", "failed",
@@ -822,8 +824,66 @@ def verify_run(folder, hist):
         if not ID_RE.match(str(prev.get("run_id"))) or not os.path.isfile(pm):
             problems.append("chain: the run before this one is missing: %s" % str(prev.get("run_id"))[:80])
         elif sha256_file(pm) != prev.get("manifest_sha256"):
-            problems.append("chain: the manifest of %s changed after this run was recorded" % prev["run_id"])
+            fixed = chain_correction(hist, doc["run"].get("id"), prev, sha256_file(pm))
+            if fixed is None:
+                problems.append("chain: the manifest of %s changed after this run was recorded" % prev["run_id"])
+            else:  # a recorded, Git-proven correction: printed by cmd_verify as a note, not a failure
+                problems.append("NOTE " + fixed)
     return problems
+
+
+# Owner-approved 2026-12-06: a narrow, auditable list of corrected chain links (see chain_correction).
+CHAIN_CORRECTIONS = "CHAIN-CORRECTIONS.csv"
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+FULL_COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def git_blob_sha256(commit, rel_path):
+    """SHA-256 of a file's exact bytes at a Git commit, or None.
+
+    SECURITY: fixed argument list, no shell (CWE-78); the commit is allow-listed by the caller (CWE-88).
+    """
+    try:
+        p = subprocess.run(["git", "show", "%s:%s" % (commit, rel_path)], cwd=ROOT, capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return hashlib.sha256(p.stdout).hexdigest() if p.returncode == 0 else None
+
+
+def chain_correction(hist, run_id, prev, current_sha):
+    """Look up a recorded correction for one broken chain link. Returns a report line, or None (= still a failure).
+
+    A link can break without any record being falsified: two copies of one run id (cloud and PC) met in a merge
+    and the fuller copy was kept, so the manifest a later run linked to is no longer in the tree. Manifests are
+    append-only and must not be edited, so the correction lives in HistoryTest/CHAIN-CORRECTIONS.csv.
+
+    Security (NIST AU-9, AU-10): the exception is as narrow as possible. An entry applies only to this run and this
+    earlier run, only when BOTH the hash this run recorded and the hash present now match the entry exactly, and
+    only when Git still shows a manifest with the recorded hash at the named full commit id, so the old record is
+    proven to have existed. Any other change fails as before. Without Git the link stays a failure. Every applied
+    correction is printed by `verify`, even with --quiet, so it can never pass silently.
+    """
+    path = os.path.join(hist, CHAIN_CORRECTIONS)
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    rel = os.path.relpath(os.path.join(hist, "runs", prev["run_id"], "manifest.json"), ROOT).replace(os.sep, "/")
+    for row in rows:
+        if (row.get("run_id") != run_id or row.get("previous_run_id") != prev["run_id"]
+                or row.get("recorded_sha256") != prev.get("manifest_sha256")
+                or row.get("current_sha256") != current_sha):
+            continue
+        # SECURITY: allow-list values before they reach git; no option injection through the commit field (CWE-88).
+        if not (HEX64.match(row["recorded_sha256"]) and HEX64.match(row["current_sha256"])
+                and FULL_COMMIT_RE.match(row.get("proof_commit") or "")):
+            return None
+        if git_blob_sha256(row["proof_commit"], rel) != row["recorded_sha256"]:
+            return None
+        return ("chain link to %s corrected %s (old manifest proven at commit %s): %s"
+                % (prev["run_id"], (row.get("date") or "")[:10], row["proof_commit"][:12],
+                   (row.get("reason") or "")[:200]))
+    return None
 
 
 def changed_since(hist, base):
@@ -861,6 +921,10 @@ def cmd_verify(args):
     bad = 0
     for run_id in ids:
         problems = verify_run(run_folder(args, run_id), args.dir)
+        notes = [p[5:] for p in problems if p.startswith("NOTE ")]
+        problems = [p for p in problems if not p.startswith("NOTE ")]
+        for n in notes:  # corrected chain links are always printed, even with --quiet (never silent)
+            print("note %s: %s" % (run_id, n))
         if problems:
             bad += 1
             print("FAIL " + run_id)

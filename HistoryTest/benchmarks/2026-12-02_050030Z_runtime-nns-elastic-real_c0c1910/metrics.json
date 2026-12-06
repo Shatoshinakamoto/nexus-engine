@@ -1,0 +1,35 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-elastic-real",
+  "bench_id": "2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "memory",
+  "commit": "c0c19105",
+  "date_utc": "2026-12-02T05:00:30Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:44Z",
+  "source_run": "2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910",
+  "title": "NNS-9 elastic precision, first policy (rebalance every 256 uses), Granite 4 Tiny at 2 GiB",
+  "verdict": "fail"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "Perplexity 10.917 (off 10.794 in the later run), 751 ms/token, end RSS 5,863 MiB, peak 7,267 MiB. 9,780 copies built, 8,971 evicted.",
+   "name": "ms_per_token",
+   "source": "RUN.md",
+   "unit": "ms/token",
+   "value": 751.0
+  },
+  {
+   "context": "elastic budget=2: ppl 10.9165, 751 ms/token, RSS 5863 MiB (peak 7267), Some(ElasticStats { budget_bytes: 2147483648, hot_runs: 29558, cold_runs: 18202, copies_built: 9780, copies_evicted: 8971, copy_bytes: 1073627136, ho...",
+   "name": "ms_per_token",
+   "source": "logs/granite0.log",
+   "unit": "ms/token",
+   "value": 751.0
+  }
+ ],
+ "schema": 1
+}

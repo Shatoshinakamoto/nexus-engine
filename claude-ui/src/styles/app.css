@@ -154,7 +154,9 @@ kbd,
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--t-fast), color var(--t-fast);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
 }
 
 .nav-item svg {
@@ -419,7 +421,10 @@ kbd {
   font-weight: 560;
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast),
+    transform var(--t-fast);
 }
 
 .btn:hover {
@@ -511,7 +516,9 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--surface);
-  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  transition:
+    border-color var(--t-fast),
+    box-shadow var(--t-fast);
 }
 
 .textarea {
@@ -836,7 +843,12 @@ table.table {
 
 .skeleton {
   border-radius: var(--r-sm);
-  background: linear-gradient(90deg, var(--surface-active), var(--surface-hover), var(--surface-active));
+  background: linear-gradient(
+    90deg,
+    var(--surface-active),
+    var(--surface-hover),
+    var(--surface-active)
+  );
   background-size: 200% 100%;
   animation: shimmer 1.2s linear infinite;
   height: 14px;
@@ -1705,7 +1717,9 @@ button.unstyled {
   color: var(--text-2);
   font-size: var(--text-xs);
   cursor: pointer;
-  transition: background var(--t-fast), border-color var(--t-fast);
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast);
 }
 
 .chip:hover {
@@ -1731,7 +1745,9 @@ button.unstyled {
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background var(--t-fast), border-color var(--t-fast);
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast);
 }
 
 .select-card:hover {
@@ -1844,7 +1860,9 @@ button.unstyled {
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background var(--t-fast), color var(--t-fast);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
 }
 
 .side-link:hover {
@@ -2126,7 +2144,9 @@ button.unstyled {
   border-radius: var(--r-md);
   background: var(--surface-2);
   cursor: pointer;
-  transition: background var(--t-fast), border-color var(--t-fast);
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast);
 }
 
 .choice:hover {
@@ -2248,7 +2268,385 @@ button.unstyled {
 }
 
 /* ---------- Develop tab (plan DEV-1..DEV-9) ---------- */
-/* Claude-desktop-projects-style split: thread list on the left, the open thread on the right. */
+/* Claude-desktop layout: a full-height rail on the left (projects, chats, starred, recents) and the stage on the
+   right with a mode bar at the top. The shell bleeds over .content's padding so the rail meets the window edge. */
+.dev-shell {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  margin: calc(var(--s-6) * -1) calc(var(--s-6) * -1) calc(var(--s-10) * -1);
+  min-height: calc(100vh - 64px);
+}
+.dev-rail {
+  position: sticky;
+  top: calc(var(--s-6) * -1);
+  align-self: start;
+  min-height: calc(100vh - 64px);
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-3);
+  border-right: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.dev-rail-new {
+  width: 100%;
+  justify-content: center;
+}
+.dev-rail-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text-3);
+}
+.dev-rail-search input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-left: 0;
+}
+.dev-rail-nav {
+  display: grid;
+  gap: 2px;
+}
+.dev-rail-link {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dev-rail-link:hover,
+.dev-rail-link.active {
+  background: var(--surface-active);
+}
+.dev-rail-group h3 {
+  margin: var(--s-2) 0 var(--s-1);
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.dev-rail-empty {
+  padding: 2px 10px 2px 34px;
+  margin: 0;
+}
+.dev-rail-project {
+  display: flex;
+  align-items: center;
+}
+.dev-rail-project .dev-tree-row {
+  font-weight: 600;
+}
+.dev-star {
+  border: 0;
+  background: transparent;
+  color: var(--border-strong, #999);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--r-sm, 6px);
+  font-size: 14px;
+  line-height: 1;
+}
+.dev-star.on {
+  color: #d99a00;
+}
+.dev-rail-archived {
+  margin-top: auto;
+  color: var(--text-3);
+}
+.dev-stage {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-6) var(--s-10);
+}
+.dev-modebar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+.dev-modebar-project {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 600;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The mode bar looks like Claude desktop's mode switcher: one pill row that scrolls sideways when narrow. */
+.dev-modebar .tabs {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  scrollbar-width: thin;
+}
+.dev-modebar .tab {
+  flex: none;
+  white-space: nowrap;
+  margin: 0;
+  padding: 6px 14px;
+  border-bottom: 0;
+  border-radius: 999px;
+}
+.dev-modebar .tab[aria-selected="true"] {
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.dev-chat-head select {
+  width: auto;
+}
+/* Project page: composer and chats on the left, Project knowledge on the right (Claude's project page). */
+.dev-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--s-6);
+  align-items: start;
+}
+.dev-home-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.dev-home-head h2 {
+  margin: 0 0 4px;
+}
+.dev-home-head p {
+  margin: 0;
+}
+.dev-section-title {
+  margin: var(--s-2) 0;
+  font-size: 14px;
+}
+.dev-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm, none);
+}
+.dev-composer textarea {
+  border: 0;
+  box-shadow: none;
+  resize: vertical;
+  background: transparent;
+}
+.dev-composer-bar {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.dev-composer-bar .muted {
+  flex: 1;
+  min-width: 0;
+}
+.dev-composer-bar select {
+  width: auto;
+  flex: none;
+}
+.dev-home-head > .row {
+  flex-wrap: nowrap;
+  flex: none;
+}
+.dev-prompt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s-3);
+}
+.dev-prompt-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dev-prompt-card:hover {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+.dev-chat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.dev-chat-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-3) var(--s-2);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dev-chat-row:hover {
+  background: var(--surface-hover);
+}
+.dev-chat-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.dev-pre {
+  white-space: pre-wrap;
+  margin: 0;
+}
+.dev-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dev-knowledge-row code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.danger-text {
+  color: var(--danger, #c0392b);
+}
+/* Open chat with Claude's artifact pane on the right. */
+.dev-chatview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+  align-items: start;
+}
+.dev-chatview.with-panel {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 42%);
+}
+.dev-chatview-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.dev-chatview-panel {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+}
+.dev-chat-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+.dev-chat-head h2 {
+  margin: 2px 0 4px;
+  font-size: 20px;
+}
+.dev-chat-head-title {
+  min-width: 0;
+}
+.dev-inline-artifacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--s-2);
+}
+.dev-artifact-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dev-artifact-tile.active,
+.dev-artifact-tile:hover {
+  border-color: var(--accent);
+}
+.dev-artifact-tile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dev-artifacts {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+.dev-artifact-list {
+  display: grid;
+  gap: var(--s-2);
+}
+.dev-project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--s-3);
+}
+.dev-project-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dev-project-card:hover {
+  border-color: var(--accent);
+}
+.dev-subthreads {
+  flex-wrap: wrap;
+}
+/* Board sections kept from the first version. */
 .dev-split {
   display: grid;
   grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
@@ -2267,11 +2665,25 @@ button.unstyled {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
 .dev-columns.cols-4 {
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+@media (max-width: 1100px) {
+  .dev-home,
+  .dev-chatview.with-panel,
+  .dev-artifacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 900px) {
+  .dev-shell,
   .dev-split {
     grid-template-columns: 1fr;
+  }
+  .dev-rail {
+    position: static;
+    max-height: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
   }
 }
 .dev-tree {
@@ -2298,6 +2710,9 @@ button.unstyled {
 .dev-tree-row.active {
   background: var(--surface-active);
 }
+.dev-tree-row.done .dev-tree-title {
+  opacity: 0.65;
+}
 .dev-tree-title {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2307,16 +2722,198 @@ button.unstyled {
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
-  max-height: 55vh;
-  overflow: auto;
+  min-height: 200px;
 }
+/* Claude-style messages: your messages in a soft bubble on the right, replies as plain text in a serif face. */
 .dev-turn {
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-md);
-  background: var(--surface-2);
+  position: relative;
+  padding: var(--s-1) 0;
+}
+.dev-turn.assistant {
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.dev-turn.assistant code,
+.dev-turn.assistant pre {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.dev-turn.user .dev-turn-head {
+  position: absolute;
+  right: 100%;
+  top: 4px;
+  margin-right: 4px;
 }
 .dev-turn.user {
-  background: var(--accent-soft);
+  align-self: flex-end;
+  max-width: 80%;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-lg);
+  background: var(--surface-active);
+}
+.dev-turn.editing {
+  opacity: 0.45;
+}
+.dev-turn-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 24px;
+  font-family: var(--font-sans, inherit);
+}
+.dev-turn-actions {
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.dev-turn:hover .dev-turn-actions,
+.dev-turn:focus-within .dev-turn-actions {
+  opacity: 1;
+}
+/* Composer environment bar (Claude's composer footer): model, mode, run settings, folders, context ring. */
+.dev-composer.adding {
+  border-color: var(--accent);
+}
+.dev-editing {
+  justify-content: space-between;
+  color: var(--text-3);
+}
+.dev-envbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+}
+.dev-envbar select {
+  width: auto;
+  max-width: 220px;
+  height: 30px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 12.5px;
+}
+.dev-env-modes {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.dev-env-mode {
+  border: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.dev-env-mode.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.dev-env-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.dev-env-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--r-md);
+}
+.dev-env-context:hover {
+  background: var(--surface-hover);
+}
+.dev-env-context.level-near {
+  color: #b7791f;
+}
+.dev-env-context.level-shrinking {
+  color: var(--danger);
+}
+/* Context ring: a conic gradient filled to --p percent (no script, no images). */
+.dev-ring {
+  --p: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(currentColor calc(var(--p) * 1%), var(--border) 0);
+  -webkit-mask: radial-gradient(circle, transparent 4px, #000 4.5px);
+  mask: radial-gradient(circle, transparent 4px, #000 4.5px);
+}
+.dev-runsettings {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--border);
+}
+.dev-runsettings select {
+  width: auto;
+}
+/* Context window panel (Claude Code's /context). */
+.dev-ctxbar {
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.dev-ctxbar-part {
+  min-width: 3px;
+}
+.dev-ctxdot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+.part-rules {
+  background: #8b7cf6;
+}
+.part-instructions {
+  background: #d97757;
+}
+.part-board {
+  background: #3b9b8f;
+}
+.part-summary {
+  background: #c9a227;
+}
+.part-messages {
+  background: #4a7bd0;
+}
+.part-reserve {
+  background: #a0a7b8;
+}
+.part-free {
+  background: var(--border);
+}
+.dev-ctxlist li {
+  gap: var(--s-2);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.dev-compacted summary {
+  cursor: pointer;
+  color: var(--text-3);
+}
+.dev-proposals code {
+  white-space: normal;
 }
 .dev-item {
   padding: var(--s-2) var(--s-3);
@@ -2349,4 +2946,341 @@ button.unstyled {
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* ---------- Develop: Claude-style dark theme, side panels, parity features (owner 2026-12-06) ---------- */
+/* Warm dark palette close to Claude desktop's default dark theme, scoped to the Develop page only. The app's own
+   theme setting is untouched; the sun/moon button in the stage bar switches this page back to it. */
+.dev-shell.theme-claude {
+  color-scheme: dark;
+  --bg: #262624;
+  --bg-sunken: #1f1e1d;
+  --surface: #30302e;
+  --surface-2: #2b2b29;
+  --surface-hover: #383835;
+  --surface-active: #41413d;
+  --border: #3d3d38;
+  --border-strong: #52514b;
+  --text: #faf9f5;
+  --text-2: #c2c0b6;
+  --text-3: #9c9a92;
+  --text-on-accent: #ffffff;
+  --accent: #c6613f;
+  --accent-hover: #d97757;
+  --accent-soft: #3d2b24;
+  --accent-text: #e8a084;
+  --ok: #7bc496;
+  --ok-soft: #22322a;
+  --warn: #e4b35e;
+  --warn-soft: #3a3020;
+  --danger: #ef7b6f;
+  --danger-soft: #3f2422;
+  --info: #8fb4e8;
+  --info-soft: #24303f;
+  --code-bg: #1f1e1d;
+  --focus: 0 0 0 3px rgba(217, 119, 87, 0.45);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 6px 20px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: var(--bg);
+  color: var(--text);
+}
+.dev-shell.theme-claude .dev-rail {
+  background: var(--bg-sunken);
+}
+/* Claude's dark user bubble is darker than the page. */
+.dev-shell.theme-claude .dev-turn.user {
+  background: #141413;
+}
+.dev-shell.theme-claude .dev-composer {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-2);
+}
+.dev-shell.rail-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dev-stagebar {
+  margin-bottom: calc(var(--s-2) * -1);
+}
+.dev-shortcuts kbd {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.dev-title-btn {
+  all: unset;
+  cursor: text;
+  border-radius: 4px;
+}
+.dev-title-btn:hover {
+  background: var(--surface-hover);
+}
+.dev-title-btn:focus-visible {
+  box-shadow: var(--focus);
+}
+.dev-chat-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Side panels: any number open at once, stacked in one column or side by side. */
+.dev-chatview.with-panes {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 34%);
+}
+.dev-chatview.with-panes.panes-columns {
+  grid-template-columns: minmax(380px, 1fr) minmax(0, calc(min(300px * var(--panes, 1), 62%)));
+}
+.dev-panel-toggles {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dev-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dev-panel-toggle:hover {
+  background: var(--surface-hover);
+}
+.dev-panel-toggle.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.dev-panes {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  max-height: calc(100vh - 110px);
+  overflow: auto;
+  min-width: 0;
+}
+.dev-panes.layout-columns {
+  display: grid;
+  align-items: start;
+  overflow-x: auto;
+}
+.dev-panes.layout-columns > .dev-panes-bar {
+  grid-column: 1 / -1;
+}
+.dev-panes.layout-columns > .dev-pane {
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+}
+.dev-pane {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+.dev-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.dev-pane-body {
+  padding: 12px 14px;
+  min-width: 0;
+}
+.dev-pane-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.dev-pane-row:hover {
+  background: var(--surface-hover);
+}
+.dev-pane-row.static {
+  cursor: default;
+}
+.dev-pane-row.static:hover {
+  background: transparent;
+}
+.dev-pane-row .dev-tree-title {
+  flex: 1;
+  min-width: 0;
+}
+.dev-envlist {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+.dev-envlist dt {
+  color: var(--text-3);
+}
+.dev-envlist dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Composer extras: attachments, slash commands, Think toggle, Bypass. */
+.dev-attachments {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dev-slash {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  padding: 4px;
+  max-height: 240px;
+  overflow: auto;
+}
+.dev-slash code {
+  min-width: 80px;
+}
+.dev-env-chip.toggle {
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+}
+.dev-env-chip.toggle:hover {
+  background: var(--surface-hover);
+}
+.dev-env-chip.toggle.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.dev-env-style {
+  width: auto;
+}
+
+/* Connectors menu, GitHub picker and folded attachments (DEV-25..28). */
+.dev-connectors,
+.dev-github-picker {
+  margin-bottom: 8px;
+}
+.dev-connector-row {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.dev-connector-row:last-child {
+  border-bottom: 0;
+}
+.dev-github-files {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 4px 8px;
+}
+.dev-github-files label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  padding: 2px 0;
+}
+.dev-attached {
+  margin-top: 6px;
+}
+.dev-attached-text {
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  padding: 8px;
+}
+.dev-env-mode.danger.on {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.dev-composer.bypass {
+  border-color: var(--danger);
+}
+.dev-bypass-banner {
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  color: var(--text);
+}
+.dev-thinking {
+  border-left: 2px solid var(--border-strong);
+  padding: 2px 0 2px 10px;
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-family: var(--font-sans, inherit);
+}
+.dev-thinking summary {
+  cursor: pointer;
+}
+@media (max-width: 1100px) {
+  .dev-chatview.with-panes,
+  .dev-chatview.with-panes.panes-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dev-panes {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* Connections › Browse providers (2026-12-06). */
+.provider-list {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 2px 10px;
+}
+.provider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.provider-row:last-child {
+  border-bottom: 0;
+}
+
+/* Browse connectors (Connections page, 2026-12-06): note under each connector name. */
+.connector-note {
+  display: block;
+  margin-top: 2px;
 }

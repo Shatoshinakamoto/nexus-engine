@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "83d5b3dae36ee1eead6f6a2c1fb2ec6940e847d67425230ecd17d6a885330931",
+   "size": 2561
+  },
+  "command.txt": {
+   "sha256": "4ab725a3eed9ecbedbff22f96b651c6f75205ec9b2dbe4adcbe33804e18ccc3f",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "8494dd99acab5485956899b9762a6bb9b59eef1dc5868483af8c91416e1a3c43",
+   "size": 145
+  },
+  "results/summary.txt": {
+   "sha256": "6b813dbb1c5226e3162210148775f801664b349d006f954238e41d731c4a3338",
+   "size": 351
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cd875c1fc354725178e94154b27a455eb08e9aae625dd3b415bdae85d95a31ff",
+  "run_id": "2026-12-02_074343Z_runtime-nns_ae959ee"
+ },
+ "run": {
+  "area": "runtime-nns-elastic-671b",
+  "branch_or_pr": "461",
+  "collected_utc": "2026-12-02T08:34:20Z",
+  "commit": "72bace3f0df6fabdabb8b568eea83e3e6b34abf9",
+  "count_unit": "",
+  "date_utc": "2026-12-02T07:15:00Z",
+  "dirty": false,
+  "duration_s": 4700.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 3,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Neuro-Synaptic runtime (NNS-9 part 2, 671B sidecar)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DeepSeek 671B on the owner's PC: 2-bit sidecar build and verify; timing runs paused",
+  "verdict": "partial",
+  "verdict_reason": "Sidecar build and verify passed on the real 671B; the speed comparison it exists for was not run yet."
+ },
+ "schema": 1
+}

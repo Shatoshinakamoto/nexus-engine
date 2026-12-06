@@ -31,6 +31,9 @@ pub enum SafeguardCategory {
     ReasoningTruth,
     HardwareSla,
     GovernanceOss,
+    /// Drive health for models larger than RAM (DRV-1..DRV-4, 2026-12-02): read-rate cap, slowdown cool-down,
+    /// read-volume budget, one reader on spinning disks.
+    StorageHealth,
     ImmutableCore,
 }
 
@@ -46,6 +49,7 @@ impl SafeguardCategory {
             Self::ReasoningTruth => "reasoning_truth",
             Self::HardwareSla => "hardware_sla",
             Self::GovernanceOss => "governance_oss",
+            Self::StorageHealth => "storage_health",
             Self::ImmutableCore => "immutable_core",
         }
     }
@@ -415,7 +419,7 @@ impl SafeguardPolicyRegistry {
         }
     }
 
-    /// Constructs the default `standard_safe` policy registry containing all 13 self-describing entries.
+    /// Constructs the default `standard_safe` policy registry containing all 20 self-describing entries.
     pub fn new() -> Self {
         Self {
             active_profile: SafeguardProfileId::StandardSafe.as_str().to_string(),
@@ -426,13 +430,40 @@ impl SafeguardPolicyRegistry {
         }
     }
 
+    /// True when the safeguard `id` exists and is switched on (unknown ids read as off).
+    ///
+    /// Used by code paths that apply a safeguard's behaviour themselves, such as the drive safeguards of
+    /// sliced model loads (`storage_*`, DRV-1..DRV-4).
+    pub fn is_enabled(&self, id: &str) -> bool {
+        self.safeguards.iter().any(|s| s.id == id && s.enabled)
+    }
+
+    /// The drive write safeguards (DRV-7, DRV-13) as switched on this page, for every job that writes a model:
+    /// slice fuse, conversion, growth and native merge (DRV-15).
+    ///
+    /// Security: built only from this audited registry, never from a request (CWE-20, NIST CM-6); the floor is
+    /// a fixed [`DRIVE_WRITE_FREE_FLOOR_BYTES`].
+    pub fn drive_write_config(&self) -> nexus_ollama::write_guard::WriteGuardConfig {
+        nexus_ollama::write_guard::WriteGuardConfig {
+            min_free_bytes: self
+                .is_enabled("storage_write_free_floor")
+                .then_some(DRIVE_WRITE_FREE_FLOOR_BYTES),
+            slowdown_pause: self.is_enabled("storage_write_slowdown_pause"),
+            cooldown_ms: 0,
+            auto_throttle: nexus_ollama::auto_throttle::AutoThrottleConfig {
+                enabled: self.is_enabled("storage_auto_throttle"),
+                ..Default::default()
+            },
+        }
+    }
+
     /// Lists all curated preset profiles with user-friendly summaries.
     pub fn available_profiles() -> Vec<SafeguardProfileSummary> {
         vec![
             SafeguardProfileSummary {
                 id: "standard_safe".into(),
                 name: "Standard Safe (Default Recommended)".into(),
-                summary: "Enables all 12 configurable domain safeguards plus immutable sandbox invariants; offline air-gap lock remains OFF so local HuggingFace lookups work if permitted.".into(),
+                summary: "Enables the configurable domain and drive-health safeguards plus immutable sandbox invariants; the offline air-gap lock and the drive read-rate cap stay OFF so local HuggingFace lookups and full-speed loads work if permitted.".into(),
                 intended_audience: "General development, coding assistants, and everyday desktop workflows".into(),
             },
             SafeguardProfileSummary {
@@ -860,7 +891,13 @@ impl SafeguardPolicyRegistry {
     }
 }
 
-/// Canonical list of all 13 self-describing Fourth Model Mode safeguards (`12` configurable + `1` locked core).
+/// Canonical list of all 20 self-describing Fourth Model Mode safeguards (`19` configurable + `1` locked core).
+///
+/// The four read-side `storage_*` entries (2026-12-02, DRV-1..DRV-4) are applied by the sliced-load paths themselves
+/// (`nexus_ollama::storage_guard`, used by `POST /v1/nexus/tasks/slice-run`); the two write-side ones (2026-12-05,
+/// DRV-7) by the fuse writer (`nexus_ollama::write_guard`, `POST /v1/nexus/tasks/slice-fuse`); the automatic
+/// throttle (2026-12-06, DRV-13) by both; see
+/// docs/features/drive-safeguards.md.
 pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
     vec![
         SafeguardEntry {
@@ -1056,6 +1093,118 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             policy_note: None,
         },
         SafeguardEntry {
+            id: "storage_slowdown_cooldown".into(),
+            title: "Drive Slowdown Cool-Down for Sliced Models".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Pauses sliced model reads for a few seconds when the drive's read speed falls under half of its early speed, the usual sign of an NVMe drive throttling for heat.".into(),
+            description: "Models larger than RAM are read from disk on every sweep (and every token when memory-mapped). Sustained reads heat NVMe controllers until they throttle, and the 671B runs measured falling speed within and between days. The guard measures aggregate read speed in 2-second windows, takes the best early window as the baseline, and after two slow windows in a row pauses reads for 3 s (at most 20 times per run, then it only reports). Guard pauses are not counted as drive time.".into(),
+            examples_when_on: "A 400 GB sweep whose speed drops from 2.5 GiB/s to 0.9 GiB/s pauses 3 s, logs a 'slowdown' and 'cooldown' event, and continues.".into(),
+            examples_when_off: "Slowdowns are still measured and reported, but reads never pause.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "storage_read_rate_cap".into(),
+            title: "Drive Read-Rate Cap for Sliced Models".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Caps sustained sliced-model reads at 1 GiB/s (or the rate a run asks for), keeping long runs cooler and leaving the drive usable for the rest of the computer.".into(),
+            description: "A token bucket holds one second of credit; reads beyond it wait (each wait at most 30 s, slept in 100 ms steps that honour Cancel). Useful on laptops, shared drives, drives without heatsinks, and spinning disks whose workload rating counts reads. Off by default because it slows loads on fast, well-cooled drives.".into(),
+            examples_when_on: "A slice run on a 7 GB/s NVMe drive reads at no more than 1 GiB/s; the report shows the time spent waiting.".into(),
+            examples_when_off: "Slices are read as fast as the drive allows.".into(),
+            configurable: true,
+            default_enabled: false,
+            enabled: false,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: Some("Off by default so loads run at full speed; turn on for laptops, shared or spinning drives.".into()),
+        },
+        SafeguardEntry {
+            id: "storage_read_volume_budget".into(),
+            title: "Drive Read-Volume Budget Warning".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Records a warning once one sliced run has read 2 TiB, so heavy re-reading of a model shows up before it adds up against a drive's workload rating.".into(),
+            description: "Spinning-disk workload ratings (TB per year) count reads as well as writes; SSD endurance counts writes, but very large read volumes still mean heat and wear on the controller. The guard counts every byte the sliced loader reads and records one 'volume-warning' event when the run passes the budget. It never stops the run.".into(),
+            examples_when_on: "Five sweeps of a 404 GB model record a warning after the fifth sweep starts.".into(),
+            examples_when_off: "Bytes read are still counted in the report; no warning event.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "storage_hdd_single_reader".into(),
+            title: "One Ordered Reader on Spinning Disks".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "When the model sits on a spinning hard disk, sliced loads use one reader in file order instead of several competing ones, avoiding seek thrash.".into(),
+            description: "Several readers on an HDD make the heads jump between slices, which is slower and wears the actuator. The drive type is read from the operating system (Linux sysfs, and on Windows the volume's seek penalty; an unknown drive keeps the requested readers).".into(),
+            examples_when_on: "A slice run asking for 4 workers on an HDD runs with 1 and logs 'hdd-single-reader'.".into(),
+            examples_when_off: "The requested number of readers is used on every drive.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "storage_auto_throttle".into(),
+            title: "Automatic Drive Throttle for Long Runs".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Long, constant sliced reads and fuse writes are throttled to 80 % of the drive's learned top speed (stepping toward 50 % while the drive tires) with short full-speed bursts in between; short or bursty work runs at full speed.".into(),
+            description: "A built-in monitor learns the drive's top speed and how busy the run has kept the drive over the last two minutes. After five minutes of constant work it throttles for two minutes, then runs at full speed for thirty seconds. If the burst no longer reaches the top speed (heat, full cache, wear) the next throttle level is lower, down to 50 %; if it does, the level goes back up. The report has a timeline of speeds, caps and phases. On the owner's PC a 1.9 TB read fell from 2.6 to about 0.3 GB/s and fixed pauses did not bring it back.".into(),
+            examples_when_on: "A 2-hour 671B slice run reads at full speed for 5 minutes, then alternates 2 minutes at 80 % with 30 s at full speed, and settles at 60 % once the bursts show the drive slowing.".into(),
+            examples_when_off: "Reads and writes run as fast as the drive allows for the whole run (the other storage safeguards still apply).".into(),
+            configurable: true,
+            default_enabled: false,
+            enabled: false,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "storage_write_free_floor".into(),
+            title: "Free-Space Floor for Model Writes".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Moderate,
+            summary: "Fusing a model stops before a shard (and re-checks every 4 GiB) when the output drive would keep less than 16 GiB free, so the drive never fills up.".into(),
+            description: "A fuse once stopped on a full disk after 8 of 9 shards. A nearly full SSD also writes much slower and wears faster, and a full system drive can stop Windows from paging. The fuse stops with a 'disk-floor' message instead; free space, then resume.".into(),
+            examples_when_on: "A 700 GB fuse onto a drive with 650 GB free stops before the shard that would cross the floor, with the shards already written kept for resume.".into(),
+            examples_when_off: "The fuse writes until the operating system refuses because the drive is full.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "storage_write_slowdown_pause".into(),
+            title: "Pause Model Writes When the Drive Slows".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "When a fuse's write speed falls under half its early speed twice in a row (fast cache full or drive hot), writes pause 5 seconds so the drive can catch up; at most 20 pauses per run.".into(),
+            description: "SSDs write fast into a cache, then fall to their native speed when it fills; one run fell to about 0.07 GiB/s. Only the time inside write calls is measured, so slow merging math is not mistaken for a slow drive. A 'write-slowdown' event is recorded whether or not this is on.".into(),
+            examples_when_on: "After 300 GB the write speed drops from 2 GiB/s to 90 MiB/s: the run records 'write-slowdown' and pauses 5 s.".into(),
+            examples_when_off: "The slowdown is recorded in the report but writes continue without pauses.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
             id: "core_runtime_memory_and_sandbox_integrity".into(),
             title: "Immutable Core: Memory Safety, Injection & Harm Floor".into(),
             category: SafeguardCategory::ImmutableCore,
@@ -1074,6 +1223,9 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
     ]
 }
 
+/// Free space every model-writing job leaves on its output drive when `storage_write_free_floor` is on (DRV-7).
+pub const DRIVE_WRITE_FREE_FLOOR_BYTES: u64 = 16 << 30;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1082,8 +1234,8 @@ mod tests {
     fn test_default_safeguards_have_rich_metadata_and_toggle_controls() {
         let mut reg = SafeguardPolicyRegistry::new();
         assert_eq!(reg.active_profile, "standard_safe");
-        assert_eq!(reg.safeguards.len(), 13);
-        assert_eq!(reg.compact_summaries().len(), 13);
+        assert_eq!(reg.safeguards.len(), 20);
+        assert_eq!(reg.compact_summaries().len(), 20);
 
         for entry in &reg.safeguards {
             assert!(!entry.title.is_empty());
@@ -1132,6 +1284,54 @@ mod tests {
     }
 
     #[test]
+    fn storage_safeguards_have_their_defaults_and_toggle() {
+        let mut reg = SafeguardPolicyRegistry::new();
+        assert!(reg.is_enabled("storage_slowdown_cooldown"));
+        assert!(!reg.is_enabled("storage_read_rate_cap"));
+        assert!(reg.is_enabled("storage_read_volume_budget"));
+        assert!(reg.is_enabled("storage_hdd_single_reader"));
+        assert!(reg.is_enabled("storage_write_free_floor"));
+        assert!(reg.is_enabled("storage_write_slowdown_pause"));
+        assert!(!reg.is_enabled("storage_auto_throttle"), "off by default: it slows long runs");
+        assert!(!reg.is_enabled("no_such_safeguard"));
+        reg.toggle_safeguard("storage_read_rate_cap", true, None, None, None)
+            .unwrap();
+        reg.toggle_safeguard("storage_slowdown_cooldown", false, None, None, None)
+            .unwrap();
+        assert!(reg.is_enabled("storage_read_rate_cap"));
+        assert!(!reg.is_enabled("storage_slowdown_cooldown"));
+        assert!(reg
+            .safeguards
+            .iter()
+            .filter(|s| s.id.starts_with("storage_"))
+            .all(|s| s.category == SafeguardCategory::StorageHealth && s.configurable));
+        reg.apply_profile(SafeguardProfileId::StrictAirgap);
+        assert!(
+            reg.is_enabled("storage_read_rate_cap"),
+            "strict profile turns every safeguard on"
+        );
+    }
+
+    /// DRV-15: every model-writing job builds its write guard from these switches.
+    #[test]
+    fn drive_write_config_follows_the_switches() {
+        let mut reg = SafeguardPolicyRegistry::new();
+        let c = reg.drive_write_config();
+        assert_eq!(c.min_free_bytes, Some(DRIVE_WRITE_FREE_FLOOR_BYTES));
+        assert!(c.slowdown_pause);
+        assert!(!c.auto_throttle.enabled);
+        assert!(c.validate().is_ok());
+        reg.toggle_safeguard("storage_write_free_floor", false, None, None, None).unwrap();
+        reg.toggle_safeguard("storage_write_slowdown_pause", false, None, None, None).unwrap();
+        reg.toggle_safeguard("storage_auto_throttle", true, None, None, None).unwrap();
+        let c = reg.drive_write_config();
+        assert_eq!(c.min_free_bytes, None);
+        assert!(!c.slowdown_pause);
+        assert!(c.auto_throttle.enabled);
+        assert!(c.validate().is_ok());
+    }
+
+    #[test]
     fn test_locked_core_invariant_and_profiles_work_fail_closed() {
         let mut reg = SafeguardPolicyRegistry::new();
 
@@ -1158,7 +1358,7 @@ mod tests {
         assert!(!pentest.enabled);
         assert!(pentest.scope_allowlist.contains(&"127.0.0.1/8".to_string()));
 
-        // Strict airgap restores all 12 domain safeguards + offline lockdown ON
+        // Strict airgap restores all 19 configurable safeguards + offline lockdown ON
         reg.apply_profile(SafeguardProfileId::StrictAirgap);
         assert_eq!(reg.active_profile, "strict_airgap");
         assert!(reg.safeguards.iter().all(|s| s.enabled));
@@ -1260,7 +1460,7 @@ mod tests {
             .unwrap()
             .retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
-        assert_eq!(loaded.safeguards.len(), 13);
+        assert_eq!(loaded.safeguards.len(), 20);
         let mut loaded = loaded;
         let d = loaded
             .evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true)

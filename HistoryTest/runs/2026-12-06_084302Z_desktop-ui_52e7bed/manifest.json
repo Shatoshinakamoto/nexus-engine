@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "274fb0e11fc80830f394fc9de9343f63e8662332b12e341f19f0b0c9054a5110",
+   "size": 1372
+  },
+  "command.txt": {
+   "sha256": "187484ba1752d4ab73d07d3db98a773617a1d4d7c1c0983b406b179a44a8abe8",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "41d73d3bc9315471402f913fc0307d5c79588a70c9607cfdca4c2b2a3126d79b",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "b3d0ed87753b57a04ce1d18a24488d65b8f89f31446e6570ed9449ea40dbcaf5",
+   "size": 62030
+  },
+  "results/summary.txt": {
+   "sha256": "17589b0b5242a322ba12e29aaaf8ba9ea59deead080ad4f73521871b093b7feb",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2409800e0fb7db87a510fe075bd9a172383af892ee3a3fc14f82aca6ae9de6d3",
+  "run_id": "2026-12-06_084238Z_drive-safeguards_52e7bed"
+ },
+ "run": {
+  "area": "desktop-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "52e7bedc7d03941ce6bf112798fe8a92708dfe5c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T08:43:02Z",
+  "dirty": true,
+  "duration_s": 13.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_084302Z_desktop-ui_52e7bed",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 299,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests after the auto-throttle summary",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

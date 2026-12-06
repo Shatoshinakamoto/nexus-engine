@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --no-fail-fast -p nexus-runtime --test mpi_inject_http --test mpx_follow_up --test mpx_think --test mpi_inject_families --test mpx_tool_result && cargo test -p nexus-runtime --lib tokenizer

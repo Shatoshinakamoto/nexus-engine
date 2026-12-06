@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "64b1d9a8a24de32d6b9821c772f00d04f59aad712aac7df561a3f2678a9c48e2",
+   "size": 2509
+  },
+  "artifacts/modes/nexus-modes/local-fusion.json": {
+   "sha256": "daef8f749e9b16e0aef5d43996734303618a3a2aca80dcff070d5d2421356e1f",
+   "size": 358
+  },
+  "artifacts/modes/nexus-modes/local-smart.json": {
+   "sha256": "14067acd43cec777eacad3d8842ab109dbcbd09e3a43371bef71319ea3aa9dfb",
+   "size": 480
+  },
+  "artifacts/modes/nexus-modes/local-warm.json": {
+   "sha256": "109cb5935a760ff8ba443c163c7b77afc42bc34f2f69ed518a085f5e662767bd",
+   "size": 402
+  },
+  "artifacts/modes/nexus-modes/status.json": {
+   "sha256": "f86dfc208f11dd81fe7e155bc58f7d172a2ab2bf7c22224e90cb96bebdfa7e9d",
+   "size": 5558
+  },
+  "artifacts/modes/r9-proxy-smoke.txt": {
+   "sha256": "d7f80e2eee4b3faad40f27cf521363271636461ee07e8b1d7433806d5190b485",
+   "size": 848
+  },
+  "artifacts/tools/cc_run.sh": {
+   "sha256": "b4fa6cd99a4e014ac99fbb8b68fdf3aefb992deb7755c9e7f3b8270c16e7503f",
+   "size": 1630
+  },
+  "artifacts/tools/dump_reg.mjs": {
+   "sha256": "1982433f45a2098a8e8de3461a94c0976190d508e4dc51c6daad97fd129378d1",
+   "size": 845
+  },
+  "artifacts/tools/hermes_run.sh": {
+   "sha256": "b47430610d915b23d13b15b4a27c3d3ced69cf42dd8fbf54836b581afca9708a",
+   "size": 1493
+  },
+  "artifacts/tools/nexus-router9-test-config.json": {
+   "sha256": "3005bf84ec33c4c7e782025bd8fade697180b7c9674cc5a2a0696f45fd136315",
+   "size": 2456
+  },
+  "artifacts/tools/rr_run.sh": {
+   "sha256": "f43619086fce420ec408b8828d01d4bf26e46d43353bc7dc70856bc0069e4168",
+   "size": 1326
+  },
+  "artifacts/tools/tap.py": {
+   "sha256": "1f4cf2be139f1585d193e5dca191d2007f86ca01ccf3f30069bcb1baf84f369f",
+   "size": 3421
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f7af0c8481c55b87d75cb012f6c90733d6734ed1fce70da5f222d7bbb756c58a",
+   "size": 186
+  },
+  "results/summary.txt": {
+   "sha256": "2c979d0cfd6f4dcb43b31d835f55d7f8a566a50ddeece8bf5ea0fed516f3a7cc",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c98883518ed5421b200edc1d2d2118e2de1bad280af17bc0151b3c035cb7c60f",
+  "run_id": "2026-12-06_070559Z_router9_311e1e0-4"
+ },
+ "run": {
+  "area": "router9",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T07:05:59Z",
+  "commit": "311e1e0a3b76d2e1bb763c9e80ae38788a4a1dd5",
+  "count_unit": "",
+  "date_utc": "2026-12-06T07:05:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_070559Z_router9_311e1e0-5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "reported",
+  "redactions": {
+   "artifacts/tools/hermes_run.sh": {
+    "secret": 1
+   }
+  },
+  "requested_by": "port-9router-routing",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-router9 modes (fusion, smart, warm-first) and /r9 nest in nexus-proxy",
+  "verdict": "pass",
+  "verdict_reason": "All checks behaved as designed."
+ },
+ "schema": 1
+}

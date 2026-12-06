@@ -925,6 +925,13 @@ pub(crate) fn emit_gguf<S: TensorSink>(
     sink: &mut S,
 ) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
     let (mut architecture, layers) = classify_gguf(gguf)?;
+    // NRT-2b: a BERT-family encoder (every tensor already matched by name and shape in `classify_gguf`).
+    if architecture.variant.encoder.is_some() {
+        if mmproj.is_some() {
+            return Err(Error::Unsupported("an embedding encoder takes no projector file".into()));
+        }
+        return emit_encoder_gguf(gguf, architecture, layers, opts, sink);
+    }
     let mut audio_renderer = false;
     if let Some(mm) = mmproj {
         // NRT-8: a projector file carries a vision encoder or an audio encoder (each validated on its own).
@@ -1039,33 +1046,52 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                 ));
             }
             let source_bytes = gguf.tensor_bytes(info)?;
+            // A fused `[gate; up]` slab (Gemma 4) is two row runs per expert; every other slab is one.
+            let parts = packed.part_suffixes();
+            let part_rows = packed.rows / parts.len();
+            let part_elems = part_rows
+                .checked_mul(packed.cols)
+                .ok_or_else(|| Error::Format(format!("expert size overflow for '{}'", info.name)))?;
+            let part_bytes = ty.byte_size(part_elems)?;
+            // SECURITY: the parts must tile the expert exactly, on quantisation-block boundaries (CWE-125, CWE-190).
+            if part_bytes.checked_mul(parts.len()) != Some(expert_bytes) {
+                return fmt_err(format!("fused expert slab of '{}' does not split on block boundaries", info.name));
+            }
             for expert in 0..packed.experts {
-                let start = expert
-                    .checked_mul(expert_bytes)
-                    .ok_or_else(|| Error::Format("packed expert offset overflow".into()))?;
-                let end = start
-                    .checked_add(expert_bytes)
-                    .ok_or_else(|| Error::Format("packed expert end overflow".into()))?;
-                let (canon_name, role) = packed.name_and_role(expert);
-                let shape = [packed.rows, packed.cols];
-                // Each expert is a block-aligned run of rows, so a type the engine runs is used in place.
-                if let Some(dt) = engine_dtype_for(ty) {
-                    if sink.borrow(&canon_name, &shape, dt, info.shard, info.abs_offset + start as u64, expert_bytes as u64)? {
-                        tally.borrowed(canon_name, dt, elements, expert_bytes as u64);
-                        continue;
+                for (pi, suffix) in parts.iter().enumerate() {
+                    let start = expert
+                        .checked_mul(expert_bytes)
+                        .and_then(|x| x.checked_add(pi * part_bytes))
+                        .ok_or_else(|| Error::Format("packed expert offset overflow".into()))?;
+                    let end = start
+                        .checked_add(part_bytes)
+                        .ok_or_else(|| Error::Format("packed expert end overflow".into()))?;
+                    let (canon_name, role) = packed.part_name_and_role(expert, suffix);
+                    let shape = [part_rows, packed.cols];
+                    // Each part is a block-aligned run of rows, so a type the engine runs is used in place.
+                    if let Some(dt) = engine_dtype_for(ty) {
+                        if sink.borrow(&canon_name, &shape, dt, info.shard, info.abs_offset + start as u64, part_bytes as u64)? {
+                            tally.borrowed(canon_name, dt, part_elems, part_bytes as u64);
+                            continue;
+                        }
                     }
+                    let raw = source_bytes
+                        .get(start..end)
+                        .ok_or_else(|| Error::Format("packed expert outside tensor payload".into()))?;
+                    let weights_f32 = dequantize(ty, raw, part_elems)?;
+                    let encoded = encode_tensor(&canon_name, Some(&role), &shape, &weights_f32, opts)?;
+                    tally.encoded(canon_name.clone(), &info.dtype_name, &encoded, part_elems, part_bytes as u64);
+                    sink.push(canon_name, shape.to_vec(), encoded)?;
                 }
-                let raw = source_bytes
-                    .get(start..end)
-                    .ok_or_else(|| Error::Format("packed expert outside tensor payload".into()))?;
-                let weights_f32 = dequantize(ty, raw, elements)?;
-                let encoded = encode_tensor(&canon_name, Some(&role), &shape, &weights_f32, opts)?;
-                tally.encoded(canon_name.clone(), &info.dtype_name, &encoded, elements, expert_bytes as u64);
-                sink.push(canon_name, shape.to_vec(), encoded)?;
             }
             continue;
         }
-        let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        let (mut canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        // LFM2 (NRT-3): llama.cpp names the model's final norm `token_embd_norm` (Hugging Face `embedding_norm`, applied
+        // after the last layer), so it is the graph's `output_norm`.
+        if architecture.family == "lfm2" && info.name == "token_embd_norm.weight" {
+            canon_name = "output_norm.weight".to_string();
+        }
         if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
             if sink.borrow(&canon_name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
                 tally.borrowed(canon_name, dt, info.num_elements, info.byte_len as u64);
@@ -1104,6 +1130,64 @@ pub(crate) fn emit_gguf<S: TensorSink>(
             tally.encoded(info.name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
             sink.push(info.name.clone(), info.row_major_shape.clone(), encoded)?;
         }
+    }
+    Ok((architecture, layers, tokenizer, tally))
+}
+
+/// Sends every tensor of a BERT-family encoder (NRT-2b) to `sink` under its GGUF name, and builds its WordPiece
+/// tokenizer description (`[CLS]` as BOS, `[SEP]` as EOS).
+///
+/// F16 / F32 / Q8_0 / Q4_0 tensors are used in place; any other type is widened to F16 (the encoder reads every
+/// weight as f32 at load).
+///
+/// # Security
+/// Names and shapes were matched against `expected_encoder_tensors` by `classify_gguf` (CWE-20, CWE-754); the
+/// tokenizer must name its `[CLS]` / `[SEP]` / `[UNK]` tokens inside the vocabulary (CWE-125).
+fn emit_encoder_gguf<S: TensorSink>(
+    gguf: &GgufFile,
+    architecture: ArchitectureConfig,
+    layers: Vec<LayerDescriptor>,
+    opts: &CompileOptions,
+    sink: &mut S,
+) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
+    let mut tokenizer = gguf
+        .extract_tokenizer()
+        .ok_or_else(|| Error::Format("embedding encoder has no tokenizer".into()))?;
+    if tokenizer.kind != "bert" {
+        return Err(Error::Unsupported(format!(
+            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert' is)",
+            tokenizer.kind
+        )));
+    }
+    let id = |key: &str| gguf.get_meta(key).and_then(|v| v.as_usize()).and_then(|v| u32::try_from(v).ok());
+    let vocab = tokenizer.vocab.len();
+    let cls = id("tokenizer.ggml.cls_token_id").or(tokenizer.bos_token_id);
+    let sep = id("tokenizer.ggml.seperator_token_id").or(tokenizer.eos_token_id);
+    let (Some(cls), Some(sep), Some(unk)) = (cls, sep, tokenizer.unk_token_id) else {
+        return Err(Error::Format("embedding encoder tokenizer lacks [CLS], [SEP] or [UNK]".into()));
+    };
+    // SECURITY: special ids index the vocabulary and the embedding table (CWE-125).
+    if [cls, sep, unk].iter().any(|&t| t as usize >= vocab) || vocab != architecture.vocab_size {
+        return Err(Error::Format("embedding encoder special tokens or vocabulary size are inconsistent".into()));
+    }
+    tokenizer.bos_token_id = Some(cls);
+    tokenizer.eos_token_id = Some(sep);
+    tokenizer.add_bos = Some(true);
+    tokenizer.chat_template = None;
+
+    let mut tally = ConversionTally { metrics: Vec::with_capacity(gguf.tensors.len()), ..Default::default() };
+    let f16 = CompileOptions { policy: QuantPolicy::F16, group_size: opts.group_size, verify_digest: false };
+    for info in &gguf.tensors {
+        if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
+            if sink.borrow(&info.name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
+                tally.borrowed(info.name.clone(), dt, info.num_elements, info.byte_len as u64);
+                continue;
+            }
+        }
+        let data = gguf.read_tensor_f32_by_info(info)?;
+        let encoded = encode_tensor(&info.name, None, &info.row_major_shape, &data, &f16)?;
+        tally.encoded(info.name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+        sink.push(info.name.clone(), info.row_major_shape.clone(), encoded)?;
     }
     Ok((architecture, layers, tokenizer, tally))
 }

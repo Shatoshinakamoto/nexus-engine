@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/255da20c-3c3b-592a-8770-93c7cde3c28c/scratchpad/rep20.sh

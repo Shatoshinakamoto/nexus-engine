@@ -285,6 +285,9 @@ pub enum NativeWork {
         dp_clip: Option<f64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         dp_delta: Option<f64>,
+        /// Privacy budget of the training data across DP runs (default 8). Only with `dp_noise`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dp_max_epsilon: Option<f64>,
     },
     /// Grow a GGUF model bigger (depth up-scaling, FFN widening or MoE up-cycling; `grow_native.rs`) as a runtime
     /// job, so the desktop app can start it (owner request 2026-11-30, "Bring all new features into the desktop
@@ -388,6 +391,7 @@ impl NativeWork {
                 dp_noise,
                 dp_clip,
                 dp_delta,
+                dp_max_epsilon,
                 ..
             } => Some(crate::lora_job::LoraJobSettings {
                 rank: *rank,
@@ -406,6 +410,8 @@ impl NativeWork {
                     clip_norm: dp_clip.unwrap_or(1.0),
                     delta: dp_delta.unwrap_or(1e-5),
                 }),
+                dp_max_epsilon: *dp_max_epsilon,
+                dp_ledger_dir: None,
             }),
             _ => None,
         }
@@ -692,10 +698,10 @@ impl NativeWork {
                 .validate()?;
             }
             // SECURITY: every LoRA setting is allow-listed before the job is accepted (CWE-20, CWE-400).
-            NativeWork::LoraTrain { dp_noise, dp_clip, dp_delta, .. } => {
+            NativeWork::LoraTrain { dp_noise, dp_clip, dp_delta, dp_max_epsilon, .. } => {
                 // SECURITY: a clip or delta without the noise multiplier would look private but train without DP;
                 // refuse it so nobody gets a silent non-DP update (fail closed, CWE-693).
-                if dp_noise.is_none() && (dp_clip.is_some() || dp_delta.is_some()) {
+                if dp_noise.is_none() && (dp_clip.is_some() || dp_delta.is_some() || dp_max_epsilon.is_some()) {
                     return Err("lora-dp-noise-missing");
                 }
                 self.lora_settings().ok_or("lora-settings-missing")?.validate()?;
@@ -1648,7 +1654,16 @@ pub async fn run_native_job(
     let caps = spec.caps.clone();
     let out_c = out_path.clone();
     let id_c = id.clone();
+    // DRV-15: merge and growth outputs get the drive write safeguards switched on in the Safeguards page (never
+    // from the work order: CWE-20). The guard always runs so the result records write speeds.
+    let write_cfg = state.safeguards.read().await.drive_write_config();
+    let write_guard = match nexus_ollama::write_guard::WriteGuard::new(write_cfg) {
+        Ok(g) => Arc::new(g),
+        Err(_) => return fail(&state, &id, "drive-safeguard-settings-refused"),
+    };
+    let write_guard_c = Arc::clone(&write_guard);
     let result = tokio::task::spawn_blocking(move || {
+        let _write_scope = nexus_ollama::write_guard::enter_scope(write_guard_c);
         let stop = move || -> Option<&'static str> {
             if stop_state.jobs.is_cancelled(&stop_id) {
                 Some("cancelled")
@@ -1687,6 +1702,7 @@ pub async fn run_native_job(
         "gate": { "verdict": outcome.verdict, "reason": outcome.reason },
         "not_measured": outcome.not_measured,
         "measured_at": utc_now(),
+        "storage_write": write_guard.report(),
     });
     if outcome.verdict != "pass" {
         // SECURITY: a held output is never committed (UNX-QA-10, CWE-345).

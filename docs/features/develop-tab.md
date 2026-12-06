@@ -5,10 +5,53 @@ Added 2026-12-05. Status: **Experimental** (badge in the sidebar).
 
 ## 1. Overview
 
-The Develop tab is where a project is planned before and while it is built. It keeps, per project:
+The Develop tab is where a project is planned before and while it is built. It is laid out like the Claude
+desktop app (2026-12-05 redesign, owner request):
 
-- **Threads** laid out like Claude desktop projects, with subagent and swarm threads under their parent and a
-  "Context shrank" notice when a thread no longer fits the model's context.
+- **A left rail** on every section: **New chat**, search, **Chats / Projects / Artifacts**, **Starred**, every
+  project with its chats and subthreads as a tree, **Recents**, and **Archived**. The tree follows the section you
+  are in, so under Brainstorm & Research it lists the project's brainstorm and research chats, under Plan its
+  planning chats, under Agents & swarm the orchestrators with their subagents.
+- **A mode bar** at the top (like Claude desktop's mode switcher) for the sections below.
+- **The project page**: "How can I help with …?" composer, **prompt cards**, the project's chats, and a
+  **Project knowledge** column: **Instructions** (sent with every chat; only you can change them), **Knowledge**
+  (files in the project folders and https links), folders, the board as the project's memory, and recent
+  artifacts. Star, Settings and **Archive** sit in the project menu.
+- **The open chat**: Claude-style messages (your messages in a bubble, replies in a serif face) with Copy, Retry
+  and **Edit and resend**; the **"Context shrank"** notice with **Compact now**; subthreads; prompt cards while
+  empty; and an **artifacts pane** on the right for the documents and code the model saved (`noteAdd` with kind
+  `artifact`).
+- **The composer's environment bar**: model, **Ask / Plan / Auto** mode (Ask never changes the board; Plan lists the
+  reply's board changes for you to apply; Auto applies them), run settings (temperature, context size), attached
+  folders and knowledge, and a **context ring**. The ring opens the **Context window** panel: what fills the window
+  by part (board rules, instructions and knowledge, board summary, compacted summary, messages, reply reserve, free)
+  and what would be left out. **Compact** has the model summarise the chat and continues from the summary.
+- **Add to the answer**: while a reply is being written, the composer adds your text to it (interrupt now, add as
+  context, or after this answer), using NEXUS mid-prompt injection.
+- **Claude-style dark theme** (2026-12-06): the page uses a warm dark palette close to Claude desktop's dark theme
+  (background `#262624`, rail `#1f1e1d`, clay accent). The sun button in the top-right of the page switches it back
+  to the app's own theme; the choice is kept on this computer.
+- **Side panels, several at once** (2026-12-06): the chat header has toggles for **Context window**,
+  **Subthreads**, **Artifacts**, **Progress** (the project's open todos and checks, those linked to this chat first)
+  and **Environment** (model, mode, style, thinking, temperature, Bypass, folders, knowledge, tools). Any number can
+  be open; choose **Stack** (one column) or **Side by side** (one column per panel). `Ctrl+Shift+P` hides or brings
+  them back.
+- **Composer extras** (2026-12-06): **+** attaches pictures (sent as PNG to vision models) and text or code files
+  (sent as fenced data blocks, 64 KiB each, 4 at most; drag and drop works too); **Style** (Normal, Concise,
+  Explanatory, Formal, Learning); **Think** (extended thinking: the model reasons in a folded *Thinking* block);
+  **Stop** (or `Esc`); **slash commands** `/context /compact /clear /mode /model /style /think /panels /export
+  /rename /help`.
+- **Chat actions** (2026-12-06): click the title to rename, export as Markdown, delete (asks once more), thumbs
+  up/down on replies (kept on this computer only).
+- **Bypass permissions** (2026-12-06): the fourth mode. See [Bypass permissions](#bypass-permissions) below.
+- **Shortcuts**: `Ctrl+K` search chats, `Ctrl+Shift+O` new chat, `Ctrl+B` hide the sidebar, `Ctrl+/` list them
+  (`Cmd` on macOS).
+- What came from which app, and why, is in the plan's feature map
+  ([`DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) §3a).
+
+It keeps, per project:
+
+- **Chats (threads)** with subagent and swarm threads under their parent.
 - **Brainstorm & Research** notes side by side.
 - **Plan · Todos · Goals · Roadmap**: a FocusQueue-style queue ("Today's focus", "Rest of queue", "Review",
   "Blocked & triage") over a four-column split view, each item linked to the threads working on it.
@@ -21,6 +64,103 @@ You never have to click through it: in any Develop thread, text the model ("add 
 a test check", "move the CLI roadmap item to now", "save what we found as research notes") and the board updates.
 
 A separate **IDE / ADE** tab (marked "Soon") is reserved for the P2P-AI-IDE.
+
+### Bypass permissions
+
+Like Claude Code's *bypass permissions* mode, for the Develop board. Pick **Bypass** in the composer, choose 15, 30
+or 60 minutes and press **Turn on**; NEXUS Desktop then asks once more in its own native dialog. While the window is
+open, models in **this project's** chats may also `checkApprove` and `checkRun` its checks (and scan credits or
+import workflows) without a dialog per command. A red banner shows the time left; **Stop bypass** ends it at once
+(no dialog). When the time is up the chat works as Auto again.
+
+Still refused inside the window: shell interpreters (`bash`, `sh`, `pwsh`, `cmd`, `env`, `xargs`, ...), inline code
+(`python -c`, `node -e`, ...), privilege raising (`sudo`, `su`, `doas`, `runas`, ...), and every person-only action
+(routing, project instructions and knowledge, removing projects, confirming credits, forcing done). Runs keep the
+usual limits: inside the attached folder, reduced environment without keys, time limit, one at a time. Each model
+approval and run is logged with decision `bypass`. The MCP server (`nexus-develop mcp`) never gets these powers.
+
+### Connectors: GitHub, web search, Research, other services, Share
+
+All of these use **Connections** (sidebar), which is off by default. Switch it on there first.
+
+- **GitHub** (like Claude's "Add from GitHub"). On the project page, type `owner/name` (or paste the github.com
+  address) under **GitHub** and press **Link**; the app checks the repository exists. In a chat, open **Connectors**
+  (the lightning button next to **+**), press **Add files**, filter, tick up to 4 files and press **Add**. They go
+  with the next message as fenced data. Public repositories need nothing; for private ones add a read-only
+  fine-grained token as the key `GITHUB_TOKEN` under **Settings › Keys**. Only you can link repositories.
+- **Web search.** Under Connections add a search service: a **SearXNG** instance with JSON output turned on, or
+  **Brave Search** (address prefilled; add your key under Settings › Keys and pick it). Then turn **Web search** on
+  in the Connectors menu. Each message you send is searched first, and the results go with it, numbered, so the model
+  cites [1], [2]. A **Web** chip in the environment bar shows it is on; click it to turn it off.
+- **Research.** Also reads the top 3 result pages (text only) and tells the model to answer as a short cited report.
+- **Models on other services.** Each P2P-AI gateway or OpenAI-compatible provider under Connections adds its models
+  to the model picker as `model · connection name`. The first message to a connection in each app run asks you in a
+  native dialog. A **remote** chip shows the chat leaves this computer. Pictures never go to a connection.
+- **Share.** The **Share** button in the chat header saves the chat as one HTML page (no scripts, no remote loads,
+  attachments and web text left out) that you can send to anyone.
+
+The user message shows only what you typed; attachments and web sources fold under **Attachments and web sources**.
+
+### Providers and connectors (2026-12-06, DEV-30..32)
+
+- **Browse providers** (Connections). 32 well-known providers (every API-key provider 9router lists that speaks the
+  OpenAI API, plus OpenAI, Anthropic, Gemini, Groq, xAI, Mistral and others) and 262 more from the community
+  models.dev catalog. **Use** fills the Add form with the address and the usual key name; you still press Save (the
+  app asks) and store the key under Settings › Keys. Subscription logins (Claude Code, Codex, Copilot, Cursor, Kiro,
+  Antigravity) are not offered: they reuse another app's sign-in outside its terms. Up to 64 connections.
+- **Browse connectors** (Connections). Claude's default connectors first (GitHub, Slack, Microsoft Learn; Google
+  Drive, Gmail and Google Calendar are shown but cannot be added, because Anthropic runs them for Claude only and
+  there is no public address), then 22 vendors' own remote MCP servers from the official MCP Registry (Notion,
+  Linear, Atlassian, Stripe, Sentry, Vercel, Figma, Canva, Airtable, GitLab, Supabase, Hugging Face, monday.com,
+  PayPal, Postman, Webflow, Zapier, Cloudflare, DeepWiki, Exa). Any other remote MCP server can be added by hand
+  with kind **Connector**.
+- **Sign in.** A connector row has **Sign in…**: the app asks first, opens the service's sign-in page in your
+  browser (OAuth 2.1 with PKCE), and keeps the tokens in its key store. **Sign out** forgets them. Connectors that use
+  a key (GitHub, monday.com, Postman) take it from Settings › Keys instead. **Test** shows the number of tools.
+- **Tools in chats.** In a Develop chat open **Connectors** and switch a connector on (per chat). The model sees the
+  tool names and asks for a call in a `nexus-tool` block; the app asks you in a dialog that shows the tool and its
+  arguments **every time**, then sends the result back folded under **Attachments** as data. At most 3 calls per
+  reply and 4 rounds per message you send; declining every call stops the round.
+
+### Local servers, GitHub alternatives and more connectors (2026-12-06, DEV-33..35)
+
+- **Local model servers.** Browse providers starts with servers on this computer: LM Studio, Ollama, llama.cpp
+  server, LocalAI, KoboldCpp, Jan, vLLM, text-generation-webui, GPT4All and AnythingLLM (each on its usual port).
+  They are saved with kind **Local model server**, which may use plain http, but only to this computer or a
+  private-network address (10.x, 172.16-31.x, 192.168.x). A key over plain http may only go to this computer. Their
+  models appear in Develop's model picker like other connections.
+- **GitHub alternatives.** The project page's **Repositories** card takes `owner/name` (GitHub) or
+  `host/owner/name`: `gitlab.com/...` (subgroups allowed), `codeberg.org/...` and `gitea.com/...` work right away;
+  a self-hosted GitLab, Gitea or Forgejo is added under Connections as a **Code server** first. Private repositories
+  use the keys `GITLAB_TOKEN`, `CODEBERG_TOKEN`, `GITEA_TOKEN`, or the code server's own key.
+- **More connectors.** 31 more vendors' own servers, each checked to answer on 2026-12-06, including the ones
+  Antigravity and LM Studio offer (Neon, Netlify, Heroku, Google developer docs; Linear, Notion, Atlassian,
+  Sentry), marked "also in ...". Browse providers also features 24 more providers from 9router's list
+  (`registry/router9-providers.json`), 56 in all.
+
+### Claude desktop parity (2026-12-06)
+
+| Claude desktop / Claude Code | Develop |
+|---|---|
+| Sidebar: New chat, search, projects, starred, recents, collapse | Yes (rail; `Ctrl+B` hides it) |
+| Projects: description, instructions, knowledge, archive | Yes (person-only instructions/knowledge) |
+| Artifacts beside the chat | Yes (Artifacts panel; text only, nothing executed) |
+| Context indicator, `/context`, `/compact` | Yes (ring, Context window panel, Compact) |
+| Permission modes Ask / Plan / Auto / Bypass permissions | Yes (Bypass is time-limited and person-opened) |
+| Several side views at once | Yes (stack or side by side) |
+| Model picker, styles, extended thinking | Yes (thinking is prompt-based; see limits) |
+| Attach pictures and files, drag and drop | Yes (pictures as PNG; text/code files) |
+| Copy, retry, edit and resend, stop, feedback | Yes (feedback stays local) |
+| Rename, delete, export chat | Yes (Markdown export) |
+| Slash commands, keyboard shortcuts | Yes (list above) |
+| Subagents / subthreads | Yes (Subthreads panel, Agents & swarm) |
+| Web search and Research | Yes (DEV-26): through your own SearXNG or Brave Search connection; Research also reads the top 3 pages |
+| Connectors menu | Yes (DEV-28): Web search, Research, GitHub, Develop board, Connections. Picking other MCP servers per chat is not built |
+| Add from GitHub | Yes (DEV-25): link repositories on the project page, pick up to 4 files per message |
+| Models on other services | Yes (DEV-27): models on saved P2P-AI gateways and OpenAI-compatible providers appear in the model picker |
+| Share | Yes as a file (DEV-28): a standalone page with no scripts; no cloud link by design |
+| Voice dictation, read aloud | Not built (DEV-29, see limits) |
+| Memory across chats | The project board is the memory; no separate personal memory |
 
 ## 2. How it works
 
@@ -78,16 +218,39 @@ sequenceDiagram
 | Terminal escape / bidi tricks | Control and bidi characters refused in board text; control characters stripped from check output | CWE-150, CWE-1007, CWE-117 |
 | Two writers at once (app and `nexus-develop`) | O_EXCL lock file (stale after 30 s), re-read, revision bump, atomic owner-only write | CWE-362 |
 | Links | Only http(s) sources and credit URLs are stored; only github.com links open from the app | CWE-601, CWE-79 |
+| A model rewrites the project's standing instructions (persistent prompt injection) or hides work | Project instructions, knowledge and archiving are person-only in the shell; models may star and add artifacts only | OWASP LLM01, NIST AC-6 |
+| Artifact content (model output) | Markdown through the safe renderer (no raw HTML); every other format shown as plain text; nothing executed, mermaid shown as source | CWE-79, CWE-94 |
+| Knowledge entries | https links, or relative paths without `..`; files are still read only from attached folders | CWE-22 |
+| Plan mode's Apply button turns model text into person-level changes | Apply always uses the model actor, so a click never widens what the reply may do; Ask mode ignores blocks | NIST AC-6, OWASP LLM06 |
+| A compaction reply carries board actions | Compaction replies are never parsed for actions; the summary is capped in the system prompt | OWASP LLM01, CWE-400 |
+| Bypass permissions widen what a model may do | Opened only by the person through `bypassSet` plus a native dialog; 15/30/60 minutes, per project; checked again in the shell on every call and under the board lock; shells, inline code and privilege raising still refused (`develop::bypass_refusal`); kill switch without a dialog; each approval/run logged as `bypass`; projectUpdate cannot set it; MCP never gets it | NIST AC-2(2), AC-6, AU-2, CWE-78, CWE-250, CWE-367 |
+| An attached file pretends to be the person | Files are wrapped in a fence longer than any backtick run in the file and labelled as data; names cleaned; 4 files, 64 KiB each | OWASP LLM01, CWE-400 |
+| Web pages or search results carry instructions (indirect prompt injection) | Results and page text are fenced (fence longer than any backtick run), labelled untrusted, titles kept on one line, capped (6,000 chars a page, 20,000 in all); they go only into the person's own message, never the board | OWASP LLM01, CWE-400 |
+| Web page reads reach the local network (SSRF) | `web.fetch`: https on port 443, domain names only (no IP literals, `localhost`, `.local`, `.internal`), no credentials in the address; DNS resolved once and **every** address must be public (private, loopback, link-local, CGNAT, ULA, mapped/NAT64 refused); the connection is pinned to those addresses; at most 3 redirects, each checked the same way; 2 MiB cap; text types only | CWE-918, OWASP A10:2021, NIST SC-7 |
+| Searches or chats leak to a service the person did not choose | Everything goes through the Connections switch (off by default); search only goes to saved SearXNG/Brave connections; chat to a connection asks once per connection per run in a native dialog; queries and messages are not logged (audit keeps host, model and decision only) | NIST AC-4, SC-7, AU-2, CWE-359 |
+| GitHub token misuse or a different host | Requests are built only for `https://api.github.com/repos/…` and re-checked before sending; owner/name, ref and path are allow-listed (no `..`); the token is read from the key store and sent only there; no redirects; 5,000 tree entries, 512 KiB a file, binary files refused | CWE-918, CWE-22, CWE-522, NIST IA-5 |
+| A model links repositories to read later | `repos` is person-only in the shell, like instructions and knowledge | NIST AC-6, OWASP LLM01 |
+| A connector (remote MCP server) or its tool descriptions carry instructions ("tool poisoning") | Tool descriptions are cut to one line of 100 characters in the system prompt and labelled as hints; results are fenced (fence longer than any backtick run) and labelled data; only switched-on connectors and listed tools are accepted; at most 3 calls a reply, 4 rounds a message | OWASP LLM01/LLM06, CWE-20, CWE-400 |
+| A model runs connector tools the person did not want | Every `mcp.call` asks in a native dialog showing connector, tool and arguments; the audit log keeps host and tool only (no arguments or results) | NIST AC-6, AU-2, CWE-862, CWE-359 |
+| Sign-in tokens stolen or misdirected | OAuth 2.1: PKCE S256 required, `state` compared in constant time, `resource` indicator (RFC 8707) bound to the connector address, redirect to `127.0.0.1` on a random port, listener accepts loopback peers only and only `GET /callback`, 5-minute limit; every metadata, registration and token endpoint must be https and resolve to public addresses; tokens stored in the key store as `mcp-oauth.<id>`, refreshed when stale, never shown to the page | RFC 9700, RFC 8252, CWE-352, CWE-522, CWE-918, NIST IA-5 |
+| The sign-in opener is misused to launch other programs | `open_sign_in_page` opens only https addresses with no credentials, no leading `-` and no control characters, and only after the person allowed the sign-in dialog | CWE-88, CWE-601 |
+| A preset points at a local or poisoned address | Presets are generated with allow-lists (https, plain host, no templates); the shell checks every saved address again; the "more" lists are labelled not vetted | CWE-918, CWE-94 |
+| A local model server address reaches the internet in clear text, or a key crosses the network unencrypted | Kind `local` takes http only when the host is loopback or a private-network IP literal (no host names but `localhost`); a key over http only to loopback; the fetcher checks again and uses a separate client without the system proxy for local hosts, and the https-only client everywhere else | CWE-319, CWE-918, NIST SC-8 |
+| A repository name steers a request or a token to another server | `host/path` names are allow-listed (no `..`, 2 to 6 segments); only gitlab.com, codeberg.org, gitea.com or a saved code-server connection with the same host and port; addresses built from checked parts and checked against that server's API root before sending; each key goes only to its own server | CWE-918, CWE-22, CWE-522 |
+| A shared page runs code | All text escaped; page CSP `default-src 'none'; style-src 'unsafe-inline'` | CWE-79 |
+| Saved panel layout or feedback tampered with | Parsed with allow-lists; unknown values dropped | CWE-20 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
 
 This is code written to these controls; it is not an assessment or a compliance claim.
 
 ## 4. How to use it
 
-1. Open **Develop** in the sidebar and create a project.
-2. In **Project**, list your workspace folders (one per line) and the docs folder for saved notes.
-3. In **Threads**, start a **Planning** thread and type what you want: "Plan the NEXUS CLI: goals, a roadmap, todos
-   with checklists, and checks for each goal". The board fills in.
+1. Open **Develop** in the sidebar. Under **Projects** in the rail, create a project.
+2. On the project page, set **Instructions** and add **Knowledge** (paths like `docs/README.md` or https links).
+   Open **Settings** in the project menu to list workspace folders and the docs folder.
+3. Type in the project page's composer (pick **Planning** as the kind) or press a prompt card, for example "Plan
+   the NEXUS CLI: goals, a roadmap, todos with checklists, and checks for each goal". The chat opens and the board
+   fills in. Ask "save that as an artifact" to keep a document beside the chat.
 4. In **Checks**, attach the project folder, press **Import GitHub Actions** (optional), then **Review and approve**
    each check you trust and **Run**. Goals with linked checks can now be finished.
 5. In **Credits**, choose **AI review** (default) or **Local scan only**, press **Scan**, confirm the suggestions,
@@ -108,6 +271,29 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
   linked borrowings; copied code without a marker needs DEV-12 (fingerprinting).
 - Token counts are estimates (four characters per token).
 - An approved check runs with your account's rights. Read model-proposed commands before approving.
+- **Bypass permissions (accepted risk):** build tools such as `cargo test` or `npm test` run the project's own
+  scripts, so a model in a Bypass window can run code the project contains. Use it only on code you trust and keep
+  the window short. Commands that are refused (shells, inline code, sudo) can still be approved by you.
+- Extended thinking is an instruction to reason in a `<think>` block, not a model switch; small models may ignore it.
+- Thumbs feedback is stored only in this browser profile; nothing is sent.
+- Web search, GitHub and remote models send data to those services when you use them: the message text as the
+  search query, the chat history to the chat connection. Use services you trust. Search runs once per message on the
+  message text as typed (no query rewriting yet).
+- Chats with a remote model do not stream (the whole reply arrives at once, within 180 s) and cannot be stopped or
+  added to mid-answer. **Open in Chat** for such a chat opens it in Chat, which only talks to local models.
+- Page text is taken from HTML by a simple tag stripper; pages that need JavaScript show little text.
+- Voice (DEV-29) is not built: the runtime's transcription route takes multipart uploads the desktop bridge does not
+  carry yet, and microphone access in the desktop window needs its own permission handling and testing on each OS.
+- Connectors (DEV-30..32) are checked against fakes and the browser preview only; no real Notion, Slack or GitHub
+  sign-in has been run yet. Some vendors only let approved apps register (Slack), and some need a registered OAuth
+  app (GitHub: use a key). Connector results are text only; pictures and other media in results are left out.
+  Connector tools run from Develop chats only, not from Chat. Tool calls are non-streaming and wait up to 60 s.
+- GitLab's file list does not include sizes and lists folders first, so very large repositories may show fewer
+  files (at most 50 pages of 100 entries are read). Gitea/Forgejo servers cut long lists at their own page size
+  (1,000 on Codeberg) and the list is marked truncated.
+- Local model servers are reached as they are; the app cannot tell which program answers on a port.
+- Provider presets come from 9router's list and the community models.dev catalog; an address can change after the
+  catalog date. Test a connection before relying on it.
 - On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
 
 ## 7. Troubleshooting
@@ -118,9 +304,36 @@ CVE status: `npm audit` for `claude-ui` reported 0 vulnerabilities on 2026-12-05
 | "Approve this check before it runs." | Press **Review and approve**; a changed command needs a new approval. |
 | "The Develop board is busy" | `nexus-develop` held the lock; try again (a lock older than 30 s is taken over). |
 | "Check … has not passed with its approved command." | Run the check, or use **Mark done anyway**. |
+| "Bypass permissions are off for this project." | The window ended or was stopped; pick Bypass again. |
+| "Shell commands still need your approval, even with Bypass permissions." | Approve that check yourself in Checks. |
+| A file was skipped when attaching | Only pictures and text/code files (`.md`, `.rs`, `.ts`, `.py`, `.json`, ...) attach. |
+| "Connections are off" | Switch Connections on (sidebar › Connections). |
+| "Add a search service under Connections first" | Add a SearXNG (JSON enabled) or Brave Search connection. |
+| "GitHub did not find that repository" | Check the name; for a private repository add `GITHUB_TOKEN` under Settings › Keys. |
+| "Only public https pages can be read" | Research skips pages on local or private addresses by design. |
+| "Not sent: you declined sending this chat to the connection." | Pick a local model, or send again and allow it. |
+| "This connector needs you to sign in (or a valid key)." | Press **Sign in…** on Connections, or pick the connector's key. |
+| "The connector refused the sign-in. Sign in again." | The tokens expired or were revoked: **Sign out**, then **Sign in…**. |
+| A connector is "not ready" in the Connectors menu | It could not list its tools; test it on Connections for the reason. |
+| "A local server must be on this computer (127.0.0.1) or a private network address" | Use the server's IP address (not a host name), or https and kind OpenAI-compatible for a server elsewhere. |
+| "A key over plain http may only go to this computer." | Turn on https in the server, or leave the key out. |
+| "Add host under Connections as a GitLab or Gitea/Forgejo server first." | Add the self-hosted server as a Code server under Connections. |
+| "Tool calls stopped" | 4 rounds of tool calls ran for one message; send a message to continue. |
 | A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
 
 ## 8. Test evidence
+
+Local servers, GitHub alternatives, more connectors (DEV-33..35): [Rust 226/226](../../HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md),
+[UI 299/299](../../HistoryTest/runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md),
+[preview click-through 17/17](../../HistoryTest/runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md).
+
+Providers and connectors (DEV-30..32): [Rust 220/220](../../HistoryTest/runs/2026-12-06_062714Z_claude-rust_4473ee7/RUN.md),
+[UI 293/293](../../HistoryTest/runs/2026-12-06_062718Z_claude-ui_4473ee7/RUN.md),
+[preview click-through 17/17](../../HistoryTest/runs/2026-12-06_062735Z_claude-ui-develop-preview_4473ee7/RUN.md).
+
+Connectors (DEV-25..28): [Rust 212/212](../../HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2/RUN.md),
+[UI 282/282](../../HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md),
+[preview click-through 20/20](../../HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md).
 
 See the HistoryTest runs linked from the [plan](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md) and the
 [CHANGELOG entry of 2026-12-05](../CHANGELOG.md).

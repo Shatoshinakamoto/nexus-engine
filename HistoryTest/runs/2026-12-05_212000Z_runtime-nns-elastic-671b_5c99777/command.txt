@@ -1,0 +1,1 @@
+pwsh -NoProfile -File A:\nexus-tests\nns9-sidecar\results\run-all-5c99777.ps1 -Steps d,e

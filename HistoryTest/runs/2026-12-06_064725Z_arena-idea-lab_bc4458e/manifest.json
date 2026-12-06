@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a9ce6a06649ec594bb0d0c59378df4de5744f5fc8d913e290cb80a2bfa0c2ca",
+   "size": 1887
+  },
+  "command.txt": {
+   "sha256": "dc751bc510c5ae1cd34904468adbe3dc87b7798416e3186dfab3bf08836f4ac5",
+   "size": 257
+  },
+  "environment.md": {
+   "sha256": "cdbe6a8df8d57f5e2617bac07b2cbee6206510cbc6264a6dbfeef6cfe6219a7c",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "c4e744293d5d23ca197a2a79058d92b0e05b6acdd55132b07e69f161c5b91ca4",
+   "size": 8768
+  },
+  "projects/input/texts.sha256": {
+   "sha256": "cf90a3059ffa3cfa91339ade90f6cf6c42cde54e878c3b2c9d4867625c0972dd",
+   "size": 228
+  },
+  "results/summary.txt": {
+   "sha256": "fa8362f08818eec77f8db718579800e84fc299102e58ee4d61e95b96f891120a",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0fd181bf545e28d095c58365cdf373bb2b8507be26094019be67895d48715f4f",
+  "run_id": "2026-12-06_062946Z_weightpack_a55595d"
+ },
+ "run": {
+  "area": "arena-idea-lab",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bc4458e6ccbe9445e251978ae5a1308350bb4dbb",
+  "count_unit": "",
+  "date_utc": "2026-12-06T06:47:25Z",
+  "dirty": false,
+  "duration_s": 234.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_064725Z_arena-idea-lab_bc4458e",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Arena ideas lab: 10 small experiments on real Qwen2.5-0.5B activations",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

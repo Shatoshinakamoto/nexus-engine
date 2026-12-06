@@ -1,0 +1,45 @@
+
+running 922 tests
+....................................i.................................................. 87/922
+....................................................................................... 174/922
+....................................................................................... 261/922
+....................i.............i.................................................... 348/922
+....................................................................................... 435/922
+................. 452/922
+network_training::tests::a_poisoning_minority_cannot_drag_the_round --- FAILED
+.i..................................................................................... 540/922
+....................................................................................... 627/922
+....................................................................................... 714/922
+....................................................................................... 801/922
+....................................................................................... 888/922
+..................................
+failures:
+
+---- network_training::tests::a_poisoning_minority_cannot_drag_the_round stdout ----
+
+thread 'network_training::tests::a_poisoning_minority_cannot_drag_the_round' (11426) panicked at crates/nexus-runtime/src/network_training.rs:1804:13:
+model.layers.0.self_attn.q_proj.weight: the round was dragged against the honest majority
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/panicking.rs:689:5
+   1: core::panicking::panic_fmt
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/panicking.rs:80:14
+   2: nexus_runtime::network_training::tests::a_poisoning_minority_cannot_drag_the_round
+             at ./src/network_training.rs:1804:13
+   3: nexus_runtime::network_training::tests::a_poisoning_minority_cannot_drag_the_round::{closure#0}
+             at ./src/network_training.rs:1747:52
+   4: <nexus_runtime::network_training::tests::a_poisoning_minority_cannot_drag_the_round::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    network_training::tests::a_poisoning_minority_cannot_drag_the_round
+
+test result: FAILED. 917 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 20.74s
+
+error: test failed, to rerun pass `-p nexus-runtime --lib`
+error: 1 target failed:
+    `-p nexus-runtime --lib`

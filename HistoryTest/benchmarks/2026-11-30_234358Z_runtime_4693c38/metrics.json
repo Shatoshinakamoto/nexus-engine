@@ -1,0 +1,63 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime",
+  "bench_id": "2026-11-30_234358Z_runtime_4693c38",
+  "branch_or_pr": "",
+  "category": "quality-speed",
+  "commit": "4693c38b3dd7bbcdd1517fa4c7efa0fea608ce70",
+  "date_utc": "2026-11-30T23:43:58Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-11-30_234358Z_runtime_4693c38",
+  "title": "NNS-1b real model: input-major sparse FFN on Phi-4-mini 3.8B (Q4_K_M GGUF compiled to Q8_0)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "test real_model_gate_quality_and_speed ...        off: ppl   13.792  agree 1.000   333.51 ms/tok  skipped 0.000",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 333.51
+  },
+  {
+   "context": "ekeep=0.5: ppl   14.555  agree 0.889   333.07 ms/tok  skipped 0.500",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 333.07
+  },
+  {
+   "context": "sdown=0.5: ppl   14.749  agree 0.889   306.52 ms/tok  skipped 0.500",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 306.52
+  },
+  {
+   "context": "sdown=0.4: ppl   15.733  agree 0.794   308.44 ms/tok  skipped 0.600",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 308.44
+  },
+  {
+   "context": "sffn=0.75: ppl   14.798  agree 0.910   301.56 ms/tok  skipped 0.250",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 301.56
+  },
+  {
+   "context": "sffn=0.6: ppl   15.891  agree 0.774   282.79 ms/tok  skipped 0.400",
+   "name": "ms_per_token",
+   "source": "logs/output.log",
+   "unit": "ms/token",
+   "value": 282.79
+  }
+ ],
+ "schema": 1
+}

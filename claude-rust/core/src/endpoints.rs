@@ -243,6 +243,31 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             EndpointCall::post("/nexus/sessions/fs-root", Value::Object(picked))
         }
         "p2pProfile" => EndpointCall::get("/nexus/p2p/profile"),
+        // 9router port: fixed paths under /r9; the router validates the config body itself.
+        "r9Status" => EndpointCall::get("/r9/api/status"),
+        "r9ConfigGet" => EndpointCall::get("/r9/api/config"),
+        "r9ConfigSet" => EndpointCall::post("/r9/api/config", Value::Object(o)),
+        "r9Providers" => EndpointCall::get("/r9/api/providers"),
+        "r9Models" => EndpointCall::get("/r9/v1/models"),
+        "r9Discover" => EndpointCall::get("/r9/api/discover"),
+        "r9ProviderModels" => EndpointCall::get(format!("/r9/api/models?provider={}", enc(&param(o.get("provider"), "ollama-local"))?)),
+        "r9PoolGet" => EndpointCall::get("/r9/api/pool"),
+        // SECURITY: only the documented keys are forwarded (CWE-915); the router validates them again.
+        "r9PoolPlan" => EndpointCall::post("/r9/api/pool/plan", Value::Object(pick_keys(&o, &["target", "num_ctx", "models", "vram_gb", "use_cache"]))),
+        "r9PoolApply" => EndpointCall::post("/r9/api/pool/apply", Value::Object(pick_keys(&o, &["members", "combo", "vram_gb"]))),
+        "r9PoolRelease" => EndpointCall::post("/r9/api/pool/release", Value::Object(Map::new())),
+        "r9BenchGet" => EndpointCall::get("/r9/api/bench"),
+        "r9BenchStart" => EndpointCall::post(
+            "/r9/api/bench/start",
+            Value::Object(pick_keys(&o, &["models", "target", "num_ctx", "orchestration", "task_timeout_s", "confirm_gpu", "vram_gb", "use_cache"])),
+        ),
+        "r9BenchStop" => EndpointCall::post("/r9/api/bench/stop", Value::Object(Map::new())),
+        // SECURITY: only model, messages and max_tokens are forwarded; streaming forced off (CWE-915).
+        "r9Test" => {
+            let mut picked = pick_keys(&o, &["model", "messages", "max_tokens"]);
+            picked.insert("stream".into(), Value::Bool(false));
+            EndpointCall::post("/r9/v1/chat/completions", Value::Object(picked))
+        }
         _ => return Err(not_allowed(action)),
     })
 }
@@ -377,7 +402,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // the runtime validates every path, digests inputs, needs `confirmed` and verifies adapters (CWE-345).
         "loraTrain" => EndpointCall::post(
             "/v1/nexus/jobs/lora-train",
-            Value::Object(pick_keys(&o, &["model", "data", "eval", "output_name", "rank", "alpha", "lr", "steps", "batch", "roles", "seed", "sweep", "max_resident_mb", "export_dtype", "lifetime_hours", "dp_noise", "dp_clip", "dp_delta", "confirmed"])),
+            Value::Object(pick_keys(&o, &["model", "data", "eval", "output_name", "rank", "alpha", "lr", "steps", "batch", "roles", "seed", "sweep", "max_resident_mb", "export_dtype", "lifetime_hours", "dp_noise", "dp_clip", "dp_delta", "dp_max_epsilon", "confirmed"])),
         ),
         "adaptersList" => EndpointCall::get("/v1/nexus/adapters"),
         "adapterSet" => EndpointCall::post("/v1/nexus/adapters", Value::Object(pick_keys(&o, &["model", "job_id", "path"]))),
@@ -455,7 +480,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/tasks/slice-run",
             Value::Object(pick_keys(
                 &o,
-                &["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices"],
+                &["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices", "read_rate_mib"],
             )),
         ),
         "sliceFuseStart" => EndpointCall::post(

@@ -871,6 +871,7 @@ fn test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion() {
 #[test]
 fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
     let before = nexus_runtime::sharded_matvec_count();
+    let mut grouped_dtypes = 0usize;
     let scratch = ScratchDir::new("threaded_matvec");
     let source = scratch.path().join("source.gguf");
     build_synthetic_transformer_gguf(&source).unwrap();
@@ -920,7 +921,46 @@ fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
                 "{policy}: {threads} threads differ from serial"
             );
         }
+        // LAT-8: two projections of the same input in one grouped dispatch equal their serial results.
+        let same_cols: Vec<&str> = file
+            .manifest()
+            .tensors
+            .iter()
+            .filter(|e| e.dtype == dtype && e.shape.len() == 2 && e.shape[1] == cols && e.shape[0] >= 4)
+            .map(|e| e.name.as_str())
+            .take(3)
+            .collect();
+        if same_cols.len() >= 2 {
+            let mut serial_outs = Vec::new();
+            for name in &same_cols {
+                let r = file.manifest().tensors.iter().find(|e| e.name == *name).unwrap().shape[0];
+                let mut o = vec![0.0f32; r];
+                nexus_runtime::matvec_tensor_threads(&file, name, &x, &mut o, 1).unwrap();
+                serial_outs.push(o);
+            }
+            for threads in [2usize, 3, 4] {
+                let mut got: Vec<Vec<f32>> = serial_outs.iter().map(|o| vec![f32::NAN; o.len()]).collect();
+                let mut views: Vec<&mut [f32]> = got.iter_mut().map(|o| o.as_mut_slice()).collect();
+                let ran =
+                    nexus_runtime::matvec_tensor_group_threads(&file, &same_cols, &x, &mut views, threads, 0).unwrap();
+                assert!(ran, "{policy}: grouped path refused");
+                for (g, s) in got.iter().zip(&serial_outs) {
+                    assert_eq!(
+                        g.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                        s.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                        "{policy}: grouped {threads} threads differ from serial"
+                    );
+                }
+            }
+            // A shape mismatch is refused (nothing written), never silently wrong.
+            let mut short = vec![0.0f32; 1];
+            let mut other = vec![0.0f32; serial_outs[1].len()];
+            let mut bad: Vec<&mut [f32]> = vec![short.as_mut_slice(), other.as_mut_slice()];
+            assert!(!nexus_runtime::matvec_tensor_group_threads(&file, &same_cols[..2], &x, &mut bad, 4, 0).unwrap());
+            grouped_dtypes += 1;
+        }
     }
+    assert_eq!(grouped_dtypes, 4, "the grouped path must be exercised for every dtype");
     // 4 dtypes x up to 3 thread counts really took the sharded path (not a silent serial fallback).
     assert!(
         nexus_runtime::sharded_matvec_count() >= before + 4,
@@ -6079,6 +6119,90 @@ mod serving_session {
         assert_eq!(eng.prefix_cache_stats().entries, 0);
     }
 
+    /// AR-02 (arena-nexus-engine chapter 53, patch B): two cold sessions are created before either prefills. The
+    /// first fills the prefix cache; the second, on its first prefill, must pick up those pages (late hit) and still
+    /// produce exactly the cold-run tokens. A session with processed state never takes a late hit.
+    #[test]
+    fn late_prefix_lookup_attaches_pages_filled_after_session_creation() {
+        let scratch = ScratchDir::new("prefix_late");
+        let eng = engine(&scratch);
+        let cold = engine(&ScratchDir::new("prefix_late_cold"));
+        let base: Vec<u32> = (0..70).map(|i| 4 + (i * 5 % 13)).collect();
+        let mut a = base.clone();
+        a.extend([5, 6]);
+        let mut b = base.clone();
+        b.extend([9, 8, 7]);
+        eng.enable_prefix_cache(2, 4096);
+        let want_b = run(&cold, &b, 12, SpecOptions::off());
+        let params = GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() };
+        // Both sessions start cold: nothing is cached yet.
+        let mut sa = eng.begin_session(a.clone(), &params, SpecOptions::off()).unwrap();
+        let mut sb = eng.begin_session(b.clone(), &params, SpecOptions::off()).unwrap();
+        assert_eq!(eng.prefix_cache_stats().hits, 0);
+        let mut cb = |_: u32, _: &str| true;
+        sa.prefill(usize::MAX).unwrap();
+        while !sa.is_done() {
+            sa.step(&mut cb).unwrap();
+        }
+        sa.finish(&mut cb);
+        // `a` is now cached; `b` shares 70 tokens = 4 whole pages (64) with it.
+        sb.prefill(usize::MAX).unwrap();
+        while !sb.is_done() {
+            sb.step(&mut cb).unwrap();
+        }
+        let got_b = sb.finish(&mut cb);
+        let st = eng.prefix_cache_stats();
+        assert_eq!(got_b.token_ids, want_b.token_ids, "late hit must not change the output");
+        assert_eq!((st.late_hits, st.hits, st.reused_tokens), (1, 1, 64), "{st:?}");
+        // A session that already ran part of its prompt is never given a late hit.
+        let mut sc = eng.begin_session(vec![3; 40], &params, SpecOptions::off()).unwrap();
+        sc.prefill(8).unwrap();
+        let before = eng.prefix_cache_stats().late_hits;
+        sc.prefill(usize::MAX).unwrap();
+        assert_eq!(eng.prefix_cache_stats().late_hits, before);
+    }
+
+    /// AR-21 / RTM-8 (arena NX-08, NX-18): opt-in compressed KV pages. f16 halves and int8c roughly quarters the
+    /// stored KV bytes; both still generate; f16 keeps the greedy tokens of the exact path on this model; the
+    /// default stays exact f32; a prefix-cache hit with compressed pages gives the same tokens as a cold run.
+    #[test]
+    fn compressed_kv_pages_shrink_memory_and_keep_generating() {
+        use nexus_runtime::kv_store::KvStore;
+        let scratch = ScratchDir::new("kv_store");
+        let eng = engine(&scratch);
+        assert_eq!(eng.kv_store(), KvStore::F32, "default must stay exact");
+        let prompt: Vec<u32> = (0..70).map(|i| 4 + (i * 7 % 17)).collect();
+        let params = GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() };
+        let mut cb = |_: u32, _: &str| true;
+        let mut results = Vec::new();
+        for store in [KvStore::F32, KvStore::F16, KvStore::Int8Centered] {
+            eng.set_kv_store(store);
+            let mut s = eng.begin_session(prompt.clone(), &params, SpecOptions::off()).unwrap();
+            s.prefill(usize::MAX).unwrap();
+            while !s.is_done() {
+                s.step(&mut cb).unwrap();
+            }
+            let bytes = s.kv_stored_bytes();
+            let out = s.finish(&mut cb);
+            assert_eq!(out.token_ids.len(), 12, "{store:?} stopped early");
+            results.push((store, bytes, out.token_ids));
+        }
+        let (f32_bytes, f16_bytes, i8_bytes) = (results[0].1, results[1].1, results[2].1);
+        assert_eq!(f16_bytes * 2, f32_bytes, "f16 pages are exactly half of f32 pages");
+        // Page 0 stays f32 (it defines the key centre) and every head adds a 4-byte scale per token, so on this
+        // tiny synthetic model int8c lands between a quarter and a half; on real head sizes it is about 27%.
+        assert!(i8_bytes < f16_bytes, "int8c must be below f16: {i8_bytes} vs {f16_bytes}");
+        assert_eq!(results[1].2, results[0].2, "f16 KV changed the greedy tokens");
+        // Prefix-cache hit with int8c pages: same tokens as a cold int8c run of the same prompt.
+        eng.set_kv_store(KvStore::Int8Centered);
+        eng.enable_prefix_cache(2, 4096);
+        let cold = run(&eng, &prompt, 12, SpecOptions::off());
+        let warm = run(&eng, &prompt, 12, SpecOptions::off());
+        assert_eq!(cold.token_ids, warm.token_ids);
+        assert!(eng.prefix_cache_stats().hits >= 1);
+        eng.set_kv_store(KvStore::F32);
+    }
+
     #[allow(clippy::duplicated_attributes)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     #[allow(clippy::useless_attribute)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// SECURITY: the batched pass must be bit-identical to the serial one (no divergence an attacker could use to
@@ -6413,6 +6537,24 @@ mod serving_batching {
             st.preempted.load(std::sync::atomic::Ordering::Relaxed) > 0,
             "budget was not tight enough: vacuous test"
         );
+    }
+
+    /// AR-18: a global per-tick prefill budget (smaller than one chunk per request) changes scheduling only, never
+    /// any output.
+    #[test]
+    fn global_prefill_budget_keeps_outputs() {
+        let scratch = ScratchDir::new("batch_budget");
+        let path = compile(&scratch);
+        let want = serial(&path, 20);
+        let cfg = BatchingConfig {
+            enabled: true,
+            prefill_chunk: 4,
+            prefill_budget: 5,
+            ..BatchingConfig::default()
+        };
+        let (got, eng) = concurrent(&path, cfg, 20);
+        assert_eq!(got, want);
+        assert_eq!(eng.batching_stats().unwrap().finished.load(std::sync::atomic::Ordering::Relaxed), 6);
     }
 
     #[test]

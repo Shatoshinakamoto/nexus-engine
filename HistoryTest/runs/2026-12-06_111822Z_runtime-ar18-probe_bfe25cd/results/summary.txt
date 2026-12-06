@@ -1,0 +1,11 @@
+id: 2026-12-06_111822Z_runtime-ar18-probe_bfe25cd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 92.5
+commit: bfe25cd3bdd7648124781be683c2d0ff5eb0ecc1
+machine: cloud

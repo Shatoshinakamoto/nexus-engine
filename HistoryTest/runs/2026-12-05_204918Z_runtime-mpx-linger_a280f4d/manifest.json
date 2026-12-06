@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a53b28bedc9ecad860ad36d964dcbd3df973a7174a5e4918e87f6c2c387d1672",
+   "size": 1495
+  },
+  "command.txt": {
+   "sha256": "fa2bc98a5c0e7b51bdff9f3827edea3109a6f0ca9482571064726b8faf34d1b2",
+   "size": 278
+  },
+  "environment.md": {
+   "sha256": "4085348ae5de8b1ebde6494b0454e1d5c800ce31145740e3fbd549ad2e0822f6",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "e13e852ce73d998c53e5cfaa7c79ca763c52c7ba00286801120894a6e39c14d8",
+   "size": 943
+  },
+  "results/summary.txt": {
+   "sha256": "06bc7364243d293b3d76eb8e5360f73a0c70722eb1774560db789d1f608b2e74",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dafe301ed79b0159111b3f036c44abea1e7f34503de52c91575c8cdba290ab29",
+  "run_id": "2026-12-05_204840Z_runtime-mpx-linger-real_a280f4d"
+ },
+ "run": {
+  "area": "runtime-mpx-linger",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a280f4d92d877d20d236e009ea5196ab3c78ac88",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:49:18Z",
+  "dirty": false,
+  "duration_s": 23.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_204918Z_runtime-mpx-linger_a280f4d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 38,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-10 fixtures, HTTP and regression integration tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

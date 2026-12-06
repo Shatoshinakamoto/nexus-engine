@@ -32,7 +32,7 @@ use url::Url;
 use crate::secrets::SECRET_NAME_RE;
 
 /// Connections that can be saved.
-pub const MAX_CONNECTIONS: usize = 16;
+pub const MAX_CONNECTIONS: usize = 64;
 /// Longest address, in characters.
 pub const MAX_URL_CHARS: usize = 512;
 /// Longest display name, in characters.
@@ -51,6 +51,21 @@ pub enum Kind {
     OpenAi,
     /// A P2P-AI gateway (P2P-AI-Gateways serves the same OpenAI-style routes, R-020 of that project).
     P2pAi,
+    /// A SearXNG search instance (`/search?format=json`), for web search in Develop chats (plan DEV-26).
+    Searxng,
+    /// The Brave Search API (fixed address crate::web::BRAVE_API; the key is required), plan DEV-26.
+    Brave,
+    /// A remote MCP server (connector, streamable HTTP), owner request 2026-12-06: tools for Develop chats
+    /// (crate::mcp_client). Signs in with a stored token or OAuth (crate::mcp_oauth).
+    Mcp,
+    /// An OpenAI-compatible model server on this computer or the home/office network (LM Studio, Ollama, llama.cpp
+    /// server, LocalAI, KoboldCpp, Jan, vLLM, AnythingLLM ...), owner request 2026-12-06. The only kind that may use
+    /// plain http, and only to loopback or private-network addresses ([`check_local_url`]).
+    Local,
+    /// A self-hosted GitLab (repositories for Develop, crate::forge), owner request 2026-12-06.
+    Gitlab,
+    /// A self-hosted Gitea or Forgejo (repositories for Develop, crate::forge), owner request 2026-12-06.
+    Gitea,
 }
 
 impl Kind {
@@ -58,12 +73,40 @@ impl Kind {
         match self {
             Kind::OpenAi => "openai",
             Kind::P2pAi => "p2p-ai",
+            Kind::Searxng => "searxng",
+            Kind::Brave => "brave",
+            Kind::Mcp => "mcp",
+            Kind::Local => "local",
+            Kind::Gitlab => "gitlab",
+            Kind::Gitea => "gitea",
         }
     }
+
+    /// True for the kinds that answer chats (OpenAI-style routes).
+    pub fn is_chat(self) -> bool {
+        matches!(self, Kind::OpenAi | Kind::P2pAi | Kind::Local)
+    }
+
+    /// True for the code-hosting kinds (repositories, not chat).
+    pub fn is_forge(self) -> bool {
+        matches!(self, Kind::Gitlab | Kind::Gitea)
+    }
+
+    /// True for the search kinds (they answer searches, not chat).
+    pub fn is_search(self) -> bool {
+        matches!(self, Kind::Searxng | Kind::Brave)
+    }
+
     fn parse(v: &str) -> Option<Kind> {
         match v {
             "openai" => Some(Kind::OpenAi),
             "p2p-ai" => Some(Kind::P2pAi),
+            "searxng" => Some(Kind::Searxng),
+            "brave" => Some(Kind::Brave),
+            "mcp" => Some(Kind::Mcp),
+            "local" => Some(Kind::Local),
+            "gitlab" => Some(Kind::Gitlab),
+            "gitea" => Some(Kind::Gitea),
             _ => None,
         }
     }
@@ -226,14 +269,28 @@ pub fn check_connection(v: &Value) -> Result<Connection, String> {
         .get("kind")
         .and_then(Value::as_str)
         .and_then(Kind::parse)
-        .ok_or("The kind must be openai or p2p-ai.")?;
-    let base_url = check_base_url(o.get("baseUrl").and_then(Value::as_str).unwrap_or(""))?;
+        .ok_or("The kind must be openai, p2p-ai, local, searxng, brave, mcp, gitlab or gitea.")?;
+    let raw_url = o.get("baseUrl").and_then(Value::as_str).unwrap_or("");
+    let base_url = if kind == Kind::Local { check_local_url(raw_url)? } else { check_base_url(raw_url)? };
     let secret = match o.get("secret") {
         None | Some(Value::Null) => None,
         Some(Value::String(s)) if s.is_empty() => None,
         Some(Value::String(s)) if SECRET_NAME_RE.is_match(s) => Some(s.clone()),
         Some(_) => return Err("Pick a key from Settings › Keys by its name.".into()),
     };
+    if kind == Kind::Local && secret.is_some() && base_url.starts_with("http://") && !is_loopback_url(&base_url) {
+        // SECURITY: a key over plain http to another machine would cross the network in the clear (CWE-319).
+        return Err("A key over plain http may only go to this computer. Use https for a server on another machine, or no key.".into());
+    }
+    if kind == Kind::Brave {
+        // SECURITY: Brave's key may go only to Brave's fixed API host (CWE-522).
+        if !base_url.starts_with("https://api.search.brave.com") {
+            return Err("A Brave connection uses https://api.search.brave.com.".into());
+        }
+        if secret.is_none() {
+            return Err("A Brave connection needs its API key (Settings › Keys).".into());
+        }
+    }
     Ok(Connection {
         id: id.to_string(),
         name,
@@ -252,13 +309,68 @@ pub fn needs_confirmation(prev: Option<&Connection>, next: &Connection) -> bool 
     }
 }
 
-/// The address a test asks: `<base>/models` when the base already ends in `/v1`, else `<base>/v1/models`.
-pub fn models_url(base: &str) -> String {
-    if base.ends_with("/v1") {
-        format!("{base}/models")
+/// Joins an OpenAI-style route to a base address the way OpenAI-compatible SDKs treat `base_url`: a base that has a
+/// path (`https://api.groq.com/openai/v1`, `.../v1beta/openai`, `.../api/paas/v4`) gets `/<tail>` directly; a bare
+/// host (`https://gw.example.net`) gets `/v1/<tail>`. `tail` is a fixed route from this crate, never user input.
+pub fn api_url(base: &str, tail: &str) -> String {
+    let has_path = url::Url::parse(base).map(|u| !u.path().trim_matches('/').is_empty()).unwrap_or(false);
+    if has_path {
+        format!("{base}/{tail}")
     } else {
-        format!("{base}/v1/models")
+        format!("{base}/v1/{tail}")
     }
+}
+
+/// Checks the address of a local model server (kind `local`): http or https; the host must be this computer
+/// (`localhost`, `127.0.0.0/8`, `::1`) or a private-network IP literal (`10/8`, `172.16/12`, `192.168/16`,
+/// `fc00::/7`); no credentials, query or fragment. Host names other than `localhost` are refused, so DNS cannot
+/// send the request elsewhere (CWE-918). Returns the address without a trailing `/`.
+pub fn check_local_url(raw: &str) -> Result<String, &'static str> {
+    const MSG: &str = "Type the server's address on this computer or your network, for example http://127.0.0.1:1234/v1.";
+    let raw = raw.trim();
+    if raw.is_empty() || raw.chars().count() > MAX_URL_CHARS || raw.chars().any(char::is_control) {
+        return Err(MSG);
+    }
+    let u = Url::parse(raw).map_err(|_| MSG)?;
+    if u.scheme() != "http" && u.scheme() != "https" {
+        return Err(MSG);
+    }
+    if !u.username().is_empty() || u.password().is_some() {
+        return Err("Put the key under Settings › Keys, not in the address.");
+    }
+    if u.query().is_some() || u.fragment().is_some() {
+        return Err("The address must not have a ? or # part.");
+    }
+    if !is_local_host(u.host_str().unwrap_or("")) {
+        return Err("A local server must be on this computer (127.0.0.1) or a private network address (10.x, 172.16-31.x, 192.168.x).");
+    }
+    Ok(u.as_str().trim_end_matches('/').to_string())
+}
+
+/// True for `localhost`, loopback and private-network IP literals (see [`check_local_url`]).
+pub fn is_local_host(host: &str) -> bool {
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    if bare.eq_ignore_ascii_case("localhost") {
+        return true;
+    }
+    match bare.parse::<IpAddr>() {
+        Ok(IpAddr::V4(v4)) => v4.is_loopback() || v4.is_private(),
+        Ok(IpAddr::V6(v6)) => v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00,
+        Err(_) => false,
+    }
+}
+
+/// True when the address's host is this computer.
+pub fn is_loopback_url(url: &str) -> bool {
+    let Ok(u) = Url::parse(url) else { return false };
+    let host = u.host_str().unwrap_or("");
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    bare.eq_ignore_ascii_case("localhost") || bare.parse::<IpAddr>().map(|ip| ip.is_loopback()).unwrap_or(false)
+}
+
+/// The address a test asks: `<base>/models` for a base with a path (e.g. ending in `/v1`), else `<base>/v1/models`.
+pub fn models_url(base: &str) -> String {
+    api_url(base, "models")
 }
 
 /// Model ids from an OpenAI-style `{ data: [{ id }] }` answer: allow-listed characters, at most 128 each and
@@ -286,6 +398,25 @@ pub fn parse_models(text: &str) -> Option<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_servers_take_http_only_on_this_computer_or_the_private_network() {
+        assert_eq!(check_local_url("http://127.0.0.1:1234/v1/").unwrap(), "http://127.0.0.1:1234/v1");
+        assert!(check_local_url("http://localhost:11434").is_ok());
+        assert!(check_local_url("http://192.168.1.20:1234/v1").is_ok());
+        assert!(check_local_url("http://[::1]:8080").is_ok());
+        for bad in ["http://example.com:1234", "http://8.8.8.8/v1", "http://169.254.169.254/", "ftp://127.0.0.1/",
+                    "http://u:p@127.0.0.1/", "http://127.0.0.1/?a=1", "http://localhost.evil.test/"] {
+            assert!(check_local_url(bad).is_err(), "{bad}");
+        }
+        let with_key = |url: &str| check_connection(&json!({"id":"lm","name":"LM","kind":"local","baseUrl":url,"secret":"LM_KEY"}));
+        assert!(with_key("http://127.0.0.1:1234/v1").is_ok());
+        assert!(with_key("http://192.168.1.20:1234/v1").is_err());
+        assert!(with_key("https://192.168.1.20:1234/v1").is_ok());
+        assert!(check_connection(&json!({"id":"x","name":"X","kind":"openai","baseUrl":"http://127.0.0.1:1234/v1"})).is_err());
+        assert!(Kind::Local.is_chat() && Kind::Gitea.is_forge() && !Kind::Mcp.is_chat());
+    }
+
 
     fn conn(url: &str, secret: Option<&str>) -> Value {
         json!({ "id": "lab-1", "name": "Lab \u{202e}gateway", "kind": "p2p-ai", "baseUrl": url, "secret": secret })
@@ -373,6 +504,9 @@ mod tests {
     fn model_lists_are_allow_listed_and_capped() {
         assert_eq!(models_url("https://e.com/v1"), "https://e.com/v1/models");
         assert_eq!(models_url("https://e.com"), "https://e.com/v1/models");
+        assert_eq!(models_url("https://api.groq.com/openai/v1"), "https://api.groq.com/openai/v1/models");
+        assert_eq!(api_url("https://generativelanguage.googleapis.com/v1beta/openai", "chat/completions"), "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+        assert_eq!(api_url("https://open.bigmodel.cn/api/paas/v4", "models"), "https://open.bigmodel.cn/api/paas/v4/models");
         let many: Vec<Value> = (0..300).map(|i| json!({"id": format!("m{i}")})).collect();
         assert_eq!(
             parse_models(&json!({"data": many}).to_string())

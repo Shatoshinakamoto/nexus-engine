@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "400d6179ce185bc0fb2fa960afa8f0d04f0c563abd2fceafb65f23f6c1eafcf5",
+   "size": 2166
+  },
+  "command.txt": {
+   "sha256": "d0602f1834e2dd769a0e7b7195f491a1a72ce05cba92aeb94b56a82959bc9784",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "703ef1f6a3ef48e45e0d27910c7e9eee006ab64e6a4847915e16aa77d1a08c15",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "56833f5b8a989d342404cb19a3ab9e1a968ccf54199fa81f4526cd943c216bc8",
+   "size": 1189
+  },
+  "results/kernels_results.json": {
+   "sha256": "1a515d170b347c939687bde6002031d59cc2dd4a452db445e767e5e94a14cbce",
+   "size": 3861
+  },
+  "results/summary.txt": {
+   "sha256": "e53cfd5f6bc451bcf247d21fa678a4bc698664f176569fb7b28d4502e60f454b",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51cd7fe2c0df3863cbfded6f13e30ecf03869389ad6dd8f5b52cb07f8d3988c9",
+  "run_id": "2026-12-05_190854Z_runtime-nns_71aebbd"
+ },
+ "run": {
+  "area": "runtime-cpu-kernels",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "03f40226e5af5ef17e1f342452ac265cfd579e91",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:14:59Z",
+  "dirty": true,
+  "duration_s": 892.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201459Z_runtime-cpu-kernels_03f4022",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Brainstorm faster parallel runtime methods (RTM-5, RTM-6, RTM-7)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CPU kernel modes classic/exact/fast/int8: decode speed, greedy-token equality on 6 real models, batched width curve",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

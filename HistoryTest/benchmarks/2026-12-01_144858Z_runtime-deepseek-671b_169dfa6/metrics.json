@@ -1,0 +1,49 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-deepseek-671b",
+  "bench_id": "2026-12-01_144858Z_runtime-deepseek-671b_169dfa6",
+  "branch_or_pr": "claude/project-thread-hn5ooy",
+  "category": "disk-throughput",
+  "commit": "169dfa6e",
+  "date_utc": "2026-12-01T14:48:58Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:22:43Z",
+  "source_run": "2026-12-01_144858Z_runtime-deepseek-671b_169dfa6",
+  "title": "671B prefill A/B on the owner's PC: page-in prefetch on vs off, batched vs token by token",
+  "verdict": "fail"
+ },
+ "headline": "first token 471.8 s",
+ "metrics": [
+  {
+   "context": "(a) batched + prefetch: 471.8 s to the first token, routed experts 543 s, peak 70.9 GB, disk 387 MB/s. (b) token by token + prefetch: no token in 1500 s, killed. (c) batched without prefetch: 346.3 s to the first token,...",
+   "name": "read_throughput",
+   "source": "RUN.md",
+   "unit": "MB/s",
+   "value": 387.0
+  },
+  {
+   "context": "...(c) batched without prefetch: 346.3 s to the first token, routed experts 356 s, peak 86.4 GB, disk 423 MB/s. (a) and (c) both answered 'The capital of France is Paris.'...",
+   "name": "read_throughput",
+   "source": "RUN.md",
+   "unit": "MB/s",
+   "value": 423.0
+  },
+  {
+   "context": "(a) batched + prefetch: 471.8 s to the first token, routed experts 543 s, peak 70.9 GB, disk 387 MB/s. (b) token by token + prefetch: no token in 1500 s, killed. (c) batched without prefetch: 346.3 s to the first token,...",
+   "name": "time_to_first_token",
+   "source": "RUN.md",
+   "unit": "s",
+   "value": 471.8
+  },
+  {
+   "context": "...387 MB/s. (b) token by token + prefetch: no token in 1500 s, killed. (c) batched without prefetch: 346.3 s to the first token, routed experts 356 s, peak 86.4 GB, disk 423 MB/s. (a) and (c) both answered 'The capital of...",
+   "name": "time_to_first_token",
+   "source": "RUN.md",
+   "unit": "s",
+   "value": 346.3
+  }
+ ],
+ "schema": 1
+}

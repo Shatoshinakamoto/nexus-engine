@@ -200,6 +200,13 @@ enum Commands {
         /// DP target delta (with --dp-noise; at most 0.001, keep it below 1 / rows).
         #[arg(long, default_value_t = 1e-5)]
         dp_delta: f64,
+        /// Privacy budget for the training data (with --dp-noise): epsilon of all DP runs on the same data file
+        /// (matched by content hash) together; a run that would pass it is refused before training (0.1-100).
+        #[arg(long, default_value_t = 8.0)]
+        dp_max_epsilon: f64,
+        /// Folder of the privacy ledgers (default: `dp-ledger` next to the growth limits file).
+        #[arg(long)]
+        dp_ledger: Option<PathBuf>,
     },
 
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
@@ -948,6 +955,51 @@ enum NxnAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
+    /// OGEC-13: write a signed efferent profile (measured output-side numbers) for a generator component.
+    /// Only the `sd-turbo` preset exists today; the component is the SD-Turbo U-Net file, named by its SHA-256.
+    /// Never overwrites an existing file.
+    Efferent {
+        /// The SD-Turbo folder (its `unet/diffusion_pytorch_model.safetensors` is the component).
+        #[arg(long)]
+        component_dir: PathBuf,
+        /// Which measured values to write (`sd-turbo`).
+        #[arg(long, default_value = "sd-turbo")]
+        preset: String,
+        /// Output `.nxn` path (default: `<component-dir>/efferent.nxn`; must not exist).
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Signing key (default: NEXUS_UPDATE_KEY or the per-user update-signing key).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
+    /// OGEC-13: verify an efferent profile against its component and print it as JSON (exit 1 when refused).
+    InspectEfferent {
+        /// The SD-Turbo folder the profile is for.
+        #[arg(long)]
+        component_dir: PathBuf,
+        /// The `.nxn` file (default: `<component-dir>/efferent.nxn`).
+        #[arg(long)]
+        file: Option<PathBuf>,
+        /// Extra trusted key id (16 lowercase hex characters); repeatable.
+        #[arg(long = "trust")]
+        trust: Vec<String>,
+        /// Signing key file whose id is trusted (default: NEXUS_UPDATE_KEY or the per-user key).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
+}
+
+/// The component digest of an SD-Turbo folder: SHA-256 of its U-Net file (the same digest the image engine
+/// records as `model_sha256`). Regular files only (CWE-59).
+fn sd_turbo_component_digest(dir: &std::path::Path) -> Result<[u8; 32], String> {
+    let unet = dir.join("unet").join("diffusion_pytorch_model.safetensors");
+    let meta = std::fs::symlink_metadata(&unet).map_err(|_| "no unet/diffusion_pytorch_model.safetensors in the folder".to_string())?;
+    // A symlinked folder entry is allowed (models are often linked), but the file itself must resolve to a regular file.
+    if !(meta.file_type().is_file() || std::fs::metadata(&unet).map(|m| m.is_file()).unwrap_or(false)) {
+        return Err("the U-Net is not a regular file".into());
+    }
+    let hexd = nexus_runtime::native_io::sha256_file(&unet).map_err(|e| e.to_string())?;
+    nexus_runtime::nxn::parse_sha256_hex(&hexd).ok_or_else(|| "digest error".to_string())
 }
 
 /// `nexus-runtime elastic ...` actions (see docs/commands/elastic.md).
@@ -1038,7 +1090,59 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
     let key_path = |key: Option<PathBuf>| -> Result<PathBuf, String> {
         key.or_else(nexus_runtime::nxu::default_key_path).ok_or_else(|| "no signing key path".to_string())
     };
+    let trusted_set = |trust: Vec<String>, key: Option<PathBuf>| -> Result<std::collections::BTreeSet<String>, String> {
+        let mut trusted = std::collections::BTreeSet::new();
+        for t in trust {
+            // SECURITY: key ids are exactly 16 lowercase hex characters (CWE-20).
+            if t.len() != 16 || !t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+                return Err("--trust takes a 16-character lowercase hex key id".into());
+            }
+            trusted.insert(t);
+        }
+        let kp = key_path(key)?;
+        if kp.is_file() {
+            trusted.insert(nexus_runtime::media_signing::SigningKey::load_or_create_at(&kp)?.key_id());
+        }
+        Ok(trusted)
+    };
     match action {
+        NxnAction::Efferent { component_dir, preset, out, key } => {
+            // SECURITY: allow-list of presets; only measured values are ever written (CWE-20).
+            let record = match preset.as_str() {
+                "sd-turbo" => nexus_runtime::ogec_profile::EfferentProfile::sd_turbo_measured(),
+                _ => return Err("--preset must be sd-turbo".into()),
+            };
+            let out = out.unwrap_or_else(|| component_dir.join("efferent.nxn"));
+            if out.exists() {
+                return Err("the output already exists; choose a new name".into());
+            }
+            let digest = sd_turbo_component_digest(&component_dir)?;
+            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path(key)?)?;
+            let bytes = nxn::build_efferent(digest, &record, &signing).map_err(|r| r.code().to_string())?;
+            nexus_runtime::nxu::write_update_file(&out, &bytes)?;
+            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
+                "ok": true, "written": out.display().to_string(), "key_id": signing.key_id(),
+                "component_sha256": hex::encode(digest), "profile": record,
+            })).unwrap_or_default());
+            Ok(true)
+        }
+        NxnAction::InspectEfferent { component_dir, file, trust, key } => {
+            let trusted = trusted_set(trust, key)?;
+            let file = file.unwrap_or_else(|| component_dir.join("efferent.nxn"));
+            let bytes = nexus_runtime::nxu::read_update_file(&file, nxn::MAX_FILE_BYTES as u64)
+                .map_err(|_| "the .nxn file is missing, not a regular file, or too large".to_string())?;
+            let digest = sd_turbo_component_digest(&component_dir)?;
+            match nxn::parse_efferent(&bytes, &digest, &trusted) {
+                Ok(e) => {
+                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "efferent": e})).unwrap_or_default());
+                    Ok(true)
+                }
+                Err(r) => {
+                    println!("{}", serde_json::json!({"ok": false, "refused": r.code()}));
+                    Ok(false)
+                }
+            }
+        }
         NxnAction::Profile { model, out, eps, percentile, max_rise_percent, calibration_text, eval_text, key } => {
             // SECURITY: range-check every number before use (CWE-20, NNS-SR-2).
             if !(0.001..=0.5).contains(&eps) || !(0.5..=1.0).contains(&percentile) || !(0.0..=100.0).contains(&max_rise_percent) {
@@ -1708,7 +1812,7 @@ fn train_lora_command(
     max_resident_mb: Option<u64>,
     export_dtype: &str,
     auto: Option<AutoTune>,
-    dp: Option<nexus_runtime::dp::DpParams>,
+    dp: Option<(nexus_runtime::dp::DpParams, f64, Option<PathBuf>)>,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
     use nexus_runtime::lora_train::{
@@ -1728,7 +1832,7 @@ fn train_lora_command(
         return Err(RuntimeError::InvalidInput("lifetime must be 1..=720 hours".into()));
     }
     // SECURITY: DP ranges are allow-listed before any weight is read (CWE-20).
-    if let Some(d) = &dp {
+    if let Some((d, _, _)) = &dp {
         d.validate().map_err(|e| RuntimeError::InvalidInput(e.into()))?;
         if auto.is_some() {
             return Err(RuntimeError::InvalidInput("--dp-noise cannot be combined with --lr auto".into()));
@@ -1872,9 +1976,26 @@ fn train_lora_command(
     );
     // SECURITY: with DP each batch is Poisson-sampled from the OS CSPRNG and each example clipped before noise, so
     // the signed epsilon is what the accountant proves (NT-06).
-    let dp = match dp {
-        Some(p) => Some(nexus_runtime::lora_train::LoraDp::new(p, batch, train.len())?),
-        None => None,
+    let (dp, ledger) = match dp {
+        Some((p, max_eps, dir)) => {
+            let d = nexus_runtime::lora_train::LoraDp::new(p, batch, train.len())?;
+            // SECURITY: one privacy budget per data file (by content hash) across runs; refused before training.
+            let dir = match dir {
+                Some(p) => p,
+                None => nexus_runtime::dp_ledger::default_dir()
+                    .ok_or_else(|| RuntimeError::InvalidInput("no folder for the privacy ledger; pass --dp-ledger".into()))?,
+            };
+            let sha = file_sha256(data)?;
+            let l = nexus_runtime::dp_ledger::load(&dir, &sha).map_err(RuntimeError::InvalidInput)?;
+            let run = nexus_runtime::dp::DpRun { q: d.q, sigma: p.noise_multiplier, steps: steps as u64 };
+            let plan = nexus_runtime::dp_ledger::check(&l, run, p.delta, max_eps).map_err(RuntimeError::InvalidInput)?;
+            eprintln!(
+                "[nexus-runtime] train-lora: privacy budget {:.2}; earlier runs on this data spent {:.2}, after this run {:.2}",
+                plan.max_epsilon, plan.spent, plan.total
+            );
+            (Some(d), Some((dir, l, run, plan)))
+        }
+        None => (None, None),
     };
     let t0 = std::time::Instant::now();
     let mut losses = Vec::with_capacity(steps);
@@ -1956,6 +2077,10 @@ fn train_lora_command(
     let verified = nxu::verify(&bytes, &base, &policy)
         .map_err(|r| RuntimeError::Security(format!("trained update refused by the verifier: {}", r.code())))?;
     nxu::write_update_file(out, &bytes).map_err(RuntimeError::InvalidInput)?;
+    if let Some((dir, mut l, run, _)) = ledger.clone() {
+        nexus_runtime::dp_ledger::record(&dir, &mut l, nexus_runtime::dp::DpRun { steps: tr.steps(), ..run })
+            .map_err(RuntimeError::InvalidInput)?;
+    }
     let max_rel = verified.rel_norms.values().fold(0f64, |m, v| m.max(*v));
     println!(
         "{}",
@@ -1991,6 +2116,8 @@ fn train_lora_command(
                 "delta": d.params.delta,
                 "sample_rate": d.q,
                 "epsilon": d.epsilon(tr.steps()).ok(),
+                "epsilon_total": ledger.as_ref().map(|(_, _, _, p)| p.total),
+                "max_epsilon": ledger.as_ref().map(|(_, _, _, p)| p.max_epsilon),
             })),
         })
     );
@@ -2198,6 +2325,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             dp_noise,
             dp_clip,
             dp_delta,
+            dp_max_epsilon,
+            dp_ledger,
         } => {
             // SECURITY: `auto` or a plain finite number; anything else is refused (CWE-20). The range is checked by
             // LoraConfig::validate.
@@ -2238,7 +2367,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 max_resident_mb,
                 &export_dtype,
                 auto.then_some(AutoTune { profile: tune_profile, rank_given: rank.is_some(), alpha_given: alpha.is_some() }),
-                dp_noise.map(|n| nexus_runtime::dp::DpParams { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta }),
+                dp_noise.map(|n| {
+                    (nexus_runtime::dp::DpParams { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta }, dp_max_epsilon, dp_ledger)
+                }),
             )
         }
         Commands::Serve {
@@ -2787,6 +2918,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 "experts_skipped": res.experts_skipped,
                 "kv_cache_bytes": res.kv_cache_bytes,
                 "ssm_state_bytes": res.ssm_state_bytes,
+                "confidence": res.confidence,
             });
 
             if json {

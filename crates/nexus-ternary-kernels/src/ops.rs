@@ -455,36 +455,137 @@ pub fn rope_apply(
             return Err(TernaryError::CorruptData("invalid YaRN parameters".into()));
         }
     }
+    // LAT-A3: the scaled (sin, cos) of every frequency depends only on the position and the spec's scalars, not on
+    // the layer or on q vs k. A token's q and k in every layer reuse one table from a small per-thread cache instead
+    // of 2 x layers x rope_dim/2 f64 `powf` + `sin_cos`. The table holds exactly the values the loop computed before
+    // (same function, same f64 operations), so the rotation is bit-identical.
+    ROPE_TABLES.with(|cell| {
+        let mut cache = cell.borrow_mut();
+        let idx = match cache.entries.iter().position(|(k, _)| k.matches(pos, spec)) {
+            Some(i) => i,
+            None => {
+                let table = rope_table(pos, spec, half);
+                let key = RopeKey::of(pos, spec);
+                // SECURITY: fixed number of entries, each at most rope_dim/2 pairs (CWE-400).
+                if cache.entries.len() < ROPE_CACHE_ENTRIES {
+                    cache.entries.push((key, table));
+                    cache.entries.len() - 1
+                } else {
+                    let slot = cache.next_victim;
+                    cache.next_victim = (slot + 1) % ROPE_CACHE_ENTRIES;
+                    cache.entries[slot] = (key, table);
+                    slot
+                }
+            }
+        };
+        let table = &cache.entries[idx].1;
+        for (i, &(sin_a, cos_a)) in table.iter().enumerate() {
+            for h in 0..num_heads {
+                let base = h * head_dim;
+                let (x, y) = if interleaved {
+                    (base + 2 * i, base + 2 * i + 1)
+                } else {
+                    (base + i, base + i + half)
+                };
+                let a = vec[x] as f64;
+                let b = vec[y] as f64;
+                vec[x] = (a * cos_a - b * sin_a) as f32;
+                vec[y] = (a * sin_a + b * cos_a) as f32;
+            }
+        }
+    });
+    Ok(())
+}
+
+/// LAT-A3: tables kept per thread (q and k of one token, then the next layer, run on the same thread).
+const ROPE_CACHE_ENTRIES: usize = 4;
+
+/// Identity of one RoPE angle table: the position and every spec scalar the angles depend on, compared by bits
+/// (a NaN or a changed factor can never alias a cached table). `head_dim`, the head count and `interleaved` only
+/// choose which elements are rotated, so they are not part of the key.
+#[derive(Clone)]
+struct RopeKey {
+    pos: usize,
+    rope_dim: usize,
+    theta: u32,
+    freq_scale: u32,
+    mscale: u32,
+    yarn: Option<(u32, usize, u32, u32)>,
+    factors: Option<Vec<u32>>,
+}
+
+impl RopeKey {
+    fn of(pos: usize, s: &RopeSpec<'_>) -> Self {
+        Self {
+            pos,
+            rope_dim: s.rope_dim,
+            theta: s.theta.to_bits(),
+            freq_scale: s.freq_scale.to_bits(),
+            mscale: s.mscale.to_bits(),
+            yarn: s.yarn.map(|(f, o, a, b)| (f.to_bits(), o, a.to_bits(), b.to_bits())),
+            factors: s.factors.map(|f| f.iter().map(|v| v.to_bits()).collect()),
+        }
+    }
+
+    /// True when this key equals [`RopeKey::of`]`(pos, s)`, without allocating.
+    fn matches(&self, pos: usize, s: &RopeSpec<'_>) -> bool {
+        self.pos == pos
+            && self.rope_dim == s.rope_dim
+            && self.theta == s.theta.to_bits()
+            && self.freq_scale == s.freq_scale.to_bits()
+            && self.mscale == s.mscale.to_bits()
+            && self.yarn == s.yarn.map(|(f, o, a, b)| (f.to_bits(), o, a.to_bits(), b.to_bits()))
+            && match (&self.factors, s.factors) {
+                (None, None) => true,
+                (Some(k), Some(f)) => k.len() == f.len() && k.iter().zip(f).all(|(a, b)| *a == b.to_bits()),
+                _ => false,
+            }
+    }
+}
+
+/// Small round-robin cache of RoPE angle tables.
+#[derive(Default)]
+struct RopeCache {
+    entries: Vec<(RopeKey, Vec<(f64, f64)>)>,
+    next_victim: usize,
+}
+
+thread_local! {
+    static ROPE_TABLES: std::cell::RefCell<RopeCache> = std::cell::RefCell::new(RopeCache::default());
+}
+
+/// The scaled `(sin, cos)` of each of the `half` frequencies at `pos`: the exact per-frequency computation
+/// `rope_apply` always did (llama.cpp / Hugging Face angles, LongRoPE divisors, YaRN ramp, attention factor).
+/// The caller has validated `spec` (finite positive scalars, `half` factors).
+fn rope_table(pos: usize, spec: &RopeSpec<'_>, half: usize) -> Vec<(f64, f64)> {
+    let RopeSpec {
+        rope_dim,
+        theta,
+        freq_scale,
+        factors,
+        mscale,
+        yarn,
+        ..
+    } = *spec;
     let corr = yarn.map(|(_, orig, bf, bs)| yarn_corr_dims(rope_dim, orig, theta as f64, bf as f64, bs as f64));
     let yarn_mscale = yarn.map_or(1.0, |(factor, ..)| 1.0 + 0.1 * (factor as f64).ln());
     let pos_f = pos as f64 * if yarn.is_some() { 1.0 } else { freq_scale as f64 };
-    for i in 0..half {
-        let freq = (theta as f64).powf(-((2 * i) as f64) / (rope_dim as f64));
-        let divisor = factors.map_or(1.0, |f| f[i] as f64);
-        let mut angle = pos_f * freq / divisor;
-        if let (Some((factor, ..)), Some((low, high))) = (yarn, corr) {
-            // rope_yarn_ramp(i0 = 2i): 1 below `low` (extrapolate), 0 above `high` (interpolate).
-            let y = (i as f64 - low) / (high - low).max(0.001);
-            let mix = 1.0 - y.clamp(0.0, 1.0);
-            angle = (angle / factor as f64) * (1.0 - mix) + angle * mix;
-        }
-        let (sin_a, cos_a) = angle.sin_cos();
-        let m = mscale as f64 * yarn_mscale;
-        let (sin_a, cos_a) = (sin_a * m, cos_a * m);
-        for h in 0..num_heads {
-            let base = h * head_dim;
-            let (x, y) = if interleaved {
-                (base + 2 * i, base + 2 * i + 1)
-            } else {
-                (base + i, base + i + half)
-            };
-            let a = vec[x] as f64;
-            let b = vec[y] as f64;
-            vec[x] = (a * cos_a - b * sin_a) as f32;
-            vec[y] = (a * sin_a + b * cos_a) as f32;
-        }
-    }
-    Ok(())
+    (0..half)
+        .map(|i| {
+            let freq = (theta as f64).powf(-((2 * i) as f64) / (rope_dim as f64));
+            let divisor = factors.map_or(1.0, |f| f[i] as f64);
+            let mut angle = pos_f * freq / divisor;
+            if let (Some((factor, ..)), Some((low, high))) = (yarn, corr) {
+                // rope_yarn_ramp(i0 = 2i): 1 below `low` (extrapolate), 0 above `high` (interpolate).
+                let y = (i as f64 - low) / (high - low).max(0.001);
+                let mix = 1.0 - y.clamp(0.0, 1.0);
+                angle = (angle / factor as f64) * (1.0 - mix) + angle * mix;
+            }
+            let (sin_a, cos_a) = angle.sin_cos();
+            let m = mscale as f64 * yarn_mscale;
+            (sin_a * m, cos_a * m)
+        })
+        .collect()
 }
 
 /// GELU with the tanh approximation (`gelu_pytorch_tanh`, used by Gemma's GeGLU MLP).
@@ -636,7 +737,9 @@ pub fn gqa_attention_step_paged(
 }
 
 /// Softmax over `scores` plus one extra logit `sink` whose probability is dropped (gpt-oss attention sinks).
-fn softmax_with_sink(scores: &mut [f32], sink: f32) {
+///
+/// Public so the runtime's compressed-KV attention (`kv_attention.rs`) uses the same arithmetic.
+pub fn softmax_with_sink(scores: &mut [f32], sink: f32) {
     let max = scores.iter().copied().fold(sink, f32::max);
     let mut sum = ((sink - max) as f64).exp();
     for v in scores.iter_mut() {
@@ -683,6 +786,46 @@ pub fn gqa_attention_step_paged_ext(
     opts: AttentionOptions<'_>,
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
+    gqa_attention_step_paged_heads(
+        q,
+        k_pages,
+        v_pages,
+        page_tokens,
+        seq_len,
+        num_q_heads,
+        num_kv_heads,
+        head_dim,
+        opts,
+        0..num_q_heads,
+        out,
+    )
+}
+
+/// [`gqa_attention_step_paged_ext`] for the query heads in `heads` only (LAT-1, latency plan).
+///
+/// `out` holds just those heads: `heads.len() * head_dim` floats, head `heads.start` first. Each head's arithmetic is
+/// exactly the arithmetic of the full call (same dot products, same softmax, same accumulation order), so splitting
+/// the heads into disjoint ranges and running the ranges on different threads gives bit-identical output. This is
+/// what lets the runtime spread attention over cores without changing any result.
+///
+/// # Security
+/// Same validation as the full kernel plus a range check: `heads` must be non-empty and inside `0..num_q_heads`, and
+/// `out` must be exactly the range's size (`CWE-125`, `CWE-787`, `CWE-20`). Every page access is bounds-checked
+/// against `seq_len` and the page count before slicing.
+#[allow(clippy::too_many_arguments)]
+pub fn gqa_attention_step_paged_heads(
+    q: &[f32],
+    k_pages: &[&[f32]],
+    v_pages: &[&[f32]],
+    page_tokens: usize,
+    seq_len: usize,
+    num_q_heads: usize,
+    num_kv_heads: usize,
+    head_dim: usize,
+    opts: AttentionOptions<'_>,
+    heads: core::ops::Range<usize>,
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
     if opts
         .sinks
         .is_some_and(|s| s.len() != num_q_heads || s.iter().any(|v| !v.is_finite()))
@@ -711,12 +854,20 @@ pub fn gqa_attention_step_paged_ext(
             "num_q_heads ({num_q_heads}) must be divisible by num_kv_heads ({num_kv_heads})"
         )));
     }
+    // SECURITY: the head range must be a non-empty sub-range of the query heads (CWE-125, CWE-20).
+    if heads.start >= heads.end || heads.end > num_q_heads {
+        return Err(TernaryError::CorruptData(format!(
+            "attention head range {}..{} is empty or outside 0..{num_q_heads}",
+            heads.start, heads.end
+        )));
+    }
     let q_len = num_q_heads * head_dim;
+    let out_len = (heads.end - heads.start) * head_dim;
     let kv_stride = num_kv_heads * head_dim;
     let pages_needed = seq_len.div_ceil(page_tokens);
-    if q.len() != q_len || out.len() != q_len {
+    if q.len() != q_len || out.len() != out_len {
         return Err(TernaryError::InputLengthMismatch {
-            expected: q_len,
+            expected: if q.len() != q_len { q_len } else { out_len },
             found: if q.len() != q_len { q.len() } else { out.len() },
         });
     }
@@ -739,7 +890,30 @@ pub fn gqa_attention_step_paged_ext(
     // Sliding window: the first attended token. Tokens before it are masked (weight exactly zero).
     let first = opts.window.map_or(0, |w| seq_len.saturating_sub(w));
     let mut scores = vec![0.0f32; seq_len - first];
-    for qh in 0..num_q_heads {
+    // LAT-3: exact AVX2 path (same bits, see `attention_fast.rs`); `NEXUS_CPU_KERNELS=classic` keeps the loop below.
+    if crate::attention_fast::enabled() {
+        for qh in heads.clone() {
+            let kvh = qh / group_size;
+            let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
+            crate::attention_fast::scores(q_slice, k_pages, page_tokens, kv_stride, kvh, first, scale, opts.softcap, &mut scores);
+            match opts.sinks {
+                Some(sinks) => softmax_with_sink(&mut scores, sinks[qh]),
+                None => softmax_inplace(&mut scores),
+            }
+            let o = qh - heads.start;
+            crate::attention_fast::weighted_values(
+                &scores,
+                v_pages,
+                page_tokens,
+                kv_stride,
+                kvh,
+                first,
+                &mut out[o * head_dim..(o + 1) * head_dim],
+            );
+        }
+        return Ok(());
+    }
+    for qh in heads.clone() {
         let kvh = qh / group_size;
         let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
         for (i, score) in scores.iter_mut().enumerate() {
@@ -747,6 +921,58 @@ pub fn gqa_attention_step_paged_ext(
             let off = (t % page_tokens) * kv_stride + kvh * head_dim;
             let k_slice = &k_pages[t / page_tokens][off..off + head_dim];
             let raw = dot_f32_dispatch(q_slice, k_slice) * scale;
+            *score = match opts.softcap {
+                Some(cap) => cap * (raw / cap).tanh(),
+                None => raw,
+            };
+        }
+        match opts.sinks {
+            Some(sinks) => softmax_with_sink(&mut scores, sinks[qh]),
+            None => softmax_inplace(&mut scores),
+        }
+        let o = qh - heads.start;
+        let out_slice = &mut out[o * head_dim..(o + 1) * head_dim];
+        out_slice.fill(0.0);
+        for (i, &w) in scores.iter().enumerate() {
+            let t = first + i;
+            let off = (t % page_tokens) * kv_stride + kvh * head_dim;
+            let v_slice = &v_pages[t / page_tokens][off..off + head_dim];
+            for d in 0..head_dim {
+                out_slice[d] += w * v_slice[d];
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The pre-LAT-3 scalar attention loop over all heads, kept verbatim as the reference the fast path is tested
+/// against (tests only; options are assumed valid).
+#[cfg(test)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn attention_heads_scalar_for_tests(
+    q: &[f32],
+    k_pages: &[&[f32]],
+    v_pages: &[&[f32]],
+    page_tokens: usize,
+    seq_len: usize,
+    num_q_heads: usize,
+    num_kv_heads: usize,
+    head_dim: usize,
+    opts: AttentionOptions<'_>,
+    out: &mut [f32],
+) {
+    let kv_stride = num_kv_heads * head_dim;
+    let group_size = num_q_heads / num_kv_heads;
+    let scale = opts.scale.unwrap_or(1.0 / (head_dim as f32).sqrt());
+    let first = opts.window.map_or(0, |w| seq_len.saturating_sub(w));
+    let mut scores = vec![0.0f32; seq_len - first];
+    for qh in 0..num_q_heads {
+        let kvh = qh / group_size;
+        let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
+        for (i, score) in scores.iter_mut().enumerate() {
+            let t = first + i;
+            let off = (t % page_tokens) * kv_stride + kvh * head_dim;
+            let raw = dot_f32_dispatch(q_slice, &k_pages[t / page_tokens][off..off + head_dim]) * scale;
             *score = match opts.softcap {
                 Some(cap) => cap * (raw / cap).tanh(),
                 None => raw,
@@ -767,7 +993,6 @@ pub fn gqa_attention_step_paged_ext(
             }
         }
     }
-    Ok(())
 }
 
 /// Selects the top-`k` Mixture-of-Experts (MoE) experts from router `logits`,
@@ -882,6 +1107,10 @@ pub fn matvec_f16(
     x: &[f32],
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
+    // RTM-7: bit-identical F16C kernel unless NEXUS_CPU_KERNELS=classic.
+    if let Some(r) = crate::fast_kernels::try_matvec_f16(rows, cols, data, x, out) {
+        return r;
+    }
     matvec_f16_dispatch(rows, cols, data, x, out)
 }
 
@@ -899,6 +1128,10 @@ pub fn matvec_q8_0(
     x: &[f32],
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
+    // RTM-5: faster kernels (bit-identical by default; NEXUS_CPU_KERNELS=classic|exact|fast|int8).
+    if let Some(r) = crate::fast_kernels::try_matvec_q8_0(rows, cols, data, x, out) {
+        return r;
+    }
     matvec_q8_0_dispatch(rows, cols, data, x, out)
 }
 
@@ -1218,6 +1451,59 @@ mod tests {
         rope_inplace(&mut v, 2, 4, 7, 10_000.0).unwrap();
         let rot_norm: f32 = v.iter().map(|x| x * x).sum::<f32>().sqrt();
         assert!((orig_norm - rot_norm).abs() < 1e-5);
+    }
+
+    /// LAT-A3: results through the per-thread angle cache (hits, evictions, specs that differ only in one scalar or
+    /// one factor) are bit-identical to a cold computation on a fresh thread.
+    #[test]
+    fn rope_table_cache_is_bit_identical_to_cold_computation() {
+        let factors_a: Vec<f32> = (0..8).map(|i| 1.0 + i as f32 * 0.25).collect();
+        let mut factors_b = factors_a.clone();
+        factors_b[3] += 0.5;
+        let input: Vec<f32> = (0..2 * 16).map(|i| (i as f32 * 0.37).sin() * 3.0).collect();
+        let specs = |f: &'static [f32]| RopeSpec {
+            head_dim: 16,
+            rope_dim: 16,
+            theta: 10_000.0,
+            freq_scale: 1.0,
+            factors: Some(f),
+            interleaved: false,
+            mscale: 1.0,
+            yarn: None,
+        };
+        let fa: &'static [f32] = Box::leak(factors_a.into_boxed_slice());
+        let fb: &'static [f32] = Box::leak(factors_b.into_boxed_slice());
+        let cases: Vec<(usize, RopeSpec<'static>)> = vec![
+            (5, specs(fa)),
+            (5, specs(fb)),
+            (6, specs(fa)),
+            (5, RopeSpec { theta: 500_000.0, ..specs(fa) }),
+            (5, RopeSpec { factors: None, yarn: Some((4.0, 4096, 32.0, 1.0)), ..specs(fa) }),
+            (5, RopeSpec { mscale: 1.25, ..specs(fa) }),
+            (5, RopeSpec { interleaved: true, ..specs(fa) }),
+        ];
+        // Cold: every case on its own fresh thread (empty cache).
+        let cold: Vec<Vec<u32>> = cases
+            .iter()
+            .map(|(pos, spec)| {
+                let (pos, spec, mut v) = (*pos, *spec, input.clone());
+                std::thread::spawn(move || {
+                    rope_apply(&mut v, 2, pos, &spec).unwrap();
+                    v.iter().map(|x| x.to_bits()).collect()
+                })
+                .join()
+                .unwrap()
+            })
+            .collect();
+        // Warm: all cases three times over on this thread (hits and round-robin evictions).
+        for _ in 0..3 {
+            for ((pos, spec), want) in cases.iter().zip(&cold) {
+                let mut v = input.clone();
+                rope_apply(&mut v, 2, *pos, spec).unwrap();
+                let got: Vec<u32> = v.iter().map(|x| x.to_bits()).collect();
+                assert_eq!(&got, want, "pos {pos} spec {spec:?}");
+            }
+        }
     }
 
     #[test]

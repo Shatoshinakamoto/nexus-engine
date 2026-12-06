@@ -1,0 +1,11 @@
+id: 2026-12-06_074617Z_runtime-latency_c6d322a
+verdict: partial
+verdict_reason: partial: two known pre-existing failures; no new failure.
+passed: 1303
+failed: 2
+skipped: 9
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c6d322a9
+machine: cloud

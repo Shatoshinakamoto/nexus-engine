@@ -1,0 +1,11 @@
+id: 2026-12-06_062946Z_weightpack_a55595d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.0
+commit: a55595d559a8df032120733a2443e3013283af33
+machine: cloud

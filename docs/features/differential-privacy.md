@@ -30,8 +30,12 @@ means more privacy. δ is the small chance the bound does not hold.
   privacy" switch. Resident and slice-swept training both work. The signed update carries ε, so a `require_dp`
   network accepts it.
 
-**Not yet:** passive LLM runs (NT-05) and a composed budget across several `train-lora` runs on the same data (each run
-reports its own ε; see section 6).
+- One privacy budget across LLM runs (2026-12-05, `dp_ledger.rs`): every DP `train-lora` run or `lora-train` job is
+  recorded under the SHA-256 of its data file; before a run starts, the ε of all earlier runs plus this one is
+  composed with the RDP accountant and the run is refused when it would pass `--dp-max-epsilon` / `dp_max_epsilon`
+  (default 8). The desktop card has a "privacy budget" field and shows the data's spend after a run.
+
+**Not yet:** passive LLM runs (NT-05).
 
 ## 2. How it works
 
@@ -139,8 +143,9 @@ Library use: `dp::epsilon(q, sigma, steps, delta)`, `dp::epsilon_composed(&runs,
   limit the damage from a lying peer.
 - `update sign --dp-epsilon` lets a user write any claim for an adapter trained elsewhere. Use it only for adapters you
   trained with DP.
-- `train-lora` reports ε per run only. Several runs on the same rows add up; until a composed budget exists for LLM
-  runs, add the ε values by hand (an upper bound) and stop when the total is above what you accept.
+- The LLM privacy ledger is matched by the data file's exact bytes. Training on an edited copy of the same rows starts
+  a new ledger; keep one data file per data set. Like the passive budget, the ledger is local and unsigned: deleting
+  it resets the spend.
 - On small data DP costs a lot of learning: on 32 rows, noise 1.0 (ε 8.3) moved the held-out loss 2.57 → 2.13 where
   plain training reached 0.0007 (section 8). Use DP with more rows, or accept a weaker ε.
 - `train-lora` with DP computes one backward pass per sampled example, so a DP step costs about `batch` normal steps.

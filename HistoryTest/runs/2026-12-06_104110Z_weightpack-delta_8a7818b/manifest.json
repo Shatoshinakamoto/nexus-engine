@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0115f070fafe57925ae1f396e235b7a091d24d00646bcda51278c9e5fc119aad",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "e9ef38f5f8f56540a7b6cb14648fa267ddcbfe549d0f75c004a3a9c6bf74a627",
+   "size": 230
+  },
+  "environment.md": {
+   "sha256": "3f0a33d659e52c7a040b4d5d5163394031176a80c47ff34f7a193930d898a2c2",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "67e9fb60ec0abf277c418c2f97293a93d87907287dbc71177b7d45428e8ecd1e",
+   "size": 1284
+  },
+  "results/summary.txt": {
+   "sha256": "baf9d4221debb90bbdb7610a5be849cc92a406ad99acb379a2589a7f8b6013fa",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f85db14745895a96b6bc8d606f1622a93e95f211c2f743a3fb3d611ab3d6493",
+  "run_id": "2026-12-06_102936Z_runtime-latency_4c7eaf8"
+ },
+ "run": {
+  "area": "weightpack-delta",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8a7818bffdf5425e62ec47ecc5f779ccc6ff11b4",
+  "count_unit": "",
+  "date_utc": "2026-12-06T10:41:10Z",
+  "dirty": false,
+  "duration_s": 15.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_104110Z_weightpack-delta_8a7818b",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXWP on a fine-tune: plain vs XOR delta against its base",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

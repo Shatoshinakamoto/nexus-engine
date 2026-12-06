@@ -189,6 +189,19 @@ const TEXT_FINGERPRINTS: &[(&str, &[&str])] = &[
     ("openrail++", &["openrail++"]),
     ("creativeml-openrail-m", &["creativeml open rail-m"]),
     ("llama3.2", &["llama 3.2 community license"]),
+    // LIC-11 (2026-12-05): phrases copied from the published texts (Meta
+    // llama-models repo, Qwen/DeepSeek/Stability/Mistral licence files).
+    ("llama3.1", &["llama 3.1 community license"]),
+    ("llama3.3", &["llama 3.3 community license"]),
+    ("llama4", &["llama 4 community license"]),
+    ("qwen-research", &["qwen research license agreement"]),
+    ("qwen", &["qwen license agreement"]),
+    (
+        "stabilityai-ai-community",
+        &["stability ai community license agreement"],
+    ),
+    ("deepseek", &["deepseek license agreement"]),
+    ("mrl", &["mistral ai research license"]),
     ("gemma", &["gemma terms of use"]),
     (
         "flux-1-dev-non-commercial-license",
@@ -347,6 +360,17 @@ const SPDX_TABLE: &[(&str, &str)] = &[
     ("agpl-3.0", "AGPL-3.0-or-later"),
     ("gpl-3.0", "GPL-3.0-or-later"),
     ("lgpl-3.0", "LGPL-3.0-or-later"),
+    ("llama3.1", "LicenseRef-Llama-3.1-Community"),
+    ("llama3.3", "LicenseRef-Llama-3.3-Community"),
+    ("llama4", "LicenseRef-Llama-4-Community"),
+    ("qwen", "LicenseRef-Qwen-License"),
+    ("qwen-research", "LicenseRef-Qwen-Research-License"),
+    (
+        "stabilityai-ai-community",
+        "LicenseRef-Stability-AI-Community",
+    ),
+    ("deepseek", "LicenseRef-DeepSeek-License"),
+    ("mrl", "LicenseRef-Mistral-Research-License"),
     ("unknown", "NOASSERTION"),
 ];
 
@@ -468,9 +492,29 @@ fn readme_name(dir: &Path, limit: usize) -> Option<String> {
         .find(|n| n.eq_ignore_ascii_case("readme.md"))
 }
 
-/// Extracts `license:` from a README's YAML front matter (line-based, no YAML
-/// library, CWE-502). Returns the first value of a scalar or list.
+/// Extracts the licence from a README's YAML front matter (line-based, no YAML
+/// library, CWE-502).
+///
+/// Returns the first value of `license:` (scalar or list). Hugging Face cards
+/// that use a custom licence write `license: other` plus `license_name: qwen`
+/// (or `deepseek`, `mrl`, `stabilityai-ai-community`, ...); in that case the
+/// `license_name` value is returned instead, so the registry can resolve it
+/// (LIC-11). An unrecognised `license_name` still resolves to `unknown`.
 pub fn front_matter_licence(text: &str) -> Option<String> {
+    let licence = front_matter_key(text, &["license", "licence"])?;
+    if licence.eq_ignore_ascii_case("other") {
+        if let Some(name) = front_matter_key(text, &["license_name", "licence_name"]) {
+            if !name.is_empty() {
+                return Some(name);
+            }
+        }
+    }
+    Some(licence)
+}
+
+/// Returns the first value of one of `keys` in the YAML front matter
+/// (top-level keys only, at most 2 000 lines read, CWE-400).
+fn front_matter_key(text: &str, keys: &[&str]) -> Option<String> {
     let mut lines = text.lines();
     if lines.next().map(str::trim) != Some("---") {
         return None;
@@ -497,7 +541,7 @@ pub fn front_matter_licence(text: &str) -> Option<String> {
             continue;
         };
         let key = k.trim();
-        if key != "license" && key != "licence" {
+        if !keys.contains(&key) {
             continue;
         }
         let v = v.trim();
@@ -1116,5 +1160,68 @@ mod tests {
             "llama3.2"
         );
         assert_eq!(ollama_layer_evidence("custom terms").id, "unknown");
+    }
+
+    /// LIC-11: the opening lines of each newly registered licence (as
+    /// published, 2026-12-05) identify exactly one id, and the Llama
+    /// versions and the two Qwen agreements do not shadow each other.
+    #[test]
+    fn lic11_new_licence_headers() {
+        let cases = [
+            (
+                "LLAMA 3.1 COMMUNITY LICENSE AGREEMENT\nLlama 3.1 Version",
+                "llama3.1",
+            ),
+            (
+                "**LLAMA 3.3 COMMUNITY LICENSE AGREEMENT**\nLlama 3.3",
+                "llama3.3",
+            ),
+            (
+                "LLAMA 4 COMMUNITY LICENSE AGREEMENT\nLlama 4 Version",
+                "llama4",
+            ),
+            (
+                "Qwen LICENSE AGREEMENT\nRelease Date: September 19, 2024",
+                "qwen",
+            ),
+            (
+                "Qwen RESEARCH LICENSE AGREEMENT\nRelease Date",
+                "qwen-research",
+            ),
+            (
+                "STABILITY AI COMMUNITY LICENSE AGREEMENT\nLast Updated",
+                "stabilityai-ai-community",
+            ),
+            (
+                "DEEPSEEK LICENSE AGREEMENT\nVersion 1.0, 23 October 2023",
+                "deepseek",
+            ),
+            ("# Mistral AI Research License\nIf You want to use", "mrl"),
+        ];
+        for (text, id) in cases {
+            assert_eq!(identify_licence_text(text), Some(id), "{text}");
+            // The registry knows the id and gives it an SPDX LicenseRef.
+            assert!(vocab().licenses.contains_key(id), "{id} not in registry");
+            assert!(registry_spdx(id).unwrap().starts_with("LicenseRef-"));
+        }
+    }
+
+    /// LIC-11: `license: other` + `license_name: <id>` resolves through
+    /// `license_name`; an unknown name stays unknown (fail closed).
+    #[test]
+    fn front_matter_license_name_for_other() {
+        let card = "---\nlicense: other\nlicense_name: qwen-research\nlicense_link: x\n---\n";
+        assert_eq!(front_matter_licence(card).as_deref(), Some("qwen-research"));
+        assert_eq!(resolve_declared(vocab(), "qwen-research"), "qwen-research");
+        let card = "---\nlicense: other\nlicense_name: made-up-terms\n---\n";
+        assert_eq!(
+            resolve_declared(vocab(), &front_matter_licence(card).unwrap()),
+            "unknown"
+        );
+        let card = "---\nlicense: other\n---\n";
+        assert_eq!(front_matter_licence(card).as_deref(), Some("other"));
+        // A normal licence ignores license_name.
+        let card = "---\nlicense: mit\nlicense_name: qwen\n---\n";
+        assert_eq!(front_matter_licence(card).as_deref(), Some("mit"));
     }
 }

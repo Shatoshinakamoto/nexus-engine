@@ -204,6 +204,10 @@ pub struct DirectModel {
     /// Not serialised: absolute paths stay on the machine (CWE-200).
     #[serde(skip)]
     pub path: PathBuf,
+    /// LIC-6: the Ollama licence layer text (bounded by the Ollama reader), used only by the opt-in
+    /// licence gate. Not serialised.
+    #[serde(skip)]
+    pub licence_text: Option<String>,
 }
 
 /// A server-safe name from a store reference: `/` -> `__`, `:` -> `--`, anything else outside
@@ -260,14 +264,14 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
                         stem = set_stem;
                     }
                     if crate::server::validate_model_name(&stem).is_ok() {
-                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path });
+                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
                     }
                 }
                 Some(nexus_ollama::DirectSourceKind::Safetensors)
                     if path.is_dir() && crate::server::validate_model_name(&fname).is_ok() =>
                 {
                     let size = dir_size(&path);
-                    out.push(DirectModel { name: fname.clone(), source: DirectSource::Safetensors, label: fname, size_bytes: size, path });
+                    out.push(DirectModel { name: fname.clone(), source: DirectSource::Safetensors, label: fname, size_bytes: size, path, licence_text: None });
                 }
                 _ => {}
             }
@@ -282,6 +286,7 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
                     label: m.full_ref.clone(),
                     size_bytes: m.model_size_bytes,
                     path: m.model_blob_path.clone(),
+                    licence_text: m.license.clone(),
                 });
             }
         }
@@ -303,6 +308,7 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
                     label: m.id.clone(),
                     size_bytes: m.size_bytes,
                     path: m.path.clone(),
+                    licence_text: None,
                 });
             }
         }

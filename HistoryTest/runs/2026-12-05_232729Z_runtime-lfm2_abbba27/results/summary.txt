@@ -1,0 +1,11 @@
+id: 2026-12-05_232729Z_runtime-lfm2_abbba27
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.7
+commit: abbba27c2a0dc4588e08ef648b4ab70941675531
+machine: cloud

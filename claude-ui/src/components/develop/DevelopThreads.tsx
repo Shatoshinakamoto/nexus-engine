@@ -1,91 +1,366 @@
 /**
  * File: claude-ui/src/components/develop/DevelopThreads.tsx
- * Purpose: Develop › Threads (DEV-2): Claude-desktop-projects-style layout. Left: the project's threads as a tree
- *          (chat, planning, brainstorm, research and credits threads, with subagent and swarm threads under their
- *          parent). Right: the open thread's chat with a context meter and the "context shrank" notice; each finished
- *          reply's ```nexus-develop blocks are applied to the board as the model (lib/develop.ts), so the person can
- *          simply text the model "add a goal …" or "start on the roadmap's next step".
- * Inputs: board threads, conversations in the app store, chat events (lib/chat.ts).
- * Security: replies are untrusted; only allow-listed actions are applied, with `as: "model"` so the shell enforces
- *          the model actor's limits (NIST AC-6, OWASP LLM01/LLM06 excessive agency). Text renders through the
- *          Markdown component, which never injects HTML (CWE-79).
+ * Purpose: Develop › open chat (DEV-2, DEV-13..DEV-16), laid out like a Claude desktop chat:
+ *          - the conversation in the middle, prompt cards while it is empty, and the chat's artifacts in a pane on the
+ *            right (Claude's artifact pane); the project's chats and subthreads are in the rail (DevelopRail);
+ *          - a composer with an environment bar (Claude's composer footer): model, Ask / Plan / Auto mode (Claude Code
+ *            permission modes), run settings (temperature and context size, like Google AI Studio's run settings),
+ *            attached folders and knowledge, and a context indicator that opens the context window panel;
+ *          - the context window panel (Claude Code's /context): what fills the window by part, what would be left
+ *            out, and Compact (Claude Code's /compact): the model writes a summary, the chat continues from it in a
+ *            fresh conversation, and the summary rides in the system prompt;
+ *          - while a reply streams, the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as
+ *            context, or after the answer), and every message has Copy, Retry (last reply) and Edit & resend
+ *            (ChatGPT's edit-and-branch, kept linear).
+ *          - (2026-12-06, Claude desktop parity) side panels that can be open together, stacked or side by side
+ *            (DevelopSidePanels: context window, subthreads, artifacts, progress, environment); response styles;
+ *            extended thinking (folded "Thinking" blocks); picture and text-file attachments; slash commands; Stop;
+ *            rename, export as Markdown and delete; thumbs feedback (kept on this computer only); and the fourth
+ *            permission mode, Bypass permissions (time-limited, opened by the person in a native dialog).
+ *          In Auto mode each finished reply's ```nexus-develop blocks are applied as the model; in Plan mode they are
+ *          listed for the person to apply; in Ask mode they are ignored.
+ * Inputs: board threads, conversations in the app store, chat events (lib/chat.ts), proxy model list.
+ * Security: replies are untrusted; only allow-listed actions are applied, always with `as: "model"` (also when the
+ *          person presses Apply in Plan mode, so a click never widens what model text may do; NIST AC-6, OWASP
+ *          LLM01/LLM06). Compaction replies are never parsed for actions. Text renders through the Markdown
+ *          component, which never injects HTML (CWE-79). Temperature and context size come from fixed lists
+ *          (CWE-20); added text is capped by lib/chat injectMessage and the shell (CWE-400). Bypass: only the shell
+ *          opens the window (bypassSet, person + native dialog); the extra actions it allows are re-checked by the
+ *          shell on every call, so a stale window in this view cannot widen rights (NIST AC-6, AC-2(2)). Attached
+ *          files are fenced as data (lib/develop fileBlock) and capped (CWE-400); pictures are re-encoded as PNG.
+ * Attribution: Claude desktop and Claude Code (context window, /compact, permission modes), Google AI Studio (run
+ *          settings), ChatGPT (edit and resend). Ideas only; see CREDITS.md.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { DevelopSidePanels, fmtLeft } from "./DevelopSidePanels";
+import { ConnectorsMenu, forgetConnectorTools, GithubPicker, useConnections, useConnectorTools } from "./DevelopConnectors";
+import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../../lib/images";
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
-import { boardSummary, contextState, developSystemPrompt, estimateTokens, parseDevelopBlocks, threadTree, type ThreadFocus, type ThreadNode } from "../../lib/develop";
-import { sendMessage } from "../../lib/chat";
+import {
+  bypassLeft,
+  CHAT_MODE_HINT,
+  CHAT_MODE_LABEL,
+  CHAT_MODES,
+  fileBlock,
+  loadPanels,
+  MAX_TEXT_FILES,
+  parseSlash,
+  RESPONSE_STYLES,
+  SIDE_PANEL_LABEL,
+  SIDE_PANELS,
+  SLASH_COMMANDS,
+  splitThinking,
+  STYLE_LABEL,
+  togglePanel,
+  withWindowContext,
+  ATTACH_MARK,
+  chatHtml,
+  MAX_SOURCE_CHARS,
+  parseRemoteModel,
+  splitAttachments,
+  webBlock,
+  type WebSource,
+  type PanelLayout,
+  type ResponseStyle,
+  type SidePanel,
+  chatSystemPrompt,
+  COMPACT_PROMPT,
+  contextBreakdown,
+  describeAction,
+  estimateTokens,
+  parseDevelopBlocks,
+  parseToolBlocks,
+  toolResultBlock,
+  toolsPrompt,
+  MAX_TOOL_ROUNDS,
+  projectArtifacts,
+  PROMPT_CARDS,
+  type ChatMode,
+  type ParsedAction,
+  type ThreadFocus,
+} from "../../lib/develop";
+import { activeStream, conversationMarkdown, injectMessage, persist, sendMessage, sendRemote, setConversationModel, type AddKind } from "../../lib/chat";
 import { Markdown } from "../../lib/markdown";
-import { getState, navigate, newId, setState, toast, useApp, type Conversation } from "../../lib/store";
+import { getState, navigate, setState, toast, useApp, useAsync, type ChatTurn } from "../../lib/store";
 import { useBridge } from "../../lib/bridge-context";
-import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Select, TextArea } from "../ui";
+import { Badge, Button, Callout, Card, EmptyState, Input, Select, TextArea } from "../ui";
+import { Icon } from "../Icon";
 import type { DevPanelProps } from "../../views/Develop";
-
-const KIND_LABEL: Record<ThreadKind, string> = {
-  chat: "Chat",
-  planning: "Planning",
-  brainstorm: "Brainstorm",
-  research: "Research",
-  credits: "Credits",
-  subagent: "Subagent",
-  swarm: "Swarm",
-};
+import { ensureConversation } from "../../views/developConversation";
+import { ArtifactTile } from "./DevelopHome";
+import { KIND_LABEL } from "./DevelopRail";
 
 const STATUS_TONE = { active: "ok", waiting: "warn", done: "neutral", archived: "neutral" } as const;
 
-/** Creates a conversation for a thread without leaving the Develop tab (lib/chat newConversation switches views). */
-function ensureConversation(model: string): string {
-  const id = newId("conv");
-  const now = Date.now();
-  const conv: Conversation = { id, title: "Develop thread", model, createdAt: now, updatedAt: now, pinned: false, turns: [] };
-  setState((s) => ({ conversations: [conv, ...s.conversations] }));
-  return id;
+/** Allowed run settings (closed lists; CWE-20). */
+const TEMPERATURES = [0, 0.2, 0.4, 0.7, 1.0, 1.3];
+const CONTEXT_SIZES = [4096, 8192, 16384, 32768, 65536, 131072];
+
+/** Per-chat UI choices kept for the session (not on the board: they change nothing a model could misuse). */
+const modeOf = new Map<string, ChatMode>();
+const tempOf = new Map<string, number>();
+const styleOf = new Map<string, ResponseStyle>();
+const thinkOf = new Map<string, boolean>();
+const webOf = new Map<string, boolean>();
+const researchOf = new Map<string, boolean>();
+/** Connector ids switched on per chat (session only; each tool call is still asked in the shell). */
+const mcpOf = new Map<string, string[]>();
+/** Pages Research reads after a search (each capped by the shell and again by webBlock). */
+const RESEARCH_PAGES = 3;
+
+const PANELS_KEY = "nexus.develop.panels";
+const FEEDBACK_KEY = "nexus.develop.feedback";
+
+/** Thumbs feedback per reply, kept in this browser profile only (never sent anywhere). */
+function loadFeedback(): Record<string, "up" | "down"> {
+  try {
+    const v = JSON.parse(localStorage.getItem(FEEDBACK_KEY) ?? "{}") as Record<string, unknown>;
+    const out: Record<string, "up" | "down"> = {};
+    // SECURITY: keep only well-formed entries (localStorage is untrusted input; CWE-20), at most 500.
+    for (const [k, x] of Object.entries(v).slice(-500)) if (/^[\w-]{1,80}$/.test(k) && (x === "up" || x === "down")) out[k] = x;
+    return out;
+  } catch {
+    return {};
+  }
 }
+
+/** Downloads text as a file (export). */
+function download(name: string, text: string, type = "text/markdown"): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** File names that are read as text attachments (anything else must be a picture). */
+const TEXT_FILE = /\.(md|txt|rs|ts|tsx|js|jsx|mjs|py|json|toml|yaml|yml|csv|html|css|sh|ps1|go|java|c|h|cpp|hpp|sql|xml|log)$/i;
 
 function focusOf(kind: ThreadKind): ThreadFocus {
   return kind === "planning" || kind === "brainstorm" || kind === "research" || kind === "credits" ? kind : "chat";
 }
 
-function Tree({ nodes, selected, onSelect, depth = 0 }: { nodes: ThreadNode[]; selected: string | null; onSelect: (id: string) => void; depth?: number }) {
-  return (
-    <ul className="dev-tree" role={depth === 0 ? "tree" : "group"} aria-label={depth === 0 ? "Threads" : undefined}>
-      {nodes.map((n) => (
-        <li key={n.thread.id} role="treeitem" aria-selected={selected === n.thread.id} aria-expanded={n.children.length ? true : undefined}>
-          <button type="button" className={`dev-tree-row${selected === n.thread.id ? " active" : ""}`} style={{ paddingLeft: 8 + depth * 16 }} onClick={() => onSelect(n.thread.id)}>
-            <Badge tone={STATUS_TONE[n.thread.status]}>{KIND_LABEL[n.thread.kind]}</Badge>
-            <span className="dev-tree-title">{n.thread.title}</span>
-          </button>
-          {n.children.length ? <Tree nodes={n.children} selected={selected} onSelect={onSelect} depth={depth + 1} /> : null}
-        </li>
-      ))}
-    </ul>
-  );
+/** Keeps the first `n` turns of a conversation (Edit & resend, Retry). */
+function truncateTurns(convId: string, n: number): void {
+  setState((s) => ({ conversations: s.conversations.map((c) => (c.id === convId ? { ...c, turns: c.turns.slice(0, n), updatedAt: Date.now() } : c)) }));
 }
 
-export default function DevelopThreads({ board, projectId, act, selectedThread, openThread }: DevPanelProps) {
+function fmtK(n: number): string {
+  return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n);
+}
+
+export default function DevelopThreads({ board, projectId, act, selectedThread, openThread, startThread, pendingPrompt, clearPending, workspaces }: DevPanelProps) {
   const bridge = useBridge();
   const conversations = useApp((s) => s.conversations);
   const defaultModel = useApp((s) => s.config?.chat.defaultModel) || "llama3.2";
-  const threads = useMemo(() => board.threads.filter((t) => t.projectId === projectId && t.status !== "archived"), [board, projectId]);
-  const [showArchived, setShowArchived] = useState(false);
-  const archived = board.threads.filter((t) => t.projectId === projectId && t.status === "archived");
-  const tree = useMemo(() => threadTree(showArchived ? [...threads, ...archived] : threads), [threads, archived, showArchived]);
-  const thread = board.threads.find((t) => t.id === selectedThread) ?? threads[0] ?? null;
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<ThreadKind>("planning");
+  const defaultTemp = useApp((s) => s.config?.chat.temperature ?? 0.7);
+  const proxyState = useApp((s) => s.services.find((x) => x.id === "proxy")?.state);
+  const thread = board.threads.find((t) => t.id === selectedThread) ?? null;
+  const project = board.projects.find((p) => p.id === projectId) ?? null;
   const [text, setText] = useState("");
   const [lastApplied, setLastApplied] = useState<{ applied: string[]; skipped: string[] } | null>(null);
+  const [proposals, setProposals] = useState<{ turn: string; actions: ParsedAction[] } | null>(null);
+  const [openArtifact, setOpenArtifact] = useState<string | null>(null);
+  const [panels, setPanelsState] = useState<{ open: SidePanel[]; layout: PanelLayout }>(() => loadPanels(localStorage.getItem(PANELS_KEY)));
+  const lastPanels = useRef<SidePanel[]>([]);
+  const setPanels = (next: { open: SidePanel[]; layout: PanelLayout }) => {
+    localStorage.setItem(PANELS_KEY, JSON.stringify(next));
+    setPanelsState(next);
+  };
+  const showPanel = (pnl: SidePanel) => {
+    if (!panels.open.includes(pnl)) setPanels({ ...panels, open: togglePanel(panels.open, pnl) });
+  };
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [style, setStyleState] = useState<ResponseStyle>("normal");
+  const [thinking, setThinkingState] = useState(false);
+  const [web, setWebState] = useState(false);
+  const [research, setResearchState] = useState(false);
+  const [connectorsOpen, setConnectorsOpen] = useState(false);
+  const [githubOpen, setGithubOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const conns = useConnections();
+  const [mcpOn, setMcpOnState] = useState<string[]>([]);
+  const ctools = useConnectorTools(conns, mcpOn);
+  const [toolRunning, setToolRunning] = useState<string | null>(null);
+  /** Rounds of tool results sent since the person's last message (capped at MAX_TOOL_ROUNDS). */
+  const toolRounds = useRef(0);
+  const [images, setImages] = useState<AttachedImage[]>([]);
+  const [files, setFiles] = useState<{ name: string; text: string }[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [bypassAsk, setBypassAsk] = useState(false);
+  const [bypassMinutes, setBypassMinutes] = useState(30);
+  const [feedback, setFeedback] = useState<Record<string, "up" | "down">>(loadFeedback);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [addKind, setAddKind] = useState<AddKind>("now");
+  const [editFrom, setEditFrom] = useState<number | null>(null);
+  const [mode, setModeState] = useState<ChatMode>(() => (thread ? (modeOf.get(thread.id) ?? "auto") : "auto"));
+  const [temp, setTempState] = useState<number>(() => (thread ? (tempOf.get(thread.id) ?? defaultTemp) : defaultTemp));
+  const compactingTurn = useRef<string | null>(null);
+  const [compacting, setCompacting] = useState(false);
   const conv = thread?.conversationId ? (conversations.find((c) => c.id === thread.conversationId) ?? null) : null;
   const streamingTurns = useRef(new Set<string>());
+  const artifacts = useMemo(() => (thread ? projectArtifacts(board, projectId, thread.id) : []), [board, projectId, thread]);
+  const parent = thread?.parentId ? board.threads.find((t) => t.id === thread.parentId) : null;
+  const children = thread ? board.threads.filter((t) => t.parentId === thread.id && t.status !== "archived") : [];
+  const streaming = conv?.turns.some((t) => t.streaming) ?? false;
+  const canAdd = streaming && !!conv && !!activeStream(conv.id) && !compacting;
+  const bypassMs = bypassLeft(project, now);
+  // A Bypass chat whose window ran out works as Auto until the person turns it on again.
+  const effMode: ChatMode = mode === "bypass" && bypassMs <= 0 ? "auto" : mode;
 
-  const startThread = async (parentId: string | null, k: ThreadKind, t: string) => {
-    const conversationId = ensureConversation(defaultModel);
-    const r = await act("threadCreate", { projectId, title: t, kind: k, parentId, conversationId, model: defaultModel });
-    const v = r.value as { id?: string } | undefined;
-    if (r.ok && v?.id) openThread(v.id);
+  // Ticks once a second only while a Bypass window is open (countdown).
+  useEffect(() => {
+    if (!project?.bypassUntil || project.bypassUntil <= Date.now()) return;
+    const h = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(h);
+  }, [project?.bypassUntil]);
+
+  useEffect(() => {
+    if (!thread) return;
+    setModeState(modeOf.get(thread.id) ?? "auto");
+    setTempState(tempOf.get(thread.id) ?? defaultTemp);
+    setStyleState(styleOf.get(thread.id) ?? "normal");
+    setThinkingState(thinkOf.get(thread.id) ?? false);
+    setWebState(webOf.get(thread.id) ?? false);
+    setResearchState(researchOf.get(thread.id) ?? false);
+    setMcpOnState(mcpOf.get(thread.id) ?? []);
+    toolRounds.current = 0;
+    setConnectorsOpen(false);
+    setGithubOpen(false);
+    setImages([]);
+    setFiles([]);
+    setRenaming(null);
+    setConfirmDelete(false);
+    setBypassAsk(false);
+    setProposals(null);
+    setLastApplied(null);
+    setEditFrom(null);
+  }, [thread?.id, defaultTemp]);
+
+  const setWeb = (v: boolean) => {
+    if (thread) webOf.set(thread.id, v);
+    setWebState(v);
+    if (!v) setResearch(false);
+  };
+  const setResearch = (v: boolean) => {
+    if (thread) researchOf.set(thread.id, v);
+    setResearchState(v);
+    // Research always searches first.
+    if (v && thread) {
+      webOf.set(thread.id, true);
+      setWebState(true);
+    }
   };
 
-  // Apply the board actions of each reply that finished while this thread was open (never re-applies old turns).
+  const setMcp = (id: string, on: boolean) => {
+    const next = on ? [...new Set([...mcpOn, id])] : mcpOn.filter((x) => x !== id);
+    if (thread) mcpOf.set(thread.id, next);
+    setMcpOnState(next);
+  };
+
+  const setMode = (m: ChatMode) => {
+    if (thread) modeOf.set(thread.id, m);
+    setModeState(m);
+  };
+  const setTemp = (v: number) => {
+    if (thread) tempOf.set(thread.id, v);
+    setTempState(v);
+  };
+  const setStyle = (v: ResponseStyle) => {
+    if (thread) styleOf.set(thread.id, v);
+    setStyleState(v);
+  };
+  const setThinking = (v: boolean) => {
+    if (thread) thinkOf.set(thread.id, v);
+    setThinkingState(v);
+  };
+
+  /** Bypass permissions: the shell asks the person in a native dialog before the window opens (bypassSet). */
+  const startBypass = async (minutes: number) => {
+    if (!project) return;
+    const r = await act("bypassSet", { projectId: project.id, minutes });
+    setBypassAsk(false);
+    if (r.ok) {
+      setNow(Date.now());
+      setMode("bypass");
+      toast("info", "Bypass permissions on", `For ${minutes} minutes models in this project may approve and run its checks. Stop bypass ends it at once.`);
+    }
+  };
+  const stopBypass = async () => {
+    if (!project) return;
+    // The kill switch never needs a dialog.
+    await act("bypassSet", { projectId: project.id, minutes: 0 });
+    setNow(Date.now());
+    if (mode === "bypass") setMode("auto");
+  };
+  const pickMode = (m: ChatMode) => {
+    if (m === "bypass" && bypassMs <= 0) {
+      setBypassAsk(true);
+      return;
+    }
+    setBypassAsk(false);
+    setMode(m);
+  };
+
+  // Models the proxy serves, for the picker (same source as the Chat view).
+  const models = useAsync(async () => {
+    const r = await bridge.proxy.call<{ models?: { name?: string }[] }>("tags");
+    if (!r.ok) return { ok: false as const, error: r.error };
+    return { ok: true as const, data: (r.data.models ?? []).map((m) => String(m.name ?? "")).filter(Boolean) };
+  }, [proxyState]);
+  const currentModel = conv?.model || thread?.model || defaultModel;
+  const modelOptions = useMemo(() => {
+    const names = new Set(models.data ?? []);
+    const remoteIds = new Set(conns.remote.map((r) => r.value));
+    if (!remoteIds.has(currentModel)) names.add(currentModel);
+    // Local models first, then models on saved Connections (ids "conn:<id>/<model>"; sent by the shell, asked once).
+    return [...[...names].map((n) => ({ value: n, label: n })), ...conns.remote];
+  }, [models.data, currentModel, conns.remote]);
+  const remote = parseRemoteModel(currentModel);
+
+  const sys = useMemo(
+    () => (thread ? chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors) }) : null),
+    [thread, effMode, board, projectId, style, thinking, research, ctools.connectors],
+  );
+  const breakdown = useMemo(() => {
+    if (!thread || !sys) return null;
+    const lastStats = [...(conv?.turns ?? [])].reverse().find((t) => t.role === "assistant" && t.stats?.promptTokens)?.stats;
+    return contextBreakdown({
+      rulesChars: sys.rulesChars,
+      instructions: project?.instructions ?? "",
+      knowledge: project?.knowledge ?? [],
+      boardChars: sys.boardChars,
+      summaryChars: sys.summaryChars,
+      messages: (conv?.turns ?? []).filter((t) => !t.error && t.content),
+      limit: thread.contextLimit,
+      measuredPrompt: lastStats ? (lastStats.promptTokens ?? 0) + (lastStats.completionTokens ?? 0) : null,
+    });
+  }, [thread, sys, conv, project]);
+
+  /** Applies parsed actions as the model actor and reports what happened. */
+  const applyActions = async (actions: ParsedAction[], skippedIn: string[] = []) => {
+    const applied: string[] = [];
+    const skipped = [...skippedIn];
+    for (const raw of actions) {
+      // Window-power actions need the attached folder and project, which the model cannot know.
+      const a = withWindowContext(raw, { workspaceId: workspaces[0]?.id, projectId });
+      // SECURITY: always the model actor, even when the person pressed Apply; the shell re-checks the action
+      // (and, for checkApprove/checkRun, that the project's Bypass window is open right now).
+      const r = await bridge.develop.act(a.action, a.payload, "model");
+      if (r.ok) {
+        const note = (r.value as { note?: string } | undefined)?.note;
+        applied.push(note ? `${a.action}: ${note}` : a.action);
+      } else skipped.push(`${a.action}: ${r.error}`);
+    }
+    if (applied.length || skipped.length) setLastApplied({ applied, skipped });
+  };
+
+  // Handle each reply that finished while this chat was open (never re-handles old turns).
   useEffect(() => {
     if (!conv || !thread) return;
     const last = conv.turns[conv.turns.length - 1];
@@ -97,200 +372,880 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     if (!streamingTurns.current.has(last.id)) return;
     streamingTurns.current.delete(last.id);
     void (async () => {
-      const parsed = parseDevelopBlocks(last.content);
-      const applied: string[] = [];
-      const skipped = [...parsed.skipped];
-      for (const a of parsed.actions) {
-        // SECURITY: applied as the model actor; the shell re-checks the action and its rights.
-        const r = await bridge.develop.act(a.action, a.payload, "model");
-        if (r.ok) {
-          const note = (r.value as { note?: string } | undefined)?.note;
-          applied.push(note ? `${a.action}: ${note}` : a.action);
-        } else skipped.push(`${a.action}: ${r.error}`);
+      if (compactingTurn.current === last.id) {
+        // Compaction: keep the summary, continue in a fresh conversation (the old one stays in Chat history).
+        compactingTurn.current = null;
+        setCompacting(false);
+        if (last.error || !last.content.trim()) {
+          toast("danger", "Compact did not finish", last.error || "The model returned no summary.");
+          return;
+        }
+        const summary = [thread.summary ? `Earlier: ${thread.summary.slice(0, 800)}` : "", last.content.trim()].filter(Boolean).join("\n\n").slice(0, 16000);
+        const fresh = ensureConversation(conv.model || defaultModel);
+        await act("threadUpdate", { id: thread.id, summary, conversationId: fresh, contextTokens: estimateTokens(summary) });
+        toast("ok", "Context compacted", "The chat continues from a summary; the full history stays in Chat.");
+        return;
+      }
+      if (effMode === "auto" || effMode === "bypass") {
+        const parsed = parseDevelopBlocks(last.content, effMode === "bypass");
+        await applyActions(parsed.actions, parsed.skipped);
+      } else if (effMode === "plan") {
+        const parsed = parseDevelopBlocks(last.content);
+        if (parsed.actions.length) setProposals({ turn: last.id, actions: parsed.actions });
       }
       const tokens = estimateTokens(conv.turns.map((t) => t.content).join("\n"));
-      await act("threadUpdate", { id: thread.id, contextTokens: tokens, ...(contextState(tokens, thread.contextLimit).level === "shrinking" && !thread.shrunkAt ? { shrunk: true } : {}) });
-      if (applied.length || skipped.length) setLastApplied({ applied, skipped });
+      const level = breakdown?.level;
+      await act("threadUpdate", { id: thread.id, contextTokens: tokens, ...(level === "shrinking" && !thread.shrunkAt ? { shrunk: true } : {}) });
+      if (!last.error && ctools.connectors.length) await runTools(last.content);
     })();
-  }, [conv, thread, bridge, act]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conv, thread, bridge, act, effMode]);
 
-  const send = async (message: string) => {
-    if (!thread) return;
-    let convId = thread.conversationId;
-    if (!convId || !getState().conversations.some((c) => c.id === convId)) {
-      convId = ensureConversation(thread.model || defaultModel);
-      await act("threadUpdate", { id: thread.id, conversationId: convId });
+  /**
+   * Runs the tool calls a reply asked for, one by one. SECURITY: only switched-on connectors and listed tools are
+   * accepted (parseToolBlocks), the shell asks the person before every call (native dialog), and results go back
+   * fenced as untrusted data (toolResultBlock). At most MAX_TOOL_ROUNDS rounds per person message, so a model cannot
+   * loop on tools (CWE-400).
+   */
+  const runTools = async (reply: string) => {
+    const tp = parseToolBlocks(reply, ctools.connectors);
+    if (!tp.calls.length && !tp.skipped.length) return;
+    if (toolRounds.current >= MAX_TOOL_ROUNDS) {
+      toast("info", "Tool calls stopped", `At most ${MAX_TOOL_ROUNDS} rounds of tool calls run per message. Send a message to continue.`);
+      return;
     }
-    const system = developSystemPrompt(focusOf(thread.kind), boardSummary(board, projectId), projectId);
-    setText("");
-    setLastApplied(null);
-    const id = await sendMessage(bridge, convId, message, { systemPrompt: system });
-    if (!id) toast("danger", "The message was not sent", "Check that the proxy service is running (Home).");
+    toolRounds.current += 1;
+    const blocks: string[] = [];
+    let declined = 0;
+    for (const c of tp.calls) {
+      const conn = ctools.connectors.find((x) => x.id === c.connector);
+      const name = conn?.name ?? c.connector;
+      setToolRunning(`${name}: ${c.tool}`);
+      try {
+        const r = await bridge.mcp.call(c.connector, c.tool, c.arguments);
+        if (r.ok) blocks.push(toolResultBlock(name, c.tool, r.text, r.isError));
+        else if (r.declined) {
+          declined += 1;
+          blocks.push(`${c.tool} on ${name} did not run: the person declined it.`);
+        } else {
+          if (r.code === "E_SIGN_IN") forgetConnectorTools(c.connector);
+          blocks.push(`${c.tool} on ${name} did not run: ${r.error.replace(/\s+/g, " ").slice(0, 300)}`);
+        }
+      } finally {
+        setToolRunning(null);
+      }
+    }
+    for (const sk of tp.skipped) blocks.push(`Skipped: ${sk}`);
+    // When the person declined every call, stop here rather than asking the model again.
+    if (tp.calls.length && declined === tp.calls.length && !tp.skipped.length) return;
+    if (blocks.length) await send("Tool results", { toolResults: blocks });
   };
 
-  const ctx = thread ? contextState(thread.contextTokens, thread.contextLimit) : null;
+  const send = async (message: string, opts: { compact?: boolean; toolResults?: string[] } = {}) => {
+    if (!thread || !sys) return;
+    // A message the person sends starts a new budget of tool rounds.
+    if (!opts.toolResults) toolRounds.current = 0;
+    let convId = thread.conversationId;
+    if (!convId || !getState().conversations.some((c) => c.id === convId)) {
+      convId = ensureConversation(currentModel);
+      await act("threadUpdate", { id: thread.id, conversationId: convId });
+    }
+    if (editFrom !== null && !opts.compact && !opts.toolResults) {
+      truncateTurns(convId, editFrom);
+      setEditFrom(null);
+    }
+    setText("");
+    setLastApplied(null);
+    setProposals(null);
+    if (opts.compact) setCompacting(true);
+    const imgs = !opts.compact && !opts.toolResults && images.length ? images : [];
+    if (remote && imgs.length) {
+      // SECURITY: pictures never leave the machine through a connection (the shell refuses them too).
+      toast("info", "Pictures stay on this computer", "Pick a local vision model to send pictures.");
+      if (opts.compact) setCompacting(false);
+      return;
+    }
+    const sentFiles = opts.compact || opts.toolResults ? [] : files;
+    if (!opts.compact && !opts.toolResults) {
+      setFiles([]);
+      setImages([]);
+    }
+    // Web search (and Research's page reads) through the shell: only when the person turned it on for this chat.
+    let webText = "";
+    if (!opts.compact && !opts.toolResults && web && conns.enabled && conns.hasSearch) {
+      setSearching(true);
+      try {
+        const q = message.replace(/\s+/g, " ").trim().slice(0, 400);
+        const r = await bridge.web.search(q);
+        if (!r.ok) toast("info", "Web search did not work", r.error);
+        else {
+          const sources: WebSource[] = r.results.map((x) => ({ ...x }));
+          if (research) {
+            const pages = await Promise.allSettled(sources.slice(0, RESEARCH_PAGES).map((x) => bridge.web.fetch(x.url)));
+            pages.forEach((pg, i) => {
+              if (pg.status === "fulfilled" && pg.value.ok) sources[i].text = pg.value.page.text.slice(0, MAX_SOURCE_CHARS);
+            });
+          }
+          if (sources.length) webText = webBlock(q, sources);
+          else toast("info", "No web results", "The search returned nothing; the message goes without web sources.");
+        }
+      } finally {
+        setSearching(false);
+      }
+    }
+    // Attachments go with this message only, after a marker so the chat can fold them: text files and web text as
+    // fenced data blocks, pictures as PNG (local vision models only).
+    const extra = [...sentFiles.map((f) => fileBlock(f.name, f.text)), ...(webText ? [webText] : []), ...(opts.toolResults ?? [])];
+    const note = imgs.length ? `[Attached images: ${imgs.map((x) => x.name).join(", ")}]\n` : "";
+    const full = note + (extra.length ? message + ATTACH_MARK + extra.join("\n\n") : message);
+    if (remote) {
+      const p = sendRemote(bridge, convId, full, remote, { systemPrompt: sys.prompt, temperature: temp });
+      if (opts.compact) {
+        const c = getState().conversations.find((x) => x.id === convId);
+        compactingTurn.current = c?.turns[c.turns.length - 1]?.id ?? null;
+      }
+      const ok = await p;
+      persist(bridge);
+      if (!ok && opts.compact) {
+        compactingTurn.current = null;
+        setCompacting(false);
+      }
+      return;
+    }
+    const id = await sendMessage(bridge, convId, full, {
+      systemPrompt: sys.prompt,
+      temperature: temp,
+      ...(imgs.length ? { images: imgs.map((x) => x.png) } : {}),
+    });
+    if (!id) {
+      if (opts.compact) setCompacting(false);
+      toast("danger", "The message was not sent", "Check that the proxy service is running (Home).");
+      return;
+    }
+    persist(bridge);
+    if (opts.compact) {
+      const c = getState().conversations.find((x) => x.id === convId);
+      compactingTurn.current = c?.turns[c.turns.length - 1]?.id ?? null;
+    }
+  };
+
+  const addToAnswer = async (message: string) => {
+    if (!conv) return;
+    const err = await injectMessage(bridge, conv.id, message, addKind);
+    if (err) toast("info", "Not added", err);
+    else setText("");
+  };
+
+  const stop = () => {
+    const sId = conv ? activeStream(conv.id) : null;
+    if (sId) void bridge.chat.cancel(sId);
+  };
+
+  const exportChat = () => {
+    if (!conv || !thread) return;
+    download(`${thread.title.replace(/[^\w.\- ]/g, "_").slice(0, 80) || "chat"}.md`, conversationMarkdown({ ...conv, title: thread.title }));
+  };
+
+  /** Share: a standalone page of the chat (no scripts, strict CSP), saved where the person chooses. No cloud link. */
+  const shareChat = () => {
+    if (!conv || !thread) return;
+    const html = chatHtml(thread.title, currentModel, conv.turns.filter((t) => !t.error).map((t) => ({ role: t.role, content: splitThinking(t.content).answer })));
+    download(`${thread.title.replace(/[^\w.\- ]/g, "_").slice(0, 80) || "chat"}.html`, html, "text/html");
+    toast("ok", "Chat page saved", "A standalone page with no scripts. Attachments and web text are left out.");
+  };
+
+  /** Slash commands (Claude Code style). Returns true when `t` was a command. */
+  const runSlash = (t: string): boolean => {
+    const c = parseSlash(t);
+    if (!c || !thread) return false;
+    setText("");
+    switch (c.cmd) {
+      case "/context":
+        showPanel("context");
+        break;
+      case "/compact":
+        if (!streaming && conv?.turns.length) void send(COMPACT_PROMPT, { compact: true });
+        break;
+      case "/clear": {
+        const fresh = ensureConversation(currentModel);
+        void act("threadUpdate", { id: thread.id, conversationId: fresh, summary: "", contextTokens: 0 });
+        toast("info", "Chat cleared", "It continues in a fresh conversation; the old one stays in Chat.");
+        break;
+      }
+      case "/mode":
+        if ((CHAT_MODES as string[]).includes(c.arg)) pickMode(c.arg as ChatMode);
+        else toast("info", "Modes", CHAT_MODES.join(", "));
+        break;
+      case "/model":
+        if (c.arg && /^[\w.:\-/]{1,120}$/.test(c.arg)) {
+          if (conv) setConversationModel(conv.id, c.arg);
+          void act("threadUpdate", { id: thread.id, model: c.arg });
+        }
+        break;
+      case "/style":
+        if ((RESPONSE_STYLES as string[]).includes(c.arg)) setStyle(c.arg as ResponseStyle);
+        else toast("info", "Styles", RESPONSE_STYLES.join(", "));
+        break;
+      case "/think":
+        setThinking(!thinking);
+        break;
+      case "/panels":
+        setPanels({ ...panels, open: panels.open.length ? [] : ["context", "subthreads"] });
+        break;
+      case "/export":
+        exportChat();
+        break;
+      case "/rename":
+        if (c.arg) void act("threadUpdate", { id: thread.id, title: c.arg.slice(0, 200) });
+        else setRenaming(thread.title);
+        break;
+      default:
+        toast("info", "Commands", SLASH_COMMANDS.map((x) => x.cmd).join(" "));
+    }
+    return true;
+  };
+
+  const submit = () => {
+    const t = text.trim();
+    if (!t) return;
+    if (!canAdd && runSlash(t)) return;
+    if (canAdd) void addToAnswer(t);
+    else if (!streaming) void send(t);
+  };
+
+  /** Reads picked files: pictures become PNG attachments, known text files become fenced blocks. */
+  const attach = (list: File[]) => {
+    const pics = list.filter((f) => f.type.startsWith("image/"));
+    const texts = list.filter((f) => !f.type.startsWith("image/") && TEXT_FILE.test(f.name));
+    const other = list.length - pics.length - texts.length;
+    if (other > 0) toast("info", "Some files were skipped", "Attach pictures or text and code files.");
+    void Promise.allSettled(pics.slice(0, MAX_IMAGES_PER_MESSAGE).map(toPngAttachment)).then((rs) => {
+      const ok = rs.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      for (const r of rs) if (r.status === "rejected") toast("danger", "Picture not attached", r.reason instanceof Error ? r.reason.message : String(r.reason));
+      if (ok.length) setImages((cur) => [...cur, ...ok].slice(0, MAX_IMAGES_PER_MESSAGE));
+    });
+    void Promise.all(
+      texts.slice(0, MAX_TEXT_FILES).map(async (f) => {
+        // SECURITY: read at most 256 KiB of a file (CWE-400); fileBlock cuts it to 64 KiB.
+        const text = await f.slice(0, 256 * 1024).text();
+        return { name: f.name, text };
+      }),
+    ).then((got) => {
+      if (got.length) setFiles((cur) => [...cur, ...got].slice(0, MAX_TEXT_FILES));
+    });
+  };
+
+  const rate = (turnId: string, v: "up" | "down") => {
+    const next = { ...feedback };
+    if (next[turnId] === v) delete next[turnId];
+    else next[turnId] = v;
+    localStorage.setItem(FEEDBACK_KEY, JSON.stringify(next));
+    setFeedback(next);
+  };
+
+  // Ctrl+Shift+P shows or hides the side panels (keeps the last set to bring back).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        if (panels.open.length) {
+          lastPanels.current = panels.open;
+          setPanels({ ...panels, open: [] });
+        } else setPanels({ ...panels, open: lastPanels.current.length ? lastPanels.current : ["context"] });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panels]);
+
+  const retry = async () => {
+    if (!conv) return;
+    const lastUser = [...conv.turns]
+      .map((t, i) => ({ t, i }))
+      .reverse()
+      .find((x) => x.t.role === "user");
+    if (!lastUser) return;
+    truncateTurns(conv.id, lastUser.i);
+    await send(lastUser.t.content);
+  };
+
+  const editTurn = (t: ChatTurn, i: number) => {
+    setText(t.content);
+    setEditFrom(i);
+  };
+
+  // A chat started from the project home or a prompt card sends its first message once, when it opens.
+  useEffect(() => {
+    if (!thread || !pendingPrompt || pendingPrompt.threadId !== thread.id) return;
+    clearPending();
+    void send(pendingPrompt.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thread?.id, pendingPrompt]);
+
+  const shown = artifacts.find((n) => n.id === openArtifact) ?? null;
+
+  if (!thread) {
+    return (
+      <EmptyState icon="chat" title="Open or start a chat">
+        <p className="muted">Pick a chat in the rail, or start one with New chat. A planning chat turns what you type into goals, todos and roadmap steps on the board.</p>
+      </EmptyState>
+    );
+  }
+
+  const cards = PROMPT_CARDS[focusOf(thread.kind)];
+  const lastAssistant = conv ? [...conv.turns].reverse().find((t) => t.role === "assistant") : undefined;
+  const pct = breakdown ? Math.round(breakdown.share * 100) : 0;
+  const attached = workspaces.length;
+  const knowledgeCount = project?.knowledge?.length ?? 0;
+
+  const slashHints = text.startsWith("/") && !text.includes(" ") && !canAdd ? SLASH_COMMANDS.filter((c) => c.cmd.startsWith(text.trim())) : [];
+  const openArt = (id: string) => {
+    setOpenArtifact(id);
+    showPanel("artifacts");
+  };
 
   return (
-    <div className="dev-split">
-      <Card
-        title="Threads"
-        className="dev-side"
-        actions={
-          <Button size="sm" variant="ghost" onClick={() => setShowArchived((v) => !v)}>
-            {showArchived ? "Hide archived" : `Archived (${archived.length})`}
-          </Button>
-        }
-      >
-        <div className="stack">
-          {tree.length ? <Tree nodes={tree} selected={thread?.id ?? null} onSelect={openThread} /> : <p className="muted small">No threads yet.</p>}
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (title.trim()) void startThread(null, kind, title.trim()).then(() => setTitle(""));
-            }}
-          >
-            <Field label="New thread" htmlFor="dev-thread-title">
-              <Input id="dev-thread-title" value={title} maxLength={200} placeholder="Plan the next release" onChange={(e) => setTitle(e.target.value)} />
-            </Field>
-            <div className="row">
-              <Select
-                aria-label="Thread kind"
-                value={kind}
-                onChange={(e) => setKind(e.target.value as ThreadKind)}
-                options={(["planning", "chat", "brainstorm", "research", "credits"] as ThreadKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))}
-              />
-              <Button type="submit" variant="primary" icon="plus" disabled={!title.trim()}>
-                Start
-              </Button>
-            </div>
-          </form>
-        </div>
-      </Card>
-      <div className="dev-main stack">
-        {!thread ? (
-          <EmptyState icon="chat" title="Open or start a thread">
-            <p className="muted">A planning thread turns what you type into goals, todos and roadmap steps on the board.</p>
-          </EmptyState>
-        ) : (
-          <Card
-            title={thread.title}
-            subtitle={
-              <span className="row small">
-                <Badge tone={STATUS_TONE[thread.status]}>{KIND_LABEL[thread.kind]}</Badge>
-                <span className="muted">{thread.model || defaultModel}</span>
-              </span>
-            }
-            actions={
-              <div className="row">
-                <Button size="sm" icon="users" onClick={() => void startThread(thread.id, "subagent", `Subagent of ${thread.title}`.slice(0, 200))}>
-                  Subagent
-                </Button>
-                <Select
-                  aria-label="Thread status"
-                  value={thread.status}
-                  onChange={(e) => void act("threadUpdate", { id: thread.id, status: e.target.value })}
-                  options={["active", "waiting", "done", "archived"].map((s) => ({ value: s, label: s }))}
-                />
-                {thread.conversationId ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon="external"
-                    onClick={() => {
-                      setState({ activeConversation: thread.conversationId });
-                      navigate("chat");
-                    }}
-                  >
-                    Open in Chat
-                  </Button>
-                ) : null}
-              </div>
-            }
-          >
-            <div className="stack">
-              {ctx ? (
-                <div className="row small">
-                  <span className="muted">Context</span>
-                  <div style={{ flex: 1, minWidth: 120 }}>
-                    <Meter value={Math.round(ctx.share * 100)} label="Context used" />
-                  </div>
-                  <span className="muted num">
-                    {thread.contextTokens.toLocaleString()} / {(thread.contextLimit || 8192).toLocaleString()} tokens (estimate)
-                  </span>
-                </div>
-              ) : null}
-              {ctx?.level === "shrinking" || thread.shrunkAt ? (
-                <Callout tone="warn" title="Context shrank">
-                  This thread is longer than the model can see at once, so the oldest messages are left out of new requests.{" "}
-                  <Button
-                    size="sm"
-                    onClick={() => void send("Summarise this thread so far as one research note on the board (noteAdd, kind research), so nothing important is lost when old messages drop out.")}
-                  >
-                    Save a summary note
-                  </Button>
-                </Callout>
-              ) : ctx?.level === "near" ? (
-                <Callout tone="info">This thread is near the model&apos;s context size; older messages will soon be left out of requests.</Callout>
-              ) : null}
-              <div className="dev-chat" aria-live="polite">
-                {conv?.turns.length ? (
-                  conv.turns.map((t) => (
-                    <div key={t.id} className={`dev-turn ${t.role}`}>
-                      <div className="muted small">{t.role === "user" ? "You" : t.model || "Model"}</div>
-                      {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={t.content || (t.streaming ? "…" : "")} />}
-                    </div>
-                  ))
-                ) : (
-                  <p className="muted small">Try: “Add a goal to ship the Develop tab with a checklist, and a check that runs the unit tests.” The model answers and the board updates itself.</p>
-                )}
-              </div>
-              {lastApplied ? (
-                <Callout tone={lastApplied.skipped.length ? "warn" : "ok"} title="Board updated from the reply">
-                  {lastApplied.applied.length ? <div className="small">Applied: {lastApplied.applied.join(" · ")}</div> : null}
-                  {lastApplied.skipped.length ? <div className="small">Skipped: {lastApplied.skipped.join(" · ")}</div> : null}
-                </Callout>
-              ) : null}
+    <div className={`dev-chatview${panels.open.length ? ` with-panes panes-${panels.layout}` : ""}`} style={panels.layout === "columns" && panels.open.length > 1 ? { ["--panes" as string]: String(panels.open.length) } : undefined}>
+      <section className="dev-chatview-main" aria-label={`Chat: ${thread.title}`}>
+        <header className="dev-chat-head">
+          <div className="dev-chat-head-title">
+            {parent ? (
+              <button type="button" className="linklike small" onClick={() => openThread(parent.id)}>
+                {parent.title}
+              </button>
+            ) : null}
+            {renaming !== null ? (
               <form
-                className="stack"
+                className="row"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (text.trim()) void send(text.trim());
+                  const v = renaming.trim();
+                  if (v) void act("threadUpdate", { id: thread.id, title: v.slice(0, 200) });
+                  setRenaming(null);
                 }}
               >
-                <TextArea
-                  aria-label="Message"
-                  rows={3}
-                  value={text}
-                  maxLength={100000}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Ask the model, or tell it to update goals, todos and the roadmap"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      if (text.trim()) void send(text.trim());
-                    }
-                  }}
-                />
-                <div className="row">
-                  <Button type="submit" variant="primary" icon="send" disabled={!text.trim()}>
-                    Send
-                  </Button>
-                  <span className="muted small">Replies can change the board; you approve and run checks yourself.</span>
-                </div>
+                <Input aria-label="Chat title" value={renaming} maxLength={200} autoFocus onChange={(e) => setRenaming(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
+                <Button size="sm" type="submit">
+                  Save
+                </Button>
               </form>
-              {thread.summary ? (
-                <details>
-                  <summary className="small">Saved summary</summary>
-                  <Markdown text={thread.summary} />
-                </details>
-              ) : null}
+            ) : (
+              <h2 className="dev-tree-title">
+                <button type="button" className="dev-title-btn" title="Rename" onClick={() => setRenaming(thread.title)}>
+                  {thread.title}
+                </button>
+              </h2>
+            )}
+            <span className="row small">
+              <Badge tone={STATUS_TONE[thread.status]}>{KIND_LABEL[thread.kind]}</Badge>
+              {thread.summary ? <Badge tone="info">Compacted</Badge> : null}
+              {bypassMs > 0 ? <Badge tone="danger">{`Bypass ${fmtLeft(bypassMs)}`}</Badge> : null}
+            </span>
+          </div>
+          <div className="row dev-chat-tools">
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-pressed={thread.starred}
+              aria-label={thread.starred ? "Unstar chat" : "Star chat"}
+              title={thread.starred ? "Unstar chat" : "Star chat"}
+              onClick={() => void act("threadUpdate", { id: thread.id, starred: !thread.starred })}
+            >
+              {thread.starred ? "★" : "☆"}
+            </Button>
+            <Button size="sm" variant="ghost" icon="users" onClick={() => void startThread("subagent", `Subagent of ${thread.title}`.slice(0, 200), thread.id)}>
+              Subthread
+            </Button>
+            <Select
+              aria-label="Chat status"
+              value={thread.status}
+              onChange={(e) => void act("threadUpdate", { id: thread.id, status: e.target.value })}
+              options={["active", "waiting", "done", "archived"].map((st) => ({ value: st, label: st === "archived" ? "archive" : st }))}
+            />
+            <Button size="sm" variant="ghost" icon="download" label="Export as Markdown" disabled={!conv?.turns.length} onClick={exportChat} />
+            <Button size="sm" variant="ghost" icon="external" disabled={!conv?.turns.length} onClick={shareChat} title="Save the chat as a standalone page to share">
+              Share
+            </Button>
+            {confirmDelete ? (
+              <>
+                <Button size="sm" variant="danger" onClick={() => void act("threadRemove", { id: thread.id })}>
+                  Delete chat
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                  Keep
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" variant="ghost" icon="trash" label="Delete chat" onClick={() => setConfirmDelete(true)} />
+            )}
+            {thread.conversationId ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="external"
+                label="Open in Chat"
+                onClick={() => {
+                  setState({ activeConversation: thread.conversationId });
+                  navigate("chat");
+                }}
+              />
+            ) : null}
+          </div>
+        </header>
+        <div className="dev-panel-toggles row small" role="group" aria-label="Side panels">
+          {SIDE_PANELS.map((pnl) => (
+            <button
+              key={pnl}
+              type="button"
+              className={`dev-panel-toggle${panels.open.includes(pnl) ? " on" : ""}`}
+              aria-pressed={panels.open.includes(pnl)}
+              onClick={() => setPanels({ ...panels, open: togglePanel(panels.open, pnl) })}
+            >
+              <Icon name={PANEL_ICON[pnl]} size={13} /> {SIDE_PANEL_LABEL[pnl]}
+              {pnl === "subthreads" && children.length ? ` (${children.length})` : pnl === "artifacts" && artifacts.length ? ` (${artifacts.length})` : pnl === "context" && breakdown ? ` ${pct}%` : ""}
+            </button>
+          ))}
+        </div>
+        {breakdown?.level === "shrinking" || thread.shrunkAt ? (
+          <Callout tone="warn" title="Context shrank">
+            {breakdown && breakdown.dropped > 0
+              ? `The ${breakdown.dropped} oldest message${breakdown.dropped === 1 ? " is" : "s are"} left out of new requests. `
+              : "This chat is close to what the model can see at once. "}
+            <Button size="sm" disabled={streaming || compacting} onClick={() => void send(COMPACT_PROMPT, { compact: true })}>
+              Compact now
+            </Button>
+          </Callout>
+        ) : null}
+        {thread.summary ? (
+          <details className="dev-compacted">
+            <summary className="small">
+              <Icon name="layers" size={14} /> Earlier messages were compacted into a summary
+            </summary>
+            <Markdown text={thread.summary} />
+          </details>
+        ) : null}
+        <div className="dev-chat" aria-live="polite">
+          {conv?.turns.length ? (
+            conv.turns.map((t, i) => {
+              const att = t.role === "user" ? splitAttachments(t.content) : null;
+              const parts = t.role === "assistant" ? splitThinking(t.content) : { thinking: "", answer: att?.text ?? t.content };
+              return (
+                <div key={t.id} className={`dev-turn ${t.role}${editFrom !== null && i >= editFrom ? " editing" : ""}`}>
+                  <div className="dev-turn-head muted small">
+                    {t.role === "assistant" ? <span>{t.model || "Model"}</span> : <span className="sr-only">You</span>}
+                    {!t.streaming ? (
+                      <span className="dev-turn-actions">
+                        <Button size="sm" variant="ghost" icon="copy" label="Copy" onClick={() => void navigator.clipboard?.writeText(parts.answer)} />
+                        {t.role === "user" && !streaming ? <Button size="sm" variant="ghost" icon="edit" label="Edit and resend" onClick={() => editTurn(t, i)} /> : null}
+                        {t.role === "assistant" && t.id === lastAssistant?.id && !streaming ? <Button size="sm" variant="ghost" icon="refresh" label="Retry" onClick={() => void retry()} /> : null}
+                        {t.role === "assistant" ? (
+                          <>
+                            <Button size="sm" variant="ghost" aria-pressed={feedback[t.id] === "up"} aria-label="Good response" title="Good response" onClick={() => rate(t.id, "up")}>
+                              👍
+                            </Button>
+                            <Button size="sm" variant="ghost" aria-pressed={feedback[t.id] === "down"} aria-label="Bad response" title="Bad response" onClick={() => rate(t.id, "down")}>
+                              👎
+                            </Button>
+                          </>
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </div>
+                  {parts.thinking ? (
+                    <details className="dev-thinking" open={t.streaming && !parts.answer}>
+                      <summary className="small muted">
+                        <Icon name="sparkles" size={13} /> Thinking
+                      </summary>
+                      <Markdown text={parts.thinking} />
+                    </details>
+                  ) : null}
+                  {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={parts.answer || (t.streaming ? "…" : "")} />}
+                  {att?.attachments ? (
+                    <details className="dev-attached">
+                      <summary className="small muted">
+                        <Icon name="book" size={13} /> Attachments and web sources (sent as data)
+                      </summary>
+                      <pre className="dev-attached-text">{att.attachments}</pre>
+                    </details>
+                  ) : null}
+                  {t.stats?.completionTokens ? (
+                    <div className="muted small num">
+                      {t.stats.promptTokens ?? "?"} in · {t.stats.completionTokens} out{t.stats.totalMs ? ` · ${(t.stats.totalMs / 1000).toFixed(1)} s` : ""}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })
+          ) : (
+            <div className="dev-prompt-cards" role="list" aria-label="Suggested prompts">
+              {cards.map((c) => (
+                <div key={c.title} role="listitem">
+                  <button type="button" className="dev-prompt-card" onClick={() => void send(c.prompt)}>
+                    <strong>{c.title}</strong>
+                    <span className="muted small">{c.prompt}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {artifacts.length ? (
+            <div className="dev-inline-artifacts">
+              {artifacts.slice(0, 4).map((n) => (
+                <ArtifactTile key={n.id} note={n} active={n.id === shown?.id && panels.open.includes("artifacts")} onOpen={() => openArt(n.id)} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {proposals ? (
+          <Card className="dev-proposals" title={`Proposed board changes (${proposals.actions.length})`} subtitle="Plan mode: nothing changed yet. Applied changes keep the model's limited rights.">
+            <ul className="plain-list">
+              {proposals.actions.map((a, i) => (
+                <li key={i} className="row small">
+                  <code className="dev-tree-title">{describeAction(a)}</code>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      void applyActions([a]);
+                      setProposals((p) => (p && p.actions.length > 1 ? { ...p, actions: p.actions.filter((_, j) => j !== i) } : null));
+                    }}
+                  >
+                    Apply
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <div className="row">
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  void applyActions(proposals.actions);
+                  setProposals(null);
+                }}
+              >
+                Apply all
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setProposals(null)}>
+                Dismiss
+              </Button>
             </div>
           </Card>
-        )}
-      </div>
+        ) : null}
+        {lastApplied ? (
+          <Callout tone={lastApplied.skipped.length ? "warn" : "ok"} title="Board updated from the reply">
+            {lastApplied.applied.length ? <div className="small">Applied: {lastApplied.applied.join(" · ")}</div> : null}
+            {lastApplied.skipped.length ? <div className="small">Skipped: {lastApplied.skipped.join(" · ")}</div> : null}
+          </Callout>
+        ) : null}
+        {mode === "bypass" && bypassMs <= 0 ? (
+          <Callout tone="info" title="Bypass permissions ended">
+            This chat works as Auto until you turn Bypass on again.
+          </Callout>
+        ) : null}
+        {bypassMs > 0 ? (
+          <div className="dev-bypass-banner row small" role="status">
+            <Icon name="alert" size={14} />
+            <span>
+              <strong>Bypass permissions on</strong> for this project, {fmtLeft(bypassMs)} left. Models may approve and run its checks without asking; shells, inline code and sudo still ask.
+            </span>
+            <span style={{ flex: 1 }} />
+            <Button size="sm" variant="danger" onClick={() => void stopBypass()}>
+              Stop bypass
+            </Button>
+          </div>
+        ) : null}
+        {bypassAsk ? (
+          <Card className="dev-bypass-ask" title="Turn on Bypass permissions?">
+            <p className="small">
+              For the time you pick, models in this project&apos;s chats may approve and run its checks without asking you for each command. Build tools like cargo or npm run the
+              project&apos;s own scripts, so only do this for code you trust. Shell commands, inline code and anything that raises privileges still ask you. Runs stay inside the attached folder,
+              without your keys, and every run is logged. The app asks you once more in its own dialog.
+            </p>
+            <div className="row">
+              <Select
+                aria-label="Bypass length"
+                value={String(bypassMinutes)}
+                options={[15, 30, 60].map((m) => ({ value: String(m), label: `${m} minutes` }))}
+                onChange={(e) => setBypassMinutes(Number(e.target.value))}
+              />
+              <Button variant="danger" icon="shield" onClick={() => void startBypass(bypassMinutes)}>
+                Turn on
+              </Button>
+              <Button variant="ghost" onClick={() => setBypassAsk(false)}>
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        ) : null}
+        <form
+          className={`dev-composer${canAdd ? " adding" : ""}${effMode === "bypass" ? " bypass" : ""}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            attach(Array.from(e.dataTransfer.files ?? []));
+          }}
+        >
+          {editFrom !== null ? (
+            <div className="row small dev-editing">
+              <span>Editing a sent message: sending replaces it and everything after it.</span>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setEditFrom(null);
+                  setText("");
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          ) : null}
+          {connectorsOpen ? (
+            <ConnectorsMenu
+              web={web}
+              research={research}
+              setWeb={setWeb}
+              setResearch={setResearch}
+              repos={project?.repos ?? []}
+              conns={conns}
+              mcpOn={mcpOn}
+              setMcp={setMcp}
+              mcpFailed={ctools.failed}
+              openGithub={() => {
+                setConnectorsOpen(false);
+                setGithubOpen(true);
+              }}
+              onClose={() => setConnectorsOpen(false)}
+            />
+          ) : null}
+          {githubOpen ? (
+            <GithubPicker
+              repos={project?.repos ?? []}
+              onAdd={(got) => {
+                setFiles((cur) => [...cur, ...got].slice(0, MAX_TEXT_FILES));
+                setGithubOpen(false);
+              }}
+              onClose={() => setGithubOpen(false)}
+            />
+          ) : null}
+          {images.length || files.length ? (
+            <div className="row small dev-attachments" aria-label="Attachments">
+              {images.map((img, i) => (
+                <span key={`i${i}`} className="dev-env-chip">
+                  <Icon name="eye" size={13} /> {img.name}
+                  <button type="button" className="linklike" aria-label={`Remove ${img.name}`} onClick={() => setImages((cur) => cur.filter((_, j) => j !== i))}>
+                    ×
+                  </button>
+                </span>
+              ))}
+              {files.map((f, i) => (
+                <span key={`f${i}`} className="dev-env-chip">
+                  <Icon name="book" size={13} /> {f.name}
+                  <button type="button" className="linklike" aria-label={`Remove ${f.name}`} onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))}>
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {slashHints.length ? (
+            <ul className="plain-list dev-slash" role="listbox" aria-label="Commands">
+              {slashHints.map((c) => (
+                <li key={c.cmd} role="option" aria-selected={false}>
+                  <button type="button" className="dev-pane-row" onClick={() => setText(c.args ? `${c.cmd} ` : c.cmd)}>
+                    <code>{c.cmd}</code>
+                    {c.args ? <span className="muted small">{c.args}</span> : null}
+                    <span className="muted small">{c.help}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <TextArea
+            ref={composerRef}
+            aria-label="Message"
+            rows={3}
+            value={text}
+            maxLength={100000}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={canAdd ? "Add to the answer while it is being written…" : "Reply, type / for commands, or tell the model to update goals, todos, the roadmap or an artifact"}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                submit();
+              } else if (e.key === "Escape" && streaming) {
+                e.preventDefault();
+                stop();
+              }
+            }}
+          />
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            className="sr-only"
+            aria-label="Attach files"
+            accept="image/*,.md,.txt,.rs,.ts,.tsx,.js,.jsx,.mjs,.py,.json,.toml,.yaml,.yml,.csv,.html,.css,.sh,.ps1,.go,.java,.c,.h,.cpp,.hpp,.sql,.xml,.log"
+            onChange={(e) => {
+              const list = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              attach(list);
+            }}
+          />
+          <div className="dev-envbar" role="group" aria-label="Chat environment">
+            <Button size="sm" variant="ghost" icon="plus" label="Attach pictures or files" onClick={() => fileInput.current?.click()} />
+            <Button size="sm" variant="ghost" icon="zap" label="Connectors" aria-expanded={connectorsOpen} onClick={() => setConnectorsOpen((v) => !v)} />
+            <Select
+              aria-label="Model"
+              className="dev-env-model"
+              value={currentModel}
+              options={modelOptions}
+              onChange={(e) => {
+                if (conv) setConversationModel(conv.id, e.target.value);
+                void act("threadUpdate", { id: thread.id, model: e.target.value });
+              }}
+            />
+            <div className="dev-env-modes" role="radiogroup" aria-label="Mode">
+              {CHAT_MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={effMode === m}
+                  title={CHAT_MODE_HINT[m]}
+                  className={`dev-env-mode${effMode === m ? " on" : ""}${m === "bypass" ? " danger" : ""}`}
+                  onClick={() => pickMode(m)}
+                >
+                  {CHAT_MODE_LABEL[m]}
+                </button>
+              ))}
+            </div>
+            <Select aria-label="Style" className="dev-env-style" value={style} options={RESPONSE_STYLES.map((v) => ({ value: v, label: STYLE_LABEL[v] }))} onChange={(e) => setStyle(e.target.value as ResponseStyle)} />
+            <button type="button" className={`dev-env-chip toggle${thinking ? " on" : ""}`} aria-pressed={thinking} title="Extended thinking: the model reasons first, shown folded" onClick={() => setThinking(!thinking)}>
+              <Icon name="sparkles" size={13} /> Think
+            </button>
+            {web ? (
+              <button type="button" className="dev-env-chip toggle on" aria-pressed="true" title={research ? "Research: searches and reads the top pages. Click to turn off." : "Web search is on for this chat. Click to turn off."} onClick={() => setWeb(false)}>
+                <Icon name={research ? "search" : "globe"} size={13} /> {searching ? "Searching…" : research ? "Research" : "Web"}
+              </button>
+            ) : null}
+            {ctools.connectors.length || toolRunning ? (
+              <span className="dev-env-chip" title="Connector tools are on for this chat; you approve each call">
+                <Icon name="zap" size={13} /> {toolRunning ? `Running ${toolRunning}…` : `${ctools.connectors.length} connector${ctools.connectors.length === 1 ? "" : "s"}`}
+              </span>
+            ) : null}
+            {remote ? (
+              <span className="dev-env-chip" title="This model runs on a saved connection: messages leave this computer (you are asked once per connection per run)">
+                <Icon name="link" size={13} /> remote
+              </span>
+            ) : null}
+            <Button size="sm" variant="ghost" icon="settings" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((v) => !v)}>
+              {`T ${temp}`}
+            </Button>
+            <span className="dev-env-chip" title={attached ? `${attached} folder${attached === 1 ? "" : "s"} attached this session` : "No folder attached (Checks › attach)"}>
+              <Icon name="folder" size={13} /> {attached}
+            </span>
+            <span className="dev-env-chip" title={`${knowledgeCount} knowledge entr${knowledgeCount === 1 ? "y" : "ies"} in the project`}>
+              <Icon name="book" size={13} /> {knowledgeCount}
+            </span>
+            <span style={{ flex: 1 }} />
+            {breakdown ? (
+              <button
+                type="button"
+                className={`dev-env-context level-${breakdown.level}`}
+                aria-label={`Context ${pct}% used. Open the context window`}
+                onClick={() => showPanel("context")}
+                title="Context window"
+              >
+                <span className="dev-ring" style={{ ["--p" as string]: `${pct}` }} aria-hidden="true" />
+                {pct}%
+              </button>
+            ) : null}
+            {canAdd ? (
+              <>
+                <Select
+                  aria-label="How to add"
+                  value={addKind}
+                  onChange={(e) => setAddKind(e.target.value as AddKind)}
+                  options={[
+                    { value: "now", label: "Interrupt now" },
+                    { value: "context", label: "Add as context" },
+                    { value: "after", label: "After this answer" },
+                  ]}
+                />
+                <Button type="submit" variant="primary" icon="plus" disabled={!text.trim()}>
+                  Add
+                </Button>
+              </>
+            ) : null}
+            {streaming ? (
+              <Button variant="ghost" icon="stop" label="Stop (Esc)" onClick={stop} />
+            ) : (
+              <Button type="submit" variant="primary" icon="send" disabled={searching || (!text.trim() && !images.length && !files.length)} label={editFrom !== null ? "Resend" : "Send"} />
+            )}
+          </div>
+          {settingsOpen ? (
+            <div className="dev-runsettings" aria-label="Run settings">
+              <label className="row small">
+                <span>Temperature</span>
+                <Select aria-label="Temperature" value={String(temp)} options={TEMPERATURES.map((v) => ({ value: String(v), label: String(v) }))} onChange={(e) => setTemp(Number(e.target.value))} />
+              </label>
+              <label className="row small">
+                <span>Context size</span>
+                <Select
+                  aria-label="Context size"
+                  value={String(thread.contextLimit || 8192)}
+                  options={CONTEXT_SIZES.map((v) => ({ value: String(v), label: `${fmtK(v)} tokens` }))}
+                  onChange={(e) => void act("threadUpdate", { id: thread.id, contextLimit: Number(e.target.value) })}
+                />
+              </label>
+              <span className="muted small">{CHAT_MODE_HINT[effMode]}</span>
+            </div>
+          ) : null}
+        </form>
+      </section>
+      <DevelopSidePanels
+        open={panels.open}
+        layout={panels.layout}
+        setLayout={(l) => setPanels({ ...panels, layout: l })}
+        close={(pnl) => setPanels({ ...panels, open: panels.open.filter((x) => x !== pnl) })}
+        board={board}
+        projectId={projectId}
+        thread={thread}
+        breakdown={breakdown}
+        streaming={streaming}
+        compacting={compacting}
+        onCompact={() => void send(COMPACT_PROMPT, { compact: true })}
+        artifacts={artifacts}
+        shownArtifact={shown}
+        openArtifact={openArt}
+        openThread={openThread}
+        startSubthread={() => void startThread("subagent", `Subagent of ${thread.title}`.slice(0, 200), thread.id)}
+        model={currentModel}
+        mode={effMode}
+        style={style}
+        thinking={thinking}
+        temp={temp}
+        workspaces={workspaces}
+        now={now}
+        onStopBypass={() => void stopBypass()}
+      />
     </div>
   );
 }
 
-export type { DevThread };
+/** Icons of the side-panel toggles. */
+const PANEL_ICON: Record<SidePanel, "gauge" | "users" | "book" | "layers" | "monitor"> = {
+  context: "gauge",
+  subthreads: "users",
+  artifacts: "book",
+  progress: "layers",
+  environment: "monitor",
+};
+
+export type { DevThread, ThreadKind };

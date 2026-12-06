@@ -8,7 +8,10 @@
  * Dependencies: bridge/develop-types.
  */
 
-import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevProject, RoutingPolicy } from "./develop-types";
+import { normalizeRepo } from "../lib/develop";
+import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, NoteFormat, RoutingPolicy } from "./develop-types";
+
+const NOTE_FORMATS: readonly NoteFormat[] = ["markdown", "code", "text", "json", "mermaid", "csv"];
 
 const now = () => Date.now();
 let seq = 0;
@@ -31,7 +34,20 @@ export const DEFAULT_ROUTING: RoutingPolicy = {
 
 function seed(): DevBoard {
   const t = now();
-  const pj: DevProject = { id: "pj_00000000000000d1", name: "NEXUS Engine", description: "Demo project", workspaces: ["~/src/nexus-engine"], docsFolder: "docs/develop", createdAt: t, updatedAt: t };
+  const pj: DevProject = {
+    id: "pj_00000000000000d1",
+    name: "NEXUS Engine",
+    description: "Native runtime, desktop app and the P2P-AI network work.",
+    workspaces: ["~/src/nexus-engine"],
+    docsFolder: "docs/develop",
+    instructions: "Follow CLAUDE.md. Prefer small, tested steps; every goal needs a check.",
+    knowledge: ["CLAUDE.md", "docs/roadmap/MASTER-UNIFIED-ROADMAP.md", "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"],
+    starred: true,
+    archived: false,
+    createdAt: t,
+    updatedAt: t,
+  };
+  const pj2: DevProject = { ...pj, id: "pj_00000000000000d2", name: "P2P-AI network", description: "Gateway routing and clusters.", instructions: "", knowledge: [], starred: false };
   const item = (k: DevItem["kind"], title: string, state: DevItem["state"], priority: DevItem["priority"], extra: Partial<DevItem> = {}): DevItem => ({
     id: id("it"),
     projectId: pj.id,
@@ -87,16 +103,37 @@ function seed(): DevBoard {
     contextLimit: 8192,
     shrunkAt: null,
     summary: "",
+    starred: true,
     createdAt: t,
     updatedAt: t,
   };
-  const sub = { ...th, id: id("th"), parentId: th.id, title: "Subagent: credits scan", kind: "subagent" as const, contextTokens: 900 };
+  const sub = { ...th, id: id("th"), parentId: th.id, title: "Subagent: credits scan", kind: "subagent" as const, contextTokens: 900, starred: false };
+  const bs = { ...th, id: id("th"), title: "Brainstorm: small models, big projects", kind: "brainstorm" as const, contextTokens: 2100, starred: false };
+  const rs = { ...th, id: id("th"), title: "Research: Kanban tools for agents", kind: "research" as const, contextTokens: 1200, starred: false };
+  const gw = { ...th, id: id("th"), projectId: pj2.id, title: "Plan cluster auto-assignment", kind: "planning" as const, contextTokens: 400, starred: false };
+  const old = { ...th, id: id("th"), title: "First sketch of the board", kind: "chat" as const, status: "archived" as const, contextTokens: 300, starred: false };
+  const artifact: DevNote = {
+    id: id("nt"),
+    projectId: pj.id,
+    kind: "artifact",
+    format: "markdown",
+    title: "Develop tab plan (draft)",
+    body: "# Develop tab\n\n- Threads like Claude projects\n- Queue like FocusQueue\n- Checks like local GitHub Actions",
+    sources: [],
+    threadId: th.id,
+    author: "model",
+    createdAt: t,
+    updatedAt: t,
+  };
+  const code: DevNote = { ...artifact, id: id("nt"), format: "code", title: "board.json example", body: '{\n  "version": 1,\n  "projects": []\n}' };
   return {
     version: 1,
     rev: 1,
-    projects: [pj],
-    threads: [th, sub],
+    projects: [pj, pj2],
+    threads: [th, sub, bs, rs, gw, old],
     notes: [
+      artifact,
+      code,
       {
         id: id("nt"),
         projectId: pj.id,
@@ -104,7 +141,8 @@ function seed(): DevBoard {
         title: "Route hard work to ternary nodes",
         body: "Light prompts go to Ollama nodes using at most half a volunteer's capacity; long-context work goes to NEXUS Mamba-hybrid nodes.",
         sources: [],
-        threadId: th.id,
+        threadId: bs.id,
+        format: "",
         author: "model",
         createdAt: t,
         updatedAt: t,
@@ -116,7 +154,8 @@ function seed(): DevBoard {
         title: "Hermes Kanban states",
         body: "triage, todo, ready, running, blocked, review, done, archived.",
         sources: ["https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"],
-        threadId: null,
+        threadId: rs.id,
+        format: "",
         author: "person",
         createdAt: t,
         updatedAt: t,
@@ -185,6 +224,18 @@ export function mockDevelopGet(projectId?: string): { ok: true; board: DevBoard 
   };
 }
 
+/** Mirrors core develop::bypass_refusal: what Bypass permissions never approve for a model. */
+export function bypassRefusal(argv: string[]): string | null {
+  const first = argv[0];
+  if (!first) return null;
+  const base = (first.split(/[\\/]/).pop() ?? first).toLowerCase().replace(/\.exe$/, "");
+  if (["bash", "sh", "zsh", "dash", "fish", "pwsh", "powershell", "cmd", "env", "xargs"].includes(base)) return "Shell commands still need your approval, even with Bypass permissions.";
+  if (["sudo", "su", "doas", "runas", "pkexec", "gsudo"].includes(base)) return "Commands that raise privileges are never approved by a model.";
+  const inline = argv.slice(1).some((a) => ["-c", "-e", "--eval", "-Command", "/c", "/C"].includes(a));
+  if (inline && (base.startsWith("python") || ["node", "deno", "bun", "perl", "ruby", "php"].includes(base))) return "Inline code still needs your approval, even with Bypass permissions.";
+  return null;
+}
+
 /** The demo's develop.act (a subset of the shell's rules). */
 export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>, as?: "person" | "model"): DevelopActResult {
   const x = b();
@@ -194,12 +245,59 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     x.rev += 1;
     return { ok: true, value, rev: x.rev };
   };
-  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "checkApprove", "checkRun", "creditScan", "importWorkflows"].includes(action))
-    return fail("Only the person can do that.");
+  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet"].includes(action)) return fail("Only the person can do that.");
+  // Bypass permissions (mirrors develop_bridge.rs): a model may use the window powers only while the project's window is open.
+  if (model && ["checkApprove", "checkRun", "creditScan", "importWorkflows"].includes(action)) {
+    const pid = action === "checkApprove" || action === "checkRun" ? x.checks.find((c) => c.id === p.id)?.projectId : str(p.projectId);
+    const pr = x.projects.find((q) => q.id === pid);
+    if (!pr || (pr.bypassUntil ?? 0) <= t) return fail("Only the person can do that. (Bypass permissions are off for this project.)");
+    if (action === "checkApprove") {
+      const c = x.checks.find((r) => r.id === p.id);
+      const why = c ? bypassRefusal(c.argv) : null;
+      if (why) return fail(why);
+    }
+  }
   switch (action) {
     case "projectCreate": {
-      const pr: DevProject = { id: id("pj"), name: str(p.name, "Project").slice(0, 200), description: str(p.description), workspaces: [], docsFolder: "docs/develop", createdAt: t, updatedAt: t };
+      if (model && ("instructions" in p || "knowledge" in p || "repos" in p)) return fail("Only the person can set project instructions, knowledge and repositories.");
+      const pr: DevProject = {
+        id: id("pj"),
+        name: str(p.name, "Project").slice(0, 200),
+        description: str(p.description),
+        workspaces: [],
+        docsFolder: "docs/develop",
+        instructions: str(p.instructions),
+        knowledge: [],
+        repos: [],
+        starred: false,
+        archived: false,
+        createdAt: t,
+        updatedAt: t,
+      };
       x.projects.push(pr);
+      return done(pr);
+    }
+    case "projectUpdate": {
+      const pr = x.projects.find((r) => r.id === p.id);
+      if (!pr) return fail("No such project.");
+      if ("bypassUntil" in p) return fail("Use Bypass permissions in the chat to change this.");
+      if (model && ("instructions" in p || "knowledge" in p || "repos" in p || "archived" in p))
+        return fail("Only the person can change project instructions, knowledge, repositories or archiving.");
+      // SECURITY: same allow-list as the shell's forge::check_any_repo: GitHub owner/name or host/path (CWE-20).
+      if (Array.isArray(p.repos) && (p.repos as unknown[]).some((r) => typeof r !== "string" || normalizeRepo(r) !== r))
+        return fail("Repositories must look like owner/name or host/owner/name.");
+      if (
+        Array.isArray(p.knowledge) &&
+        (p.knowledge as unknown[]).some((k) => typeof k !== "string" || (!k.startsWith("https://") && (k.includes("://") || k.startsWith("/") || k.split(/[\\/]/).includes(".."))))
+      )
+        return fail("Knowledge paths must be relative and stay inside the workspace.");
+      for (const k of ["name", "description", "instructions", "docsFolder"] as const) if (typeof p[k] === "string") pr[k] = p[k] as string;
+      if (Array.isArray(p.knowledge)) pr.knowledge = (p.knowledge as string[]).slice(0, 32);
+      if (Array.isArray(p.repos)) pr.repos = [...new Set(p.repos as string[])].slice(0, 16);
+      if (Array.isArray(p.workspaces)) pr.workspaces = (p.workspaces as string[]).slice(0, 8);
+      if (typeof p.starred === "boolean") pr.starred = p.starred;
+      if (typeof p.archived === "boolean") pr.archived = p.archived;
+      pr.updatedAt = t;
       return done(pr);
     }
     case "projectRemove":
@@ -219,6 +317,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         contextLimit: 0,
         shrunkAt: null,
         summary: "",
+        starred: false,
         createdAt: t,
         updatedAt: t,
       };
@@ -228,7 +327,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     case "threadUpdate": {
       const th = x.threads.find((r) => r.id === p.id);
       if (!th) return fail("No such thread.");
-      Object.assign(th, Object.fromEntries(Object.entries(p).filter(([k]) => ["title", "status", "contextTokens", "contextLimit", "summary", "model", "conversationId"].includes(k))), {
+      Object.assign(th, Object.fromEntries(Object.entries(p).filter(([k]) => ["title", "status", "contextTokens", "contextLimit", "summary", "model", "conversationId", "starred"].includes(k))), {
         updatedAt: t,
       });
       if (p.shrunk) th.shrunkAt = t;
@@ -238,7 +337,8 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
       x.threads = x.threads.filter((r) => r.id !== p.id);
       return done({ removed: p.id });
     case "noteAdd": {
-      const n = {
+      if (p.format !== undefined && !(NOTE_FORMATS as readonly string[]).includes(str(p.format))) return fail("format is not one of the allowed values.");
+      const n: DevNote = {
         id: id("nt"),
         projectId: str(p.projectId),
         kind: (str(p.kind) || "brainstorm") as never,
@@ -246,6 +346,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         body: str(p.body),
         sources: Array.isArray(p.sources) ? (p.sources as string[]).filter((s) => /^https?:\/\//.test(s)) : [],
         threadId: str(p.threadId) || null,
+        format: (NOTE_FORMATS as readonly string[]).includes(str(p.format)) ? (str(p.format) as NoteFormat) : "",
         author: model ? ("model" as const) : ("person" as const),
         createdAt: t,
         updatedAt: t,
@@ -429,6 +530,15 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     case "importWorkflows":
       if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
       return done({ found: 0, added: 0 });
+    case "bypassSet": {
+      // The demo has no native dialog; the desktop app asks first (develop_bridge.rs develop_bypass_set).
+      const pr = x.projects.find((q) => q.id === p.projectId);
+      if (!pr) return fail("Unknown project.");
+      const m = Number(p.minutes);
+      if (![0, 15, 30, 60].includes(m)) return fail("Pick 15, 30 or 60 minutes, or 0 to turn it off.");
+      pr.bypassUntil = m === 0 ? 0 : t + m * 60_000;
+      return done({ projectId: pr.id, bypassUntil: pr.bypassUntil });
+    }
     case "routingSet":
       x.routing = { ...DEFAULT_ROUTING, ...(p.policy as Partial<RoutingPolicy>) };
       return done(x.routing);

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c96c8aa3e924058ce1909765d84b8e1f36c6e486c03ab0c7b08c866f3b558c57",
+   "size": 1558
+  },
+  "command.txt": {
+   "sha256": "538a9579d7ad786537656bc2f49318f65405b6237bc3893946de4d75e6d99b15",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "16707f7b611a49ac2845aca79bf82c3ce4419e7d5fbf424b88fb488aa58a3c76",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "2a66916bdde8c2157e52fef9233046286cae257b802df41fa603c93c4788058c",
+   "size": 1706
+  },
+  "results/summary.txt": {
+   "sha256": "043ae4c1ab512b29e90c686a666a81987637f991893190c81b25ab6decdc8933",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f1dd6cfaadb63735ebc200cf1f003aeec65d16f2171000e7e5423ad4258a6c04",
+  "run_id": "2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb"
+ },
+ "run": {
+  "area": "nxu-header-cap",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "ea9dbd0e49c776c34c3a9be92b365626cb41519c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T11:30:55Z",
+  "dirty": true,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_113055Z_nxu-header-cap_ea9dbd0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nxu unit tests after raising the header cap to 512 KiB (NT-14)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

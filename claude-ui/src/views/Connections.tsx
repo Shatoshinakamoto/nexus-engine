@@ -29,6 +29,8 @@ import { shellQuote } from "../shared/playground";
 import { describeP2pJoin, parseP2pJoin, p2pJoinErrorText } from "../shared/p2p-join";
 import { t } from "../strings/en";
 import type { ConnectionInfo, SecretMeta } from "../bridge/types";
+import { ProviderCatalog } from "../components/ProviderCatalog";
+import { ConnectorCatalog } from "../components/ConnectorCatalog";
 
 /** A connection id from a display name: lowercase letters, digits and dashes, 1 to 32 characters. */
 export function connectionId(name: string, taken: readonly string[]): string {
@@ -55,6 +57,23 @@ export function nodeHelperCommands(port: number, tokenFile: string): { token: st
   };
 }
 
+/** Badge text per kind (search kinds feed Develop's web search, plan DEV-26). */
+const KIND_BADGE: Record<ConnectionInfo["kind"], string> = {
+  "p2p-ai": "P2P-AI",
+  openai: "OpenAI-compatible",
+  local: "Local model server",
+  searxng: "Web search (SearXNG)",
+  brave: "Web search (Brave)",
+  mcp: "Connector (MCP)",
+  gitlab: "Code server (GitLab)",
+  gitea: "Code server (Gitea/Forgejo)",
+};
+
+/** True when the address may be saved for that kind: https always; plain http only for local model servers. */
+export function addressAllowed(kind: ConnectionInfo["kind"], url: string): boolean {
+  return url.startsWith("https://") || (kind === "local" && url.startsWith("http://"));
+}
+
 const EMPTY: ConnectionInfo = { id: "", name: "", kind: "p2p-ai", baseUrl: "https://", secret: null };
 
 export function ConnectionsView() {
@@ -64,6 +83,8 @@ export function ConnectionsView() {
   const [items, setItems] = useState<ConnectionInfo[]>([]);
   const [keys, setKeys] = useState<SecretMeta[]>([]);
   const [draft, setDraft] = useState<ConnectionInfo | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [connectorsOpen, setConnectorsOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [results, setResults] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [tokenFile, setTokenFile] = useState("~/.config/nexus/p2p-token");
@@ -108,8 +129,27 @@ export function ConnectionsView() {
     setBusy(null);
     setResults((m) => ({
       ...m,
-      [c.id]: r.ok ? { ok: true, text: r.models.length ? `${r.models.length} models: ${r.models.slice(0, 8).join(", ")}${r.models.length > 8 ? ", …" : ""}` : "Answered, with no models." } : { ok: false, text: r.error },
+      [c.id]: r.ok && r.server ? { ok: true, text: "Code server answered." } : r.ok && typeof r.tools === "number" ? { ok: true, text: `Connector works: ${r.tools} ${r.tools === 1 ? "tool" : "tools"}.` } : !r.ok && r.code === "E_SIGN_IN" ? { ok: false, text: "Needs sign-in: press Sign in." } : r.ok && typeof r.results === "number" ? { ok: true, text: `Search works: ${r.results} results for a test query.` } : r.ok ? { ok: true, text: r.models.length ? `${r.models.length} models: ${r.models.slice(0, 8).join(", ")}${r.models.length > 8 ? ", …" : ""}` : "Answered, with no models." } : { ok: false, text: r.error },
     }));
+  };
+
+  // SECURITY: sign-in runs in the shell (OAuth 2.1 + PKCE, system browser, native dialog first); the page only asks.
+  const signIn = async (c: ConnectionInfo) => {
+    setBusy(`in:${c.id}`);
+    const r = await bridge.mcp.signIn(c.id);
+    setBusy(null);
+    if (r.ok) {
+      toast("ok", `Signed in to ${c.name}`, r.note);
+      setResults((m) => ({ ...m, [c.id]: { ok: true, text: "Signed in." } }));
+    } else if (!r.declined) toast("danger", r.error);
+  };
+
+  const signOut = async (c: ConnectionInfo) => {
+    const r = await bridge.mcp.signOut(c.id);
+    if (r.ok) {
+      toast("ok", r.removed ? `Signed out of ${c.name}` : `${c.name} had no sign-in`);
+      setResults((m) => ({ ...m, [c.id]: { ok: false, text: "Signed out." } }));
+    } else toast("danger", r.error);
   };
 
   const remove = async (c: ConnectionInfo) => {
@@ -132,7 +172,7 @@ export function ConnectionsView() {
   const cmds = nodeHelperCommands(proxyPort, tokenFile);
 
   return (
-    <Page title="Connections" description="Other services the app may use: P2P-AI gateways and OpenAI-compatible providers.">
+    <Page title="Connections" description="Other services the app may use: P2P-AI gateways, OpenAI-compatible providers, web search services and connectors (remote MCP servers).">
       <Card title="Connections switch" subtitle="Off by default. While it is off the app contacts none of the services below.">
         <Switch label="Let the app contact the services in Connections" checked={enabled} onChange={(v) => void toggle(v)} />
       </Card>
@@ -140,9 +180,17 @@ export function ConnectionsView() {
       <Card
         title="Services"
         actions={
-          <Button icon="plus" disabled={items.length >= 16} onClick={() => setDraft({ ...EMPTY })}>
-            Add
-          </Button>
+          <div className="row">
+            <Button icon="search" disabled={items.length >= 64} onClick={() => setCatalogOpen((v) => !v)} aria-expanded={catalogOpen}>
+              Browse providers
+            </Button>
+            <Button icon="link" disabled={items.length >= 64} onClick={() => setConnectorsOpen((v) => !v)} aria-expanded={connectorsOpen}>
+              Browse connectors
+            </Button>
+            <Button icon="plus" disabled={items.length >= 64} onClick={() => setDraft({ ...EMPTY })}>
+              Add
+            </Button>
+          </div>
         }
       >
         {items.length === 0 ? (
@@ -165,7 +213,7 @@ export function ConnectionsView() {
                 {items.map((c) => (
                   <tr key={c.id}>
                     <td>
-                      {c.name} <Badge tone={c.kind === "p2p-ai" ? "accent" : "neutral"}>{c.kind === "p2p-ai" ? "P2P-AI" : "OpenAI-compatible"}</Badge>
+                      {c.name} <Badge tone={c.kind === "p2p-ai" || c.kind === "local" ? "accent" : c.kind === "searxng" || c.kind === "brave" ? "info" : "neutral"}>{KIND_BADGE[c.kind]}</Badge>
                     </td>
                     <td>
                       <code>{c.baseUrl}</code>
@@ -177,6 +225,16 @@ export function ConnectionsView() {
                         <Button size="sm" icon="zap" busy={busy === c.id} disabled={!enabled} onClick={() => void test(c)}>
                           Test
                         </Button>
+                        {c.kind === "mcp" ? (
+                          <>
+                            <Button size="sm" busy={busy === `in:${c.id}`} disabled={!enabled} onClick={() => void signIn(c)}>
+                              Sign in…
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => void signOut(c)}>
+                              Sign out
+                            </Button>
+                          </>
+                        ) : null}
                         <Button size="sm" variant="ghost" icon="edit" label={`Edit ${c.name}`} onClick={() => setDraft({ ...c })} />
                         <Button size="sm" variant="ghost" icon="trash" label={`Remove ${c.name}`} onClick={() => void remove(c)} />
                       </div>
@@ -190,6 +248,36 @@ export function ConnectionsView() {
         {!enabled && items.length > 0 ? <Callout tone="info">Switch Connections on to test them.</Callout> : null}
       </Card>
 
+      {catalogOpen ? (
+        <ProviderCatalog
+          keyNames={keys.map((k) => k.name)}
+          onPickLocal={(p) => {
+            setCatalogOpen(false);
+            setDraft({ ...EMPTY, name: p.name.slice(0, 64), kind: "local", baseUrl: p.baseUrl, secret: null });
+          }}
+          onClose={() => setCatalogOpen(false)}
+          onPick={(p) => {
+            setCatalogOpen(false);
+            const hasKey = !!p.keyName && keys.some((k) => k.name === p.keyName);
+            setDraft({ ...EMPTY, name: p.name.slice(0, 64), kind: "openai", baseUrl: p.baseUrl, secret: hasKey ? p.keyName : null });
+            if (p.keyName && !hasKey) toast("info", `Add the key ${p.keyName}`, "Store it under Settings › Keys, then pick it in the form.");
+          }}
+        />
+      ) : null}
+      {connectorsOpen ? (
+        <ConnectorCatalog
+          keyNames={keys.map((k) => k.name)}
+          onClose={() => setConnectorsOpen(false)}
+          onPick={(c) => {
+            if (!c.url) return;
+            setConnectorsOpen(false);
+            const hasKey = !!c.keyName && keys.some((k) => k.name === c.keyName);
+            setDraft({ ...EMPTY, name: c.name.slice(0, 64), kind: "mcp", baseUrl: c.url, secret: hasKey ? (c.keyName ?? null) : null });
+            if (c.auth === "key" && c.keyName && !hasKey) toast("info", `Add the key ${c.keyName}`, "Store it under Settings › Keys, then pick it in the form.");
+            else if (c.auth === "oauth" || (c.auth === "oauth-or-key" && !hasKey)) toast("info", `Save, then press Sign in for ${c.name}`);
+          }}
+        />
+      ) : null}
       {draft ? (
         <Card title={draft.id ? `Edit ${draft.name}` : "Add a connection"} subtitle="Saving a new address or key asks you first and names the host the key goes to.">
           <div className="grid cols-2">
@@ -200,14 +288,24 @@ export function ConnectionsView() {
               <Select
                 id="conn-kind"
                 value={draft.kind}
-                onChange={(e) => setDraft({ ...draft, kind: e.target.value as ConnectionInfo["kind"] })}
+                onChange={(e) => {
+                  const kind = e.target.value as ConnectionInfo["kind"];
+                  // Brave Search has one fixed address; prefill it.
+                  setDraft({ ...draft, kind, baseUrl: kind === "brave" ? "https://api.search.brave.com" : draft.baseUrl });
+                }}
                 options={[
                   { value: "p2p-ai", label: "P2P-AI gateway" },
                   { value: "openai", label: "OpenAI-compatible provider" },
+                  { value: "local", label: "Local model server (LM Studio, llama.cpp, Jan, LocalAI ...)" },
+                  { value: "searxng", label: "Web search: SearXNG instance (JSON enabled)" },
+                  { value: "brave", label: "Web search: Brave Search API (key required)" },
+                  { value: "mcp", label: "Connector: remote MCP server (tools for Develop chats)" },
+                  { value: "gitlab", label: "Code server: self-hosted GitLab (repositories for Develop)" },
+                  { value: "gitea", label: "Code server: self-hosted Gitea or Forgejo (repositories for Develop)" },
                 ]}
               />
             </Field>
-            <Field label="Address" htmlFor="conn-url" hint="https only, for example https://gateway.example.net or https://api.example.com/v1.">
+            <Field label="Address" htmlFor="conn-url" hint={draft.kind === "local" ? "http or https on this computer or your network, for example http://127.0.0.1:1234/v1." : "https only, for example https://gateway.example.net or https://api.example.com/v1."}>
               <Input id="conn-url" value={draft.baseUrl} spellCheck={false} maxLength={512} onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })} />
             </Field>
             <Field label="Key" htmlFor="conn-key" hint="Keys are added under Settings › Keys.">
@@ -220,7 +318,7 @@ export function ConnectionsView() {
             </Field>
           </div>
           <div className="row">
-            <Button variant="primary" icon="check" busy={busy === "save"} disabled={!draft.name.trim() || !draft.baseUrl.startsWith("https://")} onClick={() => void save()}>
+            <Button variant="primary" icon="check" busy={busy === "save"} disabled={!draft.name.trim() || !addressAllowed(draft.kind, draft.baseUrl)} onClick={() => void save()}>
               Save…
             </Button>
             <Button variant="ghost" onClick={() => setDraft(null)}>

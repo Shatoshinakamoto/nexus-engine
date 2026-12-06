@@ -1,0 +1,71 @@
+//! File: crates/nexus-router9/src/bin/nexus-router9.rs
+//!
+//! Purpose: standalone NEXUS 9router endpoint. Point Claude Code (ANTHROPIC_BASE_URL), Hermes / Codex / OpenCode
+//! (OpenAI base URL .../v1) at it.
+//! Usage: nexus-router9 [--host 127.0.0.1] [--port 20129] [--config PATH] [--print-default-config]
+//! Security: binds 127.0.0.1 by default; any other address needs NEXUS_ROUTER9_KEY set, so the endpoint is never
+//! open on a network without a key (NIST SC-7, AC-3; CWE-306).
+
+use clap::Parser;
+use std::net::IpAddr;
+
+#[derive(Parser)]
+#[command(name = "nexus-router9", about = "NEXUS 9router port: combos and fallback over local and cloud models")]
+struct Args {
+    /// Address to listen on. Non-loopback needs NEXUS_ROUTER9_KEY.
+    #[arg(long, default_value = "127.0.0.1")]
+    host: String,
+    /// Port (9router uses 20128; NEXUS uses 20129 so both can run side by side).
+    #[arg(long, default_value_t = 20129)]
+    port: u16,
+    /// Config file (JSON). Default: $NEXUS_ROUTER9_CONFIG or ~/.nexus/router9.json.
+    #[arg(long)]
+    config: Option<std::path::PathBuf>,
+    /// Print the default config and exit.
+    #[arg(long)]
+    print_default_config: bool,
+}
+
+#[tokio::main]
+async fn main() {
+    let a = Args::parse();
+    if a.print_default_config {
+        println!("{}", serde_json::to_string_pretty(&nexus_router9::Config::default()).unwrap_or_default());
+        return;
+    }
+    let ip: IpAddr = match a.host.parse() {
+        Ok(ip) => ip,
+        Err(_) => {
+            eprintln!("--host must be an IP address");
+            std::process::exit(2);
+        }
+    };
+    // SECURITY: refuse a network bind without a client key (CWE-306).
+    if !ip.is_loopback() && std::env::var("NEXUS_ROUTER9_KEY").map(|k| k.len() < 16).unwrap_or(true) {
+        eprintln!("refusing to listen on {ip} without NEXUS_ROUTER9_KEY (16+ characters)");
+        std::process::exit(2);
+    }
+    let path = a.config.unwrap_or_else(nexus_router9::default_config_path);
+    let cfg = match nexus_router9::load_config(&path) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("config {}: {e}", path.display());
+            std::process::exit(2);
+        }
+    };
+    let state = nexus_router9::AppState::new(cfg, Some(path.clone()));
+    let app = nexus_router9::build_router(state);
+    let listener = match tokio::net::TcpListener::bind((ip, a.port)).await {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("cannot listen on {ip}:{}: {}", a.port, e.kind());
+            std::process::exit(1);
+        }
+    };
+    eprintln!("nexus-router9 listening on http://{ip}:{} (config {})", a.port, path.display());
+    // LAT-P2: TCP_NODELAY on accepted sockets so streamed chunks leave at once (same bytes, timing only).
+    if let Err(e) = axum::serve(listener, app).tcp_nodelay(true).await {
+        eprintln!("server stopped: {e}");
+        std::process::exit(1);
+    }
+}

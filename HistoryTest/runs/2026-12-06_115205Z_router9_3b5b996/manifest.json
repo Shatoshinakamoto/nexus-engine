@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "916e7e53d606387a2830794b07c09d536479f91b4004829b80e571df11c7d79b",
+   "size": 1468
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b1218ca7b05f2d753c8981d5e564054fe5c75412daaca85571c156d86af4fa76",
+   "size": 126
+  },
+  "logs/u3.log": {
+   "sha256": "515847a43074bfea98bfcd816cac817b55e9c25ef0bf7d2f16dd86809f19b890",
+   "size": 2473
+  },
+  "results/summary.txt": {
+   "sha256": "cf3547abea764d613ee482761cf7a22e6844cfc3c5149dbdd8781ce63b78b8ed",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6953a047414a3bda0d9b812b450d00399d1153938856a49bf351d59240262f",
+  "run_id": "2026-12-06_113055Z_nxu-header-cap_ea9dbd0"
+ },
+ "run": {
+  "area": "router9",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T11:52:05Z",
+  "commit": "3b5b996cfb8370c4186a209d00fff7787f3f4a70",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:52:05Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_115205Z_router9_3b5b996",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 556,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Improve 9router local models",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-router9 unit tests after GPU pool fit fix",
+  "verdict": "pass",
+  "verdict_reason": "All pass."
+ },
+ "schema": 1
+}

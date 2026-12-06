@@ -1,0 +1,11 @@
+id: 2026-12-02_094811Z_gpu-backends-pc_aa2ee2f
+verdict: partial
+verdict_reason: not recorded
+passed: 17
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: aa2ee2f
+machine: pc

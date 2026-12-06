@@ -85,6 +85,23 @@ export const PROXY_ACTIONS = [
   "sessionRootGet",
   "sessionRootSet",
   "p2pProfile",
+  // 9router port (nexus-router9, mounted by nexus-proxy under /r9 when NEXUS_ROUTER9=1): new 9router tab.
+  "r9Status",
+  "r9ConfigGet",
+  "r9ConfigSet",
+  "r9Providers",
+  "r9Models",
+  "r9Test",
+  // Warm pool, benchmark and auto-fill (2026-12-06).
+  "r9Discover",
+  "r9ProviderModels",
+  "r9PoolGet",
+  "r9PoolPlan",
+  "r9PoolApply",
+  "r9PoolRelease",
+  "r9BenchGet",
+  "r9BenchStart",
+  "r9BenchStop",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -218,6 +235,12 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   "configReset",
   // Gives a session's built-in file tools a folder on disk (backend idea 58), so the person names it first.
   "sessionRootSet",
+  // Replaces the 9router routing config (providers, combos, aliases): which models and clouds get prompts.
+  "r9ConfigSet",
+  // Loads/unloads models (GPU through Ollama): the person approves each one.
+  "r9PoolApply",
+  "r9PoolRelease",
+  "r9BenchStart",
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",
@@ -288,6 +311,8 @@ export type ErrorCode =
   | "E_KEYCHAIN"
   | "E_VAULT"
   | "E_PRIVACY_LOCK"
+  /** A connector needs the person to sign in (mcp.*; 2026-12-06). */
+  | "E_SIGN_IN"
   | "E_INTERNAL";
 
 /** Result envelope for every proxy/runtime call. `headers` holds only `x-nexus-*` response headers. */
@@ -625,9 +650,35 @@ export interface WorkspaceDiff {
 export interface ConnectionInfo {
   id: string;
   name: string;
-  kind: "openai" | "p2p-ai";
+  /** Chat services (openai, p2p-ai) or search services for Develop web search (searxng, brave; plan DEV-26). */
+  kind: "openai" | "p2p-ai" | "local" | "searxng" | "brave" | "mcp" | "gitlab" | "gitea";
   baseUrl: string;
   secret: string | null;
+}
+
+/** A GitHub repository's facts (github.repo). */
+export interface GithubRepo {
+  fullName: string;
+  description: string;
+  defaultBranch: string;
+  private: boolean;
+  htmlUrl: string;
+}
+
+/** One web search result (web.search). */
+/** One tool of a connector (names and descriptions checked by the shell). */
+export interface McpTool {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  /** The server's own claim; never used for permission. */
+  readOnly: boolean;
+}
+
+export interface WebResult {
+  title: string;
+  url: string;
+  snippet: string;
 }
 
 export interface Bridge {
@@ -762,7 +813,38 @@ export interface Bridge {
     save(connection: ConnectionInfo): Promise<{ ok: true; connection: ConnectionInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true } | WorkspaceFail>;
     setEnabled(enabled: boolean): Promise<{ ok: true; enabled: boolean } | WorkspaceFail>;
-    test(id: string): Promise<{ ok: true; status: number; models: string[] } | (WorkspaceFail & { status?: number })>;
+    test(id: string): Promise<{ ok: true; status: number; models: string[]; results?: number; tools?: number; server?: boolean } | (WorkspaceFail & { status?: number })>;
+    /**
+     * One chat answer from a model on a saved chat connection (plan DEV-27). The first send to a connection in
+     * each run asks in a native dialog; pictures are refused; the key never reaches the window.
+     */
+    complete(
+      id: string,
+      model: string,
+      messages: { role: "system" | "user" | "assistant"; content: string }[],
+      options?: { temperature?: number; top_p?: number },
+    ): Promise<{ ok: true; content: string; usage: { promptTokens: number | null; completionTokens: number | null } } | WorkspaceFail>;
+  };
+  /**
+   * Connectors: saved Connections of kind "mcp" (remote MCP servers, 2026-12-06). `call` asks in a native dialog
+   * every time; `signIn` runs OAuth in the system browser and keeps the tokens in the shell's key store.
+   */
+  mcp: {
+    tools(id: string): Promise<{ ok: true; tools: McpTool[] } | WorkspaceFail>;
+    call(id: string, tool: string, args: Record<string, unknown>): Promise<{ ok: true; text: string; isError: boolean } | WorkspaceFail>;
+    signIn(id: string): Promise<{ ok: true; note?: string } | WorkspaceFail>;
+    signOut(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
+  };
+  /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
+  github: {
+    repo(repo: string): Promise<{ ok: true; repo: GithubRepo } | WorkspaceFail>;
+    tree(repo: string, ref?: string): Promise<{ ok: true; ref: string; files: { path: string; size: number }[]; truncated: boolean } | WorkspaceFail>;
+    file(repo: string, path: string, ref?: string): Promise<{ ok: true; file: { path: string; size: number; text: string } } | WorkspaceFail>;
+  };
+  /** Web search through a search connection, and public https pages as text (plan DEV-26). */
+  web: {
+    search(query: string, connectionId?: string): Promise<{ ok: true; results: WebResult[]; via: string } | WorkspaceFail>;
+    fetch(url: string): Promise<{ ok: true; page: { url: string; title: string; text: string } } | WorkspaceFail>;
   };
   /**
    * The Develop board (owner 2026-12-05, plan DEV-1..DEV-9). `act` runs one allow-listed action; `as: "model"`

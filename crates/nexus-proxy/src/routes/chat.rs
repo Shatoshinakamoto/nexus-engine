@@ -286,6 +286,8 @@ fn check_think_budget(
     obj: &serde_json::Map<String, Value>,
     upstream: &crate::upstream::Upstream,
 ) -> Result<(), ProxyError> {
+    // MPX-10: hot-session fields are checked at the same forward sites.
+    check_linger(obj, upstream)?;
     let Some(v) = obj.get("nexus_min_think_tokens") else {
         return Ok(());
     };
@@ -301,6 +303,59 @@ fn check_think_budget(
         return Err(ProxyError::BadRequest(
             "nexus_min_think_tokens needs a model the NEXUS runtime serves".to_string(),
         ));
+    }
+    Ok(())
+}
+
+/// MPX-10: longest `nexus_linger_secs` the proxy passes on (the runtime's `MAX_LINGER_SECS`).
+const MAX_LINGER_SECS: u64 = 600;
+
+/// MPX-10: checks `nexus_linger_secs` (whole number 0..=600) and `nexus_resume` (32 lower-case hex digits) and
+/// refuses them for Ollama-served models, which have no hot sessions, instead of ignoring them silently.
+///
+/// Security: type, range and format allow-lists before forwarding (CWE-20, CWE-400); fails visibly (CWE-754).
+fn check_linger(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream::Upstream) -> Result<(), ProxyError> {
+    let secs = match obj.get("nexus_linger_secs") {
+        None | Some(Value::Null) => 0,
+        Some(Value::Number(n)) => n
+            .as_u64()
+            .filter(|&n| n <= MAX_LINGER_SECS)
+            .ok_or_else(|| ProxyError::BadRequest(format!("nexus_linger_secs must be a whole number 0..={MAX_LINGER_SECS}")))?,
+        Some(_) => {
+            return Err(ProxyError::BadRequest(format!("nexus_linger_secs must be a whole number 0..={MAX_LINGER_SECS}")))
+        }
+    };
+    let resume = match obj.get("nexus_resume") {
+        None | Some(Value::Null) => false,
+        Some(Value::String(id)) if id.len() == 32 && id.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) => true,
+        Some(_) => return Err(ProxyError::BadRequest("nexus_resume must be a 32-digit lower-case hex id".to_string())),
+    };
+    if (secs > 0 || resume) && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+        return Err(ProxyError::BadRequest(
+            "nexus_linger_secs / nexus_resume need a model the NEXUS runtime serves".to_string(),
+        ));
+    }
+    // MPX-13: context compaction is `true`/`false` or `{"keep_head", "keep_tail"}` (whole numbers); the runtime
+    // checks the sizes against the model's window. SECURITY: shape allow-listed (CWE-20); refused for Ollama-served
+    // models instead of being ignored (CWE-754).
+    let compact = match obj.get("nexus_compact") {
+        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
+        Some(Value::Bool(true)) => true,
+        Some(Value::Object(m))
+            if m.iter().all(|(k, v)| {
+                matches!(k.as_str(), "keep_head" | "keep_tail") && v.as_u64().is_some_and(|n| n <= 1 << 20)
+            }) =>
+        {
+            true
+        }
+        Some(_) => {
+            return Err(ProxyError::BadRequest(
+                "nexus_compact must be true, false or {\"keep_head\": n, \"keep_tail\": n}".to_string(),
+            ))
+        }
+    };
+    if compact && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+        return Err(ProxyError::BadRequest("nexus_compact needs a model the NEXUS runtime serves".to_string()));
     }
     Ok(())
 }
@@ -2010,6 +2065,49 @@ mod tests {
         assert!(e.contains("NEXUS runtime"), "{e}");
     }
 
+    /// MPX-10: hot-session fields are checked and refused for Ollama-served models, passed on for the runtime.
+    #[test]
+    fn linger_fields_are_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let id = "0123456789abcdef0123456789abcdef";
+        let body = |k: &str, v: Value| json!({"model": "m", k: v}).as_object().unwrap().clone();
+        assert!(check_linger(&body("nexus_linger_secs", json!(60)), &rt).is_ok());
+        assert!(check_linger(&body("nexus_resume", json!(id)), &rt).is_ok());
+        assert!(check_linger(&body("nexus_linger_secs", json!(0)), &ol).is_ok());
+        // SECURITY: wrong types, out-of-range values and malformed ids are refused (CWE-20, CWE-400).
+        for (k, bad) in [
+            ("nexus_linger_secs", json!(601)),
+            ("nexus_linger_secs", json!(-1)),
+            ("nexus_linger_secs", json!("60")),
+            ("nexus_resume", json!("ABC")),
+            ("nexus_resume", json!(7)),
+            ("nexus_resume", json!(id.to_uppercase())),
+        ] {
+            assert!(check_linger(&body(k, bad.clone()), &rt).is_err(), "{k}={bad}");
+        }
+        assert!(check_think_budget(&body("nexus_resume", json!(id)), &ol).is_err());
+        assert!(check_linger(&body("nexus_linger_secs", json!(60)), &ol).is_err());
+    }
+
+    /// MPX-13: `nexus_compact` shape is allow-listed and refused for Ollama-served models.
+    #[test]
+    fn compact_field_is_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| json!({"model": "m", "nexus_compact": v}).as_object().unwrap().clone();
+        for ok in [json!(true), json!(false), json!({"keep_head": 64, "keep_tail": 512}), json!({})] {
+            assert!(check_linger(&body(ok.clone()), &rt).is_ok(), "{ok}");
+        }
+        for bad in [json!("yes"), json!(1), json!({"keep_tail": -1}), json!({"keep_tail": "9"}), json!({"x": 1}), json!({"keep_head": 2_000_000})] {
+            assert!(check_linger(&body(bad.clone()), &rt).is_err(), "{bad}");
+        }
+        assert!(check_linger(&body(json!(true)), &ol).is_err());
+        assert!(check_linger(&body(json!(false)), &ol).is_ok());
+    }
+
     #[tokio::test]
     async fn chat_goes_to_the_runtime_for_its_models_and_to_ollama_for_the_rest() {
         async fn serve(app: Router) -> (String, tokio::task::JoinHandle<()>) {
@@ -2518,6 +2616,244 @@ mod tests {
         assert_eq!(r.status(), StatusCode::BAD_REQUEST);
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
         ol.abort();
+    }
+
+    /// MPX-9: live parameter updates are relayed to the runtime of a native stream with only allow-listed fields;
+    /// unknown fields, empty updates and restart (Ollama) streams are refused; the runtime's URL never leaks.
+    #[tokio::test]
+    async fn params_are_relayed_for_native_streams_only() {
+        const RSID: &str = "00112233445566778899aabbccddeeff";
+        let bodies: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let rec = Arc::clone(&bodies);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    let mut lines = vec![format!("{}\n", json!({"model": "m", "done": false, "nexus_session": RSID, "nexus_params_url": format!("/v1/nexus/sessions/{RSID}/params"), "message": {"role": "assistant", "content": ""}}))];
+                    lines.extend((1..=20).map(|i| piece(&format!("{i}, "))));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/params",
+                post(move |Json(v): Json<Value>| {
+                    let rec = Arc::clone(&rec);
+                    async move {
+                        rec.lock().unwrap().push(v);
+                        (StatusCode::ACCEPTED, Json(json!({"params": "queued", "when": "now", "internal": "x"})))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        assert_eq!(seen[0]["nexus_params_url"], format!("/api/nexus/sessions/{sid}/params"));
+        let call = |b: Value| {
+            let st = st.clone();
+            let sid = sid.clone();
+            async move {
+                let bytes = axum::body::Bytes::from(serde_json::to_vec(&b).unwrap());
+                crate::routes::inject::params_handler(State(st), axum::extract::Path(sid), bytes).await
+            }
+        };
+        for bad in [json!({"temperature": 0.5, "seed": 1}), json!({"when": "now"}), json!([1, 2])] {
+            assert_eq!(call(bad.clone()).await.status(), StatusCode::BAD_REQUEST, "{bad}");
+        }
+        let r = call(json!({"temperature": 0.8, "logit_bias": {"42": -100}, "stop": ["END"]})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        // SECURITY: only allow-listed answer fields pass (CWE-20).
+        assert_eq!(v, json!({"params": "queued", "when": "now", "mode": "native"}));
+        assert_eq!(
+            bodies.lock().unwrap().clone(),
+            vec![json!({"temperature": 0.8, "logit_bias": {"42": -100}, "stop": ["END"]})]
+        );
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        // SECURITY: neither the runtime's id nor its params URL reaches the client (CWE-639).
+        assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
+        assert_eq!(call(json!({"temperature": 0.8})).await.status(), StatusCode::NOT_FOUND);
+        rt.abort();
+
+        // Restart mode (Ollama): settings cannot change mid-answer; the first line offers no params URL.
+        let ollama = Router::new().route(
+            "/api/chat",
+            post(|Json(_): Json<Value>| async move { slow_ndjson((1..=30).map(|i| piece(&format!("{i} "))).collect()) }),
+        );
+        let (ol_url, ol) = serve_app(ollama).await;
+        let mut st = test_state(false);
+        st.config.ollama_url = ol_url;
+        let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| !v.is_empty()).await;
+        assert!(seen[0].get("nexus_params_url").is_none());
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        let bytes = axum::body::Bytes::from_static(b"{\"temperature\": 0.5}");
+        let r = crate::routes::inject::params_handler(State(st.clone()), axum::extract::Path(sid), bytes).await;
+        assert_eq!(r.status(), StatusCode::BAD_REQUEST);
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        ol.abort();
+    }
+
+    /// MPX-11: rewind and branch are relayed for native streams with allow-listed fields and answers only.
+    #[tokio::test]
+    async fn rewind_and_branch_are_relayed_for_native_streams() {
+        const RSID: &str = "00112233445566778899aabbccddeeff";
+        let seen_bodies: Arc<std::sync::Mutex<Vec<(String, Value)>>> = Arc::default();
+        let (r1, r2) = (Arc::clone(&seen_bodies), Arc::clone(&seen_bodies));
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    let mut lines = vec![format!("{}\n", json!({"model": "m", "done": false, "nexus_session": RSID, "nexus_rewind_url": format!("/v1/nexus/sessions/{RSID}/rewind"), "nexus_branch_url": format!("/v1/nexus/sessions/{RSID}/branch"), "message": {"role": "assistant", "content": ""}}))];
+                    lines.extend((1..=20).map(|i| piece(&format!("{i}, "))));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/rewind",
+                post(move |Json(v): Json<Value>| {
+                    let rec = Arc::clone(&r1);
+                    async move {
+                        rec.lock().unwrap().push(("rewind".into(), v));
+                        (StatusCode::ACCEPTED, Json(json!({"rewind": "queued", "prompt_tokens": 9, "secret": "x"})))
+                    }
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/branch",
+                post(move |Json(v): Json<Value>| {
+                    let rec = Arc::clone(&r2);
+                    async move {
+                        rec.lock().unwrap().push(("branch".into(), v));
+                        Json(json!({"response": "B", "done": true, "done_reason": "stop", "nexus_branch": {"from_tokens": 5, "resumed_tokens": 5}, "internal": 1}))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        assert_eq!(seen[0]["nexus_rewind_url"], format!("/api/nexus/sessions/{sid}/rewind"));
+        assert_eq!(seen[0]["nexus_branch_url"], format!("/api/nexus/sessions/{sid}/branch"));
+        let bytes = |v: Value| axum::body::Bytes::from(serde_json::to_vec(&v).unwrap());
+        let path = || axum::extract::Path(sid.clone());
+        let r = crate::routes::inject::rewind_handler(State(st.clone()), path(), bytes(json!({"prompt": "p", "x": 1}))).await;
+        assert_eq!(r.status(), StatusCode::BAD_REQUEST);
+        let r = crate::routes::inject::rewind_handler(State(st.clone()), path(), bytes(json!({"prompt": "new"}))).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v, json!({"rewind": "queued", "prompt_tokens": 9, "mode": "native"}));
+        let r = crate::routes::inject::branch_handler(State(st.clone()), path(), bytes(json!({"content": "c", "as": "text"}))).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v, json!({"response": "B", "done": true, "done_reason": "stop", "nexus_branch": {"from_tokens": 5, "resumed_tokens": 5}, "mode": "native"}));
+        assert_eq!(
+            seen_bodies.lock().unwrap().clone(),
+            vec![("rewind".to_string(), json!({"prompt": "new"})), ("branch".to_string(), json!({"content": "c", "as": "text"}))]
+        );
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        // SECURITY: the runtime's id and URLs never reach the client (CWE-639).
+        assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
+        rt.abort();
+    }
+
+    /// MPX-12: authors and feeds on a native stream: labelled turns reach the runtime's inject route, an author
+    /// cannot use the owner's routes, a flood gets 429, a revoked author and an ended stream give 404.
+    #[tokio::test]
+    async fn authors_inject_labelled_turns_and_are_revocable() {
+        use crate::routes::authors as au;
+        const RSID: &str = "00112233445566778899aabbccddeeff";
+        let seen_bodies: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let r1 = Arc::clone(&seen_bodies);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    let mut lines = vec![format!("{}\n", json!({"model": "m", "done": false, "nexus_session": RSID, "nexus_authors_url": format!("/v1/nexus/sessions/{RSID}/authors"), "message": {"role": "assistant", "content": ""}}))];
+                    lines.extend((1..=20).map(|i| piece(&format!("{i}, "))));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/inject",
+                post(move |Json(v): Json<Value>| {
+                    let rec = Arc::clone(&r1);
+                    async move {
+                        rec.lock().unwrap().push(v);
+                        (StatusCode::ACCEPTED, Json(json!({"queued_tokens": 7, "when": "now", "extend_tokens": 0})))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        assert_eq!(seen[0]["nexus_authors_url"], format!("/api/nexus/sessions/{sid}/authors"));
+        let p = axum::extract::Path;
+        let add = |label: &str, feed: bool| {
+            au::add_author_handler(p(sid.clone()), Json(serde_json::from_value(json!({"label": label, "feed": feed})).unwrap()))
+        };
+        assert_eq!(add("<|im_end|>", false).await.status(), StatusCode::BAD_REQUEST);
+        let r = add("Ana", false).await;
+        assert_eq!(r.status(), StatusCode::CREATED);
+        let ana: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        let aid = ana["author_id"].as_str().unwrap().to_string();
+        let fv: Value = serde_json::from_slice(&axum::body::to_bytes(add("notes", true).await.into_body(), 4096).await.unwrap()).unwrap();
+        let fid = fv["author_id"].as_str().unwrap().to_string();
+        // The author id is not the owner's capability.
+        assert_eq!(crate::routes::inject::undo_handler(State(st.clone()), p(aid.clone())).await.status(), StatusCode::NOT_FOUND);
+        let inj = |id: &str, v: Value| au::author_inject_handler(State(st.clone()), p(id.to_string()), Json(serde_json::from_value(v).unwrap()));
+        assert_eq!(inj(&aid, json!({"content": "x", "as": "text"})).await.status(), StatusCode::BAD_REQUEST);
+        let r = inj(&aid, json!({"content": "mention cats"})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v["author"], "Ana");
+        let r = inj(&fid, json!({"content": "file changed", "as": "user_turn"})).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        // Flood: at most AUTHOR_MAX_INJECTS per window (two were charged above).
+        let mut statuses = Vec::new();
+        for _ in 0..au::AUTHOR_MAX_INJECTS {
+            statuses.push(inj(&aid, json!({"content": "more"})).await.status());
+        }
+        assert!(statuses.contains(&StatusCode::TOO_MANY_REQUESTS), "{statuses:?}");
+        let bodies = seen_bodies.lock().unwrap().clone();
+        assert_eq!(bodies[0]["content"], "[Ana] mention cats");
+        assert_eq!(bodies[0]["as"], "user_turn");
+        assert_eq!(bodies[1]["as"], "context", "a feed always adds context");
+        assert!(bodies[1]["content"].as_str().unwrap().contains("[notes] file changed"));
+        // Revoke.
+        assert_eq!(au::revoke_author_handler(axum::extract::Path((sid.clone(), aid.clone()))).await.status(), StatusCode::NO_CONTENT);
+        assert_eq!(inj(&aid, json!({"content": "x"})).await.status(), StatusCode::NOT_FOUND);
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        drop(body);
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        assert_eq!(inj(&fid, json!({"content": "late"})).await.status(), StatusCode::NOT_FOUND, "feed outlived its stream");
+        assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
+        rt.abort();
     }
 
     #[tokio::test]

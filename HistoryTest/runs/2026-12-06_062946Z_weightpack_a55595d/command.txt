@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo clippy -p nexus-weightpack --all-targets -- -D warnings; cargo test -p nexus-weightpack --release

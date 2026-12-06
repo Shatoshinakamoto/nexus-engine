@@ -1,0 +1,35 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "ollama",
+  "bench_id": "2026-11-29_053000Z_ollama_df7b3cf",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "category": "disk-throughput",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "date_utc": "2026-11-29T05:30:00Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-11-29_053000Z_ollama_df7b3cf",
+  "title": "Sliced SLERP fuse of a 36.6B local pair, served by llama.cpp",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "logs/fuse/runs__fuse-36b__report-attempt1.json",
+   "unit": "",
+   "value": 559.6831175
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "logs/fuse/runs__fuse-36b__report.json",
+   "unit": "",
+   "value": 3941.6218416
+  }
+ ],
+ "schema": 1
+}

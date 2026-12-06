@@ -58,6 +58,8 @@ struct Target {
 #[derive(Default)]
 pub struct InjectRegistry {
     map: Mutex<HashMap<String, Target>>,
+    /// MPX-12: authors and context feeds of the open streams (sub-capabilities, removed with their stream).
+    authors: crate::authors::AuthorTable,
 }
 
 /// Removes its session from the registry when dropped (the stream ended, failed or was cancelled).
@@ -118,6 +120,13 @@ impl InjectRegistry {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .remove(id);
+        // SECURITY: every author id of the stream ends with it (CWE-613).
+        self.authors.remove_session(id);
+    }
+
+    /// Number of authors across open streams (diagnostics and tests).
+    pub fn authors(&self) -> usize {
+        self.authors.len()
     }
 
     fn get(&self, id: &str) -> Option<(Injector, Arc<NexusEngine>)> {
@@ -149,6 +158,9 @@ pub(crate) struct InjectRequest {
     /// `"text"`: add plain text inside the current assistant turn.
     /// `"context"` (MPX-3): a user turn framed as a context update for the answer being written, with a fresh
     /// answer budget, so the same prompt keeps going longer with the new context.
+    /// `"tool_result"` (MPX-8): the result of a tool call the model made, added as the template's tool turn (Qwen's
+    /// `<tool_response>`, Llama 3's tool header, ...); the model then answers with it. With `"when": "after_answer"`
+    /// it waits for the tool-call turn to end and is answered in the same stream.
     #[serde(default)]
     r#as: Option<String>,
     /// MPX-1: `"now"` (default, next step boundary) or `"after_answer"` (queue until the answer ends on its stop
@@ -218,9 +230,9 @@ pub(crate) async fn handle_session_inject(
     }
     let mode = req.r#as.as_deref().unwrap_or("user_turn");
     // SECURITY: allow-listed modes (CWE-20).
-    if !matches!(mode, "user_turn" | "text" | "context") {
+    if !matches!(mode, "user_turn" | "text" | "context" | "tool_result") {
         return Err(ApiError(RuntimeError::InvalidInput(
-            "as must be \"user_turn\", \"context\" or \"text\"".into(),
+            "as must be \"user_turn\", \"context\", \"tool_result\" or \"text\"".into(),
         )));
     }
     let when = match req.when.as_deref().unwrap_or("now") {
@@ -271,7 +283,7 @@ pub(crate) async fn handle_session_inject(
             "at most {MAX_INJECT_IMAGES} image per injection"
         ))));
     }
-    if !req.images.is_empty() && mode == "text" {
+    if !req.images.is_empty() && matches!(mode, "text" | "tool_result") {
         return Err(ApiError(RuntimeError::InvalidInput(
             "images need \"as\": \"user_turn\" or \"context\"".into(),
         )));
@@ -309,7 +321,17 @@ pub(crate) async fn handle_session_inject(
             .into_response());
     }
     // SECURITY: content is encoded as plain text; turn markers come only from the vocabulary (CWE-74, LLM01).
-    let ids = if mode != "text" {
+    let ids = if mode == "tool_result" {
+        // MPX-8: the template's own tool turn; the tool output is encoded as text (CWE-74).
+        engine
+            .tokenizer()
+            .tool_result_injection(&content)
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput(
+                    "this model's chat format has no tool turn; use \"as\": \"user_turn\"".into(),
+                )
+            })?
+    } else if mode != "text" {
         engine
             .tokenizer()
             .chat_turn_injection(&content)
@@ -357,6 +379,483 @@ pub(crate) async fn handle_session_undo(
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({ "undo": what }))).into_response())
 }
 
+/// Body of `POST /v1/nexus/sessions/{id}/params` (MPX-9). Every field is optional; at least one must be set.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ParamsRequest {
+    /// New temperature (`0` = greedy).
+    #[serde(default)]
+    temperature: Option<f32>,
+    /// New top-k (`0` turns it off).
+    #[serde(default)]
+    top_k: Option<usize>,
+    /// New top-p in `(0, 1]`.
+    #[serde(default)]
+    top_p: Option<f32>,
+    /// New repetition penalty (`repeat_penalty` is Ollama's name for it).
+    #[serde(default, alias = "repeat_penalty")]
+    repetition_penalty: Option<f32>,
+    /// Replaces the request's stop strings (`[]` clears them; the model's own stops always stay).
+    #[serde(default)]
+    stop: Option<Vec<String>>,
+    /// Replaces the logit bias: `{"<token id>": bias}` as in OpenAI's `logit_bias` (`{}` clears it).
+    #[serde(default)]
+    logit_bias: Option<std::collections::BTreeMap<String, f32>>,
+    /// `"now"` (default, next step boundary) or `"boundary"` (next sentence or line end, MPX-6).
+    #[serde(default)]
+    when: Option<String>,
+}
+
+/// `POST /v1/nexus/sessions/{id}/params`: change the sampling settings of a running streamed chat from its next
+/// token on (MPX-9 live parameter update). Answers `202 {"params": "queued", "when": ...}`. The change goes through
+/// the same ordered mailbox as injections, is replayed at the same point after a preemption, and is undone by
+/// `undo` like an injection.
+///
+/// # Security
+/// Same capability id and uniform 404 as `inject` (CWE-639, CWE-204). Values pass the same validation as a new
+/// request (CWE-20, NIST SI-10); logit-bias keys must be decimal token ids inside the vocabulary and the entry count
+/// is capped (CWE-129, CWE-400). Stop strings are matched as text, never interpreted, and no content is added to
+/// the context, so there is nothing for the content gate to read.
+pub(crate) async fn handle_session_params(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<ParamsRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) {
+        return Ok(not_found());
+    }
+    let when = match req.when.as_deref().unwrap_or("now") {
+        "now" => InjectWhen::Now,
+        "boundary" => InjectWhen::Boundary,
+        _ => {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "when must be \"now\" or \"boundary\"".into(),
+            )))
+        }
+    };
+    let logit_bias = match &req.logit_bias {
+        None => None,
+        Some(map) => {
+            // SECURITY: bounded before parsing every key (CWE-400).
+            if map.len() > crate::sampler::MAX_LOGIT_BIAS_ENTRIES {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "logit_bias may hold at most {} entries",
+                    crate::sampler::MAX_LOGIT_BIAS_ENTRIES
+                ))));
+            }
+            let mut v = Vec::with_capacity(map.len());
+            for (k, &b) in map {
+                // SECURITY: keys are allow-listed as short decimal ids (CWE-20); the range check follows.
+                if k.is_empty() || k.len() > 10 || !k.bytes().all(|c| c.is_ascii_digit()) {
+                    return Err(ApiError(RuntimeError::InvalidInput(
+                        "logit_bias keys must be token ids (decimal numbers)".into(),
+                    )));
+                }
+                let id: u32 = k.parse().map_err(|_| {
+                    RuntimeError::InvalidInput("logit_bias token id out of range".into())
+                })?;
+                v.push((id, b));
+            }
+            Some(v)
+        }
+    };
+    let update = crate::sampler::LiveParams {
+        temperature: req.temperature,
+        top_k: req.top_k,
+        top_p: req.top_p,
+        repetition_penalty: req.repetition_penalty,
+        stop_sequences: req.stop.clone(),
+        logit_bias,
+    };
+    let Some((injector, _)) = state.inject_sessions.get(&id) else {
+        return Ok(not_found());
+    };
+    injector.set_params(update, when)?;
+    let when_label = if when == InjectWhen::Boundary { "boundary" } else { "now" };
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "params": "queued", "when": when_label })),
+    )
+        .into_response())
+}
+
+/// MPX-11: largest total text of a rewound prompt (all message contents, or the raw prompt).
+pub const MAX_REWIND_BYTES: usize = 512 * 1024;
+/// MPX-11: most messages in a rewound chat.
+pub const MAX_REWIND_MESSAGES: usize = 256;
+/// MPX-11: how long a branch request waits for the stream's next step boundary.
+const BRANCH_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// One chat message of a rewind body.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RewindMessage {
+    role: String,
+    content: String,
+}
+
+/// Body of `POST /v1/nexus/sessions/{id}/rewind` (MPX-11): exactly one of `messages` (a chat, rendered with the
+/// model's chat template) or `prompt` (raw text, as `/api/generate` takes it).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RewindRequest {
+    #[serde(default)]
+    messages: Option<Vec<RewindMessage>>,
+    #[serde(default)]
+    prompt: Option<String>,
+}
+
+/// `POST /v1/nexus/sessions/{id}/rewind`: "edit my prompt while it answers" (MPX-11, V9). At the next step boundary
+/// the running answer starts over for the new prompt; the KV of the part it shares with the current context is
+/// kept. The stream sends `nexus_rollback` with `tokens: 0` (drop everything received), then the new answer; its
+/// final frame counts `nexus_rewinds`. Answers `202 {"rewind": "queued", "prompt_tokens": n}`.
+///
+/// # Security
+/// Same capability id and uniform 404 as `inject` (CWE-639, CWE-204). Roles are allow-listed, message count and
+/// total text are bounded (CWE-20, CWE-400), every text passes the prompt content gate (W5-F6, OWASP LLM01) and is
+/// rendered by the model's own template (turn markers only from the vocabulary, CWE-74).
+pub(crate) async fn handle_session_rewind(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<RewindRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) {
+        return Ok(not_found());
+    }
+    let texts: Vec<&str> = match (&req.messages, &req.prompt) {
+        (Some(m), None) => {
+            if m.is_empty() || m.len() > MAX_REWIND_MESSAGES {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "messages must hold 1..={MAX_REWIND_MESSAGES} entries"
+                ))));
+            }
+            // SECURITY: allow-listed roles (CWE-20).
+            if m.iter().any(|x| !matches!(x.role.as_str(), "system" | "user" | "assistant" | "tool")) {
+                return Err(ApiError(RuntimeError::InvalidInput(
+                    "role must be system, user, assistant or tool".into(),
+                )));
+            }
+            m.iter().map(|x| x.content.as_str()).collect()
+        }
+        (None, Some(p)) => vec![p.as_str()],
+        _ => {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "send exactly one of \"messages\" or \"prompt\"".into(),
+            )))
+        }
+    };
+    let total: usize = texts.iter().map(|t| t.len()).sum();
+    // SECURITY: bounded text before any tokenization (CWE-400).
+    if total == 0 || total > MAX_REWIND_BYTES {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "the new prompt must hold 1..={MAX_REWIND_BYTES} bytes of text"
+        ))));
+    }
+    let Some((injector, engine)) = state.inject_sessions.get(&id) else {
+        return Ok(not_found());
+    };
+    // SECURITY: the edited prompt is a prompt and passes the same content gate (W5-F6).
+    for t in &texts {
+        gate_chat_text(&state, t, crate::media_content_gate::Stage::Prompt).await?;
+    }
+    let ids = match (req.messages, req.prompt) {
+        (Some(m), _) => {
+            let msgs: Vec<crate::tokenizer::ChatMessageInput> = m
+                .into_iter()
+                .map(|x| crate::tokenizer::ChatMessageInput { role: x.role, content: x.content })
+                .collect();
+            engine.chat_prompt_token_ids(&msgs)?
+        }
+        (None, Some(p)) => engine.prompt_token_ids(&p)?,
+        (None, None) => unreachable!("checked above"),
+    };
+    injector.rewind(&ids)?;
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "rewind": "queued", "prompt_tokens": ids.len() })),
+    )
+        .into_response())
+}
+
+/// Body of `POST /v1/nexus/sessions/{id}/branch` (MPX-11): what the branch adds, as for `inject`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct BranchRequest {
+    /// The text the branch adds.
+    content: String,
+    /// `"user_turn"` (default), `"context"`, `"tool_result"` or `"text"`, as for `inject`.
+    #[serde(default)]
+    r#as: Option<String>,
+}
+
+/// `POST /v1/nexus/sessions/{id}/branch`: A/B branch of a running stream (MPX-11, V10). At the stream's next step
+/// boundary its exact point is kept (KV shared copy-on-write); the running stream continues unchanged, and this
+/// request generates the branch "with the content added" from that point and answers
+/// `200 {"response", "done": true, "done_reason", "nexus_branch": {"from_tokens", "resumed_tokens"}}`.
+///
+/// # Security
+/// Same capability id and uniform 404 as `inject` (CWE-639, CWE-204); bounded content and allow-listed `as`
+/// (CWE-20, CWE-400); the content passes the prompt gate and the branch's answer the output gate (W5-F6); text is
+/// encoded as text inside the model's own turn markers (CWE-74). The branch point's lingering id never leaves the
+/// runtime. Waiting is bounded (30 s, at most `MAX_BRANCH_WAITERS` per stream).
+pub(crate) async fn handle_session_branch(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<BranchRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) {
+        return Ok(not_found());
+    }
+    if req.content.is_empty() || req.content.len() > MAX_INJECT_BYTES {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "content must be 1..={MAX_INJECT_BYTES} bytes"
+        ))));
+    }
+    let mode = req.r#as.as_deref().unwrap_or("user_turn");
+    // SECURITY: allow-listed modes (CWE-20).
+    if !matches!(mode, "user_turn" | "text" | "context" | "tool_result") {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "as must be \"user_turn\", \"context\", \"tool_result\" or \"text\"".into(),
+        )));
+    }
+    let Some((injector, engine)) = state.inject_sessions.get(&id) else {
+        return Ok(not_found());
+    };
+    gate_chat_text(&state, &req.content, crate::media_content_gate::Stage::Prompt).await?;
+    let tok = engine.tokenizer();
+    // SECURITY: content encoded as text; turn markers only from the vocabulary (CWE-74, LLM01).
+    let added = match mode {
+        "text" => tok.encode(&req.content, false),
+        "tool_result" => tok.tool_result_injection(&req.content).ok_or_else(|| {
+            RuntimeError::InvalidInput("this model's chat format has no tool turn; use \"as\": \"user_turn\"".into())
+        })?,
+        "context" => tok.chat_turn_injection(&context_update_text(&req.content)).ok_or_else(|| {
+            RuntimeError::InvalidInput("this model's chat format has no user-turn injection; use \"as\": \"text\"".into())
+        })?,
+        _ => tok.chat_turn_injection(&req.content).ok_or_else(|| {
+            RuntimeError::InvalidInput("this model's chat format has no user-turn injection; use \"as\": \"text\"".into())
+        })?,
+    };
+    let rx = injector.request_branch()?;
+    let engine2 = Arc::clone(&engine);
+    let res = tokio::task::spawn_blocking(move || -> Result<(crate::engine::GenerationResult, usize, usize), RuntimeError> {
+        let point = match rx.recv_timeout(BRANCH_WAIT) {
+            Ok(Some(p)) => p,
+            Ok(None) => {
+                return Err(RuntimeError::InvalidInput(
+                    "this stream's model cannot branch (recurrent state, adapter or pictures)".into(),
+                ))
+            }
+            Err(_) => return Err(RuntimeError::InvalidInput("the stream ended before it could branch".into())),
+        };
+        let from = point.tokens.len();
+        let mut ids = point.tokens;
+        ids.extend_from_slice(&added);
+        let inj = engine2.new_injector();
+        inj.set_resume(&point.id)?;
+        let r = engine2.generate_ids_injectable(ids, &point.params, &inj, |_, _| true)?;
+        Ok((r, from, inj.resumed_tokens()))
+    })
+    .await
+    .map_err(|_| RuntimeError::InvalidInput("the branch task failed".into()))??;
+    let (r, from, resumed) = res;
+    // SECURITY: the branch's answer passes the output gate like any reply (W5-F6).
+    gate_chat_text(&state, &r.text, crate::media_content_gate::Stage::Output).await?;
+    Ok((
+        StatusCode::OK,
+        Json(serde_json::json!({
+            "response": r.text,
+            "done": true,
+            "done_reason": r.finish_reason,
+            "nexus_branch": { "from_tokens": from, "resumed_tokens": resumed },
+        })),
+    )
+        .into_response())
+}
+
+/// Body of `POST /v1/nexus/sessions/{id}/authors` (MPX-12).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AuthorRequest {
+    /// Shown in front of the author's text: 1..=32 of letters, digits, space, `-`, `_`, `.`.
+    label: String,
+    /// `true` for a context feed (file watcher, clipboard, retrieval): its chunks always go in as context updates.
+    #[serde(default)]
+    feed: bool,
+}
+
+/// Maps an author-table refusal to its HTTP answer.
+fn author_refusal(e: crate::authors::AuthorError) -> Response {
+    use crate::authors::AuthorError;
+    let (status, kind, msg) = match e {
+        AuthorError::NotFound => return not_found(),
+        AuthorError::RateLimited { retry_after_secs } => {
+            let mut r = (
+                StatusCode::TOO_MANY_REQUESTS,
+                Json(serde_json::json!({ "error": { "type": "rate_limited",
+                    "message": "this author sends too much; wait and try again", "retry_after_secs": retry_after_secs } })),
+            )
+                .into_response();
+            if let Ok(v) = axum::http::HeaderValue::from_str(&retry_after_secs.to_string()) {
+                r.headers_mut().insert(axum::http::header::RETRY_AFTER, v);
+            }
+            return r;
+        }
+        AuthorError::BadLabel => (
+            StatusCode::BAD_REQUEST,
+            "invalid_label",
+            "label must be 1..=32 of letters, digits, space, '-', '_' or '.'",
+        ),
+        AuthorError::TooMany => (StatusCode::BAD_REQUEST, "too_many_authors", "this stream already has the most authors allowed"),
+        AuthorError::NoRandom => (StatusCode::SERVICE_UNAVAILABLE, "unavailable", "random source unavailable"),
+    };
+    (status, Json(serde_json::json!({ "error": { "type": kind, "message": msg } }))).into_response()
+}
+
+/// `POST /v1/nexus/sessions/{id}/authors`: the stream's owner adds an author or a context feed (MPX-12, V14/V15)
+/// and gets its id: `201 {"author_id", "label", "feed", "inject_url"}`. Hand the id to that author only.
+///
+/// # Security
+/// Only the session id (the owner's capability) can add authors (CWE-639, NIST AC-6); uniform 404; label
+/// allow-list (CWE-20, CWE-74); bounded count (CWE-400); ids from the OS CSPRNG (CWE-330).
+pub(crate) async fn handle_session_add_author(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<AuthorRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) || state.inject_sessions.get(&id).is_none() {
+        return Ok(not_found());
+    }
+    let aid = match state.inject_sessions.authors.create(&id, &req.label, req.feed) {
+        Ok(a) => a,
+        Err(e) => return Ok(author_refusal(e)),
+    };
+    // A stream that ended between the check and the insert must not leave its author behind (CWE-613).
+    if state.inject_sessions.get(&id).is_none() {
+        state.inject_sessions.authors.remove_session(&id);
+        return Ok(not_found());
+    }
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::json!({
+            "author_id": aid,
+            "label": req.label,
+            "feed": req.feed,
+            "inject_url": format!("/v1/nexus/authors/{aid}/inject"),
+        })),
+    )
+        .into_response())
+}
+
+/// `GET /v1/nexus/sessions/{id}/authors`: labels and kinds of the stream's authors (MPX-12). Ids are not listed.
+///
+/// # Security
+/// Owner's capability only; uniform 404 (CWE-639, CWE-204); author ids never leave this route (CWE-200).
+pub(crate) async fn handle_session_list_authors(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) || state.inject_sessions.get(&id).is_none() {
+        return Ok(not_found());
+    }
+    let list: Vec<serde_json::Value> = state
+        .inject_sessions
+        .authors
+        .list(&id)
+        .into_iter()
+        .map(|(label, feed)| serde_json::json!({ "label": label, "feed": feed }))
+        .collect();
+    Ok((StatusCode::OK, Json(serde_json::json!({ "authors": list }))).into_response())
+}
+
+/// `DELETE /v1/nexus/sessions/{id}/authors/{author}`: the owner revokes an author (MPX-12). `204` when revoked,
+/// the uniform 404 otherwise. Its queued injections stay queued (the owner can take them back with undo).
+///
+/// # Security
+/// Owner's capability only, and only for its own authors (CWE-639); revocation is immediate (NIST AC-2(8) spirit:
+/// access removed when no longer needed).
+pub(crate) async fn handle_session_revoke_author(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path((id, author)): Path<(String, String)>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) || !valid_id(&author) || state.inject_sessions.get(&id).is_none() {
+        return Ok(not_found());
+    }
+    if state.inject_sessions.authors.revoke(&id, &author) {
+        Ok(StatusCode::NO_CONTENT.into_response())
+    } else {
+        Ok(not_found())
+    }
+}
+
+/// Body of `POST /v1/nexus/authors/{author}/inject` (MPX-12): a subset of `inject` (no raw text, no pictures, no
+/// budget changes).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AuthorInjectRequest {
+    /// The text to add; it goes in as `[label] content`.
+    content: String,
+    /// `"user_turn"` (default) or `"context"`; a feed always adds context.
+    #[serde(default)]
+    r#as: Option<String>,
+    /// `"now"` (default), `"boundary"` or `"after_answer"`, as for `inject`.
+    #[serde(default)]
+    when: Option<String>,
+}
+
+/// `POST /v1/nexus/authors/{author}/inject`: an author adds a labelled turn, or a feed a labelled context chunk,
+/// to the stream it was given (MPX-12). Answers like `inject` plus `"author": label`; `429` with `Retry-After`
+/// when the author is over its rate limit.
+///
+/// # Security
+/// The author id is a revocable sub-capability limited to this action (CWE-639, NIST AC-6); rate limited per author
+/// on count and bytes (CWE-400); only labelled turns or context updates (no raw text that could continue the
+/// assistant's words, no control tokens: CWE-74, OWASP LLM01); the text then takes the same path as `inject`
+/// (size cap, content gate, text-only encoding).
+pub(crate) async fn handle_author_inject(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(author): Path<String>,
+    Json(req): Json<AuthorInjectRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&author) {
+        return Ok(not_found());
+    }
+    if req.content.is_empty() || req.content.len() > MAX_INJECT_BYTES - crate::authors::MAX_AUTHOR_LABEL - 3 {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "content must be 1..={} bytes",
+            MAX_INJECT_BYTES - crate::authors::MAX_AUTHOR_LABEL - 3
+        ))));
+    }
+    let a = match state.inject_sessions.authors.admit(&author, req.content.len()) {
+        Ok(a) => a,
+        Err(e) => return Ok(author_refusal(e)),
+    };
+    let mode = if a.feed { "context" } else { req.r#as.as_deref().unwrap_or("user_turn") };
+    // SECURITY: authors may add turns or context only (CWE-20, CWE-74).
+    if !matches!(mode, "user_turn" | "context") {
+        return Err(ApiError(RuntimeError::InvalidInput("as must be \"user_turn\" or \"context\"".into())));
+    }
+    let label = a.label.clone();
+    let inner = InjectRequest {
+        content: crate::authors::labelled(&a.label, &req.content),
+        r#as: Some(mode.to_string()),
+        when: req.when,
+        extend_tokens: None,
+        images: Vec::new(),
+    };
+    let resp = handle_session_inject(State(state), Path(a.session), Json(inner)).await?;
+    if resp.status() != StatusCode::ACCEPTED {
+        return Ok(resp);
+    }
+    // Add the author's label to the answer (the body is our own small JSON).
+    let (parts, body) = resp.into_parts();
+    let bytes = axum::body::to_bytes(body, 64 * 1024).await.unwrap_or_default();
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_else(|_| serde_json::json!({}));
+    v["author"] = serde_json::json!(label);
+    v["as"] = serde_json::json!(mode);
+    Ok((parts.status, Json(v)).into_response())
+}
+
 /// Follows undos of one streamed response (RCR-6): remembers how much text each token added, so that when the
 /// generation is rolled back to `n` tokens it can rewind the stream gate and tell the client what to keep.
 pub(crate) struct RollbackTracker {
@@ -366,11 +865,13 @@ pub(crate) struct RollbackTracker {
     seen: usize,
     /// MPX-1: entries of `Injector::follow_ups_applied_at` already announced.
     follow_ups_seen: usize,
+    /// MPX-13: compactions already announced.
+    compactions_seen: usize,
 }
 
 impl RollbackTracker {
     pub(crate) fn new() -> Self {
-        Self { marks: vec![0], seen: 0, follow_ups_seen: 0 }
+        Self { marks: vec![0], seen: 0, follow_ups_seen: 0, compactions_seen: 0 }
     }
 
     /// Handles rollbacks and follow-ups that happened since the last call; returns `(key, notice)` pairs: one
@@ -410,6 +911,15 @@ impl RollbackTracker {
             ));
         }
         self.follow_ups_seen = follow.len();
+        // MPX-13: one `nexus_compacted` notice per compaction (labelled lossy: the model no longer sees the middle).
+        let compactions = injector.compactions();
+        for (at, r) in compactions.iter().skip(self.compactions_seen) {
+            out.push((
+                "nexus_compacted",
+                serde_json::json!({ "tokens": at, "dropped": r.dropped, "kept": r.kept, "lossy": true }),
+            ));
+        }
+        self.compactions_seen = compactions.len();
         out
     }
 

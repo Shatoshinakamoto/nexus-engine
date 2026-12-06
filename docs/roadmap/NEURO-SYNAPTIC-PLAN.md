@@ -746,6 +746,49 @@ is a model larger than RAM, where reads dominate: the 671B (about 370 GB of `Q4_
 96 GB RAM), which needs the PC run. Runs: [`2026-12-02_063600Z_runtime-nns-elastic-real_6895482`](../../HistoryTest/runs/2026-12-02_063600Z_runtime-nns-elastic-real_6895482/RUN.md) (partial: works, quality cost),
 [`2026-12-02_065820Z_runtime-nns_1a757ec`](../../HistoryTest/runs/2026-12-02_065820Z_runtime-nns_1a757ec/RUN.md) (907 passed).
 
+**671B on the owner's PC (2026-12-02).** Sidecar: 14,848 experts, 367.8 GB of `Q4_0` to 245.2 GB of `Q2A` in 56 min,
+`verify` intact in 10 min ([`2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3`](../../HistoryTest/runs/2026-12-02_071500Z_runtime-nns-elastic-671b_72bace3/RUN.md)). One prompt, 7 generated tokens, token by token:
+
+| Setting | First token | Total | Decode | Read from disk | Peak working set |
+|---|---|---|---|---|---|
+| off | 164.5 s | 385.3 s | ~0.029 tok/s | ~188 GB | 79.8 GB |
+| 40 GiB + sidecar | 240.7 s | 342.6 s | ~0.067 tok/s | ~113 GB | 81.9 GB |
+| 8 GiB + sidecar | 236.6 s | 343.7 s | ~0.062 tok/s | ~66 GB | 81.9 GB |
+
+Same answer in all three. Decoding is about 2.2x faster and disk reads fall 40-65 %, but the first token is ~72 s
+later (each expert's first use reads the file and the sidecar) and the working set still reaches ~82 GB on Windows
+even with `VirtualUnlock` (file-backed, reclaimable pages; private memory 2.3 GB). Open: skip the full-precision
+read for cold experts on first use, and find out why Windows keeps the released pages in the working set.
+Run: [`2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83`](../../HistoryTest/runs/2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83/RUN.md).
+
+### 7.19 `NNS-9` part 3: faster 2-bit kernel and opt-in sidecar cold start (2026-12-05, cloud)
+
+The 671B first-token delay (7.18) had two suspects. First, the `Q2A` matvec was 4x slower than the `Q4_0` one
+(9.1 ms vs 2.2 ms per expert matrix): it is now a 256-entry lookup table (one byte of codes to four offsets) and runs
+rows in parallel for matrices of 65,536 weights or more, 1.9 ms with the same results (perplexity with every expert
+cold is unchanged at 13.248). Second, each expert's first use read its full-precision bytes before it could go cold.
+`NEXUS_NNS_ELASTIC_COLD_START=1` (or `Engine::set_elastic_cold_start`) makes experts the sidecar holds start cold
+until the first rebalance (4,096 expert uses), so that read is skipped.
+
+Granite 4.0 H Tiny Q8_0, same test as 7.17 (off: 10.794, 256 ms/token):
+
+| Setting | Perplexity | ms / token (was) | Resident at the end |
+|---|---|---|---|
+| 2 GiB, sidecar | 11.868 (+9.9 %) | 249 (348) | 3,819 MiB |
+| 4 GiB, sidecar | 11.286 (+4.6 %) | 225 (319) | 4,547 MiB |
+| 2 GiB, sidecar, cold start | 12.405 (+14.9 %) | 251 | 3,913 MiB |
+| 4 GiB, sidecar, cold start | 12.189 (+12.9 %) | 256 | 4,852 MiB |
+
+With the new kernel the sidecar is as fast as elastic off at 2 GiB and 12 % faster at 4 GiB, with the same answers
+as before. Cold start costs 4-8 % more perplexity on Granite, because the hot set is then chosen by the first
+rebalance instead of by first use, so it is off by default (`NNS-SR-1`) and meant for models far larger than RAM.
+671B on the owner's PC (main 5c997777, 8 GiB + sidecar, run [`2026-12-05_212000Z_runtime-nns-elastic-671b_5c99777`](../../HistoryTest/runs/2026-12-05_212000Z_runtime-nns-elastic-671b_5c99777/RUN.md)):
+cold start off 381.6 s first token, ~0.034 tok/s; on 339.7 s, ~0.014 tok/s; same answer. Not comparable with 7.18:
+another process held ~16.5 GB and committed memory started at 51-58 GB (25 GB on 2026-12-02), so both runs read
+~230 GB instead of ~66 GB. Cold start cut the first token by 42 s but slowed decoding 2.4x. Open: a clean re-run
+with nothing else loaded, and printing the elastic counters from the CLI.
+Run: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
+
 ## 8. Coordination
 
 - Rubik's Cube plan (`RCR-*`): owns the slice lattice, session contexts, scheduler, mid-prompt mailbox, per-session

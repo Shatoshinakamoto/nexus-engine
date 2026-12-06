@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac2845c2c08deeff5b57bc82f63bc9133b7d624014bfcc2ed3e7758b55926cbf",
+   "size": 1731
+  },
+  "command.txt": {
+   "sha256": "fef1353c304d4963e87dcb966039dc36c7e53fc65cf38403cf949841c8adbd58",
+   "size": 256
+  },
+  "environment.md": {
+   "sha256": "38de150a6c27a75d02cf9a9d4e94d4709d3183979ed124110e7b329d2de91d33",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "bfe2d075380a4ab13025a00922327c492f7b02d83fcdac0799a0ad1b88cbe29f",
+   "size": 1415
+  },
+  "results/summary.txt": {
+   "sha256": "bc0a9647641d08ddd1ebb472e9b6a928b5bc16fcd6b8cd0e1eb5b692c0a85d2a",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bf9c4e7a2dbe252010b88403f14c88fcafb7cf4d60d3873e9f1898242d2f3fee",
+  "run_id": "2026-12-06_100407Z_runtime-latency_0f03178"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c7eaf8b5caad4a82366f9d487f0cf566d2905f3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T10:29:36Z",
+  "dirty": false,
+  "duration_s": 10.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_102936Z_runtime-latency_4c7eaf8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 105,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Find latency improvements across source code",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Re-run of the tests the latency speed-up affected (mpi_inject_http, cube_undo, mpx_rewind_branch) x5",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-05_212757Z_proxy-mpx-authors_63c4a04
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 71
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.6
+commit: 63c4a04f
+machine: cloud

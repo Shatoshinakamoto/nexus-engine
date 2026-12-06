@@ -6,6 +6,617 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+
+## 2026-12-06 - `.nxu` header cap raised to 512 KiB (NT-14)
+
+### Fixed
+- `nxu::MAX_HEADER_BYTES` is now 512 KiB (was 64 KiB). The old cap refused every full-roles DeepSeek-V3 671B adapter (488 targets, about 130 KB of header) with `header_too_large` on the NT-14 PC run. New test `an_update_with_max_targets_fits_the_header_cap` builds and verifies an update with `MAX_TARGETS` (1024) long-named targets.
+- Docs updated: `docs/files/nxu-format.md`, `docs/features/nxu-updates.md`, `docs/architecture/network-training-design.md`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0`](../HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md): 20 passed, 0 failed.
+## 2026-12-06 - Global prefill budget per scheduler tick (AR-18, opt-in); AR-03 measured and not built
+
+### Added
+- `NEXUS_BATCH_PREFILL_BUDGET` (continuous batching): prompt tokens prefilled per tick across all requests, first come first served. With 4 long prompts arriving during a streamed answer (Qwen2.5-0.5B), budget 32 cut the answer's time from 71 s to 41 s and its longest stall from 51 s to 15 s; the burst's mean finish fell from 67 s to 44 s with the last one unchanged. Off by default.
+- `GenSession::prefill_remaining`.
+
+### Not built
+- AR-03 (reuse attention scratch buffers): the allocations cost about 4 us per token, about 0.01% of a decode step ([run](../HistoryTest/runs/2026-12-06_111631Z_runtime-ar03_99639ee/RUN.md)).
+
+### Evidence
+- [AR-18 before](../HistoryTest/runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md), [after](../HistoryTest/runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md).
+
+## 2026-12-06 - PC check of latency round 2 (LAT-18)
+
+### Changed
+- Plan updated from the PC round-2 A/B at `4b2c92cf`: matvec threshold default confirmed (SmolLM2 decode 160 vs 120.5 tok/s), attention threshold mixed (kept), grouped projections +5-9% SmolLM2 decode only (still opt-in), scheduler pacing costs nothing, GQA KV sharing prototype dropped (no gain). Same tokens in all 120 runs; 1,036 tests passed, 0 failed. [Run](../HistoryTest/runs/2026-12-06_103500Z_runtime-latency_4b2c92c/RUN.md).
+
+## 2026-12-06 - HistoryTest chain corrections proven against Git
+
+### Changed
+- `history_test.py verify` accepts a broken chain link only through an entry in the new `HistoryTest/CHAIN-CORRECTIONS.csv` that matches both hashes exactly and whose old manifest `git show` still yields at a full commit id; it prints a `note` line instead of `FAIL`. Approved by the owner 2026-12-06.
+
+### Fixed
+- `verify` failed on run `2026-12-06_085236Z_runtime-latency_66397c0` for every thread: run id 080904Z had been archived twice (cloud and PC) and the merge kept the PC copy. The cloud manifest it links to is still in Git at `3073ddb3`; one entry clears it. Unit test `test_chain_correction_needs_exact_hashes_and_git_proof`.
+
+## 2026-12-06 - Speculation switches itself off when drafts keep failing (AR-10)
+
+### Changed
+- With `NEXUS_SPECULATIVE` on, a session that has proposed 24 draft tokens with under 15% accepted stops drafting (`speculative.auto_off: true`); tokens are unchanged. Early-exit drafting went from 0.21-0.51x to 0.86-0.92x of plain speed on two real models; prompt lookup unaffected. `NEXUS_SPEC_AUTO_OFF=0` disables it.
+
+### Evidence
+- [probe before](../HistoryTest/runs/2026-12-06_110214Z_runtime-spec-probe_0eb4ba5/RUN.md), [after](../HistoryTest/runs/2026-12-06_111147Z_runtime-spec-probe_42d9424/RUN.md).
+
+## 2026-12-06 - Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)
+
+### Added
+- Gemma 4 E2B/E4B run natively: per-layer embeddings (built once per token, added after each layer's FFN) and
+  KV-shared layers (the last layers read the cache of the last sliding / global layer with its own K/V).
+- Gemma 4 26B-A4B runs natively: the dense GeGLU MLP and a routed expert block (softmax top-8 of 128, router scale,
+  per-expert output scale, three extra norms) side by side; the converter splits the fused `ffn_gate_up_exps` slab
+  into per-expert `gate_proj` / `up_proj` tensors in place.
+- `build_synthetic_gemma4_moe_gguf` fixture and the tests `gemma4_e2b_native.rs`, `gemma4_moe_synthetic.rs`.
+- Lock entries `gemma-4-e2b-it-gguf` and `gemma-4-26b-a4b-it-gguf` (large). Feature page `docs/features/native-gemma4.md`.
+
+### Changed
+- The named refusals of Gemma 4 E-series and MoE files are gone. Batched forward and sliced passes stay off for
+  these models (token path); cube refuses PLE models with a clear error.
+
+### Evidence
+- [`2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58`](../HistoryTest/runs/2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58/RUN.md),
+  [`2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58`](../HistoryTest/runs/2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58/RUN.md),
+  [`2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58`](../HistoryTest/runs/2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58/RUN.md),
+  [`2026-12-06_110649Z_runtime-gemma4-moe_533da8d`](../HistoryTest/runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md),
+  [`2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb`](../HistoryTest/runs/2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb/RUN.md),
+  regression [`2026-12-06_111727Z_runtime_555e0bb`](../HistoryTest/runs/2026-12-06_111727Z_runtime_555e0bb/RUN.md).
+
+## 2026-12-06 - Answer confidence signal (arena lab L9)
+
+### Added
+- `GenerationResult::confidence` (`steps`, `mean_top1`, `min_top1`, `low_fraction`): top-1 probability summary of the sampled steps, in `nexus-runtime run --json`, `bench --json` and chat `nexus_telemetry`. Measurement only; tokens are unchanged. [Feature page](features/answer-confidence.md).
+- Test tools: `examples/confidence_auroc.rs`, `tests/real/runtime/test_confidence_real.py`.
+
+### Evidence
+- [real engine: AUROC 0.841 Qwen2.5-0.5B, 0.822 SmolLM2-135M](../HistoryTest/runs/2026-12-06_105334Z_runtime-confidence_788fb13/RUN.md).
+
+## 2026-12-06 - NXWP delta against a base model (AR-C6)
+
+### Added
+- `nexus-weightpack pack|unpack|verify|range --base FILE`: a fine-tune is stored as `tuned XOR base` per tile in a version-2 container that records the base's length and SHA-256. SmolLM2-135M instruct vs base: 178.6 MB alone, 141.2 MB as a delta (-21%), byte-exact restore. A missing or different base is refused before any output is written.
+- Library: `pack_delta`, `unpack_with_base`, `Reader::attach_base`, `BaseRef`, `ReadSeek`.
+
+### Evidence
+- [real-codec check](../HistoryTest/runs/2026-12-06_104110Z_weightpack-delta_8a7818b/RUN.md), [CLI run](../HistoryTest/runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md).
+
+## 2026-12-06 - Tried and reverted: Hadamard rotation before 4-bit (Q4_0H)
+
+### Removed
+- The opt-in `q4_0-hadamard` converter policy and `Q4_0H` tensor format (added and removed the same day). On the real engine it made perplexity 1.6% (Qwen2.5-0.5B) and 1.9% (SmolLM2-135M) worse than plain Q4_0, although weight error fell about 10%. The arena lab's gain came from a weaker 4-bit baseline. The owner's rule is to build only what benchmarks well, so the code was reverted (history keeps it, commit 328ba895).
+
+### Added
+- `crates/nexus-runtime/examples/quant_ppl.rs`: engine perplexity of a `.nexus` file on text files, for comparing quantization policies.
+
+### Evidence
+- [engine perplexity run (fail)](../HistoryTest/runs/2026-12-06_102504Z_runtime-q4h_528e17f/RUN.md), [test suites with Q4_0H](../HistoryTest/runs/2026-12-06_101750Z_runtime-q4h_328ba89/RUN.md).
+
+## 2026-12-06 - Latency round 2: smaller parallel thresholds, candidate list (LAT-8, LAT-16..LAT-23)
+
+### Changed
+- With the spinning matvec pool, matvecs from 32 Ki weight elements are row-sharded (was 512 Ki); small matvecs run on the calling thread when the pool is busy instead of waking rayon (`LAT-21`). SmolLM2 135M decode 44 to 75 tok/s on the cloud box, Qwen2.5 0.5B unchanged, same tokens. Override: `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`.
+- Attention is split by head from `1<<14` work (was `1<<18`, `LAT-22`). Override: `NEXUS_ATTN_PARALLEL_MIN_WORK`.
+
+### Fixed
+- Batched requests: the scheduler could run ahead of the caller's token callbacks, so an injection or undo asked for from the callback of token n landed later, and a branch request could block for ever (`LAT-23`, CWE-833). Each tick now waits (bounded 20 ms) for callers inside `wait()` to handle the tokens already sent; leftover branch channels are closed at the end. Served throughput unchanged; `NEXUS_SCHED_PACE=0` is a diagnostic switch. `latency_lab` gains `LAT_ONLY=decode` and `LAT_ONLY=served`.
+
+### Added
+- Opt-in `NEXUS_GROUP_PROJECTIONS=1`: q/k/v and gate/up in one pool dispatch each (`LAT-8`), bit-identity test for all four weight dtypes. Off: no gain measured on 4 vCPU.
+- A/B switch `NEXUS_PREFILL_SUBCHUNK` (`LAT-19`, default unchanged). `NEXUS_MATVEC_SHARDS_PER_THREAD` is the same knob as `LAT-A12` (default 2, from the PC measurement).
+- `latency_lab` `LAT_ONLY=decode` quick mode.
+- [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
+
+## 2026-12-06 - Drive write safeguards for conversions, growth and merges (DRV-15)
+
+### Added
+- `write_guard::GuardedWrite` and `write_guard::enter_scope`: a job enters its write guard on its worker thread and
+  every writer underneath applies it (free-space floor, slowdown pause, automatic throttle); outside a scope writes
+  pass straight through.
+- `SafeguardPolicyRegistry::drive_write_config()`: one place that turns the three write switches into the guard
+  settings, used by slice fuse, conversion jobs, `/v1/nexus/convert`, native merge and growth jobs.
+- `nexus-ollama compile` flags `--min-free-gib`, `--write-slowdown-pause`, `--auto-throttle`,
+  `--throttle-high-pct`, `--throttle-low-pct`; the JSON summary gains `storage_write`. Command page
+  `docs/commands/nexus-ollama-compile.md`.
+- Native merge and growth job results record `storage_write`.
+
+### Fixed
+- Three runtime job tests (`test_jobs_convert_and_interrupted_snapshot_http`, `..._queue_previews_and_arrays_http`,
+  `..._image_job_progress_and_cancel_http`) failed on machines with under 16 GiB free after DRV-15; they now switch
+  the free-space floor off for their temp output. Production defaults unchanged.
+
+### Changed
+- `.nexus` conversion checks the floor before it creates its staging file and again before the final copy; the
+  `.nxm` v2, grown and merged GGUF writers check it before writing. Growth and merge keep the floor's message
+  (`disk-floor: ...`) instead of a generic write error.
+
+### Evidence
+- [`2026-12-06_085743Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_085743Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_085754Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_085754Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_090031Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md),
+  [`2026-12-06_090337Z_drive-safeguards_1faf6b4`](../HistoryTest/runs/2026-12-06_090337Z_drive-safeguards_1faf6b4/RUN.md).
+
+## 2026-12-06 - Automatic drive throttle with a usage monitor (DRV-13)
+
+### Added
+- `nexus_ollama::auto_throttle`: learns the drive's top speed (90th percentile of full-speed windows over 30
+  minutes), tracks how busy the run kept the drive over the last two minutes, and after 5 minutes of constant work
+  throttles to 80 % of the top speed for 2 minutes with 30 s full-speed bursts; bursts that fall short step the
+  level down toward 50 %, healthy bursts step it back up; it lets go when the run stops keeping the drive busy.
+  Used by sliced reads and fuse writes (writes count only time inside write calls, so compute-bound fuses are not
+  slowed). Reports gain `throttle` with a timeline of up to 720 samples.
+- Safeguard `storage_auto_throttle` (off by default; registry now 20 entries); CLI `--auto-throttle`,
+  `--throttle-high-pct`, `--throttle-low-pct` on `slice-run` and `slice-fuse`; desktop summary text.
+- Plan rows `DRV-13` to `DRV-16` (throttle, resource guard on the same monitor, conversions and growth, the digest
+  mismatches seen on the PC).
+
+### Changed
+- The slowdown cool-down baseline is the median of the first 15 windows instead of the best of three: on the
+  owner's PC a model partly still in RAM made the old baseline far too high.
+
+### Evidence
+- [`2026-12-06_084325Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md) (43 passed; the earlier
+  [`2026-12-06_084230Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084230Z_drive-safeguards_52e7bed/RUN.md) had one test-length failure, see its note),
+  [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) (full runtime lib, 928 passed),
+  [`2026-12-06_084302Z_desktop-ui_52e7bed`](../HistoryTest/runs/2026-12-06_084302Z_desktop-ui_52e7bed/RUN.md) (299 passed, 1 skipped).
+
+## 2026-12-06 - 9router warm pool: plan GPU pools in graphics memory, use measured sizes
+
+### Fixed
+- **Warm pool did not stay loaded on a GPU PC** (`crates/nexus-router9/src/pool.rs`, `orchestra.rs`, `bench.rs`): the first real PC benchmark (Radeon 7900 XT 20 GB, 96 GB RAM, 8 Ollama models) planned 3 models in 64 GiB of RAM + graphics memory, but Ollama kept only one at a time (2 reloads in the pool test, gpt-oss:20b parked after 3 evictions). Ollama unloads models when a new one does not fit on the GPU instead of spilling it to RAM, and `OLLAMA_NUM_PARALLEL=3` tripled each model's context memory. Now: with `vram_gb` set, a pool of 2+ models is planned against graphics memory alone; benchmark-measured sizes replace estimates; `pool.ollama_parallel` multiplies the context memory and the plan warns when it is above 1; `/api/pool/apply` saves the `vram_gb` it was planned with (it stayed 0 before). [Config](configuration/router9-json.md)
+- Test evidence: HistoryTest/runs/2026-12-06_112300Z_router9-bench_8b94fd5 (PC GPU benchmark, partial), HistoryTest/runs/2026-12-06_115205Z_router9_3b5b996 (unit, pass).
+
+## 2026-12-06 - 9router warm pool: plan with freeable file cache on Windows
+
+### Fixed
+- **Warm pool planner under-counted free RAM on Windows** (`crates/nexus-router9/src/pool.rs`): a real run on the owner's 96 GB PC planned only 1 of 3 models because a DeepSeek 671B compile held ~67 GB of memory-mapped file pages, which Windows reports as in use (6.2 GiB "available"). The host probe now also reports `ram_cache` (physical RAM that is neither available nor committed), the plan warns when 4 GiB or more is such cache, and `pool.use_cache` / `use_cache` on plan and benchmark requests plans with it. Off by default because using it makes the OS drop the other program's cache. The tab shows "File cache (freeable)" and a switch. [Config](configuration/router9-json.md).
+
+## 2026-12-06 - Compressed KV pages are read in place (AR-21b)
+
+### Changed
+- With `NEXUS_KV_DTYPE=f16|int8c`, attention now decodes one head row at a time from the compressed pages (`crates/nexus-runtime/src/kv_attention.rs`) instead of rebuilding every page as `f32` each step. Results are bit-identical. Long-prompt decode vs `f32`: Qwen2.5-0.5B 0.97x (f16) / 1.03x (int8c), SmolLM2-135M 0.79x / 0.96x (was 0.89-0.91x and about 0.5x).
+
+### Evidence
+- [real models 6/6](../HistoryTest/runs/2026-12-06_080252Z_runtime-kv-store_65a90e3/RUN.md), [first version](../HistoryTest/runs/2026-12-06_075247Z_runtime-kv-store_4dcae6f/RUN.md).
+
+## 2026-12-06 - 9router: warm pool, local router model, swarm, setup benchmark, NEXUS Engine auto-fill
+
+### Added
+- **Warm pool** (`crates/nexus-router9/src/pool.rs`): plans which local models stay loaded together from this computer's memory (RAM + graphics memory the person enters), each model's size, layers and KV width, the number of models asked for (or auto) and the context per model; gives roles (lead, fast, code, vision, worker); a keeper keeps them loaded (`keep_alive -1`), reloads dropped ones and parks models Ollama keeps evicting. Pool models keep their window (no reload); cold models outside the pool are a last resort. [Feature §1a](features/router9.md), [config `pool`](configuration/router9-json.md).
+- **Router model for smart switch** (`smart.router_model`): any model, local included, picks the combo member like 9router's hosted jev/System One router; only a member number is taken from its answer.
+- **Swarm strategy** (`strategy: swarm`): the lead model hands sub-tasks to warm helper models through a router-run `nexus_delegate` tool (helpers get the task and the user's text, no tools); falls back to helpers if the lead fails.
+- **Setup benchmark** (`bench.rs`): each model alone on six checkable tasks, the planned pool loaded and answering at once, lead alone vs swarm vs smallest alone on multi-part tasks; every task reports could / couldn't with the reason; recommends a pool to apply.
+- **NEXUS Engine and auto-fill**: `/api/discover` finds running local servers (NEXUS runtime and proxy, Ollama, LM Studio, llama.cpp, vLLM) with their models; `/api/models?provider=` fills member pickers from any configured provider. Registry: `nexus-runtime` now uses the Ollama format at 11436 (context sizing, preload, pool) and `nexus-runtime-openai` was added (69 providers).
+- Desktop 9router tab: new "Warm pool & benchmark" section, local server scan with one-click add, "List models" per provider, swarm and router-model options on combos. Bridge actions `r9Discover`, `r9ProviderModels`, `r9PoolGet`, `r9PoolPlan`, `r9PoolApply`*, `r9PoolRelease`*, `r9BenchGet`, `r9BenchStart`*, `r9BenchStop` (* approval dialog).
+
+### Fixed
+- Pool loads sent `keep_alive` "-1" as a string, which Ollama refuses ("missing unit"); whole numbers are now sent as numbers.
+- Successful swarm lead and helper turns were counted as fallbacks in the status counters.
+
+### Evidence
+- Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
+## 2026-12-06 - Latency round 1 from the source-wide audit, and the PC run (LAT-12, LAT-16)
+
+### Added
+- `docs/roadmap/LATENCY-IDEAS.md`: 137 cited latency ideas from five read-only audits of the whole source (runtime hot path; server, tokenizer and gates; kernel and support crates; proxy, router9, swarm, detect; desktop and packages), each with exactness, impact, effort and status.
+- `NexusEngine::forward_token_no_logits` and `NexusEngine::forward_chain_opt` (`want_last`); `NEXUS_MATVEC_SHARDS_PER_THREAD` (1..8).
+- Tests: `crates/nexus-runtime/tests/lat_prefill_logits.rs` (no-logit prefill leaves a bit-identical cache), `rope_table_cache_is_bit_identical_to_cold_computation` in `nexus-ternary-kernels`.
+
+### Changed
+- Prompt tokens whose logits are discarded no longer run the final norm and LM head (`LAT-A1`, `LAT-A2`): token-by-token prefill 1.18x on SmolLM2 135M and 1.37x on Qwen2.5 0.5B on the owner's PC; same tokens.
+- Matvecs are split into 2 row shards per thread by default (`LAT-A12`): Qwen2.5 0.5B long-context decode +14 %, sampled +12 %; same tokens.
+- Spin-pool atomics on separate cache lines (`LAT-A8`): dispatch 1.75 -> 0.95 µs.
+- RoPE angle tables cached per thread (`LAT-A3`); the batched-prefill RAM decision and `NEXUS_EXPERT_PREFETCH` are read once (`LAT-A9`).
+- Runtime, proxy and router9 listeners set `TCP_NODELAY` (`LAT-B7`, `LAT-P2`).
+- `GenSession::current_logits` is only meaningful after prefill completes (intermediate prefill chunks compute no logits).
+
+### Measured, not adopted
+- 128-token prefill chunks (1.00x / 0.98x) and 12 matvec threads on a 12-core CPU (0.78x-0.90x).
+
+### Evidence
+- [LAT-12 PC run](../HistoryTest/runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md): identical tokens on SmolLM2 135M and Qwen2.5 0.5B; spin pool vs rayon vs the base before LAT-1..6.
+- [Round 1 A/B and test suites](../HistoryTest/runs/2026-12-06_092000Z_runtime-latency_b986b1f/RUN.md): 1,284 + 96 passed; the 4 failures are pre-existing on `main` or flaky on this PC.
+
+## 2026-12-06 - Opt-in compressed KV pages: f16 and int8 with centered keys (RTM-8, AR-21)
+
+### Added
+- `NEXUS_KV_DTYPE=f32|f16|int8c` and `NexusEngine::set_kv_store` choose how KV-cache pages are stored ([feature page](features/kv-store.md)). Default stays `f32`.
+- `f16`: half the KV memory; same greedy tokens as f32 on all 12 real prompts (Qwen2.5-0.5B, SmolLM2-135M). Values above the f16 range keep the page in f32.
+- `int8c`: about 28% of f32 KV memory; page 0 stays exact, later keys are stored as int8 of (key minus the page-0 mean key) with one scale per token and head. Same tokens on long prompts; short prompts can drift after a few dozen tokens.
+- `crates/nexus-runtime/src/kv_store.rs`, in-engine test `compressed_kv_pages_shrink_memory_and_keep_generating`, real-model test `tests/real/runtime/test_kv_store_real.py`.
+
+### Known cost
+- Compressed pages are widened to f32 before attention, so decode runs at 0.89-0.91x of f32 on Qwen 0.5B and about 0.5x on SmolLM2. A kernel that reads f16/int8 pages directly is next (AR-21b).
+
+### Evidence
+- [real models 6/6](../HistoryTest/runs/2026-12-06_072854Z_runtime-kv-store_7935d4a/RUN.md), [first run before the f16 table](../HistoryTest/runs/2026-12-06_071323Z_runtime-kv-store_6699f5f/RUN.md).
+
+## 2026-12-06 - Latency audit: spinning worker pool, parallel exact attention, top-k sampler, BPE ranks (LAT-0..LAT-7)
+
+### Added
+- `docs/roadmap/LATENCY-PLAN.md` (`LAT-*`): measured latency audit of the source code, decisions, done rows and a ranked backlog (runtime, server, desktop); registered in the master roadmap.
+- `crates/nexus-runtime/src/spin_pool.rs`: spinning worker pool with caller participation behind `matvec_pool::run_shards`; `NEXUS_MATVEC_POOL=spin` (new default) `|rayon|off`, `NEXUS_POOL_SPIN_US`.
+- `crates/nexus-ternary-kernels/src/attention_fast.rs`: exact AVX2 attention step (bit-identical); `gqa_attention_step_paged_heads` (head-range kernel).
+- `crates/nexus-runtime/examples/latency_lab.rs` (test tooling) and `docs/commands/latency-lab.md`; `docs/features/latency-fast-paths.md`.
+- `NEXUS_LAYER_PROFILE=1` also prints `attention_kernel_s`.
+
+### Changed
+- Long attention steps split by query head over the worker pool (`NEXUS_PARALLEL_ATTENTION=0` turns it off).
+- Sampler top-k selects the k best before sorting (no full-vocabulary sort per token); same order and tokens.
+- Batched projections count the whole batch as work, so K/V projections shard during prefill.
+- BPE merge keeps pair ranks and refreshes only the merge's neighbours (no quadratic string copies).
+
+### Decided
+- Fat LTO with one codegen unit measured 0.90x-1.10x (noise): the release profile stays as it is (`LAT-7`).
+
+### Evidence
+- [`2026-12-06_074610Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074610Z_runtime-latency_c6d322a/RUN.md) (cloud): identical tokens and tokenizer ids; SmolLM2 135M decode 1.6-2.3x, prefill up to 2.2x; Qwen2.5 0.5B 1,579-token prefill 26.9 -> 17.6 s, long-context decode 1.49x, sampled 1.24x; pool dispatch 47-95 us -> 1-2 us. Benchmark entry in `HistoryTest/benchmarks/2026-12-06_074610Z_runtime-latency_c6d322a/`.
+- [`2026-12-06_074617Z_runtime-latency_c6d322a`](../HistoryTest/runs/2026-12-06_074617Z_runtime-latency_c6d322a/RUN.md): full runtime + kernels suite, 1303 passed, 2 known pre-existing failures.
+- [`2026-12-06_074531Z_runtime-latency_fc3d187`](../HistoryTest/runs/2026-12-06_074531Z_runtime-latency_fc3d187/RUN.md): lib tests on the merged commit, 975 passed.
+
+## 2026-12-06 - 9router routing in NEXUS (`nexus-router9`), new 9router desktop tab
+
+### Added
+- Crate and binary `nexus-router9` (Experimental): 9router-style combos with fallback, round robin, smart switch, fusion and a new warm-first strategy, for OpenAI and Anthropic clients over Ollama, OpenAI-format and Anthropic providers. [Feature](features/router9.md), [command](commands/nexus-router9.md), [config](configuration/router9-json.md).
+- `nexus-proxy` serves it at `/r9` when `NEXUS_ROUTER9=1` (off by default).
+- `registry/router9-providers.json`: 68 API-key providers from 9router plus local servers ([page](files/router9-providers.md)).
+- NEXUS Desktop **9router** tab (Engine group): live requests with phases and fallback reasons, combos, providers catalogue, client setup, settings. The existing Router tab is unchanged. Bridge actions `r9Status`, `r9ConfigGet`, `r9ConfigSet` (approval dialog), `r9Providers`, `r9Models`, `r9Test`.
+
+### Fixed (compared with 9router v0.5.128 on local Ollama)
+- Agent prompts cut to 2,050 tokens: `num_ctx` is now sized per request; too-big prompts move to another member instead of being truncated.
+- Load/stop loops with no status: explicit preload with a 900 s load timeout, `keep_alive` 30 min, one load per server, heartbeats.
+- Round robin reloading a model every request; smart switch needing a cloud model; `/v1/models` reporting 262,144 context for every model.
+
+### Evidence
+- [Unit tests](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0/RUN.md) (router9 20, proxy 79, core 220, UI 292).
+- [Claude Code A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-2/RUN.md): 9router fails (2,050 tokens), NEXUS passes (10,756 tokens).
+- [Slow load A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-3/RUN.md), [round robin A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md), [modes and /r9 nest](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md), [Hermes A/B](../HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) (partial: 1B models too weak).
+
+## 2026-12-06 - Connections: local model servers, GitHub alternatives, connectors from other apps (DEV-33..DEV-35)
+
+### Added
+- Connection kind `local` for model servers on this computer or the private network, with presets for LM Studio, Ollama, llama.cpp, LocalAI, KoboldCpp, Jan, vLLM, text-generation-webui, GPT4All and AnythingLLM; their models join Develop's model picker.
+- Develop repositories on GitLab (gitlab.com, subgroups), Codeberg, gitea.com and self-hosted GitLab / Gitea / Forgejo (connection kinds `gitlab`, `gitea`), through the same `github.*` methods (`core/src/forge.rs`).
+- 31 more connectors, each answering on 2026-12-06, with "also in Antigravity / LM Studio" labels; 24 more featured providers read from `registry/router9-providers.json` (generator's optional third input).
+
+### Evidence
+- [Rust 226/226](../HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md), [UI 299/299](../HistoryTest/runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md), [preview click-through 17/17](../HistoryTest/runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md).
+
+## 2026-12-06 - Connections: Claude's default connectors, 9router providers, connector tools in Develop chats (DEV-30..DEV-32)
+
+### Added
+- Connections › **Browse providers**: 32 well-known providers (9router's API-key providers with OpenAI-compatible APIs plus the big direct APIs) and 262 more from models.dev, generated by `scripts/gen-provider-catalog.py` ([command page](commands/gen-provider-catalog.md)).
+- Connection kind `mcp` (remote MCP server) with **Browse connectors** (Claude's defaults, then 22 vendors' own servers from the MCP Registry), **Sign in… / Sign out** (OAuth 2.1, PKCE, loopback redirect, tokens in the key store) and a tool count on **Test**.
+- Bridge methods `mcp.tools`, `mcp.call`, `mcp.signIn`, `mcp.signOut` (64 methods in all).
+- Develop: connectors switched on per chat from the Connectors menu; the model asks for tools in `nexus-tool` blocks; every call is asked in a native dialog; results go back fenced as data.
+
+### Changed
+- Connection request addresses are joined like the OpenAI SDKs (`api_url`), so providers whose base URL has a path (Groq, Gemini, Zhipu) work; up to 64 connections.
+
+### Evidence
+- [Rust 220/220](../HistoryTest/runs/2026-12-06_062714Z_claude-rust_4473ee7/RUN.md), [UI 293/293](../HistoryTest/runs/2026-12-06_062718Z_claude-ui_4473ee7/RUN.md), [preview click-through 17/17](../HistoryTest/runs/2026-12-06_062735Z_claude-ui-develop-preview_4473ee7/RUN.md).
+
+## 2026-12-06 - Arena ideas catalogue and lab tests (L1-L11)
+
+### Added
+- [arena-ideas-catalog](research/arena-ideas-catalog.md): every idea in all 181 Arena `arena-nexus-engine` Markdown files (189 rows: 58 done, 49 concrete, 37 possible, 6 speculative, 39 rejected; BioLLM wet-lab corpus out of scope).
+- Test tooling `scripts/real/arena_idea_lab.py` (numpy Qwen2 reference forward + 10 experiments) and `scripts/real/task_vector_lab.py`.
+
+### Evidence
+- [`2026-12-06_064725Z`](../HistoryTest/runs/2026-12-06_064725Z_arena-idea-lab_bc4458e/RUN.md): on Qwen2.5-0.5B, FP16 KV is lossless; int8 KV needs centered keys (top-1 agreement 95-98% vs 89-95%); Hadamard-64 before 4-bit weights cuts KL 12-24%; exact-key dedup, center-radius page bounds, sign-bit scores and Fibonacci pages fail.
+- [`2026-12-06_065233Z`](../HistoryTest/runs/2026-12-06_065233Z_arena-idea-lab_bc4458e/RUN.md): SmolLM2-135M fine-tune vs base: exact XOR delta 8.4 vs 10.7 bits/weight; low-rank deltas too lossy for a full fine-tune.
+- [`2026-12-06_065327Z`](../HistoryTest/runs/2026-12-06_065327Z_arena-idea-lab_bc4458e/RUN.md): a second codec layer on `.nxwp` saves 0-0.4%.
+
+## 2026-12-06 - Arena suggestions: singleflight model load, late prefix lookup, NXWP exact weight codec (AR-01, AR-02, AR-C1..C5)
+
+### Added
+- Audit of every arena-nexus-engine suggestion against main: [arena-suggestions-audit](research/arena-suggestions-audit.md).
+- Model loads are single-flight per model (`AR-01`): concurrent first requests share one load. [Page](features/model-load-singleflight.md).
+- Late prefix-cache lookup at first prefill for sessions that missed at creation (`AR-02`), counter `late_hits`.
+- Opt-in crate and CLI `nexus-weightpack` (`AR-C2`): lossless `.nxwp` container with field split + rANS, SHA-256 tiles, random-access ranges, archival mode `--min-gain 0` (`bf16c`), duplicate-tile references and a repeated-block DEFLATE fallback (`AR-C5`). [Feature](features/weightpack.md), [command](commands/nexus-weightpack.md).
+- `scripts/real/weightpack_bench_all.sh`, `scripts/real/weightpack_baselines.py` (test tooling).
+
+### Evidence
+- [`2026-12-06_062345Z`](../HistoryTest/runs/2026-12-06_062345Z_weightpack-bench_a55595d/RUN.md): 8 real files byte-exact; Qwen2.5-0.5B BF16 0.663 vs zstd-19+shuffle 0.676; stories15M Q8_0 0.386 vs xz-6 0.500.
+- [`2026-12-06_062909Z`](../HistoryTest/runs/2026-12-06_062909Z_weightpack-baselines_a55595d/RUN.md): controls and Arena codecs (NXWP `bf16c` slightly smaller than Arena NXMC, about 7000x faster encode).
+- [`2026-12-06_062946Z`](../HistoryTest/runs/2026-12-06_062946Z_weightpack_a55595d/RUN.md): 12 unit tests. [`2026-12-06_061114Z`](../HistoryTest/runs/2026-12-06_061114Z_runtime_5e1e03d/RUN.md): runtime suite incl. singleflight and late lookup tests; the earlier loaded run [`055636Z`](../HistoryTest/runs/2026-12-06_055636Z_runtime_5e1e03d/RUN.md) failed only `mpi_inject_http` under load (passes alone).
+
+## 2026-12-06 - Qwen3.5 per-token trace; the 35B ".cw" token explained (NRT-3)
+
+### Added
+- `crates/nexus-runtime/tests/qwen35_token_trace.rs`: greedy chat trace with the top-5 logits and the margin of every step (opt-in, `NEXUS_QWEN35_TRACE_OUT`).
+- `scripts/real/llamacpp_token_trace.py`: feeds the same token ids to a loopback llama-server and reports the first difference (second opinion only; refuses non-loopback servers).
+
+### Evidence
+- [`2026-12-06_044324Z`](../HistoryTest/runs/2026-12-06_044324Z_runtime-qwen35-35b-trace_3ec160b/RUN.md) (owner's PC, CPU): the stray `.cw` before `</think>` also appears in llama.cpp on the same Q4_K_M file and wins by 3.07 logits; it is the model/quant, not NEXUS. One prompt matches llama.cpp token for token; the others first differ at near-ties.
+- [`2026-12-06_044151Z`](../HistoryTest/runs/2026-12-06_044151Z_runtime-qwen35-trace_740fae3/RUN.md): 0.8B smoke run of the trace test.
+
+## 2026-12-06 - Develop: GitHub repositories, web search and Research, models on Connections, connectors menu, share (DEV-25..DEV-28)
+
+### Added
+- GitHub: `claude-rust/core/src/github.rs` + `github_bridge.rs`, bridge methods `github.repo`, `github.tree`,
+  `github.file` (fixed host `https://api.github.com`, optional key `GITHUB_TOKEN`, 5,000 entries / 512 KiB a file /
+  8 MiB a reply, binary refused). Board project field `repos` (person-only). Project page **GitHub** card and the
+  composer's **Add files** picker (up to 4 files a message).
+- Web search and Research: `web.rs` + `web_bridge.rs`, bridge methods `web.search` (first SearXNG or Brave
+  connection) and `web.fetch` (public https pages only, pinned DNS, 3 redirects, 2 MiB, text only). Connection kinds
+  `searxng` and `brave`; **Test** on a search connection runs a search. Composer **Web** / **Research** toggles;
+  results fenced as untrusted data with [n] citations; Research reads the top 3 pages and adds a report instruction.
+- Models on Connections: `remote_chat_bridge.rs`, bridge method `connections.complete` (OpenAI-compatible,
+  non-streaming, asks once per connection per app run, pictures refused, 180 s, 4 MiB). Their models appear in
+  Develop's model picker as `conn:<id>/<model>`; `lib/chat.ts sendRemote`.
+- Composer **Connectors** menu (Web search, Research, GitHub, Develop board, Connections); **Share** saves a
+  standalone no-script HTML page; user turns fold attachments and web sources.
+
+### Changed
+- Bridge methods 54 -> 60 (`methods.rs`, `methods.ts`, parity fixtures regenerated); `connections.complete` has its
+  own payload cap. Fetcher trait gains `get_header`, `post_json`, `fetch_page`.
+- Connections page lists the two search kinds.
+
+### Not done
+- Voice (DEV-29): needs multipart through the bridge and microphone permission handling per OS.
+
+### Test evidence
+- [HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2](../HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2/RUN.md) (212/212)
+- [HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2](../HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md) (282/282)
+- [HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2](../HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md) (20/20 connectors click-through)
+- [HistoryTest/runs/2026-12-06_054136Z_claude-ui-develop-preview_af139a2](../HistoryTest/runs/2026-12-06_054136Z_claude-ui-develop-preview_af139a2/RUN.md) (25/25 parity regression)
+
+## 2026-12-06 - Develop: Claude-style dark theme, side panels, desktop parity and Bypass permissions (DEV-21..DEV-24)
+
+### Added
+- Claude-style warm dark theme scoped to the Develop page, with a toggle back to the app theme; collapsible rail;
+  shortcuts `Ctrl+K`, `Ctrl+Shift+O`, `Ctrl+B`, `Ctrl+/`, `Ctrl+Shift+P`.
+- Side panels that can be open together (Context window, Subthreads, Artifacts, Progress, Environment), stacked or
+  side by side (`DevelopSidePanels.tsx`); they replace the context drawer and the single artifacts pane.
+- Composer: response styles, extended thinking (folded Thinking block), picture and text-file attachments (drag and
+  drop), slash commands, Stop; chat rename, export as Markdown, delete, thumbs feedback (local only).
+- Bypass permissions: bridge action `develop.act bypassSet {projectId, minutes: 0|15|30|60}` (person only, native
+  dialog to turn on, none to turn off), project field `bypassUntil`, `develop::bypass_active`, `set_bypass`,
+  `bypass_refusal`; inside the window the model actor may `checkApprove`, `checkRun`, `creditScan` and
+  `importWorkflows` for that project. UI mode **Bypass** with countdown banner and **Stop bypass**.
+
+### Changed
+- `projectUpdate` refuses `bypassUntil` for everyone; `develop::now_ms` is public.
+- The two bridge tests that run checks take turns (the bridge allows one check at a time).
+
+### Test evidence
+- [HistoryTest/runs/2026-12-06_051734Z_claude-rust_c32c92e](../HistoryTest/runs/2026-12-06_051734Z_claude-rust_c32c92e/RUN.md) (202/202)
+- [HistoryTest/runs/2026-12-06_051752Z_claude-ui_c32c92e](../HistoryTest/runs/2026-12-06_051752Z_claude-ui_c32c92e/RUN.md) (275/275)
+- [HistoryTest/runs/2026-12-06_051803Z_claude-ui-develop-preview_c32c92e](../HistoryTest/runs/2026-12-06_051803Z_claude-ui-develop-preview_c32c92e/RUN.md) (25/25)
+
+---
+
+## 2026-12-05 - Context compaction (MPX-13)
+
+### Added
+- Request field `nexus_compact` (`true` or `{"keep_head", "keep_tail"}`) on the OpenAI chat, Ollama chat and generate
+  routes (and through the proxy for runtime models): when the context window is nearly full the middle is left out
+  behind a fixed marker and the answer goes on up to `max_tokens`. Stream notice `nexus_compacted` (`lossy: true`),
+  final-frame `nexus_compactions`. `GenSession::set_compaction` / `wants_compaction` / `compact`,
+  `Injector::set_compaction` / `compactions`, `CompactReport`.
+
+### Fixed
+- (During development) a request compacted and then preempted on the batching scheduler would have returned only
+  the text after the compaction; the earlier output is now kept with the request and put back in front.
+
+---
+
+## 2026-12-05 - Several authors and context feeds on one stream (MPX-12)
+
+### Added
+- `POST`/`GET /v1/nexus/sessions/{id}/authors`, `DELETE /v1/nexus/sessions/{id}/authors/{author}` and
+  `POST /v1/nexus/authors/{author}/inject` in the runtime (`authors.rs`), and the same under `/api/nexus/...` in the
+  proxy (`routes/authors.rs`, for runtime and Ollama streams): the stream's owner hands out revocable author ids; an
+  author adds `[label]` turns, a feed adds labelled context chunks; 5 injections and 64 KiB per author per 10 s.
+- Stream first lines carry `nexus_authors_url`.
+- Tests: `authors.rs` unit tests, `mpi_inject_http.rs` `authors_and_feeds_are_revocable_rate_limited_sub_capabilities`,
+  proxy `authors_inject_labelled_turns_and_are_revocable`, real `mpx_authors_real.rs` (`NEXUS_REAL_AUTHORS_MODEL`):
+  on Qwen 2.5 0.5B the feed's note made the list stop at ten and Ana's queued question was answered "Paris".
+
+---
+
+## 2026-12-05 - Rewind and branch of a running answer (MPX-11)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/rewind` (`messages` or `prompt`): edit the prompt while it is answered. At the next
+  step the answer starts over for the edited prompt, keeping the KV of the shared start; the stream sends
+  `nexus_rollback` with `tokens: 0`, and final frames count `nexus_rewinds`. `GenSession::rewind`,
+  `Injector::rewind`/`rewinds`, serial and batching-scheduler support (ledger cut and re-charged).
+- `POST /v1/nexus/sessions/{id}/branch` (`content`, `as`): A/B branch at the current point; the running answer is
+  unchanged and the branch's answer is returned, resumed from the shared KV. `GenSession::branch_point`,
+  `Injector::request_branch`, `BranchPoint`, `NexusEngine::generate_ids_injectable`.
+- Stream first lines carry `nexus_rewind_url` and `nexus_branch_url`; the proxy relays both under `/api/nexus/...`
+  and `/v1/nexus/...` for runtime streams.
+- Tests `mpx_rewind_branch.rs` and `mpx_rewind_branch_real.rs` (`NEXUS_REAL_REWIND_MODEL`); real Qwen 2.5 0.5B kept
+  633 of 648 prompt tokens on a rewind (first new token 0.31 s instead of 9.4 s) with the same answer as a fresh run.
+
+---
+
+## 2026-12-05 - Hot sessions (MPX-10)
+
+### Added
+- Request fields `nexus_linger_secs` (1..=600) and `nexus_resume` on the OpenAI chat, Ollama chat and generate
+  routes (runtime; checked and passed on by the proxy for runtime models, refused for Ollama). Final frames carry
+  `nexus_linger {id, tokens, expires_in_secs}` and `nexus_resumed_tokens`.
+- `crates/nexus-runtime/src/linger.rs` (`LingerStore`, `LingerStats`, `MAX_LINGER_SECS`), `GenSession::linger` /
+  `resume_lingering`, `Injector::set_linger_secs` / `set_resume` / `linger_report` / `resumed_tokens`,
+  `NexusEngine::linger_stats`, `NexusEngine::submit_batched_with_injector`.
+- Environment variables `NEXUS_LINGER_SESSIONS` (default 4, at most 16; 0 turns lingering off) and
+  `NEXUS_LINGER_TOKENS` (default 65536).
+
+### Changed
+- Serial injectable generation applies the request's session settings before the prompt is prefilled (needed to
+  start from a lingering session).
+
+## 2026-12-05 - Live parameter updates (MPX-9)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/params` (runtime) and `/api/nexus/sessions/{id}/params` (proxy, runtime models):
+  change temperature, top-k, top-p, repetition penalty, stop strings or a logit bias while an answer is streamed;
+  `"when": "now"` or `"boundary"`. Streams advertise `nexus_params_url`.
+- `LiveParams`, `Injector::set_params`, `GenSession::set_live_params` / `live_params`; constants
+  `MAX_LOGIT_BIAS_ENTRIES` (300) and `MAX_LOGIT_BIAS` (100).
+- Tests `tests/mpx_live_params.rs`, `tests/mpx_live_params_real.rs`, HTTP and proxy cases.
+
+### Changed
+- The batching scheduler charges no KV rows for an injection without tokens (a parameter update).
+
+## 2026-12-05 - One privacy budget across DP LoRA runs; serve-process network test
+
+### Added
+- `dp_ledger.rs`: every differentially private `train-lora` run and `lora-train` job is recorded under the SHA-256 of its training data. Before a run starts, the ε of all earlier runs plus this one is composed with the RDP accountant; a run that would pass the budget is refused before training. `train-lora --dp-max-epsilon` (default 8) and `--dp-ledger DIR`; job and route field `dp_max_epsilon`; reports add `epsilon_total` / `dp_epsilon_total` and `max_epsilon`. Desktop Train LoRA card: "privacy budget" field and the data's spend after a run.
+- `tests/real/runtime/test_network_serve_real.py`: five real `serve` processes (three DP senders, one non-DP sender, one receiver) find each other by LAN discovery and exchange signed updates through the serve loop; the receiver must run a round and store it disabled. It skips with a clear reason on a machine without a private LAN address.
+
+### Evidence
+- [`2026-12-05_201454Z_dp-ledger_5b18531`](../HistoryTest/runs/2026-12-05_201454Z_dp-ledger_5b18531/RUN.md) (fail, only from `test_fourth_mode_developer_api_endpoints_end_to_end`, which fails the same way on main before this change: expects 13 safeguards, gets 17; every test of this change passed), [`2026-12-05_202418Z_dp-ledger_5b18531`](../HistoryTest/runs/2026-12-05_202418Z_dp-ledger_5b18531/RUN.md) (UI 256, core 186, parity 13), [`2026-12-05_202802Z_network-serve_e8d0c2b`](../HistoryTest/runs/2026-12-05_202802Z_network-serve_e8d0c2b/RUN.md) (invalid: the cloud container has no LAN address)
+
+## 2026-12-05 - LFM2 runs natively (NRT-3)
+
+### Added
+- `LayerKind::ShortConv` and the native LFM2 gated short-convolution block (`run_shortconv_block`, per-sequence conv window), the `shortconv.*` tensor names, NeoX RoPE and the final-norm mapping for `lfm2`; the `lfm2` pre-tokenizer (the Llama 3 split).
+- Pinned test model `lfm2-350m-gguf` (LFM Open License v1.0, opt-in with `--accept-licence lfm2-350m-gguf`; owner decision 2026-12-05) and licence `lfm1.0` in the fetcher's opt-in list; `pin` reads a card's `license_name` when its licence is `other`.
+- Test `crates/nexus-runtime/tests/lfm2_native.rs`; feature page `docs/features/native-lfm2.md`.
+
+### Fixed
+- ChatML chat prompts now start with BOS when the model's template opens with `{{bos_token}}` (LFM2 answered with code fences without it); Qwen templates are unchanged.
+- Test `network_training::tests::a_poisoning_minority_cannot_drag_the_round` was flaky since the NT-10 Sybil cap: with ten new signers the round took a random 3 of the 10 updates, sometimes 2 crafted ones. The test now marks all ten signers established so the round sees the 7-against-3 case it checks. Test-only change.
+
+### Evidence
+- [`233300Z`](../HistoryTest/runs/2026-12-05_233300Z_runtime_abbba27/RUN.md): `nexus-runtime` + `nexus-ollama` regression, 1072 passed, 1 failed (the flaky test above; see its note); [`235200Z`](../HistoryTest/runs/2026-12-05_235200Z_runtime-nettrain-flaky_abbba27/RUN.md): the fixed test passed 20 of 20 runs.
+- [`232729Z`](../HistoryTest/runs/2026-12-05_232729Z_runtime-lfm2_abbba27/RUN.md), [`232734Z`](../HistoryTest/runs/2026-12-05_232734Z_runtime-lfm2_abbba27/RUN.md): ids equal Hugging Face `tokenizers`, logits within 2.1e-6 of the range of a float64 reference, answers Paris.
+
+## 2026-12-05 - BERT-family embedding models run natively (NRT-2b)
+
+### Added
+- `crates/nexus-ollama/src/encoder.rs`: `EncoderSpec` (`architecture.variant.encoder`), `encoder_spec_from_gguf`, `expected_encoder_tensors`, `classify_encoder_gguf` for `bert` and `nomic-bert` GGUFs; `emit_encoder_gguf` in `compiler.rs`.
+- `crates/nexus-runtime/src/encoder_bert.rs`: native bidirectional post-LayerNorm encoder (learned positions + GELU for `bert`; fused QKV, NeoX RoPE and SwiGLU for `nomic-bert`), used by `NexusEngine::embed_text`.
+- Native WordPiece tokenizer for GGUF tokenizer kind `bert` (`build_wordpiece`, through the pinned `tokenizers` crate).
+- nomic-embed-text query / passage prefixes in `embedding_prompt` (texts that already carry a nomic task prefix are left alone).
+- Pinned test model `all-minilm-l6-v2-gguf`; tests `crates/nexus-runtime/tests/encoder_bert_real.rs` and `tests/real/runtime/test_encoder_embeddings_real.py`.
+
+### Changed
+- `bert` and `nomic-bert` are no longer refused at convert; `nomic-bert-moe`, Jina, ModernBERT, NeoBERT and T5 encoders still are.
+
+### Fixed
+- `server::tests::test_fourth_mode_developer_api_endpoints_end_to_end` expected 13 safeguards; the four storage safeguards make 17.
+- `docs/features/native-embeddings.md` said a truncated embedding input is reported in the response; it is only counted in `usage.prompt_tokens`. The page now says so.
+
+### Evidence
+- [`201713Z`](../HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md) (nomic vs float64 reference), [`201728Z`](../HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md) and [`201729Z`](../HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md) (MiniLM F16 / Q8_0 vs the Hugging Face F32 weights), [`201737Z`](../HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md) (server, 4 of 4). Regression [`201752Z`](../HistoryTest/runs/2026-12-05_201752Z_runtime_8576f21/RUN.md): 1047 passed, 1 failed (a stale safeguard count from earlier drive-safeguards work, fixed and rerun in [`202509Z`](../HistoryTest/runs/2026-12-05_202509Z_runtime_8c51869/RUN.md)).
+## 2026-12-05 - Signed efferent profile for generators (OGEC-13)
+
+### Added
+- `.nxn` section kind 7 and header flag bit 1 (efferent profile); `nxn::build_efferent`, `nxn::parse_efferent`.
+- `ogec_profile.rs`: the 32-byte record (steps, freeze threshold, decode mode and tiles, video threshold and box, audio chunk) with validation; measured SD-Turbo values.
+- `nexus-runtime nxn efferent` and `nxn inspect-efferent`; `scripts/real/ogec_efferent_check.sh`.
+
+### Changed
+- `nxn` readers now share one container check; an unknown flag bit is now any bit above bit 1 (test updated).
+
+### Evidence
+- [`200129Z`](../HistoryTest/runs/2026-12-05_200129Z_runtime-ogec_e8d0c2b/RUN.md).
+
+## 2026-12-05 - Licence gate in the loader, licence report in /api/show, 8 more licences (LIC-6, LIC-7, LIC-11)
+
+### Added
+- **Loader licence gate (LIC-6, opt-in):** `crates/nexus-runtime/src/licence_gate.rs`. With `NEXUS_LICENCE_ACCEPTED`
+  set, `serve` refuses a model whose licence is not accepted before any weight is read (files, `.nxm` composites
+  through licence pools, direct GGUF / safetensors / LM Studio, Ollama licence layers); `NEXUS_LICENCE_ALLOW_UNKNOWN`
+  lets unidentified licences through. Refusals are security events.
+- **`/api/show` `nexus_licence` (LIC-7):** the model's licence id, evidence source, conflict flag and per-component
+  licences for composites.
+- **8 registry licences (LIC-11):** `llama3.1`, `llama3.3`, `llama4`, `qwen`, `qwen-research`,
+  `stabilityai-ai-community`, `deepseek`, `mrl`, with fingerprints and SPDX ids.
+
+### Changed
+- Model cards with `license: other` are read through `license_name`.
+- `DirectModel` keeps the Ollama licence layer text (not serialised) for the gate.
+
+## 2026-12-05 - Late tool results (MPX-8)
+
+### Added
+- Inject route value `"as": "tool_result"` (runtime and proxy): a tool's output enters as the template's own tool
+  turn, now, at a boundary or after the answer (an agent step answered in the same stream).
+  `RuntimeTokenizer::tool_result_injection`.
+- Tests: tokenizer `tool_result_injection_is_the_templates_own_tool_turn`, `tests/mpx_tool_result.rs`, proxy
+  `restart_tool_result_becomes_a_tool_message`. Runs: [real](../HistoryTest/runs/2026-12-05_200449Z_runtime-mpx-tool-real_578b325/RUN.md), [integration](../HistoryTest/runs/2026-12-05_200808Z_runtime-mpx-tool_578b325/RUN.md), [proxy](../HistoryTest/runs/2026-12-05_200533Z_proxy-mpx-tool_578b325/RUN.md).
+
+### Fixed
+- ChatML conversations that contain a `tool` message no longer fall back to the free-text chat format. Hermes tool
+  templates (Qwen 2.5) render tool results as the model's template does (`<tool_response>` in a user turn).
+
+## 2026-12-05 - Develop chats: context window, Compact, Ask / Plan / Auto, add to the answer
+
+### Added
+- **Context window** ring in the Develop composer and a panel like Claude Code's `/context`: board rules, project
+  instructions and knowledge, board summary, compacted summary, messages, reply reserve and free, with what would
+  be left out (measured numbers when the runtime reports them). **Compact** summarises the chat and continues it
+  from the summary (DEV-13, DEV-14).
+- **Environment bar**: model picker, **Ask / Plan / Auto** modes, run settings (temperature, context size), folders
+  and knowledge counts (DEV-15). **Copy, Retry, Edit and resend**, reply token lines, and **Add to the answer** while
+  a reply streams (DEV-16).
+- Feature map of what Develop takes from ChatGPT, Google AI Studio, Grok, Codex, Hermes, OpenClaw and Antigravity on
+  top of the Claude layout, with rows DEV-13..DEV-20 in the plan.
+
+### Changed
+- Develop chat messages look like Claude's (your messages in a bubble, replies in a serif face).
+- The chat system prompt is built within its 8,000-character limit: rules and mode first, then the compacted
+  summary, then the board summary.
+
+## 2026-12-05 - Develop tab redesigned like the Claude desktop app
+
+### Changed
+- **Develop tab layout** follows the Claude desktop app (owner request): a left rail on every section (New chat,
+  search, Chats / Projects / Artifacts, Starred, projects with their chats and subthreads, Recents, Archived), a
+  mode-switcher bar at the top for the sections, a project page (composer, prompt cards, chats, Project knowledge
+  with instructions, knowledge, folders, memory and artifacts) and an artifacts pane beside the open chat.
+  The rail's tree follows the section, so Brainstorm & Research and Plan show their chats under the project.
+- Board format: projects gain `instructions`, `knowledge`, `starred`, `archived`; threads gain `starred`; notes gain
+  the `artifact` kind and `format`. Old boards load unchanged. See [`files/develop-board.md`](files/develop-board.md).
+- `nexus-develop` and the chat system prompt include the project's instructions and knowledge, and teach models to
+  save artifacts.
+
+## 2026-12-05 - Write-side drive safeguards for fuse (DRV-7) and Windows drive type (DRV-4b)
+
+### Added
+- `nexus_ollama::write_guard`: a free-space floor checked before each fuse shard and every 4 GiB written (stops
+  with `disk-floor` before the drive fills; `--resume` continues), and a write-slowdown watch that times only the
+  write calls and pauses 5 s (at most 20 times) when the speed falls under half its early speed. Fuse reports gain
+  `storage_write`.
+- `slice-fuse --min-free-gib N --write-slowdown-pause`; `POST /v1/nexus/tasks/slice-fuse` reads two new switches,
+  `storage_write_free_floor` (16 GiB) and `storage_write_slowdown_pause`, both on by default. The Big models fuse
+  summary has a "Drive safeguards" line.
+- Windows drive-type detection for the HDD single-reader safeguard (seek-penalty property query).
+
+### Changed
+- Safeguard registry has 19 entries (was 17).
+
+### Evidence
+- [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md) (32 passed),
+  [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) (9 passed),
+  [`2026-12-05_195656Z_desktop-ui_e8d0c2b`](../HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md) (260 passed, 1 skipped).
+## 2026-12-05 - Faster CPU kernels and batched prompts (RTM-5, RTM-6, RTM-7)
+
+### Added
+- `crates/nexus-ternary-kernels/src/fast_kernels.rs`: `NEXUS_CPU_KERNELS=classic|exact|fast|int8` (default `exact`, bit-identical to the old kernels) for Q8_0 and F16 matvec on x86-64 with AVX2+FMA+F16C; batched Q8_0 kernel that decodes each weight block once for up to 8 vectors.
+- `tests/real/runtime/cpu_kernels_real.py`: compares the four modes on real models (speed, greedy-token equality, batch width curve).
+- [Feature page](features/cpu-kernel-modes.md); `NEXUS_CPU_KERNELS` row in [environment variables](configuration/environment-variables.md).
+
+### Changed
+- `ops.rs` `matvec_q8_0` / `matvec_f16` and `engine.rs` `matvec_tensor_batch` call the new kernels first. Decode with the default is 1.03-1.25x faster on Q8_0/K-quant models and 4.1x on F16 models, same tokens; batched passes (prompts, parallel chats) about 1.8x faster.
+
+### Evidence
+- [`201459Z` real models](../HistoryTest/runs/2026-12-05_201459Z_runtime-cpu-kernels_03f4022/RUN.md), [`203546Z` runtime suite](../HistoryTest/runs/2026-12-05_203546Z_runtime_03f4022/RUN.md) (1248 passed; 3 failures pre-existing, same with classic in [`204149Z`](../HistoryTest/runs/2026-12-05_204149Z_runtime_03f4022/RUN.md)).
+
 ## 2026-12-05 - Swarm dual verification, part 1 (SWM-13)
 
 ### Added
@@ -131,6 +742,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **DNS-rebinding guard (AUD-NEX-01):** tokenless management routes now refuse a non-local `Host` header (`foreign_host_refused`), in `crates/nexus-runtime/src/server.rs`. Tests: `HistoryTest/runs/2026-12-05_143553Z_security-audit_69cf62b`, `HistoryTest/runs/2026-12-05_143459Z_security-audit_69cf62b`.
 
 ---
+
+## 2026-12-05 - Faster 2-bit expert kernel and opt-in sidecar cold start (NNS-9 part 3)
+
+### Changed
+- `Q2A` matvec (elastic precision 2-bit copies) uses a 256-entry lookup table and parallel rows on large matrices:
+  9.1 ms to 1.9 ms per expert matrix, same results. Granite with a sidecar: 348 to 249 ms/token at 2 GiB (off: 256).
+
+### Added
+- `NEXUS_NNS_ELASTIC_COLD_START` and `Engine::set_elastic_cold_start`: experts held by the sidecar start cold until
+  the first rebalance, so a huge model's first tokens skip the full-precision read. Off by default; costs quality.
+- `Q2aSidecar::has`. Checks: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
+
+## 2026-12-02 - Elastic precision releases pages on Windows too (NNS-9)
+
+### Fixed
+- `neuro_elastic::release_range` was a no-op on Windows, so elastic precision and `nexus-runtime elastic sidecar`
+  kept every model page they touched in the working set (83 of 96 GB during the 671B sidecar build on the owner's
+  PC). It now calls `VirtualUnlock` on the whole pages inside the range, which moves them to the standby cache;
+  `windows-sys` gains the `Win32_System_Memory` and `Win32_System_SystemInformation` features (same 0.61.2 crate).
+  Checks: [`2026-12-02_074343Z_runtime-nns_ae959ee`](../HistoryTest/runs/2026-12-02_074343Z_runtime-nns_ae959ee/RUN.md) (Windows effect not yet measured).
 
 ## 2026-12-04 - Cross-project index, roadmap counts, and the worktree false-failure fix
 
@@ -295,6 +926,66 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   tool results, rewind, branches, hot sessions, live parameters, compaction, several authors), with latency, KV-reuse,
   exactness and UI tradeoffs per variant and per layer, decisions `MPX-D1..7` and tasks `MPX-0..13`. Linked from the
   master roadmap, the docs index and the roadmap generator (`FEATURE_PLANS`).
+
+## 2026-12-02 - Benchmark archive and drive safeguards (BENCH-1..3, DRV-1..4)
+
+### Added
+- `HistoryTest/benchmarks/` and `scripts/bench_archive.py` (`candidates`, `add`, `backfill`, `index`, `verify`): one
+  folder per benchmark with `REPORT.md`, `metrics.json`, deterministic `raw.zip` and a SHA-256 manifest pinned to
+  the source run. Backfilled 81 entries: 78 recorded runs and 3 results that existed only in reports and threads
+  (recorded first as "reported" HistoryTest runs). First cross-benchmark review `REVIEW-2026-12-02.md`.
+- `history_test.py --kind bench`.
+- `nexus_ollama::storage_guard`: read-rate cap (DRV-1), slowdown cool-down (DRV-2), read-volume warning (DRV-3) and
+  one ordered reader on spinning disks (DRV-4, Linux detection), used by `slice-run` (CLI flags `--read-rate-mib`,
+  `--slowdown-cooldown`, `--read-volume-warn-gib`, `--hdd-single-reader`) and `POST /v1/nexus/tasks/slice-run`
+  (new `read_rate_mib`).
+- Safeguard category "storage health" with four switches (`storage_slowdown_cooldown`, `storage_read_rate_cap`,
+  `storage_read_volume_budget`, `storage_hdd_single_reader`) on Runtime › Safeguards; a "Drive safeguards" line in
+  the Big models run summary.
+- Pages: `features/drive-safeguards.md` (the issue write-up), `features/benchmark-archive.md`,
+  `commands/bench-archive.md`, `roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md` (DRV, BENCH and the opt-in diagnostics
+  and endpoint plan DIAG-1..7).
+
+### Changed
+- Safeguard registry has 17 entries (was 13). The master roadmap links 16 pages it was missing.
+
+### Evidence
+- [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md) (22 passed),
+  [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md) (9 passed);
+  the `bench-archive` and desktop runs listed in the pull request.
+## 2026-12-02 - Selectable GPU backends crate `nexus-gpu-backends` and `nexus-gpu-bench` (MDC-19)
+
+### Added
+- Crate `crates/nexus-gpu-backends`: choose `wgpu` (default, existing WGSL kernel), `cubecl-wgpu`, `cubecl-cuda` or
+  `cubecl-hip` for the Q8_0 matvec and decode attention, under the GPU safety rules
+  ([feature](features/gpu-backends.md)).
+- Command `nexus-gpu-bench` to list devices and compare backends with CPU parity checks
+  ([command](commands/nexus-gpu-bench.md)).
+
+### Fixed
+- A lost wgpu 0.20 device (seen on the owner's RX 580) panicked the bench; it now becomes an error and the backend is
+  stopped (commit `aa2ee2f`).
+
+### Tested
+- Owner PC: RX 7900 XT passes on Vulkan and DirectX 12; RX 580 fails on Vulkan because of a driver fault
+  (`HistoryTest/runs/2026-12-02_094811Z_gpu-backends-pc_aa2ee2f`).
+
+## 2026-12-02 - Plans: multi-GPU and GPU backends (MDC), alternative language runtimes (ALR)
+
+### Added
+- [`docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md`](roadmap/MULTI-DEVICE-COMPUTE-PLAN.md) (`MDC-0`..`MDC-19`): multi-GPU in
+  one machine, GPU farms over paired machines, NUMA and many-core CPUs, large RAM, and the `wgpu` assessment (pinned
+  0.20.1 vs 30.0.2 current, no OSV advisories; what a portable API cannot reach; CUDA, Metal, ROCm/HIP, SYCL and NPU
+  backends beside it, all in Rust: CubeCL 0.11.4 for CUDA/ROCm/Vulkan/Metal, `cudarc`, candle `cuda`/`metal`; next
+  task `MDC-19` is a CubeCL spike). Decision `MDC-D5` proposes per-device GPU locks and waits for the owner's approval.
+- [`docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md`](roadmap/ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-0`..`ALR-12`): engine
+  protocol, Python (PyTorch) and ONNX Runtime engines, C ABI kernel plugins, Python bindings and cross-engine
+  benchmarks; the Rust desktop app, proxy and supervisor stay Rust. **Deferred by the owner the same day** in favour
+  of the Rust options above.
+
+### Changed
+- `scripts/master-roadmap-inventory.py` reads the `MDC` and `ALR` task tables; the master roadmap, checklist and
+  totals list both plans (feature-plan rows 166 -> 199).
 
 ## 2026-12-02 - Elastic precision for MoE experts (NNS-9)
 

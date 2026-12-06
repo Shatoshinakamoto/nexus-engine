@@ -1,0 +1,31 @@
+Qwen3.5 35B-A3B ".cw" trace run on the owner's PC (CPU only), worktree detached at 3ec160b4, started 2026-12-06T04:43:24Z.
+Model A:\nexus-tests\q35\models\Qwen3.5-35B-A3B-Q4_K_M.gguf SHA-256 3b46d1066bc91cc2d613e3bc22ce691dd77e6f0d33c9060690d24ce6de494375 (match).
+Build 3m28s; trace 1 ran 04:45:10Z-04:54:41Z; peak working set 51.69 GiB.
+
+== Trace 1 (default prompt "What is 17 + 25? Answer with the number only.") ==
+running 1 test
+trace: 184 answer tokens in 36.0 s: "...6.  **Construct Final Response:** 42.cw\n</think>\n\n42<|im_end|>"
+narrow: step 132 "." 0.0493; step 88 " (" 0.0518; step 151 " Constraints" 0.0622; step 139 " Output" 0.1343; step 108 "Format" 0.1603; step 71 "carry" 0.1661; step 160 " criteria" 0.1956; step 1 "\n" 0.2488; step 127 " explanations" 0.2616; step 144 "." 0.3259
+test result: ok. 1 passed; 0 failed; finished in 361.85s
+".cw" is two tokens: ".c" (id 508) at step 176, then "w" (id 86) at step 177.
+step 176: chosen 508 ".c" logit 20.629 margin 3.072; top5 ".c" 20.629, "." 17.557, "\n" 16.133, ".cs" 15.354, ".<" 14.427
+step 177: chosen 86 "w" logit 24.297 margin 7.955; top5 "w" 24.297, "j" 16.343, "sr" 14.731, "\n" 14.431, "sl" 13.344
+steps 173-175 (" ", "4", "2") margins 10.58, 12.51, 12.83; step 178 "\n" margin 9.43.
+
+== Trace 2 ("The capital of France is Paris. What is the capital of Germany? Answer in one word.") ==
+185 tokens in 38.8 s, ok, 580.77s. Ends "...Construct Final Response:** Berlin.cw\n</think>\n\nBerlin<|im_end|>".
+narrow: 33 "Setup" 0.4910; 1 "\n" 0.5205; 133 " Review" 0.5581; 19 " Prem" 0.7966; 32 "/" 1.0309; 94 " The" 1.0765; 31 "Context" 1.1778; 75 " The" 1.2217; 98 " exactly" 1.5206; 158 "\n" 1.5614
+
+== Trace 3 ("Write one sentence about the moon.") ==
+400-token limit reached in 70.6 s inside <think>; ok, 418.37s.
+narrow: 393 " safe" 0.0267; 395 "\n\n" 0.0306; 391 " (" 0.0411; 187 " Earth" 0.0476; 95 " influences" 0.0655; 112 " was" 0.1045; 392 "Very" 0.1069; 1 "\n" 0.1300; 150 " request" 0.1315; 139 " A" 0.1350
+
+== Second opinion: llama.cpp (LM Studio backend llama.cpp-win-x86_64-vulkan-avx2-2.83.0, build_info b1-33aeb17) ==
+Owner allowed it CPU-only on 2026-12-06. Args: -m <same GGUF> --host 127.0.0.1 --port 8090 -c 4096 -ngl 0 --device none --threads 12. No Vulkan lines, no errors. Started after all NEXUS runs; stopped after the comparisons. Same prompt token ids, greedy.
+compare 1: same_tokens false, first_difference 88, nexus 184 / llama.cpp 182 tokens. llama.cpp also writes "42.cw\n</think>\n\n42".
+  step 88 NEXUS: " (" 27.7056 vs " =" 27.6538 (margin 0.052). llama.cpp: " =" logprob -0.6906 vs " (" -0.6957 (gap 0.005).
+compare 2: same_tokens true, 185/185; both write "Berlin.cw".
+compare 3: same_tokens false, first_difference 68, 400/400. NEXUS " of" 30.3435 vs " about" 30.0916 (0.252); llama.cpp " about" -0.5686 vs " of" -0.8365 (0.268).
+Top-5 candidates and their spacing agree between engines at every compared step.
+
+Cleanup: worktree removed, target deleted; traces and compare JSONs kept in A:\nexus-tests\q35trace. No branch switch, commit, push or install on the PC.

@@ -1,0 +1,11 @@
+id: 2026-12-06_090031Z_drive-safeguards_1faf6b4
+verdict: partial
+verdict_reason: The command ended with exit code 101.
+passed: 75
+failed: 1
+skipped: 3
+count_unit: tests
+exit_code: 101
+duration_s: 98.4
+commit: 1faf6b4750af4fbd604e5c4f3e86dbb084f45313
+machine: cloud

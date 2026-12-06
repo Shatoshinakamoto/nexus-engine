@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a1107179c76222f45a3c0467d033409bd73edda0ac192e1f6290ad4e5003a39",
+   "size": 2426
+  },
+  "command.txt": {
+   "sha256": "6f2af65bcb8690aa06ce1b26dfa084eb14de20a8bdabdc0ac40c4eec8d6b983e",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "81f898cc6d85dbc4baf14dcce76398420d46c1abd7029ba61a8f7e9b57781772",
+   "size": 145
+  },
+  "results/summary.txt": {
+   "sha256": "f6864ffdd89462b83240ec26cd070547401b1287e03248f20bdc90146d7e87aa",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aaa8c60014db205255a37a36341f8c733c028bb2940ab07df71c79855f9f163c",
+  "run_id": "2026-12-05_214704Z_runtime-mpx-compact-lib_e1ad583"
+ },
+ "run": {
+  "area": "runtime-nns-elastic-671b",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-05T22:06:02Z",
+  "commit": "5c997777730b56ab07bf998cf9afd957b96472b0",
+  "count_unit": "",
+  "date_utc": "2026-12-05T21:20:00Z",
+  "dirty": false,
+  "duration_s": 1400.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_212000Z_runtime-nns-elastic-671b_5c99777",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NNS-9 part 3",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DeepSeek 671B first token with the faster Q2A kernel, cold start off vs on",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

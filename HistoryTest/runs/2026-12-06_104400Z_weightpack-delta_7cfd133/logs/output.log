@@ -1,0 +1,8 @@
+{"op":"pack","source":"model.safetensors","original_bytes":269060552,"packed_bytes":178612268,"ratio":0.6638,"tiles":416,"typed_regions":272,"threads":4,"seconds":1.246,"mb_per_s":216.0,"codecs":{"deflate":{"tiles":1,"original":30536,"packed":3105,"ratio":0.1017},"bf16":{"tiles":415,"original":269030016,"packed":178585386,"ratio":0.6638}}}
+{"op":"pack","source":"model.safetensors","original_bytes":269060552,"packed_bytes":141220870,"ratio":0.5249,"tiles":416,"typed_regions":272,"threads":4,"seconds":1.963,"mb_per_s":137.1,"codecs":{"bytes":{"tiles":1,"original":30536,"packed":6,"ratio":0.0002},"bf16":{"tiles":415,"original":269030016,"packed":141197047,"ratio":0.5248}}}
+{"op":"unpack","source":"delta.nxwp","original_bytes":269060552,"packed_bytes":141220870,"tiles":416,"all_tile_hashes_ok":true,"whole_sha256_ok":true,"restored_sha256":null,"threads":4,"seconds":1.581,"mb_per_s":170.2}
+{"op":"verify","source":"delta.nxwp","original_bytes":269060552,"packed_bytes":141220870,"tiles":416,"all_tile_hashes_ok":true,"whole_sha256_ok":true,"restored_sha256":"5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c","threads":4,"seconds":1.584,"mb_per_s":169.9}
+{"step":"compare","ok":true}
+{"step":"no_base_refused","ok":true}
+{"step":"wrong_base_refused","ok":true}
+{"step":"sizes","plain":178612268,"delta":141220870,"original":269060552}

@@ -1,0 +1,8 @@
+test result: ok. 929 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 20.71s
+     Running tests/desktop_routes.rs (target/debug/deps/desktop_routes-fc9e1a9c50ab406c)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+     Running tests/desktop_tasks_server.rs (target/debug/deps/desktop_tasks_server-6117366cbd114521)
+test desktop_tasks_cover_slices_gpu_updates_and_media ... FAILED
+thread 'desktop_tasks_cover_slices_gpu_updates_and_media' (14474) panicked at crates/nexus-runtime/tests/desktop_tasks_server.rs:137:9:
+    desktop_tasks_cover_slices_gpu_updates_and_media
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s

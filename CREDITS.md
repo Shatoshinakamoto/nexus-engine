@@ -26,7 +26,7 @@ reviewed by the project owner.
 |---|---|---|---|
 | **Claude** (Claude Code; Claude Opus and Claude Sonnet models) | Anthropic | The main coding assistant across the repository: most commits carry a `Co-Authored-By: Claude …` trailer. Code, tests, documentation and the `HistoryTest/` evidence were written with it. | <https://www.anthropic.com/claude>, <https://claude.com/claude-code> |
 | **Google Antigravity** | Google | Agentic development platform used for earlier development and end-to-end test runs (see `scripts/fix-e2e-paths.py`, which replaced paths from Antigravity workspaces). | <https://antigravity.google/> |
-| **Arena** (arena.ai, formerly LMArena / Chatbot Arena) | Arena | Used to compare models and to review and diagnose validation runs (the evidence ZIP made by `scripts/validate-all.py` is meant to be attached to an Arena conversation). | <https://arena.ai/> |
+| **Arena** (arena.ai, formerly LMArena / Chatbot Arena) | Arena | Used to compare models and to review and diagnose validation runs (the evidence ZIP made by `scripts/validate-all.py` is meant to be attached to an Arena conversation). Its research workspace [`arena-nexus-engine`](https://github.com/Shatoshinakamoto/arena-nexus-engine) proposed the model-load singleflight (`AR-01`), the late prefix-cache lookup (`AR-02`) and the field-split + rANS exact weight codec that `crates/nexus-weightpack` implements natively (`AR-C2`); audit in `docs/research/arena-suggestions-audit.md`. | <https://arena.ai/> |
 
 Output of these tools is part of this project and is licensed under this
 project's licence (MIT OR Apache-2.0). No source code of the tools themselves is
@@ -75,23 +75,37 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 
 | Project | Licence (as stated by the source, 2026-12-05) | What informed NEXUS | Link |
 |---|---|---|---|
-| **Claude desktop Projects** and **Claude Code** (Anthropic) | Proprietary | Projects with threads, the "context shrank" notice, the terminal agent loop and permission modes planned for `CLI-2` | <https://claude.ai/>, <https://claude.com/claude-code> |
+| **Claude desktop** (Projects, sidebar, artifacts) and **Claude Code** (Anthropic) | Proprietary | The Develop tab layout: sidebar with New chat, Starred, projects above Recents, Archived; mode switcher at the top; project page with instructions, knowledge (folders and links) and chats; artifacts pane beside the chat; the "context shrank" notice; (2026-12-06) the warm dark colour scheme, several side panes at once, response styles, extended thinking display, attachments, slash commands, keyboard shortcuts, and Claude Code's permission modes including *bypass permissions* (ours is time-limited and still refuses shells). (2026-12-06, DEV-25..28) the connectors menu, "Add from GitHub", web search and Research with citations, and share; ours uses the person's own services and saves a file instead of a cloud link. Ideas and look only; no code or assets copied. Also the terminal agent loop planned for `CLI-2` | <https://claude.ai/>, <https://claude.com/docs/cowork/guide/projects>, <https://claude.com/claude-code> |
+| **SearXNG** (AGPL-3.0 project) and **Brave Search API** (Brave Software) | Service APIs | Develop web search calls a SearXNG instance's documented JSON search (`/search?format=json`) or the Brave Web Search API the person configures; no code from either is included | <https://docs.searxng.org/dev/search_api.html>, <https://api-dashboard.search.brave.com/app/documentation/web-search/get-started> |
+| **GitHub REST API** (GitHub) | Service API | Develop reads repositories through the documented `repos`, `git/trees` and `contents` endpoints | <https://docs.github.com/en/rest/repos/contents> |
 | **Google Antigravity** (already listed above) | Proprietary | Agent manager view of orchestrators with their subagents, reused for the Agents & swarm sub-tab | <https://antigravity.google/> |
 | **FocusQueue** (haelyra) | No licence stated on the repository page | "Today's focus" (first five tasks) and one ordered queue for Plan · Todos | <https://github.com/haelyra/FocusQueue> |
 | **Hermes Agent Kanban** (Nous Research) | Hermes Agent is MIT | Model-driven board: item states (triage, todo, ready, running, blocked, review, done) and board tools a model calls, mirrored by `develop_read` / `develop_act` | <https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban> |
+| **ChatGPT** (OpenAI) | Proprietary | Edit and resend a sent message | <https://chatgpt.com/> |
+| **Google AI Studio** (Google) | Proprietary | Run settings in the composer; compare mode planned for `DEV-17` | <https://aistudio.google.com/>, <https://developers.googleblog.com/en/compare-mode-in-google-ai-studio/> |
+| **Grok** (xAI) | Proprietary | Think and DeepSearch toggles, planned as Think / Research for `DEV-18` | <https://grok.com/> |
+| **OpenClaw** (OpenClaw Foundation) | MIT | Reaching an assistant from chat channels, planned for `DEV-20` | <https://openclaw.ai/>, <https://github.com/openclaw/openclaw> |
 | **Kimi Code CLI** (Moonshot AI) | MIT | Terminal coding agent planned for `CLI-2`..`CLI-8` (read, edit, search, run with feedback) | <https://github.com/MoonshotAI/kimi-code> |
 | **GitHub Actions** workflow syntax | GitHub docs | `run:` steps imported as local checks | <https://docs.github.com/actions/writing-workflows/workflow-syntax-for-github-actions> |
 | **Model Context Protocol** (already listed below) | MIT / Apache-2.0 | `nexus-develop mcp` speaks protocol revision 2025-06-18 | <https://modelcontextprotocol.io/specification/2025-06-18> |
+| **Claude connectors** (Anthropic) | Proprietary | The list of Claude's default connectors offered first in Browse connectors; ideas only | <https://claude.com/connectors> |
+| **MCP Registry** (Model Context Protocol) | MIT / Apache-2.0 | Vendors' own remote MCP server addresses for Browse connectors; Connections speak streamable HTTP and the MCP authorization spec (OAuth 2.1) | <https://registry.modelcontextprotocol.io/>, <https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization> |
+| **models.dev** (OpenCode) | MIT, (c) 2025 models.dev | Provider names, base URLs and key names for Browse providers (generated by `scripts/gen-provider-catalog.py`) | <https://models.dev/> |
+| **LM Studio, AnythingLLM, Google Antigravity** | Proprietary / MIT (AnythingLLM) | Which local servers and connectors to offer (their documented provider lists and MCP examples); ideas only | <https://lmstudio.ai/docs/integrations/mcp-remote/popular>, <https://docs.anythingllm.com/setup/llm-configuration/overview>, <https://antigravity.google/docs/mcp> |
+| **GitLab REST API, Gitea / Forgejo REST API** | Service APIs | Develop reads repositories through their documented project, tree and file routes | <https://docs.gitlab.com/api/repositories/>, <https://forgejo.org/docs/latest/user/api-usage/> |
+| **9router** (decolua) | MIT | Which providers Browse providers features first (its API-key provider list) | <https://github.com/decolua/9router> |
 
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |
 |---|---|---|---|
-| **ggml / llama.cpp** (`ggml-org/llama.cpp`) | MIT, Copyright (c) 2023-2026 The ggml authors | GGML tensor type ids and block layouts; the block dequantizers (`dequantize_row_*`, incl. k-quants, IQ4, MXFP4, `TQ1_0`/`TQ2_0`) and the `TQ1_0`/`TQ2_0` reference quantizers; GGUF metadata keys and architecture conventions (for example the Gemma 3 local/global pattern and pre-tokenizer splits). | `crates/nexus-ollama/src/quant.rs`, `ggml_ternary_bridge.rs`, `arch.rs`; `crates/nexus-detect/src/gguf.rs`; `crates/nexus-runtime/src/tokenizer.rs` |
+| **ggml / llama.cpp** (`ggml-org/llama.cpp`) | MIT, Copyright (c) 2023-2026 The ggml authors | GGML tensor type ids and block layouts; the block dequantizers (`dequantize_row_*`, incl. k-quants, IQ4, MXFP4, `TQ1_0`/`TQ2_0`) and the `TQ1_0`/`TQ2_0` reference quantizers; GGUF metadata keys and architecture conventions (for example the Gemma 3 local/global pattern and pre-tokenizer splits). | `crates/nexus-ollama/src/quant.rs`, `ggml_ternary_bridge.rs`, `arch.rs`; `crates/nexus-detect/src/gguf.rs`; `crates/nexus-runtime/src/tokenizer.rs`; `crates/nexus-weightpack/src/layout.rs` and the block field tables in `crates/nexus-weightpack/src/lib.rs` (type ids and block layouts only) |
+| **9router** (`decolua/9router` v0.5.128) | MIT, Copyright (c) 2024-2026 decolua and contributors | Routing behaviour (combos, fallback, round robin with sticky limit, smart switch policies and threshold, fusion with a judge), Anthropic/OpenAI/Ollama format translation, written in Rust from reading the JavaScript, not copied; the provider list behind `registry/router9-providers.json` (ids, base URLs, formats). | `crates/nexus-router9/`, `registry/router9-providers.json`, `claude-ui/src/views/Router9.tsx` (tab layout ideas) |
+| **ryg_rans** (Fabian Giesen, `rygorous/ryg_rans`) after Jarek Duda's ANS paper (arXiv:1311.2540) | CC0 1.0 public-domain waiver (verified in the repository LICENSE 2026-12-06) | The 32-bit-state rANS coder with 16-bit renormalization and interleaved states, written from the published description, not copied. | `crates/nexus-weightpack/src/rans.rs` |
 
 These were written in Rust from the upstream reference implementations and
 specifications, so the MIT notice is kept in [`NOTICE`](NOTICE) and the full text
-in [`third_party/licenses/llama.cpp-ggml-MIT.txt`](third_party/licenses/llama.cpp-ggml-MIT.txt).
+in [`third_party/licenses/llama.cpp-ggml-MIT.txt`](third_party/licenses/llama.cpp-ggml-MIT.txt) (9router: [`third_party/licenses/9router-MIT.txt`](third_party/licenses/9router-MIT.txt)).
 
 ## 4. Formats, runtimes and ecosystems NEXUS works with
 

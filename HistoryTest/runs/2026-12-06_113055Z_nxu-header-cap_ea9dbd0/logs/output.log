@@ -1,0 +1,27 @@
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-be41b45f7bdf76c3)
+
+running 20 tests
+test nxu::tests::canonical_json_sorts_keys_and_refuses_floats ... ok
+test nxu::tests::gram_trick_matches_the_naive_product_norm ... ok
+test nxu::tests::non_canonical_headers_and_manifests_are_refused ... ok
+test nxu::tests::an_extra_or_missing_tensor_is_refused ... ok
+test nxu::tests::a_delta_too_large_for_the_base_is_refused ... ok
+test nxu::tests::signed_update_round_trips_and_verifies ... ok
+test nxu::tests::non_finite_and_oversized_values_are_refused ... ok
+test nxu::tests::safetensors_base_and_files_on_disk_work_end_to_end ... ok
+test nxu::tests::structural_attacks_are_refused ... ok
+test nxu::tests::targets_outside_the_allow_list_are_refused ... ok
+test nxu::tests::tampering_with_any_signed_byte_is_refused ... ok
+test nxu::tests::verified_deltas_expand_scale_b_a_and_respect_the_element_cap ... ok
+test nxu::tests::unknown_missing_or_out_of_range_manifest_fields_are_refused ... ok
+test nxu::tests::wrong_base_and_base_shape_mismatch_are_refused ... ok
+test nxu::tests::validity_window_and_peer_policy_are_enforced ... ok
+test nxu::tests::an_update_with_max_targets_fits_the_header_cap ... ok
+test nxu_wire::tests::a_compressed_file_compressed_again_gains_nothing ... ok
+test nxu_wire::tests::a_round_delta_is_smaller_and_needs_the_exact_previous_update ... ok
+test nxu_wire::tests::bombs_size_lies_corruption_and_bad_headers_are_refused ... ok
+test nxu_wire::tests::round_trips_exactly_and_compresses_bf16_like_data ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 918 filtered out; finished in 0.46s
+

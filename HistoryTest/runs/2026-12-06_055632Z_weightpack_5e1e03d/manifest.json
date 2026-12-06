@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6cb8bb5172d3cbc9c0372e3299db304cb14bb7c21aa4f51e323a5be374cfcb88",
+   "size": 1683
+  },
+  "command.txt": {
+   "sha256": "f12b702fcafe647ae3b1261fe4ffcc978ba1a7ccbe5f99dd0b27668fa929fca1",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "3904842b90d8446c9d2ebc54a8aed981df719ce8c9f3819d10fdb53a9c4cbcb1",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "0aaa03a6de0cfdddb72cadea78318f26f95f1da12f38808ce96ea06c8b82b364",
+   "size": 1136
+  },
+  "results/summary.txt": {
+   "sha256": "43324741ed585379de9b3145ed1d4711286fd367b2651e2f616af796c44b43d6",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9a5d79495eb0981130a446479dc666ceccce369e232ee9f29bc6fae95ba5b990",
+  "run_id": "2026-12-06_054136Z_claude-ui-develop-preview_af139a2"
+ },
+ "run": {
+  "area": "weightpack",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5e1e03d125b5c97e6b725ca2c5246485f790ecef",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T05:56:32Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_055632Z_weightpack_5e1e03d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Adopt arena-nexus-engine suggestions and compression",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-weightpack unit tests (rANS, layout hints, tile codecs, container, corruption)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -15,7 +15,7 @@ Downloads the small public checkpoints the real-run tests need (tiny GGUF LMs, S
 | `--set smoke\|chat\|merge\|s2-pickle\|all` | Add a named group (repeatable): `smoke` = tiny-llama-260k + 15m; `chat` = SmolLM2 safetensors + GGUF; `merge` = SmolLM2 base + instruct + two public LoRA adapters; `s2-pickle` = `tinyllama-v0-pt` + `gpt2-pt` (PyTorch `.bin` plus the official safetensors, for the S2 sandbox converter tests; needs `--allow-pickle-for-sandbox`) | — |
 | `--accept-licence ID` | Fetch model `ID` although its licence is not on the allow-list (repeatable; an explicit, per-model opt-in; read the licence first, `sd-turbo` is `stabilityai-community`, an opt-in licence named in `OPT_IN_LICENCES` with its terms: free for research and non-commercial use and for commercial use under the revenue limit in the licence; `musicgen-small` is `cc-by-nc-4.0`, non-commercial only). Never default. | none |
 | `--allow-pickle-for-sandbox` | `fetch` only. Also download lock entries marked `pickle` (PyTorch pickle checkpoints). Without it they are skipped with status `skipped-pickle`. The script never opens them; only `nexus-runtime --sandboxed-converter-v1` reads them, inside the sandbox (CWE-502). **Dangerous if the files are opened with `torch.load` outside the sandbox.** | off |
-| `--allow-large` | `fetch` only. Also download lock entries marked `large` (one file over 16 GiB is still refused, and a run over 20 GiB stops). Without it they are skipped with status `skipped-large`. Used for `gpt-oss-20b-gguf` (12.1 GB), `gemma-4-12b-it-gguf` (7.1 GB) and `glm-4.6v-flash-gguf` (6.2 GB). Check free disk first. | off |
+| `--allow-large` | `fetch` only. Also download lock entries marked `large` (one file over 16 GiB is still refused, and a run over 20 GiB stops). Without it they are skipped with status `skipped-large`. Used for `gpt-oss-20b-gguf` (12.1 GB), `gemma-4-12b-it-gguf` (7.1 GB), `gemma-4-26b-a4b-it-gguf` (16.9 GB) and `glm-4.6v-flash-gguf` (6.2 GB). Check free disk first. | off |
 | `--dest D` | Destination root; refused if inside a Git work tree | `$NEXUS_REAL_MODELS`, else `~/.cache/nexus-real-models` |
 | `--json` | Machine-readable result list on stdout | off |
 | `verify` | Re-hash files on disk against the lock; exit 1 on any missing/bad file | — |
@@ -49,6 +49,13 @@ python3 -I scripts/real/fetch_models.py fetch smolvlm-256m-gguf qwen2-vl-2b-gguf
 # NRT-8 (2026-12-02): voxtral-mini-3b-gguf, Voxtral Mini 3B Q4_K_M + Q8_0 audio mmproj (about 3.1 GB). The conversion
 # card has no licence field; the lock records apache-2.0 from the upstream mistralai/Voxtral-Mini-3B-2507 card.
 python3 -I scripts/real/fetch_models.py fetch voxtral-mini-3b-gguf
+# NRT-2b (2026-12-05): all-minilm-l6-v2-gguf, all-MiniLM-L6-v2 as llama.cpp 'bert' GGUF F16 + Q8_0 (about 70 MB,
+# Apache-2.0, second-state conversion); fetch it with all-minilm-l6-v2 (the Hugging Face weights the reference uses).
+python3 -I scripts/real/fetch_models.py fetch all-minilm-l6-v2-gguf all-minilm-l6-v2
+# NRT-3 (2026-12-05): lfm2-350m-gguf, LFM2-350M Q8_0 (about 0.4 GB) under the LFM Open License v1.0 (opt-in licence
+# 'lfm1.0': commercial use only below 10M USD annual revenue). Fetched for testing on the owner's decision; the
+# Hub card says 'other' and `pin` records its license_name.
+python3 -I scripts/real/fetch_models.py fetch lfm2-350m-gguf --accept-licence lfm2-350m-gguf
 python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
 ```
 

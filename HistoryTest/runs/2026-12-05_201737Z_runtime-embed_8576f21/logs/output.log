@@ -1,0 +1,56 @@
+/usr/local/lib/python3.13/socket.py:794: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 41992), raddr=('127.0.0.1', 48481)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_1_retrieval (__main__.EncoderEmbeddingsReal.test_1_retrieval) ... ok
+test_2_normalised_and_deterministic (__main__.EncoderEmbeddingsReal.test_2_normalised_and_deterministic) ... ok
+test_3_ollama_route_and_prefix (__main__.EncoderEmbeddingsReal.test_3_ollama_route_and_prefix) ... ok
+test_4_refusals_and_truncation (__main__.EncoderEmbeddingsReal.test_4_refusals_and_truncation) ... ok
+RESULTS {
+ "nomic-embed-text": {
+  "recall@1": 1.0,
+  "mrr": 1.0,
+  "seconds": 3.8,
+  "space": {
+   "dimension": 768,
+   "l2_normalized": true,
+   "model_sha256": "unpinned-source",
+   "pooling": "mean",
+   "prompt_variant": "query",
+   "space_id": "embspace-4be0dcc1cb4364f28467e2a9"
+  }
+ },
+ "all-MiniLM-L6-v2-Q8_0": {
+  "recall@1": 1.0,
+  "mrr": 1.0,
+  "seconds": 1.2,
+  "space": {
+   "dimension": 384,
+   "l2_normalized": true,
+   "model_sha256": "unpinned-source",
+   "pooling": "mean",
+   "prompt_variant": "query",
+   "space_id": "embspace-86ff94ae9429c6229f50335f"
+  }
+ },
+ "all-MiniLM-L6-v2-Q8_0 long input": {
+  "model": "all-MiniLM-L6-v2-Q8_0",
+  "nexus_embedding_space": {
+   "dimension": 384,
+   "l2_normalized": true,
+   "model_sha256": "unpinned-source",
+   "pooling": "mean",
+   "prompt_variant": "passage",
+   "space_id": "embspace-72873009ddffaaf5b3344653"
+  },
+  "object": "list",
+  "usage": {
+   "prompt_tokens": 512,
+   "total_tokens": 512
+  }
+ }
+}
+
+----------------------------------------------------------------------
+Ran 4 tests in 6.255s
+
+OK

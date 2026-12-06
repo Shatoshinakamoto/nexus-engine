@@ -20,6 +20,87 @@ import { toast, useApp } from "../lib/store";
 import { TaskStatus, useRuntimeTask } from "./TaskStatus";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, KeyValues, Segmented, Select, fmtBytes, fmtCompact } from "./ui";
 
+/** What the drive safeguards measured and did in one slice run (runtime `storage_guard::StorageReport`). */
+interface StorageReport {
+  drive_kind: "solid_state" | "rotational" | "unknown";
+  bytes_read: number;
+  baseline_bytes_per_s: number;
+  slowest_bytes_per_s: number;
+  slow_windows: number;
+  cooldowns: number;
+  waited_ms: number;
+  volume_warning: boolean;
+  events: { at_ms: number; kind: string; detail: string }[];
+  throttle?: ThrottleReport;
+}
+
+/** What the automatic throttle learned and did (runtime `auto_throttle::ThrottleReport`, DRV-13). */
+interface ThrottleReport {
+  peak_bytes_per_s: number;
+  level_pct: number;
+  lowest_level_pct: number;
+  cycles: number;
+  throttled_s: number;
+}
+
+/** The auto-throttle part of a summary line ("" when it was off or never engaged). */
+export function throttleSummary(t: ThrottleReport | undefined): string {
+  if (!t) return "";
+  if (t.throttled_s < 1) return `auto-throttle ready (peak ${fmtBytes(t.peak_bytes_per_s)}/s, not needed)`;
+  return `auto-throttle ${Math.round(t.throttled_s / 60)} min, ${t.cycles} cycles, ${t.lowest_level_pct}–${t.level_pct} % of ${fmtBytes(t.peak_bytes_per_s)}/s`;
+}
+
+/**
+ * One line for the run summary: drive type, slow windows, cool-downs, time waited.
+ * Security: plain text rendered by React (escaped); no HTML from the runtime (CWE-79).
+ */
+export function storageSummary(r: StorageReport | undefined): string {
+  if (!r) return "off for this run";
+  const kind = r.drive_kind === "solid_state" ? "SSD" : r.drive_kind === "rotational" ? "spinning disk" : "drive type unknown";
+  const parts = [kind, `${fmtBytes(r.bytes_read)} read`];
+  if (r.slow_windows) parts.push(`${r.slow_windows} slow windows`);
+  if (r.cooldowns) parts.push(`${r.cooldowns} cool-downs`);
+  if (r.waited_ms >= 1) parts.push(`${(r.waited_ms / 1000).toFixed(1)} s waited`);
+  if (r.volume_warning) parts.push("read-volume warning");
+  if (r.events.some((e) => e.kind === "hdd-single-reader")) parts.push("one reader");
+  const th = throttleSummary(r.throttle);
+  if (th) parts.push(th);
+  return parts.join(" · ");
+}
+
+/** What the write safeguards measured and did in one fuse (runtime `write_guard::WriteReport`, DRV-7). */
+interface WriteReport {
+  config: { min_free_bytes?: number | null; slowdown_pause: boolean };
+  bytes_written: number;
+  write_s: number;
+  baseline_bytes_per_s: number;
+  slowest_bytes_per_s: number;
+  slow_windows: number;
+  cooldowns: number;
+  paused_ms: number;
+  free_checks: number;
+  min_free_seen: number;
+  events: { kind: string; detail: string }[];
+  throttle?: ThrottleReport;
+}
+
+/**
+ * One line for the fuse summary: bytes written, write speed, lowest free space, slowdowns and pauses.
+ * Security: plain text rendered by React (escaped); no HTML from the runtime (CWE-79).
+ */
+export function writeSummary(r: WriteReport | undefined): string {
+  if (!r) return "off for this run";
+  const parts = [`${fmtBytes(r.bytes_written)} written`];
+  if (r.write_s > 0) parts.push(`${fmtBytes(r.bytes_written / r.write_s)}/s while writing`);
+  if (r.min_free_seen > 0) parts.push(`${fmtBytes(r.min_free_seen)} lowest free`);
+  if (r.slow_windows) parts.push(`${r.slow_windows} slow windows`);
+  if (r.cooldowns) parts.push(`${r.cooldowns} pauses`);
+  if (!r.config.min_free_bytes) parts.push("free-space floor off");
+  const th = throttleSummary(r.throttle);
+  if (th) parts.push(th);
+  return parts.join(" · ");
+}
+
 /** A local model as the Workshop lists it. */
 export interface PathModel {
   name: string;
@@ -89,8 +170,15 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
     }
   };
 
-  const runRes = runTask.view?.result as { checks_passed?: boolean; budget_bytes?: number; peak_inflight_bytes?: number; planned_slices?: number; sweeps?: { wall_s: number; gib_per_s: number }[] } | null;
-  const fuseRes = fuseTask.view?.result as { output_folder?: string; tensors?: number; min_cos_quant?: number; mean_cos_out_a?: number; mean_cos_out_b?: number; wall_s?: number } | null;
+  const runRes = runTask.view?.result as {
+    checks_passed?: boolean;
+    budget_bytes?: number;
+    peak_inflight_bytes?: number;
+    planned_slices?: number;
+    sweeps?: { wall_s: number; gib_per_s: number }[];
+    storage?: StorageReport;
+  } | null;
+  const fuseRes = fuseTask.view?.result as { output_folder?: string; tensors?: number; min_cos_quant?: number; mean_cos_out_a?: number; mean_cos_out_b?: number; wall_s?: number; storage_write?: WriteReport } | null;
 
   return (
     <Card title="Big models" subtitle="Slice, load and merge GGUF models of any size (up to 600B+) without holding them in memory">
@@ -119,6 +207,9 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
           </Field>
         </div>
         {runProblem && model ? <span className="small muted">{runProblem}</span> : null}
+        <span className="small muted">
+          Drive safeguards (Runtime › Safeguards › storage health) apply to this run: slowdown cool-down, read-volume warning and one reader on spinning disks are on by default; the read-rate cap and the automatic throttle for long runs are off.
+        </span>
         <div className="row" style={{ gap: 8 }}>
           <Button icon="layers" busy={planning} disabled={!runtimeUp || !ggufPath(model)} onClick={() => void makePlan()}>
             Plan slices
@@ -151,6 +242,7 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
                 ["Peak in flight", fmtBytes(runRes.peak_inflight_bytes ?? 0)],
                 ["Slices", String(runRes.planned_slices ?? 0)],
                 ["Speed", (runRes.sweeps ?? []).map((s) => `${s.gib_per_s.toFixed(2)} GiB/s in ${s.wall_s.toFixed(1)} s`).join(" · ")],
+                ["Drive safeguards", storageSummary(runRes.storage)],
               ]}
             />
             <CodeBlock code={JSON.stringify(runRes, null, 2)} label="Slice run report" />
@@ -178,6 +270,9 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
           </Field>
         </div>
         {fuseProblem && (fuse.a || fuse.b) ? <span className="small muted">{fuseProblem}</span> : null}
+        <span className="small muted">
+          Drive safeguards (Runtime › Safeguards › storage health) apply to this fuse: it stops before the models drive would keep less than 16 GB free, and pauses writes when the drive slows down (both on by default); the automatic throttle for long runs is off by default.
+        </span>
         <div className="row">
           <Button variant="primary" icon="play" busy={fuseTask.busy} disabled={!runtimeUp || !!fuseProblem || fuseTask.view?.state === "running"} onClick={() => void fuseTask.start("sliceFuseStart", sliceFuseBody(fuse), "Slice fuse")}>
             Merge models
@@ -192,6 +287,7 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
                 ["Tensors", String(fuseRes.tensors ?? 0)],
                 ["Similarity to A / B", `${(fuseRes.mean_cos_out_a ?? 0).toFixed(4)} / ${(fuseRes.mean_cos_out_b ?? 0).toFixed(4)}`],
                 ["Worst quantization fidelity", (fuseRes.min_cos_quant ?? 0).toFixed(4)],
+                ["Drive safeguards", writeSummary(fuseRes.storage_write)],
               ]}
             />
             <CodeBlock code={JSON.stringify(fuseRes, null, 2)} label="Slice fuse report" />

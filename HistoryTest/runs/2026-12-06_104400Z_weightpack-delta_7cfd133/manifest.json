@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "231f2328913b4d227a3a1479d79cee4b2f6c2a3d25f0a653545af0e785102671",
+   "size": 1475
+  },
+  "command.txt": {
+   "sha256": "eaf0173026e609f4f94b582dc48e50b43f00605cb4712acd7860019b5dc5fc8a",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "15e81569708a18f80d99a0cd08d20c941810ae01c61ff9ce4b94ec7377f8b4f7",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "5c0301a054462f6718676dc99da4e8f7863b066fd54c0805aa1a9cc24dc012a1",
+   "size": 1359
+  },
+  "results/summary.txt": {
+   "sha256": "a7f52f32778a8a51ccf72afee64e9fac40c725af800304356acf294642ebd25e",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3d0bfdf5599baab73595415d664e86618131e1a586e7626c1e01b7e52ae9bb6a",
+  "run_id": "2026-12-06_104110Z_weightpack-delta_8a7818b"
+ },
+ "run": {
+  "area": "weightpack-delta",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7cfd1335e219381f131784f7f4e38cb132993bb0",
+  "count_unit": "",
+  "date_utc": "2026-12-06T10:44:00Z",
+  "dirty": false,
+  "duration_s": 7.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_104400Z_weightpack-delta_7cfd133",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXWP --base delta: real SmolLM2-135M instruct vs base",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

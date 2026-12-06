@@ -1,0 +1,91 @@
+
+running 109 tests
+....................................................................................... 87/109
+......................
+test result: ok. 109 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 11 tests
+...........
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 17 tests
+.................
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+
+running 3 tests
+...
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+
+running 924 tests
+....................................i.................................................. 87/924
+....................................................................................... 174/924
+....................................................................................... 261/924
+......................i.............i.................................................. 348/924
+....................................................................................... 435/924
+.................... 455/924
+network_training::tests::a_poisoning_minority_cannot_drag_the_round --- FAILED
+i...................................................................................... 543/924
+....................................................................................... 630/924
+....................................................................................... 717/924
+....................................................................................... 804/924
+....................................................................................... 891/924
+.................................
+failures:
+
+---- network_training::tests::a_poisoning_minority_cannot_drag_the_round stdout ----
+
+thread 'network_training::tests::a_poisoning_minority_cannot_drag_the_round' (15919) panicked at crates/nexus-runtime/src/network_training.rs:1804:13:
+model.layers.0.self_attn.q_proj.weight: the round was dragged against the honest majority
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nexus_runtime::network_training::tests::a_poisoning_minority_cannot_drag_the_round
+   3: <nexus_runtime::network_training::tests::a_poisoning_minority_cannot_drag_the_round::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    network_training::tests::a_poisoning_minority_cannot_drag_the_round
+
+test result: FAILED. 919 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 16.06s
+
+error: test failed, to rerun pass `-p nexus-runtime --lib`

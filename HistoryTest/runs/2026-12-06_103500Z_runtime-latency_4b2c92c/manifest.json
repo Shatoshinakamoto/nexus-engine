@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8990b389826a2aa3cf5a180726488292649fd8f85f576959f601d38b33fb6277",
+   "size": 1492
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "90447336e85e86cf29c0dd5a5a5e9a4115a5b40c412bde98d6096ca9701d3efc",
+   "size": 136
+  },
+  "logs/report.log": {
+   "sha256": "a44b94148b57c8a2928e34dfa8101fe7da883bc7ee562d205191123663ca8bdf",
+   "size": 3031
+  },
+  "results/summary.txt": {
+   "sha256": "cf8c0280a5f998cafe170bb2d5013833489d83d02cfa59caa4d32d1802e9a425",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6953a047414a3bda0d9b812b450d00399d1153938856a49bf351d59240262f",
+  "run_id": "2026-12-06_113055Z_nxu-header-cap_ea9dbd0"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T11:39:38Z",
+  "commit": "4b2c92cfc4bcba213e0f09fd03c00b602465910c",
+  "count_unit": "",
+  "date_utc": "2026-12-06T10:35:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_103500Z_runtime-latency_4b2c92c",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 1036,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC latency round 2: A/B of LAT-21/22/8, served pacing, LAT-10 prototype, lib + race tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

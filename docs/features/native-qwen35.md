@@ -107,8 +107,10 @@ No new dependency. The test model is `ggml-org/Qwen3.5-0.8B-GGUF` at revision `1
 - **Vision input is not used.** The `mmproj` vision tower of Qwen3.5 is not used; text only.
 - **The MoE path (`qwen35moe`) is tested on synthetic files in the cloud and on the real Qwen3.5-35B-A3B Q4_K_M on the
   owner's PC (CPU, 2026-12-02):** about 1 s per token, peak working set 52 GB (K-quant tensors are widened in RAM). No
-  float64 reference comparison exists for the 35B yet. In the one thinking answer seen, the thinking text ended with a
-  stray `.cw` before `</think>`; the cause is not known yet.
+  float64 reference comparison exists for the 35B yet. Its thinking text often ends with a stray `.cw`
+  before `</think>` ("42.cw", "Berlin.cw"). This comes from the model file, not from NEXUS: llama.cpp writes the same
+  `.cw` from the same Q4_K_M file, and `.c` wins by a clear margin (3.07 logits), so it is not a rounding tie. The
+  answer after `</think>` is clean. Run [`2026-12-06_044324Z`](../../HistoryTest/runs/2026-12-06_044324Z_runtime-qwen35-35b-trace_3ec160b/RUN.md).
 - The 35B opens chat replies with a `<think>` block by default, so a short `max_tokens` can end inside the thinking.
 
 ## 7. Troubleshooting

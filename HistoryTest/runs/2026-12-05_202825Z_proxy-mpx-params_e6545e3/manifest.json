@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e83499b7f3a52523c541a065f6b4ed8c8b96e9349fab7e9c8d47eda3c1b7a5b",
+   "size": 1419
+  },
+  "command.txt": {
+   "sha256": "086b64b46593bd6ad5aad76cea9a9b031fee2710dfe3ec50beb0e6c51f6b18c5",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "b9fc800284cbb2747570f35476e6b821b5850e2e494e84f5d797a28c3e2bbd05",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "9381d2dd855d37a95c727e4e2e56ec02892d14e0e41923e8f07ffc43d2cb6f5c",
+   "size": 182
+  },
+  "results/summary.txt": {
+   "sha256": "e288c70bc502c68f0adb955ee9b5cc5dc57eaac419b893ab7986f9d926e2a581",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "71c5992b1c30101e3c2f8347a88ef811e8ebb23ab2864edd7cdf3bb64f48c2dc",
+  "run_id": "2026-12-05_202755Z_runtime-mpx-params-real_e6545e3"
+ },
+ "run": {
+  "area": "proxy-mpx-params",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e6545e3f3b5f182cb2a9f69fcd7cfaf6ea50ffa4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:28:25Z",
+  "dirty": false,
+  "duration_s": 3.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202825Z_proxy-mpx-params_e6545e3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 67,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-9 proxy params relay and full proxy unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

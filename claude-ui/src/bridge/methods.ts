@@ -65,11 +65,24 @@ export const BRIDGE_METHODS = [
   "connections.remove",
   "connections.setEnabled",
   "connections.test",
+  // Chat through a saved connection from Develop (plan DEV-27, 2026-12-06): asks once per connection per run.
+  "connections.complete",
+  "mcp.tools",
+  "mcp.call",
+  "mcp.signIn",
+  "mcp.signOut",
   // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
   "models.pick",
   // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed board actions.
   "develop.get",
   "develop.act",
+  // GitHub repositories in Develop (plan DEV-25, 2026-12-06): read-only, fixed host api.github.com.
+  "github.repo",
+  "github.tree",
+  "github.file",
+  // Web search and page reading in Develop (plan DEV-26, 2026-12-06): behind the Connections switch.
+  "web.search",
+  "web.fetch",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

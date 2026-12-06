@@ -1,0 +1,6 @@
+
+running 1 test
+NNS_ELASTIC {"model":"granite4-tiny-q8.nexus","ms_per_token":255.58997630653266,"peak_rss_mib":7096.4765625,"ppl":12.188736895337202,"rss_loaded_mib":7093.41796875,"rss_mib":4852.28515625,"setting":"budget=4","stats":{"bits":4,"budget_bytes":4294967296,"cold_runs":13856,"copies_built":0,"copies_evicted":0,"copy_bytes":0,"hot_experts":856,"hot_runs":33904,"released_bytes":10213724160,"sidecar_runs":13856},"tokens":199}
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 56.80s
+

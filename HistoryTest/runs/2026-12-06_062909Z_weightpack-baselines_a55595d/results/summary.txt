@@ -1,0 +1,11 @@
+id: 2026-12-06_062909Z_weightpack-baselines_a55595d
+verdict: pass
+verdict_reason: not recorded
+passed: 3
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a55595d559a8df032120733a2443e3013283af33
+machine: cloud

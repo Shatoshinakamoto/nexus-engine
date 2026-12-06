@@ -193,6 +193,9 @@ pub async fn handle_api_show(
             "nexus.store_layout": explained.store.kind,
         },
         "nexus_tag_record": explained.record,
+        // LIC-7: this node's licence report for the model (registry ids only, no paths). P2P-AI shows it as
+        // advisory; it never routes on it unless the operator trusts this node for licence attestations.
+        "nexus_licence": crate::licence_gate::describe(nexus_detect::record::Vocabulary::builtin(), &path),
     }))
     .into_response()
 }

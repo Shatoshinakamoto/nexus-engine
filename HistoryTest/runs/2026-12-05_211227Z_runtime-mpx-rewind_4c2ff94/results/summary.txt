@@ -1,0 +1,11 @@
+id: 2026-12-05_211227Z_runtime-mpx-rewind_4c2ff94
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 44
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 26.9
+commit: 4c2ff94f
+machine: cloud

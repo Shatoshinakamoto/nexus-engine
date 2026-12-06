@@ -1,0 +1,6 @@
+
+running 1 test
+reference: 10 positions, worst max |diff| / logit range 3.49e-6
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

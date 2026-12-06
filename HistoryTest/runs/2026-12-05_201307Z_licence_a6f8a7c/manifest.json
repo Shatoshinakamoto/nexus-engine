@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bca2455a37075e50ad3eb3ea0922ff6843c6fd059439001e445a1dfbae18b403",
+   "size": 1495
+  },
+  "command.txt": {
+   "sha256": "20a197278badc74148912bbdb0935de546bcc883d7adfd3fc3afaaa69a40fa8e",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "0c1fd916d555027fb3b568ff0d017c9448b234c9c2b8fc8b7df318aa9100b23d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "5b380aaa89d972eaea2ba22152d25156e97befbc9659b6922d548dab9af64d0a",
+   "size": 10873
+  },
+  "results/summary.txt": {
+   "sha256": "965165af852e177d49306a57c0b00688351ca460936d4e3d1174f1383825784c",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac522f4f01face9d0ab2ed3083557fa50b5371dab220ea46c84e1755e5c599bd",
+  "run_id": "2026-12-05_201243Z_licence_a6f8a7c"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a6f8a7ce005f6e71931ef023573b5d9e177a31d7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:13:07Z",
+  "dirty": false,
+  "duration_s": 114.8,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201307Z_licence_a6f8a7c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 908,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime lib tests after LIC-6/LIC-7 (licence gate, /api/show nexus_licence)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

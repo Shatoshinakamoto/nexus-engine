@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-nns-idle",
+  "bench_id": "2026-12-02_044930Z_runtime-nns-idle_7e2eed8",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "category": "other",
+  "commit": "7e2eed8a",
+  "date_utc": "2026-12-02T04:49:30Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-02_044930Z_runtime-nns-idle_7e2eed8",
+  "title": "NNS-8 idle server CPU and RSS with Qwen2.5 0.5B loaded",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

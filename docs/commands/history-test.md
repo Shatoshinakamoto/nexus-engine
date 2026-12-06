@@ -26,7 +26,7 @@ python3 scripts/history_test.py [--dir DIR] verify     [RUN_ID...] [--base REF] 
 | `note` | Appends a dated note or correction to the run's `NOTES.md`. |
 | `invalidate` | Appends a dated reason to the run's `INVALID.md` and shows the run as `invalid` in the index. No recorded file is touched. |
 | `index` | Rebuilds `INDEX.csv` and the README table from the run folders. Use it after a merge conflict in either file. |
-| `verify` | Checks every run (or the given ids): checksums, missing and added files, symlinks, secret patterns in stored files, the link to the run before, and, for a full check, that `INDEX.csv` and the README table match. |
+| `verify` | Checks every run (or the given ids): checksums, missing and added files, symlinks, secret patterns in stored files, the link to the run before (a broken link passes only through a Git-proven entry in `HistoryTest/CHAIN-CORRECTIONS.csv`, printed as a `note` line), and, for a full check, that `INDEX.csv` and the README table match. |
 
 ## Options
 
@@ -38,7 +38,7 @@ Options of `run` and `add`:
 |---|---|---|
 | `--area` | name, required; lower case letters, digits, `.`, `-`, `_`, max 40 | Short tag of what was tested (`claude-ui`, `claude-electron`, `claude-rust`, `proxy`, `runtime`, `gateway`, `release`, `security-scan`, ...). Part of the folder name. |
 | `--title` | text, default the area | One line saying what the run was. Shown in the index. |
-| `--kind` | `unit`, `integration`, `e2e`, `eval`, `scan`, `build`, `manual`, `other` (default) | Kind of test. |
+| `--kind` | `unit`, `integration`, `e2e`, `eval`, `bench`, `scan`, `build`, `manual`, `other` (default) | Kind of test. `bench` (added 2026-12-02) marks a pure benchmark; give it a benchmark entry with [`bench_archive.py`](bench-archive.md). |
 | `--machine` | `cloud` (default), `pc`, `ci`, `other` | Where it ran: cloud container, user PC (Windows), CI runner. |
 | `--commit` | hex commit id, default `HEAD` of this checkout | Commit under test. Without it the record also notes uncommitted changes. |
 | `--harness-commit` | hex commit id | Commit of the test scripts when it differs from the commit under test. |

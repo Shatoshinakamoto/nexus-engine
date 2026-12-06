@@ -1,0 +1,32 @@
+== SmolLM2-135M-Instruct-Q8_0 main->LAT
+tokenize ms 8.59 6.4
+prefill 70 392 227 x1.72
+prefill 534 3670 2388 x1.54
+prefill 1578 18358 8463 x2.17
+decode_short 34.74 55.02 x1.58 same_tokens
+decode_long 17.32 40.0 x2.31 same_tokens
+sampled 28.76 59.79 x2.08 same_tokens
+== SmolLM2-135M-Instruct-Q8_0 LAT->LAT+fat-LTO
+tokenize ms 6.4 3.8
+prefill 70 227 233 x0.98
+prefill 534 2388 2329 x1.03
+prefill 1578 8463 8412 x1.01
+decode_short 55.02 60.31 x1.10 same_tokens
+decode_long 40.0 36.79 x0.92 same_tokens
+sampled 59.79 53.81 x0.90 same_tokens
+== qwen2.5-0.5b-instruct-q8_0 main->LAT
+tokenize ms 6.91 3.3
+prefill 67 826 670 x1.23
+prefill 515 6321 5387 x1.17
+prefill 1579 26918 17634 x1.53
+decode_short 16.41 17.75 x1.08 same_tokens
+decode_long 11.37 16.91 x1.49 same_tokens
+sampled 13.65 16.94 x1.24 same_tokens
+== qwen2.5-0.5b-instruct-q8_0 LAT->LAT+fat-LTO
+tokenize ms 3.3 3.82
+prefill 67 670 676 x0.99
+prefill 515 5387 5504 x0.98
+prefill 1579 17634 17826 x0.99
+decode_short 17.75 17.39 x0.98 same_tokens
+decode_long 16.91 17.3 x1.02 same_tokens
+sampled 16.94 16.6 x0.98 same_tokens

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "00f423f1a2876fe68c8071154f210983a313285d7c2e215e42dd2360594c38db",
+   "size": 1506
+  },
+  "command.txt": {
+   "sha256": "dfaf528c9ce66181ae0ddd2b564a452656db861f5da0cdabaacf00a97f5bc15c",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "6024a609828a597a71ca4d463b19a0007da94ede1108a362da28d14a66eb8947",
+   "size": 261
+  },
+  "logs/output.log": {
+   "sha256": "33d7f9399933976d97434a00a0f35cb04eca0ce938b84fd8eb7bb3f08ef0d984",
+   "size": 2540
+  },
+  "results/summary.txt": {
+   "sha256": "310d4937de9e876da766e8b926a6cec02d81e063fb1a2ee77bf3dfdd54124cce",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "981bced8ef315a5ddaa8aaaba38b6cba1c6979e97320ba924de8829235b23177",
+  "run_id": "2026-12-06_104400Z_weightpack-delta_7cfd133"
+ },
+ "run": {
+  "area": "runtime-confidence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "788fb1300efe2ee45ed7c1d5b2b3653d3b4c0a7e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T10:53:34Z",
+  "dirty": false,
+  "duration_s": 104.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_105334Z_runtime-confidence_788fb13",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "L9 confidence signal on the real engine",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

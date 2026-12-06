@@ -1,0 +1,11 @@
+
+running 1 test
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+MPX-COMPACT model=/home/user/mpimodels/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf prompt=655 report=CompactReport { dropped: 483, kept: 184, recomputed: 180 } compacted_context=204
+MPX-COMPACT context="<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n\n\n[... 483 earlier tokens were left out here to fit the context window ...]\n\n of 20 degrees and 1 millimetres of rain on day 20. Station 21 logged a temperature of 14 degrees and 6 millimetres of rain on day 21. Station 22 logged a temperature of 21 degrees and 2 millimetres of rain on day 22. Station 23 logged a temperature of 15 degrees and 7 millimetres of rain on day 23. Station 24 logged a temperature of 22 degrees and 3 millimetres of rain on day 24. \n\nList the stations that logged more than 6 millimetres of rain, one per line.<|im_end|>\n<|im_start|>assistant\nStation 1, Station 2, Station 3,"
+MPX-COMPACT before="Station 1, Station 2, Station 3,"
+MPX-COMPACT after=" Station 4, Station 5, Station 6"
+MPX-COMPACT whole="Station 1, Station 2, Station 3, Station 4, Station 5, Station 6" finish=stop
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.80s
+

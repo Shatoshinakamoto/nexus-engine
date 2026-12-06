@@ -1,0 +1,11 @@
+id: 2026-12-02_062254Z_docs-roadmap_f663987
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 1.8
+commit: f66398751a300d0e790e61ba7ad2f9a2f6e97c1c
+machine: cloud

@@ -192,6 +192,55 @@ export async function sendMessage(
   return r.streamId;
 }
 
+/**
+ * Sends `text` to a model on a saved Connection (Develop, plan DEV-27) and fills in the reply when it arrives (one
+ * answer, not streamed). The shell asks once per connection per run before anything leaves the computer, refuses
+ * pictures and keeps the key; this side only builds the history the same way as local chat.
+ * @returns true when an answer arrived.
+ */
+export async function sendRemote(
+  bridge: Bridge,
+  convId: string,
+  text: string,
+  remote: { connectionId: string; model: string },
+  options: { temperature?: number; systemPrompt?: string } = {},
+): Promise<boolean> {
+  const conv = getState().conversations.find((c) => c.id === convId);
+  if (!conv) return false;
+  const content = text.slice(0, MAX_PROMPT_CHARS);
+  const userTurn: ChatTurn = { id: newId("turn"), role: "user", content, ts: Date.now() };
+  const assistantTurn: ChatTurn = { id: newId("turn"), role: "assistant", content: "", ts: Date.now(), model: `${remote.model} (${remote.connectionId})`, streaming: true, receipt: null };
+  update(convId, (c) => ({
+    ...c,
+    title: c.turns.length === 0 ? content.replace(/\s+/g, " ").slice(0, 60) || "New chat" : c.title,
+    updatedAt: Date.now(),
+    turns: [...c.turns, userTurn, assistantTurn],
+  }));
+  const sys = options.systemPrompt?.trim();
+  const full: ChatMessage[] = [
+    ...(sys ? [{ role: "system" as const, content: sys.slice(0, 8000) }] : []),
+    ...[...conv.turns.filter((t) => !t.error && t.content), userTurn].map((t) => ({ role: t.role, content: t.content })),
+  ];
+  const { messages } = fitHistory(full);
+  const started = Date.now();
+  const r = await bridge.connections.complete(
+    remote.connectionId,
+    remote.model,
+    messages.map((m) => ({ role: m.role as "system" | "user" | "assistant", content: m.content })),
+    options.temperature !== undefined ? { temperature: options.temperature } : undefined,
+  );
+  if (!r.ok) {
+    patchTurn(convId, assistantTurn.id, { streaming: false, error: (r as { declined?: boolean }).declined ? "Not sent: you declined sending this chat to the connection." : r.error });
+    return false;
+  }
+  patchTurn(convId, assistantTurn.id, {
+    streaming: false,
+    content: r.content,
+    stats: { promptTokens: r.usage.promptTokens, completionTokens: r.usage.completionTokens, totalMs: Date.now() - started },
+  });
+  return true;
+}
+
 /** Retries the last user message of a conversation (drops the failed assistant turn). */
 export async function retryLast(bridge: Bridge, convId: string): Promise<void> {
   const conv = getState().conversations.find((c) => c.id === convId);

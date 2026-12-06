@@ -19,6 +19,11 @@ pub(crate) struct OutputBuffer<'a> {
 }
 
 impl<'a> OutputBuffer<'a> {
+    /// MPX-13: true while text is held back to check a stop string.
+    pub(crate) fn has_pending(&self) -> bool {
+        !self.pending_tokens.is_empty() || !self.pending_text.is_empty()
+    }
+
     #[allow(dead_code)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     pub(crate) fn new(stops: &'a [String]) -> Self {
         Self {
@@ -39,6 +44,12 @@ impl<'a> OutputBuffer<'a> {
             text: String::new(),
             tokens: Vec::new(),
         }
+    }
+
+    /// MPX-9: replaces the stop strings from the next token on (a live parameter update). Text already held back
+    /// for a possible match is re-checked against the new list at the next push.
+    pub(crate) fn set_stops(&mut self, stops: Vec<String>) {
+        self.stops = std::borrow::Cow::Owned(stops);
     }
 
     /// Returns (stop matched, callback cancelled).

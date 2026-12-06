@@ -1,0 +1,11 @@
+id: 2026-12-06_115205Z_router9_3b5b996
+verdict: pass
+verdict_reason: All pass.
+passed: 556
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3b5b996cfb8370c4186a209d00fff7787f3f4a70
+machine: cloud

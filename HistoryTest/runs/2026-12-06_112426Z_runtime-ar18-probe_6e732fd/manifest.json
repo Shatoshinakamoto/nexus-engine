@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ab56b22544a23d08c8219d5b4a8d16c318561b357ee3570f01e29ff9b6e258a8",
+   "size": 1426
+  },
+  "command.txt": {
+   "sha256": "659811606a73b02977d4d3c95785dd3376098475d771c1db84a69b0e5a1fd15a",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "94fc212947148a1f6848f2ea90a7515019bcb446d03f33ba58d0dd7b2204c824",
+   "size": 243
+  },
+  "logs/output.log": {
+   "sha256": "3610f668d0400e3fd505c129e3f6d587c6fdce8c1ef41be39ef071802bb257d5",
+   "size": 274
+  },
+  "results/summary.txt": {
+   "sha256": "b066a829f40abd18dbd8ee2bccc135bcfcc95c7f94fa12180685c5a8ecf442d4",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "464d85851451c5da2270678a9c97d9bc6d843262056fa5266766970441e8aeda",
+  "run_id": "2026-12-06_111822Z_runtime-ar18-probe_bfe25cd"
+ },
+ "run": {
+  "area": "runtime-ar18-probe",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6e732fd24cc34f846a560068f33b5d85947ab0aa",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:24:26Z",
+  "dirty": false,
+  "duration_s": 90.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_112426Z_runtime-ar18-probe_6e732fd",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-18 probe with global prefill budget 32",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

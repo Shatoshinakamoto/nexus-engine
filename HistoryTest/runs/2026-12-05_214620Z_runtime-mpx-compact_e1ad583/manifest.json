@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1ef4607741910f52172b0bd27ba573a957e011dcd954e17f2df7dc0fd1292a9",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "b1d9fe54cdf1f4d6f8c5a5809e0d05f8624ce8d13713b25a5a1a667068e838b4",
+   "size": 322
+  },
+  "environment.md": {
+   "sha256": "855a44737c0fbdcbb8e437d3d266b0a8eece64aecc21d2447ceebf4d0e1d065f",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "43e23f4849febe39deea59c43844cbeab4cd34561c4600b8ba59ee9c4ccad75f",
+   "size": 1183
+  },
+  "results/summary.txt": {
+   "sha256": "b824d5da8d73c011b4dd7eb85aed095c2ad3bacbbeb06b89ffad53ce4660f1cd",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "af8a43766fd5beb5c860f992809147af29ff8acf1c4a70f9d550a39f0f9338fc",
+  "run_id": "2026-12-05_214558Z_runtime-mpx-compact-real_e1ad583"
+ },
+ "run": {
+  "area": "runtime-mpx-compact",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e1ad583a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T21:46:20Z",
+  "dirty": false,
+  "duration_s": 39.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_214620Z_runtime-mpx-compact_e1ad583",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 49,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-13 fixture/HTTP tests and earlier MPI/MPX suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

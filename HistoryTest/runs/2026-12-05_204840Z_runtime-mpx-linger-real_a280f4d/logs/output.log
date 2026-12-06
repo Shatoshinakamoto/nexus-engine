@@ -1,0 +1,10 @@
+
+running 1 test
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+MPX-LINGER model=[REDACTED:hostname]/mpimodels/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf
+MPX-LINGER turn1 prompt=648 kept=674 ttft_ms=12919 answer="Station 24 logged the most rain, with a total of 3 millimetres of rain over 24 days."
+MPX-LINGER turn2 prompt=697 reused=674 ttft_ms resumed=558 fresh=13851
+MPX-LINGER turn2 answer="Station 24 logged the warmest temperature, with a temperature of 22 degrees and 3 millimetres of rain over 24 days."
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.39s
+

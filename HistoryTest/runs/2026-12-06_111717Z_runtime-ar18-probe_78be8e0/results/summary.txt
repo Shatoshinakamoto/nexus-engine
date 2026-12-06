@@ -1,0 +1,11 @@
+id: 2026-12-06_111717Z_runtime-ar18-probe_78be8e0
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 22.1
+commit: 78be8e018e539371fd61eaddfe3b4f106fac26da
+machine: cloud

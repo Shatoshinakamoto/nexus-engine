@@ -1,0 +1,2 @@
+{"model":"qwen0.5b","alloc_us_per_token":3.27}
+{"model":"smollm2","alloc_us_per_token":3.96}

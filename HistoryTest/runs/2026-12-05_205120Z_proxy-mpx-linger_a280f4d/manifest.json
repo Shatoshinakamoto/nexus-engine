@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e50d490d3695527d683e506cdb2bf0cad72de0d7ea2b040ef2497834c3a6ebd2",
+   "size": 1433
+  },
+  "command.txt": {
+   "sha256": "086b64b46593bd6ad5aad76cea9a9b031fee2710dfe3ec50beb0e6c51f6b18c5",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "5751f4d2924ae14a5ab798edc99db15d7356151b53e704293d5f82b985c3725d",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "73f541cfa852117c2b3165a09b97815a0d92484b4a9d8317c3f975497ebfbebd",
+   "size": 183
+  },
+  "results/summary.txt": {
+   "sha256": "cc5c1d2f4fcd10879bb1182600f6cd6f5d53876f2152d349c9f3e2291db9a202",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d8900895ba96acdce507ad2de6b3135989f54a0dc3a7389633ed219f8be41a79",
+  "run_id": "2026-12-05_204941Z_runtime-mpx-linger-lib_a280f4d"
+ },
+ "run": {
+  "area": "proxy-mpx-linger",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a280f4d92d877d20d236e009ea5196ab3c78ac88",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:51:20Z",
+  "dirty": false,
+  "duration_s": 3.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_205120Z_proxy-mpx-linger_a280f4d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 68,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-10 proxy linger field checks and full proxy unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

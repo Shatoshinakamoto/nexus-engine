@@ -1455,6 +1455,18 @@ fn align_up(x: u64, a: u64) -> NResult<u64> {
 
 /// Streams the GGUF to `<out>.part` and renames it into place. Returns
 /// (sha256, total bytes).
+/// Error text for a failed output write (DRV-15). The drive guard's free-space stop keeps its own fixed message
+/// so the person knows to free space; any other I/O error stays the fixed "output write failed".
+///
+/// Security: neither message carries a path or OS detail (CWE-209).
+pub(crate) fn guarded_write_err(e: &dyn std::fmt::Display) -> String {
+    if nexus_ollama::write_guard::is_disk_floor(e) {
+        "disk-floor: the output drive reached its free-space floor; free space and run again".to_string()
+    } else {
+        "output write failed".to_string()
+    }
+}
+
 fn write_gguf(
     out: &Path,
     meta: &Meta,
@@ -1521,10 +1533,19 @@ fn write_gguf(
             .create_new(true)
             .open(&part)
             .map_err(|_| "output could not be created".to_string())?;
-        let mut f = std::io::BufWriter::with_capacity(8 << 20, f);
+        // DRV-15: the drive write guard of the current job (free-space floor, slowdown pause, automatic
+        // throttle) when its caller entered one; a plain pass-through otherwise. It never changes the bytes.
+        let dir = out.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+        if let Some(g) = nexus_ollama::write_guard::current() {
+            g.check_free(&dir, total).map_err(|e| crate::grow_native::guarded_write_err(&e))?;
+        }
+        let mut f = std::io::BufWriter::with_capacity(
+            8 << 20,
+            nexus_ollama::write_guard::GuardedWrite::new(f, Some(&dir)),
+        );
         let mut h = Sha256::new();
         f.write_all(&header)
-            .map_err(|_| "output write failed".to_string())?;
+            .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
         h.update(&header);
         let mut pos = 0u64;
         for ((t, off), len) in tensors.iter().zip(&offsets).zip(&lens) {
@@ -1534,7 +1555,7 @@ fn write_gguf(
             if *off > pos {
                 let pad = vec![0u8; (*off - pos) as usize];
                 f.write_all(&pad)
-                    .map_err(|_| "output write failed".to_string())?;
+                    .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
                 h.update(&pad);
                 pos = *off;
             }
@@ -1543,17 +1564,18 @@ fn write_gguf(
                 return Err("internal: produced tensor size mismatch".into());
             }
             f.write_all(&bytes)
-                .map_err(|_| "output write failed".to_string())?;
+                .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
             h.update(&bytes);
             pos += *len;
         }
-        f.flush().map_err(|_| "output write failed".to_string())?;
+        f.flush().map_err(|e| crate::grow_native::guarded_write_err(&e))?;
         let inner = f
             .into_inner()
-            .map_err(|_| "output write failed".to_string())?;
+            .map_err(|e| crate::grow_native::guarded_write_err(&e))?
+            .into_inner();
         inner
             .sync_all()
-            .map_err(|_| "output write failed".to_string())?;
+            .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
         drop(inner);
         // SECURITY: never replace an existing file (a source model, or a file
         // another job wrote meanwhile): a hard link fails atomically when

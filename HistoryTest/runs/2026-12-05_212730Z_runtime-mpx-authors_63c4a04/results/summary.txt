@@ -1,0 +1,11 @@
+id: 2026-12-05_212730Z_runtime-mpx-authors_63c4a04
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 45
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 26.6
+commit: 63c4a04f
+machine: cloud

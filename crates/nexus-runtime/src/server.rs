@@ -172,12 +172,53 @@ mod desktop_routes;
 // music and speech streams as polled tasks.
 mod desktop_task_routes;
 
+/// AR-01: one model's load turn. Holding it means "I am the only request loading this model right now".
+///
+/// Dropping it (normal return, error or a cancelled request) releases the turn first, then removes the map entry
+/// when nobody else is waiting, so the map never grows with names that are no longer loading (CWE-400).
+/// Limitation (documented in docs/features/model-load-singleflight.md): if the request that owns the turn is
+/// cancelled mid-load, its result is discarded and the next waiter loads again -- one after the other, never at
+/// the same time.
+struct LoadTurn<'a> {
+    map: &'a std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    key: String,
+    flight: Arc<tokio::sync::Mutex<()>>,
+    guard: Option<tokio::sync::OwnedMutexGuard<()>>,
+}
+
+impl<'a> LoadTurn<'a> {
+    async fn take(
+        map: &'a std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+        key: &str,
+        flight: Arc<tokio::sync::Mutex<()>>,
+    ) -> LoadTurn<'a> {
+        let guard = Arc::clone(&flight).lock_owned().await;
+        LoadTurn { map, key: key.to_string(), flight, guard: Some(guard) }
+    }
+}
+
+impl Drop for LoadTurn<'_> {
+    fn drop(&mut self) {
+        drop(self.guard.take());
+        let mut m = self.map.lock().unwrap_or_else(|p| p.into_inner());
+        // Only the map and this turn hold the Arc: nobody else is waiting for this model, so forget the entry.
+        if Arc::strong_count(&self.flight) == 2 && m.get(&self.key).is_some_and(|f| Arc::ptr_eq(f, &self.flight)) {
+            m.remove(&self.key);
+        }
+    }
+}
+
 /// Shared runtime state held by the Axum router.
 pub struct RuntimeAppState {
     pub models_dir: PathBuf,
     pub ram_budget_mb: Option<u64>,
     pub hardware: HardwareProfile,
     pub(crate) engines: RwLock<HashMap<String, Arc<NexusEngine>>>,
+    /// AR-01 (arena-nexus-engine NX-01, 2026-12-06): one in-flight load per model name, so concurrent first
+    /// requests wait for a single load instead of each reading/transcoding the model (duplicate peak memory).
+    pub(crate) load_flights: std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    /// AR-01 counters: loads actually started, and requests that waited for another request's load.
+    pub(crate) load_flight_counts: (std::sync::atomic::AtomicU64, std::sync::atomic::AtomicU64),
     pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
@@ -436,6 +477,8 @@ impl RuntimeAppState {
             ram_budget_mb,
             hardware,
             engines: RwLock::new(HashMap::new()),
+            load_flights: std::sync::Mutex::new(HashMap::new()),
+            load_flight_counts: (std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)),
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             inject_sessions: crate::inject_routes::InjectRegistry::default(),
@@ -586,7 +629,36 @@ impl RuntimeAppState {
                 return Ok(Arc::clone(eng));
             }
         }
+        // AR-01 singleflight (arena-nexus-engine NX-01 / chapter 37 P0): take this model's load turn. The first
+        // caller loads; concurrent callers wait here and then find the engine in the cache. No global lock is held
+        // across I/O, and different models still load in parallel.
+        // SECURITY: bounds duplicate concurrent loads of one model (CWE-400 memory exhaustion, CWE-362 race).
+        let flight = {
+            let mut m = self.load_flights.lock().unwrap_or_else(|p| p.into_inner());
+            Arc::clone(m.entry(clean.clone()).or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))))
+        };
+        let _turn = LoadTurn::take(&self.load_flights, &clean, flight).await;
+        {
+            let guard = self.engines.read().await;
+            if let Some(eng) = guard.get(&clean) {
+                self.load_flight_counts.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                return Ok(Arc::clone(eng));
+            }
+        }
+        self.load_flight_counts.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.load_engine_uncached(model_name, clean).await
+    }
 
+    /// AR-01: `(loads started, requests that reused another request's load)` since start (tests, diagnostics).
+    pub fn load_flight_stats(&self) -> (u64, u64) {
+        (
+            self.load_flight_counts.0.load(std::sync::atomic::Ordering::Relaxed),
+            self.load_flight_counts.1.load(std::sync::atomic::Ordering::Relaxed),
+        )
+    }
+
+    /// The load itself (cache miss path of [`Self::get_or_load_engine`]); the caller holds this model's load turn.
+    async fn load_engine_uncached(&self, model_name: &str, clean: String) -> Result<Arc<NexusEngine>> {
         let budget = self.ram_budget_mb;
         // NT-05: the `.nexus` file a model loaded from, for applying its enabled adapter generation.
         let mut generation_base: Option<PathBuf> = None;
@@ -598,6 +670,9 @@ impl RuntimeAppState {
                 // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
                 // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
                 let _ = container_kind(&path)?;
+                // LIC-6 (opt-in): refuse a model whose licence is outside NEXUS_LICENCE_ACCEPTED before any
+                // weight is read. Off unless the operator sets the variable. SECURITY: NIST AC-3, CWE-863.
+                licence_gate_check(&clean, &path).await?;
                 tokio::task::spawn_blocking(move || NexusEngine::load_universal(&path, budget))
                     .await
                     .map_err(|e| {
@@ -613,6 +688,12 @@ impl RuntimeAppState {
                 tokio::task::spawn_blocking(move || -> Result<NexusEngine> {
                     let m = crate::direct_load::resolve_direct_name(&dir, &name)
                         .ok_or(RuntimeError::ModelNotFound(msg))?;
+                    // LIC-6 (opt-in): same licence gate for direct models; Ollama models by their licence layer.
+                    let is_ollama = matches!(m.source, crate::direct_load::DirectSource::Ollama);
+                    licence_gate_decide(
+                        &name,
+                        crate::licence_gate::enforce_direct(&m.path, m.licence_text.as_deref(), is_ollama),
+                    )?;
                     let file = crate::direct_load::open_direct_model(&dir, &m)?;
                     NexusEngine::from_direct_file(file, budget)
                 })
@@ -767,6 +848,37 @@ pub fn validate_model_name(raw: &str) -> Result<String> {
         )));
     }
     Ok(clean.to_string())
+}
+
+/// LIC-6: runs the opt-in licence gate for a models-folder file off the async runtime.
+///
+/// `Ok(())` when the gate is off or the licence fits; otherwise a `Security` error naming the outcome and
+/// licence id only (no path, CWE-200) and a security event (NIST AU-2).
+async fn licence_gate_check(model: &str, path: &Path) -> Result<()> {
+    let p = path.to_path_buf();
+    let res = tokio::task::spawn_blocking(move || crate::licence_gate::enforce(&p))
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("licence gate task panicked: {e}")))?;
+    licence_gate_decide(model, res)
+}
+
+/// LIC-6: turns a gate answer into the loader's result (refusals are logged as security events).
+fn licence_gate_decide(
+    model: &str,
+    res: std::result::Result<Option<crate::licence_gate::GateDecision>, String>,
+) -> Result<()> {
+    match res {
+        Ok(_) => Ok(()),
+        Err(reason) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::Refusal,
+                "models",
+                "licence-gate-refused",
+                model,
+            );
+            Err(RuntimeError::Security(reason))
+        }
+    }
 }
 
 /// Resolves a validated model name (`.nexus` or `.nxm`) strictly inside `models_dir` (`CWE-22`).
@@ -1337,6 +1449,35 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/sessions/:id/undo",
             post(crate::inject_routes::handle_session_undo),
+        )
+        // MPX-11: rewind a running stream to an edited prompt, or branch it (same capability id).
+        .route(
+            "/v1/nexus/sessions/:id/rewind",
+            post(crate::inject_routes::handle_session_rewind)
+                .layer(axum::extract::DefaultBodyLimit::max(crate::inject_routes::MAX_REWIND_BYTES + 64 * 1024)),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/branch",
+            post(crate::inject_routes::handle_session_branch),
+        )
+        // MPX-12: the stream's owner adds, lists and revokes authors / context feeds (sub-capabilities) ...
+        .route(
+            "/v1/nexus/sessions/:id/authors",
+            post(crate::inject_routes::handle_session_add_author).get(crate::inject_routes::handle_session_list_authors),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/authors/:author",
+            axum::routing::delete(crate::inject_routes::handle_session_revoke_author),
+        )
+        // ... and an author adds labelled turns or context chunks with its own id (rate limited).
+        .route(
+            "/v1/nexus/authors/:author/inject",
+            post(crate::inject_routes::handle_author_inject),
+        )
+        // MPX-9: change sampling settings of a running streamed chat (same capability id; adds no tokens).
+        .route(
+            "/v1/nexus/sessions/:id/params",
+            post(crate::inject_routes::handle_session_params),
         )
         // MPI-8 / MPI-9: edit a running music or speech stream (capability id from the stream's start line).
         .route(
@@ -2238,7 +2379,10 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         .map_err(RuntimeError::InvalidInput)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
+    // LAT-B7: TCP_NODELAY on accepted sockets, so each small SSE / NDJSON token frame is sent at once instead of
+    // waiting on Nagle plus the peer's delayed ACK. Same bytes; no security effect (bind policy unchanged above).
     axum::serve(listener, router)
+        .tcp_nodelay(true)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
@@ -2416,6 +2560,19 @@ pub(crate) struct OpenAiChatRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// MPX-10 hot session: when the answer has ended, keep its KV this many seconds (1..=600) under a random id
+    /// returned in the final frame as `nexus_linger` {id, tokens, expires_in_secs}.
+    #[serde(default)]
+    nexus_linger_secs: Option<u64>,
+    /// MPX-10: the `nexus_linger.id` of an earlier answer; when this prompt starts with that conversation, its KV
+    /// is reused instead of prefilled (the final frame reports `nexus_resumed_tokens`).
+    #[serde(default)]
+    nexus_resume: Option<String>,
+    /// MPX-13 context compaction (lossy, on request only): `true` for default sizes or `{"keep_head", "keep_tail"}`.
+    /// When the context window is nearly full the middle is left out (a marker says how much) and the answer goes on
+    /// up to `max_tokens`; final frames list `nexus_compactions`.
+    #[serde(default)]
+    nexus_compact: Option<CompactField>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -2622,7 +2779,25 @@ pub(crate) async fn handle_v1_chat_completions(
             "nexus_min_think_tokens is not available with audio input".into(),
         )));
     }
-    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
+    // MPX-10: audio prompts take another path (no injector), so hot sessions are refused rather than ignored.
+    // MPX-13: nor context compaction.
+    if req.nexus_compact.is_some() && !clips.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput("nexus_compact is not available with audio input".into())));
+    }
+    if (req.nexus_linger_secs.unwrap_or(0) > 0 || req.nexus_resume.is_some()) && !clips.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_linger_secs / nexus_resume are not available with audio input".into(),
+        )));
+    }
+    let think = session_injector(
+        &engine,
+        inject.as_ref(),
+        req.nexus_min_think_tokens,
+        req.nexus_linger_secs,
+        req.nexus_resume.as_deref(),
+        req.nexus_compact,
+    )?;
+    let linger_secs = req.nexus_linger_secs;
 
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
@@ -2651,6 +2826,10 @@ pub(crate) async fn handle_v1_chat_completions(
                         "nexus_session": sid,
                         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
                         "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
+                        "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
+                        "nexus_rewind_url": format!("/v1/nexus/sessions/{sid}/rewind"),
+                        "nexus_branch_url": format!("/v1/nexus/sessions/{sid}/branch"),
+                        "nexus_authors_url": format!("/v1/nexus/sessions/{sid}/authors"),
                     });
                     let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
                 }
@@ -2779,6 +2958,10 @@ pub(crate) async fn handle_v1_chat_completions(
                     "nexus_session": sid,
                     "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
                     "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
+                    "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
+                    "nexus_rewind_url": format!("/v1/nexus/sessions/{sid}/rewind"),
+                    "nexus_branch_url": format!("/v1/nexus/sessions/{sid}/branch"),
+                    "nexus_authors_url": format!("/v1/nexus/sessions/{sid}/authors"),
                 });
                 let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
             }
@@ -2870,11 +3053,15 @@ pub(crate) async fn handle_v1_chat_completions(
                 // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
                 final_chunk["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
                 final_chunk["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+                // MPX-11: rewinds applied (each also listed as a rollback to 0 in nexus_injections_undone).
+                final_chunk["nexus_rewinds"] = serde_json::json!(injector.rewinds());
             }
             // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
             if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
                 final_chunk["nexus_think"] = t;
             }
+            // MPX-10: the hot-session id (to this client only) and the prompt tokens taken from a lingering session.
+            linger_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()), &mut final_chunk, linger_secs);
             crate::ogec_output::stamp_into(&mut final_chunk, clock.as_mut());
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
@@ -2892,6 +3079,8 @@ pub(crate) async fn handle_v1_chat_completions(
             .into_response());
     }
 
+    // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
+    let think_after = think.clone();
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
@@ -2941,6 +3130,7 @@ pub(crate) async fn handle_v1_chat_completions(
     if let Some(v) = vision_json {
         body["nexus_vision"] = v;
     }
+    linger_json(think_after.as_ref(), &mut body, linger_secs);
     Ok(Json(body).into_response())
 }
 
@@ -3500,6 +3690,19 @@ struct OllamaChatRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// MPX-10 hot session: when the answer has ended, keep its KV this many seconds (1..=600) under a random id
+    /// returned in the final frame as `nexus_linger` {id, tokens, expires_in_secs}.
+    #[serde(default)]
+    nexus_linger_secs: Option<u64>,
+    /// MPX-10: the `nexus_linger.id` of an earlier answer; when this prompt starts with that conversation, its KV
+    /// is reused instead of prefilled (the final frame reports `nexus_resumed_tokens`).
+    #[serde(default)]
+    nexus_resume: Option<String>,
+    /// MPX-13 context compaction (lossy, on request only): `true` for default sizes or `{"keep_head", "keep_tail"}`.
+    /// When the context window is nearly full the middle is left out (a marker says how much) and the answer goes on
+    /// up to `max_tokens`; final frames list `nexus_compactions`.
+    #[serde(default)]
+    nexus_compact: Option<CompactField>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -3580,27 +3783,102 @@ fn open_injection(
 /// # Security
 /// The budget is capped by `Injector::set_min_think_tokens` (`CWE-400`); a model without a thinking block fails the
 /// request when it starts (`CWE-754`). No id is issued for the private injector, so nothing can inject into it.
-fn think_injector(
+///
+/// MPX-10: `nexus_linger_secs` and `nexus_resume` ride on the same injector (a hot session is kept when the answer
+/// ends; a resumed one starts from the lingering KV).
+///
+/// # Security (MPX-10)
+/// Idle time capped at `MAX_LINGER_SECS` and the resume id format allow-listed by the injector (CWE-400, CWE-20);
+/// the linger id is returned only in this request's own response (CWE-639).
+fn session_injector(
     engine: &Arc<NexusEngine>,
     inject: Option<&OpenInjection>,
     budget: Option<usize>,
+    linger_secs: Option<u64>,
+    resume: Option<&str>,
+    compact: Option<CompactField>,
 ) -> std::result::Result<Option<crate::serving::Injector>, ApiError> {
     let n = budget.unwrap_or(0);
-    if n == 0 {
+    let linger = linger_secs.unwrap_or(0);
+    // MPX-13: sizes from the request, or defaults from the model's window (an eighth kept at the start, a quarter
+    // at the end).
+    let max_seq = engine.manifest().architecture.max_seq_len;
+    let compact = match compact {
+        None | Some(CompactField::On(false)) => None,
+        Some(CompactField::On(true)) => Some((max_seq / 8, max_seq / 4)),
+        Some(CompactField::Sizes(c)) => Some((c.keep_head.unwrap_or(max_seq / 8), c.keep_tail.unwrap_or(max_seq / 4))),
+    };
+    if let Some((head, tail)) = compact {
+        // SECURITY: sizes checked against the window before the request starts (CWE-20); the session checks again.
+        if tail < crate::engine::MIN_COMPACT_TAIL || head.saturating_add(tail) > max_seq / 2 {
+            return Err(ApiError(RuntimeError::InvalidInput(format!(
+                "nexus_compact: keep_tail must be at least {} and keep_head + keep_tail at most {} (half the context window)",
+                crate::engine::MIN_COMPACT_TAIL,
+                max_seq / 2
+            ))));
+        }
+    }
+    if n == 0 && linger == 0 && resume.is_none() && compact.is_none() {
         return Ok(None);
     }
-    if engine.tokenizer().think_markers().is_none() {
+    if n > 0 && engine.tokenizer().think_markers().is_none() {
         return Err(ApiError(RuntimeError::InvalidInput(
             "nexus_min_think_tokens: this model has no thinking block (<think> ... </think>)".into(),
         )));
     }
-    if let Some((_, injector, _)) = inject {
+    let (injector, private) = match inject {
+        Some((_, injector, _)) => (injector.clone(), false),
+        None => (engine.new_injector(), true),
+    };
+    if n > 0 {
         injector.set_min_think_tokens(n)?;
-        return Ok(None);
     }
-    let injector = engine.new_injector();
-    injector.set_min_think_tokens(n)?;
-    Ok(Some(injector))
+    injector.set_linger_secs(linger)?;
+    if let Some(id) = resume {
+        injector.set_resume(id)?;
+    }
+    if let Some((head, tail)) = compact {
+        injector.set_compaction(head, tail)?;
+    }
+    Ok(private.then_some(injector))
+}
+
+/// MPX-13: the `nexus_compact` request field: `true` / `false`, or explicit sizes.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum CompactField {
+    /// `true` turns compaction on with default sizes.
+    On(bool),
+    /// Explicit sizes.
+    Sizes(CompactSizes),
+}
+
+/// MPX-13: explicit compaction sizes (tokens kept at the start and at the end).
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CompactSizes {
+    keep_head: Option<usize>,
+    keep_tail: Option<usize>,
+}
+
+/// MPX-10: `nexus_linger` {id, tokens, expires_in_secs} and `nexus_resumed_tokens` for a final frame.
+fn linger_json(injector: Option<&crate::serving::Injector>, frame: &mut serde_json::Value, secs: Option<u64>) {
+    let Some(inj) = injector else { return };
+    if let Some((id, tokens)) = inj.linger_report() {
+        frame["nexus_linger"] = serde_json::json!({ "id": id, "tokens": tokens, "expires_in_secs": secs.unwrap_or(0) });
+    }
+    let resumed = inj.resumed_tokens();
+    if resumed > 0 {
+        frame["nexus_resumed_tokens"] = serde_json::json!(resumed);
+    }
+    // MPX-13: compactions are reported on every final frame, so a client always knows the context was cut (lossy).
+    let compactions = inj.compactions();
+    if !compactions.is_empty() {
+        frame["nexus_compactions"] = serde_json::json!(compactions
+            .iter()
+            .map(|(at, r)| serde_json::json!({ "tokens": at, "dropped": r.dropped, "kept": r.kept, "recomputed": r.recomputed }))
+            .collect::<Vec<_>>());
+    }
 }
 
 /// MPX-7: `nexus_think` {tokens, cues} for a final frame, when the request had a thinking budget.
@@ -3618,6 +3896,10 @@ fn inject_first_line(model: &str, sid: &str, chat: bool) -> String {
         "nexus_session": sid,
         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
         "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
+        "nexus_params_url": format!("/v1/nexus/sessions/{sid}/params"),
+        "nexus_rewind_url": format!("/v1/nexus/sessions/{sid}/rewind"),
+        "nexus_branch_url": format!("/v1/nexus/sessions/{sid}/branch"),
+        "nexus_authors_url": format!("/v1/nexus/sessions/{sid}/authors"),
     });
     if chat {
         v["message"] = serde_json::json!({ "role": "assistant", "content": "" });
@@ -3698,7 +3980,15 @@ async fn handle_api_chat(
     // the capability id goes to this client only, in the first line, and stops working when the stream ends.
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
     // MPX-7: thinking budget (on the open injection, or a private injector).
-    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
+    let think = session_injector(
+        &engine,
+        inject.as_ref(),
+        req.nexus_min_think_tokens,
+        req.nexus_linger_secs,
+        req.nexus_resume.as_deref(),
+        req.nexus_compact,
+    )?;
+    let linger_secs = req.nexus_linger_secs;
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
@@ -3807,11 +4097,15 @@ async fn handle_api_chat(
                 // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
                 final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
                 final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+                // MPX-11: rewinds applied (each also listed as a rollback to 0 in nexus_injections_undone).
+                final_json["nexus_rewinds"] = serde_json::json!(injector.rewinds());
             }
             // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
             if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
                 final_json["nexus_think"] = t;
             }
+            // MPX-10: the hot-session id (to this client only) and the prompt tokens taken from a lingering session.
+            linger_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()), &mut final_json, linger_secs);
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
@@ -3831,6 +4125,8 @@ async fn handle_api_chat(
         return Ok(resp);
     }
 
+    // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
+    let think_after = think.clone();
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
@@ -3844,7 +4140,7 @@ async fn handle_api_chat(
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
 
-    Ok(Json(serde_json::json!({
+    let mut out = serde_json::json!({
         "model": clean_model,
         "message": {
             "role": "assistant",
@@ -3856,8 +4152,9 @@ async fn handle_api_chat(
         "eval_count": res.generated_tokens,
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
-    }))
-    .into_response())
+    });
+    linger_json(think_after.as_ref(), &mut out, linger_secs);
+    Ok(Json(out).into_response())
 }
 
 #[derive(Debug, Deserialize)]
@@ -3875,6 +4172,19 @@ struct OllamaGenerateRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// MPX-10 hot session: when the answer has ended, keep its KV this many seconds (1..=600) under a random id
+    /// returned in the final frame as `nexus_linger` {id, tokens, expires_in_secs}.
+    #[serde(default)]
+    nexus_linger_secs: Option<u64>,
+    /// MPX-10: the `nexus_linger.id` of an earlier answer; when this prompt starts with that conversation, its KV
+    /// is reused instead of prefilled (the final frame reports `nexus_resumed_tokens`).
+    #[serde(default)]
+    nexus_resume: Option<String>,
+    /// MPX-13 context compaction (lossy, on request only): `true` for default sizes or `{"keep_head", "keep_tail"}`.
+    /// When the context window is nearly full the middle is left out (a marker says how much) and the answer goes on
+    /// up to `max_tokens`; final frames list `nexus_compactions`.
+    #[serde(default)]
+    nexus_compact: Option<CompactField>,
     /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
@@ -3914,7 +4224,15 @@ async fn handle_api_generate(
     // MPI-5: raw-prompt streams can be injected into too (`"as": "text"` is the natural mode here).
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
     // MPX-7: thinking budget (on the open injection, or a private injector).
-    let think = think_injector(&engine, inject.as_ref(), req.nexus_min_think_tokens)?;
+    let think = session_injector(
+        &engine,
+        inject.as_ref(),
+        req.nexus_min_think_tokens,
+        req.nexus_linger_secs,
+        req.nexus_resume.as_deref(),
+        req.nexus_compact,
+    )?;
+    let linger_secs = req.nexus_linger_secs;
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
@@ -4024,11 +4342,15 @@ async fn handle_api_generate(
                 // MPX-1: where follow-ups entered, and follow-ups that could not be attached (never dropped silently).
                 final_json["nexus_follow_ups_applied"] = serde_json::json!(injector.follow_ups_applied_at());
                 final_json["nexus_follow_ups_dropped"] = serde_json::json!(injector.follow_ups_pending());
+                // MPX-11: rewinds applied (each also listed as a rollback to 0 in nexus_injections_undone).
+                final_json["nexus_rewinds"] = serde_json::json!(injector.rewinds());
             }
             // MPX-7: thinking length and "think longer" cues, when the request had a thinking budget.
             if let Some(t) = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref())) {
                 final_json["nexus_think"] = t;
             }
+            // MPX-10: the hot-session id (to this client only) and the prompt tokens taken from a lingering session.
+            linger_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()), &mut final_json, linger_secs);
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
@@ -4049,6 +4371,8 @@ async fn handle_api_generate(
     }
 
     let prompt = req.prompt;
+    // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
+    let think_after = think.clone();
     let res = tokio::task::spawn_blocking(move || {
         let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
         match &think {
@@ -4061,7 +4385,7 @@ async fn handle_api_generate(
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
 
-    Ok(Json(serde_json::json!({
+    let mut out = serde_json::json!({
         "model": clean_model,
         "response": res.text,
         "done": true,
@@ -4070,8 +4394,9 @@ async fn handle_api_generate(
         "eval_count": res.generated_tokens,
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
-    }))
-    .into_response())
+    });
+    linger_json(think_after.as_ref(), &mut out, linger_secs);
+    Ok(Json(out).into_response())
 }
 
 #[derive(Debug, Serialize)]
@@ -4519,8 +4844,13 @@ async fn handle_nexus_models_convert(
     // and before anything commits - a hold without acceptance removes the
     // output and fails the conversion, so no lineage entry is recorded for it.
     let output_path_bg = output_path.clone();
+    // DRV-15: the drive write safeguards from the Safeguards page (never from the request: CWE-20).
+    let write_cfg = state.safeguards.read().await.drive_write_config();
     let outcome = tokio::task::spawn_blocking(move || {
+        let write_guard = std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?);
+        let _write_scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::clone(&write_guard));
         let manifest = compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt)?;
+        crate::jobs::log_write_guard("conversion", &write_guard.report());
         let source_path = std::path::PathBuf::from(&source);
         let mut entry = crate::conversion_lineage::build_entry(
             &source_path,
@@ -7693,6 +8023,8 @@ fn telemetry_json(res: &GenerationResult) -> serde_json::Value {
         "experts_skipped": res.experts_skipped,
         "kv_cache_bytes": res.kv_cache_bytes,
         "ssm_state_bytes": res.ssm_state_bytes,
+        // L9 escalation signal: top-1 probability summary of the answer (null when nothing was sampled).
+        "confidence": res.confidence,
     })
 }
 
@@ -10841,7 +11173,12 @@ mod tests {
             sg_list["active_profile"],
             serde_json::json!("standard_safe")
         );
-        assert_eq!(sg_list["total_safeguards"], serde_json::json!(13));
+        // Follows the canonical list (20 since DRV-13) instead of a hand-kept number.
+        assert_eq!(
+            sg_list["total_safeguards"],
+            serde_json::json!(crate::fourth_mode_safeguards::default_safeguard_entries().len())
+        );
+        assert_eq!(sg_list["total_safeguards"], serde_json::json!(20));
 
         let Json(sg_profile) = handle_v1_nexus_safeguards_profile(
             State(Arc::clone(&state)),
@@ -11475,6 +11812,14 @@ mod tests {
         fs::create_dir_all(&base_dir).unwrap();
 
         let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        // DRV-15: these tests check jobs, not the drive floor; a 16 GiB floor would fail them on any small test
+        // machine. The floor itself is tested in fourth_mode_safeguards and tests/convert_write_guard.rs.
+        state
+            .safeguards
+            .write()
+            .await
+            .toggle_safeguard("storage_write_free_floor", false, None, None, None)
+            .unwrap();
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());
@@ -11613,6 +11958,14 @@ mod tests {
         fs::create_dir_all(&base_dir).unwrap();
 
         let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        // DRV-15: these tests check jobs, not the drive floor; a 16 GiB floor would fail them on any small test
+        // machine. The floor itself is tested in fourth_mode_safeguards and tests/convert_write_guard.rs.
+        state
+            .safeguards
+            .write()
+            .await
+            .toggle_safeguard("storage_write_free_floor", false, None, None, None)
+            .unwrap();
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());
@@ -12123,6 +12476,14 @@ mod tests {
         fs::create_dir_all(&base_dir).unwrap();
 
         let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        // DRV-15: these tests check jobs, not the drive floor; a 16 GiB floor would fail them on any small test
+        // machine. The floor itself is tested in fourth_mode_safeguards and tests/convert_write_guard.rs.
+        state
+            .safeguards
+            .write()
+            .await
+            .toggle_safeguard("storage_write_free_floor", false, None, None, None)
+            .unwrap();
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());

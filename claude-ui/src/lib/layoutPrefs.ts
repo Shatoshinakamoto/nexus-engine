@@ -56,14 +56,14 @@ export const PRESET_DEFINITIONS: Record<LayoutPreset, { label: string; descripti
     label: "Model Lab",
     description: "Prioritizes Models, Router, Fourth Mode, Research, and Runtime near the top.",
     displayMode: "advanced",
-    order: ["home", "models", "studio", "router", "fourth", "research", "runtime", "chat", "tools", "workflows", "memory", "swarm", "api", "connections", "activity", "help", "settings"],
+    order: ["home", "models", "studio", "router", "router9", "fourth", "research", "runtime", "chat", "tools", "workflows", "memory", "swarm", "api", "connections", "activity", "help", "settings"],
     hidden: [],
   },
   engineering: {
     label: "Full Engineering",
     description: "Brings Tools, Workflows, API, Swarm, and Activity forward for deep debugging.",
     displayMode: "advanced",
-    order: ["home", "chat", "tools", "workflows", "memory", "api", "runtime", "swarm", "fourth", "research", "router", "models", "studio", "connections", "activity", "help", "settings"],
+    order: ["home", "chat", "tools", "workflows", "memory", "api", "runtime", "swarm", "fourth", "research", "router", "router9", "models", "studio", "connections", "activity", "help", "settings"],
     hidden: [],
   },
 };

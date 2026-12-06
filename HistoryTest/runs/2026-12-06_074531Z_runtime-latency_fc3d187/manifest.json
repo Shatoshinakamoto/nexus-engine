@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6efc67b1b5d699caaac662193485dbf53324a1dd64850343b345a28570c3fd52",
+   "size": 1775
+  },
+  "command.txt": {
+   "sha256": "9b44fa4dd511af4031e7174f2675277f8a9c85d0b3879e88ca7feb8bad44b5b2",
+   "size": 172
+  },
+  "environment.md": {
+   "sha256": "2c87d190b10022b782b099abb214d8f5c72bb0e7b137e2e75a10e33d009f1677",
+   "size": 286
+  },
+  "logs/output.log": {
+   "sha256": "2014078b5abe01af55d1b9742dff05b54f0eed4e0dee3e83abb5a2fbbb225253",
+   "size": 76938
+  },
+  "results/summary.txt": {
+   "sha256": "7fc2e5777b5e0dffdb18f2e31124e744b62805ed107c69784ebdcbdedde1d5fa",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a7d90f5640b730fea3d1a6a4fb2da4c6b4981592c23d3b02ac81ac609747d6bf",
+  "run_id": "2026-12-06_071001Z_claude-ui-develop-preview_6051747"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fc3d187d2878efd01fe1640f916d3490c0b3f96a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T07:45:31Z",
+  "dirty": true,
+  "duration_s": 19.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_074531Z_runtime-latency_fc3d187",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 975,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 40
+   }
+  },
+  "requested_by": "thread: Find latency improvements across source code",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-1..6 unit tests on merged main (runtime + kernels lib)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f2b13754b95c2e31285029e54951f5dc7499bcdc642629ca0aa81825225ca585",
+   "size": 1733
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "c87931a90a6e95be4a37ae686a026776f6c0a131674c9709bd572ac281d27701",
+   "size": 7098
+  },
+  "command.txt": {
+   "sha256": "64517a139328e5aec4f5547d0c12f7ff3f6cd4069493c5436f53bd9488d60950",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "b7f7165691a09418228b83c78418c6f86269ac0d9a71c0241ec3df908ce03271",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "8e84b037b5eac9868c70f2ac59246f3b8fe063db7afa33a8cb250843d2883d9d",
+   "size": 20
+  },
+  "results/results.json": {
+   "sha256": "e1913ba4c9f8932f1b3dcda129590ecbf40f2063e37b0d09e9cdaeb96dbc6b27",
+   "size": 1835
+  },
+  "results/summary.txt": {
+   "sha256": "65aa849274f5fc4775dd07916df1ffc45daed180648095dd958cdce00119af85",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d7995bcad4a9d9238231669842022c45c6e86a0a3def82ae39c037186c6545f",
+  "run_id": "2026-12-06_054122Z_claude-ui-develop-preview_af139a2"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "af139a255cb9456c691bbbf594e97bfbaba36082",
+  "count_unit": "",
+  "date_utc": "2026-12-06T05:41:36Z",
+  "dirty": true,
+  "duration_s": 15.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_054136Z_claude-ui-develop-preview_af139a2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop parity click-through regression after connectors",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

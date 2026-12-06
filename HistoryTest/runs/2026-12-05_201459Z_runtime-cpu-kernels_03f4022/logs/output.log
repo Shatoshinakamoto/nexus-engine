@@ -1,0 +1,10 @@
+granite-4.0-h-1b-Q8_0.gguf               classic 4.03  exact 4.44  fast 6.05  int8 7.28  exact_same=True fast_same=True int8_same=False
+Phi-4-mini-instruct-Q4_K_M.gguf          classic 1.88  exact 2.19  fast 2.99  int8 3.66  exact_same=True fast_same=True int8_same=False
+qwen2.5-0.5b-instruct-q8_0.gguf          classic 12.87  exact 15.3  fast 20.0  int8 21.87  exact_same=True fast_same=True int8_same=True
+Qwen3.5-0.8B-Q8_0.gguf                   classic 8.36  exact 10.44  fast 14.14  int8 15.06  exact_same=True fast_same=True int8_same=False
+SmolLM2-135M-Instruct-Q8_0.gguf          classic 27.3  exact 28.06  fast 40.56  int8 45.2  exact_same=True fast_same=True int8_same=False
+SmolLM2-135M-Instruct-f16.gguf           classic 7.47  exact 30.62  fast 31.8  int8 33.67  exact_same=True fast_same=True int8_same=True
+width classic  B=1:76.3ms  B=2:85.6ms  B=4:107.8ms  B=8:227.1ms  B=16:331.4ms  B=32:629.4ms
+width exact    B=1:77.3ms  B=2:83.5ms  B=4:92.6ms  B=8:126.0ms  B=16:196.3ms  B=32:359.9ms
+width fast     B=1:57.4ms  B=2:69.8ms  B=4:90.2ms  B=8:113.3ms  B=16:146.0ms  B=32:250.9ms
+width int8     B=1:53.6ms  B=2:75.8ms  B=4:101.6ms  B=8:138.7ms  B=16:256.4ms  B=32:369.0ms

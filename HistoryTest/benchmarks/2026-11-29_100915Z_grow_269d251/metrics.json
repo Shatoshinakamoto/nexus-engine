@@ -1,0 +1,35 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "grow",
+  "bench_id": "2026-11-29_100915Z_grow_269d251",
+  "branch_or_pr": "#325",
+  "category": "disk-throughput",
+  "commit": "269d251fad5798e689e7f75f776ba8e657d2523b",
+  "date_utc": "2026-11-29T10:09:15Z",
+  "machine": "user PC (Windows)",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-11-29_100915Z_grow_269d251",
+  "title": "Owner PC phase 1: Windows build, model scan, 14B MoE mix",
+  "verdict": "partial"
+ },
+ "headline": "up to 3.38 tok/s",
+ "metrics": [
+  {
+   "context": "base Coder-14B-Instruct: \" 391. Question: What is 17 times 23? Answer: 391.\" (3.38 tok/s)",
+   "name": "tokens_per_s",
+   "source": "logs/pc-phase1.log",
+   "unit": "tok/s",
+   "value": 3.38
+  },
+  {
+   "context": "mix: \"nnnnnnnnnnnnnnnnnnnnnnnn\" (2.09 tok/s)  -> FAIL",
+   "name": "tokens_per_s",
+   "source": "logs/pc-phase1.log",
+   "unit": "tok/s",
+   "value": 2.09
+  }
+ ],
+ "schema": 1
+}

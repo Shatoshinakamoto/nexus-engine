@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a4744e806214075a9589edd4a454f9e1e4054c2f816c0c85b8c0652a54ce642e",
+   "size": 1609
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "23b1ec05244b6d9647e22d7446f3bec197ef4b8cd3f6cfaa171c3c182a8da8b9",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "c2899ecb7fd1d8c260c4708c868f0184da1ada6db6a5f105d877d28507c4a743",
+   "size": 56303
+  },
+  "results/summary.txt": {
+   "sha256": "67ab9396a4cfb1a863e1323ce748241a5ff84a33bfafc83d2b80d0113eba436e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4dc6e06a31e12c3dbd0e07d8b53dd6dd8c6c29d1a0d22e171276521f8f4b352a",
+  "run_id": "2026-12-06_051734Z_claude-rust_c32c92e"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c32c92eea2b2d9c9efe0e68a22e8e6ccba6bed37",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T05:17:52Z",
+  "dirty": false,
+  "duration_s": 10.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_051752Z_claude-ui_c32c92e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 275,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Develop tab Claude parity thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests after Develop Claude parity (DEV-21..24)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

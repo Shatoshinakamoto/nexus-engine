@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-11-28_152853Z_runtime-sharded-greedy_7787623",
+ "files": {
+  "REPORT.md": {
+   "bytes": 3392,
+   "sha256": "eabdc392a0f52855ac54beadefd93509fa1a07143a358d052d257b0c411d6d52"
+  },
+  "metrics.json": {
+   "bytes": 950,
+   "sha256": "e9ce53eab627cb639e0165b282a9c4bdafd0fe282162846c41ed081edeea74cf"
+  },
+  "raw.zip": {
+   "bytes": 2152,
+   "sha256": "64a4d04e84ab037c82e31f590dbe982412ab47c21896157a9d498da64abf91d9"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "8a432a2ae605acf031a7017738a34be78f037755bc8f37543621b4d0243ecbe0"
+}

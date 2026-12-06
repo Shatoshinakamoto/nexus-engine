@@ -1,0 +1,5 @@
+  ┊ review diff
+a/hello.txt → b/hello.txt
+@@ -0,0 +1 @@
++hi
+The file /tmp/runs/nexus-hermes-3b/work/hello.txt has been created with the content "hi".

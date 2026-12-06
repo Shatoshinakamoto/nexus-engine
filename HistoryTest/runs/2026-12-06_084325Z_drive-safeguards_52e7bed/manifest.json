@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "415eff79221799a27170d93661dc4b5236f87698a3c8ade841159c9e857fee2e",
+   "size": 1457
+  },
+  "command.txt": {
+   "sha256": "1b35397c07f795a536f6741b7425559862e097e3cfb9dbefd0b2d47e0e33018a",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "4fba57b450293982ed2b7c92320e0a38edfb43b74efa5ea5b3fb3324b5eab8ed",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "16672cc35c07c34cc82c9125468ba5d67b3bc13b972ec8826ecce201799807ad",
+   "size": 3352
+  },
+  "results/summary.txt": {
+   "sha256": "6785f3a233e5141fe0a010c88a8ea53ce940cfb192561ce53c049c3fc2782533",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9b08cded3d119da7b7ffb469106ae103fa25073758e1834df6cbb31dbee23534",
+  "run_id": "2026-12-06_084315Z_desktop-ui_52e7bed"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "52e7bedc7d03941ce6bf112798fe8a92708dfe5c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T08:43:25Z",
+  "dirty": true,
+  "duration_s": 3.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_084325Z_drive-safeguards_52e7bed",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 43,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-13 auto-throttle: nexus-ollama auto_throttle, storage_guard, write_guard, big_model tests (re-run after test fix)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

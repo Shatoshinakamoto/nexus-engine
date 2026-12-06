@@ -108,7 +108,14 @@ streaming), so the output text and finish reason are the same.
 ### How to use it
 `NEXUS_SPECULATIVE=prompt-lookup` (off by default), optional `NEXUS_SPEC_NGRAM` (1..=16 key length) and
 `NEXUS_SPEC_DRAFT` (1..=64 draft length); invalid values keep the defaults. Responses and `run --json` carry a
-`speculative` object: `rounds`, `proposed`, `accepted`, `rolled_back`.
+`speculative` object: `rounds`, `proposed`, `accepted`, `rolled_back`, `auto_off`.
+
+**Auto-off (AR-10, 2026-12-06).** After a session has proposed 24 draft tokens, if fewer than 15% were accepted it
+stops drafting for the rest of the session (`auto_off: true`) and decodes plainly; the tokens are the same. Measured
+on Qwen2.5-0.5B and SmolLM2-135M ([before](../../HistoryTest/runs/2026-12-06_110214Z_runtime-spec-probe_0eb4ba5/RUN.md),
+[after](../../HistoryTest/runs/2026-12-06_111147Z_runtime-spec-probe_42d9424/RUN.md)): `early-exit` drafting went from
+0.21-0.51x of plain speed (2-9% accepted) to 0.86-0.92x; `prompt-lookup` was unaffected. `NEXUS_SPEC_AUTO_OFF=0`
+keeps drafting regardless (for measurements).
 
 ### How it is secure
 Speculation only runs for greedy decoding (temperature 0, repetition penalty 1) on attention-only models; otherwise
@@ -162,6 +169,7 @@ budget).
 | `NEXUS_BATCH_MAX_QUEUED` | 128 | waiting requests before new ones are refused (1..=1024) |
 | `NEXUS_BATCH_KV_TOKENS` | 65536 | total KV budget in tokens, rounded to 16-token pages (64..=4194304) |
 | `NEXUS_BATCH_PREFILL_CHUNK` | 32 | prompt tokens prefilled per request per tick (1..=4096) |
+| `NEXUS_BATCH_PREFILL_BUDGET` | 0 (off) | AR-18, opt-in: prompt tokens prefilled per tick across ALL requests, first come first served (0..=65536; 0 = only the per-request chunk). Measured with 4 long prompts arriving while one answer streams (Qwen2.5-0.5B, 4 vCPU), budget 32: the streaming answer took 41 s instead of 71 s, its longest stall fell from 51 s to 15 s, and the 4 prompts finished one after another (19/37/53/68 s, mean 44 s) instead of all at 67 s ([before](../../HistoryTest/runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md), [after](../../HistoryTest/runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md)). Outputs unchanged (test `global_prefill_budget_keeps_outputs`). Security: bounds work per tick (CWE-400). |
 
 Invalid values keep the defaults. `GET /api/ps` shows per model `nexus_serving`: `batching` counters (`admitted`,
 `preempted`, `finished`, `refused`, `peak_running`; `null` when off), `sharded_matvecs`, `matvec_threads`.
@@ -319,7 +327,15 @@ cache (an `Arc` clone per page, no copy). `begin_session` finds the entry with t
 prefilling after it. Appending to a shared page copies it first (copy-on-write), so no session can change another's
 cache. Only attention-only models take part (an SSM state cannot be shared page-wise). Works in the serial path, in
 the batching scheduler and after a preemption restart. Counters: `/api/ps` -> `nexus_serving.prefix_cache`
-(`entries`, `cached_tokens`, `hits`, `misses`, `reused_tokens`).
+(`entries`, `cached_tokens`, `hits`, `misses`, `reused_tokens`, `late_hits`).
+
+**Late lookup (`AR-02`, 2026-12-06, from Arena's `arena-nexus-engine` chapter 53 patch B).** When two requests with
+the same long prompt start together, both miss the cache at creation. A session that missed now checks the cache once
+more just before it runs its first prompt token; if the other request has finished and offered the prefix by then,
+the session attaches those pages and skips that work. Only an untouched session qualifies (nothing processed, no
+pictures, no injected tokens, no session adapter, attention-only model), so the attached KV is exactly what it would
+have computed. A late hit counts in `hits`, `reused_tokens` and `late_hits`; the earlier miss is not counted twice.
+It does not wait for an in-flight prefix (arena patch D); that stays open as `AR-20`.
 
 ### How it is secure
 Bounded by entry count and total tokens with LRU eviction (CWE-400). Reuse is exact: causal attention makes a token's
@@ -328,6 +344,12 @@ run (tested). Copy-on-write prevents cross-request writes (CWE-362). **Accepted 
 user's prefix is faster, a timing signal that can reveal that a prompt prefix was seen before (CWE-208). It is off by
 default and meant for a single-user or single-tenant server; do not enable it where mutually distrusting users share
 one model without accepting that.
+
+**Hot sessions (`MPX-10`, `NEXUS_LINGER_SESSIONS`, `NEXUS_LINGER_TOKENS`).** A request can also keep its finished
+answer's KV for its own next turn (`nexus_linger_secs`, then `nexus_resume`). That store has no content lookup: an
+entry is found only by its single-use random id, so it carries none of the timing risk above and is on by default
+(4 sessions, 65536 tokens; `NEXUS_LINGER_SESSIONS=0` turns it off). See
+[mid-prompt extensions](mid-prompt-extensions.md).
 
 ### Limitations
 Whole 16-token pages only. The batching scheduler still counts a shared prefix in its own KV budget (conservative).
@@ -339,7 +361,9 @@ cache, serial and with batching on.
 
 ### Test evidence
 `serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs` (pages shared, copy-on-write keeps cached pages
-intact, bounds) and `tests/real/runtime/test_prefix_sharing_real.py`.
+intact, bounds), `serving_session::late_prefix_lookup_attaches_pages_filled_after_session_creation` (two cold
+sessions, the second takes a 64-token late hit and its tokens equal a cold run) and
+`tests/real/runtime/test_prefix_sharing_real.py`.
 
 Runs: [`2026-11-28_170033Z_runtime-prefix-sharing_f411114`](../../HistoryTest/runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) (cargo 680 passed, 0 failed, 5 skipped), [`2026-11-28_170253Z_runtime-prefix-sharing-real_f411114`](../../HistoryTest/runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) (real prefix sharing plus serving, batching, supervisor and batched-forward suites, 18 passed).
 

@@ -1,0 +1,25 @@
+PC device report (Remote Control session, 2026-12-02, start 09:46:31Z). Raw .json/.log files stay on the PC in
+A:\nexus-tests\gpu-backends (run2-7900-dx12, run2-580-cubecl-small, run2-580-wgpu-small); this is the reported summary.
+
+Tests (commit aa2ee2f, --features cubecl-wgpu): 10 passed, 0 failed (unit tests, CPU only). Release build OK.
+
+1. RX 7900 XT, DX12, cubecl-wgpu, device 2, preset standard, 20 iterations: exit 0, failures 0
+   times us median/min/max
+   CPU q8 4096x4096 1558.2/1477.5/1750.8; 11008x4096 4189.3/4073.9/4935.0; 4096x11008 4217.1/4071.7/4668.2; 32000x4096 11937.5/11804.5/14442.4
+   q8 4096x4096   409.8/388.2/500.0   err 2.917e-7 open 223.8 ms
+   q8 11008x4096  444.3/427.1/491.8   err 4.133e-7 open 185.8 ms
+   q8 4096x11008  568.1/538.9/670.7   err 3.595e-7 open 181.6 ms
+   q8 32000x4096  1095.7/943.1/1357.2 err 3.480e-7 open 296.3 ms
+   attention n=512  572.7/556.7/627.7   err 1.030e-6
+   attention n=4096 1564.2/1361.1/2418.9 err 1.694e-6
+
+2a. RX 580 2048SP, Vulkan, cubecl-wgpu, device 1, preset small, 5 iterations: exit 1
+   q8 256x512 FAIL "backend: The device is poisoned / Caused by: Unknown: Unexpected error variant (driver implementation is at fault)"
+   open_ms 2569.95; backend stopped after the error.
+
+2b. RX 580 2048SP, Vulkan, wgpu 0.20, device 1, preset small, 5 iterations: exit 1 (clean stop, no crash)
+   wgpu panic text printed: "In Device::create_compute_pipeline, label q8-matvec-pipeline: Parent device is lost"
+   caught by guarded(): q8 256x512 FAIL "the GPU device failed or was lost (...); NEXUS stopped using it"; backend stopped.
+
+Display-driver events since start: none. Video controllers: RX 580 driver 31.0.21925.1001 (2026-05-19) Status OK;
+RX 7900 XT driver 32.0.32029.2010 (2026-11-17) Status OK. Screen not observed.

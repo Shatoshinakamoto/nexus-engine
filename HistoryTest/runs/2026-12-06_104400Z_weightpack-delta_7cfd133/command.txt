@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+scripts/real/weightpack_delta_real.sh /home/user/realmodels/smollm2-135m-base/model.safetensors /home/user/realmodels/smollm2-135m-instruct/model.safetensors

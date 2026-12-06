@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6f60f3e407479d48020bb757cf31173a3bf32f2ae4d60a68cd73fe9204c9321",
+   "size": 1832
+  },
+  "command.txt": {
+   "sha256": "1c1df31c16dcd1cbead699909344b5c4389bf7a82af4af93c186056c75065a1b",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "6a7b1531d8effef447e2223197a83d434ad91f76015db72db2204e6a7f2e54e0",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "c0db6d21a1abb9b9a1ede9923a57d5692355f358de9ff8b4e3f634b909fec0b4",
+   "size": 342
+  },
+  "results/summary.txt": {
+   "sha256": "e415ec3e0203f88c7b190011a4d6a175eaa8566183297f80e7fd7ac435e0af33",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f7e0a3a00e0db32dbd23076f8fa75a76f6ed3d8520d37d8dc89c15cc2d5c553e",
+  "run_id": "2026-12-05_201752Z_runtime_8576f21"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8c51869c95190d1e8dc974deb174bc77ea1c532e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T20:25:09Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202509Z_runtime_8c51869",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native runtime thread, NRT-2b",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rerun of the one regression failure after correcting its stale safeguard count",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

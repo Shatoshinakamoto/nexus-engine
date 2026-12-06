@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; for i in 1 2 3 4 5; do cargo test --release -p nexus-runtime --test mpi_inject_http --test cube_undo --test mpx_rewind_branch 2>&1 | grep -E "test result|FAILED|panicked"; done

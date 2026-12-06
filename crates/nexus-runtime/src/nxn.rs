@@ -22,8 +22,12 @@
 //   after the last one. The last section is the signature (kind 6): Ed25519 public key (32) || signature (64) over
 //   "NEXUS-NXN-V1\n" || header || every other section's table entry (which carries that section's SHA-256).
 // Section kinds: 1 modality map, 2 thresholds, 3 predictors, 4 fast-path tables, 5 expert hot/cold statistics,
-//   6 signature. v1 implements 2 and 6; 1, 3, 4 and 5 are reserved and refused until they are implemented; any
-//   other kind is refused as unknown. Each kind may appear at most once.
+//   6 signature, 7 efferent profile (OGEC-13, a generator component's measured numbers; `ogec_profile.rs`).
+//   v1 implements 2, 6 and 7; 1, 3, 4 and 5 are reserved and refused until they are implemented; any other kind is
+//   refused as unknown. Each kind may appear at most once. Flag bit 0 marks a thresholds section, bit 1 an
+//   efferent section; a set bit without its section (or the reverse, for bit 1) is refused. A gate profile file
+//   carries thresholds; an efferent file carries the efferent record and names the component (not a text model)
+//   in base_sha256.
 // Security controls:
 //   - CWE-345 / CWE-347 / NIST SI-7: Ed25519 (`ring`, via `media_signing`) over a domain-separated message; every
 //     section is bound by its SHA-256 in the signed table, so no byte of the file can change unnoticed. The key
@@ -71,8 +75,12 @@ pub const KIND_PREDICTORS: u32 = 3;
 pub const KIND_FAST_PATH: u32 = 4;
 pub const KIND_EXPERT_STATS: u32 = 5;
 pub const KIND_SIGNATURE: u32 = 6;
+/// OGEC-13: the efferent profile record of a generator component (bytes owned by `ogec_profile`).
+pub const KIND_EFFERENT: u32 = 7;
 /// Header flag: a thresholds section is present.
 pub const FLAG_GATE: u32 = 1;
+/// Header flag: an efferent profile section is present (OGEC-13).
+pub const FLAG_EFFERENT: u32 = 2;
 /// Fixed part of the thresholds section before the per-layer rows.
 const THRESH_FIXED: usize = 36;
 /// One per-layer row of the thresholds section.
@@ -100,6 +108,7 @@ pub enum Refusal {
     BaseMismatch,
     ThresholdsInvalid,
     SuggestionInvalid,
+    EfferentInvalid,
 }
 
 impl Refusal {
@@ -125,6 +134,7 @@ impl Refusal {
             Self::BaseMismatch => "nxn-base-mismatch",
             Self::ThresholdsInvalid => "nxn-thresholds-invalid",
             Self::SuggestionInvalid => "nxn-suggestion-invalid",
+            Self::EfferentInvalid => "nxn-efferent-invalid",
         }
     }
 }
@@ -344,10 +354,46 @@ pub fn build(
     key: &SigningKey,
 ) -> Result<Vec<u8>, Refusal> {
     let thresholds = encode_thresholds(gate, suggestion, ppl_off, ppl_suggested)?;
-    let count = 2usize;
+    build_sections(base_sha256, FLAG_GATE, &[(KIND_THRESHOLDS, thresholds)], key)
+}
+
+/// Builds a signed efferent profile file (OGEC-13) for the generator component whose SHA-256 is `component_sha256`.
+///
+/// # Errors
+/// The record is out of range (`EfferentInvalid`), or the random source failed.
+///
+/// # Security
+/// Same signature and layout rules as [`build`]; the record is validated before it is written.
+pub fn build_efferent(
+    component_sha256: [u8; 32],
+    record: &crate::ogec_profile::EfferentProfile,
+    key: &SigningKey,
+) -> Result<Vec<u8>, Refusal> {
+    let bytes = record.encode().map_err(|_| Refusal::EfferentInvalid)?;
+    build_sections(component_sha256, FLAG_EFFERENT, &[(KIND_EFFERENT, bytes)], key)
+}
+
+/// Writes header, the given content sections in order, and the signature section over the header and every
+/// content section's table entry.
+fn build_sections(
+    base_sha256: [u8; 32],
+    flags: u32,
+    content: &[(u32, Vec<u8>)],
+    key: &SigningKey,
+) -> Result<Vec<u8>, Refusal> {
+    let count = content.len() + 1;
+    if !(2..=MAX_SECTIONS).contains(&count) {
+        return Err(Refusal::SectionCount);
+    }
     let table_end = HEADER_LEN + count * ENTRY_LEN;
-    let t_off = align_up(table_end).ok_or(Refusal::Malformed)?;
-    let s_off = align_up(t_off + thresholds.len()).ok_or(Refusal::Malformed)?;
+    let mut offs = Vec::with_capacity(content.len());
+    let mut cur = table_end;
+    for (_, b) in content {
+        let o = align_up(cur).ok_or(Refusal::Malformed)?;
+        offs.push(o);
+        cur = o.checked_add(b.len()).ok_or(Refusal::Malformed)?;
+    }
+    let s_off = align_up(cur).ok_or(Refusal::Malformed)?;
     let file_len = s_off + 96;
     if file_len > MAX_FILE_BYTES {
         return Err(Refusal::TooLarge);
@@ -357,14 +403,14 @@ pub fn build(
     out[0..8].copy_from_slice(&MAGIC);
     out[8..10].copy_from_slice(&1u16.to_le_bytes());
     out[10..12].copy_from_slice(&0u16.to_le_bytes());
-    out[12..16].copy_from_slice(&FLAG_GATE.to_le_bytes());
+    out[12..16].copy_from_slice(&flags.to_le_bytes());
     out[16..48].copy_from_slice(&base_sha256);
     let mut uuid = [0u8; 16];
     // SECURITY: the lineage id comes from the OS CSPRNG (not a security secret, but never predictable).
     SystemRandom::new().fill(&mut uuid).map_err(|_| Refusal::Malformed)?;
     out[48..64].copy_from_slice(&uuid);
     out[64..68].copy_from_slice(&(count as u32).to_le_bytes());
-    // Section table: thresholds, then the signature.
+    // Section table: the content sections, then the signature.
     let entry = |out: &mut [u8], i: usize, kind: u32, off: usize, len: usize, digest: &[u8]| {
         let o = HEADER_LEN + i * ENTRY_LEN;
         out[o..o + 4].copy_from_slice(&kind.to_le_bytes());
@@ -372,12 +418,14 @@ pub fn build(
         out[o + 16..o + 24].copy_from_slice(&(len as u64).to_le_bytes());
         out[o + 24..o + 56].copy_from_slice(digest);
     };
-    entry(&mut out, 0, KIND_THRESHOLDS, t_off, thresholds.len(), &Sha256::digest(&thresholds));
-    out[t_off..t_off + thresholds.len()].copy_from_slice(&thresholds);
+    for (i, ((kind, b), off)) in content.iter().zip(&offs).enumerate() {
+        entry(&mut out, i, *kind, *off, b.len(), &Sha256::digest(b));
+        out[*off..*off + b.len()].copy_from_slice(b);
+    }
     let crc = crc32(&out[..HEADER_LEN]);
     out[68..72].copy_from_slice(&crc.to_le_bytes());
-    // Sign the header and the thresholds entry, then write the signature section and its entry.
-    let msg = signed_message(&out[..HEADER_LEN], &out[HEADER_LEN..HEADER_LEN + ENTRY_LEN]);
+    // Sign the header and every content entry, then write the signature section and its entry.
+    let msg = signed_message(&out[..HEADER_LEN], &out[HEADER_LEN..HEADER_LEN + content.len() * ENTRY_LEN]);
     let sig = key.sign(&msg);
     let mut sig_bytes = hex::decode(&sig.public_key).map_err(|_| Refusal::Malformed)?;
     sig_bytes.extend(hex::decode(&sig.sig).map_err(|_| Refusal::Malformed)?);
@@ -385,7 +433,7 @@ pub fn build(
         return Err(Refusal::Malformed);
     }
     out[s_off..s_off + 96].copy_from_slice(&sig_bytes);
-    entry(&mut out, 1, KIND_SIGNATURE, s_off, 96, &Sha256::digest(&sig_bytes));
+    entry(&mut out, content.len(), KIND_SIGNATURE, s_off, 96, &Sha256::digest(&sig_bytes));
     Ok(out)
 }
 
@@ -417,6 +465,77 @@ pub fn parse_and_verify(
     expected_base: &[u8; 32],
     trusted_keys: &BTreeSet<String>,
 ) -> Result<NxnProfile, Refusal> {
+    let (flags, sections, key_id) = verify_container(bytes, expected_base, trusted_keys)?;
+    let h = &bytes[..HEADER_LEN];
+    let &(_, t_off, t_len) = sections
+        .iter()
+        .find(|s| s.0 == KIND_THRESHOLDS)
+        .ok_or(Refusal::ThresholdsInvalid)?;
+    if flags & FLAG_GATE == 0 {
+        return Err(Refusal::FlagsInvalid);
+    }
+    let (gate, suggestion, ppl_off, ppl_suggested) = decode_thresholds(&bytes[t_off..t_off + t_len])?;
+    Ok(NxnProfile {
+        base_sha256: hex::encode(&h[16..48]),
+        profile_uuid: hex::encode(&h[48..64]),
+        key_id,
+        gate,
+        suggestion,
+        ppl_off,
+        ppl_suggested,
+    })
+}
+
+/// A verified efferent profile (OGEC-13).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct NxnEfferent {
+    /// Component digest (lowercase hex) the numbers were measured on.
+    pub component_sha256: String,
+    /// Random lineage id (hex).
+    pub profile_uuid: String,
+    /// Id of the key that signed it.
+    pub key_id: String,
+    /// The measured numbers.
+    pub profile: crate::ogec_profile::EfferentProfile,
+}
+
+/// Parses, authenticates and validates an efferent profile file (same container checks as [`parse_and_verify`],
+/// with `expected_component` in place of the base model digest).
+///
+/// # Errors
+/// A [`Refusal`]; `EfferentInvalid` when the record is missing or out of range.
+pub fn parse_efferent(
+    bytes: &[u8],
+    expected_component: &[u8; 32],
+    trusted_keys: &BTreeSet<String>,
+) -> Result<NxnEfferent, Refusal> {
+    let (flags, sections, key_id) = verify_container(bytes, expected_component, trusted_keys)?;
+    let h = &bytes[..HEADER_LEN];
+    let &(_, off, len) = sections
+        .iter()
+        .find(|s| s.0 == KIND_EFFERENT)
+        .ok_or(Refusal::EfferentInvalid)?;
+    if flags & FLAG_EFFERENT == 0 {
+        return Err(Refusal::FlagsInvalid);
+    }
+    // SECURITY: the record is range-checked even though it is signed (a trusted signer can still err, CWE-20).
+    let profile =
+        crate::ogec_profile::EfferentProfile::decode(&bytes[off..off + len]).map_err(|_| Refusal::EfferentInvalid)?;
+    Ok(NxnEfferent {
+        component_sha256: hex::encode(&h[16..48]),
+        profile_uuid: hex::encode(&h[48..64]),
+        key_id,
+        profile,
+    })
+}
+
+/// The container checks shared by every reader: size, header, table, digests, signature, trusted key, base digest.
+/// Returns the header flags, the sections (kind, offset, length) and the signing key id.
+fn verify_container(
+    bytes: &[u8],
+    expected_base: &[u8; 32],
+    trusted_keys: &BTreeSet<String>,
+) -> Result<(u32, Vec<(u32, usize, usize)>, String), Refusal> {
     // SECURITY: size cap before any parsing (CWE-400).
     if bytes.len() > MAX_FILE_BYTES {
         return Err(Refusal::TooLarge);
@@ -432,7 +551,7 @@ pub fn parse_and_verify(
         return Err(Refusal::VersionUnsupported);
     }
     let flags = u32_at(h, 12);
-    if flags & !FLAG_GATE != 0 {
+    if flags & !(FLAG_GATE | FLAG_EFFERENT) != 0 {
         return Err(Refusal::FlagsInvalid);
     }
     // SECURITY: reserved bytes must be zero, so no hidden data rides along unsigned (CWE-20).
@@ -463,7 +582,7 @@ pub fn parse_and_verify(
             return Err(Refusal::ReservedNotZero);
         }
         match kind {
-            KIND_THRESHOLDS | KIND_SIGNATURE => {}
+            KIND_THRESHOLDS | KIND_SIGNATURE | KIND_EFFERENT => {}
             KIND_MODALITY | KIND_PREDICTORS | KIND_FAST_PATH | KIND_EXPERT_STATS => {
                 return Err(Refusal::KindUnsupported)
             }
@@ -517,23 +636,12 @@ pub fn parse_and_verify(
     if &h[16..48] != expected_base.as_slice() {
         return Err(Refusal::BaseMismatch);
     }
-    let &(_, t_off, t_len) = sections
-        .iter()
-        .find(|s| s.0 == KIND_THRESHOLDS)
-        .ok_or(Refusal::ThresholdsInvalid)?;
-    if flags & FLAG_GATE == 0 {
+    // SECURITY: the efferent flag and section come together or not at all (CWE-20).
+    let has_efferent = sections.iter().any(|s| s.0 == KIND_EFFERENT);
+    if has_efferent != (flags & FLAG_EFFERENT != 0) {
         return Err(Refusal::FlagsInvalid);
     }
-    let (gate, suggestion, ppl_off, ppl_suggested) = decode_thresholds(&bytes[t_off..t_off + t_len])?;
-    Ok(NxnProfile {
-        base_sha256: hex::encode(&h[16..48]),
-        profile_uuid: hex::encode(&h[48..64]),
-        key_id,
-        gate,
-        suggestion,
-        ppl_off,
-        ppl_suggested,
-    })
+    Ok((flags, sections, key_id))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -744,6 +852,47 @@ mod tests {
     }
 
     #[test]
+    fn efferent_profile_round_trip_and_refusals() {
+        use crate::ogec_profile::EfferentProfile;
+        let (k, dir) = key();
+        let trusted = BTreeSet::from([k.key_id()]);
+        let rec = EfferentProfile::sd_turbo_measured();
+        let bytes = build_efferent(BASE, &rec, &k).unwrap();
+        let e = parse_efferent(&bytes, &BASE, &trusted).unwrap();
+        assert_eq!(e.profile, rec);
+        assert_eq!(e.component_sha256, hex::encode(BASE));
+        // Another component, an untrusted key, a flipped record byte: refused.
+        assert_eq!(parse_efferent(&bytes, &[8u8; 32], &trusted), Err(Refusal::BaseMismatch));
+        assert_eq!(parse_efferent(&bytes, &BASE, &BTreeSet::new()), Err(Refusal::KeyNotTrusted));
+        let mut t = bytes.clone();
+        let off = u64_at(&t, HEADER_LEN + 8) as usize;
+        t[off + 4] ^= 1;
+        assert_eq!(parse_efferent(&t, &BASE, &trusted), Err(Refusal::SectionDigest));
+        // Every single flipped byte anywhere in the file is refused (format rule for a new kind).
+        for i in 0..bytes.len() {
+            let mut f = bytes.clone();
+            f[i] ^= 0x5a;
+            assert!(parse_efferent(&f, &BASE, &trusted).is_err(), "byte {i}");
+        }
+        // A gate reader refuses an efferent file and the other way round.
+        assert_eq!(parse_and_verify(&bytes, &BASE, &trusted), Err(Refusal::ThresholdsInvalid));
+        let (gate_file, _, gdir) = sample();
+        assert_eq!(parse_efferent(&gate_file, &BASE, &trusted), Err(Refusal::EfferentInvalid));
+        // The efferent flag without its section is refused.
+        let mut f = gate_file.clone();
+        f[12] |= FLAG_EFFERENT as u8;
+        fix_crc(&mut f);
+        assert!(parse_and_verify(&f, &BASE, &trusted).is_err());
+        // An out-of-range record is never written.
+        assert_eq!(
+            build_efferent(BASE, &EfferentProfile { steps_default: 99, ..rec }, &k),
+            Err(Refusal::EfferentInvalid)
+        );
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_dir_all(gdir);
+    }
+
+    #[test]
     fn crc32_matches_the_standard_check_value() {
         assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
     }
@@ -817,9 +966,9 @@ mod tests {
             b[HEADER_LEN + 8..HEADER_LEN + 16].copy_from_slice(&off.to_le_bytes());
             assert_eq!(parse_and_verify(&b, &BASE, &trusted), Err(Refusal::SectionBounds));
         }
-        // An unknown flag bit.
+        // An unknown flag bit (bit 1 became the efferent flag with OGEC-13, so bit 2 is the unknown one now).
         let mut b = bytes.clone();
-        b[12..16].copy_from_slice(&3u32.to_le_bytes());
+        b[12..16].copy_from_slice(&5u32.to_le_bytes());
         fix_crc(&mut b);
         assert_eq!(parse_and_verify(&b, &BASE, &trusted), Err(Refusal::FlagsInvalid));
         let _ = std::fs::remove_dir_all(dir);

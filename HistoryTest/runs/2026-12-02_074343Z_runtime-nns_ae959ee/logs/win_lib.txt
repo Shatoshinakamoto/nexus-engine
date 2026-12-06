@@ -1,0 +1,14 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 21s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-b75559198f5fcfaf)
+
+running 6 tests
+test neuro_elastic::tests::q2a_round_trip_and_matvec_match_a_float_reference ... ok
+test neuro_elastic::tests::copies_are_capped_with_lru_eviction ... ok
+test neuro_elastic::tests::requant_matches_the_reference_rounding_and_stays_close ... ok
+test neuro_elastic::tests::copies_pick_their_encoding_from_the_source_and_bits ... ok
+test neuro_elastic::tests::settings_parse_strictly ... ok
+test neuro_elastic::tests::hot_set_follows_use_within_the_budget ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 889 filtered out; finished in 0.00s
+

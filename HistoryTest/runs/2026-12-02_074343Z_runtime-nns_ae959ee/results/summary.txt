@@ -1,0 +1,11 @@
+id: 2026-12-02_074343Z_runtime-nns_ae959ee
+verdict: partial
+verdict_reason: Compiles for Windows and Linux tests pass; the Windows effect still needs a PC run.
+passed: 16
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 600.0
+commit: ae959eea8c920f7877010c110eac064d5fb7ee21
+machine: cloud

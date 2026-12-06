@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d273049e2a028c9b4c339c9549e907ed9b0e1cedbb187b232b297a3177fe8fb4",
+   "size": 2094
+  },
+  "command.txt": {
+   "sha256": "54c24f659c99cfc0b0f36a9d1a80d9e2d7117480107ddd80318d16cd2cf62238",
+   "size": 56
+  },
+  "environment.md": {
+   "sha256": "39078f903521f5dde9c04ca77d447642aaddd2134369baff1a46efc313fd4464",
+   "size": 130
+  },
+  "logs/main-tests.log": {
+   "sha256": "f99913984f99449affbf29ece0dc76e8dffc8be71c2b3094dd6ab2c36b84917e",
+   "size": 24692
+  },
+  "logs/origin-main-tests.log": {
+   "sha256": "8482654f51b827097a94de70e966b41ff9b3e739a73fe04eac792af4580ac84e",
+   "size": 23279
+  },
+  "results/summary.txt": {
+   "sha256": "f1c6c06f275dcfd1f172e9c3d2758395ecdcd4682c74b1f42b162c9477b81b01",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "001339b5164885f15adbfca1282d09890b58bd260643c8426d0964331b9afb19",
+  "run_id": "2026-12-05_154231Z_runtime-ogec_b4050fc"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "merge claude/project-thread-d4u7oq into main",
+  "collected_utc": "2026-12-05T19:08:54Z",
+  "commit": "71aebbd3",
+  "count_unit": "",
+  "date_utc": "2026-12-05T19:08:54Z",
+  "dirty": false,
+  "duration_s": 900.0,
+  "exit_code": null,
+  "failed": 8,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_190854Z_runtime-nns_71aebbd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1188,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-9 part 3",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime tests on main merged with NNS-9 part 3, compared with plain main",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

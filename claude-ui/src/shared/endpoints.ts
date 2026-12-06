@@ -138,6 +138,23 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   // SECURITY: only the two documented keys are forwarded (CWE-915); the proxy checks the folder itself.
   sessionRootSet: (b) => ({ method: "POST", path: "/nexus/sessions/fs-root", body: pick(obj(b), ["session_id", "root"]) }),
   p2pProfile: () => ({ method: "GET", path: "/nexus/p2p/profile" }),
+  // 9router port: fixed paths under /r9; the router validates the config body itself (allow-list, sizes, URLs).
+  r9Status: () => ({ method: "GET", path: "/r9/api/status" }),
+  r9ConfigGet: () => ({ method: "GET", path: "/r9/api/config" }),
+  r9ConfigSet: (b) => ({ method: "POST", path: "/r9/api/config", body: obj(b) }),
+  r9Providers: () => ({ method: "GET", path: "/r9/api/providers" }),
+  r9Models: () => ({ method: "GET", path: "/r9/v1/models" }),
+  // SECURITY: only model, messages and max_tokens are forwarded and streaming is forced off (CWE-915).
+  r9Test: (b) => ({ method: "POST", path: "/r9/v1/chat/completions", body: { ...pick(obj(b), ["model", "messages", "max_tokens"]), stream: false } }),
+  r9Discover: () => ({ method: "GET", path: "/r9/api/discover" }),
+  r9ProviderModels: (b) => ({ method: "GET", path: `/r9/api/models?provider=${enc(param(obj(b).provider, "ollama-local"))}` }),
+  r9PoolGet: () => ({ method: "GET", path: "/r9/api/pool" }),
+  r9PoolPlan: (b) => ({ method: "POST", path: "/r9/api/pool/plan", body: pick(obj(b), ["target", "num_ctx", "models", "vram_gb", "use_cache"]) }),
+  r9PoolApply: (b) => ({ method: "POST", path: "/r9/api/pool/apply", body: pick(obj(b), ["members", "combo", "vram_gb"]) }),
+  r9PoolRelease: () => ({ method: "POST", path: "/r9/api/pool/release", body: {} }),
+  r9BenchGet: () => ({ method: "GET", path: "/r9/api/bench" }),
+  r9BenchStart: (b) => ({ method: "POST", path: "/r9/api/bench/start", body: pick(obj(b), ["models", "target", "num_ctx", "orchestration", "task_timeout_s", "confirm_gpu", "vram_gb", "use_cache"]) }),
+  r9BenchStop: () => ({ method: "POST", path: "/r9/api/bench/stop", body: {} }),
 };
 
 export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
@@ -259,7 +276,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   directLoadModels: () => ({ method: "GET", path: "/v1/nexus/direct-load/models" }),
   // Desktop parity (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-20, CWE-915); the
   // runtime validates every path (absolute, no "..", no link, allowed suffix), digests inputs and needs `confirmed`.
-  loraTrain: (b) => ({ method: "POST", path: "/v1/nexus/jobs/lora-train", body: pick(obj(b), ["model", "data", "eval", "output_name", "rank", "alpha", "lr", "steps", "batch", "roles", "seed", "sweep", "max_resident_mb", "export_dtype", "lifetime_hours", "dp_noise", "dp_clip", "dp_delta", "confirmed"]) }),
+  loraTrain: (b) => ({ method: "POST", path: "/v1/nexus/jobs/lora-train", body: pick(obj(b), ["model", "data", "eval", "output_name", "rank", "alpha", "lr", "steps", "batch", "roles", "seed", "sweep", "max_resident_mb", "export_dtype", "lifetime_hours", "dp_noise", "dp_clip", "dp_delta", "dp_max_epsilon", "confirmed"]) }),
   adaptersList: () => ({ method: "GET", path: "/v1/nexus/adapters" }),
   // SECURITY: the runtime verifies the `.nxu` against the exact base before it can change any answer (CWE-345).
   adapterSet: (b) => ({ method: "POST", path: "/v1/nexus/adapters", body: pick(obj(b), ["model", "job_id", "path"]) }),
@@ -315,7 +332,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   sliceRunStart: (b) => ({
     method: "POST",
     path: "/v1/nexus/tasks/slice-run",
-    body: pick(obj(b), ["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices"]),
+    body: pick(obj(b), ["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices", "read_rate_mib"]),
   }),
   sliceFuseStart: (b) => ({
     method: "POST",

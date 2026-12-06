@@ -1,0 +1,11 @@
+id: 2026-12-06_051803Z_claude-ui-develop-preview_c32c92e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 15.6
+commit: c32c92eea2b2d9c9efe0e68a22e8e6ccba6bed37
+machine: cloud

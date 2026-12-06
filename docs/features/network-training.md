@@ -154,9 +154,11 @@ status: no new dependency to check.
 - `.nexus` models only, like adapter generations.
 - Combining a round needs the dense or factored deltas in memory. Very large models are bounded by the aggregator's
   element caps (NT-14).
-- The serve loop's subscribe, drain and publish steps are covered by building and by the two-node lab, which drives
-  the same inbox with two real swarm managers. A full run through two `serve` processes on two machines is NT-10's
-  cloud plus PC dual run.
+- The serve loop is tested end to end by `tests/real/runtime/test_network_serve_real.py` (five `serve` processes on
+  one machine, LAN discovery). It needs a private LAN address, so it skips on cloud sandboxes; it passed on the
+  owner's PC. Processes on two different machines have not been tested yet.
+- On Windows the first `serve` with the swarm on raises a firewall prompt. Dismissing it creates inbound Block rules
+  for that binary (Public profile): peers on the same machine still work, other LAN machines cannot reach it.
 - A DP claim is the signer's word. `require_dp` stops honest peers from sharing non-private updates; it cannot prove a
   malicious peer trained privately. Robust combination and reputation (NT-10) limit the damage.
 - **Bootstrap.** While a model has fewer than `min_updates` established signers, rounds fill up with new signers, so
@@ -182,6 +184,9 @@ status: no new dependency to check.
 
 ## 8. Test evidence
 
+- [`2026-12-05_204303Z_network-serve_94700b6`](../../HistoryTest/runs/2026-12-05_204303Z_network-serve_94700b6/RUN.md): owner's PC, five `serve` processes,
+  Qwen 2.5 0.5B: three DP updates accepted (ε 2.08 each), the non-DP adapter never sent, one round stored disabled
+  with ε 2.076. Pass.
 - [`2026-12-01_111907Z_network-training_ad9b3cb`](../../HistoryTest/runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md):
   24 passed. The unit tests cover:
   - policy defaults and ranges;

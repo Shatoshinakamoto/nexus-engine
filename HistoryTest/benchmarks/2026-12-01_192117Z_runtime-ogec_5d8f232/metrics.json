@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-ogec",
+  "bench_id": "2026-12-01_192117Z_runtime-ogec_5d8f232",
+  "branch_or_pr": "",
+  "category": "media-speed",
+  "commit": "5d8f2322d4b98257b9033a82d48f84358923bc2e",
+  "date_utc": "2026-12-01T19:21:17Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:41Z",
+  "source_run": "2026-12-01_192117Z_runtime-ogec_5d8f232",
+  "title": "OGEC-5 barge-in: 20 trials, step cancel incl. check before chunk decode (Parler Q8, live VAD, 20 ms ticks)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

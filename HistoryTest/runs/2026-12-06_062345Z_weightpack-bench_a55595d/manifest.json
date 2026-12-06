@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "248776c858d2aff371fc049703176f0e3f95b36009f30e1876d0d3aa7f947006",
+   "size": 1647
+  },
+  "command.txt": {
+   "sha256": "6b20063ed304d3110f51f17ce101948b0758ff3484b1c3f4c09b18c81746f932",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "1457279299d245ad3ce5328ff29973cca760e1b4b1937efaa2c16ce46159dc7e",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "c9626fbca2db8515d0642fd61abe42a42c7354bba1fbfbd17027acf487e87b66",
+   "size": 28842
+  },
+  "results/summary.txt": {
+   "sha256": "0b3b716f5bad40fac8e225efbde6f26ba5a5791ca1d7b054567094006fc79e14",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6e0641e5e5ea7ea7d31910bd5eb1f373387b518160298e737f7cf0f50c1f3956",
+  "run_id": "2026-12-06_061639Z_weightpack-bench_9d847ad"
+ },
+ "run": {
+  "area": "weightpack-bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a55595d559a8df032120733a2443e3013283af33",
+  "count_unit": "",
+  "date_utc": "2026-12-06T06:23:45Z",
+  "dirty": true,
+  "duration_s": 311.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_062345Z_weightpack-bench_a55595d",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXWP real-weight benchmark after repetition probe: 8 files, fast + archival, 1/4 threads, disk round trip",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -11,7 +11,9 @@
 
 export type ThreadKind = "chat" | "planning" | "brainstorm" | "research" | "credits" | "subagent" | "swarm";
 export type ThreadStatus = "active" | "waiting" | "done" | "archived";
-export type NoteKind = "brainstorm" | "research" | "credits";
+export type NoteKind = "brainstorm" | "research" | "credits" | "artifact";
+/** How an artifact note is shown (always as text; never executed or rendered as HTML). Empty means markdown. */
+export type NoteFormat = "" | "markdown" | "code" | "text" | "json" | "mermaid" | "csv";
 export type ItemKind = "plan" | "todo" | "goal" | "roadmap";
 export type ItemState = "triage" | "queued" | "now" | "blocked" | "review" | "done" | "cancelled";
 export type CreditKind = "code" | "idea" | "data" | "model" | "tool" | "paper";
@@ -25,6 +27,17 @@ export interface DevProject {
   description: string;
   workspaces: string[];
   docsFolder: string;
+  /** Project instructions sent with every thread (person-only; the shell refuses a model's change). */
+  instructions: string;
+  /** Project knowledge: workspace-relative paths or https links (person-only). */
+  knowledge: string[];
+  starred: boolean;
+  /** Hidden from the rail until Archived is opened (person-only). */
+  archived: boolean;
+  /** Linked GitHub repositories as "owner/name" (person-only; read through the shell's github.* methods). */
+  repos?: string[];
+  /** Bypass permissions window end (ms since the epoch); 0 or missing = off. Set only by `bypassSet` (person, dialog). */
+  bypassUntil?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -42,6 +55,7 @@ export interface DevThread {
   contextLimit: number;
   shrunkAt: number | null;
   summary: string;
+  starred: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -54,6 +68,7 @@ export interface DevNote {
   body: string;
   sources: string[];
   threadId: string | null;
+  format: NoteFormat;
   author: "person" | "model";
   createdAt: number;
   updatedAt: number;
@@ -183,7 +198,8 @@ export type DevelopAction =
   | "checkApprove"
   | "checkRun"
   | "creditScan"
-  | "importWorkflows";
+  | "importWorkflows"
+  | "bypassSet";
 
 export type DevelopFail = { ok: false; error: string; code?: string; declined?: boolean };
 export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number } } | DevelopFail;

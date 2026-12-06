@@ -1,0 +1,44 @@
+data: {"choices":[{"delta":{"content":"","role":"assistant"},"finish_reason":null,"index":0}],"created":1796539452,"id":"chatcmpl-40d6906070fb879541185399","model":"local-fb","object":"chat.completion.chunk"}
+
+: nexus-router9 loading qwen3:0.6b into memory (5s)
+
+: nexus-router9 loading qwen3:0.6b into memory (10s)
+
+: nexus-router9 loading qwen3:0.6b into memory (15s)
+
+: nexus-router9 loading qwen3:0.6b into memory (20s)
+
+: nexus-router9 loading qwen3:0.6b into memory (25s)
+
+: nexus-router9 loading qwen3:0.6b into memory (30s)
+
+: nexus-router9 loading qwen3:0.6b into memory (35s)
+
+: nexus-router9 loading qwen3:0.6b into memory (40s)
+
+: nexus-router9 loading qwen3:0.6b into memory (45s)
+
+: nexus-router9 loading qwen3:0.6b into memory (50s)
+
+: nexus-router9 loading qwen3:0.6b into memory (55s)
+
+: nexus-router9 loading qwen3:0.6b into memory (60s)
+
+: nexus-router9 loading qwen3:0.6b into memory (65s)
+
+: nexus-router9 loading qwen3:0.6b into memory (70s)
+
+: nexus-router9 loading qwen3:0.6b into memory (75s)
+
+: nexus-router9 qwen3:0.6b loaded in 77s
+
+data: {"choices":[{"delta":{"content":"Hello"},"finish_reason":null,"index":0}],"created":1796539452,"id":"chatcmpl-40d6906070fb879541185399","model":"local-fb","object":"chat.completion.chunk"}
+
+data: {"choices":[{"delta":{"content":"!"},"finish_reason":null,"index":0}],"created":1796539452,"id":"chatcmpl-40d6906070fb879541185399","model":"local-fb","object":"chat.completion.chunk"}
+
+data: {"choices":[{"delta":{"content":" 🌸"},"finish_reason":null,"index":0}],"created":1796539452,"id":"chatcmpl-40d6906070fb879541185399","model":"local-fb","object":"chat.completion.chunk"}
+
+data: {"choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1796539452,"id":"chatcmpl-40d6906070fb879541185399","model":"local-fb","object":"chat.completion.chunk","usage":{"completion_tokens":6,"prompt_tokens":22,"total_tokens":28}}
+
+data: [DONE]
+

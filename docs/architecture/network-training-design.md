@@ -232,7 +232,7 @@ There is no free-text field: no names, descriptions, URLs, prompts or paths. A d
 
 ### 5.3 Verifier (fail closed, in this order)
 
-1. **Size**: file at most `max_update_bytes` (default 256 MiB); header at most 64 KiB.
+1. **Size**: file at most `max_update_bytes` (default 256 MiB); header at most 512 KiB (64 KiB until 2026-12-06; raised so a full-roles DeepSeek-V3 adapter fits).
 2. **Structure**: valid safetensors header (strict JSON, no duplicate keys, offsets in bounds and non-overlapping, no
    trailing bytes); exactly one metadata key `nxu`.
 3. **Manifest**: strict canonical JSON, exact field set (`deny_unknown_fields`), every value in range, and the bytes

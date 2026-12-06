@@ -27,7 +27,7 @@ use crate::stream::OutputBuffer;
 use crate::tokenizer::{ChatMessageInput, RuntimeTokenizer};
 use nexus_ollama::{LayerDescriptor, LayerKind, NexusFile, NexusManifest, NexusTensorDtype};
 use nexus_ternary_kernels::{
-    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, matmul_packed_bytes, matvec_f16,
+    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, gqa_attention_step_paged_heads, matmul_packed_bytes, matvec_f16,
     matvec_f32, matvec_q4_0, matvec_q8_0, moe_topk_select, rmsnorm, rope_apply, ssm_step, mamba2_step, Mamba2Weights,
     swiglu_elementwise, AttentionOptions, RopeSpec, SsmLayerState, SsmWeights, TernaryValue,
 };
@@ -58,8 +58,22 @@ pub const MAX_CHAT_IMAGES: usize = 8;
 /// Most audio clips one chat request may carry (`CWE-400`; each costs up to four encoder windows, NRT-8).
 pub const MAX_CHAT_AUDIO: usize = 4;
 
-/// Prompt tokens per batched prefill pass inside `GenSession::prefill`.
+/// Prompt tokens per batched prefill pass inside `GenSession::prefill`. LAT-A15 measured 128 against 64 on the
+/// owner's PC (2026-12-06, SmolLM2 135M and Qwen2.5 0.5B, 1,536-token prompts): no gain (1.00x and 0.98x), so 64 stays.
 const PREFILL_SUBCHUNK: usize = 64;
+
+/// LAT-19: prompt tokens per batched prefill pass, `NEXUS_PREFILL_SUBCHUNK` (8..=128, default 64). Chunking never
+/// changes results (batched forward is bit-identical to token-by-token); it only trades cache use for fewer passes.
+fn prefill_subchunk() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("NEXUS_PREFILL_SUBCHUNK")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            // SECURITY: bounded batch (CWE-400); at most MAX_BATCH_ITEMS items per pass.
+            .map_or(PREFILL_SUBCHUNK, |n| n.clamp(8, crate::MAX_BATCH_ITEMS))
+    })
+}
 
 /// NRT-4: most threads [`NexusEngine::prefetch_tensors`] uses to page weights in (reads in flight, `CWE-400`).
 const PREFETCH_THREADS: usize = 32;
@@ -76,6 +90,8 @@ pub mod layer_profile {
     pub(crate) static MOE_NS: AtomicU64 = AtomicU64::new(0);
     pub(crate) static DENSE_NS: AtomicU64 = AtomicU64::new(0);
     pub(crate) static EXPERT_PASSES: AtomicU64 = AtomicU64::new(0);
+    /// LAT: time inside the attention score/softmax/value kernel alone (part of `ATTN_NS`).
+    pub(crate) static ATTN_KERNEL_NS: AtomicU64 = AtomicU64::new(0);
 
     /// Whether profiling is on (read once).
     pub fn enabled() -> bool {
@@ -100,8 +116,9 @@ pub mod layer_profile {
         enabled().then(|| {
             let s = |c: &AtomicU64| c.load(Ordering::Relaxed) as f64 / 1e9;
             format!(
-                "layer_profile attention_s={:.2} moe_block_s={:.2} routed_experts_s={:.2} dense_ffn_s={:.2} expert_passes={}",
+                "layer_profile attention_s={:.2} attention_kernel_s={:.2} moe_block_s={:.2} routed_experts_s={:.2} dense_ffn_s={:.2} expert_passes={}",
                 s(&ATTN_NS),
+                s(&ATTN_KERNEL_NS),
                 s(&MOE_NS),
                 s(&EXPERT_NS),
                 s(&DENSE_NS),
@@ -109,6 +126,39 @@ pub mod layer_profile {
             )
         })
     }
+}
+
+/// LAT-1: attention work (attended tokens x query width) below which one step stays on the calling thread.
+/// LAT-22: lowered from 1<<18 to 1<<14 (about 18 tokens of context for a 14-head, 64-wide model) once the spinning
+/// pool made a dispatch cost microseconds; measured faster long-context decode and prefill, same tokens.
+const ATTN_PARALLEL_MIN_WORK: usize = 1 << 14;
+
+/// LAT-22: `NEXUS_ATTN_PARALLEL_MIN_WORK` overrides [`ATTN_PARALLEL_MIN_WORK`] (4096..=1<<24). Read once.
+///
+/// Security: bounded (`CWE-400`); only decides whether the bit-identical head split runs.
+fn attn_parallel_min_work() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("NEXUS_ATTN_PARALLEL_MIN_WORK")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            // SECURITY: clamp to a sane range (CWE-400, CWE-20).
+            .map_or(ATTN_PARALLEL_MIN_WORK, |n| n.clamp(4096, 1 << 24))
+    })
+}
+
+/// LAT-1: `NEXUS_PARALLEL_ATTENTION=0` keeps attention on one thread (A/B measurements); on by default because the
+/// split is bit-identical. Read once per process.
+pub fn parallel_attention_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(), Ok("0") | Ok("off")))
+}
+
+/// LAT-8: `NEXUS_GROUP_PROJECTIONS=1` runs q/k/v and gate/up as one pool dispatch each. Off by default: on the
+/// 4-vCPU cloud box it measured no gain (same tokens); it stays opt-in until a many-core run shows one. Read once.
+pub fn group_projections_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| matches!(std::env::var("NEXUS_GROUP_PROJECTIONS").as_deref(), Ok("1") | Ok("on")))
 }
 
 /// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
@@ -137,6 +187,9 @@ pub struct PrefixCacheStats {
     pub hits: u64,
     pub misses: u64,
     pub reused_tokens: u64,
+    /// AR-02 (arena ch.53 patch B): hits found by the late lookup, i.e. a cold session whose prefix another
+    /// request finished caching after this session was created but before it ran its first prefill chunk.
+    pub late_hits: u64,
 }
 
 /// Cache of prompt-prefix KV pages (prefix sharing). Off unless `NEXUS_PREFIX_CACHE=<entries>` (1..=64) or
@@ -151,12 +204,17 @@ pub(crate) struct PrefixCache {
     hits: u64,
     misses: u64,
     reused_tokens: u64,
+    late_hits: u64,
+    /// MPX-10: finished sessions kept for a short time under a random id (cleared with the prefix cache, since
+    /// both hold KV computed with the current weights).
+    pub(crate) linger: crate::linger::LingerStore,
 }
 
 impl PrefixCache {
-    /// Drops every cached prefix (their KV was computed with weights that are about to change).
+    /// Drops every cached prefix and lingering session (their KV was computed with weights that are about to change).
     fn clear(&mut self) {
         self.entries.clear();
+        self.linger.clear();
     }
 
     fn from_env() -> Self {
@@ -267,7 +325,20 @@ impl PrefixCache {
             hits: self.hits,
             misses: self.misses,
             reused_tokens: self.reused_tokens,
+            late_hits: self.late_hits,
         }
+    }
+
+    /// AR-02 late lookup: like [`Self::lookup`] but a miss is not counted again (the session's first lookup at
+    /// creation already counted it); a hit is counted in `hits`, `reused_tokens` and `late_hits`.
+    fn late_lookup(&mut self, prompt: &[u32]) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        let misses = self.misses;
+        let r = self.lookup(prompt);
+        self.misses = misses;
+        if r.is_some() {
+            self.late_hits += 1;
+        }
+        r
     }
 }
 
@@ -281,23 +352,48 @@ pub const KV_PAGE_TOKENS: usize = 16;
 /// [`KvLayerCache::truncate`] without recomputing, and memory is claimed page by page.
 #[derive(Debug, Clone)]
 pub struct KvLayerCache {
-    k_pages: Vec<std::sync::Arc<Vec<f32>>>,
-    v_pages: Vec<std::sync::Arc<Vec<f32>>>,
+    k_pages: Vec<std::sync::Arc<crate::kv_store::KvPageBuf>>,
+    v_pages: Vec<std::sync::Arc<crate::kv_store::KvPageBuf>>,
     /// Current cached token count.
     pub seq_len: usize,
     /// Stride per token (`num_kv_heads * head_dim`).
     pub kv_stride: usize,
+    /// Page format (opt-in compression, see [`crate::kv_store`]); `F32` is the exact default.
+    store: crate::kv_store::KvStore,
+    /// Values per int8 scale (the head size); equals `kv_stride` for the f32/f16 formats.
+    group: usize,
+    /// int8c: mean key of page 0, subtracted before quantizing pages 1.. and added back on read.
+    centre: Option<std::sync::Arc<Vec<f32>>>,
 }
 
 impl KvLayerCache {
     /// Creates an empty KV cache for a layer with `kv_stride = num_kv_heads * head_dim`.
     pub fn new(kv_stride: usize) -> Self {
+        Self::with_store(kv_stride, kv_stride, crate::kv_store::KvStore::F32)
+    }
+
+    /// Creates an empty cache with page format `store`; `group` is the head size (one int8 scale per token and
+    /// head). A `group` that does not divide `kv_stride` falls back to one scale per token (`group = kv_stride`).
+    pub fn with_store(kv_stride: usize, group: usize, store: crate::kv_store::KvStore) -> Self {
+        let group = if group > 0 && kv_stride % group == 0 {
+            group
+        } else {
+            kv_stride
+        };
         Self {
             k_pages: Vec::new(),
             v_pages: Vec::new(),
             seq_len: 0,
             kv_stride,
+            store,
+            group,
+            centre: None,
         }
+    }
+
+    /// The page format of this cache.
+    pub fn store(&self) -> crate::kv_store::KvStore {
+        self.store
     }
 
     /// Appends one token's `(k_vec, v_vec)` slices, claiming a new page when the last one is full.
@@ -310,21 +406,50 @@ impl KvLayerCache {
                 v_vec.len()
             )));
         }
+        use crate::kv_store::{KvPageBuf, KvStore};
         let slot = self.seq_len % KV_PAGE_TOKENS;
         if slot == 0 && self.k_pages.len() * KV_PAGE_TOKENS == self.seq_len {
-            let n = KV_PAGE_TOKENS * self.kv_stride;
-            self.k_pages.push(std::sync::Arc::new(vec![0.0f32; n]));
-            self.v_pages.push(std::sync::Arc::new(vec![0.0f32; n]));
+            // int8c keeps page 0 exact: its mean becomes the key centre for every later page.
+            let fmt = if self.store == KvStore::Int8Centered && self.k_pages.is_empty() {
+                KvStore::F32
+            } else {
+                self.store
+            };
+            let (stride, group) = (self.kv_stride, self.group);
+            self.k_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
+            self.v_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
         }
         let page = self.seq_len / KV_PAGE_TOKENS;
-        let off = slot * self.kv_stride;
+        let (stride, group) = (self.kv_stride, self.group);
+        let centre = self.centre.clone();
         // Copy-on-write: a page shared with the prefix cache or another session is copied before it is changed, so
         // sharing can never leak one sequence's tokens into another's cache.
-        std::sync::Arc::make_mut(&mut self.k_pages[page])[off..off + self.kv_stride]
-            .copy_from_slice(k_vec);
-        std::sync::Arc::make_mut(&mut self.v_pages[page])[off..off + self.kv_stride]
-            .copy_from_slice(v_vec);
+        std::sync::Arc::make_mut(&mut self.k_pages[page]).write_row(
+            slot,
+            stride,
+            group,
+            k_vec,
+            centre.as_deref().map(|c| c.as_slice()),
+        );
+        std::sync::Arc::make_mut(&mut self.v_pages[page]).write_row(slot, stride, group, v_vec, None);
         self.seq_len += 1;
+        if self.store == KvStore::Int8Centered && self.seq_len == KV_PAGE_TOKENS && self.centre.is_none() {
+            if let Some(p0) = self.k_pages[0].as_f32() {
+                let mut c = vec![0f32; stride];
+                for t in 0..KV_PAGE_TOKENS {
+                    for (ci, &x) in c.iter_mut().zip(&p0[t * stride..(t + 1) * stride]) {
+                        *ci += x;
+                    }
+                }
+                for ci in &mut c {
+                    *ci /= KV_PAGE_TOKENS as f32;
+                }
+                // SECURITY: a non-finite centre (overflowed activations) is not used; pages then quantize uncentred.
+                if c.iter().all(|x| x.is_finite()) {
+                    self.centre = Some(std::sync::Arc::new(c));
+                }
+            }
+        }
         Ok(())
     }
 
@@ -338,14 +463,49 @@ impl KvLayerCache {
         self.k_pages.truncate(pages);
         self.v_pages.truncate(pages);
         self.seq_len = new_len;
+        // Page 0 is being rewritten: the centre is recomputed when it fills again (later pages were dropped).
+        if new_len < KV_PAGE_TOKENS {
+            self.centre = None;
+        }
     }
 
-    /// Page slices in block-table order, for the attention kernel.
-    fn page_slices(&self) -> (Vec<&[f32]>, Vec<&[f32]>) {
-        (
-            self.k_pages.iter().map(|p| p.as_slice()).collect(),
-            self.v_pages.iter().map(|p| p.as_slice()).collect(),
-        )
+    /// Pages in block-table order as `f32`, for the attention kernel: `f32` pages are borrowed (zero copy, the
+    /// default path), compressed pages are rebuilt (see [`crate::kv_store`]).
+    fn page_views(&self) -> (Vec<std::borrow::Cow<'_, [f32]>>, Vec<std::borrow::Cow<'_, [f32]>>) {
+        use std::borrow::Cow;
+        let centre = self.centre.as_deref().map(|c| c.as_slice());
+        fn view<'a>(
+            pages: &'a [std::sync::Arc<crate::kv_store::KvPageBuf>],
+            c: Option<&[f32]>,
+            seq_len: usize,
+            stride: usize,
+            group: usize,
+        ) -> Vec<Cow<'a, [f32]>> {
+            pages
+                .iter()
+                .enumerate()
+                .map(|(i, p)| match p.as_f32() {
+                    Some(s) => Cow::Borrowed(s),
+                    None => {
+                        let tokens = seq_len.saturating_sub(i * KV_PAGE_TOKENS);
+                        let mut out = Vec::new();
+                        p.dequant_into(tokens, stride, group, c, &mut out);
+                        Cow::Owned(out)
+                    }
+                })
+                .collect()
+        }
+        let (n, st, g) = (self.seq_len, self.kv_stride, self.group);
+        (view(&self.k_pages, centre, n, st, g), view(&self.v_pages, None, n, st, g))
+    }
+
+    /// Bytes the pages actually hold in their stored format (compressed pages count their real size).
+    pub fn stored_bytes(&self) -> usize {
+        self.k_pages
+            .iter()
+            .chain(self.v_pages.iter())
+            .map(|p| p.bytes())
+            .sum()
     }
 
     /// Number of pages this cache shares with another holder (prefix cache or another session).
@@ -363,12 +523,17 @@ impl KvLayerCache {
 
     /// Bytes of K and V actually holding tokens (`seq_len`-based, matches the pre-paging figure).
     pub fn memory_bytes(&self) -> usize {
-        self.seq_len * self.kv_stride * 2 * std::mem::size_of::<f32>()
+        if self.store == crate::kv_store::KvStore::F32 {
+            self.seq_len * self.kv_stride * 2 * std::mem::size_of::<f32>()
+        } else {
+            // Compressed formats: the stored page bytes (includes tail-page slack).
+            self.stored_bytes()
+        }
     }
 
     /// Bytes allocated in pages (>= [`Self::memory_bytes`]; the difference is the tail-page slack).
     pub fn allocated_bytes(&self) -> usize {
-        self.k_pages.len() * KV_PAGE_TOKENS * self.kv_stride * 2 * std::mem::size_of::<f32>()
+        self.stored_bytes()
     }
 
     /// Clears all cached keys and values and frees the pages.
@@ -376,9 +541,10 @@ impl KvLayerCache {
         self.k_pages.clear();
         self.v_pages.clear();
         self.seq_len = 0;
+        self.centre = None;
     }
 
-    /// Copy of token `t`'s key row (test and diagnostics helper).
+    /// Token `t`'s key row (test and diagnostics helper). `None` past the end or for a compressed page.
     pub fn key_row(&self, t: usize) -> Option<&[f32]> {
         if t >= self.seq_len {
             return None;
@@ -386,6 +552,7 @@ impl KvLayerCache {
         let off = (t % KV_PAGE_TOKENS) * self.kv_stride;
         self.k_pages
             .get(t / KV_PAGE_TOKENS)
+            .and_then(|p| p.as_f32())
             .map(|p| &p[off..off + self.kv_stride])
     }
 }
@@ -422,6 +589,10 @@ pub struct InferenceState {
     /// NRT-5: while a picture block is fed, its first cache position and the `[t, h, w]` rotary position of each of
     /// its tokens.
     pub(crate) mrope_block: Option<(usize, Vec<[usize; 3]>)>,
+    /// NRT-3 Gemma 4 PLE: the per-layer inputs (`layers x ple_dim`) of the token at the given cache position, built
+    /// by [`NexusEngine::prepare_ple`] before its layers run. Layers check the position, so a stale vector is never
+    /// used for another token (fail closed).
+    pub(crate) ple: Option<(usize, Vec<f32>)>,
 }
 
 impl InferenceState {
@@ -491,6 +662,7 @@ impl InferenceState {
         self.cpu_matvecs = 0;
         self.rope_shift = 0;
         self.mrope_block = None;
+        self.ple = None;
     }
 }
 
@@ -583,6 +755,9 @@ pub struct GenerationResult {
     /// Speculative-decoding counters (all zero when speculation was off).
     #[serde(default)]
     pub speculative: SpecReport,
+    /// Top-1 probability summary of the sampled steps (arena lab L9 escalation signal); `None` if no step sampled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confidence: Option<crate::confidence::ConfidenceReport>,
 }
 
 /// Whether the sidecar setting was consulted, and the open sidecar (NNS-9 part 2).
@@ -606,10 +781,14 @@ pub struct NexusEngine {
     mamba2_weights: HashMap<usize, OwnedMamba2Weights>,
     /// Small parameters of each Gated DeltaNet layer (Qwen3.5), by layer position.
     gdn_weights: HashMap<usize, crate::gated_delta::GdnWeights>,
+    /// LFM2 short-conv kernels per layer position: `(weights [hidden * L], L)` (NRT-3).
+    shortconv_weights: HashMap<usize, (Vec<f32>, usize)>,
     gpu_q8: Option<GpuQ8Offload>,
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
     prefix_cache: std::sync::Mutex<PrefixCache>,
+    /// KV page format for new sessions (`crate::kv_store::KvStore` as u8); from `NEXUS_KV_DTYPE`, default f32.
+    kv_store: std::sync::atomic::AtomicU8,
     /// RCR-5 part 2: verified adapters a request can name (`nexus_adapter`); bounded.
     pub(crate) adapter_library: std::sync::Mutex<crate::adapter_library::AdapterLibrary>,
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
@@ -618,6 +797,8 @@ pub struct NexusEngine {
     /// Native audio encoder (Voxtral), built on the first clip a request carries; `Err` keeps the load failure
     /// (NRT-8).
     audio: std::sync::OnceLock<std::result::Result<crate::audio_voxtral::VoxtralAudio, String>>,
+    /// Native BERT-family text encoder (NRT-2b), built on the first text to embed; `Err` keeps the load failure.
+    encoder: std::sync::OnceLock<std::result::Result<crate::encoder_bert::BertEncoder, String>>,
     /// LoRA adapter added on top of the frozen base inside every projection (`NRT-9`); `None` runs the base alone.
     adapter: std::sync::RwLock<Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>>,
     /// Dequantised `kv_b_proj` matrices of multi-head latent attention layers (NRT-3), with any adapter correction
@@ -639,6 +820,9 @@ pub struct NexusEngine {
     /// NNS-9 part 2: the 2-bit expert sidecar. `.0` = `NEXUS_NNS_ELASTIC_SIDECAR` already consulted (lazily, on
     /// the first elastic expert, so engines without elastic precision never touch it).
     nns_elastic_sidecar: SidecarSlot,
+    /// NNS-9 part 3 (opt-in): sidecar experts start cold until the first rebalance. `None` = read
+    /// `NEXUS_NNS_ELASTIC_COLD_START` on first use.
+    nns_elastic_cold_start: std::sync::Mutex<Option<bool>>,
     /// Bytes held by `nns_input_major`, kept under [`crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES`] (NNS-2).
     nns_input_major_bytes: std::sync::atomic::AtomicUsize,
     /// NNS-5 low-rank FFN predictors, built per dense layer on first use of the `pred=<keep>` gate. `None` marks a
@@ -658,6 +842,10 @@ pub struct NexusEngine {
     reuse_audio: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
     /// Exact reuse cache of `embed_text` results (NNS-4), keyed by SHA-256 of the prompt text.
     reuse_texts: crate::reuse_cache::ExactCache<(Vec<f32>, usize, bool)>,
+    /// LAT-A9: [`Self::batched_prefill_fits_ram`], decided once (it summed every manifest tensor on each forward
+    /// call, which is once per decode step and ~44k tensors on the 671B). The manifest and RAM size never change
+    /// for a loaded engine, so the cached answer is the same answer.
+    batched_fit: std::sync::OnceLock<bool>,
 }
 
 /// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
@@ -1016,9 +1204,75 @@ impl NexusEngine {
             None
         };
 
+        // NRT-3 Gemma 4 E2B/E4B: per-layer embeddings and KV-shared layers.
+        // SECURITY: every shape is checked here, before any token is run, so the per-token code can index the
+        // per-layer slices without overflow (CWE-125, CWE-20, NIST SI-10).
+        let n_layers = file.manifest().layers.len();
+        if let Some(p) = variant.ple_dim {
+            let lp = p.checked_mul(n_layers).filter(|&x| p > 0 && p <= 4096 && x > 0);
+            let lp = lp.ok_or_else(|| RuntimeError::Format("invalid per-layer embedding width".into()))?;
+            let shape = |name: &str| file.tensor_entry(name).map(|e| e.shape.clone());
+            let want = |name: &str, dims: &[usize]| -> Result<()> {
+                if shape(name).as_deref() == Some(dims) {
+                    Ok(())
+                } else {
+                    Err(RuntimeError::Format(format!("per-layer embedding tensor '{name}' is missing or has the wrong shape")))
+                }
+            };
+            want("per_layer_token_embd.weight", &[arch.vocab_size, lp])
+                .or_else(|_| {
+                    // The table may hold fewer rows than the padded vocabulary; never more.
+                    match shape("per_layer_token_embd.weight") {
+                        Some(d) if d.len() == 2 && d[1] == lp && d[0] > 0 && d[0] <= arch.vocab_size => Ok(()),
+                        _ => Err(RuntimeError::Format("per-layer embedding table has the wrong shape".into())),
+                    }
+                })?;
+            want("per_layer_model_proj.weight", &[lp, arch.hidden_size])?;
+            want("per_layer_proj_norm.weight", &[p])?;
+            norm_cache.insert(
+                "per_layer_proj_norm.weight".to_string(),
+                file.read_tensor_f32("per_layer_proj_norm.weight")?,
+            );
+            for layer in &file.manifest().layers {
+                let role = |r: &str| layer.tensors.get(r).map(|n| n.as_str());
+                let ok = role("ple_gate").and_then(shape).as_deref() == Some(&[p, arch.hidden_size][..])
+                    && role("ple_proj").and_then(shape).as_deref() == Some(&[arch.hidden_size, p][..])
+                    && role("ple_post_norm").and_then(shape).as_deref() == Some(&[arch.hidden_size][..]);
+                if !ok {
+                    return Err(RuntimeError::Format(format!(
+                        "layer {} lacks its per-layer embedding tensors or they have the wrong shape",
+                        layer.index
+                    )));
+                }
+            }
+        }
+        if let Some(first) = variant.kv_shared_from {
+            if first < 2 || first >= n_layers {
+                return Err(RuntimeError::Format("invalid first KV-shared layer".into()));
+            }
+            for (pos, layer) in file.manifest().layers.iter().enumerate() {
+                let own = layer.tensors.contains_key("k_proj");
+                // SECURITY: a shared layer must not carry K/V (they would be ignored) and must read a layer of its
+                // own kind that keeps a cache; anything else is refused (CWE-754).
+                let src_ok = match variant.kv_source_layer(layer.index) {
+                    Some(src) if src == layer.index => own,
+                    Some(src) => {
+                        !own && src < pos
+                            && file.manifest().layers[src].tensors.contains_key("k_proj")
+                            && variant.is_sliding_layer(src) == variant.is_sliding_layer(layer.index)
+                    }
+                    None => false,
+                };
+                if layer.index != pos || !src_ok {
+                    return Err(RuntimeError::Format(format!("layer {} has an invalid shared-KV layout", layer.index)));
+                }
+            }
+        }
+
         let mut ssm_weights = HashMap::new();
         let mut mamba2_weights = HashMap::new();
         let mut gdn_weights = HashMap::new();
+        let mut shortconv_weights = HashMap::new();
         for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
             for role in [
                 "attn_norm",
@@ -1038,14 +1292,58 @@ impl NexusEngine {
                 "attn_sinks",
                 "router_bias",
                 "out_scale",
+                "ple_post_norm",
                 "q_a_norm",
                 "kv_a_norm",
                 "expert_select_bias",
                 "shared.gate_inp",
+                "router_scale",
+                "expert_scale",
+                "pre_ffn_norm_2",
+                "post_ffn_norm_1",
+                "post_ffn_norm_2",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
                         norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
+                    }
+                }
+            }
+            // NRT-3 Gemma 4 26B-A4B: a layer with `pre_ffn_norm_2` runs the dense MLP and the expert block side by
+            // side. SECURITY: every vector it reads is checked against the hidden size and the router's expert count
+            // here, and every routed expert's three projections must exist, so the token path can index them without
+            // overflow and a half-converted file is refused before any token runs (CWE-125, CWE-754, NIST SI-10).
+            if layer.tensors.contains_key("pre_ffn_norm_2") {
+                let bad = |what: &str| RuntimeError::Format(format!("Gemma 4 MoE layer {}: {what}", layer.index));
+                let vec_len = |role: &str| -> Result<usize> {
+                    let name = layer.tensors.get(role).ok_or_else(|| bad(&format!("missing '{role}'")))?;
+                    Ok(norm_cache.get(name).map_or(0, Vec::len))
+                };
+                let h = arch.hidden_size;
+                for role in ["ffn_norm", "post_ffn_norm", "post_ffn_norm_1", "pre_ffn_norm_2", "post_ffn_norm_2", "router_scale"] {
+                    if vec_len(role)? != h {
+                        return Err(bad(&format!("'{role}' does not match the hidden size")));
+                    }
+                }
+                for role in ["gate_proj", "up_proj", "down_proj"] {
+                    if !layer.tensors.contains_key(role) {
+                        return Err(bad(&format!("missing dense '{role}'")));
+                    }
+                }
+                let router = layer.tensors.get("router").ok_or_else(|| bad("missing 'router'"))?;
+                let rshape = file.tensor_entry(router).map(|e| e.shape.clone()).unwrap_or_default();
+                let n_exp = match rshape.as_slice() {
+                    [e, cols] if *cols == h && *e > 0 && *e <= 4096 => *e,
+                    _ => return Err(bad("router shape is not [experts, hidden]")),
+                };
+                if vec_len("expert_scale")? != n_exp {
+                    return Err(bad("'expert_scale' does not match the expert count"));
+                }
+                for e in 0..n_exp {
+                    for part in ["gate_proj", "up_proj", "down_proj"] {
+                        if !layer.tensors.contains_key(&format!("expert.{e}.{part}")) {
+                            return Err(bad(&format!("expert {e} has no {part}")));
+                        }
                     }
                 }
             }
@@ -1065,6 +1363,9 @@ impl NexusEngine {
             if layer.kind == LayerKind::GatedDeltaNet {
                 gdn_weights.insert(layer_pos, load_gdn_layer_weights(&file, layer)?);
             }
+            if layer.kind == LayerKind::ShortConv {
+                shortconv_weights.insert(layer_pos, load_shortconv_layer_weights(&file, layer)?);
+            }
         }
 
         Ok(Self {
@@ -1078,12 +1379,15 @@ impl NexusEngine {
             ssm_weights,
             mamba2_weights,
             gdn_weights,
+            shortconv_weights,
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
+            kv_store: std::sync::atomic::AtomicU8::new(crate::kv_store::KvStore::from_env().as_u8()),
             adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
             audio: std::sync::OnceLock::new(),
+            encoder: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
             mla_kv_b_session: std::sync::Mutex::new((0, HashMap::new())),
@@ -1094,6 +1398,7 @@ impl NexusEngine {
             nns_predictor_bytes: std::sync::atomic::AtomicUsize::new(0),
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
             nns_elastic_sidecar: std::sync::Mutex::new((false, None)),
+            nns_elastic_cold_start: std::sync::Mutex::new(None),
             nns_elastic: std::sync::Mutex::new(
                 crate::neuro_elastic::setting_from_env()
                     .map(|(b, bits)| crate::neuro_elastic::ElasticExperts::new(b).with_bits(bits)),
@@ -1118,6 +1423,7 @@ impl NexusEngine {
                 crate::reuse_cache::MAX_ENTRIES,
                 crate::reuse_cache::enabled_from_env(),
             ),
+            batched_fit: std::sync::OnceLock::new(),
         })
     }
 
@@ -1157,6 +1463,33 @@ impl NexusEngine {
         matvec_tensor(&self.file, name, x, out)?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
         self.apply_adapter(name, x, out, state.adapter.as_ref())
+    }
+
+    /// LAT-8: several projections of the same input (`q/k/v`, `gate/up`) in one pool dispatch when they all run on
+    /// the CPU ([`matvec_tensor_group`]); otherwise one [`Self::linear`] each. Adapters are applied per projection
+    /// afterwards, exactly as `linear` does, so results are bit-identical either way.
+    ///
+    /// # Errors
+    /// A missing tensor or a shape mismatch, as for `linear`.
+    fn linear_group(
+        &self,
+        names: &[&str],
+        x: &[f32],
+        outs: &mut [&mut [f32]],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let on_gpu = self.gpu_q8.as_ref().is_some_and(|g| names.iter().any(|n| g.matches(n)));
+        if group_projections_enabled() && !on_gpu && matvec_tensor_group(&self.file, names, x, outs)? {
+            for (name, out) in names.iter().zip(outs.iter_mut()) {
+                state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
+                self.apply_adapter(name, x, out, state.adapter.as_ref())?;
+            }
+            return Ok(());
+        }
+        for (name, out) in names.iter().zip(outs.iter_mut()) {
+            self.linear(name, x, out, state)?;
+        }
+        Ok(())
     }
 
     /// `out = W[name] * x` for a sparse `x` whose non-zero entries are listed in `idx` (NNS-1b), using a cached
@@ -1205,7 +1538,7 @@ impl NexusEngine {
                 }
             }
         };
-        let threads = if im.in_dim * im.out_dim >= crate::MATVEC_PARALLEL_MIN_ELEMS {
+        let threads = if im.in_dim * im.out_dim >= crate::matvec_parallel_min_elems() {
             crate::matvec_threads()
         } else {
             1
@@ -1378,6 +1711,19 @@ impl NexusEngine {
         Ok(())
     }
 
+    /// NNS-9 part 3: when on, experts the sidecar holds start cold (2-bit, from the sidecar) until the first
+    /// rebalance, so the first tokens of a huge model skip reading the full-precision experts. Off by default
+    /// (NNS-SR-1): on Granite it costs perplexity (12.40 vs 11.87 at 2 GiB). Overrides `NEXUS_NNS_ELASTIC_COLD_START`.
+    pub fn set_elastic_cold_start(&self, on: bool) {
+        *self.nns_elastic_cold_start.lock().unwrap_or_else(|e| e.into_inner()) = Some(on);
+    }
+
+    /// The cold-start switch, consulting `NEXUS_NNS_ELASTIC_COLD_START` on first call.
+    fn elastic_cold_start(&self) -> bool {
+        let mut g = self.nns_elastic_cold_start.lock().unwrap_or_else(|e| e.into_inner());
+        *g.get_or_insert_with(crate::neuro_elastic::cold_start_from_env)
+    }
+
     /// The open sidecar, consulting `NEXUS_NNS_ELASTIC_SIDECAR` on first call.
     fn elastic_sidecar(&self) -> Option<std::sync::Arc<crate::neuro_q2a_sidecar::Q2aSidecar>> {
         let mut g = self.nns_elastic_sidecar.lock().unwrap_or_else(|e| e.into_inner());
@@ -1445,7 +1791,11 @@ impl NexusEngine {
         // SECURITY: RAM-held experts (transcoded at load) record empty ranges, so nothing of theirs is ever advised
         // away (CWE-119); they still run cold from copies, which saves nothing but stays correct.
         let ranges = if file_backed { slices.map(|s| (s.as_ptr() as usize, s.len())) } else { [(0usize, 0usize); 3] };
-        let hot = el.note(layer, expert, bytes, ranges);
+        // NNS-9 part 3 (opt-in): when the sidecar holds this expert, it starts cold (runs from the sidecar) and only
+        // turns hot at the first rebalance, so first uses never read the full-precision expert.
+        let sidecar = self.elastic_sidecar();
+        let cold_first = sidecar.as_ref().is_some_and(|sc| sc.has(layer, expert)) && self.elastic_cold_start();
+        let hot = el.note_with(layer, expert, bytes, ranges, cold_first);
         // Experts that just left the hot set give their full-precision pages back (ranges of this engine's own
         // mapping, still mapped).
         let demoted = el.take_demoted();
@@ -1458,7 +1808,7 @@ impl NexusEngine {
         }
         // NNS-9 part 2: a cold expert in the 2-bit sidecar reads its copy from there (validated ranges of a
         // read-only mapping; nothing is built or held in RAM).
-        if let Some(c) = self.elastic_sidecar().and_then(|sc| sc.copy(layer, expert)) {
+        if let Some(c) = sidecar.and_then(|sc| sc.copy(layer, expert)) {
             el.count_sidecar();
             return Ok(Some(std::sync::Arc::new(c)));
         }
@@ -1681,6 +2031,13 @@ impl NexusEngine {
 
         for (layer_pos, layer) in self.file.manifest().layers.iter().enumerate() {
             match layer.kind {
+                // NRT-3 Gemma 4: a KV-shared layer reads another layer's cache and keeps none of its own.
+                LayerKind::AttentionMlp | LayerKind::AttentionMoe
+                    if arch.variant.kv_source_layer(layer.index) != Some(layer.index) =>
+                {
+                    kv_caches.push(None);
+                    ssm_states.push(None);
+                }
                 LayerKind::AttentionMlp | LayerKind::AttentionMoe => {
                     let (_, layer_kv, layer_hd) = self.attn_geometry(layer);
                     // MLA caches one compressed latent plus one shared rotary key per token (NRT-3).
@@ -1696,7 +2053,13 @@ impl NexusEngine {
                             "attention layer present but num_kv_heads * head_dim == 0".into(),
                         ));
                     }
-                    kv_caches.push(Some(KvLayerCache::new(kv_stride)));
+                    // Opt-in compressed KV pages (NEXUS_KV_DTYPE / set_kv_store); MLA latents stay f32.
+                    let store = if arch.variant.mla.is_some() {
+                        crate::kv_store::KvStore::F32
+                    } else {
+                        self.kv_store()
+                    };
+                    kv_caches.push(Some(KvLayerCache::with_store(kv_stride, layer_hd, store)));
                     ssm_states.push(None);
                 }
                 LayerKind::MambaSsm => {
@@ -1738,6 +2101,21 @@ impl NexusEngine {
                     kv_caches.push(None);
                     ssm_states.push(Some(st));
                 }
+                LayerKind::ShortConv => {
+                    let (_, l) = self.shortconv_weights.get(&layer_pos).ok_or_else(|| {
+                        RuntimeError::Format(format!("missing short-conv weights for layer {}", layer.index))
+                    })?;
+                    let h = self.file.manifest().architecture.hidden_size;
+                    // The last `L - 1` gated inputs `B * x` per channel, oldest first (zero before the first token).
+                    kv_caches.push(None);
+                    ssm_states.push(Some(SsmLayerState {
+                        d_inner: h,
+                        d_conv: *l,
+                        d_state: 1,
+                        conv_state: vec![0.0f32; (l - 1) * h],
+                        ssm_state: Vec::new(),
+                    }));
+                }
             }
         }
 
@@ -1752,6 +2130,7 @@ impl NexusEngine {
             adapter: None,
             rope_shift: 0,
             mrope_block: None,
+            ple: None,
         })
     }
 
@@ -1769,10 +2148,38 @@ impl NexusEngine {
         pos: usize,
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
+        let hidden = self.forward_token_hidden(token_id, pos, state)?;
+        // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
+        let logits = self.logits_from_hidden(&hidden, state)?;
+        state.tokens_processed += 1;
+        Ok(logits)
+    }
+
+    /// LAT-A1: exactly [`Self::forward_token`] without the final norm and LM head, for a prompt token whose logits
+    /// would be discarded. The KV cache / recurrent state it leaves behind is bit-identical to `forward_token`'s,
+    /// because both run [`Self::forward_token_hidden`]; the LM head reads that state and never writes it.
+    ///
+    /// # Security
+    /// Same validation as `forward_token` (token id, position, RoPE limit, state shape; `CWE-20`, `CWE-125`,
+    /// `CWE-400`), done by the shared helper before any weight is read.
+    pub fn forward_token_no_logits(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<()> {
+        self.forward_token_hidden(token_id, pos, state)?;
+        state.tokens_processed += 1;
+        Ok(())
+    }
+
+    /// Validation, embedding and every layer of one token: the shared front of [`Self::forward_token`] and
+    /// [`Self::forward_token_no_logits`]. Returns the final residual stream (before the output norm).
+    ///
+    /// # Security
+    /// Bounds-checks `token_id < vocab_size`, `pos < max_seq_len`, the RoPE limit and the state's layer count
+    /// before any weight is read (`CWE-125`, `CWE-400`, `CWE-20`).
+    fn forward_token_hidden(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<Vec<f32>> {
         let manifest = self.file.manifest();
         let arch = &manifest.architecture;
         let vocab_size = arch.vocab_size;
 
+        // SECURITY: id and position bounds before any table lookup (CWE-125, CWE-400).
         if (token_id as usize) >= vocab_size {
             return Err(RuntimeError::InvalidInput(format!(
                 "token_id {token_id} out of range for vocab_size {vocab_size}"
@@ -1796,15 +2203,13 @@ impl NexusEngine {
         // 1. Embedding lookup (zero-copy single-row extraction from `token_embd.weight`); Gemma multiplies the
         //    embedding by sqrt(hidden_size) (MA-23). `token_embedding` re-checks the id bound (CWE-125).
         let mut hidden = self.token_embedding(token_id)?;
+        // NRT-3 Gemma 4 E2B/E4B: the token's per-layer inputs, from its id and its scaled embedding.
+        self.prepare_ple(token_id, pos, &hidden, state)?;
 
         // 2. Every layer of the heterogeneous graph, through the same layer-range entry point the Rubik's Cube
         //    slice lattice uses (RCR-1), so a whole pass and a pass cut into slices run identical arithmetic.
         self.forward_token_layers(pos, state, &mut hidden, 0..manifest.layers.len())?;
-
-        // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
-        let logits = self.logits_from_hidden(&hidden, state)?;
-        state.tokens_processed += 1;
-        Ok(logits)
+        Ok(hidden)
     }
 
     /// Runs ONE token's residual stream through layers `layers` (a contiguous range of `manifest.layers`) and
@@ -1903,13 +2308,18 @@ impl NexusEngine {
                     )?;
                     layer_profile::add(&layer_profile::ATTN_NS, t0);
                     let t0 = layer_profile::start();
-                    self.run_sparse_moe_block(
-                        layer,
-                        hidden,
-                        &mut norm_buf,
-                        &mut proj_buf,
-                        state,
-                    )?;
+                    if layer.tensors.contains_key("pre_ffn_norm_2") {
+                        // NRT-3 Gemma 4 26B-A4B: dense GeGLU MLP plus the expert block, summed.
+                        self.run_gemma4_moe_ffn(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    } else {
+                        self.run_sparse_moe_block(
+                            layer,
+                            hidden,
+                            &mut norm_buf,
+                            &mut proj_buf,
+                            state,
+                        )?;
+                    }
                     layer_profile::add(&layer_profile::MOE_NS, t0);
                 }
                 LayerKind::MambaSsm => {
@@ -1932,6 +2342,10 @@ impl NexusEngine {
                         self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
                     }
                 }
+                LayerKind::ShortConv => {
+                    self.run_shortconv_block(layer, layer_pos, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                }
                 LayerKind::GatedDeltaNet => {
                     let t0 = layer_profile::start();
                     self.run_gated_delta_block(layer, layer_pos, hidden, &mut norm_buf, state)?;
@@ -1945,6 +2359,10 @@ impl NexusEngine {
                         layer_profile::add(&layer_profile::DENSE_NS, t0);
                     }
                 }
+            }
+            // NRT-3 Gemma 4 E2B/E4B: the per-layer embedding is added after the FFN, before the output scale.
+            if layer.tensors.contains_key("ple_gate") {
+                self.apply_ple(layer, layer_pos, pos, hidden, state)?;
             }
             // Gemma 4 layer output scale: one scalar times the whole residual stream.
             if let Some(name) = layer.tensors.get("out_scale") {
@@ -1974,6 +2392,28 @@ impl NexusEngine {
         state: &mut InferenceState,
         all_logits: bool,
     ) -> Result<Vec<Vec<f32>>> {
+        self.forward_chain_opt(tokens, start_pos, state, all_logits, true)
+    }
+
+    /// LAT-A1/LAT-A2: [`Self::forward_chain`] that may also skip the last token's logits (`want_last = false`), for
+    /// prompt chunks whose logits are thrown away (every prefill sub-chunk except the one that ends the prompt).
+    /// Tokens that need no logits only fill the KV cache / recurrent state: no final norm, no LM head. The layer
+    /// arithmetic is the same code either way, so the cache, and every later logit, is bit-identical; only the
+    /// discarded logit vectors are no longer computed.
+    ///
+    /// Returns one logit vector per token when `all_logits`, else the last token's when `want_last`, else none.
+    ///
+    /// # Security
+    /// Same bounds as [`Self::forward_chain`] (`CWE-400`); inputs are validated by `forward_batch` /
+    /// `forward_token_no_logits` before any weight is read (`CWE-20`, `CWE-125`).
+    pub fn forward_chain_opt(
+        &self,
+        tokens: &[u32],
+        start_pos: usize,
+        state: &mut InferenceState,
+        all_logits: bool,
+        want_last: bool,
+    ) -> Result<Vec<Vec<f32>>> {
         let mut out: Vec<Vec<f32>> = Vec::with_capacity(if all_logits { tokens.len() } else { 1 });
         let batched = batched_forward_enabled() && self.batched_forward_supported() && self.batched_prefill_fits_ram();
         let mut done = 0usize;
@@ -1988,17 +2428,21 @@ impl NexusEngine {
                     state: 0,
                     token: tokens[i],
                     pos: start_pos + i,
-                    want_logits: all_logits || i + 1 == tokens.len(),
+                    want_logits: all_logits || (want_last && i + 1 == tokens.len()),
                 })
                 .collect();
             let res = if batched {
                 self.forward_batch(&mut [&mut *state], &items)?
-            } else {
+            } else if items[0].want_logits {
                 vec![Some(self.forward_token(
                     items[0].token,
                     items[0].pos,
                     state,
                 )?)]
+            } else {
+                // LAT-A1: a prompt token whose logits nobody reads skips the final norm and the LM head.
+                self.forward_token_no_logits(items[0].token, items[0].pos, state)?;
+                vec![None]
             };
             out.extend(res.into_iter().flatten());
             done = end;
@@ -2059,6 +2503,36 @@ impl NexusEngine {
             ids.push(self.tokenizer.bos_token_id().unwrap_or(0));
         }
         let embeds: Vec<Vec<f32>> = ids.iter().map(|&t| self.token_embedding(t)).collect::<Result<_>>()?;
+        // NRT-2b: BERT-family encoders run their own post-LayerNorm graph; the last block's LayerNorm is the final
+        // norm, so the hidden states are pooled as they are.
+        if let Some(enc_spec) = self.file.manifest().architecture.variant.encoder.as_ref() {
+            let enc = self.encoder.get_or_init(|| {
+                crate::encoder_bert::BertEncoder::load(&self.file, enc_spec, self.file.manifest().architecture.vocab_size)
+                    .map_err(|e| e.to_string())
+            });
+            let enc = enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))?;
+            let hidden = enc.forward(&embeds)?;
+            let mut v = match spec.pooling.as_str() {
+                "mean" => {
+                    let mut acc = vec![0.0f32; enc_spec.hidden];
+                    for h in &hidden {
+                        acc.iter_mut().zip(h).for_each(|(a, b)| *a += b);
+                    }
+                    let n = hidden.len() as f32;
+                    acc.iter_mut().for_each(|a| *a /= n);
+                    acc
+                }
+                "cls" => hidden[0].clone(),
+                other => return Err(RuntimeError::Format(format!("encoder pooling '{other}' is not supported"))),
+            };
+            let len = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+            // SECURITY: a zero or non-finite vector is refused rather than returned as a fake direction (CWE-754).
+            if !len.is_finite() || len == 0.0 {
+                return Err(RuntimeError::Format("embedding is zero or not finite".into()));
+            }
+            v.iter_mut().for_each(|x| *x /= len);
+            return Ok((v, ids.len(), truncated));
+        }
         let mut state = self.new_state()?;
         let hidden = self.embeddings_block_hidden(&embeds, 0, &mut state, !spec.causal)?;
         let arch = &self.file.manifest().architecture;
@@ -2626,6 +3100,10 @@ impl NexusEngine {
                     break;
                 }
             };
+            if let Err(e) = self.prepare_ple(t, p, &h, state) {
+                result = Err(e);
+                break;
+            }
             if let Err(e) = self.forward_token_layers(p, state, &mut h, 0..exit) {
                 result = Err(e);
                 break;
@@ -2686,6 +3164,86 @@ impl NexusEngine {
         Ok(logits)
     }
 
+    /// Builds the Gemma 4 per-layer inputs of one token (NRT-3; Hugging Face `get_per_layer_inputs` +
+    /// `project_per_layer_inputs`, llama.cpp `build_inp_per_layer` + `project_per_layer_inputs`) and stores them in
+    /// `state` for position `pos`. Does nothing for a model without per-layer embeddings.
+    ///
+    /// For layer `l`: `ple_l = (RMSNorm(P_l * hidden / sqrt(H)) * w + E[token]_l * sqrt(P)) / sqrt(2)`, where `hidden` is
+    /// the scaled token embedding, `P_l` the layer's rows of `per_layer_model_proj`, `w` `per_layer_proj_norm` and
+    /// `E` `per_layer_token_embd`.
+    ///
+    /// # Security
+    /// The token id is bounds-checked against the table (CWE-125); all shapes were checked at load.
+    pub(crate) fn prepare_ple(&self, token_id: u32, pos: usize, hidden: &[f32], state: &mut InferenceState) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let Some(p) = arch.variant.ple_dim else {
+            return Ok(());
+        };
+        let n_layers = self.file.manifest().layers.len();
+        let lp = p * n_layers; // checked at load
+        if hidden.len() != arch.hidden_size {
+            return Err(RuntimeError::InvalidInput("residual length does not match hidden_size".into()));
+        }
+        let mut table = vec![0.0f32; lp];
+        embed_lookup_named(&self.file, "per_layer_token_embd.weight", token_id, &mut table)?;
+        let mut proj = vec![0.0f32; lp];
+        self.linear("per_layer_model_proj.weight", hidden, &mut proj, state)?;
+        let norm_w = self.get_norm("per_layer_proj_norm.weight")?;
+        let proj_scale = 1.0 / (arch.hidden_size as f32).sqrt();
+        let table_scale = (p as f32).sqrt();
+        let half = std::f32::consts::FRAC_1_SQRT_2;
+        let mut normed = vec![0.0f32; p];
+        for l in 0..n_layers {
+            let chunk = &mut proj[l * p..(l + 1) * p];
+            chunk.iter_mut().for_each(|x| *x *= proj_scale);
+            rmsnorm(chunk, norm_w, arch.rms_norm_eps, &mut normed)?;
+            for (j, out) in chunk.iter_mut().enumerate() {
+                *out = (normed[j] + table[l * p + j] * table_scale) * half;
+            }
+        }
+        state.ple = Some((pos, proj));
+        Ok(())
+    }
+
+    /// Adds layer `layer_pos`'s per-layer embedding to the residual stream (NRT-3 Gemma 4 E2B/E4B):
+    /// `hidden += RMSNorm(W_proj (gelu_tanh(W_gate hidden) * ple_l))`.
+    ///
+    /// # Security
+    /// Fails closed when the stored per-layer inputs belong to another position or have the wrong length, so a
+    /// stale vector is never applied (CWE-754, CWE-125).
+    fn apply_ple(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        pos: usize,
+        hidden: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let p = arch
+            .variant
+            .ple_dim
+            .ok_or_else(|| RuntimeError::Format("per-layer embedding tensors in a model without PLE".into()))?;
+        let slice = match &state.ple {
+            Some((at, v)) if *at == pos && v.len() >= (layer_pos + 1) * p => v[layer_pos * p..(layer_pos + 1) * p].to_vec(),
+            _ => {
+                return Err(RuntimeError::InvalidInput(
+                    "per-layer embedding inputs were not prepared for this token".into(),
+                ))
+            }
+        };
+        let mut g = vec![0.0f32; p];
+        self.linear(require_role(layer, "ple_gate")?, hidden, &mut g, state)?;
+        let mut gated = vec![0.0f32; p];
+        geglu_elementwise(&g, &slice, &mut gated)?;
+        let mut out = vec![0.0f32; arch.hidden_size];
+        self.linear(require_role(layer, "ple_proj")?, &gated, &mut out, state)?;
+        let mut normed = vec![0.0f32; arch.hidden_size];
+        rmsnorm(&out, self.get_norm(require_role(layer, "ple_post_norm")?)?, arch.rms_norm_eps, &mut normed)?;
+        hidden.iter_mut().zip(&normed).for_each(|(h, x)| *h += x);
+        Ok(())
+    }
+
     /// The scaled input embedding of one token id, exactly as `forward_token` builds it (tests and image prompts).
     pub fn token_embedding(&self, token_id: u32) -> Result<Vec<f32>> {
         let arch = &self.file.manifest().architecture;
@@ -2712,13 +3270,16 @@ impl NexusEngine {
     /// token unless `NEXUS_BATCHED_FORWARD=1|on|true` asks for the batched pass. Results are identical either way;
     /// this only picks the faster order. Models that fit in RAM are unaffected.
     fn batched_prefill_fits_ram(&self) -> bool {
-        if matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("1") | Ok("on") | Ok("true")) {
-            return true;
-        }
-        let ram = self.hardware.total_ram_bytes;
-        // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
-        let model: u64 = self.file.manifest().tensors.iter().fold(0u64, |a, t| a.saturating_add(t.byte_len));
-        ram == 0 || model <= ram / 2
+        // LAT-A9: decided once per engine (environment, RAM and manifest are fixed once loaded).
+        *self.batched_fit.get_or_init(|| {
+            if matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("1") | Ok("on") | Ok("true")) {
+                return true;
+            }
+            let ram = self.hardware.total_ram_bytes;
+            // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
+            let model: u64 = self.file.manifest().tensors.iter().fold(0u64, |a, t| a.saturating_add(t.byte_len));
+            ram == 0 || model <= ram / 2
+        })
     }
 
     pub fn batched_forward_supported(&self) -> bool {
@@ -2727,10 +3288,16 @@ impl NexusEngine {
         // expert routing and activation) and MLA attention (NRT-4).
         // NRT-4: MLA attention (DeepSeek) batches too: projections shared, each token then appended and attended
         // in order (`mla_project` + `mla_attend_token`).
+        // NRT-3: Gemma 4 per-layer embeddings and KV-shared layers run on the token path only.
+        let v = &self.file.manifest().architecture.variant;
         self.gpu_q8.is_none()
+            && v.ple_dim.is_none()
+            && v.kv_shared_from.is_none()
             && self.file.manifest().layers.iter().all(|l| {
-                // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`).
+                // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`). NRT-3: the Gemma 4 26B-A4B
+                // dense + expert layer (`pre_ffn_norm_2`) runs on the token path only.
                 matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe)
+                    && !l.tensors.contains_key("pre_ffn_norm_2")
             })
     }
 
@@ -2749,9 +3316,11 @@ impl NexusEngine {
         }
         let rows = self.tensor_out_rows(name)?;
         let mut outs: Vec<Vec<f32>> = (0..xs.len()).map(|_| vec![0.0f32; rows]).collect();
-        let big = xs
-            .first()
-            .is_some_and(|x| x.len().saturating_mul(rows) >= crate::MATVEC_PARALLEL_MIN_ELEMS);
+        // LAT-4: the work is the whole batch (items x rows x cols), not one item, so small projections such as K and
+        // V (128 x 896 on Qwen2.5 0.5B) shard over the pool during prefill instead of running on one thread.
+        let big = xs.first().is_some_and(|x| {
+            x.len().saturating_mul(rows).saturating_mul(xs.len()) >= crate::matvec_parallel_min_elems()
+        });
         matvec_tensor_batch(
             &self.file,
             name,
@@ -2821,8 +3390,13 @@ impl NexusEngine {
         if !self.batched_forward_supported() || items.len() == 1 {
             let mut out = Vec::with_capacity(items.len());
             for it in items {
-                let logits = self.forward_token(it.token, it.pos, states[it.state])?;
-                out.push(it.want_logits.then_some(logits));
+                // LAT-A1: items that want no logits skip the LM head (same KV / state, see forward_token_no_logits).
+                if it.want_logits {
+                    out.push(Some(self.forward_token(it.token, it.pos, states[it.state])?));
+                } else {
+                    self.forward_token_no_logits(it.token, it.pos, states[it.state])?;
+                    out.push(None);
+                }
             }
             return Ok(out);
         }
@@ -3358,6 +3932,11 @@ impl NexusEngine {
         let arch = &self.file.manifest().architecture;
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let mut v = v;
+        // NRT-3 Gemma 4 KV-shared layer: only the query is normed and rotated; nothing is appended.
+        let shared = arch.variant.kv_source_layer(layer.index) != Some(layer.index);
+        if shared && !(k.is_empty() && v.is_empty()) {
+            return Err(RuntimeError::Format(format!("KV-shared layer {} was given keys or values", layer.index)));
+        }
         // Qwen2/Qwen2.5-style attention adds a learned bias to the Q/K/V projections. Without it the
         // model produces fluent-looking garbage, so a bias present in the file is always applied and a
         // bias of the wrong length is refused (fail closed, CWE-20).
@@ -3383,11 +3962,11 @@ impl NexusEngine {
         if let Some(name) = layer.tensors.get("q_norm") {
             normalize_attention_heads(&mut q, head_dim, self.get_norm(name)?, arch.rms_norm_eps)?;
         }
-        if let Some(name) = layer.tensors.get("k_norm") {
+        if let Some(name) = layer.tensors.get("k_norm").filter(|_| !shared) {
             normalize_attention_heads(&mut k, head_dim, self.get_norm(name)?, arch.rms_norm_eps)?;
         }
         // Gemma 4: V is RMS-normalised per head with no weight.
-        if arch.variant.v_norm {
+        if arch.variant.v_norm && !shared {
             let ones = vec![1.0f32; head_dim];
             normalize_attention_heads(&mut v, head_dim, &ones, arch.rms_norm_eps)?;
         }
@@ -3429,9 +4008,14 @@ impl NexusEngine {
                 _ => {
                     let rp = state.rope_pos(pos)?;
                     rope_apply(&mut q, n_q, rp, &spec)?;
-                    rope_apply(&mut k, n_kv, rp, &spec)?;
+                    if !shared {
+                        rope_apply(&mut k, n_kv, rp, &spec)?;
+                    }
                 }
             }
+        }
+        if shared {
+            return Ok(q);
         }
 
         let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
@@ -3456,15 +4040,19 @@ impl NexusEngine {
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
         let sliding = variant.is_sliding_layer(layer.index);
-        let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
+        // NRT-3 Gemma 4: a KV-shared layer reads its source layer's cache (checked at load to exist, come earlier
+        // and be of the same kind); every other layer reads its own.
+        let cache_pos = variant
+            .kv_source_layer(layer.index)
+            .filter(|&src| src <= layer_pos)
+            .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", layer.index)))?;
+        let kv_cache = state.kv_caches.get_mut(cache_pos).and_then(|c| c.as_mut()).ok_or_else(|| {
             RuntimeError::Format(format!(
                 "missing KV cache for attention layer {}",
                 layer.index
             ))
         })?;
         let mut attn_out = vec![0.0f32; q_dim];
-        // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
-        let (kp, vp) = kv_cache.page_slices();
         let opts = AttentionOptions {
             window: if sliding {
                 variant.sliding_window
@@ -3478,18 +4066,74 @@ impl NexusEngine {
                 None => None,
             },
         };
-        gqa_attention_step_paged_ext(
-            q,
-            &kp,
-            &vp,
-            KV_PAGE_TOKENS,
-            kv_cache.seq_len,
-            n_q,
-            n_kv,
-            head_dim,
-            opts,
-            &mut attn_out,
-        )?;
+        // AR-21b: compressed pages are read in place (bit-identical to rebuilding them, without the rebuild).
+        if kv_cache.store() != crate::kv_store::KvStore::F32 {
+            let geo = crate::kv_attention::KvGeometry {
+                seq_len: kv_cache.seq_len,
+                n_q,
+                n_kv,
+                head_dim,
+                stride: kv_cache.kv_stride,
+                group: kv_cache.group,
+            };
+            let centre = kv_cache.centre.as_deref().map(|c| c.as_slice());
+            crate::kv_attention::attend_compressed(
+                q,
+                &kv_cache.k_pages,
+                &kv_cache.v_pages,
+                centre,
+                geo,
+                opts,
+                &mut attn_out,
+            )?;
+            return Ok(attn_out);
+        }
+        // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
+        let (kc, vc) = kv_cache.page_views();
+        let kp: Vec<&[f32]> = kc.iter().map(|c| c.as_ref()).collect();
+        let vp: Vec<&[f32]> = vc.iter().map(|c| c.as_ref()).collect();
+        // LAT-1 (latency plan): long attention spans are split by query head over the matvec pool. Each head runs
+        // the same arithmetic as the one-thread kernel, so the output is bit-identical; short spans stay on this
+        // thread because waking workers would cost more than the work.
+        let t_kernel = layer_profile::start();
+        let seq_len = kv_cache.seq_len;
+        let span = opts.window.map_or(seq_len, |w| seq_len.min(w));
+        let threads = crate::matvec_threads().min(n_q);
+        if threads > 1 && parallel_attention_enabled() && span * q_dim >= attn_parallel_min_work() {
+            let per = n_q.div_ceil(threads);
+            let mut items = Vec::with_capacity(threads);
+            let mut rest: &mut [f32] = &mut attn_out;
+            let mut h0 = 0;
+            while h0 < n_q {
+                let h1 = (h0 + per).min(n_q);
+                // SECURITY: disjoint output slices per head range, so workers never alias (CWE-362).
+                let (chunk, tail) = rest.split_at_mut((h1 - h0) * head_dim);
+                rest = tail;
+                items.push((h0..h1, chunk));
+                h0 = h1;
+            }
+            let (kp, vp) = (&kp, &vp);
+            crate::matvec_pool::run_shards(items, |(heads, chunk)| {
+                gqa_attention_step_paged_heads(
+                    q, kp, vp, KV_PAGE_TOKENS, seq_len, n_q, n_kv, head_dim, opts, heads, chunk,
+                )
+                .map_err(RuntimeError::from)
+            })?;
+        } else {
+            gqa_attention_step_paged_ext(
+                q,
+                &kp,
+                &vp,
+                KV_PAGE_TOKENS,
+                seq_len,
+                n_q,
+                n_kv,
+                head_dim,
+                opts,
+                &mut attn_out,
+            )?;
+        }
+        layer_profile::add(&layer_profile::ATTN_KERNEL_NS, t_kernel);
 
         Ok(attn_out)
     }
@@ -3533,19 +4177,35 @@ impl NexusEngine {
                 g[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[head_dim..]);
             }
             Some(g)
+        } else if let Some(v_name) = layer.tensors.get("v_proj") {
+            // LAT-8: q, k and v share the normalised input: one pool dispatch for all three.
+            let names = [require_role(layer, "q_proj")?, require_role(layer, "k_proj")?, v_name.as_str()];
+            self.linear_group(&names, norm_buf, &mut [&mut q[..], &mut k[..], &mut v[..]], state)?;
+            None
         } else {
             self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
             None
         };
-        self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
-        match layer.tensors.get("v_proj") {
-            Some(name) => self.linear(name, norm_buf, &mut v, state)?,
-            // Gemma 4 global layers have no V projection: V is the raw K projection (before the K norm and RoPE).
-            None if arch.family == "gemma4" => v.copy_from_slice(&k),
-            None => return Err(RuntimeError::Format(format!(
-                "layer {} missing required tensor role 'v_proj'",
-                layer.index
-            ))),
+        // NRT-3 Gemma 4: a KV-shared layer projects only its query (it has no K/V tensors, so the grouped q/k/v
+        // dispatch above did not run); it attends over its source layer's cache.
+        if arch.variant.kv_source_layer(layer.index) != Some(layer.index) {
+            k.clear();
+            v.clear();
+        } else {
+            let grouped_kv = gate.is_none() && layer.tensors.contains_key("v_proj");
+            if !grouped_kv {
+                self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
+            }
+            match layer.tensors.get("v_proj") {
+                Some(_) if grouped_kv => {}
+                Some(name) => self.linear(name, norm_buf, &mut v, state)?,
+                // Gemma 4 global layers have no V projection: V is the raw K projection (before the K norm and RoPE).
+                None if arch.family == "gemma4" => v.copy_from_slice(&k),
+                None => return Err(RuntimeError::Format(format!(
+                    "layer {} missing required tensor role 'v_proj'",
+                    layer.index
+                ))),
+            }
         }
 
         let mut attn_out = self.attn_post_qkv(layer, layer_pos, pos, q, k, v, state)?;
@@ -3861,12 +4521,14 @@ impl NexusEngine {
                 layer.index
             ))
         })?;
-        let (pages, _) = kv_cache.page_slices();
+        // MLA caches are always created as f32 (`new_state`), so these views borrow without copying.
+        let (page_cows, _) = kv_cache.page_views();
+        let pages: Vec<&[f32]> = page_cows.iter().map(|c| c.as_ref()).collect();
         let seq = kv_cache.seq_len;
         let geo = MlaHeadGeometry { dn, dr, dv, r };
         let mut attn_out = vec![0.0f32; n_h * dv];
         let work = n_h * seq * (r + dr);
-        let threads = if work >= crate::MATVEC_PARALLEL_MIN_ELEMS {
+        let threads = if work >= crate::matvec_parallel_min_elems() {
             crate::matvec_threads().clamp(1, n_h)
         } else {
             1
@@ -3916,7 +4578,9 @@ impl NexusEngine {
     /// 346 s without, and token-by-token with prefetch produced no token in 1500 s. The extra readers compete with the
     /// demand page faults instead of hiding them. It stays available as an opt-in for other disks.
     fn prefetch_on(&self) -> bool {
-        matches!(std::env::var("NEXUS_EXPERT_PREFETCH").as_deref(), Ok("1") | Ok("on") | Ok("true"))
+        // LAT-A9: read once per process; this is asked for every layer of every token.
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ON.get_or_init(|| matches!(std::env::var("NEXUS_EXPERT_PREFETCH").as_deref(), Ok("1") | Ok("on") | Ok("true")))
     }
 
     /// NRT-4: pages the named weight tensors in with many reads in flight at once, before they are used.
@@ -4058,8 +4722,8 @@ impl NexusEngine {
             self.linear_input_major(gate_name, &xs, &idx, &mut gate, state)?;
             self.linear_input_major(up_name, &xs, &idx, &mut up, state)?;
         } else {
-            self.linear(gate_name, norm_buf, &mut gate, state)?;
-            self.linear(up_name, norm_buf, &mut up, state)?;
+            // LAT-8: gate and up share the normalised input: one pool dispatch for both.
+            self.linear_group(&[gate_name, up_name], norm_buf, &mut [&mut gate[..], &mut up[..]], state)?;
         }
         // Biased dense MLPs (Granite Code): each bias is added right after its projection, before the activation.
         // SECURITY: add_bias checks each length against the projection width (CWE-787).
@@ -4090,7 +4754,7 @@ impl NexusEngine {
             // Zeroing first keeps every fallback (GPU offload, ternary kernel, adapter) on the same input.
             crate::neuro_gate::zero_inactive(&mut swiglu, &active);
             let on_gpu = self.gpu_q8.as_ref().is_some_and(|g| g.matches(down_name));
-            let threads = if swiglu.len() * proj_buf.len() >= crate::MATVEC_PARALLEL_MIN_ELEMS {
+            let threads = if swiglu.len() * proj_buf.len() >= crate::matvec_parallel_min_elems() {
                 crate::matvec_threads()
             } else {
                 1
@@ -4173,7 +4837,7 @@ impl NexusEngine {
             idx = crate::neuro_predictor::select_top(&scores, keep);
             gv = vec![0.0f32; idx.len()];
             let threads =
-                if idx.len() * hidden >= crate::MATVEC_PARALLEL_MIN_ELEMS { crate::matvec_threads() } else { 1 };
+                if idx.len() * hidden >= crate::matvec_parallel_min_elems() { crate::matvec_threads() } else { 1 };
             crate::neuro_predictor::rows_q8_0(self.file.tensor_bytes(ge)?, inter, hidden, &idx, x, &mut gv, threads)?;
             state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
         } else {
@@ -4194,7 +4858,7 @@ impl NexusEngine {
             idx = crate::neuro_predictor::select_top(&scores, keep);
             gv = idx.iter().map(|&i| full[i as usize]).collect();
         }
-        let threads = if idx.len() * hidden >= crate::MATVEC_PARALLEL_MIN_ELEMS { crate::matvec_threads() } else { 1 };
+        let threads = if idx.len() * hidden >= crate::matvec_parallel_min_elems() { crate::matvec_threads() } else { 1 };
         let mut uv = vec![0.0f32; idx.len()];
         crate::neuro_predictor::rows_q8_0(self.file.tensor_bytes(ue)?, inter, hidden, &idx, x, &mut uv, threads)?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
@@ -4452,6 +5116,102 @@ impl NexusEngine {
         Ok(())
     }
 
+    /// NRT-3 Gemma 4 26B-A4B feed-forward (llama.cpp `llm_build_gemma4`, Hugging Face `Gemma4TextDecoderLayer`):
+    ///
+    /// * `m1 = post_ffn_norm_1(GeGLU_dense(ffn_norm(x)))`;
+    /// * router logits `= W_router . (rms(x) * router_scale / sqrt(hidden))` (the RMS norm has no weight), softmax
+    ///   over every expert, top-k, renormalised to sum one ([`moe_topk_select`]);
+    /// * `m2 = post_ffn_norm_2(sum_e w_e * expert_scale[e] * down_e(gelu_tanh(gate_e . x2) * (up_e . x2)))` with
+    ///   `x2 = pre_ffn_norm_2(x)`;
+    /// * `x += post_ffn_norm(m1 + m2)`.
+    ///
+    /// `hidden` is the residual stream after attention; `norm_buf` and `proj_buf` are hidden-sized scratch.
+    ///
+    /// # Security
+    /// Every vector and the expert set were checked at load (see `NexusEngine::open`); the router's choices are
+    /// checked again against its row count before an expert name is built (CWE-129, CWE-125).
+    fn run_gemma4_moe_ffn(
+        &self,
+        layer: &LayerDescriptor,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let eps = arch.rms_norm_eps;
+        let h = hidden.len();
+        // SECURITY: the scratch buffers must be hidden-sized before the norms write into them (CWE-787).
+        if norm_buf.len() != h || proj_buf.len() != h {
+            return Err(RuntimeError::Format("Gemma 4 MoE scratch size mismatch".into()));
+        }
+
+        // Dense GeGLU branch.
+        rmsnorm(hidden, self.get_norm(require_role(layer, "ffn_norm")?)?, eps, norm_buf)?;
+        let gate_name = require_role(layer, "gate_proj")?;
+        let inter = self.tensor_out_rows(gate_name)?;
+        let (mut gate, mut up, mut act) = (vec![0.0f32; inter], vec![0.0f32; inter], vec![0.0f32; inter]);
+        self.linear(gate_name, norm_buf, &mut gate, state)?;
+        self.linear(require_role(layer, "up_proj")?, norm_buf, &mut up, state)?;
+        geglu_elementwise(&gate, &up, &mut act)?;
+        let mut mixed = vec![0.0f32; h];
+        self.linear(require_role(layer, "down_proj")?, &act, &mut mixed, state)?;
+        self.apply_post_norm(layer, "post_ffn_norm_1", &mut mixed, norm_buf)?;
+
+        // Router: weightless RMS norm of the residual, times router_scale / sqrt(hidden).
+        let router_name = require_role(layer, "router")?;
+        let num_experts = self.tensor_out_rows(router_name)?;
+        let rscale = self.get_norm(require_role(layer, "router_scale")?)?;
+        let ms = hidden.iter().map(|&v| f64::from(v) * f64::from(v)).sum::<f64>() / h as f64;
+        let inv = (1.0 / (ms + f64::from(eps)).sqrt() / (h as f64).sqrt()) as f32;
+        for ((o, &x), &s) in norm_buf.iter_mut().zip(hidden.iter()).zip(rscale) {
+            *o = x * inv * s;
+        }
+        let mut logits = vec![0.0f32; num_experts];
+        self.linear(router_name, norm_buf, &mut logits, state)?;
+        let top_k = layer.top_k.or(arch.num_experts_per_tok).unwrap_or(2).clamp(1, num_experts);
+        let selected = moe_topk_select(&logits, top_k);
+        state.experts_evaluated = state.experts_evaluated.saturating_add(selected.len() as u64);
+        state.experts_skipped =
+            state.experts_skipped.saturating_add(num_experts.saturating_sub(selected.len()) as u64);
+
+        // Expert branch on its own pre-norm.
+        rmsnorm(hidden, self.get_norm(require_role(layer, "pre_ffn_norm_2")?)?, eps, norm_buf)?;
+        let escale = self.get_norm(require_role(layer, "expert_scale")?)?;
+        let t_experts = layer_profile::start();
+        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e));
+        layer_profile::EXPERT_PASSES.fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        let mut moe = vec![0.0f32; h];
+        for (e, w) in selected {
+            // SECURITY: the router picks from its own rows; refuse anything else before indexing (CWE-129).
+            let s = *escale.get(e).ok_or_else(|| {
+                RuntimeError::Format(format!("router chose expert {e} outside 0..{num_experts} in layer {}", layer.index))
+            })?;
+            let g_name = require_role(layer, &format!("expert.{e}.gate_proj"))?;
+            let ei = self.tensor_out_rows(g_name)?;
+            let (mut g, mut u, mut a) = (vec![0.0f32; ei], vec![0.0f32; ei], vec![0.0f32; ei]);
+            self.linear(g_name, norm_buf, &mut g, state)?;
+            self.linear(require_role(layer, &format!("expert.{e}.up_proj"))?, norm_buf, &mut u, state)?;
+            geglu_elementwise(&g, &u, &mut a)?;
+            self.linear(require_role(layer, &format!("expert.{e}.down_proj"))?, &a, proj_buf, state)?;
+            let ws = w * s;
+            for (acc, &v) in moe.iter_mut().zip(proj_buf.iter()) {
+                *acc += ws * v;
+            }
+        }
+        layer_profile::add(&layer_profile::EXPERT_NS, t_experts);
+        self.apply_post_norm(layer, "post_ffn_norm_2", &mut moe, norm_buf)?;
+
+        for (m, &x) in mixed.iter_mut().zip(moe.iter()) {
+            *m += x;
+        }
+        self.apply_post_norm(layer, "post_ffn_norm", &mut mixed, norm_buf)?;
+        for (hv, &m) in hidden.iter_mut().zip(mixed.iter()) {
+            *hv += m;
+        }
+        Ok(())
+    }
+
     /// Runs one Mamba-2 mixer (`attn_norm` pre-norm, `in_proj`, [`mamba2_step`], `out_proj`) and adds it to the
     /// residual stream times `residual_scale` (Granite 4 hybrid, llama.cpp `build_granite_hybrid`; MA-25).
     fn run_mamba2_block(
@@ -4492,6 +5252,63 @@ impl NexusEngine {
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
             *h += rs * p;
+        }
+        Ok(())
+    }
+
+    /// Runs one LFM2 gated short convolution (NRT-3; Hugging Face `Lfm2ShortConv.slow_forward`, llama.cpp
+    /// `build_shortconv_block`): `attn_norm`, `in_proj` into `B, C, x`, `B * x` through a causal depthwise conv of
+    /// kernel `L` over this sequence's last `L - 1` inputs, times `C`, `out_proj`, and the residual add.
+    ///
+    /// # Security
+    /// Every length is checked against the hidden size before indexing (CWE-125, CWE-787); the kernel and the state
+    /// were sized from the same validated tensor shape at load and at `new_state`.
+    fn run_shortconv_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let h = arch.hidden_size;
+        let norm = self.get_norm(require_role(layer, "attn_norm")?)?;
+        rmsnorm(hidden, norm, arch.rms_norm_eps, norm_buf)?;
+        let (kernel, l) = self.shortconv_weights.get(&layer_pos).ok_or_else(|| {
+            RuntimeError::Format(format!("missing short-conv weights for layer {}", layer.index))
+        })?;
+        let mut bcx = vec![0.0f32; 3 * h];
+        self.linear(require_role(layer, "sc_in")?, norm_buf, &mut bcx, state)?;
+        let st = state.ssm_states[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!("missing short-conv state for layer {}", layer.index))
+        })?;
+        // SECURITY: the state must match the kernel it was built for (CWE-125).
+        if st.conv_state.len() != (l - 1) * h || kernel.len() != l * h {
+            return Err(RuntimeError::Format("short-conv state does not match its kernel".into()));
+        }
+        let (b, rest) = bcx.split_at(h);
+        let (c, x) = rest.split_at(h);
+        let mut y = vec![0.0f32; h];
+        for ch in 0..h {
+            let bx = b[ch] * x[ch];
+            let w = &kernel[ch * l..(ch + 1) * l];
+            // Window oldest first: state[0..l-1] then the current input, which meets the last tap.
+            let mut acc = w[l - 1] * bx;
+            for k in 0..l - 1 {
+                acc += w[k] * st.conv_state[k * h + ch];
+            }
+            y[ch] = c[ch] * acc;
+            // Shift the window by one token.
+            for k in 0..l.saturating_sub(2) {
+                st.conv_state[k * h + ch] = st.conv_state[(k + 1) * h + ch];
+            }
+            st.conv_state[(l - 2) * h + ch] = bx;
+        }
+        self.linear(require_role(layer, "sc_out")?, &y, proj_buf, state)?;
+        for (hv, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+            *hv += p;
         }
         Ok(())
     }
@@ -4682,6 +5499,22 @@ impl NexusEngine {
         }
     }
 
+    /// MPX-10: counters of lingering (hot) sessions of this model.
+    pub fn linger_stats(&self) -> crate::linger::LingerStats {
+        self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).linger.stats()
+    }
+
+    /// KV page format used by sessions created from now on (see [`crate::kv_store`]).
+    pub fn kv_store(&self) -> crate::kv_store::KvStore {
+        crate::kv_store::KvStore::from_u8(self.kv_store.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    /// Selects the KV page format for new sessions (opt-in compression; existing sessions keep theirs).
+    pub fn set_kv_store(&self, store: crate::kv_store::KvStore) {
+        self.kv_store
+            .store(store.as_u8(), std::sync::atomic::Ordering::Relaxed);
+    }
+
     /// Prefix cache counters.
     pub fn prefix_cache_stats(&self) -> PrefixCacheStats {
         self.prefix_cache
@@ -4754,7 +5587,8 @@ impl NexusEngine {
         // Prefix sharing: reuse whole KV pages of an earlier prompt that starts the same way (attention-only models;
         // an SSM state cannot be shared page-wise).
         let mut prefill_start = 0usize;
-        if use_prefix_cache && state.ssm_states.iter().all(Option::is_none) {
+        let late_prefix_eligible = use_prefix_cache && state.ssm_states.iter().all(Option::is_none);
+        if late_prefix_eligible {
             let hit = self
                 .prefix_cache
                 .lock()
@@ -4820,6 +5654,8 @@ impl NexusEngine {
             early_exit,
             spec_report: SpecReport::default(),
             prefix_offered: false,
+            late_prefix: late_prefix_eligible && prefill_start == 0,
+            confidence: Default::default(),
             image_spans: Vec::new(),
             pending_inject: Vec::new(),
             pending_inject_images: Vec::new(),
@@ -4834,6 +5670,12 @@ impl NexusEngine {
             think_tokens: 0,
             think_extensions: 0,
             forced: std::collections::VecDeque::new(),
+            logit_bias: Vec::new(),
+            live_updates: 0,
+            base_params: params.clone(),
+            compact: None,
+            compact_left: 0,
+            compactions: 0,
         })
     }
 
@@ -5319,6 +6161,9 @@ pub struct SpecReport {
     pub accepted: u64,
     /// KV tokens rolled back after a rejected draft suffix.
     pub rolled_back: u64,
+    /// AR-10: drafting was switched off mid-session because too few drafts were accepted.
+    #[serde(default)]
+    pub auto_off: bool,
 }
 
 /// What one decode step still needs from the model: `tokens[0]` is the sampled token, the rest are speculative
@@ -5359,6 +6204,10 @@ pub struct GenSession<'e> {
     /// Image soft-token runs of the prompt, fed as embeddings during prefill (NRT-1).
     image_spans: Vec<ImageSpan>,
     prefix_offered: bool,
+    /// AR-02: this cold session may recheck the prefix cache once, just before its first prefill chunk.
+    late_prefix: bool,
+    /// L9: top-1 probabilities of sampled steps (see [`crate::confidence`]).
+    confidence: crate::confidence::ConfidenceTracker,
     /// Tokens injected mid-generation and not yet run through the model (RCR-4 Safe Mutation Window mailbox).
     pending_inject: Vec<u32>,
     /// MPI-3: picture soft-token runs inside `pending_inject` (`start` relative to that buffer), fed as embeddings
@@ -5390,6 +6239,43 @@ pub struct GenSession<'e> {
     /// MPX-3: offset inside `pending_inject` where the answer that follows an injected turn begins (the carried
     /// partial answer, if any); applied to `answer_start` when the injection runs.
     pending_answer_mark: Option<usize>,
+    /// MPX-9: `(token id, bias)` added to the logits before each sampled token (validated; empty = off).
+    logit_bias: Vec<(u32, f32)>,
+    /// MPX-9: live parameter updates applied to this session.
+    live_updates: usize,
+    /// MPX-11: the request's own parameters (before any live update); a rewind starts over with them.
+    base_params: GenParams,
+    /// MPX-13: context compaction asked for by the request: `(keep_head, keep_tail)` tokens (None = off).
+    compact: Option<(usize, usize)>,
+    /// MPX-13: answer tokens the request still wants beyond what the context window allows (set when compaction
+    /// is turned on; carried, minus what was written, into the compacted session).
+    compact_left: usize,
+    /// MPX-13: compactions applied to this answer.
+    compactions: usize,
+}
+
+/// MPX-13: what one context compaction did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct CompactReport {
+    /// Tokens left out of the context (the middle).
+    pub dropped: usize,
+    /// Tokens kept (head plus tail; the marker is extra).
+    pub kept: usize,
+    /// Tokens of the new context that had to be computed again (the marker and the tail).
+    pub recomputed: usize,
+}
+
+/// MPX-13: most compactions one answer may make (`CWE-400`, `CWE-835`).
+pub const MAX_COMPACTIONS: usize = 32;
+/// MPX-13: a compaction happens when this many or fewer positions of the context window are left.
+pub const COMPACT_MARGIN: usize = 8;
+/// MPX-13: the smallest tail a compaction keeps (the text the model is continuing).
+pub const MIN_COMPACT_TAIL: usize = 32;
+
+/// MPX-13: the fixed text that marks where a compaction left tokens out, so the model and anyone reading the
+/// context see that something is missing (labelled lossy). Server text; nothing from the client goes in it.
+pub fn compaction_marker(dropped: usize) -> String {
+    format!("\n\n[... {dropped} earlier tokens were left out here to fit the context window ...]\n\n")
 }
 
 /// A saved point of a [`GenSession`] (RCR-6 rollback checkpoint): everything the session needs to continue exactly
@@ -5481,6 +6367,21 @@ impl<'e> GenSession<'e> {
         self.prefill_pos < self.prompt_ids.len()
     }
 
+    /// Prompt tokens still waiting for prefill (0 once decoding).
+    pub fn prefill_remaining(&self) -> usize {
+        self.prompt_ids.len().saturating_sub(self.prefill_pos)
+    }
+
+    /// Bytes the KV pages of this session hold in their stored format, summed over all attention layers.
+    pub fn kv_stored_bytes(&self) -> usize {
+        self.state
+            .kv_caches
+            .iter()
+            .flatten()
+            .map(KvLayerCache::stored_bytes)
+            .sum()
+    }
+
     /// KV pages of this session shared with the prefix cache (first attention layer).
     pub fn shared_kv_pages(&self) -> usize {
         self.state
@@ -5526,6 +6427,35 @@ impl<'e> GenSession<'e> {
     /// Feeds up to `max_tokens` prompt tokens through the model (chunked prefill: a scheduler passes a small
     /// chunk so running decodes are not stalled behind a long prompt). Returns `true` when prefill is complete.
     pub fn prefill(&mut self, max_tokens: usize) -> Result<bool> {
+        // AR-02 late lookup (arena-nexus-engine chapter 53, patch B): a session that missed the prefix cache when
+        // it was created rechecks it once before running any prompt token, because another request may have
+        // finished the same prefix in the meantime (two cold requests started together). Only an untouched session
+        // qualifies: nothing processed, no pictures, no injection, no adapter -- the same gates as the lookup at
+        // creation, so the KV attached is exactly what this session would have computed.
+        // SECURITY: never replaces non-empty state; pages are copied (truncated clones), not shared mutably (CWE-362).
+        if std::mem::take(&mut self.late_prefix)
+            && self.prefill_pos == 0
+            && self.state.tokens_processed == 0
+            && self.image_spans.is_empty()
+            && self.pending_inject.is_empty()
+            && self.injected == 0
+            && self.state.adapter.is_none()
+            && self.history.len() == self.prompt_ids.len()
+        {
+            let hit = self
+                .engine
+                .prefix_cache
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .late_lookup(&self.prompt_ids);
+            if let Some((kv, k)) = hit {
+                if kv.len() == self.state.kv_caches.len() {
+                    self.state.kv_caches = kv;
+                    self.state.tokens_processed = k;
+                    self.prefill_pos = k;
+                }
+            }
+        }
         let end = self
             .prefill_pos
             .saturating_add(max_tokens)
@@ -5548,14 +6478,23 @@ impl<'e> GenSession<'e> {
                 .filter(|&st| st > self.prefill_pos)
                 .min()
                 .unwrap_or(usize::MAX);
-            let stop = end.min(self.prefill_pos + PREFILL_SUBCHUNK).min(next_span);
+            let stop = end.min(self.prefill_pos + prefill_subchunk()).min(next_span);
             let toks = self.prompt_ids[self.prefill_pos..stop].to_vec();
-            let mut logits =
-                self.engine
-                    .forward_chain(&toks, self.prefill_pos, &mut self.state, false)?;
-            self.last_logits = logits
-                .pop()
-                .ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
+            // LAT-A2: only the chunk that ends the prompt needs logits; earlier chunks (and a chunk that stops at an
+            // image span, which sets `last_logits` itself) skip the LM head. Same KV cache, same final logits.
+            let ends_prompt = stop == self.prompt_ids.len();
+            let mut logits = self.engine.forward_chain_opt(
+                &toks,
+                self.prefill_pos,
+                &mut self.state,
+                false,
+                ends_prompt,
+            )?;
+            if ends_prompt {
+                self.last_logits = logits
+                    .pop()
+                    .ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
+            }
             self.prefill_pos = stop;
         }
         if !self.needs_prefill() && !self.prefix_offered {
@@ -5645,13 +6584,30 @@ impl<'e> GenSession<'e> {
             return Ok(None);
         }
         // MPX-7: cue tokens of a "think longer" extension are written as if the model had sampled them.
+        // L9: record the raw (pre-bias) top-1 probability of every step the sampler decides.
+        if self.forced.is_empty() {
+            self.confidence.observe(&self.last_logits);
+        }
         let mut tok = match self.forced.pop_front() {
             Some(t) => t,
-            None => self
+            None if self.logit_bias.is_empty() => self
                 .sampler
                 .sample(&self.last_logits, &self.history, &self.params)?,
+            None => {
+                // MPX-9: the bias is added to a copy, so the logits a checkpoint or a draft check sees stay raw.
+                let mut biased = self.last_logits.clone();
+                for &(id, b) in &self.logit_bias {
+                    // SECURITY: ids were range-checked against the vocabulary; `get_mut` keeps a model whose head
+                    // is narrower than its manifest from indexing past the end (CWE-129).
+                    if let Some(v) = biased.get_mut(id as usize) {
+                        *v += b;
+                    }
+                }
+                self.sampler.sample(&biased, &self.history, &self.params)?
+            }
         };
-        if self.step == 0 {
+        // MPX-13: a compacted session keeps the time to first token of the answer it continues.
+        if self.step == 0 && self.ttft_ms == 0.0 {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
         }
         tok = self.think_longer(tok);
@@ -5665,6 +6621,15 @@ impl<'e> GenSession<'e> {
         // MPX-7: no drafts while the thinking budget is enforced or a cue is being written: a drafted `</think>`
         // would enter the context before the budget check could replace it.
         let think_guard = self.min_think > 0 && (self.in_think || !self.forced.is_empty());
+        // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
+        if (self.drafter.is_some() || self.early_exit.is_some())
+            && crate::spec_auto_off::should_stop(self.spec_report.proposed, self.spec_report.accepted)
+            && crate::spec_auto_off::enabled()
+        {
+            self.drafter = None;
+            self.early_exit = None;
+            self.spec_report.auto_off = true;
+        }
         if think_guard {
             // Plain one-token step.
         } else if let Some(d) = &self.drafter {
@@ -5685,6 +6650,337 @@ impl<'e> GenSession<'e> {
     /// The sequence state a scheduler passes to `forward_batch` for this session's [`StepPlan`].
     pub fn state_mut(&mut self) -> &mut InferenceState {
         &mut self.state
+    }
+
+    /// MPX-10 hot session: keeps this session's KV (prompt and everything written so far that is in the cache) for
+    /// `ttl` under a new random id, so a later request that starts with the same tokens can start from it
+    /// ([`Self::resume_lingering`]) instead of prefilling them again. Call when the session has ended. Returns the
+    /// id and the number of tokens kept, or `None` when lingering is off or the session cannot linger: SSM or
+    /// hybrid state (it cannot be cut back to a shared prefix), a session adapter, or picture tokens.
+    ///
+    /// # Security
+    /// The KV stays in this process; only the holder of the id can resume it, once (CWE-639). Idle time, count and
+    /// tokens are bounded by the store (CWE-400).
+    pub fn linger(&self, ttl: std::time::Duration) -> Option<(String, usize)> {
+        if !self.can_share_kv() {
+            return None;
+        }
+        let kv_len = self.state.kv_caches.iter().flatten().map(|c| c.seq_len).next()?;
+        if kv_len == 0 || kv_len > self.history.len() {
+            return None;
+        }
+        let tokens = self.history[..kv_len].to_vec();
+        let id = self
+            .engine
+            .prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .linger
+            .put(tokens, self.state.kv_caches.clone(), ttl)?;
+        Some((id, kv_len))
+    }
+
+    /// MPX-10: takes the lingering session `id` and, when this session's prompt starts with its tokens, starts from
+    /// its KV instead of prefilling them (only before those tokens were prefilled). Returns the tokens reused (0
+    /// when the id is unknown, expired or used, nothing matches, or this session cannot share KV).
+    pub fn resume_lingering(&mut self, id: &str) -> usize {
+        match self.take_lingering(id) {
+            Some((kv, k)) => self.start_from_kv(kv, k),
+            None => 0,
+        }
+    }
+
+    /// MPX-10: the lingering KV for `id` cut to what this session's prompt shares with it (consumes the id).
+    pub(crate) fn take_lingering(&self, id: &str) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        if !self.can_share_kv() {
+            return None;
+        }
+        self.engine
+            .prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .linger
+            .take(id, &self.prompt_ids)
+    }
+
+    /// MPX-10: replaces the KV of the first `k` prompt tokens with `kv` when that skips prefill work. Returns `k`
+    /// when applied, else 0.
+    ///
+    /// # Security
+    /// Applied only when the layer layout matches and `k` lies inside the prompt (minus its last token), so the KV
+    /// cannot describe tokens other than this prompt's (CWE-664, CWE-20).
+    pub(crate) fn start_from_kv(&mut self, kv: Vec<Option<KvLayerCache>>, k: usize) -> usize {
+        let layout_ok = kv.len() == self.state.kv_caches.len()
+            && kv.iter().zip(&self.state.kv_caches).all(|(a, b)| a.is_some() == b.is_some())
+            && kv.iter().flatten().all(|c| c.seq_len == k);
+        if !layout_ok || k == 0 || k >= self.prompt_ids.len() || k <= self.prefill_pos || self.step > 0 {
+            return 0;
+        }
+        self.state.kv_caches = kv;
+        self.state.tokens_processed = k;
+        self.prefill_pos = k;
+        k
+    }
+
+    /// MPX-11 rewind and replace (V9, "edit my prompt while it answers"): starts the answer over for `new_prompt`.
+    /// The KV of the longest common prefix of this session's context and `new_prompt` is kept (copy-on-write, the
+    /// last prompt token is always recomputed); only the rest of the new prompt is prefilled, then a new answer is
+    /// written with the request's own parameters (live updates are dropped; the random stream starts again from the
+    /// seed; drafting is off). The result equals a fresh session on `new_prompt`. Returns the tokens kept.
+    ///
+    /// # Errors
+    /// `InvalidInput` for an empty prompt, ids outside the vocabulary, a prompt longer than the context window, or a
+    /// session whose state cannot be cut back (SSM or hybrid layers) or whose prompt holds pictures.
+    ///
+    /// # Security
+    /// Ids are range-checked and the prompt length is bounded by the context window before anything changes (CWE-20,
+    /// CWE-400); the kept KV describes exactly the shared tokens (CWE-664).
+    pub fn rewind(&mut self, new_prompt: Vec<u32>) -> Result<usize> {
+        if self.state.ssm_states.iter().any(Option::is_some) {
+            return Err(RuntimeError::InvalidInput(
+                "this model keeps a recurrent state that cannot be rewound to an earlier token".into(),
+            ));
+        }
+        if !self.image_spans.is_empty() || !self.pending_inject_images.is_empty() {
+            return Err(RuntimeError::InvalidInput("a prompt with pictures cannot be rewound".into()));
+        }
+        let vocab = self.engine.manifest().architecture.vocab_size;
+        // SECURITY: range check before any lookup or forward pass (CWE-20, CWE-129).
+        if new_prompt.is_empty() || new_prompt.iter().any(|&t| t as usize >= vocab) {
+            return Err(RuntimeError::InvalidInput("rewind prompt is empty or has ids outside the vocabulary".into()));
+        }
+        let mut next = self.engine.begin_session_inner(new_prompt, &self.base_params, SpecOptions::off(), false)?;
+        // The KV this session holds covers `history[..kv_len]`.
+        let kv_len = self.state.kv_caches.iter().flatten().map(|c| c.seq_len).next().unwrap_or(0);
+        let usable = next.prompt_ids.len().saturating_sub(1);
+        let k = self.history[..kv_len.min(self.history.len())]
+            .iter()
+            .zip(&next.prompt_ids)
+            .take(usable)
+            .take_while(|(a, b)| a == b)
+            .count();
+        next.state.adapter = self.state.adapter.clone();
+        if k > 0 {
+            let mut kv = self.state.kv_caches.clone();
+            for c in kv.iter_mut().flatten() {
+                c.truncate(k);
+            }
+            next.state.kv_caches = kv;
+            next.state.tokens_processed = k;
+            next.prefill_pos = k;
+        }
+        if self.min_think > 0 {
+            next.set_min_think_tokens(self.min_think)?;
+        }
+        *self = next;
+        Ok(k)
+    }
+
+    /// MPX-13 context compaction (V13), on request only: when the context window is nearly full, the answer goes on
+    /// in a shorter context made of the first `keep_head` tokens (system prompt and first turn), a fixed marker that
+    /// says how many tokens were left out, and the last `keep_tail` tokens. `max_tokens` then bounds the answer as
+    /// requested instead of the window. Lossy: the model no longer sees the middle.
+    ///
+    /// # Errors
+    /// `InvalidInput` when the sizes leave no room to drop anything (`keep_head + keep_tail` must be at most half
+    /// the window, `keep_tail` at least [`MIN_COMPACT_TAIL`]).
+    ///
+    /// # Security
+    /// Sizes are checked against the window (CWE-20); compactions per answer are bounded (CWE-400, CWE-835).
+    pub fn set_compaction(&mut self, keep_head: usize, keep_tail: usize) -> Result<()> {
+        let max_seq = self.engine.manifest().architecture.max_seq_len;
+        if keep_tail < MIN_COMPACT_TAIL || keep_head.saturating_add(keep_tail) > max_seq / 2 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "nexus_compact: keep_tail must be at least {MIN_COMPACT_TAIL} and keep_head + keep_tail at most {} \
+                 (half the context window)",
+                max_seq / 2
+            )));
+        }
+        self.compact = Some((keep_head, keep_tail));
+        self.compact_left = self.params.max_tokens.saturating_sub(self.step);
+        Ok(())
+    }
+
+    /// MPX-13: compactions applied to this answer.
+    pub fn compactions(&self) -> usize {
+        self.compactions
+    }
+
+    /// MPX-13: the tokens and text emitted so far (what a recompute of a compacted context does not produce again).
+    pub(crate) fn output_so_far(&self) -> (Vec<u32>, String) {
+        (self.output.tokens.clone(), self.output.text.clone())
+    }
+
+    /// MPX-13: the prompt this session was started from (after a compaction, the compacted context).
+    pub fn prompt_ids(&self) -> &[u32] {
+        &self.prompt_ids
+    }
+
+    /// MPX-13: the request's own parameters with the answer budget still left; a recompute after a preemption
+    /// starts the compacted context with these (live updates are replayed on top).
+    pub(crate) fn compacted_params(&self) -> GenParams {
+        let mut p = self.base_params.clone();
+        p.max_tokens = self.compact_left.max(1);
+        p
+    }
+
+    /// MPX-13: true at a step boundary when compaction is on, the window has at most [`COMPACT_MARGIN`] positions
+    /// left, the answer still wants more tokens than fit, and the context can be compacted.
+    pub fn wants_compaction(&self) -> bool {
+        let Some((head, tail)) = self.compact else { return false };
+        if self.done || self.needs_prefill() || self.compactions >= MAX_COMPACTIONS || !self.can_share_kv() {
+            return false;
+        }
+        // Held-back text (a possible stop string or a split character) must be out first, so a recompute of the
+        // compacted context after a preemption continues from text the caller already has.
+        if !self.pending_inject.is_empty() || !self.forced.is_empty() || self.output.has_pending() || self.decoder.has_pending() {
+            return false;
+        }
+        let max_seq = self.engine.manifest().architecture.max_seq_len;
+        let room = max_seq.saturating_sub(self.history.len());
+        let window_left = self.max_gen.saturating_sub(self.step);
+        room <= COMPACT_MARGIN
+            && self.compact_left.saturating_sub(self.step) > window_left
+            && self.history.len() > head + tail + 64
+    }
+
+    /// MPX-13: compacts the context now (see [`Self::set_compaction`]). The KV of the kept head is reused; the marker
+    /// and the tail are computed again (call `prefill` before the next step). Sampling state, output, stop
+    /// strings, live settings and timing carry over, so the answer continues seamlessly. Returns what it did.
+    ///
+    /// # Errors
+    /// `InvalidInput` when compaction is off or the context cannot be compacted (recurrent state, pictures,
+    /// adapter, or nothing to drop).
+    ///
+    /// # Security
+    /// The marker is fixed server text encoded as text (CWE-74); the new context is shorter than the window by
+    /// construction and re-checked by `begin_session_inner` (CWE-20, CWE-400).
+    pub fn compact(&mut self) -> Result<CompactReport> {
+        let Some((head, tail)) = self.compact else {
+            return Err(RuntimeError::InvalidInput("compaction is off for this request".into()));
+        };
+        if !self.can_share_kv() || !self.pending_inject.is_empty() {
+            return Err(RuntimeError::InvalidInput("this context cannot be compacted".into()));
+        }
+        let n = self.history.len();
+        if n <= head + tail + 64 {
+            return Err(RuntimeError::InvalidInput("nothing to compact".into()));
+        }
+        let head = head.min(self.prompt_ids.len());
+        let dropped = n - head - tail;
+        let marker = self.engine.tokenizer.encode(&compaction_marker(dropped), false);
+        let mut new_prompt = Vec::with_capacity(head + marker.len() + tail);
+        new_prompt.extend_from_slice(&self.history[..head]);
+        new_prompt.extend_from_slice(&marker);
+        new_prompt.extend_from_slice(&self.history[n - tail..]);
+        let left = self.compact_left.saturating_sub(self.step).max(1);
+        let mut params = self.params.clone();
+        params.max_tokens = left;
+        let mut next = self.engine.begin_session_inner(new_prompt, &params, SpecOptions::off(), false)?;
+        let kv_len = self.state.kv_caches.iter().flatten().map(|c| c.seq_len).next().unwrap_or(0);
+        let usable = next.prompt_ids.len().saturating_sub(1);
+        let k = self.history[..kv_len.min(n)]
+            .iter()
+            .zip(&next.prompt_ids)
+            .take(usable)
+            .take_while(|(a, b)| a == b)
+            .count();
+        if k > 0 {
+            let mut kv = self.state.kv_caches.clone();
+            for c in kv.iter_mut().flatten() {
+                c.truncate(k);
+            }
+            next.state.kv_caches = kv;
+            next.state.tokens_processed = k;
+            next.prefill_pos = k;
+        }
+        let recomputed = next.prompt_ids.len() - k;
+        // Carry everything that belongs to the answer rather than to the context.
+        let old = std::mem::replace(self, next);
+        self.sampler = old.sampler;
+        self.output = old.output;
+        self.decoder = old.decoder;
+        self.start = old.start;
+        self.ttft_ms = old.ttft_ms;
+        self.spec_report = old.spec_report;
+        self.logit_bias = old.logit_bias;
+        self.live_updates = old.live_updates;
+        self.base_params = old.base_params;
+        self.min_think = old.min_think;
+        self.think_markers = old.think_markers;
+        self.in_think = old.in_think;
+        self.think_tokens = old.think_tokens;
+        self.think_extensions = old.think_extensions;
+        self.compact = old.compact;
+        self.compact_left = left;
+        self.compactions = old.compactions + 1;
+        Ok(CompactReport { dropped, kept: head + tail, recomputed })
+    }
+
+    /// MPX-11 branch (V10): keeps this exact point (context and KV, shared copy-on-write) as a lingering session for
+    /// `ttl` and returns its id, its tokens and the request's own parameters. A second request built from those
+    /// tokens plus an injection and resumed from the id is the branch "with the injection", while this session goes
+    /// on without it. `None` when this session cannot share its KV (see [`Self::linger`]).
+    pub fn branch_point(&self, ttl: std::time::Duration) -> Option<(String, Vec<u32>, GenParams)> {
+        let (id, kept) = self.linger(ttl)?;
+        Some((id, self.history[..kept].to_vec(), self.base_params.clone()))
+    }
+
+    /// KV of this session may be cut back and shared: attention-only, no session adapter, no picture tokens.
+    fn can_share_kv(&self) -> bool {
+        self.state.ssm_states.iter().all(Option::is_none)
+            && self.state.adapter.is_none()
+            && self.image_spans.is_empty()
+    }
+
+    /// MPX-9 live parameter update (V12): changes temperature, top-k, top-p, repetition penalty, the request's stop
+    /// strings and the logit bias from the next sampled token on. No token is added and nothing in the KV cache
+    /// changes; the random stream continues, so the result equals a run that switched settings at the same step.
+    /// The whole update is checked before anything changes (all or nothing).
+    ///
+    /// Speculative drafts are exact only for plain greedy decoding, so an update that leaves greedy decoding (a
+    /// temperature, a repetition penalty or a logit bias) turns them off for the rest of the session.
+    ///
+    /// # Errors
+    /// `InvalidInput` for an empty update, a value out of range, bad stop strings or a bad logit bias.
+    ///
+    /// # Security
+    /// The patched parameters pass the same validation as a new request (`GenParams::validate`: CWE-20, NIST
+    /// SI-10); stop strings keep the model's own stops and their caps; logit-bias ids are range-checked and the
+    /// entry count is bounded (CWE-129, CWE-400). The output token cap cannot be raised here.
+    pub fn set_live_params(&mut self, update: &crate::sampler::LiveParams) -> Result<()> {
+        if update.is_empty() {
+            return Err(RuntimeError::InvalidInput("the parameter update changes nothing".into()));
+        }
+        let next = update.applied_to(&self.params)?;
+        let vocab = self.engine.manifest().architecture.vocab_size;
+        update.validate_logit_bias(vocab)?;
+        let stops = match &update.stop_sequences {
+            Some(s) => Some(combined_stop_sequences(&self.engine.file.manifest().tokenizer.stop_sequences, s)?),
+            None => None,
+        };
+        // Everything is valid: commit.
+        self.params = next;
+        if let Some(stops) = stops {
+            self.output.set_stops(stops);
+        }
+        if let Some(bias) = &update.logit_bias {
+            self.logit_bias = bias.iter().copied().filter(|&(_, b)| b != 0.0).collect();
+        }
+        let greedy = self.params.temperature <= 0.0
+            && (self.params.repetition_penalty - 1.0).abs() <= 1e-6
+            && self.logit_bias.is_empty();
+        if !greedy {
+            self.drafter = None;
+            self.early_exit = None;
+        }
+        self.live_updates += 1;
+        Ok(())
+    }
+
+    /// MPX-9: the sampling parameters in force now (after any live updates) and how many updates were applied.
+    pub fn live_params(&self) -> (&GenParams, usize) {
+        (&self.params, self.live_updates)
     }
 
     /// MPX-7 think longer (budget forcing): while the model is inside a thinking block, an end-of-thinking token
@@ -5901,7 +7197,8 @@ impl<'e> GenSession<'e> {
     }
 
     /// The logits the next token will be sampled from (after prefill: those after the last prompt position). Read-only;
-    /// used by reference checks (NRT-5).
+    /// used by reference checks (NRT-5). Only meaningful once prefill is complete: since LAT-A2 the chunks before the
+    /// last one compute no logits.
     pub fn current_logits(&self) -> &[f32] {
         &self.last_logits
     }
@@ -6140,6 +7437,7 @@ impl<'e> GenSession<'e> {
             cpu_matvecs: self.state.cpu_matvecs,
             gpu_q8_device: eng.gpu_q8.as_ref().map(|gpu| gpu.device().clone()),
             speculative: self.spec_report,
+            confidence: self.confidence.report(),
         }
     }
 }
@@ -6189,7 +7487,7 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
     // Small matrices stay serial (thread start-up would cost more than it saves); big ones are row-sharded.
     let big = nf
         .tensor_entry(tensor_name)
-        .map(|e| e.shape.iter().product::<usize>() >= crate::MATVEC_PARALLEL_MIN_ELEMS)
+        .map(|e| e.shape.iter().product::<usize>() >= crate::matvec_parallel_min_elems())
         .unwrap_or(false);
     matvec_tensor_threads(
         nf,
@@ -6323,8 +7621,74 @@ fn matvec_sharded(
     out: &mut [f32],
     threads: usize,
 ) -> Result<Option<()>> {
+    // LAT-A12 / LAT-20: more shards than threads lets the pool's dynamic task claiming even out cores that finish at
+    // different times; rows only move between threads, so results are unchanged (`NEXUS_MATVEC_SHARDS_PER_THREAD`,
+    // default 2 from the PC measurement).
+    let shards = (threads * crate::matvec_shards_per_thread()).min(rows).min(crate::sharding::MAX_TENSOR_SHARDS);
+    let Some(items) = shard_items(nf, entry, rows, cols, out, shards)? else {
+        return Ok(None);
+    };
+    // LAT-21: matrices below the old serial threshold are only split because the spinning pool dispatches in a few
+    // microseconds; if it is busy they run inline rather than paying a rayon wake-up.
+    let small = rows.saturating_mul(cols) < crate::MATVEC_PARALLEL_MIN_ELEMS;
+    let kernel = |item: ShardItem<'_>| run_shard_item(item, x);
+    if small {
+        crate::matvec_pool::run_shards_prefer_inline(items, kernel)?;
+    } else {
+        crate::matvec_pool::run_shards(items, kernel)?;
+    }
+    SHARDED_MATVECS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    Ok(Some(()))
+}
+
+/// One row shard of one weight tensor: the shard's rows (raw bytes, plus scales for ternary) and the disjoint slice
+/// of the output those rows write.
+struct ShardItem<'a> {
+    dtype: NexusTensorDtype,
+    rows: usize,
+    cols: usize,
+    group_size: usize,
+    data: &'a [u8],
+    scales: &'a [u8],
+    out: &'a mut [f32],
+}
+
+/// Runs one shard with the same per-row kernel as the serial path (so results are bit-identical).
+///
+/// # Errors
+/// A kernel length check failing, or an F32 shard that is not 4-byte aligned.
+fn run_shard_item(item: ShardItem<'_>, x: &[f32]) -> Result<()> {
+    let ShardItem { dtype, rows, cols, group_size, data, scales, out } = item;
+    match dtype {
+        NexusTensorDtype::Ternary2BitGrouped => matmul_packed_bytes(rows, cols, group_size, scales, data, x, out)?,
+        NexusTensorDtype::F32 => {
+            let w = bytemuck::try_cast_slice::<u8, f32>(data)
+                .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
+            matvec_f32(rows, cols, w, x, out)?
+        }
+        NexusTensorDtype::F16 => matvec_f16(rows, cols, data, x, out)?,
+        NexusTensorDtype::Q8_0 => matvec_q8_0(rows, cols, data, x, out)?,
+        NexusTensorDtype::Q4_0 => matvec_q4_0(rows, cols, data, x, out)?,
+    }
+    Ok(())
+}
+
+/// Splits `entry` (`rows x cols`) into `shards` contiguous row shards over its verified bytes, each with its own
+/// disjoint slice of `out`. `Ok(None)` when the layout cannot be sharded safely (unaligned F32 or a refused plan):
+/// the caller then runs serially.
+///
+/// # Security
+/// Plan lengths are verified against the real tensor bytes before any slicing (`CWE-125`, `CWE-190`); the shard
+/// count is bounded by the caller and by `plan_row_shards` (`CWE-400`); output slices are disjoint (`CWE-362`).
+fn shard_items<'a>(
+    nf: &'a NexusFile,
+    entry: &nexus_ollama::NexusTensorEntry,
+    rows: usize,
+    cols: usize,
+    out: &'a mut [f32],
+    shards: usize,
+) -> Result<Option<Vec<ShardItem<'a>>>> {
     use crate::sharding::{plan_row_shards, RowEncoding};
-    let shards = threads.min(rows);
     let (encoding, data, scales, group_size): (RowEncoding, &[u8], &[u8], usize) = match entry.dtype
     {
         NexusTensorDtype::Ternary2BitGrouped => {
@@ -6376,24 +7740,77 @@ fn matvec_sharded(
         };
         let d = &data[d_range];
         let sc = s_range.map(|r| &scales[r]).unwrap_or(&[][..]);
-        items.push((n, d, sc, chunk));
+        items.push(ShardItem { dtype, rows: n, cols, group_size, data: d, scales: sc, out: chunk });
     }
-    crate::matvec_pool::run_shards(items, |(sub_rows, d, sc, chunk)| -> Result<()> {
-        match dtype {
-            NexusTensorDtype::Ternary2BitGrouped => matmul_packed_bytes(sub_rows, cols, group_size, sc, d, x, chunk)?,
-            NexusTensorDtype::F32 => {
-                let w = bytemuck::try_cast_slice::<u8, f32>(d)
-                    .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
-                matvec_f32(sub_rows, cols, w, x, chunk)?
-            }
-            NexusTensorDtype::F16 => matvec_f16(sub_rows, cols, d, x, chunk)?,
-            NexusTensorDtype::Q8_0 => matvec_q8_0(sub_rows, cols, d, x, chunk)?,
-            NexusTensorDtype::Q4_0 => matvec_q4_0(sub_rows, cols, d, x, chunk)?,
+    Ok(Some(items))
+}
+
+/// LAT-8: several matvecs that share one input (q/k/v, or gate/up) in ONE pool dispatch: each tensor is split into
+/// row shards in proportion to its size and all shards go to the pool together, so the layer pays one fork/join
+/// instead of one per projection. Every row still runs the serial path's kernel, so results are bit-identical.
+/// Returns `Ok(false)` (nothing written) when the group cannot run this way (a tensor is missing, not 2-D, has a
+/// shape that does not match, or cannot be sharded); the caller then runs the projections one by one.
+///
+/// # Security
+/// Shapes are checked against `x` and each output before slicing (`CWE-125`); the total shard count is bounded by
+/// `MAX_TENSOR_SHARDS` per tensor and by the thread count (`CWE-400`); outputs are disjoint (`CWE-362`).
+pub(crate) fn matvec_tensor_group(nf: &NexusFile, names: &[&str], x: &[f32], outs: &mut [&mut [f32]]) -> Result<bool> {
+    if !crate::matvec_pool::pool_enabled() {
+        return Ok(false);
+    }
+    matvec_tensor_group_threads(nf, names, x, outs, crate::matvec_threads(), crate::matvec_parallel_min_elems())
+}
+
+/// [`matvec_tensor_group`] with an explicit thread count and size threshold (tests use `min_elems = 0` so tiny
+/// fixtures take the grouped path). Not a stable API.
+///
+/// # Security
+/// `threads` is clamped to [`crate::MATVEC_MAX_THREADS`] (`CWE-400`); see [`matvec_tensor_group`].
+#[doc(hidden)]
+pub fn matvec_tensor_group_threads(
+    nf: &NexusFile,
+    names: &[&str],
+    x: &[f32],
+    outs: &mut [&mut [f32]],
+    threads: usize,
+    min_elems: usize,
+) -> Result<bool> {
+    let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS);
+    if threads < 2 || names.len() != outs.len() || names.len() < 2 {
+        return Ok(false);
+    }
+    let mut entries = Vec::with_capacity(names.len());
+    let mut total = 0usize;
+    for (name, out) in names.iter().zip(outs.iter()) {
+        let Some(entry) = nf.tensor_entry(name) else { return Ok(false) };
+        if entry.shape.len() != 2 || entry.shape[1] != x.len() || entry.shape[0] != out.len() {
+            return Ok(false);
         }
-        Ok(())
-    })?;
-    SHARDED_MATVECS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    Ok(Some(()))
+        total = total.saturating_add(entry.shape[0].saturating_mul(entry.shape[1]));
+        entries.push(entry);
+    }
+    if total < min_elems {
+        return Ok(false);
+    }
+    let mut items = Vec::new();
+    for (entry, out) in entries.iter().zip(outs.iter_mut()) {
+        let (rows, cols) = (entry.shape[0], entry.shape[1]);
+        // Shards in proportion to this tensor's share of the work (at least one, at most one per thread).
+        let share = (rows.saturating_mul(cols).saturating_mul(threads)).div_ceil(total.max(1));
+        let shards = share.clamp(1, threads).min(rows).min(crate::sharding::MAX_TENSOR_SHARDS);
+        match shard_items(nf, entry, rows, cols, &mut **out, shards)? {
+            Some(mut v) => items.append(&mut v),
+            None => return Ok(false),
+        }
+    }
+    let kernel = |item: ShardItem<'_>| run_shard_item(item, x);
+    if total < crate::MATVEC_PARALLEL_MIN_ELEMS {
+        crate::matvec_pool::run_shards_prefer_inline(items, kernel)?;
+    } else {
+        crate::matvec_pool::run_shards(items, kernel)?;
+    }
+    SHARDED_MATVECS.fetch_add(names.len() as u64, std::sync::atomic::Ordering::Relaxed);
+    Ok(true)
 }
 
 /// Weight-sharing batched matvec: `outs[i] = W * xs[i]` for every input, reading each block of weight rows from
@@ -6477,9 +7894,12 @@ pub fn matvec_tensor_batch(
     }
     // Rows per cache chunk: about 256 KiB of weights, at least 4 rows.
     let chunk_rows = (256 * 1024 / data_stride.max(1)).clamp(4, 1024);
+    // LAT-4: with several items each row carries several items of work, so a thread may own as few as 16 rows
+    // (row ranges only change which thread runs a row, never the row's arithmetic: results are unchanged).
+    let min_rows = if xs.len() >= 4 { 16 } else { chunk_rows };
     let threads = threads
         .clamp(1, crate::MATVEC_MAX_THREADS)
-        .min(rows.div_ceil(chunk_rows).max(1));
+        .min(rows.div_ceil(min_rows).max(1));
     let rows_per_thread = rows.div_ceil(threads);
 
     // Split every output into one slice per thread.
@@ -6511,6 +7931,19 @@ pub fn matvec_tensor_batch(
             } else {
                 &[][..]
             };
+            // RTM-6: Q8_0 rows are decoded once for up to 8 items (bit-identical to the per-item
+            // kernel of the same mode). `None` = classic mode or no AVX2/F16C: per-item loop below.
+            if dtype == NexusTensorDtype::Q8_0 && xs.len() > 1 {
+                let mut dsts: Vec<&mut [f32]> =
+                    outs_t.iter_mut().map(|o| &mut o[r - row0..r - row0 + n]).collect();
+                if let Some(res) =
+                    nexus_ternary_kernels::fast_kernels::try_matmul_q8_0_multi(n, cols, d, xs, &mut dsts)
+                {
+                    res?;
+                    r += n;
+                    continue;
+                }
+            }
             for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
                 let dst = &mut o[r - row0..r - row0 + n];
                 match dtype {
@@ -6552,12 +7985,21 @@ fn matvec_batch_serial_fallback(
 /// # Security
 /// Strictly bounds-checks `token_id < vocab_size` and byte slice ranges (`CWE-125`, `CWE-190`).
 pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()> {
-    let entry = nf.tensor_entry("token_embd.weight").ok_or_else(|| {
-        RuntimeError::Format("missing required tensor 'token_embd.weight'".into())
+    embed_lookup_named(nf, "token_embd.weight", token_id, out)
+}
+
+/// Row `token_id` of the embedding-like table `name` (`[rows, cols]`), dequantised into `out` (`cols` long). Used for
+/// `token_embd.weight` and the Gemma 4 per-layer table (NRT-3).
+///
+/// # Security
+/// Row and length are bounds-checked before any byte is read (CWE-125, CWE-787).
+pub fn embed_lookup_named(nf: &NexusFile, name: &str, token_id: u32, out: &mut [f32]) -> Result<()> {
+    let entry = nf.tensor_entry(name).ok_or_else(|| {
+        RuntimeError::Format(format!("missing required tensor '{name}'"))
     })?;
     if entry.shape.len() != 2 {
         return Err(RuntimeError::Format(format!(
-            "token_embd.weight must be 2D, got {:?}",
+            "{name} must be 2D, got {:?}",
             entry.shape
         )));
     }
@@ -6905,6 +8347,32 @@ fn load_gdn_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<cra
     })
 }
 
+/// Reads and checks one LFM2 short-conv layer (NRT-3): `sc_in` is `[3 * hidden, hidden]`, `sc_out` is
+/// `[hidden, hidden]` and the depthwise kernel `sc_conv` is `[hidden, L]` with `2 <= L <= 16`.
+///
+/// # Security
+/// Shapes come from the untrusted model file and are checked before any state is sized from them (CWE-20, CWE-400).
+fn load_shortconv_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<(Vec<f32>, usize)> {
+    let h = nf.manifest().architecture.hidden_size;
+    let bad = |what: &str| RuntimeError::Format(format!("short-conv layer {}: {what}", layer.index));
+    let shape = |role: &str| -> Result<Vec<usize>> {
+        nf.tensor_entry(require_role(layer, role)?).map(|e| e.shape.clone()).ok_or_else(|| bad("missing tensor"))
+    };
+    if shape("sc_in")? != [3 * h, h] || shape("sc_out")? != [h, h] {
+        return Err(bad("projection shapes do not match the hidden size"));
+    }
+    let conv = shape("sc_conv")?;
+    let l = match conv.as_slice() {
+        [rows, l] if *rows == h && (2..=16).contains(l) => *l,
+        _ => return Err(bad("conv kernel must be [hidden, L] with 2 <= L <= 16")),
+    };
+    let w = nf.read_tensor_f32(require_role(layer, "sc_conv")?)?;
+    if w.len() != h * l || w.iter().any(|v| !v.is_finite()) {
+        return Err(bad("conv kernel values are invalid"));
+    }
+    Ok((w, l))
+}
+
 fn load_mamba2_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<OwnedMamba2Weights> {
     let arch = &nf.manifest().architecture;
     let bad = |what: &str| RuntimeError::Format(format!("Mamba-2 layer {}: {what}", layer.index));
@@ -7147,6 +8615,7 @@ mod mrope_tests {
             adapter: None,
             rope_shift: -5,
             mrope_block: Some((10, vec![[10, 10, 10], [10, 10, 11]])),
+            ple: None,
         };
         assert_eq!(st.rope_pos(12).unwrap(), 7);
         assert!(st.rope_pos(4).is_err());

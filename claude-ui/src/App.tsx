@@ -31,6 +31,7 @@ const RuntimeView = lazy(() => import("./views/Runtime").then((m) => ({ default:
 const ApiView = lazy(() => import("./views/Api").then((m) => ({ default: m.ApiView })));
 const ActivityView = lazy(() => import("./views/Activity").then((m) => ({ default: m.ActivityView })));
 const RouterView = lazy(() => import("./views/Router").then((m) => ({ default: m.RouterView })));
+const Router9View = lazy(() => import("./views/Router9").then((m) => ({ default: m.Router9View })));
 const SwarmView = lazy(() => import("./views/Swarm").then((m) => ({ default: m.SwarmView })));
 const FourthModeView = lazy(() => import("./views/FourthMode").then((m) => ({ default: m.FourthModeView })));
 const ResearchView = lazy(() => import("./views/Research").then((m) => ({ default: m.ResearchView })));
@@ -59,6 +60,7 @@ const VIEWS: Record<ViewId, ComponentType> = {
   help: HelpView,
   settings: SettingsView,
   router: RouterView,
+  router9: Router9View,
   swarm: SwarmView,
   fourth: FourthModeView,
   research: ResearchView,

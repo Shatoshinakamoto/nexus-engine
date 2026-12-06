@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime --test qwen35_token_trace -- --nocapture (x3 prompts); python -I scripts/real/llamacpp_token_trace.py --trace <trace> --server http://127.0.0.1:8090 --out <compare> (x3)

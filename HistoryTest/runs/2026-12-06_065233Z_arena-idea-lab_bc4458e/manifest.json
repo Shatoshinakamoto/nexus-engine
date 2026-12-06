@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "014d63ee8a72b8863773d1f0ae4baabc616c66f66f455acb0ad4998c5f479165",
+   "size": 1816
+  },
+  "command.txt": {
+   "sha256": "8cbb9eb002ac41854763070d55dce79d937cf571587fb703ed37e6ff2a522720",
+   "size": 286
+  },
+  "environment.md": {
+   "sha256": "8dd0ab2119807ec055bcfb5337ae04e43154e19083d5c9743eb0802d4340b616",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "de3a3c6020efccb979e7076b5fe9e487582635c7b3f421f3d4f1324503ffc92e",
+   "size": 2450
+  },
+  "projects/input/texts.sha256": {
+   "sha256": "cf90a3059ffa3cfa91339ade90f6cf6c42cde54e878c3b2c9d4867625c0972dd",
+   "size": 228
+  },
+  "results/summary.txt": {
+   "sha256": "bb79dac8de5eee9ea0583f6332a201b1c6cef8f8551fd838f50001716ce1752f",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9fea0ea6a8d445e2cee6c6578e55ba709769f6c411c6dd4a6b6de1c1ea050b95",
+  "run_id": "2026-12-06_064725Z_arena-idea-lab_bc4458e"
+ },
+ "run": {
+  "area": "arena-idea-lab",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bc4458e6ccbe9445e251978ae5a1308350bb4dbb",
+  "count_unit": "",
+  "date_utc": "2026-12-06T06:52:33Z",
+  "dirty": false,
+  "duration_s": 43.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_065233Z_arena-idea-lab_bc4458e",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Arena ideas lab L11: base + delta (task vectors) on SmolLM2-135M base vs Instruct",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

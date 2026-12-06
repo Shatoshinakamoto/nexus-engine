@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release -p nexus-runtime --no-fail-fast --lib --test desktop_tasks_server --test direct_load -- fourth_mode_developer_api desktop_tasks_cover_slices links_leading_outside

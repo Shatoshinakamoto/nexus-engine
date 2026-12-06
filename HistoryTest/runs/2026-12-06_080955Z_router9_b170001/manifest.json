@@ -1,0 +1,83 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "237fecc6688b6cd025cd601c0d622a94e41aad62445357dbb07e5538a5b89c28",
+   "size": 2018
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4394555a08863b7f619ac7032580f3bcc0bbb82aba1d21658c499c602d5ca6f7",
+   "size": 126
+  },
+  "logs/core.log": {
+   "sha256": "dce83d3214187f5298b333fe5fa7e2d1b06791294a0ea310506f3d1f7a87db50",
+   "size": 15652
+  },
+  "logs/proxy.log": {
+   "sha256": "5bba40be9fbc01cc3e071ca5cff793382cea9c03030686588f5bd9c0be59a57d",
+   "size": 7799
+  },
+  "logs/router9-clippy.log": {
+   "sha256": "2bc683fb4e4f4f21ee9ee39e2b8ecce2efe20d3b1be57bda5316aa519ab3d30a",
+   "size": 72
+  },
+  "logs/router9-unit.log": {
+   "sha256": "d52de89e00c2286c8c17b2978d47d5fd684ff1ca86674af5cd59f5cd015b876e",
+   "size": 2337
+  },
+  "logs/ui-test.log": {
+   "sha256": "bbe2ee1b9ab85df360f45ec374d4c3c27e0e2682924c461d690fbbcc958bb66c",
+   "size": 60353
+  },
+  "logs/ui-tsc.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "622fd4387d4a34de2b758621ef5598b04b7393aed2045fce53498b86cf58d8da",
+   "size": 279
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bedab9426e2a313d9eb426cc13c42e894012cbb2bd5f3ac2eb8a857fefa607fd",
+  "run_id": "2026-12-06_070559Z_router9_311e1e0-6"
+ },
+ "run": {
+  "area": "router9",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T08:09:55Z",
+  "commit": "b170001f901724216928ba900a9269d18e48cc72",
+  "count_unit": "",
+  "date_utc": "2026-12-06T08:09:55Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_080955Z_router9_b170001",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 620,
+  "record": "imported",
+  "redactions": {
+   "logs/core.log": {
+    "hostname": 3,
+    "secret": 1
+   }
+  },
+  "requested_by": "Improve 9router local models",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-router9 unit+clippy, nexus-proxy, bridge core, claude-ui tsc+tests",
+  "verdict": "pass",
+  "verdict_reason": "All suites pass on the committed tree."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-05_204840Z_runtime-mpx-linger-real_a280f4d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 37.8
+commit: a280f4d92d877d20d236e009ea5196ab3c78ac88
+machine: cloud

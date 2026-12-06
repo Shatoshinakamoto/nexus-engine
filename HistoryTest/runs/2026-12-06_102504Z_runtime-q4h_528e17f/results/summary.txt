@@ -1,0 +1,11 @@
+id: 2026-12-06_102504Z_runtime-q4h_528e17f
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 2
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 396.4
+commit: 528e17f9ad357402dc02d405a83ca2d7abe98dcb
+machine: cloud

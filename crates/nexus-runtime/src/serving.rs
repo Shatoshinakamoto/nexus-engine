@@ -58,6 +58,9 @@ pub struct BatchingConfig {
     pub kv_tokens: u64,
     /// Prompt tokens prefilled per request per tick.
     pub prefill_chunk: usize,
+    /// AR-18 (opt-in): prompt tokens prefilled per tick across ALL requests, first come first served; `0` = no
+    /// global budget (each prefilling request gets `prefill_chunk` every tick, the old behaviour).
+    pub prefill_budget: usize,
 }
 
 impl Default for BatchingConfig {
@@ -68,6 +71,7 @@ impl Default for BatchingConfig {
             max_queued: 128,
             kv_tokens: 65_536,
             prefill_chunk: 32,
+            prefill_budget: 0,
         }
     }
 }
@@ -126,6 +130,9 @@ impl BatchingConfig {
         if let Some(v) = get("NEXUS_BATCH_PREFILL_CHUNK") {
             c.prefill_chunk = v as usize;
         }
+        if let Some(v) = get("NEXUS_BATCH_PREFILL_BUDGET") {
+            c.prefill_budget = v as usize;
+        }
         // RCR-13: `serve --max-sessions N` (set once at start) turns batching on with N running requests and wins
         // over the environment, so the desktop can switch it on through an ordinary runtime argument.
         if let Some(n) = CLI_MAX_SESSIONS.get() {
@@ -151,6 +158,10 @@ impl BatchingConfig {
         }
         if self.prefill_chunk == 0 || self.prefill_chunk > 4096 {
             return Err("prefill_chunk must be 1..=4096".into());
+        }
+        // SECURITY: bounded work per tick (CWE-400); 0 keeps the per-request chunk only.
+        if self.prefill_budget > 65_536 {
+            return Err("prefill_budget must be 0..=65536".into());
         }
         Ok(())
     }
@@ -257,6 +268,16 @@ fn observe_queued_piece(q: &mut [Queued], piece: &str) {
     }
 }
 
+/// Charges `n` injected tokens of sequence `id` to the shared paged-KV ledger; `0` (an MPX-9 parameter update)
+/// charges nothing, since the ledger treats a zero append as a caller bug.
+fn kv_charge(cache: &mut crate::paged_kv::PagedKvCache, id: &str, n: usize) -> std::result::Result<(), String> {
+    if n == 0 {
+        return Ok(());
+    }
+    // SECURITY: `n` is at most MAX_INJECT_TOKENS (checked at queue time), so the cast cannot truncate (CWE-681).
+    cache.append(id, n as u32).map(|_| ())
+}
+
 /// When an injection enters the running generation (MPX-1, MPX-6).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum InjectWhen {
@@ -314,11 +335,36 @@ pub(crate) struct Queued {
     pub(crate) waited: usize,
     /// MPX-6: bounded tail of decoded text emitted since this boundary injection was queued.
     pub(crate) seen_text: String,
+    /// MPX-9: a live parameter update instead of tokens (`ids` is then empty and takes no KV rows).
+    pub(crate) params: Option<crate::sampler::LiveParams>,
+    /// MPX-11: `ids` is a whole new prompt: the answer starts over for it (rewind and replace).
+    pub(crate) rewind: bool,
+}
+
+/// MPX-11: most prompt tokens a rewind may carry (the session also bounds it by the context window).
+pub const MAX_REWIND_TOKENS: usize = 131_072;
+/// MPX-11: most branch requests that may wait for the next step boundary of one stream.
+pub const MAX_BRANCH_WAITERS: usize = 4;
+
+/// MPX-11: the point a branch starts from: a lingering session id, its tokens (context so far) and the request's
+/// own parameters.
+#[derive(Debug, Clone)]
+pub struct BranchPoint {
+    /// Lingering-session id to resume from (single use).
+    pub id: String,
+    /// The context at the branch point (prompt, injections and the answer so far).
+    pub tokens: Vec<u32>,
+    /// The request's own parameters.
+    pub params: GenParams,
 }
 
 impl Queued {
     /// Number of context positions (KV rows) this injection takes.
     pub(crate) fn len(&self) -> usize {
+        // MPX-11: a rewind's rows are charged after it is applied (the kept prefix is not new).
+        if self.rewind {
+            return 0;
+        }
         self.ids.len()
     }
 
@@ -328,6 +374,14 @@ impl Queued {
     /// MPX-1: a follow-up first re-opens the session (only after a stop-token end; anything else fails closed).
     /// MPX-2/3: the budget change is applied after the tokens are queued, so the context window check sees them.
     pub(crate) fn apply(&self, session: &mut GenSession<'_>) -> Result<()> {
+        // MPX-9: a parameter update adds no tokens; it changes sampling from the next token on.
+        if let Some(p) = &self.params {
+            return session.set_live_params(p);
+        }
+        // MPX-11: the answer starts over for a new prompt.
+        if self.rewind {
+            return session.rewind(self.ids.clone()).map(|_| ());
+        }
         if self.follow_up {
             session.reopen_for_follow_up()?;
         }
@@ -371,6 +425,49 @@ struct Mailbox {
     min_think: AtomicUsize,
     /// MPX-7: (thinking tokens in the last block, cues written), recorded when the request ends.
     think_report: Mutex<Option<(usize, usize)>>,
+    /// MPX-10: keep the finished session for this many seconds (0 = off); set before the request starts.
+    linger_secs: AtomicU64,
+    /// MPX-10: (id, tokens kept) of the lingering session, recorded when the request ends.
+    linger_report: Mutex<Option<(String, usize)>>,
+    /// MPX-10: the lingering session this request resumes from.
+    resume: Mutex<Resume>,
+    /// MPX-10: prompt tokens taken from the lingering session instead of being prefilled.
+    resumed_tokens: AtomicUsize,
+    /// MPX-11: rewinds applied (the answer started over), in order.
+    rewinds: AtomicUsize,
+    /// MPX-11: branch requests waiting for the next step boundary (bounded by `MAX_BRANCH_WAITERS`).
+    branch_waiters: Mutex<Vec<std::sync::mpsc::Sender<Option<BranchPoint>>>>,
+    /// MPX-13: context compaction asked for: `(keep_head, keep_tail)`; set before the request starts.
+    compact: Mutex<Option<(usize, usize)>>,
+    /// MPX-13: compactions applied, as (emitted tokens at that point, report), in order.
+    compactions: Mutex<Vec<(usize, crate::engine::CompactReport)>>,
+    /// LAT-23: true while a caller is inside [`RunningRequest::wait`] for this mailbox's request.
+    consumer_waiting: AtomicBool,
+    /// LAT-23: token callbacks that caller has finished (its `on_token` returned), for the end-of-request catch-up.
+    consumer_acked: AtomicUsize,
+    /// LAT-23: the batched request on this mailbox has ended; a branch asked for now gets a closed channel at once.
+    branches_closed: AtomicBool,
+}
+
+/// LAT-23: longest the scheduler waits, at the end of a request, for a caller inside `wait` to finish the token
+/// callbacks already sent, so that a branch asked for from one of those callbacks is answered from the final point
+/// instead of never. Short and bounded: a caller that is not reading costs at most this once per request.
+const CONSUMER_CATCH_UP: std::time::Duration = std::time::Duration::from_millis(20);
+
+/// MPX-11: how long a branch point waits for its branch request to resume it.
+const BRANCH_LINGER_SECS: u64 = 60;
+
+/// MPX-10: where a request stands with the lingering session it names.
+#[derive(Default)]
+enum Resume {
+    /// No resume asked.
+    #[default]
+    None,
+    /// Not taken yet: the id the client sent.
+    Pending(String),
+    /// Taken at the first admission (kept for a recompute after preemption, so it reuses the same KV), or `None`
+    /// when the id matched nothing.
+    Taken(Option<(Vec<Option<crate::engine::KvLayerCache>>, usize)>),
 }
 
 impl Mailbox {
@@ -380,13 +477,51 @@ impl Mailbox {
         if n > 0 {
             session.set_min_think_tokens(n)?;
         }
+        // MPX-13: context compaction, on request only (also on a recompute after a preemption).
+        if let Some((head, tail)) = *self.compact.lock().unwrap_or_else(|p| p.into_inner()) {
+            session.set_compaction(head, tail)?;
+        }
+        // MPX-10: start from the named lingering session's KV (taken once; reused as is after a preemption).
+        let mut r = self.resume.lock().unwrap_or_else(|p| p.into_inner());
+        if let Resume::Pending(id) = &*r {
+            let got = session.take_lingering(id);
+            *r = Resume::Taken(got);
+        }
+        if let Resume::Taken(Some((kv, k))) = &*r {
+            let used = session.start_from_kv(kv.clone(), *k);
+            if used > 0 {
+                self.resumed_tokens.store(used, Ordering::Relaxed);
+            }
+        }
         Ok(())
     }
 
-    /// MPX-7: see [`Injector::record_think`].
+    /// MPX-11: answers every waiting branch request with this session's current point.
+    fn serve_branches(&self, session: &GenSession<'_>) {
+        let waiters = std::mem::take(&mut *self.branch_waiters.lock().unwrap_or_else(|p| p.into_inner()));
+        if waiters.is_empty() {
+            return;
+        }
+        for tx in waiters {
+            // Each branch gets its own single-use lingering session (pages shared copy-on-write).
+            let point = session
+                .branch_point(std::time::Duration::from_secs(BRANCH_LINGER_SECS))
+                .map(|(id, tokens, params)| BranchPoint { id, tokens, params });
+            let _ = tx.send(point);
+        }
+    }
+
+    /// MPX-7 / MPX-10: see [`Injector::record_think`].
     fn record_think(&self, session: &GenSession<'_>) {
+        // MPX-11: a branch asked for just before the end starts from the finished answer.
+        self.serve_branches(session);
         if self.min_think.load(Ordering::Relaxed) > 0 {
             *self.think_report.lock().unwrap_or_else(|p| p.into_inner()) = Some(session.think_progress());
+        }
+        let secs = self.linger_secs.load(Ordering::Relaxed);
+        if secs > 0 && session.is_done() {
+            *self.linger_report.lock().unwrap_or_else(|p| p.into_inner()) =
+                session.linger(std::time::Duration::from_secs(secs));
         }
     }
 }
@@ -492,6 +627,8 @@ impl Injector {
             boundary: when == InjectWhen::Boundary,
             waited: 0,
             seen_text: String::new(),
+            params: None,
+            rewind: false,
         };
         if images.is_empty() {
             self.push(entry)
@@ -517,6 +654,8 @@ impl Injector {
             boundary: false,
             waited: 0,
             seen_text: String::new(),
+            params: None,
+            rewind: false,
         };
         self.inject_with_images_inner(entry, images)
     }
@@ -535,10 +674,52 @@ impl Injector {
         self.push(entry)
     }
 
+    /// MPX-9: queues a live parameter update (temperature, top-k, top-p, repetition penalty, stop strings, logit
+    /// bias) for the next step boundary (`Now`) or the next sentence or line end (`Boundary`). It goes through the
+    /// same ordered mailbox as injections, so it is replayed at the same point after a preemption and can be
+    /// undone like one.
+    ///
+    /// # Errors
+    /// An empty update, values out of range, a bad logit bias, `AfterAnswer`, or a full mailbox.
+    ///
+    /// # Security
+    /// Checked here against the request rules and the vocabulary before it is queued, and again by the session
+    /// against its current parameters (CWE-20, CWE-129); bounded mailbox (CWE-400).
+    pub fn set_params(&self, update: crate::sampler::LiveParams, when: InjectWhen) -> Result<()> {
+        if update.is_empty() {
+            return Err(RuntimeError::InvalidInput("the parameter update changes nothing".into()));
+        }
+        if when == InjectWhen::AfterAnswer {
+            return Err(RuntimeError::InvalidInput(
+                "a parameter update applies \"now\" or at a \"boundary\", not after the answer".into(),
+            ));
+        }
+        // SECURITY: each new value must be valid on its own (the defaults are valid, so any error is the update's).
+        update.applied_to(&crate::sampler::GenParams::default())?;
+        update.validate_logit_bias(self.vocab_size)?;
+        self.push(Queued {
+            ids: Vec::new(),
+            images: Vec::new(),
+            follow_up: false,
+            budget: InjectBudget::default(),
+            turn: false,
+            carry_answer: false,
+            boundary: when == InjectWhen::Boundary,
+            waited: 0,
+            seen_text: String::new(),
+            params: Some(update),
+            rewind: false,
+        })
+    }
+
     /// Checks and queues one injection under a single lock, so the scheduler sees it whole or not at all.
     fn push(&self, entry: Queued) -> Result<()> {
         let ids = &entry.ids;
-        if ids.is_empty() || ids.len() > crate::engine::MAX_INJECT_TOKENS {
+        // MPX-9: only a parameter update may carry no tokens.
+        let empty_ok = entry.params.is_some() && ids.is_empty();
+        // MPX-11: a rewind carries a whole prompt, bounded separately (and by the context window in the session).
+        let cap = if entry.rewind { MAX_REWIND_TOKENS } else { crate::engine::MAX_INJECT_TOKENS };
+        if (ids.is_empty() && !empty_ok) || ids.len() > cap {
             return Err(RuntimeError::InvalidInput(
                 "injection size out of range".into(),
             ));
@@ -693,9 +874,159 @@ impl Injector {
         *self.mailbox.think_report.lock().unwrap_or_else(|p| p.into_inner())
     }
 
+    /// MPX-10: when this request's answer has ended, keep its session (prompt and answer KV) for `secs` seconds
+    /// (1..=[`crate::linger::MAX_LINGER_SECS`]; 0 = off) under a random id, reported by [`Self::linger_report`].
+    /// The next request resumes it with [`Self::set_resume`].
+    ///
+    /// # Errors
+    /// `secs` above [`crate::linger::MAX_LINGER_SECS`].
+    ///
+    /// # Security
+    /// Bounded idle time (CWE-400); the id goes only to this request's caller.
+    pub fn set_linger_secs(&self, secs: u64) -> Result<()> {
+        // SECURITY: bounded idle time (CWE-400, NIST SC-5).
+        if secs > crate::linger::MAX_LINGER_SECS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "nexus_linger_secs must be 0..={}",
+                crate::linger::MAX_LINGER_SECS
+            )));
+        }
+        self.mailbox.linger_secs.store(secs, Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// MPX-10: start this request from the lingering session `id` (from an earlier request's
+    /// [`Self::linger_report`]) when its prompt starts with that session's tokens. An unknown, expired or used id
+    /// is not an error: the prompt is prefilled as usual and [`Self::resumed_tokens`] stays 0.
+    ///
+    /// # Errors
+    /// An id that is not 32 lower-case hex digits.
+    ///
+    /// # Security
+    /// Format allow-list before any lookup (CWE-20); the store compares ids in constant time (CWE-208).
+    pub fn set_resume(&self, id: &str) -> Result<()> {
+        if id.len() != 32 || !id.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+            return Err(RuntimeError::InvalidInput("nexus_resume must be a 32-digit lower-case hex id".into()));
+        }
+        *self.mailbox.resume.lock().unwrap_or_else(|p| p.into_inner()) = Resume::Pending(id.to_string());
+        Ok(())
+    }
+
+    /// MPX-10: (id, tokens kept) of this request's lingering session once it ended, when lingering was asked and
+    /// possible.
+    pub fn linger_report(&self) -> Option<(String, usize)> {
+        self.mailbox.linger_report.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    /// MPX-10: prompt tokens this request took from a lingering session instead of prefilling them.
+    pub fn resumed_tokens(&self) -> usize {
+        self.mailbox.resumed_tokens.load(Ordering::Relaxed)
+    }
+
+    /// MPX-11 rewind and replace: at the next step boundary the answer starts over for `prompt_ids` (a whole new
+    /// prompt, for example the user's edited message rendered with the chat template). The KV of the part the new
+    /// prompt shares with the current context is kept; the stream is told to drop everything it received
+    /// (`undone_at` gets 0) and [`Self::rewinds`] counts it. Earlier undo points are dropped.
+    ///
+    /// # Errors
+    /// Empty or oversized prompt (`MAX_REWIND_TOKENS`), ids outside the vocabulary, or a full mailbox. The session
+    /// refuses models with a recurrent state and prompts with pictures when it applies the rewind (the request then
+    /// ends with that error).
+    ///
+    /// # Security
+    /// Range-checked ids and bounded size before anything is queued (CWE-20, CWE-400).
+    pub fn rewind(&self, prompt_ids: &[u32]) -> Result<()> {
+        self.push(Queued {
+            ids: prompt_ids.to_vec(),
+            images: Vec::new(),
+            follow_up: false,
+            budget: InjectBudget::default(),
+            turn: false,
+            carry_answer: false,
+            boundary: false,
+            waited: 0,
+            seen_text: String::new(),
+            params: None,
+            rewind: true,
+        })
+    }
+
+    /// MPX-11: rewinds applied so far.
+    pub fn rewinds(&self) -> usize {
+        self.mailbox.rewinds.load(Ordering::Relaxed)
+    }
+
+    /// MPX-11 branch: asks for this request's current point (at its next step boundary, or its end). The answer is a
+    /// [`BranchPoint`] whose lingering session a second request resumes, so that request continues from exactly
+    /// here (with an injection, other settings, ...) while this one goes on unchanged. `None` arrives when the
+    /// session cannot share its KV; a closed channel means the request ended (with an error, or before the branch
+    /// could be taken) — never a receiver that blocks forever (LAT-23).
+    ///
+    /// # Errors
+    /// Too many branch requests waiting (`MAX_BRANCH_WAITERS`, CWE-400).
+    pub fn request_branch(&self) -> Result<std::sync::mpsc::Receiver<Option<BranchPoint>>> {
+        let mut w = self.mailbox.branch_waiters.lock().unwrap_or_else(|p| p.into_inner());
+        if self.mailbox.branches_closed.load(Ordering::Acquire) {
+            // LAT-23: the request already ended; the sender is dropped here, so the receiver reports a closed
+            // channel instead of blocking forever (CWE-833).
+            let (_tx, rx) = std::sync::mpsc::channel();
+            return Ok(rx);
+        }
+        // SECURITY: bounded waiters per stream (CWE-400).
+        if w.len() >= MAX_BRANCH_WAITERS {
+            return Err(RuntimeError::InvalidInput("too many branch requests waiting".into()));
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        w.push(tx);
+        Ok(rx)
+    }
+
+    /// MPX-11: answers waiting branch requests with `session`'s current point (serial path and scheduler, at step
+    /// boundaries).
+    pub(crate) fn serve_branches(&self, session: &GenSession<'_>) {
+        self.mailbox.serve_branches(session);
+    }
+
+    /// MPX-11: records a rewind (the stream drops everything it received).
+    pub(crate) fn record_rewind(&self) {
+        self.mailbox.rewinds.fetch_add(1, Ordering::Relaxed);
+        self.mailbox.undone_at.lock().unwrap_or_else(|p| p.into_inner()).push(0);
+    }
+
     /// MPX-7: applies this request's thinking budget to a new session (serial path, scheduler admission).
     pub(crate) fn prepare_session(&self, session: &mut GenSession<'_>) -> Result<()> {
         self.mailbox.prepare_session(session)
+    }
+
+    /// MPX-13 context compaction (lossy, on request only): when the context window is nearly full, the answer goes
+    /// on in a context made of the first `keep_head` tokens, a marker saying how many were left out, and the last
+    /// `keep_tail` tokens. Set before the request starts; the session checks the sizes against its window.
+    ///
+    /// # Errors
+    /// `keep_tail` below [`crate::engine::MIN_COMPACT_TAIL`] or sizes above 1 << 20 (the session checks the window).
+    ///
+    /// # Security
+    /// Bounded sizes (CWE-20, CWE-400); compactions per answer are capped by the session.
+    pub fn set_compaction(&self, keep_head: usize, keep_tail: usize) -> Result<()> {
+        if keep_tail < crate::engine::MIN_COMPACT_TAIL || keep_head > 1 << 20 || keep_tail > 1 << 20 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "nexus_compact: keep_tail must be at least {} and both sizes at most {}",
+                crate::engine::MIN_COMPACT_TAIL,
+                1 << 20
+            )));
+        }
+        *self.mailbox.compact.lock().unwrap_or_else(|p| p.into_inner()) = Some((keep_head, keep_tail));
+        Ok(())
+    }
+
+    /// MPX-13: compactions applied so far, as (emitted tokens at that point, report).
+    pub fn compactions(&self) -> Vec<(usize, crate::engine::CompactReport)> {
+        self.mailbox.compactions.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    /// MPX-13: records a compaction after `emitted` tokens (serial path).
+    pub(crate) fn record_compaction(&self, emitted: usize, r: crate::engine::CompactReport) {
+        self.mailbox.compactions.lock().unwrap_or_else(|p| p.into_inner()).push((emitted, r));
     }
 
     /// MPX-7: records the session's thinking counts when it ends.
@@ -796,21 +1127,27 @@ impl RunningRequest {
     /// Blocks, calling `on_token` for each token, until the request finishes. `on_token` returning `false`
     /// cancels the request.
     pub fn wait<F: FnMut(u32, &str) -> bool>(self, mut on_token: F) -> Result<GenerationResult> {
-        loop {
+        // LAT-23: tell the scheduler a caller is reading, and count finished callbacks (see `CONSUMER_CATCH_UP`).
+        let mailbox = Arc::clone(&self.injector.mailbox);
+        mailbox.consumer_waiting.store(true, Ordering::Release);
+        let out = loop {
             match self.rx.recv() {
                 Ok(Event::Token(t, piece)) => {
                     if !on_token(t, &piece) {
                         self.cancel.store(true, Ordering::Relaxed);
                     }
+                    mailbox.consumer_acked.fetch_add(1, Ordering::AcqRel);
                 }
-                Ok(Event::Done(r)) => return r,
+                Ok(Event::Done(r)) => break r,
                 Err(_) => {
-                    return Err(RuntimeError::InvalidInput(
+                    break Err(RuntimeError::InvalidInput(
                         "batching scheduler stopped".into(),
                     ));
                 }
             }
-        }
+        };
+        mailbox.consumer_waiting.store(false, Ordering::Release);
+        out
     }
 }
 
@@ -928,6 +1265,9 @@ impl BatchHandle {
         let (etx, erx): (Sender<Event>, Receiver<Event>) = channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let mailbox = Arc::clone(&injector.mailbox);
+        // LAT-23: a new request on this mailbox starts its callback count at zero.
+        mailbox.consumer_acked.store(0, Ordering::Release);
+        mailbox.branches_closed.store(false, Ordering::Release);
         // RCR-5 part 2: an adapter scoped to the calling request (`RequestAdapterGuard`) travels with it to the
         // scheduler thread, where the session is created.
         let adapter = adapter.or_else(crate::adapter_library::request_adapter);
@@ -966,6 +1306,12 @@ struct Pending {
     injections: Vec<(usize, Queued)>,
     /// RCR-5: this request's own LoRA adapter (re-attached on every admission, including after preemption).
     adapter: Option<Arc<crate::lora_overlay::LoraOverlay>>,
+    /// MPX-13: callbacks produced before the last compaction; a recompute after a preemption starts the compacted
+    /// context and counts on from here, so delivery and the injection log stay in step.
+    produced_base: usize,
+    /// MPX-13: tokens and text written before the last compaction; a recompute of the compacted context does not
+    /// write them again, so they are put in front of its result.
+    prior_output: (Vec<u32>, String),
 }
 
 struct Active<'e> {
@@ -974,6 +1320,8 @@ struct Active<'e> {
     produced: usize,
     /// Logged injections already re-applied by this incarnation (after a preemption).
     replayed: usize,
+    /// MPX-13: output from before the compacted context this incarnation started from (not in its session).
+    prior: (Vec<u32>, String),
     /// RCR-6: checkpoints taken just before each fresh injection of this incarnation, oldest first (at most
     /// `MAX_UNDO_POINTS`). A recompute preemption drops them, so an undo after one is refused, not guessed.
     undo: Vec<UndoPoint<'e>>,
@@ -1032,6 +1380,24 @@ impl NexusEngine {
         batch.submit(prompt_ids, params, self.manifest().architecture.vocab_size)
     }
 
+    /// [`Self::submit_batched`] with a prepared injector (MPX-7 thinking budget, MPX-10 linger or resume set before
+    /// the request is admitted, so the scheduler sees them at admission).
+    ///
+    /// # Errors
+    /// As [`Self::submit_batched`].
+    pub fn submit_batched_with_injector(
+        &self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        injector: Injector,
+    ) -> Result<RunningRequest> {
+        let batch = self.batcher.get().ok_or_else(|| {
+            RuntimeError::InvalidInput("batching is not enabled for this engine".into())
+        })?;
+        params.validate()?;
+        batch.submit_with(prompt_ids, params, injector, None)
+    }
+
     /// [`Self::submit_batched`] for a request with its own LoRA adapter (RCR-5): it shares each batched pass over
     /// the base weights with requests that use other adapters or none, and gets only its own correction.
     ///
@@ -1048,6 +1414,40 @@ impl NexusEngine {
         })?;
         params.validate()?;
         batch.submit_with(prompt_ids, params, self.new_injector(), Some(adapter))
+    }
+
+    /// Generation from prompt token ids that takes injections and session settings from `injector` (MPX-11
+    /// branches: the ids of a [`BranchPoint`] plus an injection, resumed from its lingering session). Through the
+    /// batching scheduler when it is on, otherwise a serial session.
+    ///
+    /// # Errors
+    /// Invalid parameters, a prompt longer than the context window, ids outside the vocabulary, or a failed step.
+    ///
+    /// # Security
+    /// Ids are range-checked before any work (CWE-20, CWE-129); parameters validated as for `generate`.
+    pub fn generate_ids_injectable<F>(
+        &self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        injector: &Injector,
+        on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        params.validate()?;
+        let vocab = self.manifest().architecture.vocab_size;
+        // SECURITY: ids come from a branch point plus a tokenized injection; checked anyway (CWE-20).
+        if prompt_ids.is_empty() || prompt_ids.iter().any(|&t| t as usize >= vocab) {
+            return Err(RuntimeError::InvalidInput("prompt ids are empty or outside the vocabulary".into()));
+        }
+        if let Some(batch) = self.batcher.get() {
+            return batch.submit_with(prompt_ids, params, injector.clone(), None)?.wait(on_token);
+        }
+        let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
+        injector.prepare_session(&mut session)?;
+        session.prefill(usize::MAX)?;
+        crate::mid_prompt::drive(session, injector, on_token)
     }
 
     /// A new injector bound to this model's vocabulary, for [`Self::generate_chat_injectable`].
@@ -1083,6 +1483,8 @@ impl NexusEngine {
                 .wait(on_token);
         }
         let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
+        // MPX-10: a resumed session must start from the lingering KV before the prompt is prefilled.
+        injector.prepare_session(&mut session)?;
         session.prefill(usize::MAX)?;
         crate::mid_prompt::drive(session, injector, on_token)
     }
@@ -1189,6 +1591,10 @@ fn scheduler_thread(
         let mut backlog = vec![first];
         let mut active: Vec<(String, Active<'_>)> = Vec::new();
         loop {
+            // 0. LAT-23: pace requests whose caller is reading (inside `wait`) to at most `CONSUMER_MAX_AHEAD` token
+            // callbacks ahead of it, so an injection, undo or branch asked for from callback n is seen by the next
+            // step boundary instead of after the scheduler has raced to the end. Bounded per tick (CWE-400, CWE-833).
+            pace_consumers(&active, &pending);
             // 1. Intake: everything that arrived since the last tick.
             while let Ok(s) = rx.try_recv() {
                 backlog.push(s);
@@ -1248,7 +1654,8 @@ fn scheduler_thread(
                             id.clone(),
                             Active {
                                 session,
-                                produced: 0,
+                                produced: p.produced_base,
+                                prior: p.prior_output.clone(),
                                 replayed: 0,
                                 undo: Vec::new(),
                             },
@@ -1288,6 +1695,9 @@ fn scheduler_thread(
             let ids: Vec<String> = active.iter().map(|(i, _)| i.clone()).collect();
             let mut plans: Vec<(String, StepPlan)> = Vec::new();
             let mut finished: Vec<(String, std::result::Result<(), RuntimeError>)> = Vec::new();
+            // AR-18: prompt tokens this tick may still prefill across all requests (arrival order = first served),
+            // so a burst of long prompts cannot stall the requests that are already answering.
+            let mut prefill_left = if cfg.prefill_budget == 0 { usize::MAX } else { cfg.prefill_budget };
             for id in ids {
                 let Some(pos) = active.iter().position(|(i, _)| *i == id) else {
                     continue;
@@ -1331,6 +1741,7 @@ fn scheduler_thread(
                     produced,
                     replayed,
                     undo,
+                    prior,
                 } = act;
                 // RCR-4 Safe Mutation Window: before this decode step, re-apply logged injections that a recompute
                 // reached again, then take new ones from the caller's mailbox (logged for future recomputes).
@@ -1383,7 +1794,8 @@ fn scheduler_thread(
                         let ids = ids.clone();
                         // SECURITY: injected tokens occupy KV rows, so they are charged to the shared paged-KV
                         // ledger like prompt tokens; a request that no longer fits fails visibly (CWE-400).
-                        if let Err(e) = sched.cache_mut().append(&id, ids.len() as u32) {
+                        // MPX-9: a parameter update takes no KV rows (the ledger refuses a zero append).
+                        if let Err(e) = kv_charge(sched.cache_mut(), &id, ids.len()) {
                             inject_err = Some(RuntimeError::InvalidInput(format!(
                                 "replayed injection does not fit the batching KV budget: {e}"
                             )));
@@ -1397,6 +1809,8 @@ fn scheduler_thread(
                     if inject_err.is_none() && *replayed == p.injections.len() {
                         // MPX-1: an answer that ended on its stop token takes exactly one waiting follow-up (the
                         // next one waits for the follow-up's own answer to end); a running one takes `now` items.
+                        // MPX-11: branch requests get this exact point (live, not a replay) before it changes.
+                        p.mailbox.serve_branches(session);
                         let from_deferred = session.is_done();
                         let mut fresh: std::collections::VecDeque<Queued> = if from_deferred {
                             p.mailbox
@@ -1415,7 +1829,7 @@ fn scheduler_thread(
                             let checkpoint = session.checkpoint();
                             // A fresh injection that does not fit the KV pool this tick stays queued (in order)
                             // and is retried at a later step boundary, when other requests have freed pages.
-                            if sched.cache_mut().append(&id, ids.len() as u32).is_err() {
+                            if kv_charge(sched.cache_mut(), &id, ids.len()).is_err() {
                                 if from_deferred {
                                     // The follow-up goes back to the head of its queue (order kept).
                                     p.mailbox.deferred.lock().unwrap_or_else(|e| e.into_inner()).push_front(ids);
@@ -1429,6 +1843,27 @@ fn scheduler_thread(
                                 break;
                             }
                             match ids.apply(session) {
+                                Ok(()) if ids.rewind => {
+                                    // MPX-11: the answer starts over for the new prompt. The ledger now holds that
+                                    // prompt (SECURITY: a prompt that no longer fits fails visibly, CWE-400); a
+                                    // recompute after preemption starts from it with nothing to replay.
+                                    let _ = sched.cache_mut().truncate(&id, 0);
+                                    if let Err(e) = kv_charge(sched.cache_mut(), &id, ids.ids.len()) {
+                                        inject_err = Some(RuntimeError::InvalidInput(format!(
+                                            "rewound prompt does not fit the batching KV budget: {e}"
+                                        )));
+                                        break;
+                                    }
+                                    p.prompt_ids = ids.ids.clone();
+                                    p.injections.clear();
+                                    *replayed = 0;
+                                    *produced = 0;
+                                    p.delivered = 0;
+                                    undo.clear();
+                                    p.mailbox.rewinds.fetch_add(1, Ordering::Relaxed);
+                                    p.mailbox.undone_at.lock().unwrap_or_else(|e| e.into_inner()).push(0);
+                                    stats.injected.fetch_add(1, Ordering::Relaxed);
+                                }
                                 Ok(()) => {
                                     // SECURITY: bounded checkpoints per request (CWE-400); oldest dropped first.
                                     if undo.len() >= MAX_UNDO_POINTS {
@@ -1471,6 +1906,48 @@ fn scheduler_thread(
                         continue;
                     }
                 }
+                // MPX-13: compaction at a live step boundary (not while a preempted request replays its log).
+                if *replayed == p.injections.len() && session.wants_compaction() {
+                    match session.compact() {
+                        Ok(r) => {
+                            // SECURITY: the ledger now holds the compacted context; one that no longer fits fails
+                            // visibly (CWE-400). A recompute after preemption starts from it, replaying only live
+                            // parameter updates (they carry no tokens).
+                            let _ = sched.cache_mut().truncate(&id, 0);
+                            if let Err(e) = kv_charge(sched.cache_mut(), &id, session.prompt_ids().len()) {
+                                finished.push((
+                                    id,
+                                    Err(RuntimeError::InvalidInput(format!(
+                                        "compacted context does not fit the batching KV budget: {e}"
+                                    ))),
+                                ));
+                                continue;
+                            }
+                            p.prompt_ids = session.prompt_ids().to_vec();
+                            p.params = session.compacted_params();
+                            // The session's output before this compaction (its own carried output, after what an
+                            // earlier incarnation left in `prior`).
+                            let (toks, text) = session.output_so_far();
+                            let mut all = prior.clone();
+                            all.0.extend_from_slice(&toks);
+                            all.1.push_str(&text);
+                            p.prior_output = all;
+                            let at = *produced;
+                            p.injections.retain(|(_, q)| q.ids.is_empty() && q.params.is_some());
+                            for e in p.injections.iter_mut() {
+                                e.0 = at;
+                            }
+                            *replayed = p.injections.len();
+                            p.produced_base = at;
+                            undo.clear();
+                            p.mailbox.compactions.lock().unwrap_or_else(|e| e.into_inner()).push((at, r));
+                        }
+                        Err(e) => {
+                            finished.push((id, Err(e)));
+                            continue;
+                        }
+                    }
+                }
                 let live_observe = *replayed == p.injections.len();
                 let mut cb = |tok: u32, piece: &str| -> bool {
                     *produced += 1;
@@ -1489,8 +1966,15 @@ fn scheduler_thread(
                     }
                     !p.cancel.load(Ordering::Relaxed)
                 };
-                let outcome = if needs_prefill {
-                    session.prefill(cfg.prefill_chunk).map(|_| ())
+                // MPX-11: re-read, since a rewind applied above turns a decoding session back into a prefilling one.
+                let outcome = if session.needs_prefill() {
+                    if prefill_left == 0 {
+                        Ok(()) // AR-18: budget spent; this request continues its prefill next tick.
+                    } else {
+                        let n = cfg.prefill_chunk.min(prefill_left);
+                        prefill_left -= n.min(session.prefill_remaining()).max(1);
+                        session.prefill(n).map(|_| ())
+                    }
                 } else {
                     match session.begin_step(&mut cb) {
                         Ok(Some(plan)) => {
@@ -1637,14 +2121,44 @@ fn scheduler_thread(
                             }
                             true
                         };
+                        // LAT-23: the scheduler can run ahead of a caller's token callbacks (it only queues them). A
+                        // branch asked for from a callback that runs after this point would never be answered, so
+                        // let a caller that is reading catch up first (bounded), then answer waiters from the end.
+                        if p.mailbox.consumer_waiting.load(Ordering::Acquire) {
+                            let deadline = std::time::Instant::now() + CONSUMER_CATCH_UP;
+                            while p.mailbox.consumer_acked.load(Ordering::Acquire) < p.delivered
+                                && std::time::Instant::now() < deadline
+                            {
+                                std::thread::yield_now();
+                            }
+                        }
                         p.mailbox.record_think(&act.session);
-                        Event::Done(Ok(act.session.finish(&mut cb)))
+                        let mut r = act.session.finish(&mut cb);
+                        // MPX-13: an incarnation that started from a compacted context lacks what came before it.
+                        if !act.prior.0.is_empty() {
+                            let (mut toks, mut text) = act.prior;
+                            toks.extend_from_slice(&r.token_ids);
+                            text.push_str(&r.text);
+                            r.token_ids = toks;
+                            r.text = text;
+                            r.generated_tokens = r.token_ids.len();
+                        }
+                        Event::Done(Ok(r))
                     }
                 };
                 // Count before the caller can see the result, so a reader that has its answer also sees the counter.
                 stats.finished.fetch_add(1, Ordering::Relaxed);
                 let _ = sched.retire(&id);
                 let _ = p.tx.send(msg);
+                // LAT-23: branch requests still waiting can no longer be answered: close their channels so a
+                // receiver returns an error instead of blocking forever (CWE-833).
+                {
+                    // Flag and clear under the waiters lock, so a concurrent `request_branch` either was cleared
+                    // here or sees the flag.
+                    let mut w = p.mailbox.branch_waiters.lock().unwrap_or_else(|e| e.into_inner());
+                    p.mailbox.branches_closed.store(true, Ordering::Release);
+                    w.clear();
+                }
             }
             if active.is_empty() && sched.queued_ids().is_empty() && backlog.is_empty() {
                 // Idle again: drop the engine reference and block for the next request.
@@ -1654,6 +2168,32 @@ fn scheduler_thread(
             }
         }
         drop(active);
+    }
+}
+
+/// LAT-23: most token callbacks the scheduler may run ahead of a caller that is reading (inside `wait`). Zero is
+/// lock-step: a step starts only after the caller has handled every token sent so far, so an injection made from the
+/// callback of token n enters right after token n, as on the serial path (the client's view and undo points rely on
+/// it). The cost is one channel hand-off per token (microseconds against milliseconds of compute).
+const CONSUMER_MAX_AHEAD: usize = 0;
+
+/// LAT-23: waits (bounded by [`CONSUMER_CATCH_UP`] per tick) until every reading caller of an active request is at
+/// most [`CONSUMER_MAX_AHEAD`] callbacks behind what was sent to it. Callers that are not reading are not waited for.
+fn pace_consumers(active: &[(String, Active<'_>)], pending: &HashMap<String, Pending>) {
+    // Diagnostic A/B only: `NEXUS_SCHED_PACE=0` turns pacing off (injections may then land late; see LAT-23).
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !*ON.get_or_init(|| !matches!(std::env::var("NEXUS_SCHED_PACE").as_deref(), Ok("0") | Ok("off"))) {
+        return;
+    }
+    let deadline = std::time::Instant::now() + CONSUMER_CATCH_UP;
+    for (id, _) in active {
+        let Some(p) = pending.get(id) else { continue };
+        while p.mailbox.consumer_waiting.load(Ordering::Acquire)
+            && p.mailbox.consumer_acked.load(Ordering::Acquire) + CONSUMER_MAX_AHEAD < p.delivered
+            && std::time::Instant::now() < deadline
+        {
+            std::thread::yield_now();
+        }
     }
 }
 
@@ -1702,6 +2242,8 @@ fn intake(
                     mailbox: s.mailbox,
                     injections: Vec::new(),
                     adapter: s.adapter,
+                    produced_base: 0,
+                    prior_output: (Vec::new(), String::new()),
                 },
             );
         }

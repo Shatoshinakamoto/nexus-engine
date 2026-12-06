@@ -1,26 +1,36 @@
 /**
  * File: claude-ui/src/views/Develop.tsx
  * Purpose: The Develop tab (owner request 2026-12-05, plan DEV-1..DEV-9 in
- *          docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md). A project space laid out like Claude desktop projects
- *          (projects and their threads on the left, the open thread on the right, a notice when the thread's
- *          context shrinks) with Antigravity-style subagent/swarm threads, and sub-tabs:
- *            Threads · Agents · Brainstorm & Research (split) · Plan (Planning | Todos | Goals | Roadmap split,
- *            FocusQueue-style queue) · Checks (local GitHub-Actions-like validation) · Credits · Routing · Project
+ *          docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md), laid out like the Claude desktop app:
+ *            - a left rail (DevelopRail) with New chat, search, Chats / Projects / Artifacts, Starred, every project
+ *              with its chats and subthreads, Recents and Archived, the same on every section;
+ *            - a mode bar at the top (like Claude desktop's mode switcher) for the sections Chat · Agents & swarm ·
+ *              Brainstorm & Research · Plan · Todos · Goals · Roadmap · Checks · Credits · Routing;
+ *            - the project page (composer, prompt cards, chats, Project knowledge), the open chat with its artifacts
+ *              panel and "context shrank" notice, and the section boards;
+ *            - (2026-12-06) a Claude-style warm dark theme scoped to this page (toggle back to the app theme), a
+ *              collapsible rail, and keyboard shortcuts (Ctrl+K, Ctrl+Shift+O, Ctrl+B, Ctrl+/; Ctrl = Cmd on macOS).
  *          Models drive the board from chat: replies end with ```nexus-develop action blocks (lib/develop.ts) that the
  *          app applies with the model's reduced rights, so the person only has to text the model. The same board is
  *          reachable from a terminal and any MCP client through `nexus-develop` (claude-rust core/src/bin).
  * Inputs: bridge `develop.get` / `develop.act`, `workspace.list` / `workspace.attach`, `connections.list`, chat.
  * Security: every value renders as React text (no HTML; CWE-79). Model-driven changes use `as: "model"` so the
- *          shell applies the model actor's limits (cannot approve/run checks, confirm credits, change routing or
- *          force done; NIST AC-6). Commands run only after a native approval of the exact argv (shell side).
+ *          shell applies the model actor's limits (cannot approve/run checks unless the person opened a Bypass window, confirm credits, change routing,
+ *          project instructions or archiving, or force done; NIST AC-6). Commands run only after a native approval
+ *          of the exact argv (shell side).
+ * Attribution: layout follows Claude desktop (Anthropic) and Antigravity's agent manager (Google); queue follows
+ *          FocusQueue. Ideas only; see CREDITS.md.
  */
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import type { DevBoard } from "../bridge/develop-types";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import type { DevBoard, ThreadKind } from "../bridge/develop-types";
 import type { WorkspaceInfo } from "../bridge/types";
-import { Badge, Button, Callout, EmptyState, Field, Input, Page, Skeleton, Tabs, TextArea } from "../components/ui";
+import { Badge, Button, Callout, Card, EmptyState, Page, Skeleton, Tabs } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
-import { toast } from "../lib/store";
+import { newThreadKind, type DevSection } from "../lib/develop";
+import { toast, useApp } from "../lib/store";
+import DevelopRail from "../components/develop/DevelopRail";
+import { ensureConversation } from "./developConversation";
 
 const DevelopThreads = lazy(() => import("../components/develop/DevelopThreads"));
 const DevelopNotes = lazy(() => import("../components/develop/DevelopNotes"));
@@ -30,8 +40,23 @@ const DevelopCredits = lazy(() => import("../components/develop/DevelopCredits")
 const DevelopRouting = lazy(() => import("../components/develop/DevelopRouting"));
 const DevelopAgents = lazy(() => import("../components/develop/DevelopAgents"));
 const DevelopProject = lazy(() => import("../components/develop/DevelopProject"));
+const ProjectHome = lazy(() => import("../components/develop/DevelopHome").then((m) => ({ default: m.ProjectHome })));
+const ProjectsGrid = lazy(() => import("../components/develop/DevelopHome").then((m) => ({ default: m.ProjectsGrid })));
+const ArtifactsView = lazy(() => import("../components/develop/DevelopHome").then((m) => ({ default: m.ArtifactsView })));
 
+/** Kept for the panels written before the redesign: the section names they switch to. */
 export type DevTab = "threads" | "agents" | "ideas" | "plan" | "checks" | "credits" | "routing" | "project";
+
+const TAB_TO_SECTION: Record<DevTab, DevSection> = {
+  threads: "chats",
+  agents: "agents",
+  ideas: "ideas",
+  plan: "plan",
+  checks: "checks",
+  credits: "credits",
+  routing: "routing",
+  project: "settings",
+};
 
 /** What every panel gets: the board, the open project, a refresh and the bridge action helper. */
 export interface DevPanelProps {
@@ -44,26 +69,40 @@ export interface DevPanelProps {
   openThread: (threadId: string) => void;
   openTab: (tab: DevTab) => void;
   selectedThread: string | null;
+  /** Starts a chat (thread + conversation) in the project and opens it; `prompt` is sent once it opens. */
+  startThread: (kind: ThreadKind, title: string, parentId?: string | null, prompt?: string) => Promise<void>;
+  /** The first message of a chat started from the project page, sent when that chat opens. */
+  pendingPrompt: { threadId: string; text: string } | null;
+  clearPending: () => void;
 }
 
 export function DevelopView() {
   const bridge = useBridge();
+  const defaultModel = useApp((s) => s.config?.chat.defaultModel) || "llama3.2";
   const [board, setBoard] = useState<DevBoard | null>(null);
   const [error, setError] = useState("");
   const [projectId, setProjectId] = useState<string>("");
-  const [tab, setTab] = useState<DevTab>("threads");
+  const [section, setSection] = useState<DevSection>("chats");
   const [selectedThread, setSelectedThread] = useState<string | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [gateway, setGateway] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newDesc, setNewDesc] = useState("");
+  const [pendingPrompt, setPendingPrompt] = useState<{ threadId: string; text: string } | null>(null);
+  // Claude-style warm dark theme for this page (owner 2026-12-06); "app" follows the app's own theme instead.
+  const [theme, setThemeState] = useState<"claude" | "app">(() => (localStorage.getItem("nexus.develop.theme") === "app" ? "app" : "claude"));
+  const setTheme = (t: "claude" | "app") => {
+    localStorage.setItem("nexus.develop.theme", t);
+    setThemeState(t);
+  };
+  const [railOpen, setRailOpen] = useState(true);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     const r = await bridge.develop.get();
     if (r.ok) {
       setBoard(r.board);
       setError("");
-      setProjectId((cur) => (cur && r.board.projects.some((p) => p.id === cur) ? cur : (r.board.projects[0]?.id ?? "")));
+      const live = r.board.projects.filter((p) => !p.archived);
+      setProjectId((cur) => (cur && r.board.projects.some((p) => p.id === cur) ? cur : (live[0]?.id ?? r.board.projects[0]?.id ?? "")));
     } else setError(r.error);
   }, [bridge]);
 
@@ -91,20 +130,73 @@ export function DevelopView() {
     [bridge, refresh],
   );
 
-  const openThread = useCallback((id: string) => {
-    setSelectedThread(id);
-    setTab("threads");
+  const openThread = useCallback(
+    (id: string) => {
+      const t = board?.threads.find((x) => x.id === id);
+      if (t) setProjectId(t.projectId);
+      setSelectedThread(id);
+      setSection("chats");
+    },
+    [board],
+  );
+  const openProject = useCallback((id: string) => {
+    setProjectId(id);
+    setSelectedThread(null);
+    setSection("chats");
+  }, []);
+  const openSection = useCallback((s: DevSection) => {
+    if (s === "chats") setSelectedThread(null);
+    setSection(s);
   }, []);
 
-  const project = board?.projects.find((p) => p.id === projectId) ?? null;
+  const startThread = useCallback<DevPanelProps["startThread"]>(
+    async (kind, title, parentId = null, prompt) => {
+      if (!projectId) return;
+      const conversationId = ensureConversation(defaultModel);
+      const r = await act("threadCreate", { projectId, title: title.slice(0, 200) || "New chat", kind, parentId, conversationId, model: defaultModel });
+      const v = r.value as { id?: string } | undefined;
+      if (r.ok && v?.id) {
+        if (prompt) setPendingPrompt({ threadId: v.id, text: prompt });
+        setSelectedThread(v.id);
+        setSection("chats");
+      }
+    },
+    [act, defaultModel, projectId],
+  );
+
+  // Claude-style keyboard shortcuts for the Develop page (only while it is open; plain keys are never taken).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      const k = e.key.toLowerCase();
+      if (k === "k" && !e.shiftKey) {
+        e.preventDefault();
+        setRailOpen(true);
+        setTimeout(() => (document.querySelector<HTMLInputElement>('.dev-rail input[aria-label="Search chats"]'))?.focus(), 0);
+      } else if (k === "o" && e.shiftKey) {
+        e.preventDefault();
+        void startThread(newThreadKind(section), "New chat");
+      } else if (k === "b" && !e.shiftKey) {
+        e.preventDefault();
+        setRailOpen((v) => !v);
+      } else if (k === "/") {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [startThread, section]);
+
   const routingVisible = gateway || (board?.routing.devOrchestrator ?? false);
   const counts = useMemo(() => {
     if (!board) return null;
     const mine = <T extends { projectId: string }>(l: T[]) => l.filter((x) => x.projectId === projectId);
     return {
-      threads: mine(board.threads).filter((t) => t.kind !== "subagent" && t.kind !== "swarm").length,
-      agents: mine(board.threads).filter((t) => t.kind === "subagent" || t.kind === "swarm").length,
-      ideas: mine(board.notes).filter((n) => n.kind !== "credits").length,
+      chats: mine(board.threads).filter((t) => t.kind !== "subagent" && t.kind !== "swarm" && t.status !== "archived").length,
+      agents: mine(board.threads).filter((t) => (t.kind === "subagent" || t.kind === "swarm") && t.status !== "archived").length,
+      ideas: mine(board.notes).filter((n) => n.kind === "brainstorm" || n.kind === "research").length,
       plan: mine(board.items).filter((i) => i.state !== "done" && i.state !== "cancelled").length,
       checks: mine(board.checks).length,
       credits: mine(board.credits).length,
@@ -113,103 +205,144 @@ export function DevelopView() {
 
   if (error && !board) {
     return (
-      <Page title="Develop" description="Plan, brainstorm, research, track goals and credit sources with your models.">
+      <div className="page">
         <Callout tone="danger" title="The Develop board could not be opened">
           {error}
         </Callout>
-      </Page>
+      </div>
     );
   }
   if (!board) {
     return (
-      <Page title="Develop">
+      <div className="page">
         <Skeleton lines={6} />
-      </Page>
+      </div>
     );
   }
 
-  const createProject = async () => {
-    const r = await act("projectCreate", { name: newName, description: newDesc });
-    if (r.ok) {
-      setNewName("");
-      setNewDesc("");
-      const v = r.value as { id?: string };
-      if (v?.id) setProjectId(v.id);
-    }
-  };
-
-  const panel: DevPanelProps | null = project ? { board, projectId: project.id, refresh, act, workspaces, refreshWorkspaces, openThread, openTab: setTab, selectedThread } : null;
+  const project = board.projects.find((p) => p.id === projectId) ?? null;
+  const panel: DevPanelProps | null = project
+    ? {
+        board,
+        projectId: project.id,
+        refresh,
+        act,
+        workspaces,
+        refreshWorkspaces,
+        openThread,
+        openTab: (t) => openSection(TAB_TO_SECTION[t]),
+        selectedThread,
+        startThread,
+        pendingPrompt,
+        clearPending: () => setPendingPrompt(null),
+      }
+    : null;
+  const modeTabs: { value: DevSection; label: string; count?: number }[] = [
+    { value: "chats", label: "Chat", count: counts?.chats },
+    { value: "agents", label: "Agents & swarm", count: counts?.agents },
+    { value: "ideas", label: "Brainstorm & Research", count: counts?.ideas },
+    { value: "plan", label: "Plan · Todos · Goals · Roadmap", count: counts?.plan },
+    { value: "checks", label: "Checks", count: counts?.checks },
+    { value: "credits", label: "Credits", count: counts?.credits },
+    ...(routingVisible ? [{ value: "routing" as const, label: "Routing" }] : []),
+  ];
+  const inMode = modeTabs.some((t) => t.value === section);
 
   return (
-    <Page
-      title="Develop"
-      description="Projects with threads, subagents, brainstorm and research notes, a goal and roadmap queue, validation checks and credits. Ask a model in any thread to add or update goals; it changes the board for you."
-      actions={
-        board.projects.length > 0 ? (
-          <label className="row small">
-            <span className="muted">Project</span>
-            <select aria-label="Project" value={projectId} onChange={(e) => setProjectId(e.target.value)} className="select" style={{ width: "auto" }}>
-              {board.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null
-      }
-    >
-      {board.projects.length === 0 || !panel ? (
-        <EmptyState icon="layers" title="Start a Develop project">
-          <div className="stack" style={{ maxWidth: 520, margin: "0 auto", textAlign: "left" }}>
-            <Field label="Name" htmlFor="dev-new-name">
-              <Input id="dev-new-name" value={newName} maxLength={200} onChange={(e) => setNewName(e.target.value)} placeholder="NEXUS Engine" />
-            </Field>
-            <Field label="What it is about (optional)" htmlFor="dev-new-desc">
-              <TextArea id="dev-new-desc" rows={3} value={newDesc} maxLength={16000} onChange={(e) => setNewDesc(e.target.value)} />
-            </Field>
-            <Button variant="primary" icon="plus" disabled={!newName.trim()} onClick={() => void createProject()}>
-              Create project
-            </Button>
-          </div>
-        </EmptyState>
-      ) : (
-        <div className="stack">
-          <Tabs<DevTab>
-            label="Develop sections"
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { value: "threads", label: "Threads", count: counts?.threads },
-              { value: "agents", label: "Agents & swarm", count: counts?.agents },
-              { value: "ideas", label: "Brainstorm & Research", count: counts?.ideas },
-              { value: "plan", label: "Plan · Todos · Goals · Roadmap", count: counts?.plan },
-              { value: "checks", label: "Checks", count: counts?.checks },
-              { value: "credits", label: "Credits", count: counts?.credits },
-              ...(routingVisible ? [{ value: "routing" as const, label: "Routing" }] : []),
-              { value: "project", label: "Project" },
-            ]}
-          />
-          <Suspense fallback={<Skeleton lines={6} />}>
-            {tab === "threads" ? <DevelopThreads {...panel} /> : null}
-            {tab === "agents" ? <DevelopAgents {...panel} /> : null}
-            {tab === "ideas" ? <DevelopNotes {...panel} /> : null}
-            {tab === "plan" ? <DevelopQueue {...panel} /> : null}
-            {tab === "checks" ? <DevelopChecks {...panel} /> : null}
-            {tab === "credits" ? <DevelopCredits {...panel} /> : null}
-            {tab === "routing" && routingVisible ? <DevelopRouting {...panel} gateway={gateway} /> : null}
-            {tab === "project" ? <DevelopProject {...panel} gateway={gateway} onRemoved={() => setProjectId("")} /> : null}
-          </Suspense>
-          {!routingVisible ? (
-            <p className="muted small">
-              <Badge tone="neutral">Routing</Badge> appears when a P2P-AI gateway connection is on (Connections) or you turn on dev-orchestrator mode under Project.
-            </p>
-          ) : null}
+    <div className={`dev-shell${theme === "claude" ? " theme-claude" : ""}${railOpen ? "" : " rail-closed"}`}>
+      {railOpen ? (
+      <DevelopRail
+        board={board}
+        projectId={projectId}
+        section={section}
+        selectedThread={section === "chats" ? selectedThread : null}
+        openProject={openProject}
+        openThread={openThread}
+        openSection={openSection}
+        newChat={() => void startThread(newThreadKind(section), "New chat")}
+        star={(what, id, starred) => void act(what === "project" ? "projectUpdate" : "threadUpdate", { id, starred })}
+      />
+      ) : null}
+      <main className="dev-stage">
+        <div className="dev-stagebar row small">
+          <Button size="sm" variant="ghost" icon="panel" aria-pressed={railOpen} label={railOpen ? "Hide sidebar (Ctrl+B)" : "Show sidebar (Ctrl+B)"} onClick={() => setRailOpen((v) => !v)} />
+          <span style={{ flex: 1 }} />
+          <Button size="sm" variant="ghost" icon={theme === "claude" ? "sun" : "moon"} label={theme === "claude" ? "Use the app theme on this page" : "Use the Claude-style dark theme"} onClick={() => setTheme(theme === "claude" ? "app" : "claude")} />
+          <Button size="sm" variant="ghost" icon="key" aria-expanded={shortcutsOpen} label="Keyboard shortcuts (Ctrl+/)" onClick={() => setShortcutsOpen((v) => !v)} />
         </div>
-      )}
-    </Page>
+        {shortcutsOpen ? (
+          <Card className="dev-shortcuts" title="Keyboard shortcuts">
+            <dl className="dev-envlist small">
+              {SHORTCUTS.map(([k, what]) => (
+                <Fragment key={k}>
+                  <dt>
+                    <kbd>{k}</kbd>
+                  </dt>
+                  <dd>{what}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          </Card>
+        ) : null}
+        {project && section !== "projects" ? (
+          <div className="dev-modebar">
+            <span className="dev-modebar-project" title={project.name}>
+              {project.name}
+              {project.archived ? <Badge tone="neutral">Archived</Badge> : null}
+            </span>
+            <Tabs<DevSection> label="Develop sections" value={inMode ? section : "chats"} onChange={openSection} tabs={modeTabs} />
+          </div>
+        ) : null}
+        <Suspense fallback={<Skeleton lines={6} />}>
+          {section === "projects" || !panel ? (
+            <ProjectsGrid board={board} openProject={openProject} act={act} onCreated={openProject} />
+          ) : section === "chats" ? (
+            selectedThread ? (
+              <DevelopThreads {...panel} />
+            ) : (
+              <ProjectHome {...panel} openSection={openSection} />
+            )
+          ) : section === "artifacts" ? (
+            <ArtifactsView {...panel} />
+          ) : section === "agents" ? (
+            <DevelopAgents {...panel} />
+          ) : section === "ideas" ? (
+            <DevelopNotes {...panel} />
+          ) : section === "plan" ? (
+            <DevelopQueue {...panel} />
+          ) : section === "checks" ? (
+            <DevelopChecks {...panel} />
+          ) : section === "credits" ? (
+            <DevelopCredits {...panel} />
+          ) : section === "routing" && routingVisible ? (
+            <DevelopRouting {...panel} gateway={gateway} />
+          ) : section === "settings" ? (
+            <DevelopProject {...panel} gateway={gateway} onRemoved={() => openProject("")} />
+          ) : (
+            <EmptyState icon="layers" title="Pick a section" />
+          )}
+        </Suspense>
+        {panel && !routingVisible && section !== "projects" ? (
+          <p className="muted small">
+            <Badge tone="neutral">Routing</Badge> appears when a P2P-AI gateway connection is on (Connections) or you turn on dev-orchestrator mode in the project&apos;s Settings.
+          </p>
+        ) : null}
+      </main>
+    </div>
   );
 }
+
+/** Shortcuts shown in the Ctrl+/ card (Ctrl is Cmd on macOS). */
+const SHORTCUTS: [string, string][] = [
+  ["Ctrl+K", "Search chats"],
+  ["Ctrl+Shift+O", "New chat"],
+  ["Ctrl+B", "Show or hide the sidebar"],
+  ["Ctrl+Shift+P", "Show or hide the side panels (in a chat)"],
+  ["Ctrl+/", "This list"],
+  ["Enter / Shift+Enter", "Send / new line"],
+  ["Esc", "Stop the reply (in the message box)"],
+  ["/", "Slash commands: /context /compact /clear /mode /model /style /think /panels /export /rename /help"],
+];
 
 /** The IDE / ADE placeholder tab (owner 2026-12-05): a slot for the P2P-AI-IDE once it can be bundled. */
 export function IdePlaceholderView() {

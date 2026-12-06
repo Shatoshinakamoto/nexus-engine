@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "w1-runtime-integrity",
+  "bench_id": "2026-11-28_141857Z_w1-runtime-integrity_9d2f42e",
+  "branch_or_pr": "claude/project-thread-vkwi0g",
+  "category": "disk-throughput",
+  "commit": "9d2f42e8e4e446b97933db04da384b194ce4b0c3",
+  "date_utc": "2026-11-28T14:18:57Z",
+  "machine": "cloud container",
+  "made_by": "backfill",
+  "made_utc": "2026-12-02T06:29:40Z",
+  "source_run": "2026-11-28_141857Z_w1-runtime-integrity_9d2f42e",
+  "title": "RR-W1 weight verification at load on a real compiled model",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}

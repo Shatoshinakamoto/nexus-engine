@@ -161,7 +161,19 @@ fn the_training_job_signs_the_dp_claim() {
     let lines: String = (0..8).map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n")).collect();
     std::fs::write(&data, lines).unwrap();
     let out = dir.join("dp.nxu");
-    let settings = LoraJobSettings { rank: 4, alpha: 8.0, lr: 5e-4, steps: 4, batch: 2, dp: Some(DP), ..Default::default() };
+    let ledger = dir.join("ledger");
+    let settings = LoraJobSettings {
+        rank: 4,
+        alpha: 8.0,
+        lr: 5e-4,
+        steps: 4,
+        batch: 2,
+        dp: Some(DP),
+        dp_ledger_dir: Some(ledger.clone()),
+        // Eight rows give a large epsilon per run; a roomy budget lets the test compose two runs.
+        dp_max_epsilon: Some(50.0),
+        ..Default::default()
+    };
     let rep = train_lora_job(&model, &data, None, &out, &dir.join("k.pk8"), &settings, &|| None, &|_, _, _| {}).unwrap();
     let eps = nexus_runtime::dp::epsilon(0.25, 0.8, 4, 1e-5).unwrap().0;
     assert!((rep.dp_epsilon.unwrap() - eps).abs() < 1e-12, "{rep:?}");
@@ -169,6 +181,10 @@ fn the_training_job_signs_the_dp_claim() {
     assert_eq!(rep.dp_sample_rate, Some(0.25));
     let json = serde_json::to_value(&rep).unwrap();
     assert!(json["dp_epsilon"].is_number(), "{json}");
+    // First run on this data: the ledger total is this run's epsilon, and the run is now recorded.
+    assert!((rep.dp_epsilon_total.unwrap() - eps).abs() < 1e-9);
+    assert_eq!(rep.dp_max_epsilon, Some(50.0));
+    assert_eq!(std::fs::read_dir(&ledger).unwrap().count(), 1);
 
     // The written update carries the claim and passes a require_dp verifier at that budget.
     let bytes = std::fs::read(&out).unwrap();
@@ -197,6 +213,17 @@ fn the_training_job_signs_the_dp_claim() {
     assert!(serde_json::to_value(&rep).unwrap().get("dp_epsilon").is_none());
     let v = nxu::verify(&std::fs::read(&plain).unwrap(), &base, &VerifyPolicy::at(nxu::unix_now())).unwrap();
     assert_eq!(v.manifest.stats.dp_epsilon_milli, None);
+
+    // The same data again: the ledger composes both runs; a budget below that total refuses the run before training.
+    let again = train_lora_job(&model, &data, None, &dir.join("dp2.nxu"), &dir.join("k.pk8"), &settings, &|| None, &|_, _, _| {})
+        .unwrap();
+    let two = again.dp_epsilon_total.unwrap();
+    assert!(two > eps && two < 2.0 * eps, "composed {two} vs one run {eps}");
+    let tight = LoraJobSettings { dp_max_epsilon: Some(two), ..settings.clone() };
+    let err = train_lora_job(&model, &data, None, &dir.join("dp3.nxu"), &dir.join("k.pk8"), &tight, &|| None, &|_, _, _| {})
+        .unwrap_err();
+    assert!(err.contains("above the budget"), "{err}");
+    assert!(!dir.join("dp3.nxu").exists(), "a refused run writes nothing");
 
     // Out-of-range DP is refused before any file is read.
     let bad = LoraJobSettings { dp: Some(DpParams { noise_multiplier: 50.0, ..DP }), ..settings };

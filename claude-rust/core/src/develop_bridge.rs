@@ -18,6 +18,11 @@
 //!   timeout or drop, and keep only the last 64 KiB of output with control characters removed (CWE-400, CWE-150).
 //!   One run at a time (CWE-770).
 //! - Approvals, revocations and runs are written to the hash-chained activity log (NIST AU-2, AU-10).
+//! - Bypass permissions (`bypassSet`): the person may open a 15/30/60-minute window per project, only through a
+//!   native dialog, in which the model actor may approve and run that project's checks without a dialog per
+//!   command. Shells, inline code and privilege raising are still refused (develop::bypass_refusal), runs keep
+//!   every other control above, every model approval/run is audited with decision "bypass", and closing the
+//!   window needs no dialog (kill switch). NIST AC-2(2), AC-6, AU-2; accepted risk in docs/SECURITY-LOG.md.
 //!
 //! Dependencies: tokio::process (workspace), crate::develop, crate::workspace.
 
@@ -82,13 +87,37 @@ impl Bridge {
             Some(_) => return Ok(bad_request("Unknown actor.")),
         };
         match action.as_str() {
+            // SECURITY: the Bypass window itself is never the model's to open or close (NIST AC-6).
+            "bypassSet" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
+            "bypassSet" => self.develop_bypass_set(&payload).await,
             "checkApprove" | "checkRun" | "creditScan" | "importWorkflows"
                 if actor == Actor::Model =>
             {
-                Ok(bad_request("Only the person can do that."))
+                // SECURITY: deny by default; only an open Bypass window for this very project lets a model act.
+                let Some(project) = self.develop_project_of(&action, &payload).await? else {
+                    return Ok(bad_request("Only the person can do that."));
+                };
+                let store = self.develop_store();
+                // The board's own clock (ms since the epoch), the same one set_bypass used.
+                let now = develop::now_ms();
+                let p2 = project.clone();
+                let open = blocking(move || Ok(store.load().map(|b| develop::bypass_active(&b, &p2, now))))
+                    .await?
+                    .unwrap_or(false);
+                if !open {
+                    return Ok(bad_request(
+                        "Only the person can do that. (Bypass permissions are off for this project.)",
+                    ));
+                }
+                match action.as_str() {
+                    "checkApprove" => self.develop_bypass_approve(&payload).await,
+                    "checkRun" => self.develop_check_run(&payload, true).await,
+                    "creditScan" => self.develop_credit_scan(&payload).await,
+                    _ => self.develop_import_workflows(&payload).await,
+                }
             }
             "checkApprove" => self.develop_check_approve(&payload).await,
-            "checkRun" => self.develop_check_run(&payload).await,
+            "checkRun" => self.develop_check_run(&payload, false).await,
             "creditScan" => self.develop_credit_scan(&payload).await,
             "importWorkflows" => self.develop_import_workflows(&payload).await,
             _ => {
@@ -100,6 +129,144 @@ impl Bridge {
                     Err(e) => bad_request(e),
                 })
             }
+        }
+    }
+
+    /// The project a model's window-power action touches: the check's project for checkApprove/checkRun, the
+    /// payload's `projectId` for creditScan/importWorkflows. None when it cannot be told (then deny).
+    async fn develop_project_of(&self, action: &str, p: &Value) -> Result<Option<String>, BridgeError> {
+        if action == "checkApprove" || action == "checkRun" {
+            let Some(id) = field(p, "id")
+                .and_then(Value::as_str)
+                .filter(|s| develop::is_id(s))
+                .map(str::to_string)
+            else {
+                return Ok(None);
+            };
+            let store = self.develop_store();
+            let b = blocking(move || Ok(store.load())).await?;
+            return Ok(b
+                .ok()
+                .and_then(|b| b.checks.into_iter().find(|c| c.id == id))
+                .map(|c| c.project_id));
+        }
+        Ok(field(p, "projectId")
+            .and_then(Value::as_str)
+            .filter(|s| develop::is_id(s))
+            .map(str::to_string))
+    }
+
+    /// `bypassSet {projectId, minutes}` (person only): opens a Bypass permissions window after a native dialog,
+    /// or closes it at once when `minutes` is 0.
+    async fn develop_bypass_set(&self, p: &Value) -> Result<Value, BridgeError> {
+        let Some(project) = field(p, "projectId")
+            .and_then(Value::as_str)
+            .filter(|s| develop::is_id(s))
+            .map(str::to_string)
+        else {
+            return Ok(bad_request("Unknown project."));
+        };
+        let Some(minutes) = field(p, "minutes").and_then(Value::as_u64) else {
+            return Ok(bad_request("Pick 15, 30 or 60 minutes, or 0 to turn it off."));
+        };
+        if minutes != 0 && !develop::BYPASS_MINUTES.contains(&minutes) {
+            return Ok(bad_request("Pick 15, 30 or 60 minutes, or 0 to turn it off."));
+        }
+        if minutes > 0 {
+            let store = self.develop_store();
+            let p2 = project.clone();
+            let name = blocking(move || {
+                Ok(store
+                    .load()
+                    .ok()
+                    .and_then(|b| b.projects.into_iter().find(|x| x.id == p2))
+                    .map(|x| x.name))
+            })
+            .await?;
+            let Some(name) = name else {
+                return Ok(bad_request("No such project."));
+            };
+            let req = ApprovalRequest {
+                action: "develop.bypassSet".into(),
+                target: utf16_prefix(&name, 200),
+                title: format!(
+                    "Turn on Bypass permissions for {} for {minutes} minutes?",
+                    crate::describe::quote(&name, 80)
+                ),
+                detail: vec![
+                    "For this time, models in this project's chats may approve and run its checks without asking you for each command.".into(),
+                    "Warning: build tools such as cargo or npm run the project's own scripts. Only turn this on for code you trust.".into(),
+                    "Still asked every time: shell commands, inline code (python -c, node -e) and anything that raises privileges.".into(),
+                    "Runs stay inside the attached folder, without your keys, with a time limit, and every run is logged.".into(),
+                    "You can turn it off at any moment with Stop bypass.".into(),
+                ],
+                body: json!({ "projectId": project, "minutes": minutes }),
+                allow_label: Some("Turn on".into()),
+            };
+            let answer = self.deps.approvals.request(&req).await?;
+            if answer.decision != Decision::Allowed {
+                return Ok(declined(answer.decision, "Bypass permissions stay off."));
+            }
+        }
+        let store = self.develop_store();
+        let p2 = project.clone();
+        let r = blocking(move || Ok(store.update(|b, now| develop::set_bypass(b, &p2, minutes, now)))).await?;
+        self.audit(NewAuditEntry {
+            action: "develop.bypassSet".into(),
+            target: utf16_prefix(&project, 200),
+            decision: if minutes == 0 { "auto".into() } else { "allowed".into() },
+            detail: if minutes == 0 { "Bypass permissions off".into() } else { format!("Bypass permissions on for {minutes} min") },
+            digest: NO_DIGEST.into(),
+        })
+        .await;
+        match r {
+            Ok((v, rev)) => Ok(json!({ "ok": true, "value": v, "rev": rev })),
+            Err(e) => Ok(bad_request(e)),
+        }
+    }
+
+    /// checkApprove by the model inside an open Bypass window: no dialog, but the same digest binding, the
+    /// bypass_refusal list, and an audit entry with decision "bypass".
+    async fn develop_bypass_approve(&self, p: &Value) -> Result<Value, BridgeError> {
+        let Some(id) = field(p, "id")
+            .and_then(Value::as_str)
+            .filter(|s| develop::is_id(s))
+            .map(str::to_string)
+        else {
+            return Ok(bad_request("Unknown check."));
+        };
+        let store = self.develop_store();
+        let id2 = id.clone();
+        let r = blocking(move || {
+            Ok(store.update(|b, now| {
+                let c = b.checks.iter().find(|c| c.id == id2).ok_or("No such check.")?;
+                // SECURITY: re-check the window under the lock (it may have closed since; CWE-367).
+                if !develop::bypass_active(b, &c.project_id, now) {
+                    return Err("Bypass permissions are off for this project.".to_string());
+                }
+                if let Some(why) = develop::bypass_refusal(&c.argv) {
+                    return Err(why.to_string());
+                }
+                let c = b.checks.iter_mut().find(|c| c.id == id2).ok_or("No such check.")?;
+                c.approved_digest = Some(develop::check_digest(&c.argv, &c.workdir));
+                c.updated_at = now;
+                Ok((c.name.clone(), serde_json::to_value(&*c).unwrap_or(Value::Null)))
+            }))
+        })
+        .await?;
+        match r {
+            Ok(((name, v), rev)) => {
+                self.audit(NewAuditEntry {
+                    action: "develop.checkApprove".into(),
+                    target: utf16_prefix(&name, 200),
+                    decision: "bypass".into(),
+                    detail: "Approved by a model under Bypass permissions".into(),
+                    digest: NO_DIGEST.into(),
+                })
+                .await;
+                Ok(json!({ "ok": true, "value": v, "rev": rev }))
+            }
+            Err(e) => Ok(bad_request(e)),
         }
     }
 
@@ -208,7 +375,8 @@ impl Bridge {
         }
     }
 
-    async fn develop_check_run(&self, p: &Value) -> Result<Value, BridgeError> {
+    /// Runs an approved check. `by_model` is true only inside an open Bypass window (recorded as "bypass").
+    async fn develop_check_run(&self, p: &Value, by_model: bool) -> Result<Value, BridgeError> {
         let w = match self.develop_workspace(p) {
             Ok(w) => w,
             Err(v) => return Ok(v),
@@ -323,7 +491,7 @@ impl Bridge {
         self.audit(NewAuditEntry {
             action: "develop.checkRun".into(),
             target: utf16_prefix(&c.name, 200),
-            decision: "auto".into(),
+            decision: if by_model { "bypass".into() } else { "auto".into() },
             detail: format!(
                 "{} (exit {})",
                 if passed { "Passed" } else { "Failed" },
