@@ -1290,3 +1290,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_104110Z_weightpack-delta_8a7818b,2026-12-06T10:41:10Z,weightpack-delta,8a7818b,,cloud container,pass,,,,NXWP on a fine-tune: plain vs XOR delta against its base
 2026-12-06_104400Z_weightpack-delta_7cfd133,2026-12-06T10:44:00Z,weightpack-delta,7cfd133,,cloud container,pass,,,,NXWP --base delta: real SmolLM2-135M instruct vs base
 2026-12-06_105334Z_runtime-confidence_788fb13,2026-12-06T10:53:34Z,runtime-confidence,788fb13,,cloud container,pass,4,0,0,L9 confidence signal on the real engine
+2026-12-06_105555Z_runtime-confidence_f7acfe0,2026-12-06T10:55:55Z,runtime-confidence,f7acfe0,,cloud container,fail,1278,2,8,nexus-runtime + nexus-weightpack test suites after confidence and delta mode

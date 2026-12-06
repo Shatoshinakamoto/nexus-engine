@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "688d9d0f3fe80dcfb24006d67a67777999a24e418814149bfdc16aad0610fe44",
+   "size": 1443
+  },
+  "command.txt": {
+   "sha256": "147f0b45a61dc8e7008211e4028c208a636924ffd06020a97c20cdaed31f212c",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "bc8910312a17109f1e280eee54127c3e2eb7d45a431668245c7fc743cfe18157",
+   "size": 240
+  },
+  "logs/output.log": {
+   "sha256": "f7cddf4269b53f8ff77aac8dfb73de19459ce77a67f70ede831493af4f146984",
+   "size": 19051
+  },
+  "results/summary.txt": {
+   "sha256": "68fec7141a48cf49b26ab5c250285de86047fb11678b566428d06c433a0bfc13",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a871e497c50c0ff9447cc509c62f686fc1ef7ac6e88331ab209105941d2d20b",
+  "run_id": "2026-12-06_105334Z_runtime-confidence_788fb13"
+ },
+ "run": {
+  "area": "runtime-confidence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f7acfe0f9345d1e45d353e93a4c0c797ac6c3bcf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T10:55:55Z",
+  "dirty": false,
+  "duration_s": 334.3,
+  "exit_code": 101,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_105555Z_runtime-confidence_f7acfe0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1278,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime + nexus-weightpack test suites after confidence and delta mode",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}
