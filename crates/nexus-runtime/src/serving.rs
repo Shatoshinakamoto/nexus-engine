@@ -430,7 +430,18 @@ struct Mailbox {
     compact: Mutex<Option<(usize, usize)>>,
     /// MPX-13: compactions applied, as (emitted tokens at that point, report), in order.
     compactions: Mutex<Vec<(usize, crate::engine::CompactReport)>>,
+    /// LAT-23: true while a caller is inside [`RunningRequest::wait`] for this mailbox's request.
+    consumer_waiting: AtomicBool,
+    /// LAT-23: token callbacks that caller has finished (its `on_token` returned), for the end-of-request catch-up.
+    consumer_acked: AtomicUsize,
+    /// LAT-23: the batched request on this mailbox has ended; a branch asked for now gets a closed channel at once.
+    branches_closed: AtomicBool,
 }
+
+/// LAT-23: longest the scheduler waits, at the end of a request, for a caller inside `wait` to finish the token
+/// callbacks already sent, so that a branch asked for from one of those callbacks is answered from the final point
+/// instead of never. Short and bounded: a caller that is not reading costs at most this once per request.
+const CONSUMER_CATCH_UP: std::time::Duration = std::time::Duration::from_millis(20);
 
 /// MPX-11: how long a branch point waits for its branch request to resume it.
 const BRANCH_LINGER_SECS: u64 = 60;
@@ -937,12 +948,19 @@ impl Injector {
     /// MPX-11 branch: asks for this request's current point (at its next step boundary, or its end). The answer is a
     /// [`BranchPoint`] whose lingering session a second request resumes, so that request continues from exactly
     /// here (with an injection, other settings, ...) while this one goes on unchanged. `None` arrives when the
-    /// session cannot share its KV; a closed channel means the request ended with an error.
+    /// session cannot share its KV; a closed channel means the request ended (with an error, or before the branch
+    /// could be taken) — never a receiver that blocks forever (LAT-23).
     ///
     /// # Errors
     /// Too many branch requests waiting (`MAX_BRANCH_WAITERS`, CWE-400).
     pub fn request_branch(&self) -> Result<std::sync::mpsc::Receiver<Option<BranchPoint>>> {
         let mut w = self.mailbox.branch_waiters.lock().unwrap_or_else(|p| p.into_inner());
+        if self.mailbox.branches_closed.load(Ordering::Acquire) {
+            // LAT-23: the request already ended; the sender is dropped here, so the receiver reports a closed
+            // channel instead of blocking forever (CWE-833).
+            let (_tx, rx) = std::sync::mpsc::channel();
+            return Ok(rx);
+        }
         // SECURITY: bounded waiters per stream (CWE-400).
         if w.len() >= MAX_BRANCH_WAITERS {
             return Err(RuntimeError::InvalidInput("too many branch requests waiting".into()));
@@ -1098,21 +1116,27 @@ impl RunningRequest {
     /// Blocks, calling `on_token` for each token, until the request finishes. `on_token` returning `false`
     /// cancels the request.
     pub fn wait<F: FnMut(u32, &str) -> bool>(self, mut on_token: F) -> Result<GenerationResult> {
-        loop {
+        // LAT-23: tell the scheduler a caller is reading, and count finished callbacks (see `CONSUMER_CATCH_UP`).
+        let mailbox = Arc::clone(&self.injector.mailbox);
+        mailbox.consumer_waiting.store(true, Ordering::Release);
+        let out = loop {
             match self.rx.recv() {
                 Ok(Event::Token(t, piece)) => {
                     if !on_token(t, &piece) {
                         self.cancel.store(true, Ordering::Relaxed);
                     }
+                    mailbox.consumer_acked.fetch_add(1, Ordering::AcqRel);
                 }
-                Ok(Event::Done(r)) => return r,
+                Ok(Event::Done(r)) => break r,
                 Err(_) => {
-                    return Err(RuntimeError::InvalidInput(
+                    break Err(RuntimeError::InvalidInput(
                         "batching scheduler stopped".into(),
                     ));
                 }
             }
-        }
+        };
+        mailbox.consumer_waiting.store(false, Ordering::Release);
+        out
     }
 }
 
@@ -1230,6 +1254,9 @@ impl BatchHandle {
         let (etx, erx): (Sender<Event>, Receiver<Event>) = channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let mailbox = Arc::clone(&injector.mailbox);
+        // LAT-23: a new request on this mailbox starts its callback count at zero.
+        mailbox.consumer_acked.store(0, Ordering::Release);
+        mailbox.branches_closed.store(false, Ordering::Release);
         // RCR-5 part 2: an adapter scoped to the calling request (`RequestAdapterGuard`) travels with it to the
         // scheduler thread, where the session is created.
         let adapter = adapter.or_else(crate::adapter_library::request_adapter);
@@ -2070,6 +2097,17 @@ fn scheduler_thread(
                             }
                             true
                         };
+                        // LAT-23: the scheduler can run ahead of a caller's token callbacks (it only queues them). A
+                        // branch asked for from a callback that runs after this point would never be answered, so
+                        // let a caller that is reading catch up first (bounded), then answer waiters from the end.
+                        if p.mailbox.consumer_waiting.load(Ordering::Acquire) {
+                            let deadline = std::time::Instant::now() + CONSUMER_CATCH_UP;
+                            while p.mailbox.consumer_acked.load(Ordering::Acquire) < p.delivered
+                                && std::time::Instant::now() < deadline
+                            {
+                                std::thread::yield_now();
+                            }
+                        }
                         p.mailbox.record_think(&act.session);
                         let mut r = act.session.finish(&mut cb);
                         // MPX-13: an incarnation that started from a compacted context lacks what came before it.
@@ -2088,6 +2126,15 @@ fn scheduler_thread(
                 stats.finished.fetch_add(1, Ordering::Relaxed);
                 let _ = sched.retire(&id);
                 let _ = p.tx.send(msg);
+                // LAT-23: branch requests still waiting can no longer be answered: close their channels so a
+                // receiver returns an error instead of blocking forever (CWE-833).
+                {
+                    // Flag and clear under the waiters lock, so a concurrent `request_branch` either was cleared
+                    // here or sees the flag.
+                    let mut w = p.mailbox.branch_waiters.lock().unwrap_or_else(|e| e.into_inner());
+                    p.mailbox.branches_closed.store(true, Ordering::Release);
+                    w.clear();
+                }
             }
             if active.is_empty() && sched.queued_ids().is_empty() && backlog.is_empty() {
                 // Idle again: drop the engine reference and block for the next request.
