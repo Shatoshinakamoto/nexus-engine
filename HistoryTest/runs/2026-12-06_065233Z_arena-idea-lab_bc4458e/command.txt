@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/home/user/venv-bench/bin/python scripts/real/task_vector_lab.py --base /home/user/realmodels/smollm2-135m-base --tuned /home/user/realmodels/smollm2-135m-instruct --text /tmp/inv/prose.txt /tmp/inv/decoder.py --tokens 512
