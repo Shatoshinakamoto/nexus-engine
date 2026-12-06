@@ -1,0 +1,26 @@
+Gemma 4 26B-A4B native test run on the owner's PC (Windows, CPU only, no GPU used).
+Commit: 3146d2b21e7b38449020f6596e5e9ef4cae7e840 (detached worktree on A:, removed afterwards)
+Model: unsloth/gemma-4-26B-A4B-it-GGUF rev c099eb48, gemma-4-26B-A4B-it-UD-Q4_K_M.gguf, 16947541728 bytes,
+downloaded with scripts/real/fetch_models.py to A:\nexus-tests\g4\models (SHA-256 checked by the fetcher);
+re-hashed after the runs: f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f (matches the pin).
+A: free ~878 GiB before, ~854 GiB after. Build: cargo build --release -p nexus-runtime --tests, 6m02s.
+
+Native runs: cargo test --release -p nexus-runtime --test qwen35_token_trace -- --nocapture
+(NEXUS_REAL_QWEN35_GGUF=MODEL, NEXUS_QWEN35_TRACE_MAX=48, NEXUS_QWEN35_TRACE_PROMPT=<prompt>)
+(1) 2026-12-06T20:36:06Z "What is the capital of France? Answer with one word." -> "Paris<turn|>", 2 tokens, 3.8 s; test ok (202.46 s incl. load); peak working set 35.67 GiB
+(2) 2026-12-06T20:39:31Z "What is 17 + 25? Answer with the number only." -> "42<turn|>", 3 tokens, 5.7 s; test ok (202.99 s); peak 35.65 GiB
+(3) 2026-12-06T20:42:56Z "Name the largest planet in the solar system in one word." -> "Jupiter<turn|>", 2 tokens, 3.7 s; test ok (196.27 s); peak 35.65 GiB
+Top-1 margins 14.5 to 19.7 logits at every step.
+
+llama.cpp second opinion (LM Studio bundled llama-server, vulkan-avx2-2.83.0 build, CPU only: 127.0.0.1:8090,
+-ngl 0 --device none -c 4096, GGML_VK_VISIBLE_DEVICES=none; --list-devices "(none)"), same file, scripts/real/llamacpp_token_trace.py:
+[REDACTED:secret] {"same_tokens": true, "first_difference": null, "nexus_tokens": 2, "llamacpp_tokens": 2}
+compare-2: {"same_tokens": true, "first_difference": null, "nexus_tokens": 3, "llamacpp_tokens": 3}
+compare-3: {"same_tokens": true, "first_difference": null, "nexus_tokens": 2, "llamacpp_tokens": 2}
+(llama.cpp answer text omits the end-of-turn token's text; ids are identical.)
+
+trace-1 (top5 shortened to top 3):
+step 0 chosen 50429 "Paris" margin 18.856; top: Paris 13.652, " Paris" -5.204, 巴黎 -10.238
+step 1 chosen 106 (end of turn) margin 18.034; top: 106 20.245, 40616 2.211, 237141 2.169
+prompt_ids [2,105,2364,107,3689,563,506,5279,529,7001,236881,25685,607,886,3658,236761,106,107,105,4368,107,100,45518,107,101]
+No display events, memory errors or crashes.

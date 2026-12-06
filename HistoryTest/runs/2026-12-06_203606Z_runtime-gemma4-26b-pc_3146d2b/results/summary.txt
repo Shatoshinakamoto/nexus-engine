@@ -1,0 +1,11 @@
+id: 2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b
+verdict: pass
+verdict_reason: not recorded
+passed: 6
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3146d2b21e7b38449020f6596e5e9ef4cae7e840
+machine: pc

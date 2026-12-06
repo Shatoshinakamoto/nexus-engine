@@ -1329,3 +1329,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_202430Z_claude-ui-develop-preview_e60be9e,2026-12-06T20:24:30Z,claude-ui-develop-preview,e60be9e,,cloud container,pass,10,0,,"Preview click-through: local connectors (DEV-36), results and screenshots"
 2026-12-06_202540Z_claude-ui_9dd0c17,2026-12-06T20:25:40Z,claude-ui,9dd0c17,,cloud container,pass,8,0,0,Local connector UI tests after licence label change (DEV-36)
 2026-12-06_202636Z_runtime-ollama-compat_7cb9901,2026-12-06T20:26:36Z,runtime-ollama-compat,7cb9901,,cloud container,pass,50,0,0,Ollama compatibility for direct-load models
+2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b,2026-12-06T20:36:06Z,runtime-gemma4-26b-pc,3146d2b,,user PC (Windows),pass,6,0,0,"Real Gemma 4 26B-A4B natively on the owner's PC, CPU, with llama.cpp comparison"

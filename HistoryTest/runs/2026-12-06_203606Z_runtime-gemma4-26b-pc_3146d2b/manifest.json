@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b9707f862fed025e7b44b93652e02ef0c6940fbc7b8ba425deb80dbf89d2cb6e",
+   "size": 1760
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "417abe35057dd6aff0f6e1778a24d92303543a0c9c25915444098c564ca73c60",
+   "size": 142
+  },
+  "logs/pc-report.txt": {
+   "sha256": "9d07b9aedf53daacdd7496f35194719e7a7be879f35113a4bd83e17f36dc94e8",
+   "size": 2338
+  },
+  "results/summary.txt": {
+   "sha256": "a728038092e344187315ea774673841d16d9af2f821ac4fbaac0178154310419",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c091fd4c41690126c01766ad11a1de889e28516d0465c06f7b22039e651cb479",
+  "run_id": "2026-12-06_202636Z_runtime-ollama-compat_7cb9901"
+ },
+ "run": {
+  "area": "runtime-gemma4-26b-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T20:48:00Z",
+  "commit": "3146d2b21e7b38449020f6596e5e9ef4cae7e840",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:36:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {
+   "logs/pc-report.txt": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real Gemma 4 26B-A4B natively on the owner's PC, CPU, with llama.cpp comparison",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

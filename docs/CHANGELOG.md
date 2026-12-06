@@ -135,6 +135,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [`2026-12-06_110649Z_runtime-gemma4-moe_533da8d`](../HistoryTest/runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md),
   [`2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb`](../HistoryTest/runs/2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb/RUN.md),
   regression [`2026-12-06_111727Z_runtime_555e0bb`](../HistoryTest/runs/2026-12-06_111727Z_runtime_555e0bb/RUN.md).
+- Real 26B-A4B on the owner's PC (CPU): 3 of 3 answers correct, same tokens as llama.cpp on the same file,
+  [`2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b`](../HistoryTest/runs/2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b/RUN.md).
 
 ## 2026-12-06 - Answer confidence signal (arena lab L9)
 
