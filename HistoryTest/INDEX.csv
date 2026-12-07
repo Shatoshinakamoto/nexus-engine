@@ -1499,3 +1499,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_072240Z_swarm_726be87,2026-12-07T07:22:40Z,swarm,726be87,,cloud container,pass,14,0,0,SWM-11: batched compute inside swarm stages
 2026-12-07_072332Z_drive-safeguards_ed7bb10,2026-12-07T07:23:32Z,drive-safeguards,ed7bb10,,cloud container,pass,1099,0,4,"DRV-8 drive temperature and health readings: unit, guard, registry and route tests"
 2026-12-07_072332Z_work-loop-real_b1f13d3,2026-12-07T07:23:32Z,work-loop-real,b1f13d3,,cloud container,pass,,,,"CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run"
+2026-12-07_073210Z_proxy_02dc556,2026-12-07T07:32:10Z,proxy,02dc556,,cloud container,pass,82,0,0,LC-59: plain streamed chats no longer cut at the 30 s client timeout; nexus-proxy suite

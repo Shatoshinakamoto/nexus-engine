@@ -1,3 +1,11 @@
+## 2026-12-07 - Proxy: long streamed chats are no longer cut at 30 s (LC-59)
+
+### Fixed
+- `crates/nexus-proxy/src/routes/chat.rs`: plain streamed chats (no `nexus_inject`) stopped mid-answer when the
+  reply took longer than `NEXUS_UPSTREAM_TIMEOUT_SECS` (default 30 s). Streamed requests now get a 4 h cap with a
+  300 s idle limit per chunk, as injectable streams already did. Non-streamed requests are unchanged.
+- Evidence: `HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556` (82 passed, 0 failed; 2 new tests).
+
 ## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
 
 ### Added

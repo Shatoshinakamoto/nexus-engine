@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Streamed proxy chats bounded by an idle limit instead of a 30 s total (LC-59)
+- **Type:** hardening (availability fix)
+- **CVE / CWE / advisory:** none; CWE-400
+- **Severity:** n/a (functional bug, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-proxy/src/routes/chat.rs` (`send_upstream`, `stream_with_deferred_vision_commit_idle`)
+- **What changed:** plain streamed chats (`/api/chat`, `/v1/chat/completions` without `nexus_inject`) used the client's whole-request timeout (default 30 s), which cut long answers mid-stream. They now get the same bounds as injectable streams: `STREAM_MAX` (4 h) overall, response head and every chunk within `STREAM_IDLE` (300 s). Non-streamed requests keep `NEXUS_UPSTREAM_TIMEOUT_SECS`.
+- **Why it is secure now:** every wait is still bounded, so a silent upstream cannot hold a connection open (NIST SC-5, CWE-400); the upstream URL choice is unchanged (startup-validated, CWE-918).
+- **Verification:** two new tests (a 2 s stream with a 1 s client timeout reaches its last line; a stalled upstream is dropped at the idle limit); `cargo test -p nexus-proxy` 82 passed, 0 failed ([`2026-12-07_073210Z_proxy_02dc556`](../HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556/RUN.md)).
+
 ## 2026-12-07 — Adaptive draft length is bounded and output-neutral (RTM-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400
