@@ -195,7 +195,9 @@ fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String>
     let nextn = meta_u64(&h, &format!("{arch}.nextn_predict_layers")).unwrap_or(0);
     let first_nextn = blocks.checked_sub(nextn).filter(|_| nextn > 0);
     let is_nextn = |name: &str| -> bool {
-        let Some(first) = first_nextn else { return false };
+        let Some(first) = first_nextn else {
+            return false;
+        };
         name.strip_prefix("blk.")
             .and_then(|r| r.split('.').next())
             .and_then(|n| n.parse::<u64>().ok())
@@ -638,7 +640,7 @@ fn knob(args: &[String], flag: &str, d: f64) -> Option<f64> {
 /// # Security
 /// Every card is size-capped, parsed and signature-checked by `fit_card::parse_and_verify`;
 /// invalid cards are refused, not skipped, so a tampered card cannot sway the result.
-fn recommend_main(args: &[String]) -> i32 {
+fn recommend_value(args: &[String]) -> Result<serde_json::Value, i32> {
     use nexus_runtime::fit_card::{parse_and_verify, CardBody};
     use nexus_runtime::fit_recommend as fr;
     use sha2::{Digest, Sha256};
@@ -650,26 +652,26 @@ fn recommend_main(args: &[String]) -> i32 {
         .collect();
     if paths.is_empty() || paths.len() > fr::MAX_OBS + fr::MAX_CANDIDATES + 1 {
         eprintln!("give one machine card, model cards and measured cards with --with-card");
-        return 2;
+        return Err(2);
     }
     let (mut machine, mut models, mut runs, mut card_hashes) = (None, vec![], vec![], vec![]);
     for (i, p) in paths.iter().enumerate() {
         let Some(bytes) = read_card_bytes(p) else {
             eprintln!("card #{} missing or too large", i + 1);
-            return 1;
+            return Err(1);
         };
         let card = match parse_and_verify(&bytes) {
             Ok((c, _)) => c,
             Err(e) => {
                 eprintln!("card #{} refused: {e}", i + 1);
-                return 1;
+                return Err(1);
             }
         };
         match card.card {
             CardBody::Machine(m) => {
                 if machine.replace(m).is_some() {
                     eprintln!("more than one machine card");
-                    return 2;
+                    return Err(2);
                 }
             }
             CardBody::Model(m) => models.push(m),
@@ -681,7 +683,7 @@ fn recommend_main(args: &[String]) -> i32 {
     }
     let Some(machine) = machine else {
         eprintln!("no machine card");
-        return 2;
+        return Err(2);
     };
     let obs: Vec<_> = runs
         .iter()
@@ -698,7 +700,7 @@ fn recommend_main(args: &[String]) -> i32 {
         knob(args, "--memory", 0.5),
     ) else {
         eprintln!("--quality, --speed and --memory take 0..1");
-        return 2;
+        return Err(2);
     };
     let floor = opt(args, "--floor-tps")
         .and_then(|v| v.parse::<f64>().ok())
@@ -713,7 +715,7 @@ fn recommend_main(args: &[String]) -> i32 {
             Some(g) => (g * 1e9) as u64,
             None => {
                 eprintln!("--ram-gb must be 0..65536");
-                return 2;
+                return Err(2);
             }
         },
         None => (machine.ram_total_gib as u64).saturating_mul(1 << 30) / 2,
@@ -727,7 +729,7 @@ fn recommend_main(args: &[String]) -> i32 {
         Ok(p) => p,
         Err(e) => {
             eprintln!("cannot recommend: {e}");
-            return 1;
+            return Err(1);
         }
     };
     let shortlist: Vec<&str> = preds
@@ -745,7 +747,7 @@ fn recommend_main(args: &[String]) -> i32 {
     if let Some(base) = opt(args, "--plan-baseline") {
         let Some(nominee) = shortlist.iter().find(|s| **s != base) else {
             eprintln!("no nominee other than the baseline");
-            return 1;
+            return Err(1);
         };
         let pairs = opt(args, "--pairs")
             .and_then(|v| v.parse::<u32>().ok())
@@ -767,11 +769,115 @@ fn recommend_main(args: &[String]) -> i32 {
             }
             Err(e) => {
                 eprintln!("plan: {e}");
-                return 1;
+                return Err(1);
             }
         }
     }
-    println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
+    Ok(out)
+}
+
+/// Prints [`recommend_value`] as JSON; returns the exit code.
+fn recommend_main(args: &[String]) -> i32 {
+    match recommend_value(args) {
+        Ok(v) => {
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            0
+        }
+        Err(code) => code,
+    }
+}
+
+/// `nexus-fit --auto [--quality Q] [--speed S] [--memory M] [--no-kernel-pick] [--emit json|env]
+/// [--with-card F...]` (RTM-16): measures the machine (topology, bandwidth knee, kernel pick), chooses runtime
+/// settings with a reason for each, and with fit cards also recommends a model.
+///
+/// # Security
+/// Knobs range-checked (CWE-20); `--emit env` prints only allow-listed names with digit / word values
+/// (`auto_plan::env_lines`, CWE-78); probes are bounded (64 MiB, 64 threads).
+fn auto_main(args: &[String]) -> i32 {
+    use nexus_runtime::auto_plan::{self, AutoFacts};
+    let (Some(q), Some(sp), Some(me)) = (
+        knob(args, "--quality", 0.5),
+        knob(args, "--speed", 0.5),
+        knob(args, "--memory", 0.5),
+    ) else {
+        eprintln!("--quality, --speed and --memory take 0..1");
+        return 2;
+    };
+    let topo = nexus_runtime::cpu_topology::CpuTopology::probe();
+    let bw = nexus_runtime::mem_bandwidth::cached();
+    let (total_ram, _) = ram_available();
+    let kernel_pick = if args.iter().any(|a| a == "--no-kernel-pick") {
+        None
+    } else {
+        let t = nexus_ternary_kernels::fast_kernels::default_calibration_threads();
+        Some(
+            nexus_ternary_kernels::fast_kernels::calibrate_exact_hsum(t, 64)
+                .choice
+                .as_str()
+                .to_string(),
+        )
+    };
+    let rec = if args.iter().any(|a| a == "--with-card") {
+        match recommend_value(args) {
+            Ok(v) => Some(v),
+            Err(code) => return code,
+        }
+    } else {
+        None
+    };
+    // Decode efficiency from the recommender's posterior when it rests on measured runs (not the prior).
+    let eta = rec
+        .as_ref()
+        .and_then(|r| r["predictions"].as_array())
+        .and_then(|p| {
+            p.iter()
+                .find(|x| x["eta"]["level"].as_str() != Some("prior"))
+        })
+        .and_then(|x| x["eta"]["mean_ln"].as_f64())
+        .map(f64::exp);
+    let facts = AutoFacts {
+        physical_cores: topo.physical_cores,
+        logical_cpus: topo.logical_cpus,
+        knee_threads: (bw.peak_mb_s > 0).then_some(bw.knee_threads),
+        peak_mb_s: (bw.peak_mb_s > 0).then_some(bw.peak_mb_s),
+        ram_total_bytes: total_ram,
+        kernel_pick,
+        eta,
+    };
+    let knobs = auto_plan::Knobs {
+        quality: q,
+        speed: sp,
+        memory: me,
+    };
+    let settings = match auto_plan::plan(&facts, knobs) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("cannot plan: {e}");
+            return 1;
+        }
+    };
+    match opt(args, "--emit").unwrap_or("json") {
+        "env" => {
+            print!("{}", auto_plan::env_lines(&settings));
+            if let Some(m) = rec
+                .as_ref()
+                .and_then(|r| r["shortlist"].get(0))
+                .and_then(|v| v.as_str())
+            {
+                // SECURITY: a 64-hex model hash, checked by the card validator; printed as a comment only.
+                println!("# recommended model sha256: {m}");
+            }
+        }
+        "json" => {
+            let v = serde_json::json!({"knobs": knobs, "facts": facts, "settings": settings, "recommendation": rec});
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        }
+        _ => {
+            eprintln!("--emit takes json or env");
+            return 2;
+        }
+    }
     0
 }
 
@@ -884,6 +990,7 @@ fn usage() -> ! {
                 nexus-fit --verify-card FILE\n\
                 nexus-fit --recommend --with-card F... [--quality Q] [--speed S] [--memory M]\n\
                           [--floor-tps X] [--ram-gb G] [--plan-baseline SHA [--pairs N]]\n\
+                nexus-fit --auto [--quality Q] [--speed S] [--memory M] [--emit json|env] [--with-card F...]\n\
                 nexus-fit --confirm PLAN.json --plan-sha HEX --pair BASE.json,NOMINEE.json...\n\
          --hardware prints the HardwareProfile JSON with CPU topology and measured bandwidth\n\
            (MDC-1 / RTM-1); about a second, 64 MiB.\n\
@@ -909,6 +1016,9 @@ fn main() {
         std::process::exit(verify_card_main(p));
     }
     // RTM-3 + AR-19: predict-then-confirm recommender over verified fit cards.
+    if args.iter().any(|a| a == "--auto") {
+        std::process::exit(auto_main(&args));
+    }
     if args.iter().any(|a| a == "--recommend") {
         std::process::exit(recommend_main(&args));
     }
