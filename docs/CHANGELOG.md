@@ -1,3 +1,12 @@
+## 2026-12-07 - Swarm: chat messages and seeded sampling on split models (SWM-11 part 4)
+
+### Added
+- `StagedGeneration::generate(prompt, &GenParams, inject)`: the runtime sampler (temperature, top-k, top-p, repetition penalty, seed) over split models; same tokens as a local session with the same settings. `generate_greedy` now calls it.
+- `POST /v1/nexus/swarm/generate`: `messages` (rendered with the model's chat template), `temperature`, `top_p`, `top_k`, `seed`; answer carries `finish_reason`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d`](../HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md).
+
 ## 2026-12-07 - Swarm: batched compute inside inference stages (SWM-11 part 3)
 
 ### Changed

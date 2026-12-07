@@ -1495,3 +1495,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_072008Z_work-loop-real_5e82751,2026-12-07T07:20:08Z,work-loop-real,5e82751,,cloud container,invalid,,,,"INVALID (Harness mistake: the inline python that printed each model's report had a syntax error, so the log lacks the reports. Re-run with a script file follows.): CWF-10 real: local models run the 3-"
 2026-12-07_072240Z_swarm_726be87,2026-12-07T07:22:40Z,swarm,726be87,,cloud container,pass,14,0,0,SWM-11: batched compute inside swarm stages
 2026-12-07_072332Z_work-loop-real_b1f13d3,2026-12-07T07:23:32Z,work-loop-real,b1f13d3,,cloud container,pass,,,,"CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run"
+2026-12-07_073902Z_swarm_17cae8d,2026-12-07T07:39:02Z,swarm,17cae8d,,cloud container,pass,15,0,0,SWM-11: chat messages and seeded sampling on split generation
