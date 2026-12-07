@@ -144,7 +144,7 @@ becomes a default.
 | int8 KV with centered keys | NX-18 | **DONE** (opt-in, L5c) | AR-21, `NEXUS_KV_DTYPE=int8c`; AR-21b in-place kernel done |
 | Unique byte ledger across owners | NX-06, A5 | **CONCRETE**, measured: gain only when the KV budget binds; not built | AR-06 |
 | SWA page reclamation (with undo support) | NX-07, EXP-O8 | **DONE** (opt-in; -41% KV on Gemma 4 E2B at 1.4K tokens, bit-identical) | AR-07 |
-| COW-aware admission (predict copy-on-write) | ch.49 | **CONCRETE** | AR-16 |
+| COW-aware admission (predict copy-on-write) | ch.49 | **CONCRETE**, measured: no copies happen in today's flows; not built | AR-16. The prefix cache shares whole pages only, so a continuing session's first append opens a new page and never copies a shared one. Run `2026-12-06_210321Z_ar06-ledger_de4fe59`: 8 sessions kept all 86 shared pages after 32 decode tokens each. Only forks of a mid-page state (rare) copy one page. |
 | Encoded-RAM cache-fit crossing | NX-24, NX-28 | **POSSIBLE** | cost gate in [weightpack](../features/weightpack.md): only for disks slower than about 130 MB/s |
 | Allocator posture (`MALLOC_ARENA_MAX`, huge pages) | EXP-O10 | **POSSIBLE** | needs a decode benchmark on the PC |
 | Fibonacci page sizes | EXP-M6, R6 | **REJECTED** (L10) | |
@@ -160,7 +160,7 @@ becomes a default.
 | Global prefill budget per tick + fairness debt | ch.51, AR-18 | **CONCRETE** | |
 | Thermal-aware admission queue | NX-14 | **CONCRETE** | |
 | Backpressure + service discipline | R9 | **CONCRETE** | |
-| Credit-based lookahead prefetch | ch.37 P1 | **CONCRETE** | AR-13 |
+| Credit-based lookahead prefetch | ch.37 P1 | **CONCRETE**, needs the PC pass | AR-13: only matters for out-of-core models (weights bigger than RAM), which the cloud host cannot run at a realistic size; measure on the owner's PC (A:) in the full PC pass before any build. |
 | Completion fences, all-pool reservation | ch.50 | **CONCRETE** when GPU overlap lands | AR-17 |
 | Phase-dense cohorts vs whole/pipeline | NX-26, ch.26 | **POSSIBLE** | toy trace only |
 | Decode once, serve a cohort (sliced big models) | ch.24 §2 | **POSSIBLE** | |
