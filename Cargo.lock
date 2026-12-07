@@ -3866,10 +3866,13 @@ name = "nexus-store"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "proc-macro2",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",
  "sha2",
+ "syn 2.0.119",
  "thiserror 1.0.69",
 ]
 

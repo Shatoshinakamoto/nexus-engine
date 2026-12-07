@@ -1,3 +1,21 @@
+## 2026-12-07 - Fourth mode Domain VII: SQLite-NX embedded database engine
+
+### Added
+- `nexus-store` opt-in feature `sqlite-nx` (`crates/nexus-store/src/sqlite_nx/`): bitemporal claim ledger with
+  chained HMAC seals and byte-exact provenance, contradiction / support / supersede graph, hybrid FTS5 BM25 +
+  cosine + recursive-CTE query in one read transaction with RRF, Rust code digital twin (syn AST, symbols, calls,
+  taint, Merkle incremental sync, blast radius), read-only authorizer SQL sandbox with table concept maps,
+  savepoint-bound sub-goals, migration simulator with human sign-off, ACT-R ranking, AES-256-GCM page codec.
+- `nexus-proxy`: opt-in `/v1/nexus/db/{ingest,query,twin/index,twin/query,twin/impact}` (`NEXUS_SQLITE_NX=1`).
+- Docs: `docs/features/sqlite-nx.md`; PC checks FM-PC-4..6.
+
+### Changed
+- `NexusStore::insert_task_edge` refuses a `depends_on` edge that would close a cycle (CAP-268).
+
+### Evidence
+- Contract tests `crates/nexus-store/tests/fourth_mode_cap_contracts.rs` and the CAP-539/540 HTTP test in
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; archived run listed in `docs/track2/fourth-mode-cap-evidence.json`.
+
 ## 2026-12-07 - Swarm: profile gates on peer stages (SWM-17 part 3)
 
 ### Added
