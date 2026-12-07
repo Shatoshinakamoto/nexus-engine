@@ -109,7 +109,7 @@ workspace lock. No CVE lookup was needed for this change (no dependency added or
 
 ## 8. Test evidence
 
-DIAG-5 (desktop tab): [`{R}`](../../HistoryTest/runs/{R}/RUN.md): claude-ui typecheck, i18n check and 343 unit
+DIAG-5 (desktop tab): [`2026-12-07_074609Z_claude-ui_bb6e3b9`](../../HistoryTest/runs/2026-12-07_074609Z_claude-ui_bb6e3b9/RUN.md): claude-ui typecheck, i18n check and 343 unit
 tests (incl. `tests/diagnostics.test.ts`: hostile records dropped, no body forwarded, delete is a confirmed action,
 honest preview) and the desktop core's 333 tests (incl. regenerated parity fixtures) passed.
 

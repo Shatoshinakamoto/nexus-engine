@@ -31,9 +31,10 @@ real engine reached AUROC 0.84 (Qwen2.5-0.5B) and 0.82 (SmolLM2-135M).
 ## 3. How it is secure
 
 - Read-only statistic: it cannot change sampling, so it adds no new way to steer output.
-- Non-finite logits are skipped, never propagated (CWE-754); no per-step allocation; O(vocabulary) work per
+- Non-finite logits are skipped, never propagated (CWE-754, NIST SP 800-53 SI-10); no per-step allocation; O(vocabulary) work per
   sampled token (well under 1% of a decode step).
-- It reports numbers only: no token text or prompt content is added to telemetry (CWE-200).
+- It reports numbers only: no token text or prompt content is added to telemetry (CWE-200, NIST SP 800-53 AU-3 / SI-12: telemetry limited to what
+  is needed).
 - A confidence score is not a correctness guarantee: a model can be confidently wrong. Use it to trigger review or
   escalation, never to skip safety checks.
 
