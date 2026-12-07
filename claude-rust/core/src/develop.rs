@@ -1914,11 +1914,52 @@ pub struct DevelopStore {
 }
 
 /// Removes the lock file when a change ends however it ends.
-struct LockGuard(PathBuf);
+pub(crate) struct LockGuard(PathBuf);
 
 impl Drop for LockGuard {
     fn drop(&mut self) {
         let _ = fs::remove_file(&self.0);
+    }
+}
+
+/// Takes the exclusive lock file `name` inside `dir` (created owner-only), waiting up to LOCK_WAIT and taking over a
+/// lock older than LOCK_STALE. Shared by the board and the coordinator store (crate::coord) so both use one
+/// tested locking scheme. `busy` is the fixed error text when the wait runs out.
+pub(crate) fn exclusive_lock(dir: &Path, name: &str, busy: &str) -> R<LockGuard> {
+    ensure_private_dir(dir).map_err(|_| bad("The Develop folder could not be created."))?;
+    let path = dir.join(name);
+    let start = Instant::now();
+    loop {
+        let mut opts = fs::OpenOptions::new();
+        // SECURITY: O_CREAT|O_EXCL: exactly one writer holds the lock; a planted link is not followed (CWE-59).
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        match opts.open(&path) {
+            Ok(mut f) => {
+                let _ = writeln!(f, "{}", std::process::id());
+                return Ok(LockGuard(path));
+            }
+            Err(_) => {
+                // A lock older than LOCK_STALE was left by a process that stopped; take it over.
+                let stale = fs::symlink_metadata(&path)
+                    .ok()
+                    .and_then(|m| m.modified().ok())
+                    .and_then(|t| t.elapsed().ok())
+                    .is_some_and(|age| age > LOCK_STALE);
+                if stale {
+                    let _ = fs::remove_file(&path);
+                    continue;
+                }
+                if start.elapsed() > LOCK_WAIT {
+                    return Err(bad(busy));
+                }
+                std::thread::sleep(Duration::from_millis(25));
+            }
+        }
     }
 }
 
@@ -1960,42 +2001,7 @@ impl DevelopStore {
     }
 
     fn lock(&self) -> R<LockGuard> {
-        ensure_private_dir(&self.dir)
-            .map_err(|_| bad("The Develop folder could not be created."))?;
-        let path = self.dir.join("board.lock");
-        let start = Instant::now();
-        loop {
-            let mut opts = fs::OpenOptions::new();
-            // SECURITY: O_CREAT|O_EXCL: exactly one writer holds the lock; a planted link is not followed (CWE-59).
-            opts.write(true).create_new(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                opts.mode(0o600);
-            }
-            match opts.open(&path) {
-                Ok(mut f) => {
-                    let _ = writeln!(f, "{}", std::process::id());
-                    return Ok(LockGuard(path));
-                }
-                Err(_) => {
-                    // A lock older than LOCK_STALE was left by a process that stopped; take it over.
-                    let stale = fs::symlink_metadata(&path)
-                        .ok()
-                        .and_then(|m| m.modified().ok())
-                        .and_then(|t| t.elapsed().ok())
-                        .is_some_and(|age| age > LOCK_STALE);
-                    if stale {
-                        let _ = fs::remove_file(&path);
-                        continue;
-                    }
-                    if start.elapsed() > LOCK_WAIT {
-                        return Err(bad("The Develop board is busy. Try again in a moment."));
-                    }
-                    std::thread::sleep(Duration::from_millis(25));
-                }
-            }
-        }
+        exclusive_lock(&self.dir, "board.lock", "The Develop board is busy. Try again in a moment.")
     }
 
     /// Runs `change` on the freshly read board under the lock and saves it when it succeeds.

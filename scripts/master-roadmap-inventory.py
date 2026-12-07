@@ -101,6 +101,8 @@ FEATURE_PLANS = {
  'docs/roadmap/RUNTIME-METHODS-PLAN.md': r'RTM-\d+[a-z]?',
  # 2026-12-06: latency audit (thread "Find latency improvements across source code").
  'docs/roadmap/LATENCY-PLAN.md': r'LAT-D?\d+[a-z]?',
+ # 2026-12-07: coordinator workflows (thread "Build coordinator workflows into NEXUS").
+ 'docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md': r'CWF-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}

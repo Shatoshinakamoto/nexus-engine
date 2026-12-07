@@ -166,6 +166,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 04:37:51 | project-memory | `cc2357f` | pass | [Project memory snapshot: sync tool security tests, check, gitleaks](runs/2026-12-07_043751Z_project-memory_cc2357f/RUN.md) |
+| 2026-12-07 04:35:21 | claude-rust | `7ea9af9` | pass | [coord + develop unit tests incl. coord::portable](runs/2026-12-07_043521Z_claude-rust_7ea9af9/RUN.md) |
+| 2026-12-07 04:32:56 | claude-rust-coord-e2e | `f682042` | pass | [two-thread MCP end-to-end of coordinator workflows](runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md) |
+| 2026-12-07 04:32:53 | claude-rust | `f682042` | pass | [coord + develop unit tests after CWF-1..7](runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md) |
 | 2026-12-07 04:32:10 | lora-set-adapter | `1524579` | pass | [lora_native tests incl. set_adapter_tensors (NT-12 lab helper)](runs/2026-12-07_043210Z_lora-set-adapter_1524579/RUN.md) |
 | 2026-12-07 04:05:00 | runtime-latency | `beccd10` | pass | [LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads](runs/2026-12-07_040500Z_runtime-latency_beccd10/RUN.md) |
 | 2026-12-07 04:02:42 | runtime-ogec | `90d925d` | pass | [OGEC-9b box strength 0.2 on the still and pan clips, 8 frames](runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md) |
