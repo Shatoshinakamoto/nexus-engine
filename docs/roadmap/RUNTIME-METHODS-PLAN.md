@@ -74,7 +74,19 @@ parallelism, then memory, then Auto on top of measured numbers.
 | `RTM-SR-4` | Lossy speed switches are off by default and show their measured quality cost. | NIST SA-11 (evidence), `NNS-SR-1` |
 | `RTM-SR-5` | GPU work in any row follows the GPU safety rules (`docs/security/gpu-safety-rules.md`): no device creation without the owner's yes. | owner rule 2026-12-01 |
 
-## 5. Progress log
+## 5. PC checks for the later full local pass
+
+PC runs are paused (owner, 2026-12-07); these go into the one full local test pass on the owner's PC (A: drive, CPU
+only, no GPU work). Each must archive a `HistoryTest/runs/...` folder with `--machine pc`.
+
+| Check | Command (from the repository root, release build) | Pass condition |
+|---|---|---|
+| Kernel modes on real models (`RTM-5`, `RTM-7`) | `python3 -I tests/real/runtime/cpu_kernels_real.py --models <models> --runtime <target>/release/nexus-runtime --out r.json` | `exact` tokens equal `classic` on every model; speeds recorded |
+| Auto exact pick (`RTM-2` part) | `nexus-fit --kernel-pick --json` three times, then `python3 -I tests/real/runtime/exact_hsum_ab.py --models <models> --runtime ... --out r.json --settings 0,1,auto --no-prefill` | pick is stable 3 of 3 and `auto` decode is within 3 % of the fastest fixed setting; if so, make `auto` the default |
+| Speculation (`RTM-18`) | `python3 -I tests/real/runtime/spec_remeasure.py --models <models> --runtime ... --out r.json --reps 3 --modes lookup-k2,lookup-k4,lookup-k8` | same tokens; lookup never slower than plain (decides default-on) |
+| Fit predictor (`RTM-1`..`RTM-3`) | `python3 -I tests/real/runtime/fit_predict_real.py ...` (see `docs/commands/nexus-fit.md`) | prediction error recorded per model |
+
+## 6. Progress log
 
 | Date | Rows | What happened | Evidence |
 |---|---|---|---|
