@@ -2208,6 +2208,12 @@ impl RuntimeTokenizer {
         ids
     }
 
+    /// The id of an exact vocabulary entry such as `<|im_start|>` (ADR-038 E4: the stage head inserts ChatML markers
+    /// by id, never by parsing text, so a marker typed inside a message stays text; CWE-74). `None` if absent.
+    pub fn exact_token_id(&self, literal: &str) -> Option<u32> {
+        self.token_to_id.get(literal).copied()
+    }
+
     /// Recognize the configured EOS and supported chat end-of-turn tokens.
     pub fn is_stop_token(&self, token_id: u32) -> bool {
         Some(token_id) == self.eos_token_id

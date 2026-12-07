@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -o pipefail; cd claude-ui && npm run -s typecheck && npm run -s check:i18n && npm test -s 2>&1 | tail -12 && cd ../claude-rust && cargo test -q -p claude-rust-core 2>&1 | grep -E "test result|FAILED"

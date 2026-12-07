@@ -133,6 +133,9 @@ existing advisory scan ([`commands/advisory-scan.md`](../commands/advisory-scan.
 - Summaries are extractive. The model-written overview (`DOC-12`) is opt-in: the Docs panel button "Ask a model for an overview" (or `docs summary --model-prompt`) starts a Develop chat titled "Docs · Project summary (model-written)". Its answer is model text, can be wrong, and is never written into the project; the extractive summary stays the checked one.
 - `changes` groups files by git status, not by meaning; the person still writes the final words.
 - `DK-C09` matches a script's file name anywhere in `docs/commands/`; a script documented elsewhere is reported.
+  Numbered families (3 or more names that differ only in parts with digits, such as `verify-cmp01-requirements.py`)
+  are reported once as `verify-*-requirements.py`, and a command page naming that pattern covers them (DOC-14;
+  on nexus-engine 108 reports became 13).
 - The census follows the P2P-AI rules; nexus-engine's own master census (`scripts/master-roadmap-inventory.py`)
   counts differently (it reads the master roadmap and feature-plan rows), so its totals differ from `docs roadmap`.
 - A changelog with two dated sections in one day in non-chronological order is reported (`DK-C06`) even when the

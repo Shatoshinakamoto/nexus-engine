@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "918b7b770b6dd6c034bdeac750496725564e92fb7ecea6cd947265591d897214",
+   "size": 1601
+  },
+  "command.txt": {
+   "sha256": "8b2141804ab6c01d40bacac67a35da0ce6cafd32dbd336da3258e341257eaf99",
+   "size": 155
+  },
+  "environment.md": {
+   "sha256": "8d7b7b04a227abc231ce1e79e6cb0d8ecbbff395a54c0cdba7c9839a139911ab",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "7bab82568fa66ed34e06602ddf0d9280586ba753ac1c133e6edf39d484dda269",
+   "size": 1974
+  },
+  "results/summary.txt": {
+   "sha256": "5c20729f832f4644e9dab000f6092ec3df1ce6e570afc3a908e0f3da001a0b4d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2150aae069d5e41c9770f84a5772df565375e320b5d5b888b7ee0dd6fb5504b",
+  "run_id": "2026-12-07_072332Z_work-loop-real_b1f13d3"
+ },
+ "run": {
+  "area": "p2pg-stage",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "919895429d6d0d65b637b2f9c09d5639d0f7d919",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:33:33Z",
+  "dirty": false,
+  "duration_s": 22.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073333Z_p2pg-stage_9198954",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-038 E4: nexus-p2pg vectors + nexus-runtime stage mTLS tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -14,7 +14,7 @@
 import type { Bridge, ChatEvent, ChatMessage, InjectMode } from "../bridge/types";
 import { parseReceipt } from "../shared/stream";
 import { fitHistory } from "./chat-history";
-import { getState, newId, recordSavings, setState, toast, type ChatTurn, type Conversation } from "./store";
+import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation } from "./store";
 
 export const MAX_PROMPT_CHARS = 100_000;
 const MAX_CONVERSATIONS = 200;
@@ -99,6 +99,17 @@ function patchTurn(convId: string, turnId: string, patch: Partial<ChatTurn> | ((
     ...c,
     updatedAt: Date.now(),
     turns: c.turns.map((t) => (t.id === turnId ? { ...t, ...(typeof patch === "function" ? patch(t) : patch) } : t)),
+  }));
+}
+
+/** {@link patchTurn} with the view update batched per frame (`setStateDeferred`); same state change. */
+function patchTurnDeferred(convId: string, turnId: string, patch: (t: ChatTurn) => Partial<ChatTurn>) {
+  setStateDeferred((s) => ({
+    conversations: s.conversations.map((c) =>
+      c.id === convId
+        ? { ...c, updatedAt: Date.now(), turns: c.turns.map((t) => (t.id === turnId ? { ...t, ...patch(t) } : t)) }
+        : c,
+    ),
   }));
 }
 
@@ -470,7 +481,8 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
         after.received += codePoints(tail);
         break;
       }
-      patchTurn(target.conv, target.turn, (t) => ({ content: (t.content + event.content).slice(0, 1_000_000) }));
+      // LC-64: plain streamed text is applied at once but re-rendered at most once per frame.
+      patchTurnDeferred(target.conv, target.turn, (t) => ({ content: (t.content + event.content).slice(0, 1_000_000) }));
       target.received += n;
       break;
     }

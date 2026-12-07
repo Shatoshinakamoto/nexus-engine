@@ -136,6 +136,7 @@ pub mod neuro_step_cache;
 pub mod matvec_pool;
 /// LAT-5: spinning worker pool behind `NEXUS_MATVEC_POOL=spin` (remove this line and its use in `matvec_pool.rs`).
 mod spin_pool;
+pub mod diagnostics_store;
 pub mod neuro_elastic;
 pub mod ordered_reader;
 pub mod neuro_q2a_sidecar;
@@ -156,6 +157,9 @@ pub mod ogec_speech;
 pub mod ogec_tts;
 pub mod ogec_vae;
 pub mod ogec_vits;
+// ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
+pub mod p2pg_stage;
+pub mod p2pg_tls;
 pub mod paged_attention;
 pub mod paged_attention_kernel;
 pub mod paged_kv;

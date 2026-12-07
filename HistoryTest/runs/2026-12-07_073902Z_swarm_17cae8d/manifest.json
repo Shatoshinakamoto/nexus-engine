@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "781eb01849bf33cf72d5c5cbf12b559afe9ce542c46f8cc4770800ffbe1b19fd",
+   "size": 1789
+  },
+  "command.txt": {
+   "sha256": "7daa664ea427d9a0968acca491d90153574479c12e77a55ffb13adbe46cb2da2",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "ec5dda496ffa1ed2799a2be5fb2cd7953754c5570fbdea07b07dae5ca8162965",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "979f0bba5fe5ec85ca1d2e018a9be81251844d593a713cf17e4f0231cd7ac562",
+   "size": 3071
+  },
+  "results/summary.txt": {
+   "sha256": "e321c71a500009e2681328cc5ab049a2059212afcf981dfda0ae37996ccd90ef",
+   "size": 216
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2150aae069d5e41c9770f84a5772df565375e320b5d5b888b7ee0dd6fb5504b",
+  "run_id": "2026-12-07_072332Z_work-loop-real_b1f13d3"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "17cae8d8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:39:02Z",
+  "dirty": false,
+  "duration_s": 228.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073902Z_swarm_17cae8d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-11: chat messages and seeded sampling on split generation",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

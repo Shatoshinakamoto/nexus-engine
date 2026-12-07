@@ -42,6 +42,8 @@ nexus-detect = { path = "../crates/nexus-detect" }
 nexus-runtime = { path = "../crates/nexus-runtime" }
 # NEXUS STUN codec and responder (peer swarm plan SWM-1).
 nexus-swarm = { path = "../crates/nexus-swarm" }
+# P2P-AI stage protocol: frames, plans, activations, SPIFFE ids (ADR-038 E4).
+nexus-p2pg = { path = "../crates/nexus-p2pg" }
 # JSON values for the canonical-encoding property of fuzz_swarm_advert.
 serde_json = "1.0"
 
@@ -174,3 +176,16 @@ doc = false
 # Keep the fuzz crate's own dependency tree quiet about unused warnings.
 [lints.rust]
 unexpected_cfgs = { level = "allow" }
+
+# ADR-038 E4: P2P-AI stage protocol decoders (crates/nexus-p2pg).
+[[bin]]
+name = "fuzz_p2pg_frame"
+path = "fuzz_targets/fuzz_p2pg_frame.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_p2pg_plan"
+path = "fuzz_targets/fuzz_p2pg_plan.rs"
+test = false
+doc = false

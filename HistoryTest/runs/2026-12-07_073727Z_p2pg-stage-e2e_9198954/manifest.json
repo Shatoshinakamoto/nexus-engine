@@ -1,0 +1,139 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "33e60eea2ddd65d87f5b0af9242cc95af67cf9db03f655ace204a5a885637c47",
+   "size": 3216
+  },
+  "command.txt": {
+   "sha256": "64087551a04333ef5eb76bc002ebf2127c6b9de5422fe063eb3dfa84ab96d23d",
+   "size": 361
+  },
+  "environment.md": {
+   "sha256": "9856c24bc0de80b7251fad1a7b598e41222ffa3c790fc50b5b96386d1c6998e4",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "37b90b3fd340f476f1094738fc41e86bf69a68b6ab46042479656d2e170f1d3e",
+   "size": 1491
+  },
+  "projects/output/cpp-head_cpp-tail_chatml.head.log": {
+   "sha256": "d4582200e33c1d0320ab06b4b5b7044749a67d3b1ef6313463e95b11df955026",
+   "size": 6244
+  },
+  "projects/output/cpp-head_cpp-tail_chatml.tail.log": {
+   "sha256": "19de9a53e4bfb6d99c7446f177016405fb0b4972074347917d64ea91f697c666",
+   "size": 479
+  },
+  "projects/output/cpp-head_cpp-tail_raw.head.log": {
+   "sha256": "043d6f09f0cc7a2fda7e459b3e1df1174267a3a6b97c38e0b99c19216bbfda9f",
+   "size": 6244
+  },
+  "projects/output/cpp-head_cpp-tail_raw.tail.log": {
+   "sha256": "4a47c48ddaaf41623a14f0a679d124728b0d8879ed21e86faed0804b93a3f0de",
+   "size": 479
+  },
+  "projects/output/cpp-head_nexus-tail_chatml.head.log": {
+   "sha256": "bddf744e86ef4ed90a3b764dadb158b07022da1ce15b563bdc8882ebd856ea51",
+   "size": 6244
+  },
+  "projects/output/cpp-head_nexus-tail_chatml.tail.log": {
+   "sha256": "3170ee5200fb4d055a15cf15d8b9f6651f772d62af2dce28a729c19cd5769d90",
+   "size": 367
+  },
+  "projects/output/cpp-head_nexus-tail_raw.head.log": {
+   "sha256": "21afcb40bd8e13bbc489585ba44b495267324966d4faa3061e49775a41224702",
+   "size": 6244
+  },
+  "projects/output/cpp-head_nexus-tail_raw.tail.log": {
+   "sha256": "fc4237fb3b678275f92f4a66935b1ad075da55865f4e977540a9e5932c9c571c",
+   "size": 367
+  },
+  "projects/output/nexus-head_cpp-tail_chatml.head.log": {
+   "sha256": "67a509ab274ba4f90f1ec1814224305ea3b1d95ff4c1b58c9784d1b37c1afd67",
+   "size": 216
+  },
+  "projects/output/nexus-head_cpp-tail_chatml.tail.log": {
+   "sha256": "ba1771369079aa890018444d7740c44d18410a2cf45074f6bcb963c81897c30e",
+   "size": 479
+  },
+  "projects/output/nexus-head_cpp-tail_raw.head.log": {
+   "sha256": "4358d235f6a4662dfdd26c610ee0c744d79524e2686b6418ae2a6341578fbbea",
+   "size": 217
+  },
+  "projects/output/nexus-head_cpp-tail_raw.tail.log": {
+   "sha256": "e7a67d8008a29f38ac5cc0732dae2dd849e8f40272d0af0443e19a27eb06972e",
+   "size": 479
+  },
+  "projects/output/nexus-head_nexus-tail_chatml.head.log": {
+   "sha256": "5d27e7473f392d270b65e5badd895b34af8b6b2934b07f76520d1cc6d6c9e66d",
+   "size": 216
+  },
+  "projects/output/nexus-head_nexus-tail_chatml.tail.log": {
+   "sha256": "a8224baf787470624dc18ac1e16c4b8457c0052bc20392b4afed92d89a4a9d28",
+   "size": 367
+  },
+  "projects/output/nexus-head_nexus-tail_raw.head.log": {
+   "sha256": "be655821701fae1137929cb01de2e2d2a7db69969995e676a06bba8272c4ed26",
+   "size": 214
+  },
+  "projects/output/nexus-head_nexus-tail_raw.tail.log": {
+   "sha256": "1dfdbded1b5351b7249b0433fcbc5fdf99c0c857520cd31e0bc4fa2db2426bd7",
+   "size": 393
+  },
+  "projects/output/results.json": {
+   "sha256": "b4b79279fae2285410d397d8690fee1e187676ed9f3516b0cb59dadb9cbd2099",
+   "size": 2849
+  },
+  "results/summary.txt": {
+   "sha256": "a352628415db9a25bb539c3d53aa67b17955a4db9af5ba2b48215dd3d4d9439f",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a6788865a9f69ff1f942736babcf0032aabee012b3e7b3cd2db3b9a493c717c3",
+  "run_id": "2026-12-07_073333Z_p2pg-stage_9198954"
+ },
+ "run": {
+  "area": "p2pg-stage-e2e",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "919895429d6d0d65b637b2f9c09d5639d0f7d919",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:37:27Z",
+  "dirty": false,
+  "duration_s": 48.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073727Z_p2pg-stage-e2e_9198954",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/output/cpp-head_cpp-tail_chatml.head.log": {
+    "secret": 1
+   },
+   "projects/output/cpp-head_cpp-tail_raw.head.log": {
+    "secret": 1
+   },
+   "projects/output/cpp-head_nexus-tail_chatml.head.log": {
+    "secret": 1
+   },
+   "projects/output/cpp-head_nexus-tail_raw.head.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-038 E4: real-model NEXUS/C++ stage pairings (qwen2.5 0.5B q8_0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

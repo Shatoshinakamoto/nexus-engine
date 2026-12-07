@@ -271,13 +271,13 @@ sequenceDiagram
 - Wire format and limits: `nexus_swarm::stage` (types 40/41/42; 512 positions per call, width up to 16,384, 4 open
   stages per peer, 32 in total, idle stages dropped after 10 minutes).
 - Runtime: `swarm_stage::EngineStageBackend` (stages of shared models, loaded on first use, one at a time) and
-  `swarm_stage::StagedGeneration` (local ranges + remote stages, greedy). `SwarmManager::open_stage` finds a peer
+  `swarm_stage::StagedGeneration` (local ranges + remote stages; `generate_greedy`, or `generate` with the runtime sampler). `SwarmManager::open_stage` finds a peer
   advertising `run.cube.stage` for the swarm id (LAN, rendezvous; direct, then relay).
 - Mid-answer injection (`MPI`): the injected tokens are fed through the same stages at the next step boundary, where
   `GenSession::inject_tokens` puts them; peers only see more positions.
 - Served only while `swarm.inference.enabled` is on; scope `trusted` (default) or `all` per request.
 - Batched rows: the positions of one call (a prompt chunk or an injection) run through `forward_batch_layers` in chunks of 128 on both sides when the model supports the batched path and fits in RAM (`swarm_stage::run_rows`), bit-identical to one row at a time; a 225-token prompt split across two nodes prefills in 2.7 s instead of 6.9 s on real Qwen3-0.6B. Positions at or past the context length are refused, so a stage's KV cache never grows past one context.
-- `POST /v1/nexus/swarm/generate` (management token) runs a shared model with its layers split between this node and up to four peer stages (greedy, up to 256 tokens); see `docs/commands/swarm.md`.
+- `POST /v1/nexus/swarm/generate` (management token) runs a shared model with its layers split between this node and up to four peer stages (up to 256 tokens; a plain prompt or chat messages through the model's template; greedy, or sampled with temperature / top-k / top-p and a seed, giving the same tokens as a local session with the same settings); see `docs/commands/swarm.md`.
 
 ### Blob topics for training updates (`SWM-14`, transport half)
 
@@ -552,7 +552,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 ## 6. Limitations and known risks
 
 - The cloud container cannot send UDP (HTTPS proxy only), so real-server checks run on the owner's PC.
-- Inference stages (`SWM-11`): a stage peer sees the residuals of the prompt and answer, from which text can be inferred; keep scope `trusted` unless every authenticated peer may see prompts. Each remote stage costs one round trip per step, so over the internet it is slower than a local run unless the model does not fit locally. The runtime's HTTP chat path does not split across peers yet; `StagedGeneration` is the API. A stage peer holds a full-size KV state for its sequence.
+- Inference stages (`SWM-11`): a stage peer sees the residuals of the prompt and answer, from which text can be inferred; keep scope `trusted` unless every authenticated peer may see prompts. Each remote stage costs one round trip per step, so over the internet it is slower than a local run unless the model does not fit locally. The OpenAI-style chat route does not split across peers yet (no streaming, tools or stop sequences there); split runs go through `POST /v1/nexus/swarm/generate` or `StagedGeneration`. A stage peer holds a full-size KV state for its sequence.
 - Two nodes on one PC (Windows host and its WSL/Podman VM) cannot hole-punch to each other through the home router (no hairpin path found on 2026-12-07); they meet through the relay, which caps each node at about 2 MiB/s by default. A rendezvous/relay server on a private address needs `NEXUS_SWARM_PRIVATE_SERVERS=1` on the nodes (INSECURE — DEV ONLY) and `--lab` on the server, whose public mode refuses private sources.
 - `stun.l.google.com` and `stun1.l.google.com` can resolve to one IP; then the mapping class rests on Cloudflare vs Google.
 - Only the first RFC 5780 test (mapping) is done; filtering behaviour is learned by trying to punch (`SWM-6`).
@@ -652,6 +652,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 8. Test evidence
 
+- [`2026-12-07_073902Z_swarm_17cae8d`](../../HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md): `SWM-11` chat and sampling: 15 of 15; sampled split equals a local session for two seeds (synthetic); real Qwen3-0.6B chat messages sampled with a seed give the local tokens; greedy, three-way and long-prompt checks repeated with batching on and off.
 - [`2026-12-07_072240Z_swarm_726be87`](../../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md): `SWM-11` batched stage rows: 14 of 14; batched rows equal single rows bit for bit; real Qwen3-0.6B same tokens split 14/14, 9/9/10 and with a 225-token prompt; that prompt's split prefill + 4 tokens 2.66 s batched vs 6.88 s one row at a time.
 - [`2026-12-07_070607Z_swarm_8827081`](../../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md): `SWM-17` profile sharing: 114 of 114 (whole
   `nexus-swarm` suite, `swarm_profile_lab`, `network_training_lab`, `swarm_stage_lab`, runtime swarm unit tests).
