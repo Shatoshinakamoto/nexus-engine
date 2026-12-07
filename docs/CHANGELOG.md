@@ -8,6 +8,14 @@
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e`](../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md).
 
+## 2026-12-07 - DRV-9: paging guard for optional weight copies
+
+### Added
+- `nexus_ollama::paging_guard` (on by default, `NEXUS_PAGING_GUARD=0|off|false` turns it off): before the native
+  runtime makes an optional private weight copy (NNS input-major copies, DRV-5 hot expert copies) it checks free RAM
+  and the OS commit limit; a copy that would page or fail (the 30B `os error 1455` case) is skipped and the plain path
+  runs with the same output. `MemSample.commit_avail` (Windows `ullAvailPageFile`, Linux `MemAvailable + SwapFree`).
+- Evidence: `HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74` (1,122 passed).
 ## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
 
 ### Added

@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 07:55:03 | swarm | `35e957e` | pass | [Cloud real-window click-through: split-generation form, screenshot in view (SWM-11)](runs/2026-12-07_075503Z_swarm_35e957e/RUN.md) |
 | 2026-12-07 07:54:20 | swarm | `caed411` | pass | [Cloud real-window click-through: split-generation form on the Peer swarm screen (SWM-11)](runs/2026-12-07_075420Z_swarm_caed411/RUN.md) |
+| 2026-12-07 07:53:59 | drive-safeguards | `9f0ba74` | pass | [DRV-9 paging guard: nexus-ollama lib + nexus-runtime lib, nns_moe, hot_expert_cache](runs/2026-12-07_075359Z_drive-safeguards_9f0ba74/RUN.md) |
 | 2026-12-07 07:52:21 | runtime-prefix-flights | `e2383b9` | pass | [AR-20 prefix flights + counters: runtime_integration suite](runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md) |
 | 2026-12-07 07:51:39 | quality-ai-review-model | `c8e809d` | pass | [Optimization and latency review prompts on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)](runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) |
 | 2026-12-07 07:50:00 | runtime-prefix-flights | `e2383b9` | pass | [AR-20 prefix flights A/B: 8-request cold burst, flights off vs on (Qwen2.5-0.5B)](runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9/RUN.md) |

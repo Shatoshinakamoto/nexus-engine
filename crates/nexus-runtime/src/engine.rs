@@ -1894,7 +1894,11 @@ impl NexusEngine {
                 let planned = crate::neuro_gate::InputMajorQ8::planned_bytes(&self.file, name);
                 let held = self.nns_input_major_bytes.load(std::sync::atomic::Ordering::Relaxed);
                 match planned {
-                    Some(b) if held.saturating_add(b) <= crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES => {}
+                    // SECURITY: DRV-9 paging guard — skip the optional copy when it would push the machine
+                    // into the page file or past its commit limit (os error 1455, CWE-400). Same output.
+                    Some(b)
+                        if held.saturating_add(b) <= crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES
+                            && nexus_ollama::paging_guard::allow_optional_copy(b as u64) => {}
                     _ => return self.linear(name, x, out, state),
                 }
                 match crate::neuro_gate::InputMajorQ8::build(&self.file, name) {

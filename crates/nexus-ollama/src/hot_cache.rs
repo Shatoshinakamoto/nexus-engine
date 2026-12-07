@@ -131,6 +131,12 @@ impl HotCache {
             }
             return None;
         }
+        // SECURITY: DRV-9 paging guard — a RAM copy that would page or exhaust the commit limit is skipped
+        // (the mapped bytes are used instead, same output); the reservation is given back (CWE-400).
+        if !crate::paging_guard::allow_optional_copy(need) {
+            self.used.fetch_sub(need, Ordering::AcqRel);
+            return None;
+        }
         let mut words = vec![0u64; words_len].into_boxed_slice();
         words_as_bytes_mut(&mut words)[..len].copy_from_slice(mapped);
         if self.slots[idx].set(words).is_ok() {

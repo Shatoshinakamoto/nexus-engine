@@ -87,6 +87,10 @@ pub struct MemSample {
     pub process_private: u64,
     /// Peak of `process_private` so far (Windows `PeakPagefileUsage`, Linux `VmHWM`).
     pub process_private_peak: u64,
+    /// DRV-9: private memory the OS can still hand out before allocations fail: Windows commit still available
+    /// (`ullAvailPageFile`, RAM plus page file), Linux `MemAvailable + SwapFree`. 0 = unknown.
+    #[serde(default)]
+    pub commit_avail: u64,
 }
 
 #[cfg(windows)]
@@ -137,6 +141,7 @@ mod memsys {
             if GlobalMemoryStatusEx(&mut ms) != 0 {
                 out.total_phys = ms.ullTotalPhys;
                 out.avail_phys = ms.ullAvailPhys;
+                out.commit_avail = ms.ullAvailPageFile;
             }
             let mut pc: ProcessMemoryCounters = std::mem::zeroed();
             let cb = std::mem::size_of::<ProcessMemoryCounters>() as u32;
@@ -169,6 +174,7 @@ mod memsys {
             avail_phys: kib(&mi, "MemAvailable:"),
             process_private: kib(&st, "VmRSS:"),
             process_private_peak: kib(&st, "VmHWM:"),
+            commit_avail: kib(&mi, "MemAvailable:").saturating_add(kib(&mi, "SwapFree:")),
         }
     }
 }

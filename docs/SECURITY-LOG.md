@@ -10,6 +10,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new runtime action `swarmGenerate` for split generation from the window.
 - **Why it is secure now:** listed in `SENSITIVE_RUNTIME_ACTIONS` on both sides, so the shell asks the person (native dialog) and audits it before a prompt's residuals leave the computer (`SWM-D7`); only documented body keys pass (CWE-915); the model name is allow-listed in the page and again in the runtime (CWE-22); the answer is rendered as React text (CWE-79); the layer plan carries no peer addresses (CWE-200).
 - **Verification:** [`2026-12-07_075503Z_swarm_35e957e`](../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md); `claude-ui` desktop-tasks tests; `claude-rust/core` tests (parity).
+## 2026-12-07 — DRV-9: paging guard for optional weight copies
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; control for CWE-400 (uncontrolled resource consumption) and CWE-770
+- **Severity:** n/a (availability: a run could exhaust the commit limit and fail, or page heavily to the system drive)
+- **Affected:** `crates/nexus-ollama/src/paging_guard.rs` (new), `big_model.rs` (`MemSample.commit_avail`), `hot_cache.rs`, `crates/nexus-runtime/src/engine.rs` (NNS input-major build)
+- **What changed:** optional copies ask the guard first; a copy that would leave under 2 GiB of free RAM or pass the commit limit is skipped, its hot-cache budget reservation is returned, and the uncached path runs. Unknown readings (0) never refuse. The one log line has sizes only, no paths or model names (CWE-532).
+- **Why it is secure now:** memory use for optional caches is bounded by what the OS can actually provide (NIST SP 800-53 SC-5, SI-17 fail-safe: same output on the fallback path).
+- **Verification:** `cargo test -p nexus-ollama --lib`, `cargo test -p nexus-runtime --lib --test nns_moe --test hot_expert_cache`: 1,122 passed, `HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74`.
 
 ## 2026-12-07 — Prefix flights: bounded, acyclic waits (AR-20)
 - **Type:** hardening (new default-on behaviour inside the opt-in prefix cache)
