@@ -11,6 +11,9 @@
  */
 
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
+import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
+import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
+import type { AuditFail, AuditPlan } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
 export type ServiceId = "proxy" | "runtime" | "gateway" | "ollama";
@@ -697,6 +700,25 @@ export interface WebResult {
   snippet: string;
 }
 
+/** Settings export, import and share codes (claude-rust settings_bridge.rs, 2026-12-07). */
+export type SettingsSection = "desktopConfig" | "routing" | "projects" | "connections" | "localConnectors" | "memory" | "secrets";
+export interface SettingsExportRequest {
+  profile: "full" | "redacted";
+  sections: SettingsSection[];
+  project?: string;
+  /** Only with the "secrets" section (at least 12 characters); never stored. */
+  passphrase?: string;
+}
+export type SettingsFail = { ok: false; error: string; code?: string; declined?: boolean; needsPassphrase?: boolean };
+export type SettingsExportResult =
+  | { ok: true; text: string; code: string; codeChars: number; packedBytes: number; redactions: Record<string, number>; notes: string[] }
+  | SettingsFail;
+export type SettingsShareResult =
+  | { ok: true; code: string; bits: number; revokeToken: string; expiresAt: number; maxUses: number; passphraseNeeded: boolean; stores: string[] }
+  | SettingsFail;
+export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
+export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
+
 export interface Bridge {
   readonly kind: "tauri" | "mock";
   app: {
@@ -887,9 +909,40 @@ export interface Bridge {
    * applies a model's reply with the model's reduced rights. `checkApprove` asks in a native dialog that shows the
    * exact command; `checkRun`, `creditScan` and `importWorkflows` need an attached workspace folder.
    */
+  settingsBundle: {
+    exportBundle(req: SettingsExportRequest): Promise<SettingsExportResult>;
+    share(req: SettingsExportRequest & { bits: 64 | 128; expiresSecs: number; maxUses: number }): Promise<SettingsShareResult>;
+    preview(input: string, passphrase?: string): Promise<SettingsPreviewResult>;
+    apply(handle: string, passphrase?: string): Promise<SettingsApplyResult>;
+    revoke(code: string, revokeToken: string): Promise<{ ok: true } | SettingsFail>;
+  };
   develop: {
     get(projectId?: string): Promise<{ ok: true; board: DevBoard } | DevelopFail>;
     act(action: DevelopAction, payload: Record<string, unknown>, as?: "person" | "model"): Promise<DevelopActResult>;
+  };
+  /**
+   * Coordinator workflows (plan CWF-9, 2026-12-07): thread roles, messages, shared-resource queues, standing rules,
+   * decisions, directives and memory notes. The window always acts as the person; models use
+   * `nexus-develop mcp --thread=ID`.
+   */
+  coord: {
+    get(projectId?: string): Promise<{ ok: true; coord: CoordView } | CoordFail>;
+    act(action: CoordAction, payload: Record<string, unknown>): Promise<CoordActResult>;
+  };
+  /**
+   * Documenter and project summaries (plan DOC-10, 2026-12-07) for an attached folder (`id` = workspace id).
+   * `get` is read-only; `act` runs as the person, and writes need the project's documenter switched on.
+   */
+  docs: {
+    get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
+    act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;
+  };
+  /**
+   * Security, optimization and latency auditor (plan QAH-4, 2026-12-07) for an attached folder (`id` = workspace id).
+   * Read-only: it lists the folder and returns tools to add as Develop checks, references and AI review prompts.
+   */
+  quality: {
+    plan(id: string): Promise<AuditPlan | AuditFail>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }

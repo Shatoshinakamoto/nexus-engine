@@ -6,6 +6,154 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
+
+### Added
+- Native auditor `claude-rust/core/src/audit_kit.rs`: finds 14 stacks by listing the folder, picks tools from a fixed catalog of 38 (24 security, 8 optimization, 6 latency; lockfile variants only where the lockfile exists), 57 references (OWASP, CWE Top 25, NIST SSDF, CISA KEV, NVD, OSV, EPSS, SLSA, per-language guides and advisory databases, performance and latency guides), and one AI review prompt per kind. Plan: [`roadmap/QUALITY-HUB-PLAN.md`](roadmap/QUALITY-HUB-PLAN.md); feature page [`features/quality-hub.md`](features/quality-hub.md).
+- `nexus-develop audit plan|prompt|links` ([command page](commands/nexus-develop.md)) and bridge method `quality.plan` (81 methods after merging main).
+- Develop › **Quality · Security · Speed**: Overview, Security, Optimization, Latency sub-panels with a live Done / Now / Next pipeline, "Add installed tools as checks", "Run approved checks", "Start AI review" (Develop chat with prompt, references and check results); Docs & summaries, Checks and Credits included as sub-panels.
+- `components/SubPanelHub.tsx`: universal tab strip over sub-panels with "Show beside" (a second panel next to the first).
+- App-wide hubs (`layout/hubs.ts`): Runtime & slicing, Routing, Tools & connections, Memory & records, Make & research, each with a strip on its member views; new sidebar preset "Merged hubs".
+
+### Changed
+- Develop's Checks, Credits and Docs & summaries tabs are folded into the Quality tab; their sections still open (on their own sub-panel).
+
+### Evidence
+- Rust: [`2026-12-07_054511Z_claude-rust-audit-kit_9aae12d`](../HistoryTest/runs/2026-12-07_054511Z_claude-rust-audit-kit_9aae12d/RUN.md) (core lib 301 pass). UI: [`2026-12-07_054543Z_claude-ui_9aae12d`](../HistoryTest/runs/2026-12-07_054543Z_claude-ui_9aae12d/RUN.md) (323 pass). Preview click-through 31/31: [`2026-12-07_054600Z_claude-ui-develop-preview_9aae12d`](../HistoryTest/runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md). Six repositories planned: [`2026-12-07_054627Z_audit-kit-six-repos_9aae12d`](../HistoryTest/runs/2026-12-07_054627Z_audit-kit-six-repos_9aae12d/RUN.md). Link reachability (67 of 90 verified; github.com, cisa.gov, csrc.nist.gov not verifiable from the cloud): [`2026-12-07_054638Z_audit-kit-links_9aae12d`](../HistoryTest/runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md) (partial).
+
+## 2026-12-07 - Coordinator digest (CWF-12, part)
+
+### Added
+- The coordinator thread's `coord_read` context now ends with one digest of the last two hours (each thread once with its latest status, hand-offs, turns, expired leases, open decisions), from the documenter's read-only `docs_kit::thread_summary`, labelled as data. Evidence: [`2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc`](../HistoryTest/runs/2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc/RUN.md), 19/19 checks.
+
+## 2026-12-07 - Folded thread summary for the coordinator digest (DOC-13)
+
+### Added
+- `nexus-develop docs threads --project=ID [--hours=N] [--json]` and `docs_kit::thread_summary`: one summary of a
+  project's coordinated threads (latest status per thread, hand-offs, open decisions, resource queues), the
+  read-only helper for CWF-12 ([`features/documenter.md`](features/documenter.md)).
+
+### Evidence
+- Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+## 2026-12-07 - Settings export, import and share codes
+
+### Added
+- **Settings › Backup › Export & share settings / Import settings** in NEXUS Desktop and the `nexus-settings` CLI
+  ([`features/settings-export-and-share.md`](features/settings-export-and-share.md),
+  [`commands/nexus-settings.md`](commands/nexus-settings.md)): desktop settings, routing, Develop projects,
+  coordinator rules, documenter settings, connections, local connectors and project memory as a plain
+  `nexus-settings/1` file (full or redacted), an `NXS:` offline code, or a 16/32-character share code.
+- Codecs: frozen settings dictionary v1 ([`files/settings-dictionary.md`](files/settings-dictionary.md)) and a
+  dictionary-primed context-mixing codec (`settings_cm.rs`); typical redacted settings fit 1,024 characters
+  (S1 1,703 B -> 596 chars). Experimental `code --layers N` shows extra layers only grow.
+- Share stores: folder store (`<data>/shares`) and relay protocol v1
+  ([`files/settings-bundle-format.md`](files/settings-bundle-format.md)); the P2P-AI gateway serves it when
+  `GATEWAY_SETTINGS_SHARES` is `open` or `keys`. Relay key from `NEXUS_SHARE_RELAY_KEY` or the saved P2P-AI
+  connection.
+- Bridge `settings.bundleExport`, `settings.bundleShare`, `settings.bundlePreview`, `settings.bundleApply`,
+  `settings.shareRevoke` (80 methods); parity fixtures regenerated.
+- `scripts/real/settings_share_e2e.sh` (development check through a real relay).
+- Dependencies: pbkdf2 0.13.0, hkdf 0.13.0, miniz_oxide 0.9.1.
+
+### Evidence
+- Codec bench [`2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5`](../HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md);
+  compression lab [`2026-12-07_053102Z_settings-compression-lab_e9565f4`](../HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md);
+  e2e 20/20 [`2026-12-07_053048Z_settings-share-e2e_e9565f4`](../HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md);
+  core 304 passed [`2026-12-07_052414Z_claude-rust_6b7d4a5`](../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md);
+  UI 319 passed [`2026-12-07_052511Z_claude-ui_6b7d4a5`](../HistoryTest/runs/2026-12-07_052511Z_claude-ui_6b7d4a5/RUN.md).
+
+## 2026-12-07 - Develop › Docs & summaries panel (DOC-10, DOC-11)
+
+### Added
+- NEXUS Desktop **Develop › Docs & summaries**: project summary, roadmap totals, goals and task ids with **Add to
+  plan** (puts the row on the Develop plan board once per id), layout findings, and buttons to set up the layout,
+  refresh the index, draft and insert the changelog, and verify project memory
+  ([`features/documenter.md`](features/documenter.md)).
+- Bridge `docs.get` (read-only) and `docs.act` (person; writes need the project's documenter switch), 75 bridge methods;
+  parity fixtures regenerated.
+
+### Evidence
+- Preview click-through 17/17: [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md); UI suite 320 passed:
+  [`2026-12-07_051407Z_claude-ui_9f8d6d6`](../HistoryTest/runs/2026-12-07_051407Z_claude-ui_9f8d6d6/RUN.md); core suite 277 passed: [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md).
+## 2026-12-07 - Learn from another project's memory (CWF-13)
+
+### Added
+- `nexus-develop coord import --project ID --from DIR`: reads another project's `docs/project-memory/` export, checks it with `docs_kit::verify_memory_folder` (refused whole on any problem), re-checks each note's SHA-256, and adds its topic notes as read-only `imp-<name>` memory notes that threads see as "imported from another project".
+
+### Fixed
+- `docs/files/coord-store.md`: a sample index line was read as a broken relative link.
+
+### Evidence
+- [`2026-12-07_051114Z_claude-rust_a45200b`](../HistoryTest/runs/2026-12-07_051114Z_claude-rust_a45200b/RUN.md): 17 coord tests passed. [`2026-12-07_051119Z_claude-rust-coord-e2e_a45200b`](../HistoryTest/runs/2026-12-07_051119Z_claude-rust-coord-e2e_a45200b/RUN.md): 18/18 checks. [`2026-12-07_051120Z_docs_a45200b`](../HistoryTest/runs/2026-12-07_051120Z_docs_a45200b/RUN.md): docs tests, verdict fail from two failures that also fail on the parent commit (roadmap index problems 73 -> 71; feature-page sections); the link test now passes.
+
+## 2026-12-07 - Documenter and project summaries (DOC-0..9)
+
+### Added
+- Native documenter for any project ([`features/documenter.md`](features/documenter.md), plan
+  [`roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md`](roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md)):
+  `claude-rust/core/src/docs_kit.rs` + `docs_cli.rs`, reached through `nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap|memory-verify|settings`.
+  Layout check DK-C01..C09, scaffold (new files only), generated index region, changelog / security-log drafts and
+  page stubs from git, extractive project / changelog / run summaries, roadmap census with task ids and goal rows,
+  project-memory copy verify, person-only settings (`develop/docs.json`, portable `nexus-docs-settings/1`).
+- Docs: [`files/docs-settings-store.md`](files/docs-settings-store.md); `docs` section in
+  [`commands/nexus-develop.md`](commands/nexus-develop.md); plan registered in `scripts/master-roadmap-inventory.py`.
+
+### Evidence
+- `claude-rust-core` suite 276 passed (14 new): [`2026-12-07_050623Z_claude-rust-docs-kit_4e89154`](../HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md)
+- Six repositories: check + summary + memory verify on all six, roadmap totals identical to the Python census on
+  P2P-AI, P2P-AI-IDE, P2P-AI-Private (15/15): [`2026-12-07_050638Z_docs-kit-six-repos_4e89154`](../HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md)
+
+## 2026-12-07 - Project memory and settings copied into the repository
+
+### Added
+- `docs/project-memory/`: Markdown copy of the NexusEngine Claude project's memory (index + 44 topic files),
+  its configured instructions and the owner's standing workflow rules, with a per-repo README and a SHA-256
+  `manifest.json` (schema `nexus-project-memory/v1`). Redacted public copy (rules R01..R08).
+- `scripts/sync_project_memory.py` (refresh + `check`) and `scripts/test_sync_project_memory.py` (7 security tests);
+  the same two files are in all six project repositories. Evidence: [`HistoryTest/runs/2026-12-07_043751Z_project-memory_cc2357f`](../HistoryTest/runs/2026-12-07_043751Z_project-memory_cc2357f/RUN.md).
+- Docs: [`features/project-memory-snapshot.md`](features/project-memory-snapshot.md), [`commands/sync-project-memory.md`](commands/sync-project-memory.md).
+## 2026-12-07 - Coordinator panel in Develop (CWF-9)
+
+### Added
+- NEXUS Desktop **Develop › Coordinator**: threads with role and status, shared resources with the holder and queue (Up/Down to reorder, "Free it now"), decisions waiting for you with the recommended option marked and "cannot be undone" shown, standing rules (add with your words, accept a model's suggestion, retire), a directive box that reaches every open thread (optionally kept as a rule), a message box to the coordinator, the message feed with trust labels, the auto-decide and copy-to-coordinator switches, and memory notes with the export command. Bridge methods `coord.get` / `coord.act` (the window always acts as the person); `claude-rust/core/src/coord_bridge.rs`, `claude-ui/src/components/develop/DevelopCoordinator.tsx`, preview store `bridge/mockCoord.ts`, tests `tests/coord.test.ts`.
+
+### Fixed
+- A thread that gets its turn on a resource is shown as working again (its "waiting on" is cleared).
+
+### Evidence
+- Preview click-through 15/15: [`2026-12-07_044527Z_claude-ui-develop-preview_eeabca5`](../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md). UI suite: [`2026-12-07_044237Z_claude-ui_2ec35a1`](../HistoryTest/runs/2026-12-07_044237Z_claude-ui_2ec35a1/RUN.md) (317 passed, 1 failed: the every-method test did not call the new methods yet; fixed and re-run in [`2026-12-07_044350Z_claude-ui_2ec35a1`](../HistoryTest/runs/2026-12-07_044350Z_claude-ui_2ec35a1/RUN.md)). Core + parity: [`2026-12-07_044251Z_claude-rust_2ec35a1`](../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md) (262 passed).
+
+## 2026-12-07 - NT-12 research: DiLoCo-style rare sharing measured
+
+### Added
+- `LoraTrainer::set_adapter_tensors`: checked, all-or-nothing copy of adapter tensors into a trainer (keeps optimiser state). Test `set_adapter_tensors_round_trips_and_refuses_bad_input`.
+- `crates/nexus-runtime/examples/nt12_diloco_lab.rs` (research tooling only) and `docs/research/nt12-diloco.md`: plain averaging every 4 steps keeps loss 0.065 vs 0.043 (every step) at a quarter of the uploads; DiLoCo Nesterov helps only with 1-2 shares and overshoots with 8.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579`](../HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md)
+## 2026-12-07 - Coordinator workflows (CWF-0..7)
+
+### Added
+- `claude-rust/core/src/coord.rs`: the owner's way of running a multi-thread project, built in. Coordinator and worker thread roles; messages between threads (direct, to the coordinator, relayed with the original sender and server-copied person quotes) delivered with the thread's next tool result instead of polling; shared-resource queues (capacity units, fifo/fair/manual order, coordinator ordering, bounded backfill, leases with expiry) that post "your turn" to the next thread and a handoff note to the coordinator on every release; standing rules with the person's quote and date; decisions with a recommended option and an opt-in auto-decide for reversible steps; directives to every open thread; project memory notes and export in the shared `docs/project-memory/` layout with a SHA-256 manifest. Store `develop/coord.json`.
+- `nexus-develop coord show|act|context|export`, and `nexus-develop mcp --thread=ID` with `coord_read` / `coord_act` tools; new messages ride along with every tool result.
+- `scripts/coord_e2e.py`: two-thread MCP end-to-end check with the real binary.
+- Plan [`roadmap/COORDINATOR-WORKFLOWS-PLAN.md`](roadmap/COORDINATOR-WORKFLOWS-PLAN.md) (CWF-0..13), [feature page](features/coordinator-workflows.md), [store reference](files/coord-store.md); `nexus-develop` command page updated.
+
+### Changed
+- `develop.rs`: the board's lock is now the shared `exclusive_lock` helper (same behaviour), used by both stores.
+
+### Evidence
+- [`2026-12-07_043253Z_claude-rust_f682042`](../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md): 28 passed, 0 failed (15 coord + board tests).
+- [`2026-12-07_043256Z_claude-rust-coord-e2e_f682042`](../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md): 17/17 checks; the waiting thread got its PC turn on its first call after the release, zero polling calls.
+
+## 2026-12-07 - Video loop: gentler refine boxes (OGEC-9b)
+
+### Changed
+- `examples/ogec_video_loop.rs`: boxes smaller than the frame are refined at `OGEC_VIDEO_BOX_STRENGTH` (default min(strength, 0.2), range 0.05..=1); keyframes keep the requested strength. `ogec_video_measure.py` gains `--box-strength` and min boxes up to 512.
+
+### Evidence
+- [`2026-12-07_040226Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md): trail score 14.8 dB (0.5) -> 16.8 (0.3) -> 17.6 (0.2); 384 px boxes 17.2 dB at twice the work.
+- [`2026-12-07_040242Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md): still unchanged, pan steadier (29.7 -> 33.5 dB).
 ## 2026-12-07 - Sweeps read replies after a reasoning marker; HTTP sweep benchmark on real documents
 
 ### Fixed
@@ -18,7 +166,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## 2026-12-07 - DeepSeek MLA attention on the worker pool (LAT-9)
 
 ### Changed
-- DeepSeek MLA attention heads now run on the persistent matvec pool instead of new OS threads for every layer of every token. Same logits; on the synthetic DeepSeek-V2 fixture at 512 context, 70-126 to 62-91 us per token. `NEXUS_MLA_POOL=0` restores the old threads. New lab `examples/mla_pool_lab.rs`. [Bench](../HistoryTest/runs/2026-12-07_035000Z_runtime-latency_52d55d2/RUN.md), [tests](../HistoryTest/runs/2026-12-07_034710Z_runtime-latency_52d55d2/RUN.md) (969 passed, 0 failed).
+- DeepSeek MLA attention heads now run on the persistent matvec pool instead of new OS threads for every layer of every token. Same logits; on the synthetic DeepSeek-V2 fixture at 512 context, 70-126 to 62-91 us per token. `NEXUS_MLA_POOL=0` restores the old threads. Real DeepSeek-V2-Lite Q4_0 decode 3.23 to 3.98 tok/s (+23 %, same tokens, [run](../HistoryTest/runs/2026-12-07_040500Z_runtime-latency_beccd10/RUN.md)). New lab `examples/mla_pool_lab.rs`. [Bench](../HistoryTest/runs/2026-12-07_035000Z_runtime-latency_52d55d2/RUN.md), [tests](../HistoryTest/runs/2026-12-07_034710Z_runtime-latency_52d55d2/RUN.md) (969 passed, 0 failed).
 
 ## 2026-12-07 - Desktop chat stays fast in long conversations (LAT-D1)
 

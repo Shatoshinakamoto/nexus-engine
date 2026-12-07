@@ -1,0 +1,16 @@
+    Finished `release` profile [optimized] target(s) in 0.23s
+     Running tests/lora_native.rs (target/release/deps/lora_native-8259ebf0ccc9c4a9)
+
+running 9 tests
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+test gradients_match_finite_differences ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; python3 -I scripts/test_sync_project_memory.py 2>&1; python3 -I scripts/sync_project_memory.py check; gitleaks detect --no-git --source docs/project-memory --redact --no-banner 2>&1

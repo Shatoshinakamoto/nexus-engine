@@ -142,9 +142,27 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       search: (query, connectionId) => c("web.search", connectionId ? { query, connectionId } : { query }),
       fetch: (url) => c("web.fetch", { url }),
     },
+    settingsBundle: {
+      exportBundle: (req) => c("settings.bundleExport", req),
+      share: (req) => c("settings.bundleShare", req),
+      preview: (input, passphrase) => c("settings.bundlePreview", passphrase ? { input, passphrase } : { input }),
+      apply: (handle, passphrase) => c("settings.bundleApply", passphrase ? { handle, passphrase } : { handle }),
+      revoke: (code, revokeToken) => c("settings.shareRevoke", { code, revokeToken }),
+    },
     develop: {
       get: (projectId) => c("develop.get", projectId ? { projectId } : {}),
       act: (action, payload, as) => c("develop.act", as ? { action, payload, as } : { action, payload }),
+    },
+    coord: {
+      get: (projectId) => c("coord.get", projectId ? { projectId } : {}),
+      act: (action, payload) => c("coord.act", { action, payload }),
+    },
+    docs: {
+      get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),
+      act: (id, projectId, action, payload) => c("docs.act", { id, projectId, action, payload: payload ?? {} }),
+    },
+    quality: {
+      plan: (id) => c("quality.plan", { id }),
     },
     events: {
       on(handler) {

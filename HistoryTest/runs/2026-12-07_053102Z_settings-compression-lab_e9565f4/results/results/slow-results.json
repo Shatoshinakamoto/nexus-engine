@@ -1,0 +1,46 @@
+[
+ {
+  "sample": "S0",
+  "bytes": 474,
+  "deflate+dict(v1)": 202,
+  "brotli q11 (built-in dict)": 253,
+  "zstd-22+dict(v1)": 214,
+  "PPMd order 6": 258,
+  "PPMd order 16": 258,
+  "PPMd order 64": 258,
+  "PPMd o16 primed with dict (est)": 152
+ },
+ {
+  "sample": "S1",
+  "bytes": 1703,
+  "deflate+dict(v1)": 431,
+  "brotli q11 (built-in dict)": 726,
+  "zstd-22+dict(v1)": 433,
+  "PPMd order 6": 774,
+  "PPMd order 16": 774,
+  "PPMd order 64": 774,
+  "PPMd o16 primed with dict (est)": 366
+ },
+ {
+  "sample": "S2v",
+  "bytes": 18092,
+  "deflate+dict(v1)": 2801,
+  "brotli q11 (built-in dict)": 7025,
+  "zstd-22+dict(v1)": 2683,
+  "PPMd order 6": 7081,
+  "PPMd order 16": 7082,
+  "PPMd order 64": 7082,
+  "PPMd o16 primed with dict (est)": 2183
+ },
+ {
+  "sample": "S3",
+  "bytes": 26068,
+  "deflate+dict(v1)": 5665,
+  "brotli q11 (built-in dict)": 10084,
+  "zstd-22+dict(v1)": 5514,
+  "PPMd order 6": 10079,
+  "PPMd order 16": 10072,
+  "PPMd order 64": 10072,
+  "PPMd o16 primed with dict (est)": 4568
+ }
+]

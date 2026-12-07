@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-rust && cargo test -q -p claude-rust-core 2>&1

@@ -176,10 +176,25 @@ fn main() {
     let load_s = t_load.elapsed().as_secs_f64();
     // The same seed on every frame keeps the noise steady between frames.
     let seed = 42u64;
+    // OGEC_VIDEO_BOX_STRENGTH (0.05..=1): strength for refine boxes smaller
+    // than the frame; whole frames keep `strength`. Default 0.2 (or `strength`
+    // when lower): measured in OGEC-9b (plan 9.15), it halves the trail behind
+    // moving objects and steadies pans at the same cost as 0.5.
+    let box_strength = std::env::var("OGEC_VIDEO_BOX_STRENGTH")
+        .ok()
+        .map(|v| num::<f64>(&v, "OGEC_VIDEO_BOX_STRENGTH"))
+        .unwrap_or(strength.min(0.2));
+    // SECURITY: bounded like `strength` (CWE-20).
+    if !(0.05..=1.0).contains(&box_strength) {
+        die("OGEC_VIDEO_BOX_STRENGTH 0.05..=1");
+    }
     let mut refine = |f: &Frame, _i: usize| -> Result<Frame, String> {
-        let px = sd.generate_img2img(
-            prompt, f.w as u32, f.h as u32, steps, seed, &f.rgb, strength,
-        )?;
+        let st = if f.w == w && f.h == h {
+            strength
+        } else {
+            box_strength
+        };
+        let px = sd.generate_img2img(prompt, f.w as u32, f.h as u32, steps, seed, &f.rgb, st)?;
         Frame::new(f.w, f.h, px)
     };
     let t = Instant::now();

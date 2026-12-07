@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8d1626aa5dc723f8bbaab5bf591af0cd24a5517d17d69573f363a4e992b67bc9",
+   "size": 1529
+  },
+  "command.txt": {
+   "sha256": "474d33c037c23562627c7dd3c18653125fc9daf89a4818e5868f9b7ffdce254c",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "9cb16d1fcc6bd18d2e4eac7146b0e9d073fdeb1b6e51289393adcefb2252564c",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "784ba4a7907cc3dadc044494b4a7cd6b9cfe7bbe76aa961858f6ef3200fe8798",
+   "size": 445
+  },
+  "results/summary.txt": {
+   "sha256": "0d033c91a0c10d2f01ef6b97976135512085f622f5acb49a25fa60226c2f1749",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f9d63c31bb6c6e42c77c2e1fa52e61ef64716dd4c5485e7a2a184bc6ea863aa0",
+  "run_id": "2026-12-07_053102Z_settings-compression-lab_e9565f4"
+ },
+ "run": {
+  "area": "claude-rust-audit-kit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9aae12d040104cc2160bb4c08291c67696a3c6da",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T05:45:11Z",
+  "dirty": true,
+  "duration_s": 25.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_054511Z_claude-rust-audit-kit_9aae12d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 301,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core lib tests incl. audit_kit + quality.plan bridge (QAH)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

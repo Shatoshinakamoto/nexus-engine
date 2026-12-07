@@ -1,0 +1,65 @@
+{
+  "results": [
+    {
+      "check": "panel opens",
+      "ok": true
+    },
+    {
+      "check": "threads listed with coordinator",
+      "ok": true
+    },
+    {
+      "check": "PC holder shown",
+      "ok": true
+    },
+    {
+      "check": "open irreversible decision shown",
+      "ok": true
+    },
+    {
+      "check": "queue reordered (native runtime now first in line)",
+      "ok": true
+    },
+    {
+      "check": "next thread now holds the PC",
+      "ok": true
+    },
+    {
+      "check": "turn message posted",
+      "ok": true
+    },
+    {
+      "check": "handoff note to coordinator",
+      "ok": true
+    },
+    {
+      "check": "decision answered, card gone",
+      "ok": true
+    },
+    {
+      "check": "answer delivered as your words",
+      "ok": true
+    },
+    {
+      "check": "directive sent to 4 threads",
+      "ok": true
+    },
+    {
+      "check": "directive kept as rule",
+      "ok": true
+    },
+    {
+      "check": "suggested rule accepted",
+      "ok": true
+    },
+    {
+      "check": "auto-decide on",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

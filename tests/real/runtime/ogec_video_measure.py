@@ -7,7 +7,7 @@ wide photo, a small object moving over a still background), then run examples/og
 image-to-image on every whole frame, the baseline) and `loop` (refine only the changed part). Writes the JSON lines,
 the output clips as MP4 and a first/last-frame strip per clip for visual review.
 Inputs: --bench (example binary), --sd (SD-Turbo folder), --bg / --pan / --obj (photos), --out (new folder),
---frames (2..=64), --clips (comma list of static, pan, action), --modes (comma list of predict, proxy, perframe, loop), --outlier (0..=1, OGEC-9b outlier share), --memory (0/1, OGEC-9b background memory), --painted (0/1, OGEC-9b painted context), --settle (0..=8, OGEC-9b settle radius), --side (256/384/512), --min-box (64..256, smallest refined box), --steps (1..=4), --strength (0.05..=1).
+--frames (2..=64), --clips (comma list of static, pan, action), --modes (comma list of predict, proxy, perframe, loop), --outlier (0..=1, OGEC-9b outlier share), --memory (0/1, OGEC-9b background memory), --painted (0/1, OGEC-9b painted context), --settle (0..=8, OGEC-9b settle radius), --side (256/384/512), --min-box (64..512, smallest refined box), --box-strength (0.05..=1, strength for boxes smaller than the frame; default min(--strength, 0.2)), --steps (1..=4), --strength (0.05..=1).
 Outputs: <out>/<clip>_<mode>.jsonl, <out>/<clip>_<mode>.mp4, <out>/<clip>_strip.png, <out>/summary.json.
 Security: argument lists only (no shell, CWE-78); output folder must not exist (no overwrite, CWE-73); the prompt is a
 fixed benign style prompt. Dependencies: Python standard library, ffmpeg on PATH.
@@ -20,7 +20,8 @@ for a in ("--bench", "--sd", "--bg", "--pan", "--obj", "--out"):
 ap.add_argument("--frames", type=int, default=16)
 ap.add_argument("--modes", default="predict,perframe,loop")
 ap.add_argument("--side", type=int, default=256, choices=[256, 384, 512])
-ap.add_argument("--min-box", type=int, default=64, choices=[64, 128, 192, 256])
+ap.add_argument("--min-box", type=int, default=64, choices=[64, 128, 192, 256, 320, 384, 448, 512])
+ap.add_argument("--box-strength", type=float)  # OGEC-9b: strength for boxes smaller than the frame (default: min(--strength, 0.2))
 ap.add_argument("--clips", default="static,pan,action")  # comma list of static, pan, action
 ap.add_argument("--settle", type=int, default=2, choices=range(0, 9))  # OGEC-9b settle radius in patches
 ap.add_argument("--painted", type=int, default=0, choices=[0, 1])  # OGEC-9b painted context on/off
@@ -37,6 +38,10 @@ os.environ["OGEC_VIDEO_MIN_BOX"] = str(a.min_box)
 os.environ["OGEC_VIDEO_OUTLIER"] = str(a.outlier)
 os.environ["OGEC_VIDEO_MEMORY"] = str(a.memory)
 os.environ["OGEC_VIDEO_PAINTED"] = str(a.painted)
+if a.box_strength is not None:
+    if not 0.05 <= a.box_strength <= 1:
+        sys.exit("box-strength 0.05..=1")
+    os.environ["OGEC_VIDEO_BOX_STRENGTH"] = str(a.box_strength)
 os.environ["OGEC_VIDEO_SETTLE"] = str(a.settle)
 N = a.frames
 PROMPT = "an oil painting, thick brush strokes, vivid colours"

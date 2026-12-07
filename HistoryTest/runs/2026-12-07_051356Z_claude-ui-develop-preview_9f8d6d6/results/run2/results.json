@@ -1,0 +1,73 @@
+{
+  "results": [
+    {
+      "check": "asks to attach a folder first",
+      "ok": true
+    },
+    {
+      "check": "panel opens after attach",
+      "ok": true
+    },
+    {
+      "check": "summary title shown",
+      "ok": true
+    },
+    {
+      "check": "recent changes listed",
+      "ok": true
+    },
+    {
+      "check": "failed run listed",
+      "ok": true
+    },
+    {
+      "check": "goals listed",
+      "ok": true
+    },
+    {
+      "check": "missing changelog finding",
+      "ok": true
+    },
+    {
+      "check": "set-up button disabled while off",
+      "ok": true
+    },
+    {
+      "check": "documenter on",
+      "ok": true
+    },
+    {
+      "check": "DK-C01 cleared after set-up",
+      "ok": true
+    },
+    {
+      "check": "DK-C03 cleared after index",
+      "ok": true
+    },
+    {
+      "check": "option-looking revision refused",
+      "ok": true
+    },
+    {
+      "check": "draft preview shown",
+      "ok": true
+    },
+    {
+      "check": "open task listed",
+      "ok": true
+    },
+    {
+      "check": "task now on the plan",
+      "ok": true
+    },
+    {
+      "check": "plan board shows the roadmap item",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

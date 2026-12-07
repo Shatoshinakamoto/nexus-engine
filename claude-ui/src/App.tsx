@@ -16,6 +16,7 @@ import { CommandPalette } from "./layout/CommandPalette";
 import { NAV } from "./layout/nav";
 import { Shell } from "./layout/Shell";
 import { HomeView } from "./views/Home";
+import { HubStrip } from "./layout/HubStrip";
 import { Skeleton } from "./components/ui";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import type { ThemePref } from "./bridge/types";
@@ -184,6 +185,8 @@ export function App() {
       <Shell onNewChat={onNewChat}>
         {/* SECURITY: a crashing view shows a short message instead of a blank window (CWE-209, availability). */}
         <ErrorBoundary key={view}>
+          {/* App-wide hubs (plan QAH-8): related views show one strip of sub-panel tabs. */}
+          <HubStrip view={view} />
           <Suspense fallback={<Skeleton lines={6} />}>
             <View />
           </Suspense>

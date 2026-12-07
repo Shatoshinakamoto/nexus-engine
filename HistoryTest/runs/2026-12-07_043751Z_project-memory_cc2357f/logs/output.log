@@ -1,0 +1,15 @@
+test_builtin_hashed_list_is_used_and_case_insensitive (__main__.DenyListTests.test_builtin_hashed_list_is_used_and_case_insensitive) ... ok
+test_bad_name_symlink_and_size_are_refused (__main__.HostileInputTests.test_bad_name_symlink_and_size_are_refused) ... ok
+test_bad_repo_name_and_snapshot_refused (__main__.HostileInputTests.test_bad_repo_name_and_snapshot_refused) ... ok
+test_check_fails_on_leak_and_tamper (__main__.RedactionTests.test_check_fails_on_leak_and_tamper) ... ok
+test_private_copy_is_verbatim (__main__.RedactionTests.test_private_copy_is_verbatim) ... ok
+test_public_copy_is_redacted_and_checks_clean (__main__.RedactionTests.test_public_copy_is_redacted_and_checks_clean) ... ok
+test_refresh_removes_only_previous_snapshot_files (__main__.RedactionTests.test_refresh_removes_only_previous_snapshot_files) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.433s
+
+OK
+check: ok (48 files, public)
+[90m4:37AM[0m [32mINF[0m [1mscanned ~184672 bytes (184.67 KB) in 54.1ms[0m
+[90m4:37AM[0m [32mINF[0m [1mno leaks found[0m

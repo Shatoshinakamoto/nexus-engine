@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/qah/six.sh claude-rust/target/debug/nexus-develop /home/user/nexus-engine /home/user/P2P-AI /home/user/P2P-AI-IDE /home/user/P2P-AI-Private /home/user/TandemForge /home/user/arena-nexus-engine

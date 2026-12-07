@@ -1380,6 +1380,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_225301Z_runtime-ogec_6c0d66c,2026-12-06T22:53:01Z,runtime-ogec,6c0d66c,,cloud container,pass,,,,OGEC-9b trail score: swept area vs a painting of the background alone
 2026-12-07_030556Z_swarm_5aa1f18,2026-12-07T03:05:56Z,swarm,5aa1f18,,cloud container,pass,101,0,0,nexus-swarm suite + runtime swarm unit tests with NEXUS_SWARM_PRIVATE_SERVERS
 2026-12-07_032800Z_swarm_01aac3c,2026-12-07T03:28:00Z,swarm,01aac3c,claude/project-thread-u4polm,user PC (Windows),pass,1,0,,"SWM-13: two-node NAT run on one PC (Windows host + Podman VM), relay-only success"
+2026-12-07_032808Z_runtime-ogec_90d925d,2026-12-07T03:28:08Z,runtime-ogec,90d925d,,cloud container,pass,,,,"OGEC-9b trail idea: refine boxes at strength 0.3 (keyframe 0.5), 16 frames"
 2026-12-07_032857Z_runtime-cpu-kernels_fbda864,2026-12-07T03:28:57Z,runtime-cpu-kernels,fbda864,,cloud container,pass,,,,"Auto per-machine exact decode pick vs fixed settings, cloud"
 2026-12-07_033032Z_drive-safeguards_1524579,2026-12-07T03:30:32Z,drive-safeguards,1524579,,cloud container,pass,1097,0,4,DRV-14 resource guard (RAM/CPU monitor) and its wiring
 2026-12-07_033056Z_claude-rust_1524579,2026-12-07T03:30:56Z,claude-rust,1524579,,cloud container,pass,243,0,0,"Core tests with read aloud (DEV-29b): voice.speak, speech WAV checks, binary replies"
@@ -1388,16 +1389,56 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_033147Z_swarm_6f7ea5e,2026-12-07T03:31:47Z,swarm,6f7ea5e,,cloud container,pass,96,0,0,nexus-swarm suite after the STUN address-family fix
 2026-12-07_033253Z_drive-safeguards_1524579,2026-12-07T03:32:53Z,drive-safeguards,1524579,,cloud container,pass,,,,DRV-14: Windows type-check of resource_monitor.rs with the drive guards
 2026-12-07_033300Z_claude-ui_1524579,2026-12-07T03:33:00Z,claude-ui,1524579,,cloud container,pass,0,0,0,"LAT-D1 chat render benchmark: 50-turn chat, memoised messages vs before"
+2026-12-07_033510Z_nt12-diloco_1524579,2026-12-07T03:35:10Z,nt12-diloco,1524579,main,cloud container,pass,,,,"NT-12 research: DiLoCo-style rare sharing vs every-step sharing, Qwen 2.5 0.5B, 4 workers with separate facts"
 2026-12-07_033826Z_claude-rust_74be271,2026-12-07T03:38:26Z,claude-rust,74be271,,cloud container,pass,246,0,0,Core tests with Windows low-integrity planning (DEV-36c)
 2026-12-07_033839Z_claude-rust-local-mcp-real_74be271,2026-12-07T03:38:39Z,claude-rust-local-mcp-real,74be271,,cloud container,invalid,1,0,0,"INVALID (NEXUS_REAL_LOCAL_MCP was given with --env, which the recorder does not pass to the test; the test printed its skip line and finished in 0.00 s. Rerun with the variable exported.): Real refere"
 2026-12-07_033839Z_claude-rust-winsandbox-check_74be271,2026-12-07T03:38:39Z,claude-rust-winsandbox-check,74be271,,cloud container,pass,,,,Windows type-check of win_sandbox.rs and a replica of the Session low-integrity branch (x86_64-pc-windows-msvc)
 2026-12-07_033843Z_claude-ui_74be271,2026-12-07T03:38:43Z,claude-ui,74be271,,cloud container,pass,315,0,0,UI tests with the low-integrity isolation label (DEV-36c)
 2026-12-07_033907Z_claude-rust-local-mcp-real_74be271,2026-12-07T03:39:07Z,claude-rust-local-mcp-real,74be271,,cloud container,pass,1,0,0,"Real reference MCP servers after the Session refactor (DEV-36c), variable exported"
+2026-12-07_033915Z_runtime-ogec_90d925d,2026-12-07T03:39:15Z,runtime-ogec,90d925d,,cloud container,pass,,,,"OGEC-9b trail idea: 384 px refine boxes, 16 frames"
 2026-12-07_033955Z_claude-ui_1524579,2026-12-07T03:39:55Z,claude-ui,1524579,,cloud container,pass,312,0,0,LAT-D1 claude-ui unit tests
 2026-12-07_034014Z_claude-ui_1524579,2026-12-07T03:40:14Z,claude-ui,1524579,,cloud container,pass,,,,"LAT-D1 claude-ui browser smoke (demo bridge, both themes)"
 2026-12-07_034406Z_router9-bench_2c7dc1b,2026-12-07T03:44:06Z,router9-bench,2c7dc1b,,user PC (Windows),pass,,,,PC GPU rerun of the warm pool with the GPU-fit fix (7900 XT)
 2026-12-07_034710Z_runtime-latency_52d55d2,2026-12-07T03:47:10Z,runtime-latency,52d55d2,,cloud container,pass,969,0,4,LAT-9 MLA heads on the pool: runtime lib + MLA/MoE batch + slices suites
 2026-12-07_035000Z_runtime-latency_52d55d2,2026-12-07T03:50:00Z,runtime-latency,52d55d2,,cloud container,pass,0,0,0,LAT-9 MLA heads on the matvec pool vs scoped threads (synthetic DeepSeek-V2)
 2026-12-07_035201Z_router9_e23c014,2026-12-07T03:52:01Z,router9,e23c014,,cloud container,pass,32,0,,nexus-router9 unit tests after candidate and keeper fixes
+2026-12-07_035330Z_runtime-ogec_90d925d,2026-12-07T03:53:30Z,runtime-ogec,90d925d,,cloud container,pass,,,,"OGEC-9b trail idea: refine boxes at strength 0.2 (keyframe 0.5), 16 frames"
+2026-12-07_040226Z_runtime-ogec_90d925d,2026-12-07T04:02:26Z,runtime-ogec,90d925d,,cloud container,pass,,,,OGEC-9b trail score: box strength 0.5 / 0.3 / 0.2 and 384 px boxes
+2026-12-07_040242Z_runtime-ogec_90d925d,2026-12-07T04:02:42Z,runtime-ogec,90d925d,,cloud container,pass,,,,"OGEC-9b box strength 0.2 on the still and pan clips, 8 frames"
+2026-12-07_040500Z_runtime-latency_beccd10,2026-12-07T04:05:00Z,runtime-latency,beccd10,,cloud container,pass,0,0,0,LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads
 2026-12-07_041634Z_runtime-sweep-parse_80f9480,2026-12-07T04:16:34Z,runtime-sweep-parse,80f9480,,cloud container,pass,19,0,0,sweep_exec unit tests after the reasoning-marker parse fix
 2026-12-07_041700Z_runtime-sweep-http_80f9480,2026-12-07T04:17:00Z,runtime-sweep-http,80f9480,,cloud container,partial,,,,"Sweep modes through POST /v1/nexus/sweep/run on real docs, Qwen2.5 0.5B (cloud CPU)"
+2026-12-07_043210Z_lora-set-adapter_1524579,2026-12-07T04:32:10Z,lora-set-adapter,1524579,main,cloud container,pass,9,0,0,lora_native tests incl. set_adapter_tensors (NT-12 lab helper)
+2026-12-07_043253Z_claude-rust_f682042,2026-12-07T04:32:53Z,claude-rust,f682042,,cloud container,pass,28,0,0,coord + develop unit tests after CWF-1..7
+2026-12-07_043256Z_claude-rust-coord-e2e_f682042,2026-12-07T04:32:56Z,claude-rust-coord-e2e,f682042,,cloud container,pass,,,,two-thread MCP end-to-end of coordinator workflows
+2026-12-07_043521Z_claude-rust_7ea9af9,2026-12-07T04:35:21Z,claude-rust,7ea9af9,,cloud container,pass,29,0,0,coord + develop unit tests incl. coord::portable
+2026-12-07_043751Z_project-memory_cc2357f,2026-12-07T04:37:51Z,project-memory,cc2357f,,cloud container,pass,9,0,0,"Project memory snapshot: sync tool security tests, check, gitleaks"
+2026-12-07_044237Z_claude-ui_2ec35a1,2026-12-07T04:42:37Z,claude-ui,2ec35a1,,cloud container,fail,317,1,1,claude-ui unit tests with the Coordinator panel
+2026-12-07_044251Z_claude-rust_2ec35a1,2026-12-07T04:42:51Z,claude-rust,2ec35a1,,cloud container,pass,262,0,0,claude-rust core lib + parity tests with coord bridge methods
+2026-12-07_044350Z_claude-ui_2ec35a1,2026-12-07T04:43:50Z,claude-ui,2ec35a1,,cloud container,pass,19,0,0,re-run of the one failed UI test after adding coord calls to it
+2026-12-07_044432Z_claude-ui-develop-preview_2ec35a1,2026-12-07T04:44:32Z,claude-ui-develop-preview,2ec35a1,,cloud container,pass,,,,Coordinator panel click-through in the browser preview
+2026-12-07_044527Z_claude-ui-develop-preview_eeabca5,2026-12-07T04:45:27Z,claude-ui-develop-preview,eeabca5,,cloud container,pass,,,,Coordinator panel click-through in the browser preview (final commit)
+2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5,2026-12-07T04:45:35Z,claude-rust-coord-e2e,eeabca5,,cloud container,pass,,,,two-thread MCP end-to-end (final commit)
+2026-12-07_044535Z_claude-rust_eeabca5,2026-12-07T04:45:35Z,claude-rust,eeabca5,,cloud container,pass,16,0,0,coord unit tests (final commit)
+2026-12-07_044536Z_claude-ui_eeabca5,2026-12-07T04:45:36Z,claude-ui,eeabca5,,cloud container,pass,23,0,0,coord + views-bridge UI tests (final commit)
+2026-12-07_050623Z_claude-rust-docs-kit_4e89154,2026-12-07T05:06:23Z,claude-rust-docs-kit,4e89154,,cloud container,pass,276,0,0,claude-rust-core suite with docs_kit + docs_cli (DOC-1..9)
+2026-12-07_050638Z_docs-kit-six-repos_4e89154,2026-12-07T05:06:38Z,docs-kit-six-repos,4e89154,,cloud container,pass,,,,"nexus-develop docs on all six project repositories (check, summary, roadmap parity, memory verify)"
+2026-12-07_051114Z_claude-rust_a45200b,2026-12-07T05:11:14Z,claude-rust,a45200b,,cloud container,pass,17,0,0,coord unit tests incl. memory import
+2026-12-07_051119Z_claude-rust-coord-e2e_a45200b,2026-12-07T05:11:19Z,claude-rust-coord-e2e,a45200b,,cloud container,pass,,,,two-thread MCP end-to-end incl. memory import
+2026-12-07_051120Z_docs_a45200b,2026-12-07T05:11:20Z,docs,a45200b,,cloud container,fail,0,2,0,docs tests after the coordinator pages
+2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6,2026-12-07T05:13:56Z,claude-ui-develop-preview,9f8d6d6,,cloud container,pass,,,,Develop › Docs & summaries click-through in the browser preview (DOC-10/11)
+2026-12-07_051407Z_claude-ui_9f8d6d6,2026-12-07T05:14:07Z,claude-ui,9f8d6d6,,cloud container,pass,320,0,0,claude-ui suite + typecheck with the Docs panel
+2026-12-07_051420Z_claude-rust_9f8d6d6,2026-12-07T05:14:20Z,claude-rust,9f8d6d6,,cloud container,pass,277,0,0,claude-rust-core suite + parity with docs bridge (DOC-10)
+2026-12-07_051622Z_claude-rust_4385149,2026-12-07T05:16:22Z,claude-rust,4385149,,cloud container,pass,278,0,0,claude-rust-core suite after merging main (docs panel + CWF-13)
+2026-12-07_051849Z_claude-rust-docs-kit_514d698,2026-12-07T05:18:49Z,claude-rust-docs-kit,514d698,,cloud container,pass,279,0,0,claude-rust-core suite with thread summary (DOC-13)
+2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc,2026-12-07T05:20:32Z,claude-rust-coord-e2e,bc123cc,,cloud container,pass,,,,two-thread MCP end-to-end incl. coordinator digest
+2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5,2026-12-07T05:24:01Z,claude-rust-settings-bench,6b7d4a5,,cloud container,pass,,,,nexus-settings bench: codec sizes on four settings samples
+2026-12-07_052414Z_claude-rust_6b7d4a5,2026-12-07T05:24:14Z,claude-rust,6b7d4a5,,cloud container,pass,304,0,0,claude-rust-core suite with settings export/share
+2026-12-07_052511Z_claude-ui_6b7d4a5,2026-12-07T05:25:11Z,claude-ui,6b7d4a5,,cloud container,pass,319,0,1,claude-ui suite with Settings export & share card
+2026-12-07_053048Z_settings-share-e2e_e9565f4,2026-12-07T05:30:48Z,settings-share-e2e,e9565f4,,cloud container,pass,,,,Share codes end to end through a real P2P-AI gateway relay
+2026-12-07_053102Z_settings-compression-lab_e9565f4,2026-12-07T05:31:02Z,settings-compression-lab,e9565f4,,cloud container,pass,4,0,,"Can settings reach 16 or 1024 characters? Arena codecs, repeated passes, primed codecs"
+2026-12-07_054511Z_claude-rust-audit-kit_9aae12d,2026-12-07T05:45:11Z,claude-rust-audit-kit,9aae12d,,cloud container,pass,301,0,0,claude-rust core lib tests incl. audit_kit + quality.plan bridge (QAH)
+2026-12-07_054543Z_claude-ui_9aae12d,2026-12-07T05:45:43Z,claude-ui,9aae12d,,cloud container,pass,323,0,0,"claude-ui tests incl. quality.test.ts (pipeline, hubs) and every-method bridge test (QAH)"
+2026-12-07_054600Z_claude-ui-develop-preview_9aae12d,2026-12-07T05:46:00Z,claude-ui-develop-preview,9aae12d,,cloud container,pass,,,,Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)
+2026-12-07_054627Z_audit-kit-six-repos_9aae12d,2026-12-07T05:46:27Z,audit-kit-six-repos,9aae12d,,cloud container,pass,,,,nexus-develop audit plan on the six attached repositories (QAH-2)
+2026-12-07_054638Z_audit-kit-links_9aae12d,2026-12-07T05:46:38Z,audit-kit-links,9aae12d,,cloud container,partial,,,,Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)
