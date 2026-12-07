@@ -599,6 +599,11 @@ impl Bridge {
             "workspace.apply" => self.workspace_apply(&p).await,
 
             // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed actions.
+            "settings.bundleExport" => self.settings_bundle_export(&p).await,
+            "settings.bundleShare" => self.settings_bundle_share(&p).await,
+            "settings.bundlePreview" => self.settings_bundle_preview(&p).await,
+            "settings.bundleApply" => self.settings_bundle_apply(&p).await,
+            "settings.shareRevoke" => self.settings_share_revoke(&p).await,
             "develop.get" => self.develop_get(&p).await,
             "develop.act" => self.develop_act(&p).await,
             // Coordinator workflows panel (plan CWF-9, 2026-12-07): the window acts as the person.
@@ -1815,6 +1820,10 @@ fn local_target(p: &Value) -> bool {
 // rule to drop it.
 #[path = "voice_bridge.rs"]
 mod voice_bridge;
+
+// Settings export, import and share codes (2026-12-07); remove with its five match arms to drop it.
+#[path = "settings_bridge.rs"]
+mod settings_bridge;
 
 // Chat with models on saved Connections from Develop (plan DEV-27); remove with its match arm to drop it.
 #[path = "remote_chat_bridge.rs"]
@@ -3529,6 +3538,48 @@ mod tests {
             s.ok("connections.list", Value::Null).await["items"],
             json!([])
         );
+    }
+
+    /// Settings export and share codes (2026-12-07): export -> offline code -> preview -> apply needs the
+    /// person's yes in the native dialog; a share code round-trips through the folder store; keys need a
+    /// passphrase and a dialog; revoke works only with the revoke token.
+    #[tokio::test]
+    async fn settings_bundle_export_share_preview_apply() {
+        let s = setup("bridge-settings", vec![]);
+        let pj = s.ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "Shared", "instructions": "Be careful."}})).await;
+        assert_eq!(pj["ok"], true);
+        let ex = s.ok("settings.bundleExport", json!({"profile": "redacted", "sections": ["routing", "projects"]})).await;
+        assert_eq!(ex["ok"], true, "{ex}");
+        let code = ex["code"].as_str().unwrap().to_string();
+        assert!(code.starts_with("NXS:"));
+        // Keys: refused without a long passphrase.
+        let k = s.ok("settings.bundleExport", json!({"profile": "full", "sections": ["secrets"], "passphrase": "short"})).await;
+        assert_eq!(k["ok"], false);
+        // Share code through the folder store.
+        let sh = s.ok("settings.bundleShare", json!({"profile": "redacted", "sections": ["projects"], "bits": 64, "expiresSecs": 3600, "maxUses": 0})).await;
+        assert_eq!(sh["ok"], true, "{sh}");
+        let share_code = sh["code"].as_str().unwrap().to_string();
+        assert_eq!(share_code.replace('-', "").len(), 16);
+        let pv = s.ok("settings.bundlePreview", json!({"input": share_code})).await;
+        assert_eq!(pv["ok"], true, "{pv}");
+        assert!(pv["plan"].to_string().contains("Shared"));
+        // Offline code preview, then apply: declined first, then allowed.
+        let pv = s.ok("settings.bundlePreview", json!({"input": code})).await;
+        let handle = pv["handle"].as_str().unwrap().to_string();
+        s.answers(Some(false));
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": handle})).await["declined"], true);
+        s.answers(Some(true));
+        let ap = s.ok("settings.bundleApply", json!({"handle": handle})).await;
+        assert_eq!(ap["ok"], true, "{ap}");
+        assert!(ap["done"].to_string().contains("updated project Shared"));
+        // A used handle is gone.
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": handle})).await["ok"], false);
+        // Revoke needs the right token.
+        let bad = s.ok("settings.shareRevoke", json!({"code": share_code, "revokeToken": "0".repeat(32)})).await;
+        assert_eq!(bad["ok"], false);
+        let good = s.ok("settings.shareRevoke", json!({"code": share_code, "revokeToken": sh["revokeToken"]})).await;
+        assert_eq!(good["ok"], true);
+        assert_eq!(s.ok("settings.bundlePreview", json!({"input": share_code})).await["ok"], false);
     }
 
     /// Develop tab (DEV-4): a model can propose a check but never approve or run it; the person approves the exact

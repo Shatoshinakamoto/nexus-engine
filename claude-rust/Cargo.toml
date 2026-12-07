@@ -45,6 +45,15 @@ regex = "=1.13.2"
 sha2 = "=0.11.1"
 # AES-256-GCM for the local vault (NIST SP 800-38D); RustCrypto, constant-time AES where the CPU allows.
 aes-gcm = "=0.11.1"
+# Settings export and share codes (core/src/settings_pack.rs, 2026-12-07). RustCrypto, exact pins (SSDF PW.4);
+# OSV checked 2026-12-07: no advisories for pbkdf2 0.13.0, hkdf 0.13.0, miniz_oxide 0.9.1. hkdf and miniz_oxide 0.9.1
+# were already in Cargo.lock (through reqwest / flate2), so only pbkdf2 is new code.
+# SECURITY: PBKDF2-HMAC-SHA256 (NIST SP 800-132, FIPS-approved) stretches a share passphrase (600,000 rounds,
+# OWASP 2023 value); HKDF-SHA256 (RFC 5869, SP 800-56C) turns a random share code into an AES-256-GCM key.
+pbkdf2 = { version = "=0.13.0", default-features = false, features = ["hmac"] }
+hkdf = "=0.13.0"
+# SECURITY: pure-Rust DEFLATE (no C code) for compact settings codes; every inflate is size-capped (CWE-409).
+miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-alloc"] }
 # Base64 for vault files (`{v, alg, iv, ct}`) and random tokens.
 base64 = "=0.23.1"
 # CSPRNG access (OS randomness) for vault keys, IVs, gateway tokens and stream ids. 0.4.3 is the version aes-gcm

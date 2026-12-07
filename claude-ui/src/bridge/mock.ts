@@ -1704,6 +1704,26 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, page: { url, title: "Demo page", text: `Demo text of ${url}. The browser preview reads nothing from the web.\n` } }, 300);
       },
     },
+    // Browser preview only: no stores, no network. Shows the shapes and the flow.
+    settingsBundle: {
+      async exportBundle(req) {
+        const text = JSON.stringify({ format: "nexus-settings/1", profile: req.profile, sections: {} }, null, 2) + "\n";
+        return delay({ ok: true as const, text, code: "NXS:0DEMO0", codeChars: 10, packedBytes: 6, redactions: {}, notes: ["browser preview: nothing was read"] });
+      },
+      async share() {
+        return delay({ ok: true as const, code: "3f9a-1c02-77be-d410", bits: 64, revokeToken: "0".repeat(32), expiresAt: Math.floor(Date.now() / 1000) + 604800, maxUses: 0, passphraseNeeded: false, stores: ["this computer"] });
+      },
+      async preview(input) {
+        if (!input.trim()) return delay({ ok: false as const, error: "Paste a share code, a settings code or a settings file." });
+        return delay({ ok: true as const, handle: "demo", plan: ["Settings file: profile redacted (browser preview)"], hasSecrets: false });
+      },
+      async apply() {
+        return delay({ ok: true as const, done: ["browser preview: nothing changed"] });
+      },
+      async revoke() {
+        return delay({ ok: true as const });
+      },
+    },
     develop: {
       async get(projectId) {
         return delay(mockDevelopGet(projectId));
