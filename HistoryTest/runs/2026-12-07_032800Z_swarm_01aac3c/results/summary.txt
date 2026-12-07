@@ -1,0 +1,11 @@
+id: 2026-12-07_032800Z_swarm_01aac3c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.1
+commit: 01aac3c02a53b99ffe39a8c5482aefb1b6b29f78
+machine: pc

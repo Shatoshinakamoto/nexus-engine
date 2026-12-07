@@ -1,0 +1,2 @@
+{"summary":"loop","trail_share":0.00000,"frames":8,"load_s":9.4,"total_s":78.7,"fps":0.1016,"mean_refined_share":0.1250,"keyframes":1,"temporal_psnr_db":99.00,"psnr_vs_source_db":18.21}
+{"summary":"loop","trail_share":0.03796,"frames":8,"load_s":8.7,"total_s":263.7,"fps":0.0303,"mean_refined_share":0.3828,"keyframes":1,"temporal_psnr_db":33.49,"psnr_vs_source_db":18.68}

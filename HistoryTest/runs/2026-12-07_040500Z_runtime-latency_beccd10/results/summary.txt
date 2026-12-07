@@ -1,0 +1,11 @@
+id: 2026-12-07_040500Z_runtime-latency_beccd10
+verdict: pass
+verdict_reason: not recorded
+passed: 0
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: beccd10ddf019c43f41b2d39e993f28714c70df2
+machine: cloud

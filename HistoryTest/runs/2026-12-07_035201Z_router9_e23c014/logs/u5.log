@@ -1,0 +1,51 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+     Running unittests src/lib.rs (target/debug/deps/nexus_router9-a7f54994c837c149)
+
+running 32 tests
+test config::tests::default_is_valid_and_local ... ok
+test config::tests::duplicate_and_size_checks ... ok
+test config::tests::members_plain_or_tagged_and_aliases ... ok
+test bench::tests::verifiers ... ok
+test bench::tests::tasks_are_fixed_and_long_task_is_long ... ok
+test ollama::tests::ctx_plan_grows_for_agents_and_reuses_loaded ... ok
+test ollama::tests::names_match_latest ... ok
+test ollama::tests::keep_alive_numbers_are_numbers ... ok
+test config::tests::refuses_key_in_key_env_and_bad_urls ... ok
+test orchestra::tests::json_and_think_parsing ... ok
+test orchestra::tests::discovery_list_is_loopback_only ... ok
+test orchestra::tests::system_is_added_once ... ok
+test pool::tests::keeper_parks_after_three_evictions ... ok
+test pool::tests::meminfo_parses ... ok
+test pool::tests::measured_size_and_parallel_slots_change_the_estimate ... ok
+test pool::tests::windows_cache_counted_separately ... ok
+test pool::tests::plan_fits_target_and_gives_roles ... ok
+test server::tests::origins ... ok
+test server::tests::resolve_paths ... ok
+test status::tests::lifecycle_and_log_injection ... ok
+test server::tests::registry_is_valid_json_without_secrets ... ok
+test strategy::tests::needs_reads_last_user_turn_only ... ok
+test strategy::tests::round_robin_rotates_and_warm_only_stops_thrash ... ok
+test strategy::tests::tools_and_vision_auto_switch ... ok
+test translate::tests::anthropic_encoder_emits_valid_sequence ... ok
+test strategy::tests::smart_picks_by_tags_and_sticks_per_session ... ok
+test translate::tests::heartbeat_cannot_inject_sse_fields ... ok
+test translate::tests::ollama_stream_parses_tools_and_done ... ok
+test translate::tests::anthropic_request_maps_tools_results_and_images ... ok
+test translate::tests::openai_chunks_accumulate_tool_args ... ok
+test translate::tests::rescue_only_offered_tools_with_object_args ... ok
+test pool::tests::small_helpers_survive_candidate_cut ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus-router9.rs (target/debug/deps/nexus_router9-b569ec48725ae848)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_router9
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

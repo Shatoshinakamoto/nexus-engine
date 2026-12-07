@@ -9,7 +9,7 @@
  *          shell allow-list; deleting a conversation asks first; nothing is sent anywhere except the local proxy.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
@@ -154,7 +154,19 @@ function Inspector({ turn, prompt, savingsSeries, onClose }: { turn: ChatTurn | 
   );
 }
 
-function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate }: { turn: ChatTurn; isLatestAssistant: boolean; onInspect: () => void; onRetry: () => void; onRegenerate: () => void }) {
+type MessageProps = { turn: ChatTurn; isLatestAssistant: boolean; onInspect: () => void; onRetry: () => void; onRegenerate: () => void };
+
+/**
+ * LAT-D1 (latency plan): a finished message re-renders only when its own turn object or its "latest reply" flag
+ * changes. Turns are updated immutably (`patchTurn` keeps every other turn object as it was), so while a reply
+ * streams, earlier messages are no longer re-rendered and their Markdown is no longer parsed again on every token.
+ * The callbacks are left out of the comparison on purpose: they are re-created on each parent render but only
+ * close over this turn and the conversation id, both of which are covered (a different conversation means
+ * different turn ids, so different components).
+ */
+const MemoMessage = memo(Message, (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant);
+
+function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate }: MessageProps) {
   const bridge = useBridge();
   const showReceipts = useApp((s) => s.config?.chat.showReceipts ?? true);
   const assistant = turn.role === "assistant";
@@ -481,7 +493,7 @@ export function ChatView() {
               </EmptyState>
             ) : (
               conv.turns.map((t) => (
-                <Message
+                <MemoMessage
                   key={t.id}
                   turn={t}
                   isLatestAssistant={t.id === latestAssistantId}

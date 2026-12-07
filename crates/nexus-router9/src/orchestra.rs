@@ -629,6 +629,7 @@ pub(crate) async fn keeper_tick(s: &Arc<AppState>, cfg: &Config) {
         k.last_check_unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         k.observe(&loaded)
     };
+    let loaded_any = !need.is_empty();
     for model in need {
         let Some(pm) = cfg.pool.members.iter().find(|m| m.model == model) else { continue };
         let (pid, name) = split_model(&model);
@@ -646,6 +647,18 @@ pub(crate) async fn keeper_tick(s: &Arc<AppState>, cfg: &Config) {
             }
             Err(e) => set_member(s, &model, "failed", &e, None),
         }
+    }
+    // Look again right after loading so the status shows the memory Ollama really used (found on the PC: members
+    // showed no measured size until the next check a minute later).
+    if loaded_any {
+        let mut after: Vec<(String, u64)> = Vec::new();
+        for base in bases.values() {
+            if let Ok(l) = ollama::ps(&s.http, base).await {
+                after.extend(l.into_iter().map(|m| (m.name, m.size)));
+            }
+        }
+        let mut k = s.keeper.lock().unwrap_or_else(|e| e.into_inner());
+        k.record_sizes(&after);
     }
 }
 

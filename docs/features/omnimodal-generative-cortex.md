@@ -112,7 +112,9 @@ flowchart LR
   (`settle_radius` = 2: patches refined beside motion are refined once more in a separate box free of changed
   patches once the motion has moved on, at most one extra box per frame); and two opt-in options that did not
   measure better, `memory` (paste back remembered background) and `painted_context` (cut refine boxes from the
-  painting). `ogec_video_loop proxy` checks the loop without a model.
+  painting). `ogec_video_loop proxy` checks the loop without a model. The harness refines boxes smaller than the
+  frame at strength 0.2 (`OGEC_VIDEO_BOX_STRENGTH`; keyframes keep the requested strength), which keeps neighbouring
+  boxes consistent.
 - `OGEC-13` efferent profile: `ogec_profile::EfferentProfile` (steps, freeze threshold, decode mode and tiles,
   video threshold and box, audio chunk) is encoded as a 32-byte record and stored in a signed `.nxn` file as section
   kind 7 (`nxn::build_efferent` / `parse_efferent`), bound to the component's SHA-256. CLI: `nxn efferent`,
@@ -230,8 +232,9 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   engines are not managed by this loop.
 - The video loop (`OGEC-9`) is a measured prototype, not a server route, and SD-Turbo image-to-image takes about
   66 s per 512 px frame on 4 vCPU. `OGEC-9b` fixed the loop's own trail (dragged strips at object edges), but with
-  SD-Turbo the area a moving object leaves still looks patchy, because each small refine box is painted in its own
-  style (plan 9.15). Per-frame refinement has no trail but flickers and costs 2.5-3x more.
+  SD-Turbo each refine box is painted on its own. Refining boxes at strength 0.2 cut that trail (swept area 14.8 ->
+  17.6 dB) and steadied pans; faint traces remain, and refined parts are a little less painterly (plan 9.15).
+  Per-frame refinement has no trail but flickers and costs 2.5-3x more.
 - SD-Turbo has no `tiny-preview` decode choice yet (planned with `OGEC-9` / `OGEC-14`).
 - Tiled decoding is slower than a full decode because overlaps are decoded twice.
 - The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.
@@ -286,7 +289,8 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   pan 2.3x and steadier, moving object 2.6x with a trail). Plan 9.12.
 - `OGEC-9b` trail: proxy matrix [`225241Z`](../../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md) (moving object 37.6 -> 52.6 dB, still and pan
   unchanged), trail scores [`225301Z`](../../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md) (SD-Turbo 13.8 -> 14.8 dB; per-frame 24.2 dB) and the SD-Turbo runs
-  listed in plan 9.15.
+  listed in plan 9.15. Box strength: 0.3 [`032808Z`](../../HistoryTest/runs/2026-12-07_032808Z_runtime-ogec_90d925d/RUN.md), 0.2 [`035330Z`](../../HistoryTest/runs/2026-12-07_035330Z_runtime-ogec_90d925d/RUN.md), 384 px boxes [`033915Z`](../../HistoryTest/runs/2026-12-07_033915Z_runtime-ogec_90d925d/RUN.md), trail scores
+  [`040226Z`](../../HistoryTest/runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md), still and pan at 0.2 [`040242Z`](../../HistoryTest/runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md).
 
 - `OGEC-7` release of idle engines: [`2026-12-01_232648Z_runtime-ogec_36bf007`](../../HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md) (17 of 17; idle 613 MB, loaded up to
   5.8 GB, released back to about 0.67 GB, `/health` under 6 ms) and the first run

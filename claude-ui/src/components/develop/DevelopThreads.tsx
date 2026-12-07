@@ -10,7 +10,7 @@
  *            out, and Compact (Claude Code's /compact): the model writes a summary, the chat continues from it in a
  *            fresh conversation, and the summary rides in the system prompt;
  *          - while a reply streams, the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as
- *            context, or after the answer), and every message has Copy, Retry (last reply) and Edit & resend
+ *            context, or after the answer), and every message has Copy, Read aloud (answers, DEV-29b), Retry (last reply) and Edit & resend
  *            (ChatGPT's edit-and-branch, kept linear).
  *          - (2026-12-06, Claude desktop parity) side panels that can be open together, stacked or side by side
  *            (DevelopSidePanels: context window, subthreads, artifacts, progress, environment); response styles;
@@ -90,7 +90,7 @@ import type { DevPanelProps } from "../../views/Develop";
 import { ensureConversation } from "../../views/developConversation";
 import { ArtifactTile } from "./DevelopHome";
 import { KIND_LABEL } from "./DevelopRail";
-import { canRecord, startRecording, toBase64, type Recording } from "../../lib/voice";
+import { canRecord, speakPieces, speechPieces, startRecording, toBase64, type Recording, type Speaking } from "../../lib/voice";
 
 const STATUS_TONE = { active: "ok", waiting: "warn", done: "neutral", archived: "neutral" } as const;
 
@@ -164,6 +164,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   // Dictation (plan DEV-29): the running recording, and whether its text is being made.
   const recording = useRef<Recording | null>(null);
   const [voice, setVoice] = useState<"idle" | "recording" | "transcribing">("idle");
+  // Read aloud (plan DEV-29b): the turn being read and its player.
+  const speaking = useRef<Speaking | null>(null);
+  const [speakingTurn, setSpeakingTurn] = useState<string | null>(null);
   const [lastApplied, setLastApplied] = useState<{ applied: string[]; skipped: string[] } | null>(null);
   const [proposals, setProposals] = useState<{ turn: string; actions: ParsedAction[] } | null>(null);
   const [openArtifact, setOpenArtifact] = useState<string | null>(null);
@@ -653,6 +656,37 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       toast("info", "The microphone could not be opened", "Check that a microphone is connected and that the system allows NEXUS Desktop to use it.");
     }
   };
+  /**
+   * Reads an answer aloud through the local runtime, or stops the one being read. Code blocks are not read.
+   */
+  const toggleReadAloud = (turnId: string, answer: string) => {
+    const wasThis = speakingTurn === turnId;
+    speaking.current?.stop();
+    speaking.current = null;
+    setSpeakingTurn(null);
+    if (wasThis) return;
+    const pieces = speechPieces(answer);
+    if (!pieces.length) {
+      toast("info", "Nothing to read aloud", "This answer has no text outside code blocks.");
+      return;
+    }
+    const player = speakPieces(pieces, (t) => bridge.voice.speak(t));
+    speaking.current = player;
+    setSpeakingTurn(turnId);
+    void player.done.then((r) => {
+      if (speaking.current !== player) return;
+      speaking.current = null;
+      setSpeakingTurn(null);
+      if (!r.ok) toast("info", "Read aloud did not work", r.error);
+    });
+  };
+  useEffect(
+    () => () => {
+      speaking.current?.stop();
+      speaking.current = null;
+    },
+    [],
+  );
   useEffect(
     () => () => {
       if (recording.current) {
@@ -898,6 +932,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                         <Button size="sm" variant="ghost" icon="copy" label="Copy" onClick={() => void navigator.clipboard?.writeText(parts.answer)} />
                         {t.role === "user" && !streaming ? <Button size="sm" variant="ghost" icon="edit" label="Edit and resend" onClick={() => editTurn(t, i)} /> : null}
                         {t.role === "assistant" && t.id === lastAssistant?.id && !streaming ? <Button size="sm" variant="ghost" icon="refresh" label="Retry" onClick={() => void retry()} /> : null}
+                        {t.role === "assistant" && parts.answer ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon="volume"
+                            label={speakingTurn === t.id ? "Stop reading" : "Read aloud"}
+                            aria-pressed={speakingTurn === t.id}
+                            onClick={() => toggleReadAloud(t.id, parts.answer)}
+                          />
+                        ) : null}
                         {t.role === "assistant" ? (
                           <>
                             <Button size="sm" variant="ghost" aria-pressed={feedback[t.id] === "up"} aria-label="Good response" title="Good response" onClick={() => rate(t.id, "up")}>

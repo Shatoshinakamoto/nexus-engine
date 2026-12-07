@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "216913db919a55b43152f6e9a29add96baf3a11fa6bf5617487869eafaae8cfa",
+   "size": 1646
+  },
+  "command.txt": {
+   "sha256": "6c59d599cd3e2d5fbd20d15a13fec743b3f70dca2405eae8ddb0ad3fa7c88948",
+   "size": 442
+  },
+  "environment.md": {
+   "sha256": "9d78d433e17557bf2475648b1078f2f822304f57c348c5246376d00b78885559",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "4212843a60a91dbeb4a50828edfffc3ef2cca9c3986d9eef74dbc322c688badd",
+   "size": 190
+  },
+  "results/summary.txt": {
+   "sha256": "ec798a521da2113e3e9148b3f8b8b70130cdd41b19b0e22f5e2169b781e4d9b3",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed7b39c4051dae03e1681a6106be6abdfd39639bba33c7736d543cef5f8637de",
+  "run_id": "2026-12-06_225301Z_runtime-ogec_6c0d66c"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "90d925db6f54f511846987192f06c564e68cf10d",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:28:08Z",
+  "dirty": false,
+  "duration_s": 663.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_032808Z_runtime-ogec_90d925d",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "OGEC-9b video loop trail",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-9b trail idea: refine boxes at strength 0.3 (keyframe 0.5), 16 frames",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

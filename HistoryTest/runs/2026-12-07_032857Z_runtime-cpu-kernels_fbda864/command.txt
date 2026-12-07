@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; for i in 1 2 3; do target/release/nexus-fit --kernel-pick --json; done; python3 -I tests/real/runtime/exact_hsum_ab.py --models '/tmp/tmp.mvhrKdVJTU' --runtime target/release/nexus-runtime --out /tmp/hsum_auto.json --settings 1,rows,auto --no-prefill

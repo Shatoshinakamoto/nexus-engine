@@ -10,6 +10,22 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new method to load adapter tensors into a trainer. Every tensor must name a known target, match its shape and byte length, and hold only finite values; duplicates and missing targets are refused, and nothing is written unless all pass.
 - **Why it is secure now:** tensors from another trainer or a verified update cannot resize, partially overwrite or poison the trainer with NaN (ASVS V5.1, NIST SI-10).
 - **Verification:** `cargo test --release -p nexus-runtime --test lora_native` (new test passes); lab run [`HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579`](../HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md).
+## 2026-12-07 — Bounded kernel calibration for the Auto pick (RTM-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770 (resource exhaustion), CWE-20
+- **Severity:** n/a (new opt-in code, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/fast_kernels.rs` (`calibrate_exact_hsum`, `exact_hsum`), `crates/nexus-runtime/src/bin/nexus-fit.rs` (`--kernel-pick`)
+- **What changed:** an opt-in calibration allocates a synthetic matrix and spawns scoped threads to time kernel variants. The buffer is clamped to 8-256 MiB (64 used), threads to 1-64, it runs once per process, the env value is matched against an allow-list (`0`, `1`, `rows`, `auto`), and the matrix is generated locally (no external input). Every variant is bit-identical, so the pick cannot change answers.
+- **Why it is secure now:** bounded memory and threads (NIST SC-6 resource availability), validated input (ASVS V5.1).
+- **Verification:** unit test `calibration_is_bounded_and_picks_a_variant` (including clamps); [`2026-12-07_032857Z_runtime-cpu-kernels_fbda864`](../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md).
+## 2026-12-07 — SWM-13: operator-only switch for private-address swarm servers
+- **Type:** accepted risk (dev-only switch, off by default)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-295
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/manager.rs` (`ManagerConfig::private_servers`, `pinned_server_addr`), `crates/nexus-swarm/src/transport.rs` (`connect_server`), `crates/nexus-runtime/src/swarm_node.rs` (`NEXUS_SWARM_PRIVATE_SERVERS`)
+- **What changed:** outside lab mode the nodes refused every rendezvous/relay entry at a non-public address, so two nodes behind different NATs of one PC (Windows host and its WSL/Podman VM) could not meet at a server on the LAN. `NEXUS_SWARM_PRIVATE_SERVERS=1` now admits private LAN addresses (RFC 1918, link-local, unique-local) for those key-pinned servers only.
+- **Why it is secure now:** off by default and read from the process environment only, never from `swarm.json` or an HTTP route, so a settings writer cannot widen what the node dials (CWE-918); loopback and reserved ranges stay refused; addresses from peer adverts still go through the public-only `connect`/`punch_connect`; the server must still prove its pinned key in TLS 1.3 (CWE-295); each start with it on is a security event (`private-servers-on`, NIST AU-2) and the status shows `private_servers: true`. **SECURITY-WARNING: INSECURE — DEV ONLY**; keep it unset in real use.
+- **Verification:** `cargo test -p nexus-swarm` 95 passed, 0 failed, incl. new `tests/private_servers.rs` (switch off: LAN refused; switch on: loopback and 192.0.2.0/24 refused, LAN dialed; plain `connect` unchanged).
 
 ## 2026-12-06 — OGEC-9b video loop: new settings stay bounded
 - **Type:** hardening
@@ -64,6 +80,40 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new `unsafe` AVX2 code reads 8 rows or 8 items per step. It runs only behind the existing exact length checks of the entry points (weights, inputs, outputs, block alignment); rows beyond the last full group of 8 go to the old per-row kernel, so no read passes `rows * row_bytes`. The new switch `NEXUS_EXACT_TRANSPOSED_HSUM` is only compared with `0`.
 - **Why it is secure now:** a malformed model still cannot make the kernels read or write outside their slices (ASVS V5.1, NIST SI-10); the output is bit-identical, so answers cannot change silently (NIST SSDF PW.8).
 - **Verification:** `transposed_hsum_is_bit_identical` (row tails, 1-8 items, wide-range inputs) and the suite [`2026-12-06_204815Z_runtime_c2d67a3`](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md); real models [`2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3`](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md).
+## 2026-12-07 — Windows local connectors: opt-in low-integrity start (DEV-36c)
+- **Type:** hardening (opt-in) + accepted risk (narrowed when on)
+- **CVE / CWE / advisory:** CVE-2024-24576 class avoided (batch files never started); CWE-732, CWE-88, CWE-403,
+  CWE-404, CWE-427 controls
+- **Severity:** n/a
+- **Affected:** claude-rust/core/src/win_sandbox.rs (new), mcp_stdio.rs, local_mcp_bridge.rs; claude-rust/Cargo.toml
+  (windows-sys features); claude-ui LocalConnectors.tsx
+- **What changed:** with `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1` a connector starts via CreateProcessAsUserW with a
+  CreateRestrictedToken(DISABLE_MAX_PRIVILEGE) token set to low integrity, CREATE_SUSPENDED, only its three pipe
+  handles inherited (PROC_THREAD_ATTRIBUTE_HANDLE_LIST), assigned to its Job Object before ResumeThread. Its own
+  folder gets a low mandatory label (inherited); nothing else is relabelled. Arguments are quoted by the MSVC rules;
+  PATH lookup uses absolute entries only; .cmd/.bat are refused except npm's npx/npm, which run as node.exe + the
+  npm script. The default job mode's start-up gap (job assigned after start) does not exist in this mode.
+- **Accepted risk:** opt-in only until checked on the Windows PC (DEV-11). Low integrity blocks writes, not reads or
+  network use; in the default mode the program still runs with the person's rights (DEV-36b entry).
+- **Why it is secure now:** least privilege through mandatory integrity control (NIST AC-6, AC-3), argument
+  integrity (CWE-88), bounded handle inheritance (CWE-403).
+- **Verification:** HistoryTest/runs/2026-12-07_033826Z_claude-rust_74be271 (246 pass), HistoryTest/runs/2026-12-07_033907Z_claude-rust-local-mcp-real_74be271 (real servers pass),
+  HistoryTest/runs/2026-12-07_033839Z_claude-rust-winsandbox-check_74be271 (Windows type check, exit 0), HistoryTest/runs/2026-12-07_033843Z_claude-ui_74be271 (315 pass). Not run on Windows yet.
+
+## 2026-12-07 — Read aloud output checks (DEV-29b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-532 controls
+- **Severity:** n/a
+- **Affected:** claude-rust/core/src/voice.rs, voice_bridge.rs, http.rs, limits.rs; claude-ui lib/voice.ts, DevelopThreads.tsx
+- **What changed:** `voice.speak` cleans text (control characters out, at most 1000 characters, own 16 KiB payload
+  cap), sends it only to the loopback runtime, reads at most 5 MiB back and accepts only a 16-bit PCM WAV of at most
+  300 s. The page decodes PCM itself with bounds checks and plays it through Web Audio, so the CSP is unchanged (no
+  `media-src`, no blob: URLs). The activity log keeps the character count only. No microphone or approval is
+  involved: the text is already on screen and stays on this computer.
+- **Why it is secure now:** input validation at both trust boundaries (ASVS V5.1), bounded resources (CWE-400),
+  no sensitive data in logs (NIST AU-9).
+- **Verification:** HistoryTest/runs/2026-12-07_033056Z_claude-rust_1524579 (243 pass), HistoryTest/runs/2026-12-07_033122Z_claude-ui_1524579 (315 pass), HistoryTest/runs/2026-12-07_033134Z_claude-ui-develop-preview_1524579 (5/5).
+
 ## 2026-12-06 — Microphone for Develop dictation (DEV-29)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-250, CWE-359, CWE-20, CWE-400, CWE-532 controls
@@ -192,6 +242,20 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the batching scheduler queues token callbacks and can finish a request before the caller's callback asks for a branch (MPX-11). That waiter was never answered and its receiver blocked for ever (a caller thread hang; seen in `tests/mpx_rewind_branch.rs` once LAT-21 made small-model decode faster). Now each scheduler tick waits at most 20 ms for callers inside `wait()` to handle the tokens already sent (lock-step, the serial path's semantics; the same race also made a batched undo land one token late), the scheduler answers branch waiters from the final point, closes any waiter left and marks the mailbox, so a later `request_branch` returns a closed channel at once. Separately, small matvecs are now split over the spin pool; when the pool is busy they run inline (panics still become errors, outputs stay disjoint).
 - **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
 - **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
+
+## 2026-12-07 — Resource guard keeps room for the rest of the computer (DRV-14)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-190
+- **Severity:** none (off by default; protects the person's own computer)
+- **Affected:** `crates/nexus-ollama/src/resource_monitor.rs` (new), `storage_guard.rs`, `write_guard.rs`, `main.rs`;
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`
+- **What changed:** long runs can pause briefly while the machine's free RAM or CPU is short. Pauses are bounded
+  (2 s default, 30 s max, 200 per run), samples at most once a second, timeline and events bounded; settings
+  range-checked and refused when out of range; only the audited registry or CLI flags switch it on. OS counters
+  are read-only; unreadable or malformed counters count as unknown and never trigger a pause. Two read-only
+  kernel32 calls on Windows write only into correctly sized local structs.
+- **Why it is secure now:** NIST SP 800-53 SC-5, SC-6 (resource availability), SI-10 (input validation), CM-5.
+- **Verification:** [`2026-12-07_033032Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033032Z_drive-safeguards_1524579/RUN.md), [`2026-12-07_033253Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033253Z_drive-safeguards_1524579/RUN.md). No new dependency.
 
 ## 2026-12-06 — Composite store copies and .nxu files stop before the disk fills (DRV-15 part 2)
 - **Type:** hardening

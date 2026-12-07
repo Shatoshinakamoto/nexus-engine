@@ -90,6 +90,9 @@ pub struct StorageGuardConfig {
     /// DRV-13: automatic throttle for long constant reads (see `auto_throttle.rs`); off unless `enabled`.
     #[serde(default)]
     pub auto_throttle: crate::auto_throttle::AutoThrottleConfig,
+    /// DRV-14: short bounded pauses while the machine's free RAM stays low or its CPU stays pegged (off by default).
+    #[serde(default)]
+    pub resource: crate::resource_monitor::ResourceGuardConfig,
 }
 
 impl StorageGuardConfig {
@@ -111,7 +114,8 @@ impl StorageGuardConfig {
         if self.read_volume_warn == Some(0) {
             return fmt_err("read_volume_warn must be above 0");
         }
-        self.auto_throttle.validate()
+        self.auto_throttle.validate()?;
+        self.resource.validate()
     }
 
     /// True when at least one safeguard is on.
@@ -121,6 +125,7 @@ impl StorageGuardConfig {
             || self.read_volume_warn.is_some()
             || self.hdd_single_reader
             || self.auto_throttle.enabled
+            || self.resource.enabled
     }
 
     fn fraction(&self) -> f64 {
@@ -348,6 +353,9 @@ pub struct StorageReport {
     /// What the automatic throttle learned and did, with its usage timeline (absent when it was off).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub throttle: Option<crate::auto_throttle::ThrottleReport>,
+    /// DRV-14: what the resource guard measured and did (absent when off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<crate::resource_monitor::ResourceReport>,
 }
 
 #[derive(Debug)]
@@ -384,6 +392,8 @@ pub struct StorageGuard {
     cfg: StorageGuardConfig,
     kind: DriveKind,
     state: Mutex<State>,
+    /// DRV-14 resource guard, present when switched on.
+    resource: Option<crate::resource_monitor::ResourceGuard>,
 }
 
 impl StorageGuard {
@@ -397,9 +407,15 @@ impl StorageGuard {
         } else {
             None
         };
+        let resource = if cfg.resource.enabled {
+            Some(crate::resource_monitor::ResourceGuard::new(cfg.resource.clone())?)
+        } else {
+            None
+        };
         let now = Instant::now();
         let tokens = cfg.read_rate_cap.unwrap_or(0) as f64; // start with one second of credit
         Ok(Self {
+            resource,
             cfg,
             kind,
             state: Mutex::new(State {
@@ -523,6 +539,15 @@ impl StorageGuard {
             let t = s.started.elapsed().as_secs_f64();
             s.throttle_bucket.take(t, len, None);
         }
+        drop(s);
+        // DRV-14: a pause while the machine is short of RAM or CPU (the caller sleeps it like any other wait).
+        if let Some(r) = &self.resource {
+            let p = r.take_pause();
+            if !p.is_zero() {
+                r.paused(p);
+                wait = wait.max(p);
+            }
+        }
         wait.min(MAX_SINGLE_WAIT)
     }
 
@@ -624,6 +649,7 @@ impl StorageGuard {
             waited_ms: s.waited.as_secs_f64() * 1e3,
             volume_warning: s.volume_warned,
             events: s.events.clone(),
+            resource: self.resource.as_ref().map(|r| r.report()),
             throttle: s
                 .throttle
                 .as_ref()

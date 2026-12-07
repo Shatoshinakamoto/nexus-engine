@@ -1,0 +1,11 @@
+id: 2026-12-07_035201Z_router9_e23c014
+verdict: pass
+verdict_reason: All pass.
+passed: 32
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e23c014066d6d61901d5a17dcc078e5c82029a4d
+machine: cloud

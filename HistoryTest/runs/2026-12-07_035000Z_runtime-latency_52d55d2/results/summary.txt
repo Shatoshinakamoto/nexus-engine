@@ -1,0 +1,11 @@
+id: 2026-12-07_035000Z_runtime-latency_52d55d2
+verdict: pass
+verdict_reason: not recorded
+passed: 0
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 52d55d227b230a12ef35c07d2d56b14b8a0ef51f
+machine: cloud

@@ -318,6 +318,9 @@ fn usage() -> ! {
         "nexus-fit (EXPERIMENTAL, RTM-1..3): predict fit and decode speed from one bandwidth probe\n\
          usage: nexus-fit [--layout nexus|as-stored] [--ctx N] [--probe-mib N] [--threads N]\n\
                           [--bw-gbs X] [--eta X] [--floor-tps X] [--json] MODEL.gguf...\n\
+                nexus-fit --kernel-pick [--threads N] [--json]\n\
+         --kernel-pick times the exact decode kernel variants on this machine and prints the\n\
+           NEXUS_EXACT_TRANSPOSED_HSUM value to use (0, 1 or rows); about a second, 64 MiB.\n\
          --bw-gbs skips the probe and uses the given read bandwidth (GB/s).\n\
          --eta is this machine's measured efficiency (actual / roofline), from one real run."
     );
@@ -330,6 +333,33 @@ fn main() {
         usage();
     }
     let json = args.iter().any(|a| a == "--json");
+    // RTM-2: per-machine pick of the exact decode kernel variant (no model needed).
+    if args.iter().any(|a| a == "--kernel-pick") {
+        // SECURITY: thread count range-checked (CWE-20); calibration itself clamps to 1..=64.
+        let threads = opt(&args, "--threads")
+            .and_then(|v| v.parse::<usize>().ok())
+            .filter(|v| (1..=64).contains(v))
+            .unwrap_or_else(nexus_ternary_kernels::fast_kernels::default_calibration_threads);
+        let c = nexus_ternary_kernels::fast_kernels::calibrate_exact_hsum(threads, 64);
+        if json {
+            println!(
+                "{{\"pick\":\"{}\",\"ms_0\":{:.3},\"ms_1\":{:.3},\"ms_rows\":{:.3},\"threads\":{},\"mib\":{},\"features_ok\":{}}}",
+                c.choice.as_str(),
+                c.ms_off,
+                c.ms_blocks,
+                c.ms_rows,
+                c.threads,
+                c.mib,
+                nexus_ternary_kernels::fast_kernels::features_ok()
+            );
+        } else {
+            println!(
+                "exact decode kernel: 0 {:.2} ms, 1 {:.2} ms, rows {:.2} ms ({} threads, {} MiB)\nset NEXUS_EXACT_TRANSPOSED_HSUM={}",
+                c.ms_off, c.ms_blocks, c.ms_rows, c.threads, c.mib, c.choice.as_str()
+            );
+        }
+        return;
+    }
     let layout = match opt(&args, "--layout").unwrap_or("nexus") {
         "nexus" => RuntimeLayout::Nexus,
         "as-stored" => RuntimeLayout::AsStored,

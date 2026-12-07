@@ -1,0 +1,7 @@
+DeepSeek-V2-Lite-Chat Q4_0 (fetched with the DeepSeek licence opt-in approved by the owner 2026-12-07), latency_lab LAT_ONLY=decode REPS 2, 3 interleaved rounds, build beccd10d:
+round 1 NEXUS_MLA_POOL=1 decode {"all":[3.7418000632063775,3.808449631787781],"decode_short_tok_s":3.808449631787781,"ids_fnv1a":"db40180118b88db3"}
+round 1 NEXUS_MLA_POOL=0 decode {"all":[3.1656157094850044,3.2491651576730396],"decode_short_tok_s":3.2491651576730396,"ids_fnv1a":"db40180118b88db3"}
+round 2 NEXUS_MLA_POOL=1 decode {"all":[3.893914296053772,3.9773733532982884],"decode_short_tok_s":3.9773733532982884,"ids_fnv1a":"db40180118b88db3"}
+round 2 NEXUS_MLA_POOL=0 decode {"all":[3.1080810718577974,3.0976906958158423],"decode_short_tok_s":3.1080810718577974,"ids_fnv1a":"db40180118b88db3"}
+round 3 NEXUS_MLA_POOL=1 decode {"all":[4.015943099294451,3.9317975333221784],"decode_short_tok_s":4.015943099294451,"ids_fnv1a":"db40180118b88db3"}
+round 3 NEXUS_MLA_POOL=0 decode {"all":[3.062249941172702,3.229510787237533],"decode_short_tok_s":3.229510787237533,"ids_fnv1a":"db40180118b88db3"}

@@ -856,7 +856,7 @@ export interface Bridge {
    * asks in a native dialog that shows the exact command line; `mcp.tools` / `mcp.call` take their `stdio-` ids.
    */
   localMcp: {
-    list(): Promise<{ ok: true; enabled: boolean; isolation: "bubblewrap" | "seatbelt" | "windows-job" | "none"; items: LocalConnectorInfo[] } | WorkspaceFail>;
+    list(): Promise<{ ok: true; enabled: boolean; isolation: "bubblewrap" | "seatbelt" | "windows-job" | "windows-low-integrity" | "none"; items: LocalConnectorInfo[] } | WorkspaceFail>;
     save(connector: LocalConnectorDraft): Promise<{ ok: true; connector: LocalConnectorInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
     stop(id: string): Promise<{ ok: true; stopped: boolean } | WorkspaceFail>;
@@ -868,6 +868,8 @@ export interface Bridge {
   voice: {
     arm(on: boolean): Promise<{ ok: true; armed: boolean; seconds?: number } | WorkspaceFail>;
     transcribe(audio: string): Promise<{ ok: true; text: string; seconds: number } | WorkspaceFail>;
+    /** Read aloud (DEV-29b): at most 1000 characters to the local runtime's text-to-speech; a checked WAV back. */
+    speak(text: string): Promise<{ ok: true; audio: string; seconds: number } | WorkspaceFail>;
   };
   /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
   github: {

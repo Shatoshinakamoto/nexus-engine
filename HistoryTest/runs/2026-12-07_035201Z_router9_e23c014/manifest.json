@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3f529a3bb5f740b1227d755fb8238ce76ca4601b04832cbdf0cd22b979ffab38",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "161add6fffb476f6750f3d05bbc26689391ee6bf040a27ba41f96d64e28015ba",
+   "size": 126
+  },
+  "logs/u5.log": {
+   "sha256": "f269afa7b13e7737c45206298443327683160fa1b6767ad5ee5b1c6e367650b5",
+   "size": 2534
+  },
+  "results/summary.txt": {
+   "sha256": "c14d384a477b48b5d171f7e8a66ad96d99cbc1f0cecd33c332129e1ec0e94e52",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7522eb18645b1f44c39e809e48ba74b688d8f33efeca4b9c47995a2c665dae66",
+  "run_id": "2026-12-07_034406Z_router9-bench_2c7dc1b"
+ },
+ "run": {
+  "area": "router9",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T03:52:01Z",
+  "commit": "e23c014066d6d61901d5a17dcc078e5c82029a4d",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:52:01Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_035201Z_router9_e23c014",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 32,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Improve 9router local models",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-router9 unit tests after candidate and keeper fixes",
+  "verdict": "pass",
+  "verdict_reason": "All pass."
+ },
+ "schema": 1
+}

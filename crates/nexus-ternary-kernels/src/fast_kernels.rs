@@ -557,9 +557,158 @@ pub fn exact_hsum() -> ExactHsum {
         {
             Ok("0") => ExactHsum::Off,
             Ok("rows") => ExactHsum::Rows,
+            // RTM-2: time the variants once on this machine and keep the fastest.
+            Ok("auto") if features_ok() => {
+                let c = calibrate_exact_hsum(default_calibration_threads(), 64);
+                eprintln!(
+                    "[nexus-kernels] exact decode auto pick: {} (0 {:.2} ms, 1 {:.2} ms, rows {:.2} ms)",
+                    c.choice.as_str(),
+                    c.ms_off,
+                    c.ms_blocks,
+                    c.ms_rows
+                );
+                c.choice
+            }
             _ => ExactHsum::Blocks,
         }
     })
+}
+
+impl ExactHsum {
+    /// The `NEXUS_EXACT_TRANSPOSED_HSUM` value that selects this variant.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "0",
+            Self::Blocks => "1",
+            Self::Rows => "rows",
+        }
+    }
+}
+
+/// Result of [`calibrate_exact_hsum`]: median wall time of one full matvec per variant.
+#[derive(Debug, Clone, Copy)]
+pub struct HsumCalibration {
+    /// Fastest variant (ties within 3 % go to the default `Blocks`).
+    pub choice: ExactHsum,
+    /// Median ms per matvec with per-block sums (`0`).
+    pub ms_off: f64,
+    /// Median ms per matvec with 8 blocks per sum (`1`).
+    pub ms_blocks: f64,
+    /// Median ms per matvec with 8 rows per sum (`rows`).
+    pub ms_rows: f64,
+    /// Threads used (rows split evenly, like the engine's matvec shards).
+    pub threads: usize,
+    /// Size of the synthetic Q8_0 matrix in MiB.
+    pub mib: usize,
+}
+
+/// Threads for calibration: the engine's default matvec width, min(available cores, 8).
+pub fn default_calibration_threads() -> usize {
+    std::thread::available_parallelism()
+        .map_or(1, |n| n.get())
+        .clamp(1, 8)
+}
+
+/// RTM-2 per-machine pick: times the three single-vector `exact` Q8_0 variants on a synthetic
+/// Q8_0 matrix of `mib` MiB (larger than most L3 caches, so the timing is memory-bound like
+/// real decode), with rows split over `threads` threads. Rounds alternate the variants and the
+/// median of 7 is kept. All variants give the same bits, so the choice only affects speed.
+///
+/// Without AVX2/FMA/F16C it returns `Blocks` with zero timings (the variants are not used).
+///
+/// Security: `mib` is clamped to 8..=256 and `threads` to 1..=64, so the call cannot allocate
+/// more than 256 MiB or spawn unbounded threads (CWE-400, CWE-770). The matrix content is
+/// generated locally; no input crosses a trust boundary.
+pub fn calibrate_exact_hsum(threads: usize, mib: usize) -> HsumCalibration {
+    let threads = threads.clamp(1, 64);
+    let mib = mib.clamp(8, 256);
+    let mut out = HsumCalibration {
+        choice: ExactHsum::Blocks,
+        ms_off: 0.0,
+        ms_blocks: 0.0,
+        ms_rows: 0.0,
+        threads,
+        mib,
+    };
+    if !features_ok() {
+        return out;
+    }
+    #[cfg(target_arch = "x86_64")]
+    {
+        const COLS: usize = 4096;
+        let bpr = COLS / 32;
+        let row_bytes = bpr * 34;
+        // Rows rounded to a multiple of 8 * threads so every shard is whole groups of 8.
+        let unit = 8 * threads;
+        let rows = ((mib << 20) / row_bytes / unit).max(1) * unit;
+        let mut data = vec![0u8; rows * row_bytes];
+        // Deterministic xorshift fill; scales kept small and finite (f16 0x2000..0x23ff).
+        let mut st = 0x9e37_79b9_7f4a_7c15u64;
+        for blk in data.chunks_exact_mut(34) {
+            st ^= st << 13;
+            st ^= st >> 7;
+            st ^= st << 17;
+            let d = 0x2000u16 | (st as u16 & 0x03ff);
+            blk[..2].copy_from_slice(&d.to_le_bytes());
+            for (i, q) in blk[2..].iter_mut().enumerate() {
+                *q = (st >> (i % 8 * 8)) as u8;
+            }
+        }
+        let x: Vec<f32> = (0..COLS)
+            .map(|i| ((i * 37 % 101) as f32 - 50.0) * 0.01)
+            .collect();
+        let mut y = vec![0f32; rows];
+        let per = rows / threads;
+        let run = |v: ExactHsum, y: &mut [f32]| -> f64 {
+            let t0 = std::time::Instant::now();
+            std::thread::scope(|sc| {
+                for (k, ys) in y.chunks_mut(per).enumerate() {
+                    let d = &data[k * per * row_bytes..(k + 1) * per * row_bytes];
+                    let x = &x;
+                    sc.spawn(move || {
+                        // SECURITY: d.len() == per * row_bytes, x.len() == bpr * 32 and
+                        // ys.len() == per by construction; features checked above.
+                        unsafe {
+                            match v {
+                                ExactHsum::Off => q8_exact(per, bpr, row_bytes, d, x, ys),
+                                ExactHsum::Blocks => q8_exact_tb(per, bpr, row_bytes, d, x, ys),
+                                ExactHsum::Rows => q8_exact_t(per, bpr, row_bytes, d, x, ys),
+                            }
+                        }
+                    });
+                }
+            });
+            t0.elapsed().as_secs_f64() * 1e3
+        };
+        let vs = [ExactHsum::Off, ExactHsum::Blocks, ExactHsum::Rows];
+        // One warm-up pass each (page faults, frequency ramp), then 7 alternating rounds.
+        for v in vs {
+            run(v, &mut y);
+        }
+        let mut t = [[0f64; 7]; 3];
+        for r in 0..7 {
+            for (i, v) in vs.iter().enumerate() {
+                t[i][r] = run(*v, &mut y);
+            }
+        }
+        let med = |a: &mut [f64; 7]| {
+            a.sort_by(|p, q| p.total_cmp(q));
+            a[3]
+        };
+        out.ms_off = med(&mut t[0]);
+        out.ms_blocks = med(&mut t[1]);
+        out.ms_rows = med(&mut t[2]);
+        // Keep the default unless another variant is at least 3 % faster (noise guard).
+        let best = out.ms_off.min(out.ms_rows);
+        if best < out.ms_blocks * 0.97 {
+            out.choice = if out.ms_rows <= out.ms_off {
+                ExactHsum::Rows
+            } else {
+                ExactHsum::Off
+            };
+        }
+    }
+    out
 }
 
 /// True unless `NEXUS_EXACT_TRANSPOSED_HSUM=0` (batched kernel uses the 8-item sums).
@@ -925,6 +1074,19 @@ mod tests {
     /// RTM-6: the transposed 8-way hsum kernels give the same bits as the per-row / per-item
     /// `exact` kernels, for row counts with and without a tail, 1..=8 items, and inputs with a
     /// wide range of magnitudes and signs (where a different add order would show).
+    #[test]
+    fn calibration_is_bounded_and_picks_a_variant() {
+        let c = calibrate_exact_hsum(2, 8);
+        assert_eq!(c.mib, 8);
+        assert_eq!(c.threads, 2);
+        if features_ok() {
+            assert!(c.ms_off > 0.0 && c.ms_blocks > 0.0 && c.ms_rows > 0.0);
+        }
+        // Clamps: absurd inputs stay within the documented bounds.
+        let c = calibrate_exact_hsum(0, 0);
+        assert_eq!((c.threads, c.mib), (1, 8));
+    }
+
     #[test]
     fn transposed_hsum_is_bit_identical() {
         if !features_ok() {

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11ce071aefab31b04f0dcf799caacaee2762e5b6dea3dacdb5f2bc6f5c349dfc",
+   "size": 2875
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9dc270f5874ea4530285a6c9d42ef4dcad534ca5d14b3f6813c239a1160339ae",
+   "size": 134
+  },
+  "logs/test.txt": {
+   "sha256": "178606089b43f914e3d65b93a3ae814899cb48f8386816617825111c1cc381da",
+   "size": 172
+  },
+  "results/results/rerun-summary.json": {
+   "sha256": "a8bd696c0eb8546f04a6e657a96fad7397ef8d1ca3f6d2090ae79a31e03ca5a1",
+   "size": 2569
+  },
+  "results/summary.txt": {
+   "sha256": "a9785298305ec1138bae4d63aa8621f81e6345fdd0875eed91b6622657d03ae2",
+   "size": 374
+  }
+ },
+ "previous": {
+  "manifest_sha256": "463a12ad72afed3bf92531d0834cad91da484f1e72d2f381dbc8057f9570d25e",
+  "run_id": "2026-12-07_034014Z_claude-ui_1524579"
+ },
+ "run": {
+  "area": "router9-bench",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T03:51:58Z",
+  "commit": "2c7dc1b2f42bb0432d01b984d074599d4fe4e08e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:44:06Z",
+  "dirty": false,
+  "duration_s": 300.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_034406Z_router9-bench_2c7dc1b",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Improve 9router local models",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC GPU rerun of the warm pool with the GPU-fit fix (7900 XT)",
+  "verdict": "pass",
+  "verdict_reason": "Main goal met: the planned pool stayed loaded on the GPU with no reloads and the swarm answered correctly."
+ },
+ "schema": 1
+}

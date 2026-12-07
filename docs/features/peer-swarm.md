@@ -326,6 +326,7 @@ responder may be used for reflection attacks.
 | Per-message DEFLATE, no shared dictionary, inflate capped at the declared size, payload must be smaller than the message | `frame` | CWE-409; `SWM-D11` |
 | Manager starts only with consent, a released kill switch and `NEXUS_SWARM_NETWORK` not `0`; checks the kill switch again after STUN; the kill route drops it at once without waiting for a start in progress | `manager::SwarmManager::start`, `swarm_node::reconcile`, `stop_now` | NIST SC-24, CM-7; `SWM-D3`, `SWM-SR-7` |
 | Private addresses dialed only for peers heard on the LAN; others public only | `manager`, `transport::punch_connect_lan` | CWE-918; `SWM-SR-8` |
+| Pinned rendezvous/relay servers dialed at public addresses only; the operator-only `NEXUS_SWARM_PRIVATE_SERVERS=1` (INSECURE — DEV ONLY, SWM-13) also admits private LAN addresses for those pinned servers only, never loopback and never addresses from adverts; logged as `private-servers-on` | `manager::pinned_server_addr`, `transport::connect_server`, `swarm_node::private_servers_allowed` | CWE-918; NIST SC-7, AU-2 |
 | Rendezvous key pinned in settings (`<node id>@host:port`); unpinned entries refused | `settings::parse_rendezvous` | CWE-295; NIST IA-3 |
 | Strikes for bad slices; three strikes = refused on accept and never dialed | `manager` | `SWM-SR-6`, `SWM-SR-9` |
 | Cumulative disk cap across downloads; one fetch at a time; fetch body allow-listed (hex id, 1 to 16 plain names), management token | `manager::fetch`, `swarm_node::handle_fetch` | CWE-400, CWE-770, CWE-20, CWE-22, CWE-306 |
@@ -489,6 +490,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 ## 6. Limitations and known risks
 
 - The cloud container cannot send UDP (HTTPS proxy only), so real-server checks run on the owner's PC.
+- Two nodes on one PC (Windows host and its WSL/Podman VM) cannot hole-punch to each other through the home router (no hairpin path found on 2026-12-07); they meet through the relay, which caps each node at about 2 MiB/s by default. A rendezvous/relay server on a private address needs `NEXUS_SWARM_PRIVATE_SERVERS=1` on the nodes (INSECURE — DEV ONLY) and `--lab` on the server, whose public mode refuses private sources.
 - `stun.l.google.com` and `stun1.l.google.com` can resolve to one IP; then the mapping class rests on Cloudflare vs Google.
 - Only the first RFC 5780 test (mapping) is done; filtering behaviour is learned by trying to punch (`SWM-6`).
 - Requests with unknown comprehension-required attributes are dropped rather than answered with 420 (deliberate,

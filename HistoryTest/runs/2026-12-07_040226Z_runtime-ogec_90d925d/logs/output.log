@@ -1,0 +1,4 @@
+{"video": "box_strength_05", "swept_psnr_vs_background_db": 14.84, "swept_far_share": 0.2667, "swept_pixels": 61435}
+{"video": "box_strength_03", "swept_psnr_vs_background_db": 16.77, "swept_far_share": 0.1543, "swept_pixels": 61435}
+{"video": "box_strength_02", "swept_psnr_vs_background_db": 17.55, "swept_far_share": 0.13, "swept_pixels": 61435}
+{"video": "min_box_384", "swept_psnr_vs_background_db": 17.22, "swept_far_share": 0.133, "swept_pixels": 61435}

@@ -319,11 +319,29 @@ fn score(set: &[&Card]) -> f64 {
 
 /// Plans a pool. `target` = how many models the person wants loaded together (0 = choose the best number, up to
 /// 6). `num_ctx` = window per model. Larger sets that do not fit are never proposed.
+/// Chooses at most `MAX_CANDIDATES` models for the subset search (it is exponential). Only models that fit the
+/// budget on their own count. Most slots go to the most valuable models, but a few are kept for the smallest ones:
+/// with many big models installed (49 on the owner's PC) the small helpers that let a second or third model fit
+/// beside the lead were cut before, so a plan right after a benchmark found 1 model where the benchmark found 2.
+fn pick_candidates(mut all: Vec<&Card>, num_ctx: u32, budget_bytes: u64) -> Vec<&Card> {
+    let ctx_for = |c: &Card| c.ctx_max.map(|m| m.min(num_ctx)).unwrap_or(num_ctx).max(2048);
+    all.retain(|c| c.est_bytes(ctx_for(c)) <= budget_bytes);
+    if all.len() <= MAX_CANDIDATES {
+        return all;
+    }
+    all.sort_by(|a, b| b.value().partial_cmp(&a.value()).unwrap_or(std::cmp::Ordering::Equal));
+    const SMALL_SLOTS: usize = 6;
+    let mut out: Vec<&Card> = all[..MAX_CANDIDATES - SMALL_SLOTS].to_vec();
+    let mut rest: Vec<&Card> = all[MAX_CANDIDATES - SMALL_SLOTS..].to_vec();
+    // Smallest first; among equal sizes the more valuable one.
+    rest.sort_by(|a, b| a.est_bytes(ctx_for(a)).cmp(&b.est_bytes(ctx_for(b))).then(b.value().partial_cmp(&a.value()).unwrap_or(std::cmp::Ordering::Equal)));
+    out.extend(rest.into_iter().take(SMALL_SLOTS));
+    out
+}
+
 pub fn plan(cards: &[Card], target: usize, num_ctx: u32, budget_bytes: u64) -> Plan {
-    let mut cands: Vec<&Card> = cards.iter().filter(|c| c.chat_capable()).collect();
-    // Keep the most valuable candidates when there are many (search is exponential).
-    cands.sort_by(|a, b| b.value().partial_cmp(&a.value()).unwrap_or(std::cmp::Ordering::Equal));
-    cands.truncate(MAX_CANDIDATES);
+    let all: Vec<&Card> = cards.iter().filter(|c| c.chat_capable()).collect();
+    let cands = pick_candidates(all, num_ctx, budget_bytes);
     let mut warnings = Vec::new();
     let ctx_for = |c: &Card| c.ctx_max.map(|m| m.min(num_ctx)).unwrap_or(num_ctx).max(2048);
     let max_k = if target == 0 { cands.len().min(6) } else { target.min(cands.len()).min(crate::config::MAX_POOL) };
@@ -428,6 +446,16 @@ impl KeeperStatus {
             .collect();
     }
 
+    /// Records the memory each loaded member really uses, without changing states or eviction counts.
+    pub fn record_sizes(&mut self, loaded: &[(String, u64)]) {
+        for m in &mut self.members {
+            let model = m.model.split_once('/').map(|x| x.1).unwrap_or(&m.model).to_string();
+            if let Some((_, bytes)) = loaded.iter().find(|(n, _)| ollama::same_model(n, &model)) {
+                m.measured_bytes = Some(*bytes);
+            }
+        }
+    }
+
     /// Records one observation of `/api/ps`; returns the members that need a (re)load now.
     pub fn observe(&mut self, loaded: &[(String, u64)]) -> Vec<String> {
         let now = Instant::now();
@@ -489,6 +517,23 @@ mod tests {
         assert_ne!(c.est_bytes(8192), 18_351_820_635, "a measurement at another window is not reused");
         // GPU budget ignores system RAM.
         assert_eq!(gpu_budget(20.0, 0), 20 * (1u64 << 30));
+    }
+
+    #[test]
+    fn small_helpers_survive_candidate_cut() {
+        // 25 big models that fit alone but not two together, plus one small measured helper of low value.
+        let g = 1u64 << 30;
+        let mut cards: Vec<Card> = (0..25).map(|i| {
+            let mut c = card(&format!("big{i}:20b"), 20.0, true);
+            c.measured = Some((16384, 12 * g));
+            c
+        }).collect();
+        let mut small = card("tiny:3b", 3.0, true);
+        small.measured = Some((16384, 4 * g));
+        cards.push(small);
+        let p = plan(&cards, 3, 16384, 17 * g);
+        assert_eq!(p.achieved, 2, "lead + small helper fit: {:?}", p.why);
+        assert!(p.members.iter().any(|m| m.model == "ollama-local/tiny:3b"));
     }
 
     #[test]

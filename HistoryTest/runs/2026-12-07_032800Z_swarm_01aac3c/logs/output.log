@@ -1,0 +1,16 @@
+SWM-13 two-node NAT run on one PC (Windows host + Podman VM), commit 01aac3c0
+verdict: pass (relay-only)
+server: nexus-stuns in Podman machine nexus-a, rootless, --network host, --lab (server only); rendezvous :3479, relay :3480
+node A: Windows nexus-runtime release, NEXUS_SWARM_PRIVATE_SERVERS=1, private_servers:true, relay_connected:true
+node A STUN: public IPv4 (home router NAT), port 2605; IP redacted
+node B: Linux nexus-runtime in rootless container, Podman default network (pasta) behind WSL NAT, NEXUS_SWARM_PRIVATE_SERVERS=1, private_servers:true, relay_connected:true
+node B STUN: public IPv4 (pasta + WSL NAT + home router NAT), port 2445; IP redacted
+model: qwen2.5-0.5b-instruct-q8_0.gguf, 675710816 bytes, swarm 8b14900d5905be5e27394b49d243b2ba038823a70d9b85e1547a66f74b375b87
+fetch: swarm-fetch-started 03:21:23Z, swarm-fetch-complete 03:26:39Z, 316 s, ~2.04 MiB/s (relay per-node cap 2 MiB/s)
+downloaded_bytes: 675710816
+path: relayed (1 splice, 642688048 bytes forwarded, compressed slices); no direct session
+sha256 original:   ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e
+sha256 downloaded: ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e
+match: yes
+bug found: Windows lookup returns IPv6 first for the default STUN hosts; manager.rs takes addrs.first() for an IPv4 socket, so public_address stays null; worked around with IPv4 literals of the same servers in node A's swarm.json
+

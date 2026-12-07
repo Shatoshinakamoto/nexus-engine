@@ -1,0 +1,25 @@
+{
+  "results": [
+    {
+      "check": "Read aloud button on an answer",
+      "ok": true
+    },
+    {
+      "check": "playing state shown (Stop reading)",
+      "ok": true
+    },
+    {
+      "check": "audio started through Web Audio",
+      "ok": true
+    },
+    {
+      "check": "stopped, back to Read aloud",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

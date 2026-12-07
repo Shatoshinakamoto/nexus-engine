@@ -1,0 +1,2 @@
+# run in repository folder `claude-rust/core`, as an argument list (no shell)
+cargo test --lib real_reference_servers
